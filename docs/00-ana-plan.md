@@ -26,7 +26,7 @@ Kaynak: `D:\opus55 deneme\yeni 98.txt` (111 bölümlük brif). Bu dosya **ana si
 | K7 | Fizik | Gerçek zamanlı fizik yok. **Destek = zemine bağlantı grafı erişilebilirliği** | Deterministik, ucuz, kaydedilebilir |
 | K8 | Koordinat | **Tamsayı sabit nokta** (1 hücre = 16 birim), açı 1° tamsayı, ölçek 0.25 adım | NaN/kayma/z-fight/save bozulması sınıfını kökten keser |
 | K9 | Durum yönetimi | **Komut deseni**: her değişiklik bir `Command` → undo/redo, save günlüğü, senkron op-log, analitik aynı mekanizma | Tek doğruluk kaynağı, dev GameManager yok |
-| K0 | **Yayın stratejisi** | **1.0 tamamen çevrimdışı çıkar: kendi sunucumuz, hesap, bulut kayıt, arkadaş/ziyaret YOK.** Çevrim içi katman piyasaya çıktıktan sonra (1.5) devreye girer; mimari ilk günden buna hazır kurulur (§7.10) | Önce oyunu kanıtla; operasyon/moderasyon yükü olmadan yayınla |
+| K0 | **Yayın stratejisi** | **Oyun şimdilik yalnızca çevrimdışıdır: kendi sunucumuz, hesap, bulut kayıt, arkadaş/ziyaret, abonelik YOK.** 1.0 ve tüm 1.x güncellemeleri çevrimdışıdır. Çevrim içi katman (1.5+) **yalnızca plan olarak** durur: takvimi yoktur, uygulanmaz; piyasa sonrası ayrı bir kararla başlar. Mimari ilk günden buna hazır kurulur (§7.10) ama tek satır çevrim içi kod yazılmaz | Önce oyunu kanıtla; çocuk güvenliği ve mağaza onayı kolay; operasyon/moderasyon yükü yok |
 | K10 | Sosyal (1.5+) | **Asenkron, salt-okunur ziyaret**, hazır tepkiler, serbest sohbet yok. 1.0'da sadece dışa paylaşım (foto/kart/plan kodu) | Çocuk güvenliği + moderasyon maliyeti |
 | K11 | Yetki modeli | 1.0: her şey **cihazda**; satın almalar mağaza makbuzu ile (tüketilmeyen ürünler, mağaza üzerinden geri yüklenir). 1.5+: İnci, yetkiler, etkinlik ödülü, yayınlanan UGC sunucu-otoriter olur | Çevrimdışı tam oynanır; sonradan taşınacak alanlar ayrı modülde |
 | K12 | Backend | **1.0: yok, üçüncü taraf veri toplayan SDK de yok.** Sadece mağaza faturalandırma: **iOS'ta StoreKit 2, Android'de Google Play Billing** (ince yerel Capacitor eklentisi, tek `Iap` arayüzü). Çökme verisi: mağazaların kendi panoları (App Store Connect, Play Vitals) + cihaz içi tanılama günlüğü. Çevrim içi hedefi: **Firebase** (Auth, Firestore, Cloud Storage, Cloud Functions, Hosting/CDN) | Sıfır sunucu, sıfır veri toplama → çocuk güvenliği ve mağaza onayı kolay |
@@ -76,7 +76,7 @@ Geri dönme nedeni "yapmak zorundayım" değil "yarım projem ve adamda ne deği
 ### 3.2 İlerleme: Ada Seviyesi ve Eğilimler
 - **Canlılık puanı (CP)** → Ada Seviyesi. `AS(n) eşiği = 50 · n^1.8`. CP kaynakları kasıtlı olarak çoğul: bina kurma/yükseltme, **benzersiz** nesne yerleştirme (kopya spam'i CP vermez, ilk 3 kopya azalan verim), yaratım tamamlama, keşif, koleksiyon sayfası, ziyaretçi isteği, fotoğraf görevi.
 - **Eğilimler (10):** meraklı, yaratıcı, sportif, müzikal, kâşif, koleksiyoncu, inşaatçı, gurme, bilimci, sanatçı. Her biri ilgili etkinlikten 1–10 seviye; seviye → animasyon, diyalog, kozmetik, o alana özel görev. Hepsi birlikte yükselir; "en yüksek 3" karakter kartında rozet olur. Kilit yok, sıfırlama yok.
-- **Araştırma (Kütüphane):** İlham harcanan dallanan ağaç; **yaratıcı araçları ve parça ailelerini** açar (ayna, simetri, serbest döndürme, kavisli parçalar...). Güç değil imkân açar. Ağacın tam tanımı (dallar, kademeler, İlham bedelleri) `docs/65-arastirma-agaci.md`'de.
+- **Araştırma (Kütüphane):** İlham harcanan dallanan ağaç; **yaratıcı araçları ve parça ailelerini** açar (ayna, simetri, serbest döndürme, kavisli parçalar...). Güç değil imkân açar. Bina kurmak araştırma istemez; L3/L5 yükseltmeleri **oyuncunun seçtiği herhangi bir daldan** bir düğüm ister (alan-dal bağı yok). Ağacın tam tanımı (dallar, kademeler, İlham bedelleri) `docs/65-arastirma-agaci.md`'de.
 - **Zaman eğrisi (hedef; "aktif" profil = günde ~3×30 dk, süreler kümülatif oynama süresi; ekonomi simülatörüyle doğrulanır):**
 
 | Süre | Oyuncunun elinde olan |
@@ -86,7 +86,7 @@ Geri dönme nedeni "yapmak zorundayım" değil "yarım projem ve adamda ne deği
 | 1 saat | Kafe L1, ilk ziyaretçi NPC, zanaat, Kütüphane L1, 6 parsel, AS 7 |
 | 3 saat | İlk araştırma dalı, 8 bina, arazi boyama, AS 10 |
 | 1 gün | Gün/gece keşifleri, ilk evcil hayvan, plan (blueprint) kaydı, 9 parsel, AS 11 |
-| 3 gün | Arazi yükseklik düzenleme, Pazar, bina L3'ler, tüm örnek adalar (Dünya sekmesi) + plan kodu içe aktarma, AS 14 |
+| 3 gün | Arazi yükseklik düzenleme, Pazar, bina L3'ler, uygulamaya gömülü tüm örnek adalar (çevrimdışı gezinti, internet gerekmez) + plan kodu içe aktarma, AS 14 |
 | 7 gün | İlk uzmanlaşma (L4), ilk haftalık yaratıcı tema (gömülü), 14 parsel, AS 17 |
 | 30 gün | 22 parsel (1.0 tavanı), 2. tema, gelişmiş editör araçlarının tamamı, 16 bina, AS 24–25 (1.0 tavanı; tavan sonrası CP birikir) |
 | 90 gün (1.1 çıktıysa) | 1.0 binalarının tamamı L5, koleksiyonların ~%60'ı, 30 parsel, AS 32 |
@@ -184,7 +184,7 @@ Hedef: hangi saç + şapka + gözlük + ceket + çanta kombinasyonu seçilirse s
 - **Doğrudan fiyatlı kalıcı paketler:** tema dekor paketi, kıyafet seti, bina kaplaması, hayvan, yaratıcı parça paketi, ada teması. Gerçek para fiyatı görünür, içerik tam listelenir.
 - **Festival Bileti:** sezonluk ödül yolu; **satın alındıysa süresi dolmaz**, eski biletler arşivden alınabilir.
 - **Kurucu Paketi:** tek seferlik, iyi değerli başlangıç.
-- **Ada Kulübü (çevrim içi açıldıktan sonra, opsiyonel):** bulut plan yuvası ×3, kıyafet yuvası ×3, aylık İnci, ayda 1 özel set, foto çerçeveleri. Oynanış gücü yok; iptal edince kazanılanlar kalır. Abonelik yetkisinin çevrimdışı önbelleği 7 gündür (süresiz yetki önbelleği kuralının tek istisnası; kazanılmış içerik bundan etkilenmez).
+- **Ada Kulübü (çevrim içi açıldıktan sonra, opsiyonel):** bulut plan yuvası ×3, kıyafet yuvası ×3, aylık İnci, ayda 1 özel set, foto çerçeveleri. Oynanış gücü yok; iptal edince kazanılanlar kalır. Ada Kulübü yalnızca çevrim içi planın parçasıdır; çevrimdışı oyunda abonelik yoktur ve satın alınan her şey süresizdir.
 - **1.0 kuralı (sunucusuz):** satılan her şey **tüketilmeyen (non-consumable)** üründür → mağazanın kendi "satın alımları geri yükle" akışı yeter, sunucu doğrulaması gerekmez. Tüketilen ürün (İnci paketi) ve abonelik 1.0'da **yoktur**; sunucu gelince açılır. Korsan riski kabul edilir (tek oyunculu, rekabet yok).
 - **Çocuk koruması:** her satın alma öncesi ebeveyn kapısı (Çocuk Modunda zorunlu), mağazaya tek dokunuşla girilemez (ana HUD'da parlayan mağaza düğmesi yok), aylık harcama sınırı ayarı, satın alma sonrası 3 dk geri al penceresi (İnci harcamaları için), "az kaldı!" sayaçlı teklif yok.
 
@@ -608,7 +608,7 @@ Ayrıca dilimde: tam oturma sistemi (30 parçada kanıtlanmış), ikon sistemini
 |---|---|---|
 | **1.0 — Piyasaya çıkış (tamamen çevrimdışı)** | 36 parsel, 16 bina, AS 1–25, tam karakter slotları, **§4.11 yaratıcılık katmanlarının 1.0 listesi** (üç kademe, bedelsiz temel parçalar, Serbest Atölye, şekil tutamaçları, renk/desen, Resim Tahtası, Canlandır, modüller, aç-ve-değiştir, İlham kartları; 150 parça), plan kaydet/yeniden kur + **çevrimdışı plan kodu**, arazi boyama + yükseklik, gün/gece, 8 NPC tipi, 3 hayvan, koleksiyon defteri, görevler, yerel profil, **dışa/içe aktarma yedeği**, mağaza (tüketilmeyen paketler + Kurucu), foto modu + paylaşım kartı, gömülü örnek adalar (ziyaret modu), 1 gömülü mevsim etkinliği, **yalnızca Türkçe + eksiksiz i18n altyapısı (§5.5)**, iOS (StoreKit 2) + Android (Play Billing), zamanlayıcısız ekonomi, Çocuk Modu, erişilebilirlik temeli, **§7.10 hazırlıklarının tamamı** | Çekirdek fanteziyi tek başına taşır; sunucu yok, operasyon yok |
 | **1.1–1.2 (çevrimdışı içerik güncellemeleri)** | kalan 8 bina, L6–7, 300 parça, ev iç mekânı, yeni mevsim paketleri, Festival Bileti (tüketilmeyen), yörünge klibi, ilk ek diller (dil paketi olarak: İngilizce + pazar verisine göre) | Mağaza güncellemesiyle; piyasa verisine göre önceliklenir |
-| **1.5 — Çevrim içi açılış** | hesap bağlama, bulut kayıt + çatışma ekranı, arkadaşlar, salt-okunur ziyaret, tepkiler, CDN içerik, uzaktan yapılandırma, ürün analitiği, İnci satışı | Karar kapısı: 1.0 metrikleri (tutunma, gelir) devam etmeyi haklı çıkarıyor mu? |
+| **1.5 — Çevrim içi açılış (yalnızca plan; takvimsiz, ayrı kararla)** | hesap bağlama, bulut kayıt + çatışma ekranı, arkadaşlar, salt-okunur ziyaret, tepkiler, CDN içerik, uzaktan yapılandırma, ürün analitiği, İnci satışı | Karar kapısı: 1.0 metrikleri (tutunma, gelir) devam etmeyi haklı çıkarıyor mu? |
 | **1.6** | haftalık meydan okuma (gönderimli), herkese açık keşif rafları, Ada Kulübü | Moderasyon operasyonu olgunlaşmalı |
 | **2.0** | İkinci ada/biyomlar, dünya haritası, Usta İşleri, 96×96, plan pazarı (Sikke), iş birlikli inşa izni (arkadaşa özel) | Chunk akışı + sunucu doğrulama |
 | **Uzun vade** | Yaratıcı paketleri (topluluk tasarımcıları), mevsim arşivi, tablet/masaüstü sürümü, mod-benzeri tema araçları | — |

@@ -261,7 +261,7 @@ Girdi: mağazanın **başarılı** "sahip olunanlar" yanıtı `S`, yerel önbell
 - Teslim idempotenttir: anahtar `originalTxId` / satın alma belirteci; aynı işlem iki kez teslim edilmez (`purchases/{txId}`).
 - **Tüketilen ürünler (İnci paketi):** sıra = mağaza ödemesi -> sunucu doğrulaması -> sunucu cüzdana yazar -> istemci ancak bundan sonra işlemi bitirir/tüketir. Sunucu yanıtı gelmeden işlem bitirilmez; açılışta bitmemiş işlemler yeniden sunulur.
 - **İade:** App Store sunucu bildirimleri ve Play gerçek zamanlı geliştirici bildirimleri -> yetki `suspended`; iade edilen İnci harcandıysa bakiye eksiye düşmez, sıfırda kalır ve sonraki kazanımlardan düşülmez (çocuk cezalandırılmaz; tekrarlayan suistimal hesap düzeyinde satın almayı kapatır).
-- **Abonelik (Ada Kulübü, 1.6):** durum yalnızca sunucudan; istemci önbelleği en çok 7 gün çevrimdışı geçerli; iptalde kazanılanlar kalır (plan §3.9).
+- **Abonelik (Ada Kulübü; yalnızca çevrim içi plan, uygulanmaz):** çevrimdışı oyunda abonelik yoktur. Çevrim içi dönem kararı verilirse ayrıca tasarlanır; iptalde kazanılanlar kalır (plan §3.9).
 - Hesap bağlandığında Android'de `obfuscatedAccountId`, iOS'ta `appAccountToken` alanlarına `playerId`'nin özeti yazılır (işlem-profil eşlemesi).
 
 ### 3.6 Kayıt bütünlüğü

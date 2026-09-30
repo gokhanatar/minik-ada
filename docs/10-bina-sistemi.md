@@ -620,7 +620,7 @@ Oyuncu durumu:
 | 1.0 bina listesi | 3.1 tablosu (16) | seçim ölçütleriyle |
 | 1.1 / 1.2 bina listesi | Terzi, Liman, Müze, Sanat Stüdyosu / Sera, Foto Stüdyosu, Plaj & Havuz, Oyun Parkı | |
 | Açılma AS'leri | 3.2 tablosu | simülatörle doğrulanır |
-| L1 araştırma kuralı | AS 7+ binalar alanının I. kademesini ister | G0'da kapatıldı: ağacın sahibi `docs/65` |
+| L1 araştırma kuralı | Bina kurmak araştırma istemez; L3/L5 herhangi bir dalda II./IV. kademe | G0'da kapatıldı: alan-dal bağı yok, `docs/11` §3.4, `docs/65` §3.5 |
 | Arsa boyutları | 3.10 tablosu | toplam 242 hücre (1.0) |
 | Arsa sabitliği | L1–L5 aynı arsa + `reservedHeight` | yükseltmede yerleşim hatası olmasın diye |
 | Kıyı kuralı | kara + su hücre kümeleri; su hücresi deniz şeridinde olabilir | |

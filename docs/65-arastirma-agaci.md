@@ -21,7 +21,7 @@ Bu doküman Kütüphane araştırma ağacının **sahibi**dir: dallar, düğüml
 | Plan §3.2 | Kütüphane'de İlham harcanan dallanan ağaç; yaratıcı araçları ve parça ailelerini açar; tam tanım bu dosyada |
 | Plan §3.2 zaman eğrisi (G0) | 1 saat: Kütüphane L1 (AS 6–7, ilk düğüm); 3 saat: ilk araştırma dalı (bir dalın kademe I–II düğümleri, AS 9–10); 30 gün: gelişmiş editör araçlarının tamamı (kademe V, AS 23) |
 | Plan §3.8 | İlham tavanı 100 -> 300 (Kütüphane); basamaklar docs/24 §3.6: Kütüphane yok 100, L1 120, L2 160, L3 200, L4 250, L5 300 |
-| Plan §3.4, docs/11 §3.4 | Bina L1 (AS 7+), L3, L5 alanın I., II., IV. kademe araştırmasını ister; kademe <= Kütüphane seviyesi. Alan -> dal eşlemesi §3.5 |
+| Plan §3.4, docs/11 §3.4 | Bina kurmak araştırma istemez; L3 ve L5 herhangi bir dalda II. ve IV. kademe düğümü ister; kademe <= Kütüphane seviyesi. Alan-dal bağı yok (§3.5) |
 | Plan §4.7, §4.11 | İleri editör araçları araştırmayla kademeli açılır; yeni oyuncu 6 düğme görür; kademeler arasında serbest geçiş, yaş kilidi yok |
 | K15 | Araştırma anında |
 | K18, K19 | Ağaç yazısız; ikonlar prosedürel, sözlük docs/35 §3.14 |
@@ -163,22 +163,16 @@ Arazi araçları AS ile açılır ve bu dala bağlı değildir: boya, boya silgi
 
 **Sayımlar (1.0):** 32 düğüm (6 dal x 5 omurga + 2 yan). İlham toplamı: omurga 6 x 400 = 2.400 + yan 40 + 70 = **2.510 İlham**. Araştırmayla açılan dekor 20 (yapi 3, arazi 6, doga 6, yasam 5; fener ve teleskop tarifleri dahil) = docs/16 §3.2 "Araştırma" satırı. Araştırmayla açılan yapı parçası 8 (kavisli 6, sihirli 2), özel parça tarifi 2 (tekerlek, süslü kemer), dekor tarifi 2 (fener, teleskop). 1.1–1.2: 12 düğüm (6 x VI + 6 x VII), 3.000 İlham.
 
-### 3.5 Bina kapısı eşlemesi (docs/11 §3.4)
+### 3.5 Bina kapısı (docs/11 §3.4)
 
-docs/11'in alan dalları bu ağacın dallarına eşlenir. "Alanın X. kademe araştırması" = eşlenen dalda **kademesi X olan herhangi bir düğüm** açılmış.
+Bina alanı ile araştırma dalı arasında **bağ yoktur** (G0 kararı). Kural:
+- Bina kurmak (L1): araştırma istemez.
+- L3: **herhangi bir dalda** kademesi II olan en az bir düğüm açılmış olmalı.
+- L5: herhangi bir dalda kademesi IV olan en az bir düğüm açılmış olmalı.
 
-| docs/11 alanı | Binalar (1.0) | Dal |
-|---|---|---|
-| Yapı (Yuva) | Ev, Atölye, Depo, Usta Kulübesi | `yapi` |
-| Doğa | Bahçe, Koru & Taş Ocağı, Hayvan Köşesi, İskele | `doga` |
-| Bilgi | Kütüphane, Laboratuvar, Gözlemevi | `editor` |
-| Sanat | Müzik Stüdyosu | `renk` |
-| Hareket | Spor Sahası | `arazi` |
-| Topluluk | Kafe, Pazar, Meydan | `yasam` |
+Böylece oyuncu ilgisini çeken dalı araştırır (K20: seçim özgürlüğü); örneğin Gözlemevi'ni kurmak ya da yükseltmek için Editör dalı gerekmez. 1.1–1.2 binaları aynı kuralı kullanır.
 
-1.1–1.2 binaları aynı eşlemeyi kullanır (Terzi, Sanat Stüdyosu, Foto Stüdyosu -> `renk`; Müze -> `editor`; Sera -> `doga`; Plaj & Havuz, Oyun Parkı -> `arazi`; Liman -> `yasam`).
-
-Kontrol (docs/11 kuralı: L1 AS 7+ -> I, L3 -> II, L5 -> IV): kademe I AS 6'da, II AS 9'da, IV AS 18'de açılabilir; docs/11 tablolarında en erken L3 AS 9 (Ev, Bahçe), en erken L5 AS 21 (Ev, Bahçe) olduğundan hiçbir bina kapısı Kütüphane'den önce gelmez. Her kapı 20–110 İlham'lık tek düğümle geçilir.
+Kontrol: kademe II AS 9'da, IV AS 18'de açılabilir; docs/11 tablolarında en erken L3 AS 9 (Ev, Bahçe), en erken L5 AS 21 (Ev, Bahçe) olduğundan hiçbir yükseltme kapısı Kütüphane'den önce gelmez. Her kapı, oyuncunun seçtiği daldaki 40–110 İlham'lık tek düğümle geçilir.
 
 ### 3.6 Kolay Yapı -> Serbest Yapı -> Usta Yapı geçişi
 

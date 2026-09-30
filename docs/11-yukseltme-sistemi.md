@@ -123,8 +123,8 @@ Tablolardaki değerler bu kademelerden türetilip binanın kimliğine göre elle
 ### 3.4 AS ve araştırma kapıları
 
 - Her seviyenin AS kapısı 3.7 tablolarındadır.
-- **Araştırma kuralı (tek biçim):** L1, bina AS 7+ ise alanın **I.** kademesini; L3 alanın **II.** kademesini; L5 alanın **IV.** kademesini ister. L2 ve L4 araştırma istemez.
-- Alan dalları: Yapı (Yuva), Doğa, Bilgi, Sanat, Hareket, Topluluk. Bir dalın kademesi en çok Kütüphane seviyesi kadardır (Kütüphane L2 -> II. kademe araştırılabilir). Alan -> `docs/65` dalı: Yapı -> `yapi`, Doğa -> `doga`, Bilgi -> `editor`, Sanat -> `renk`, Hareket -> `arazi`, Topluluk -> `yasam`; "alanın X. kademesi" = eşlenen dalda kademesi X olan herhangi bir düğüm (`docs/65` §3.5).
+- **Araştırma kuralı (tek biçim):** Bina **kurmak (L1) hiçbir zaman araştırma istemez**; yalnızca AS kapısı vardır. L3, **herhangi bir daldan** en az bir **II.** kademe düğümü; L5, herhangi bir daldan en az bir **IV.** kademe düğümü ister. L2 ve L4 araştırma istemez.
+- Dal serbesttir: oyuncu hangi dalı araştırırsa araştırsın kapı geçilir; bina alanı ile dal arasında bağ yoktur (ör. Gözlemevi'ni yükseltmek için Editör dalı gerekmez). Bir dalın kademesi en çok Kütüphane seviyesi kadardır (Kütüphane L2 -> II. kademe araştırılabilir) (`docs/65` §3.5).
 - Kademe düğümlerinin İlham bedeli ve ağacın tamamı `docs/65`'te tanımlanır; bu dosya yalnızca şartı koyar.
 - Bir **araç** aynı anda hem bina seviyesiyle hem araştırmayla kilitlenmez. Atölye'nin açtığı araçlar (kopyala, ayna, gruplama, şablon, simetri) araştırma ağacında yer almaz; araştırma diğerlerini açar (serbest döndürme, kavisli parçalar, dizi çoğaltma vb., `docs/14`).
 
@@ -529,7 +529,7 @@ Tümü ekonomi simülatörüyle doğrulanır.
 | Taşma sandığı | 20 | |
 | İlham tavanı basamakları | 100 (Kütüphane yok), 120, 160, 200, 250, 300 | G0: docs/24 §3.6 ile aynı |
 | Seviye AS kapıları | 3.7 tabloları | 1.0 binalarında L5 <= AS 25 |
-| Araştırma kuralı | L1 (AS 7+): I, L3: II, L5: IV; kademe <= Kütüphane seviyesi | 6 alan dalı x 5 kademe; dal eşlemesi `docs/65` §3.5 |
+| Araştırma kuralı | L1: yok; L3: herhangi bir dalda II; L5: herhangi bir dalda IV; kademe <= Kütüphane seviyesi | 6 dal x 5 kademe; alan-dal bağı yok (`docs/65` §3.5) |
 | Uzmanlaşma çiftleri | 24 çift (3.7) | |
 | Uzmanlık değiştirme bedeli | L4 Sikke / 2, malzemesiz | |
 | Uzmanlık seçim dengesi | %30–%70 | oynatma testi ölçütü |
