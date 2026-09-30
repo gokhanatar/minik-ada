@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+apps/game/ios/App/Pods/
+apps/game/android/.gradle/
+apps/game/android/build/
+apps/game/android/app/build/
+tools/**/out/
+assets/build/
