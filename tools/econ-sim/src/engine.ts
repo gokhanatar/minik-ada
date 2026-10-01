@@ -323,7 +323,7 @@ export function fulfillRequest(s: SimState, qi: number): number {
   const cost = requestCost(s, r);
   payMats(s, cost);
   s.reqQueue.splice(qi, 1);
-  let sec = spend(s, k.sec);
+  const sec = spend(s, k.sec);
   if (k.id === "yerlestir") {
     const d = cheapestPlaced(s);
     if (d >= 0) {

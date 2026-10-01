@@ -594,16 +594,17 @@ export const DEFAULT_CONFIG = {
   /** İnci arzı/katalog (docs/24 §3.7). */
   inci: { achievements: 108, pages: 136, story: 15, event: 20, catalog: 240 },
   /** Başarımlar (docs/26 §3.6); modellenen aileler. */
+  /** `content` = içerik paketindeki başarım kimliği (varsa eşikler oradan okunur). */
   achievements: [
-    { id: "yerlestirici", counter: "uniqueDecor", tiers: [10, 30, 60] },
+    { id: "yerlestirici", counter: "uniqueDecor", tiers: [10, 30, 60], content: "ach.decor.placer_01" },
     { id: "mimar", counter: "creations", tiers: [1, 4, 10] },
     { id: "parca_ustasi", counter: "partTypes", tiers: [8, 20, 35] },
     { id: "kasif", counter: "discoveries", tiers: [3, 8, 15] },
-    { id: "zanaatkar", counter: "recipes", tiers: [5, 12, 24] },
-    { id: "iyi_komsu", counter: "requests", tiers: [5, 20, 50] },
+    { id: "zanaatkar", counter: "recipes", tiers: [5, 12, 24], content: "ach.craft.crafter_01" },
+    { id: "iyi_komsu", counter: "requests", tiers: [5, 20, 50], content: "ach.social.neighbor_01" },
     { id: "fotografci", counter: "photos", tiers: [3, 8, 15] },
     { id: "ada_buyuten", counter: "parcels", tiers: [5, 8, 11] },
-  ],
+  ] as { id: string; counter: string; tiers: number[]; content?: string }[],
   versions: [
     { id: "1.0", day: 0, asCap: 25, parcelCap: 22, decor: 0, extraPages: 0, discoveries: 0, partTypes: 0, requestTypes: 0, quests: 0, photoThemes: 0 },
     // docs/54 §2: 1.1 6-9. hafta, 1.2 11-14. hafta; plan §10.2: 1.3 ~12. ay, 1.4 ~18. ay. İçerik adetleri VARSAYIM.

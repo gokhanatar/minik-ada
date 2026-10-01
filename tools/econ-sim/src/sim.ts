@@ -76,6 +76,8 @@ export interface SimOutput {
   harvestOnly: { initial: number; harvested: number; factor: number };
   cat: Catalog;
   content: SimContent;
+  /** İçerikle birleştirilmiş, koşularda kullanılan yapılandırma. */
+  cfg: SimConfig;
   elapsedMs: number;
 }
 
@@ -85,9 +87,21 @@ export interface SimOptions {
   onProgress?: (done: number, total: number) => void;
 }
 
-export async function simulate(cfg: SimConfig, list: Scenario[], opt: SimOptions = {}): Promise<SimOutput> {
+/** İçerikte tanımlı başarımların eşikleri yapılandırmanın önüne geçer (docs/26 §3.6). */
+export function withContent(base: SimConfig, content: SimContent): SimConfig {
+  if (!base.useContent) return base;
+  const cfg = cloneConfig(base);
+  for (const a of cfg.achievements) {
+    const c = a.content ? content.achievements.find((x) => x.id === a.content) : undefined;
+    if (c && c.tiers.length === a.tiers.length) a.tiers = c.tiers;
+  }
+  return cfg;
+}
+
+export async function simulate(base: SimConfig, list: Scenario[], opt: SimOptions = {}): Promise<SimOutput> {
   const t0 = Date.now();
   const content = loadContent();
+  const cfg = withContent(base, content);
   const cat = buildCatalog(cfg, content);
   const catEvent = list.some((s) => s.eventDay0) ? buildCatalog(configFor(cfg, { ...list[0]!, eventDay0: true }), content) : null;
   const tasks: { s: number; run: number }[] = [];
@@ -141,7 +155,7 @@ export async function simulate(cfg: SimConfig, list: Scenario[], opt: SimOptions
   });
   const dengeli = cfg.policies.find((p) => p.id === "dengeli")!;
   const aktif = cfg.profiles.find((p) => p.id === "aktif")!;
-  const out: SimOutput = { aggs, runs: {}, harvestOnly: harvestOnlyCheck(cfg, cat, dengeli, aktif), cat, content, elapsedMs: Date.now() - t0 };
+  const out: SimOutput = { aggs, runs: {}, harvestOnly: harvestOnlyCheck(cfg, cat, dengeli, aktif), cat, content, cfg, elapsedMs: Date.now() - t0 };
   if (opt.keepRuns) list.forEach((sc, s) => (out.runs[sc.key] = results[s]!));
   return out;
 }

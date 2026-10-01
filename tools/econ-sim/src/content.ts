@@ -75,6 +75,8 @@ export interface SimContent {
   recipes: ContentRecipe[];
   /** Doğal kaynak noktası taşıyan dekorlar (ağaç, kaya). */
   natural: { id: string; gather: ContentGather }[];
+  /** Başarımlar (docs/26 §3.6): kimlik ve kademe eşikleri. */
+  achievements: { id: string; tiers: number[] }[];
 }
 
 type Req = { type: string; value?: number; id?: string; of?: Req[] };
@@ -182,5 +184,10 @@ export function loadContent(dir = defsDir()): SimContent {
       category: d.category ?? "",
     });
   }
-  return { version: db.contentVersion, materials, decor, buildings, research, recipes, natural };
+  const achievements: { id: string; tiers: number[] }[] = [];
+  for (const id of db.withPrefix("ach")) {
+    const a = db.get<{ tiers?: { at: number }[] }>(id);
+    if (a?.tiers) achievements.push({ id, tiers: a.tiers.map((t) => t.at) });
+  }
+  return { version: db.contentVersion, materials, decor, buildings, research, recipes, natural, achievements };
 }

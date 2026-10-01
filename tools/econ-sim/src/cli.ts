@@ -75,10 +75,11 @@ async function main(): Promise<void> {
       }
     },
   });
-  const statics = staticAudit(cfg, sim.cat, sim.content);
-  const alarms = evaluate({ cfg, cat: sim.cat, aggs: sim.aggs, statics, harvestOnly: sim.harvestOnly, unlockTotal10: unlockTotal10(cfg, sim.cat) });
+  const run = sim.cfg;
+  const statics = staticAudit(run, sim.cat, sim.content);
+  const alarms = evaluate({ cfg: run, cat: sim.cat, aggs: sim.aggs, statics, harvestOnly: sim.harvestOnly, unlockTotal10: unlockTotal10(run, sim.cat) });
   const runs = Object.fromEntries(list.map((s) => [s.key, s.runs]));
-  const inp = { cfg, date, aggs: sim.aggs, alarms, statics, harvestOnly: sim.harvestOnly, runs, elapsedMs: sim.elapsedMs, contentVersion: sim.content.version, workers, mode };
+  const inp = { cfg: run, date, aggs: sim.aggs, alarms, statics, harvestOnly: sim.harvestOnly, runs, elapsedMs: sim.elapsedMs, contentVersion: sim.content.version, workers, mode };
   mkdirSync(outDir, { recursive: true });
   const md = join(outDir, `rapor-${date}.md`);
   const js = join(outDir, `rapor-${date}.json`);

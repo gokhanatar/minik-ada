@@ -144,10 +144,7 @@ function acquisition(s: SimState, g: Goal, est: Est): void {
     }
     const t = mi * est.ilham;
     total += t;
-    if (t > worstT) {
-      worstT = t;
-      worst = UNIT_ILHAM;
-    }
+    if (t > worstT) worst = UNIT_ILHAM;
   }
   g.acq = total;
   g.unit = worst;
