@@ -7,6 +7,7 @@ import { IdbStorage, NativeStorage } from "@minik/platform";
 import { CameraRig, createPaletteMaterial, IslandView, RigCamera } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
+import { mountAudio } from "./audio/audio-binding";
 import { mountDebugMenu } from "./debug/debug-menu";
 
 /**
@@ -159,6 +160,9 @@ async function main(): Promise<void> {
   if (DEV || params.get("debug") === "1") {
     mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend });
   }
+  // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
+  const audio = mountAudio({ store, content, log });
+  (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
   (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene };
 }
 
