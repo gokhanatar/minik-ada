@@ -1,0 +1,783 @@
+{
+  "id": "bld.nature.garden_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "nature",
+    "garden"
+  ],
+  "nameKey": "bld.nature.garden_01.name",
+  "origin": "base",
+  "domain": "nature",
+  "role": "garden",
+  "maxCount": 1,
+  "affinity": "foodie",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.nature.garden_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              12,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            16,
+            64
+          ]
+        },
+        "height": 16,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {},
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "gather_fiber"
+        },
+        {
+          "kind": "action",
+          "key": "seed_collection"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.pot_01"
+        }
+      ],
+      "capacity": {
+        "beds": 3
+      },
+      "cpValue": 120,
+      "gather": [
+        {
+          "res": "res.raw.fiber_01",
+          "yield": 1,
+          "max": 4,
+          "regen": 6,
+          "slots": 3
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.nature.garden_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              12,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            16,
+            64
+          ]
+        },
+        "height": 16,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 130
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 4
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "seed_select"
+        },
+        {
+          "kind": "action",
+          "key": "plant_brush"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.bush_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.picket_01"
+        }
+      ],
+      "capacity": {
+        "beds": 4,
+        "brush.kinds": 3
+      },
+      "cpValue": 150,
+      "gather": [
+        {
+          "res": "res.raw.fiber_01",
+          "yield": 1,
+          "max": 4,
+          "regen": 6,
+          "slots": 4
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.nature.garden_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              12,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            16,
+            64
+          ]
+        },
+        "height": 16,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 200
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 9
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "water_beds"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.well_01"
+        }
+      ],
+      "capacity": {
+        "beds": 5,
+        "brush.kinds": 5
+      },
+      "cpValue": 200,
+      "gather": [
+        {
+          "res": "res.raw.fiber_01",
+          "yield": 2,
+          "max": 4,
+          "regen": 6,
+          "slots": 5
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.nature.garden_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              12,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            16,
+            64
+          ]
+        },
+        "height": 16,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 330
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 24
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.clay_01",
+            "n": 16
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 16
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "flower_garden.grow_flowers"
+        },
+        {
+          "kind": "action",
+          "key": "vegetable_patch.grow_vegetables"
+        }
+      ],
+      "capacity": {
+        "beds": 6,
+        "brush.kinds": 7
+      },
+      "cpValue": 260,
+      "needsSpec": true,
+      "gather": [
+        {
+          "res": "res.raw.fiber_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 6
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.nature.garden_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              12,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            16,
+            64
+          ]
+        },
+        "height": 16,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "garden",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 520
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 21
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "hybridize"
+        }
+      ],
+      "capacity": {
+        "beds": 6,
+        "brush.kinds": 8
+      },
+      "cpValue": 340,
+      "gather": [
+        {
+          "res": "res.raw.fiber_01",
+          "yield": 3,
+          "max": 5,
+          "regen": 6,
+          "slots": 6
+        }
+      ]
+    }
+  ],
+  "specializations": [
+    {
+      "key": "flower_garden",
+      "nameKey": "bld.nature.garden_01.spec.flower_garden",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "flower_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 165
+          }
+        ]
+      }
+    },
+    {
+      "key": "vegetable_patch",
+      "nameKey": "bld.nature.garden_01.spec.vegetable_patch",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "vegetable_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 165
+          }
+        ]
+      }
+    }
+  ]
+}

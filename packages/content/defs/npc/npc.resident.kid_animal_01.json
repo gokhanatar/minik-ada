@@ -1,0 +1,197 @@
+{
+  "id": "npc.resident.kid_animal_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "npc",
+    "resident",
+    "child"
+  ],
+  "nameKey": "npc.resident.kid_animal_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.nature.pet_corner_01"
+  },
+  "role": "child",
+  "kind": "resident",
+  "appearance": {
+    "appearanceSeed": 810661,
+    "palette": [
+      35,
+      16,
+      6
+    ],
+    "scale": 80
+  },
+  "home": "bld.nature.pet_corner_01",
+  "schedule": [
+    {
+      "slot": 0,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 2
+        },
+        {
+          "want": "play",
+          "tag": "play",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "targets": [
+        {
+          "want": "play",
+          "tag": "play",
+          "w": 3
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "targets": [
+        {
+          "want": "look",
+          "tag": "flower",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 2
+        },
+        {
+          "want": "play",
+          "tag": "prop",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "targets": [
+        {
+          "want": "wander",
+          "w": 3
+        },
+        {
+          "want": "view_water",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "targets": [
+        {
+          "want": "play",
+          "tag": "play",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "targets": [
+        {
+          "want": "sleep",
+          "w": 5
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "targets": [
+        {
+          "want": "sleep",
+          "w": 5
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "mailbox",
+      "picture": "deco.play.mailbox_01",
+      "pictogram": "sparkle",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "id": "deco.play.mailbox_01"
+        }
+      ],
+      "weight": 8,
+      "labelKey": "npc.request.mailbox"
+    },
+    {
+      "id": "crate",
+      "picture": "deco.prop.crate_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "crate"
+        }
+      ],
+      "weight": 6,
+      "labelKey": "npc.request.crate"
+    },
+    {
+      "id": "stump",
+      "picture": "deco.nature.stump_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "stump"
+        }
+      ],
+      "weight": 6,
+      "labelKey": "npc.request.stump"
+    },
+    {
+      "id": "two_flowers",
+      "picture": "deco.plant.flower_01",
+      "pictogram": "flower",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 2,
+          "tag": "flower"
+        }
+      ],
+      "weight": 6,
+      "coinMul": 80,
+      "labelKey": "npc.request.two_flowers"
+    }
+  ],
+  "recipePool": [],
+  "voice": "voice.murmur.npc_resident_kid_animal_01",
+  "arrival": "boat"
+}

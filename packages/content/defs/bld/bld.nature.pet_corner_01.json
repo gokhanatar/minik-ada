@@ -1,0 +1,852 @@
+{
+  "id": "bld.nature.pet_corner_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "nature",
+    "pets"
+  ],
+  "nameKey": "bld.nature.pet_corner_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 11
+  },
+  "domain": "nature",
+  "role": "pets",
+  "maxCount": 1,
+  "affinity": "curious",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.nature.pet_corner_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              24,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            28,
+            64
+          ]
+        },
+        "height": 28,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "pet"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1100
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 14
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 10
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "friendship_path"
+        },
+        {
+          "kind": "action",
+          "key": "call_pet"
+        }
+      ],
+      "capacity": {
+        "pets.active": 1
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.nature.pet_corner_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              24,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            28,
+            64
+          ]
+        },
+        "height": 28,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "pet"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1760
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 14
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 13
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "play_with_pet"
+        }
+      ],
+      "capacity": {
+        "pets.active": 2
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.nature.pet_corner_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              24,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            28,
+            64
+          ]
+        },
+        "height": 28,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "pet"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2820
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 12
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 16
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "pet_cosmetic"
+        }
+      ],
+      "capacity": {
+        "pets.active": 3,
+        "pet.cosmetic.slots": 2
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.nature.pet_corner_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              24,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            28,
+            64
+          ]
+        },
+        "height": 28,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "pet"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4510
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 14
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 14
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 20
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "bird_house.flock_flight"
+        },
+        {
+          "kind": "action",
+          "key": "paw_park.teach_trick"
+        }
+      ],
+      "capacity": {
+        "pets.active": 3,
+        "pet.cosmetic.slots": 3
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.nature.pet_corner_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              24,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            28,
+            64
+          ]
+        },
+        "height": 28,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "pet"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "pet_play",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 7210
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 22
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 24
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "pet_walk"
+        }
+      ],
+      "capacity": {
+        "pets.active": 3,
+        "pet.cosmetic.slots": 4
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "bird_house",
+      "nameKey": "bld.nature.pet_corner_01.spec.bird_house",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "bird_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2255
+          }
+        ]
+      }
+    },
+    {
+      "key": "paw_park",
+      "nameKey": "bld.nature.pet_corner_01.spec.paw_park",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "parkour_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2255
+          }
+        ]
+      }
+    }
+  ]
+}

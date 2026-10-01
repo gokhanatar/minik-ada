@@ -1,0 +1,916 @@
+{
+  "id": "bld.art.music_studio_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "art",
+    "music"
+  ],
+  "nameKey": "bld.art.music_studio_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 15
+  },
+  "domain": "art",
+  "role": "music",
+  "maxCount": 1,
+  "affinity": "musical",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.art.music_studio_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rhythm",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2400
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 4
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "rhythm_game"
+        },
+        {
+          "kind": "action",
+          "key": "music_layers"
+        }
+      ],
+      "capacity": {
+        "music.layers": 2
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.art.music_studio_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rhythm",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 3840
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 8
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 17
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "play_records"
+        }
+      ],
+      "capacity": {
+        "music.layers": 4,
+        "records": 8
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.art.music_studio_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rhythm",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "look",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 6140
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 14
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 19
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "jam_session"
+        },
+        {
+          "kind": "action",
+          "key": "zone_music"
+        }
+      ],
+      "capacity": {
+        "music.layers": 6,
+        "records": 16
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.art.music_studio_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rhythm",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "look",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 9830
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 22
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 28
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 10
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 22
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "concert_stage.mini_concert"
+        },
+        {
+          "kind": "action",
+          "key": "recording_room.record_sound"
+        }
+      ],
+      "capacity": {
+        "music.layers": 7,
+        "records": 20
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.art.music_studio_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rhythm",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "look",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "play_music",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 15730
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 34
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 26
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 25
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "island_song"
+        }
+      ],
+      "capacity": {
+        "music.layers": 8,
+        "records": 24,
+        "song.slots": 3
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "concert_stage",
+      "nameKey": "bld.art.music_studio_01.spec.concert_stage",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "stage_light_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4915
+          }
+        ]
+      }
+    },
+    {
+      "key": "recording_room",
+      "nameKey": "bld.art.music_studio_01.spec.recording_room",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "instrument_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4915
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,841 @@
+{
+  "id": "bld.nature.pier_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "nature",
+    "fishing"
+  ],
+  "nameKey": "bld.nature.pier_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 9
+  },
+  "domain": "nature",
+  "role": "fishing",
+  "maxCount": 1,
+  "affinity": "explorer",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.nature.pier_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 2,
+          "d": 5
+        },
+        "collision": [
+          {
+            "min": [
+              -15,
+              0,
+              -39
+            ],
+            "size": [
+              30,
+              16,
+              78
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -16,
+            0,
+            -40
+          ],
+          "size": [
+            32,
+            20,
+            80
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 700
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 14
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 8
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "fishing"
+        },
+        {
+          "kind": "action",
+          "key": "shell_collect"
+        }
+      ],
+      "capacity": {
+        "fish.species": 6
+      },
+      "cpValue": 120,
+      "gather": [
+        {
+          "res": "res.raw.clay_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 8,
+          "slots": 2
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.nature.pier_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 2,
+          "d": 5
+        },
+        "collision": [
+          {
+            "min": [
+              -15,
+              0,
+              -39
+            ],
+            "size": [
+              30,
+              16,
+              78
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -16,
+            0,
+            -40
+          ],
+          "size": [
+            32,
+            20,
+            80
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1120
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 11
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "bait_select"
+        }
+      ],
+      "capacity": {
+        "fish.species": 12
+      },
+      "cpValue": 150,
+      "gather": [
+        {
+          "res": "res.raw.clay_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 8,
+          "slots": 2
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.nature.pier_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 2,
+          "d": 5
+        },
+        "collision": [
+          {
+            "min": [
+              -15,
+              0,
+              -39
+            ],
+            "size": [
+              30,
+              16,
+              78
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -16,
+            0,
+            -40
+          ],
+          "size": [
+            32,
+            20,
+            80
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1790
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 14
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "night_fishing"
+        }
+      ],
+      "capacity": {
+        "fish.species": 18
+      },
+      "cpValue": 200,
+      "gather": [
+        {
+          "res": "res.raw.clay_01",
+          "yield": 2,
+          "max": 3,
+          "regen": 8,
+          "slots": 2
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.nature.pier_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 2,
+          "d": 5
+        },
+        "collision": [
+          {
+            "min": [
+              -15,
+              0,
+              -39
+            ],
+            "size": [
+              30,
+              16,
+              78
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -16,
+            0,
+            -40
+          ],
+          "size": [
+            32,
+            20,
+            80
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "look",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2870
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 19
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "fisher_shelter.boat_out"
+        },
+        {
+          "kind": "action",
+          "key": "dive_pier.dive"
+        }
+      ],
+      "capacity": {
+        "fish.species": 22
+      },
+      "cpValue": 260,
+      "needsSpec": true,
+      "gather": [
+        {
+          "res": "res.raw.clay_01",
+          "yield": 2,
+          "max": 3,
+          "regen": 8,
+          "slots": 2
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.nature.pier_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 2,
+          "d": 5
+        },
+        "collision": [
+          {
+            "min": [
+              -15,
+              0,
+              -39
+            ],
+            "size": [
+              30,
+              16,
+              78
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -16,
+            0,
+            -40
+          ],
+          "size": [
+            32,
+            20,
+            80
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              32
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "look",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              -8,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "fish",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4590
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 24
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 22
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 24
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "aquarium"
+        }
+      ],
+      "capacity": {
+        "fish.species": 24,
+        "aquarium": 8
+      },
+      "cpValue": 340,
+      "gather": [
+        {
+          "res": "res.raw.clay_01",
+          "yield": 2,
+          "max": 3,
+          "regen": 8,
+          "slots": 3
+        }
+      ]
+    }
+  ],
+  "specializations": [
+    {
+      "key": "fisher_shelter",
+      "nameKey": "bld.nature.pier_01.spec.fisher_shelter",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "boat_net_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1435
+          }
+        ]
+      }
+    },
+    {
+      "key": "dive_pier",
+      "nameKey": "bld.nature.pier_01.spec.dive_pier",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "coral_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1435
+          }
+        ]
+      }
+    }
+  ]
+}
