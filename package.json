@@ -1,0 +1,9 @@
+{
+  "name": "minik",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "spike:dev": "pnpm --filter @minik/spike dev",
+    "spike:build": "pnpm --filter @minik/spike build"
+  }
+}
