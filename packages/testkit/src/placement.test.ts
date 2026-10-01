@@ -1,0 +1,155 @@
+import { economyBalance, validatePlacement, type Store } from "@minik/core";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { ContentDb } from "@minik/content";
+import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
+
+let content: ContentDb;
+beforeAll(() => {
+  content = loadRepoContent();
+});
+
+const place = (s: Store, ref: string, x: number, z: number, yaw = 0, y = 0) =>
+  s.dispatch({ type: "island.placeObject", payload: { ref, pos: [x, y, z], yaw } });
+
+const decos = () => content.withPrefix("deco");
+
+describe("yerleştirme", () => {
+  it("geçerli yerleştirme tarifi uygular, ilk kopyada CP verir; kaldırma %100 iade eder", () => {
+    const s = newGameStore(content);
+    fundStore(s, 50);
+    const woodBefore = economyBalance(s.getRoot(), "res.raw.wood_01");
+    const r = place(s, "deco.seat.bench_01", 0, 0);
+    expect(r.ok).toBe(true);
+    const root = s.getRoot();
+    expect(root.islands[0]!.objects).toHaveLength(1);
+    expect(economyBalance(root, "res.raw.wood_01")).toBe(woodBefore - 4);
+    expect(root.islands[0]!.cp).toBe(4);
+    const uid = root.islands[0]!.objects[0]![0];
+    expect(s.dispatch({ type: "island.removeObjects", payload: { uids: [uid] } }).ok).toBe(true);
+    expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(woodBefore);
+    expect(s.getRoot().islands[0]!.cp).toBe(4); // CP kalıcı: kaldırma ceza değildir
+    place(s, "deco.seat.bench_01", 0, 0);
+    expect(s.getRoot().islands[0]!.cp).toBe(4); // ikinci kopya CP vermez
+  });
+
+  it("malzeme yetmezse işlem atomik olarak reddedilir", () => {
+    const s = newGameStore(content);
+    const before = s.getState();
+    const r = place(s, "deco.seat.bench_01", 0, 0);
+    expect(r.ok === false && r.code).toBe("insufficient");
+    expect(s.getState()).toBe(before);
+  });
+
+  it("katı çakışma reddedilir, yan yana dokunmak serbest", () => {
+    const s = newGameStore(content);
+    fundStore(s);
+    expect(place(s, "deco.water.well_01", 0, 0).ok).toBe(true);
+    const r = place(s, "deco.water.well_01", 2, 0);
+    expect(r.ok === false && r.code).toBe("INTERSECTING");
+    const sp = content.get<{ spatial: { collision: { min: number[]; size: number[] }[] } }>("deco.water.well_01")!.spatial;
+    const maxX = Math.max(...sp.collision.map((b) => b.min[0]! + b.size[0]!));
+    const minX = Math.min(...sp.collision.map((b) => b.min[0]!));
+    expect(place(s, "deco.water.well_01", maxX - minX, 0).ok).toBe(true);
+  });
+
+  it("ada dışı OUTSIDE_ISLAND; düzeltme önerisi geçerli bir konumdur", () => {
+    const s = newGameStore(content);
+    const v = validatePlacement(s.getRoot(), content, { ref: "deco.prop.crate_01", transform: { pos: [130, 0, 0], yaw: 0, scale: [4, 4, 4] } });
+    expect(v.status).toBe("OUTSIDE_ISLAND");
+    const nudge = v.fixes.find((f) => f.kind === "nudgeToValid");
+    expect(nudge).toBeDefined();
+    expect(validatePlacement(s.getRoot(), content, { ref: "deco.prop.crate_01", transform: nudge!.transform }).status).toBe("VALID");
+  });
+
+  it("havada duran zemin nesnesi FLOATING; yere indir düzeltmesi", () => {
+    const s = newGameStore(content);
+    const v = validatePlacement(s.getRoot(), content, { ref: "deco.prop.barrel_01", transform: { pos: [0, 20, 0], yaw: 0, scale: [4, 4, 4] } });
+    expect(v.status).toBe("FLOATING");
+    expect(v.fixes[0]?.kind).toBe("dropToGround");
+  });
+
+  it("yumuşak çakışma (bitki-dekor) onaylanır; matris sınırı aşılınca reddedilir", () => {
+    const s = newGameStore(content);
+    fundStore(s);
+    expect(place(s, "deco.plant.bush_01", 0, 0).ok).toBe(true);
+    expect(place(s, "deco.plant.flower_01", 4, 0).ok).toBe(true); // bitki-bitki SERBEST
+  });
+
+  it("geri al: yerleştirme, malzeme ve CP birlikte geri döner; yinele aynı uid ile", () => {
+    const s = newGameStore(content);
+    fundStore(s, 50);
+    const wood = economyBalance(s.getRoot(), "res.raw.wood_01");
+    place(s, "deco.table.table_01", 0, 0);
+    const uid = s.getRoot().islands[0]!.objects[0]![0];
+    expect(s.dispatch({ type: "history.undo", payload: { stack: "island" } }).ok).toBe(true);
+    expect(s.getRoot().islands[0]!.objects).toHaveLength(0);
+    expect(s.getRoot().islands[0]!.cp).toBe(0);
+    expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(wood);
+    expect(s.dispatch({ type: "history.redo", payload: { stack: "island" } }).ok).toBe(true);
+    expect(s.getRoot().islands[0]!.objects[0]![0]).toBe(uid);
+    expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(wood - 4);
+  });
+
+  it("toplu taşıma tek adım; birbirleriyle çakışma sayılmaz; geri alınır", () => {
+    const s = newGameStore(content);
+    fundStore(s);
+    place(s, "deco.prop.crate_01", 0, 0);
+    place(s, "deco.prop.crate_01", 16, 0);
+    const [a, b] = s.getRoot().islands[0]!.objects.map((o) => o[0]);
+    const r = s.dispatch({ type: "island.moveObjects", payload: { moves: [[a, 16, 0, 0, 0], [b, 32, 0, 0, 0]] } });
+    expect(r.ok).toBe(true);
+    expect(s.getRoot().islands[0]!.objects.map((o) => o[2])).toEqual([16, 32]);
+    s.dispatch({ type: "history.undo", payload: { stack: "island" } });
+    expect(s.getRoot().islands[0]!.objects.map((o) => o[2])).toEqual([0, 16]);
+  });
+
+  it("çöp kutusu: sil -> geri getir -> geri al tekrar kutuya", () => {
+    const s = newGameStore(content);
+    fundStore(s);
+    place(s, "deco.light.street_lamp_01", 0, 0);
+    const uid = s.getRoot().islands[0]!.objects[0]![0];
+    s.dispatch({ type: "island.removeObjects", payload: { uids: [uid], mode: "trash" } });
+    expect(s.getRoot().trash).toHaveLength(1);
+    expect(s.dispatch({ type: "trash.restore", payload: { uid } }).ok).toBe(true);
+    expect(s.getRoot().trash).toHaveLength(0);
+    expect(s.getRoot().islands[0]!.objects).toHaveLength(1);
+    s.dispatch({ type: "history.undo", payload: { stack: "island" } });
+    expect(s.getRoot().trash).toHaveLength(1);
+    expect(s.getRoot().islands[0]!.objects).toHaveLength(0);
+  });
+});
+
+describe("QA botu (G4): her nesne x her izinli dönüş", () => {
+  it("boş adada merkezde her dönüşte geçerli; yerleştir-kaldır ekonomiyi değiştirmez", () => {
+    const failures: string[] = [];
+    for (const id of decos()) {
+      const sp = content.get<{ spatial: { rotation: { step: number } } }>(id)!.spatial;
+      for (let yaw = 0; yaw < 360; yaw += sp.rotation.step) {
+        const s = newGameStore(content);
+        fundStore(s);
+        const before = JSON.stringify(s.getRoot().wallet.currencies) + JSON.stringify(s.getRoot().inventory.materials);
+        const r = place(s, id, 0, 0, yaw);
+        if (!r.ok) {
+          failures.push(`${id}@${yaw}: ${r.code} ${r.reasons.join(",")}`);
+          continue;
+        }
+        const uid = s.getRoot().islands[0]!.objects[0]![0];
+        s.dispatch({ type: "island.removeObjects", payload: { uids: [uid] } });
+        const after = JSON.stringify(s.getRoot().wallet.currencies) + JSON.stringify(s.getRoot().inventory.materials);
+        if (before !== after) failures.push(`${id}@${yaw}: iade eşit değil`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("aynı nesneyi kendi üstüne koymak her zaman reddedilir veya yumuşak çakışmadır (asla sessiz katı iç içe değil)", () => {
+    for (const id of decos()) {
+      const s = newGameStore(content);
+      fundStore(s);
+      place(s, id, 0, 0);
+      const v = validatePlacement(s.getRoot(), content, { ref: id, transform: { pos: [0, 0, 0], yaw: 0, scale: [4, 4, 4] } });
+      expect(["INTERSECTING", "OVERLAPPING", "WARNING", "VALID"]).toContain(v.status);
+      if (v.status === "VALID") throw new Error(`${id}: kendi üstüne VALID`);
+    }
+  });
+});

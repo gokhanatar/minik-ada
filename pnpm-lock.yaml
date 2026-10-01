@@ -182,6 +182,9 @@ importers:
 
   packages/testkit:
     dependencies:
+      '@minik/content':
+        specifier: workspace:*
+        version: link:../content
       '@minik/core':
         specifier: workspace:*
         version: link:../core
@@ -191,6 +194,15 @@ importers:
       fast-check:
         specifier: 4.10.2
         version: 4.10.2
+
+  tools/content-gen:
+    dependencies:
+      '@minik/geo':
+        specifier: workspace:*
+        version: link:../../packages/geo
+      '@minik/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
 
   tools/geo-studio:
     dependencies:

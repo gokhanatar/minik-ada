@@ -17,6 +17,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: İçerik derlemesi
+        run: pnpm content:build
       - name: Tip denetimi
         run: pnpm typecheck
       - name: Lint (katmanlar, core ortam kuralları, sembol yasağı)

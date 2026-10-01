@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { OverlapClass } from "@minik/schema";
-import { validateDefs, type Issue, type SourceDef } from "./validate.ts";
+import { validateDefs, type Issue, type SourceDef } from "./validate";
 
 /**
  * `pnpm content:build` (docs/48): tanımları topla -> doğrula -> paket + manifest.
@@ -51,7 +51,7 @@ function stable(v: unknown): unknown {
 /** Kural dosyaları (çakışma matrisi vb.): şekil ve simetri denetimi. */
 export function loadRules(rulesDir: string, issues: Issue[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(rulesDir).filter((n) => n.endsWith(".json")).sort();
   } catch {

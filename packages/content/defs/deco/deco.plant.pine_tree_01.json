@@ -1,0 +1,112 @@
+{
+  "id": "deco.plant.pine_tree_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "pine"
+  ],
+  "nameKey": "item.deco.plant.pine_tree_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.pine_tree_01"
+  },
+  "recipe": "rcp.deco.pine_tree_01",
+  "cpValue": 3,
+  "theme": [
+    "forest"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -5
+        ],
+        "size": [
+          8,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -7,
+          7,
+          -7
+        ],
+        "size": [
+          14,
+          4,
+          14
+        ]
+      },
+      {
+        "min": [
+          -5,
+          13,
+          -5
+        ],
+        "size": [
+          10,
+          10,
+          10
+        ]
+      },
+      {
+        "min": [
+          -3,
+          25,
+          -3
+        ],
+        "size": [
+          6,
+          5,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        31,
+        16
+      ]
+    },
+    "height": 31,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

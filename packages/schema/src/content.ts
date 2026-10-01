@@ -122,7 +122,13 @@ export const OverlapClass = z.enum(["building", "solid", "linear", "deco", "smal
 export type OverlapClass = z.infer<typeof OverlapClass>;
 
 export const Spatial = z.object({
-  footprint: z.object({ w: int().min(1).max(16), d: int().min(1).max(16), mask: z.array(z.string().regex(/^[01]+$/)).optional() }),
+  footprint: z.object({
+    w: int().min(1).max(16),
+    d: int().min(1).max(16),
+    mask: z.array(z.string().regex(/^[01]+$/)).optional(),
+    /** Izgaranın pivota göre en küçük köşesi (U); yoksa ayak izi pivotta ortalanır. */
+    origin: z.tuple([U, U]).optional(),
+  }),
   collision: z.array(Box).min(1).max(4),
   visualBounds: Aabb,
   height: U.min(1),

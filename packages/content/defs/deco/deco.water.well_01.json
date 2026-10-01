@@ -1,0 +1,124 @@
+{
+  "id": "deco.water.well_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "water",
+    "well",
+    "stone"
+  ],
+  "nameKey": "item.deco.water.well_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "water",
+  "geo": {
+    "recipe": "deco.water.well_01"
+  },
+  "recipe": "rcp.deco.well_01",
+  "cpValue": 6,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "stone",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -5
+        ],
+        "size": [
+          1,
+          9,
+          10
+        ]
+      },
+      {
+        "min": [
+          -5,
+          0,
+          -8
+        ],
+        "size": [
+          13,
+          9,
+          16
+        ]
+      },
+      {
+        "min": [
+          -7,
+          11,
+          -1
+        ],
+        "size": [
+          14,
+          10,
+          2
+        ]
+      },
+      {
+        "min": [
+          -8,
+          23,
+          -5
+        ],
+        "size": [
+          16,
+          6,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -9,
+        0,
+        -9
+      ],
+      "size": [
+        18,
+        30,
+        18
+      ]
+    },
+    "height": 30,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          5,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

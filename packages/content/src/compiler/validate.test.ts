@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildContent } from "./build.ts";
-import { validateDefs } from "./validate.ts";
+import { buildContent } from "./build";
+import { validateDefs } from "./validate";
 
 const base = (id: string) => ({ id, ver: 1, since: "1.0.0", pack: "core", tags: ["t"], nameKey: `item.${id}.name`, origin: "base" });
 const spatial = {

@@ -1,0 +1,88 @@
+{
+  "id": "deco.seat.chair_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "chair",
+    "wood"
+  ],
+  "nameKey": "item.deco.seat.chair_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.chair_01"
+  },
+  "recipe": "rcp.deco.chair_01",
+  "cpValue": 3,
+  "theme": [
+    "cozy"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -3,
+          7,
+          -4
+        ],
+        "size": [
+          6,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -4
+      ],
+      "size": [
+        8,
+        12,
+        8
+      ]
+    },
+    "height": 12,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

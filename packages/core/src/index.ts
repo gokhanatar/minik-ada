@@ -34,4 +34,21 @@ export { err, ok, type Result } from "./shared/result";
 export { createRng, hash32, type Rng } from "./shared/rng";
 export { createProfile, type NewProfileInput } from "./state/profile";
 export { Store, type CommitListener, type StoreOptions } from "./state/store";
-export { createRegistry, economyBalance } from "./systems";
+export {
+  CONFIRMABLE,
+  createRegistry,
+  economyBalance,
+  footprintCells,
+  islandIndex,
+  spatialOf,
+  validatePlacement,
+  worldShape,
+  type Candidate,
+  type Fix,
+  type PlacementStatus,
+  type Reason,
+  type Transform,
+  type ValidationResult,
+} from "./systems";
+export { cosQ14, rotY, sinQ14 } from "./shared/fixed";
+export { emptyContent, type ContentLookup } from "./ports";

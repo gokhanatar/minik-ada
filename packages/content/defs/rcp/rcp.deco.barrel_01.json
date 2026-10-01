@@ -1,0 +1,27 @@
+{
+  "id": "rcp.deco.barrel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "prop"
+  ],
+  "nameKey": "item.rcp.deco.barrel_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 3
+    }
+  ],
+  "coin": 4,
+  "output": {
+    "kind": "placeable",
+    "id": "deco.prop.barrel_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

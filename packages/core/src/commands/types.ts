@@ -37,6 +37,8 @@ export interface Limits {
   derivedCountMax: number;
   batchMax: number;
   ledgerMax: number;
+  /** Sürüm başına Ada Seviyesi tavanı (1.0: 25). */
+  asCap: number;
 }
 
 export const DEFAULT_LIMITS: Limits = {
@@ -46,6 +48,7 @@ export const DEFAULT_LIMITS: Limits = {
   derivedCountMax: 32,
   batchMax: 64,
   ledgerMax: 200,
+  asCap: 25,
 };
 
 export interface Ctx {

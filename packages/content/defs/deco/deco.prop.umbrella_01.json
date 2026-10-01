@@ -1,0 +1,113 @@
+{
+  "id": "deco.prop.umbrella_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "umbrella",
+    "parasol",
+    "shade"
+  ],
+  "nameKey": "item.deco.prop.umbrella_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.umbrella_01"
+  },
+  "recipe": "rcp.deco.umbrella_01",
+  "cpValue": 4,
+  "theme": [
+    "beach"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          23,
+          6
+        ]
+      },
+      {
+        "min": [
+          -12,
+          25,
+          -7
+        ],
+        "size": [
+          1,
+          2,
+          14
+        ]
+      },
+      {
+        "min": [
+          -9,
+          25,
+          -12
+        ],
+        "size": [
+          21,
+          2,
+          24
+        ]
+      },
+      {
+        "min": [
+          -9,
+          29,
+          -9
+        ],
+        "size": [
+          18,
+          2,
+          18
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -13,
+        0,
+        -13
+      ],
+      "size": [
+        26,
+        32,
+        26
+      ]
+    },
+    "height": 32,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}
