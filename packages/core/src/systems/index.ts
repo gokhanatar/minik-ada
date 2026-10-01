@@ -1,5 +1,7 @@
 import { CommandRegistry } from "../commands/registry";
 import type { CommandHandler } from "../commands/types";
+import { blueprintHandlers } from "./blueprint";
+import { creationHandlers } from "./creation";
 import { economyHandlers } from "./economy";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
@@ -14,6 +16,8 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   walletHandlers as readonly CommandHandler[],
   placementHandlers as readonly CommandHandler[],
   progressionHandlers as readonly CommandHandler[],
+  creationHandlers,
+  blueprintHandlers,
 ];
 
 export function createRegistry(): CommandRegistry {
