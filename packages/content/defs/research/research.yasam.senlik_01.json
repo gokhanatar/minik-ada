@@ -1,0 +1,28 @@
+{
+  "id": "research.yasam.senlik_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yasam",
+    "family"
+  ],
+  "nameKey": "research.yasam.senlik_01.name",
+  "origin": "base",
+  "branch": "yasam",
+  "tier": 5,
+  "requires": [
+    "research.yasam.hayvan_01"
+  ],
+  "minAs": 23,
+  "cost": {
+    "inspire": 160
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.bunting"
+    }
+  ]
+}

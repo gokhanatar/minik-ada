@@ -1,12 +1,16 @@
 export * from "./ids";
 export * from "./units";
 export {
+  AffinityState,
+  BuildingState,
   CommandTuple,
   Inventory,
   Island,
   IslandObjectTuple,
   LedgerEntry,
   Meta,
+  NpcRequestState,
+  NpcState,
   Parcel,
   Player,
   QuarantineEntry,

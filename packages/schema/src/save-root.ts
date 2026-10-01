@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AffinityId } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -105,7 +106,27 @@ export const Inventory = z.looseObject({
   grants: z.array(z.string()),
   nodes: CountMap,
   marketCycle: z.looseObject({ refreshIx: count(), bought: CountMap }),
+  /** Zanaatta üretilmiş hazır kopyalar: çıktı idTable indeksi -> adet (docs/22 §3.1 `item`). */
+  copies: CountMap.optional(),
+  /** Emek Puanı (docs/24 §3.8): toplam, etkinlik dışı toplam ve tür başına yenilenme birikimi (anahtar = Resource kimliği). */
+  effort: z.looseObject({ total: count(), work: count(), acc: CountMap }).optional(),
+  /** İlham tazeliği (docs/24 §3.6): şarj, son eşitleme anındaki `effort.work`, son kullanılan nokta. */
+  inspire: z.looseObject({ charges: int().min(0).max(6), at: count(), last: z.string() }).optional(),
 });
+
+/** Bina durumu (docs/47 §4.2.7): konum ada nesnesinde (`objectUid`), seviye ve uzmanlık burada. Zamanlayıcı yok (K15). */
+export const BuildingState = z.looseObject({
+  objectUid: Uid,
+  defIx: int().min(0),
+  level: int().min(1).max(7),
+  spec: z.string().optional(),
+  skin: int().min(0).optional(),
+  counters: CountMap.optional(),
+});
+export type BuildingState = z.infer<typeof BuildingState>;
+
+/** Eğilim izi (docs/12 §3.7): seviye 1..10, toplam XP. */
+export const AffinityState = z.looseObject({ level: int().min(1).max(10), xp: count() });
 
 export const LedgerEntry = z.looseObject({
   seq: int().min(0),
@@ -193,11 +214,37 @@ export const QuarantineEntry = z.looseObject({
 });
 export type QuarantineEntry = z.infer<typeof QuarantineEntry>;
 
+/**
+ * NPC durumu (docs/47 §4.2.12, docs/20 §4). Konum, yol, hedef ve rezervasyon kaydedilmez;
+ * programdan hesaplanır. Sakin ve ziyaretçi tanımı başına bir kayıt (çapa) vardır; adadaki
+ * her ziyaretçi ayrıca `visit` taşıyan bir kayıttır ve isteği kapanınca silinir.
+ */
+export const NpcRequestState = z.looseObject({
+  rid: int().min(1),
+  id: z.string().min(1).max(32),
+  progress: z.array(count()).max(3),
+  offeredSeq: count(),
+});
+
+export const NpcState = z.looseObject({
+  defIx: int().min(0),
+  met: z.boolean(),
+  friendship: count(),
+  storyStep: int().min(0).max(5),
+  requestsDone: count(),
+  lastOfferSeq: count(),
+  recipesGiven: count(),
+  recent: z.array(z.string().min(1).max(32)).max(5),
+  visit: z.looseObject({ seq: count(), seed: int().min(0).max(2 ** 32 - 1) }).optional(),
+  request: NpcRequestState.optional(),
+});
+export type NpcState = z.infer<typeof NpcState>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
   player: Player,
-  character: z.looseObject({}),
+  character: z.looseObject({ affinities: z.partialRecord(AffinityId, AffinityState).optional() }),
   inventory: Inventory,
   wallet: Wallet,
   islands: z.array(Island).min(1),
@@ -205,13 +252,13 @@ export const SaveRoot = z.looseObject({
   blueprints: Pending,
   drawings: Pending,
   palettes: Pending,
-  buildings: Pending,
+  buildings: z.array(BuildingState),
   world: z.looseObject({}),
   quests: z.looseObject({}),
   collections: z.looseObject({}),
   research: z.looseObject({ done: z.array(int().min(0)) }),
   pets: Pending,
-  npcs: Pending,
+  npcs: z.array(NpcState).max(64),
   events: Pending,
   social: z.looseObject({ friends: Pending, visits: Pending, reactions: Pending, blocked: z.array(z.string()) }),
   purchases: Pending,

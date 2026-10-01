@@ -1,0 +1,39 @@
+{
+  "id": "research.editor.canlandirma_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "editor",
+    "tool"
+  ],
+  "nameKey": "research.editor.canlandirma_01.name",
+  "origin": "base",
+  "branch": "editor",
+  "tier": 1,
+  "requires": [],
+  "minAs": 6,
+  "cost": {
+    "inspire": 20
+  },
+  "unlocks": [
+    {
+      "kind": "tool",
+      "key": "animate_blink"
+    },
+    {
+      "kind": "tool",
+      "key": "animate_sound"
+    },
+    {
+      "kind": "tool",
+      "key": "animate_toggle"
+    },
+    {
+      "kind": "tool",
+      "key": "animate_particles"
+    }
+  ],
+  "editorTier": "easy"
+}

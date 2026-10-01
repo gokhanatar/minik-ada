@@ -1,0 +1,28 @@
+{
+  "id": "research.arazi.teras_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "arazi",
+    "family"
+  ],
+  "nameKey": "research.arazi.teras_01.name",
+  "origin": "base",
+  "branch": "arazi",
+  "tier": 4,
+  "requires": [
+    "research.arazi.kiyi_01"
+  ],
+  "minAs": 18,
+  "cost": {
+    "inspire": 110
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.retaining_wall"
+    }
+  ]
+}

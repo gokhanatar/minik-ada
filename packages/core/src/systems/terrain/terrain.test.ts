@@ -7,6 +7,7 @@ import { createProfile } from "../../state/profile";
 import { Store } from "../../state/store";
 import { createRegistry } from "../index";
 import { decodeChunk, isDefaultCells, paintBase, paintOver, RAMP_E, RAMP_N, RAMP_S, RAMP_STEP, RAMP_W, rampValid, terrainLevelAt, terrainOf } from "../../shared/terrain";
+import { buildIslandNav, findPath, reachable, refreshIslandNav, walkableAt } from "../../pathing";
 import { objectFootprint } from "./occupancy";
 
 const box = (w: number, d: number, rule: Spatial["placementRule"] = "ground", overlapClass: Spatial["overlapClass"] = "solid"): Spatial => ({
@@ -322,5 +323,26 @@ describe("özellik: rastgele darbe dizileri", () => {
       }),
       { numRuns: 120 },
     );
+  });
+});
+
+describe("yol bulma kancası (docs/17 §3.7)", () => {
+  it("su yürünmez; seviye farkı rampasız geçilmez, rampa ekseninden geçilir", () => {
+    const s = newStore();
+    const nav = buildIslandNav(s.getRoot(), content);
+    expect(findPath(nav.grid, [-4, 0], [3, 0])).not.toBeNull();
+    // x = 0 sütununu yükselt: duvar.
+    run(s, "terrain.setLevel", { cells: rect(0, -8, 0, 7), level: 1 });
+    refreshIslandNav(nav, s.getRoot(), content);
+    expect(findPath(nav.grid, [-4, 0], [3, 0])).toBeNull();
+    expect(reachable(nav.grid, [-4, 0], [0, 0])).toBe(false);
+    // Batıdan çıkan rampa (-1,0) -> (0,0); doğu inişinde (1,0) batıya çıkan rampa.
+    run(s, "terrain.setRamp", { cell: [-1, 0], dir: RAMP_E });
+    run(s, "terrain.setRamp", { cell: [1, 0], dir: RAMP_W });
+    refreshIslandNav(nav, s.getRoot(), content);
+    expect(findPath(nav.grid, [-4, 0], [3, 0])).not.toBeNull();
+    run(s, "terrain.setLevel", { cells: [[-3, 3]], level: -1 });
+    refreshIslandNav(nav, s.getRoot(), content);
+    expect(walkableAt(nav.grid, -3, 3)).toBe(false);
   });
 });
