@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
-import { IdbStorage, NativeStorage } from "@minik/platform";
+import { FakeIap, fakeCatalog, IdbStorage, NativeIap, NativeStorage, StoreEntitlements, storeHost } from "@minik/platform";
 import { CameraRig, createPaletteMaterial, IslandView, RigCamera } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
@@ -58,14 +58,14 @@ async function main(): Promise<void> {
 
   // 4) Kayıt yükle (kurtarma ağacı), 5) depo.
   const registry = createRegistry();
-  const outcome = await loadProfile({ storage, registry, log, storeOptions: { dev: DEV } });
+  const outcome = await loadProfile({ storage, registry, log, storeOptions: { dev: DEV, content } });
   let store: Store;
   if (outcome.kind === "loaded") {
     store = outcome.store;
   } else if (outcome.kind === "fresh") {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const root = createProfile({ playerId: uuid(), deviceId: uuid(), createdAt: Date.now(), seed, contentVersion: content.contentVersion, appBuild: APP_BUILD, manifestHash: manifest.packs.map((p) => p.sha256).join("").slice(0, 16) });
-    store = new Store(registry, root, { dev: DEV });
+    store = new Store(registry, root, { dev: DEV, content });
     await storage.write("device/id", new TextEncoder().encode(root.meta.deviceId), true);
   } else {
     // Daha yeni sürüm veya kurtarma: ekranlar Faz 10'da; şimdilik yüklemeyi durdur.
@@ -77,6 +77,12 @@ async function main(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void save.flush().then(() => save.snapshot());
   });
+  // 8) Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
+  const iapDefs = (corePack as unknown as { defs: { id: string; priceTier?: string }[] }).defs.filter((d) => d.id.startsWith("iap."));
+  const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))));
+  const entitlements = new StoreEntitlements(iap, storeHost(store), { now: () => Date.now(), persist: () => save.flush(), tzOffsetMin: () => -new Date().getTimezoneOffset() });
+  void entitlements.start();
+  document.addEventListener("visibilitychange", () => void (!document.hidden && entitlements.refresh()));
 
   // 6) Render.
   const { engine, backend } = await createEngine(canvas);
@@ -159,7 +165,7 @@ async function main(): Promise<void> {
   if (DEV || params.get("debug") === "1") {
     mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend });
   }
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene };
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, entitlements };
 }
 
 main().catch((e) => {

@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Building, type Condition, type Cost, type Decoration, type Item, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Building, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -163,6 +163,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   }
 
   checkBuildingsAndResearch(defs, buildings, researchNodes, issues, ref);
+  checkPurchases(defs, issues, ref);
   return { defs, issues };
 }
 
@@ -346,3 +347,38 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Mağaza ürünleri (docs/25 §3.3, §3.4, §4; docs/42 §3.4). Tüketilmeyen olma ve "para ilerleme
+// satın almaz" şemada zorunludur (`type` sabit, ödül türleri yalnızca görünüm).
+
+/** 1.0 vitrini tek ekrana sığar (docs/25 §3.3-6). */
+const PRODUCTS_MAX_1_0 = 10;
+/** K7 ayrılmıştır, 1.0'da kullanılmaz (docs/25 §3.4). */
+const RESERVED_TIERS = new Set(["K7"]);
+const GIFT_SECTIONS = new Set(["decor", "creator", "bundle"]);
+
+function checkPurchases(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
+  const owner = new Map<string, string>();
+  let count10 = 0;
+  for (const [id, { prefix, def }] of defs) {
+    if (prefix !== "iap") continue;
+    const file = `${id}.json`;
+    const p = def as Purchase;
+    if (p.productId !== id) issues.push({ rule: "V-M01", file, id, message: "productId kimlikle aynı olmalı (iki mağazada aynı ad)" });
+    if (p.since.startsWith("1.0.") && RESERVED_TIERS.has(p.priceTier)) issues.push({ rule: "V-M02", file, id, message: `fiyat kademesi ${p.priceTier} 1.0'da kullanılmaz` });
+    if (p.origin !== "paid") issues.push({ rule: "V-M03", file, id, message: 'ürün origin "paid" olmalı' });
+    if (p.oneTime && p.section !== "bundle") issues.push({ rule: "V-M04", file, id, message: "oneTime yalnızca Kurucu Paketi gibi demetlerde" });
+    if (p.giftCopies > 0 && !GIFT_SECTIONS.has(p.section)) issues.push({ rule: "V-M04", file, id, message: `hediye kopya yalnızca dekor/parça paketlerinde (${p.section})` });
+    if (p.since.startsWith("1.0.")) count10++;
+    for (const g of p.grants) {
+      ref(file, id, g.id);
+      const target = defs.get(g.id)?.def as { origin?: string } | undefined;
+      // Ücretsiz içerik satılamaz (K20; çeşit satılır, yetenek satılmaz).
+      if (target && target.origin !== "paid") issues.push({ rule: "V-M05", file, id, message: `ücretsiz içerik pakete konamaz: ${g.id}` });
+      const prev = owner.get(g.id);
+      if (prev && prev !== id) issues.push({ rule: "V-M06", file, id, message: `${g.id} iki üründe birden (${prev}); örtüşme yasak` });
+      else owner.set(g.id, id);
+    }
+  }
+  if (count10 > PRODUCTS_MAX_1_0) issues.push({ rule: "V-M07", file: "iap", message: `1.0 ürün sayısı ${count10} > ${PRODUCTS_MAX_1_0}` });
+}

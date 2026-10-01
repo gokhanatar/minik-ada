@@ -145,6 +145,23 @@ export const Wallet = z.looseObject({
   pendingUndo: z.looseObject({ ledgerSeq: int().min(0), untilPlayMs: GameMs }).optional(),
 });
 
+/**
+ * Satın alma kaydı (docs/47 §4.2.15): ürün başına tek kayıt. Ham işlem kimliği tutulmaz, özeti
+ * tutulur. `price` mağaza fiyatının kuruş (alt birim) cinsinden tamsayısı; aylık sınır defteri için.
+ */
+export const PurchaseRecord = z.looseObject({
+  defIx: int().min(0),
+  productId: ContentId,
+  store: z.enum(["appstore", "play", "fake"]),
+  state: z.enum(["pending", "owned", "refunded", "revoked"]),
+  txIdHash: z.string().max(64),
+  at: WallMs,
+  grantedKeys: z.array(z.string()),
+  price: count().optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+});
+export type PurchaseRecord = z.infer<typeof PurchaseRecord>;
+
 /** Sıkı nesne kaydı (docs/47 §4.2.6): [uid, ref, x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, flags]. */
 export const IslandObjectTuple = z.tuple([Uid, int(), U, U, U, Deg, Tilt, ScaleQ, ScaleQ, ScaleQ, ColorIx, ColorIx, ColorIx, int().min(0).max(255)]);
 export type IslandObjectTuple = z.infer<typeof IslandObjectTuple>;
@@ -242,7 +259,7 @@ export const SaveRoot = z.looseObject({
   npcs: z.array(NpcState).max(64),
   events: Pending,
   social: z.looseObject({ friends: Pending, visits: Pending, reactions: Pending, blocked: z.array(z.string()) }),
-  purchases: Pending,
+  purchases: z.array(PurchaseRecord),
   trash: z.array(TrashEntry).max(200),
   undo: z.array(UndoEntry),
   journal: Pending,

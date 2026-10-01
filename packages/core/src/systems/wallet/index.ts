@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { CommandHandler } from "../../commands/types";
 import { reject } from "../../commands/types";
 import { idIndex, internId } from "../../shared/id-table";
+import { entitlementHandlers } from "./entitlements";
 
 /**
  * Cüzdan (docs/47 §4.2.5): İnci ve yetkiler izole, tek yazma yolu. 1.0'da yerel otorite;
@@ -77,4 +78,4 @@ export const walletSpendPearls: CommandHandler<Earn> = {
   },
 };
 
-export const walletHandlers = [walletEarnPearls, walletSpendPearls];
+export const walletHandlers = [walletEarnPearls, walletSpendPearls, ...entitlementHandlers];

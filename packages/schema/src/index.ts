@@ -13,6 +13,7 @@ export {
   NpcState,
   Parcel,
   Player,
+  PurchaseRecord,
   QuarantineEntry,
   ROOT_KEYS,
   SAVE_VERSION,
