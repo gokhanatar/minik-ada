@@ -1,6 +1,7 @@
 import { CommandRegistry } from "../commands/registry";
 import type { CommandHandler } from "../commands/types";
 import { economyHandlers } from "./economy";
+import { npcHandlers } from "./npc";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
 import { walletHandlers } from "./wallet";
@@ -14,6 +15,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   walletHandlers as readonly CommandHandler[],
   placementHandlers as readonly CommandHandler[],
   progressionHandlers as readonly CommandHandler[],
+  npcHandlers as readonly CommandHandler[],
 ];
 
 export function createRegistry(): CommandRegistry {

@@ -1,0 +1,331 @@
+{
+  "id": "npc.resident.librarian_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "npc",
+    "resident",
+    "library"
+  ],
+  "nameKey": "npc.resident.librarian_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.knowledge.library_01"
+  },
+  "role": "scientist",
+  "kind": "resident",
+  "appearance": {
+    "appearanceSeed": 410923,
+    "palette": [
+      27,
+      5,
+      12
+    ]
+  },
+  "home": "bld.knowledge.library_01",
+  "schedule": [
+    {
+      "slot": 0,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 3
+        },
+        {
+          "want": "read",
+          "tag": "bench",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 3
+        },
+        {
+          "want": "read",
+          "tag": "seat",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "targets": [
+        {
+          "want": "read",
+          "tag": "bench",
+          "w": 2
+        },
+        {
+          "want": "look",
+          "tag": "plant",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "targets": [
+        {
+          "want": "read",
+          "tag": "seat",
+          "w": 2
+        },
+        {
+          "want": "view_water",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "targets": [
+        {
+          "want": "look",
+          "tag": "light",
+          "w": 2
+        },
+        {
+          "want": "view_water",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "targets": [
+        {
+          "want": "sleep",
+          "w": 5
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "targets": [
+        {
+          "want": "sleep",
+          "w": 4
+        },
+        {
+          "want": "own_building",
+          "w": 1
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "bench",
+      "picture": "deco.seat.bench_01",
+      "pictogram": "home",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "bench"
+        }
+      ],
+      "near": {
+        "kind": "home",
+        "within": 6
+      },
+      "weight": 8,
+      "labelKey": "npc.request.bench"
+    },
+    {
+      "id": "lantern",
+      "picture": "deco.light.lantern_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "lantern"
+        }
+      ],
+      "weight": 8,
+      "labelKey": "npc.request.lantern"
+    },
+    {
+      "id": "give_wood",
+      "picture": "res.raw.wood_01",
+      "pictogram": "hand",
+      "objectives": [],
+      "give": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 4
+        }
+      ],
+      "weight": 6,
+      "coinMul": 90,
+      "labelKey": "npc.request.give_wood"
+    },
+    {
+      "id": "pot",
+      "picture": "deco.plant.pot_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "pot"
+        }
+      ],
+      "weight": 6,
+      "labelKey": "npc.request.pot"
+    },
+    {
+      "id": "street_lamp",
+      "picture": "deco.light.street_lamp_01",
+      "pictogram": "home",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "lamp"
+        }
+      ],
+      "near": {
+        "kind": "home",
+        "within": 6
+      },
+      "weight": 4,
+      "coinMul": 120,
+      "labelKey": "npc.request.street_lamp"
+    }
+  ],
+  "recipePool": [],
+  "story": [
+    {
+      "quest": "qst.story.selin_01",
+      "gate": {},
+      "picture": "npc.resident.librarian_01",
+      "pictogram": "npc",
+      "rewards": [
+        {
+          "kind": "currency",
+          "id": "cur.soft.sikke_01",
+          "n": 180
+        }
+      ],
+      "labelKey": "npc.resident.librarian_01.story.s1"
+    },
+    {
+      "quest": "qst.story.selin_02",
+      "gate": {},
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "bench"
+        },
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "light"
+        }
+      ],
+      "near": {
+        "kind": "home",
+        "within": 6
+      },
+      "picture": "deco.seat.bench_01",
+      "pictogram": "together",
+      "rewards": [
+        {
+          "kind": "currency",
+          "id": "cur.soft.sikke_01",
+          "n": 180
+        },
+        {
+          "kind": "currency",
+          "id": "cur.unlock.ilham_01",
+          "n": 10
+        }
+      ],
+      "labelKey": "npc.resident.librarian_01.story.s2"
+    },
+    {
+      "quest": "qst.story.selin_03",
+      "gate": {
+        "friendship": 4,
+        "homeLevel": 2
+      },
+      "picture": "npc.resident.librarian_01",
+      "pictogram": "together",
+      "rewards": [
+        {
+          "kind": "currency",
+          "id": "cur.soft.sikke_01",
+          "n": 385
+        }
+      ],
+      "labelKey": "npc.resident.librarian_01.story.s3"
+    },
+    {
+      "quest": "qst.story.selin_04",
+      "gate": {
+        "friendship": 9
+      },
+      "picture": "npc.resident.librarian_01",
+      "pictogram": "camera",
+      "rewards": [
+        {
+          "kind": "currency",
+          "id": "cur.soft.sikke_01",
+          "n": 670
+        }
+      ],
+      "labelKey": "npc.resident.librarian_01.story.s4"
+    },
+    {
+      "quest": "qst.story.selin_05",
+      "gate": {
+        "friendship": 15,
+        "homeLevel": 3
+      },
+      "picture": "npc.resident.librarian_01",
+      "pictogram": "sparkle",
+      "rewards": [
+        {
+          "kind": "currency",
+          "id": "cur.soft.sikke_01",
+          "n": 1155
+        },
+        {
+          "kind": "currency",
+          "id": "cur.premium.inci_01",
+          "n": 5
+        }
+      ],
+      "labelKey": "npc.resident.librarian_01.story.s5"
+    }
+  ],
+  "voice": "voice.murmur.npc_resident_librarian_01",
+  "arrival": "boat"
+}

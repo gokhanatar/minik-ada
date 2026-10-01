@@ -266,6 +266,104 @@ export const Currency = ContentBase.extend({
 });
 export type Currency = z.infer<typeof Currency>;
 
+/** Tek hedef sayaç tavanı (docs/47 §8; öğütme yasağı, plan §3.10). */
+export const OBJECTIVE_MAX_COUNT = 30;
+
+export const ObjectiveType = z.enum([
+  "place", "remove_to_storage", "craft", "gather", "build", "upgrade",
+  "unlock_parcel", "research", "creation_finish", "creation_place", "blueprint_save",
+  "blueprint_build", "photo_take", "share_card", "outfit_change", "activity_do",
+  "npc_request_done", "pet_interact", "discovery_find", "paint_terrain", "zone_label",
+  "drawing_make", "behavior_attach", "visit_island", "sell", "spend", "earn",
+]);
+
+/** Olay sayan hedef (docs/47 §3.4). `state` = adadaki güncel durum, `event` = sunulduktan sonraki eylemler. */
+export const Objective = z.object({
+  type: ObjectiveType,
+  count: int().min(1).max(OBJECTIVE_MAX_COUNT),
+  mode: z.enum(["event", "state"]),
+  id: ContentId.optional(),
+  tag: Tag.optional(),
+  where: Condition.optional(),
+  distinct: z.boolean().optional(),
+});
+export type Objective = z.infer<typeof Objective>;
+
+/**
+ * NPC (docs/47 §4.1.12, docs/20). Görünüm, karakter parça sistemi (docs/13) gelene kadar
+ * tohum + palet indeksidir. Program docs/20 §3.3'teki 8 dilimlik ağırlıklı hedef tablosudur.
+ * İstek ve öykü adımları resimlidir: `picture` istenen şeyin render'ı, `pictogram` koşul resmi;
+ * yazı yalnızca ikincil etiket anahtarıdır (K18).
+ */
+export const NpcWant = z.enum(["sit", "use", "sleep", "read", "eat", "play", "look", "stand", "own_building", "view_water", "wander"]);
+export const NpcPictogram = z.enum(["water", "home", "npc", "hand", "together", "camera", "sparkle", "flower", "note"]);
+const NpcNear = z.object({ kind: z.enum(["shore", "home"]), within: int().min(1).max(8) });
+
+export const NpcRequest = z
+  .object({
+    id: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/),
+    picture: ContentId,
+    pictogram: NpcPictogram.optional(),
+    objectives: z.array(Objective).max(3),
+    give: z.array(Amount).max(3).optional(),
+    near: NpcNear.optional(),
+    weight: int().min(1).max(100),
+    /** Sikke çarpanı yüzde (docs/20 §3.5: 0,8–1,5). */
+    coinMul: int().min(80).max(150).optional(),
+    minAs: int().min(1).max(40).optional(),
+    rewards: z.array(Reward).max(3).optional(),
+    labelKey: LocKey,
+  })
+  .refine((r) => r.objectives.length > 0 || (r.give?.length ?? 0) > 0, { message: "istek en az bir hedef ya da verme ister" });
+export type NpcRequest = z.infer<typeof NpcRequest>;
+
+export const NpcStoryStep = z.object({
+  quest: ContentId.optional(),
+  gate: z.object({
+    friendship: count().optional(),
+    homeLevel: int().min(1).max(7).optional(),
+    requests: count().optional(),
+    condition: Condition.optional(),
+  }),
+  objectives: z.array(Objective).max(3).optional(),
+  give: z.array(Amount).max(3).optional(),
+  near: NpcNear.optional(),
+  picture: ContentId,
+  pictogram: NpcPictogram.optional(),
+  rewards: z.array(Reward).max(4),
+  labelKey: LocKey,
+});
+export type NpcStoryStep = z.infer<typeof NpcStoryStep>;
+
+export const Npc = ContentBase.extend({
+  role: z.enum(["visitor", "merchant", "master", "artist", "scientist", "musician", "explorer", "child", "guest"]),
+  kind: z.enum(["resident", "visitor"]),
+  appearance: z.object({
+    appearanceSeed: int().min(0).max(2 ** 32 - 1),
+    palette: z.array(ColorIx).min(1).max(8),
+    scale: int().min(50).max(120).optional(),
+  }),
+  home: ContentId.optional(),
+  schedule: z
+    .array(z.object({ slot: int().min(0).max(7), targets: z.array(z.object({ want: NpcWant, tag: Tag.optional(), w: int().min(1).max(10) })).min(1).max(6) }))
+    .min(1)
+    .max(8),
+  requests: z.array(NpcRequest).max(24).optional(),
+  recipePool: z.array(ContentId).max(12).optional(),
+  story: z.array(NpcStoryStep).length(5).optional(),
+  keepsake: ContentId.optional(),
+  voice: z.string().regex(/^[a-z][a-z0-9_.]*$/),
+  arrival: z.enum(["boat", "walk", "balloon"]),
+}).superRefine((n, ctx) => {
+  if (n.kind === "resident" && !n.home) ctx.addIssue({ code: "custom", message: "sakin bir binaya bağlıdır (home)" });
+  if (n.kind === "visitor" && n.story) ctx.addIssue({ code: "custom", message: "ziyaretçinin öyküsü olmaz" });
+  const slots = n.schedule.map((s) => s.slot);
+  if (new Set(slots).size !== slots.length) ctx.addIssue({ code: "custom", message: "program dilimi iki kez tanımlı" });
+  const ids = (n.requests ?? []).map((r) => r.id);
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", message: "istek kimliği iki kez tanımlı" });
+});
+export type Npc = z.infer<typeof Npc>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -275,4 +373,5 @@ export const SCHEMA_BY_PREFIX = {
   rcp: Recipe,
   res: Resource,
   cur: Currency,
+  npc: Npc,
 } as const;
