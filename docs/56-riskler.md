@@ -115,7 +115,7 @@ Sahip kısaltmaları: **ÜS** = ürün sahibi, **CC** = Claude Code (uygulama ve
 | EK-05 | İade / istismar (satın al, kullan, iade et) | 3 | 2 | 6 | Yetki mağazadan yeniden okunur; iade edilen içerikle yerleştirilmiş eşyalar kaldırılmaz, yeni kopya konamaz | CC | İade oranı |
 | EK-06 | Sunucusuz IAP korsana açık | 4 | 2 | 8 | Kabul edilir (tek oyunculu, rekabet yok). iOS'ta doğrulanmış işlem, Android'de imza denetimi | ÜS | - |
 | EK-07 | Öğütme duvarı (geç oyunda ilerleme çok yavaş) | 3 | 3 | 9 | Hedef: her 5–10 dakikada anlamlı açılım; simülatör üst ucu denetler | CC | G7, beta |
-| EK-08 | 1.0 oyuncusu AS tavanına 1.1'den önce varır | 4 | 2 | 8 | Taşan CP saklanır; koşullu keşifler ve defter sürer; 1.1 takvimi | ÜS | Simülatör: tavana varış < 30 gün |
+| EK-08 | 1.0 oyuncusu AS tavanına 1.1'den önce varır | 4 | 2 | 8 | Taşan CP saklanır; koşullu keşifler ve defter sürer; 1.1 takvimi; AS 20 sonrası yenilik çarpanı öğütmeyi keser | ÜS | Simülatör: tavana varış < 75 gün (hedef ~90. gün, `docs/24` §3.4) |
 | EK-09 | Bölgesel fiyat ve kur oynaklığı (Türkiye) | 4 | 2 | 8 | Mağaza fiyat kademeleri üç ayda bir gözden geçirilir; aldatıcı indirim yasağı | ÜS | Kur değişimi > %20 |
 | EK-10 | İnci (yalnız kazanılan) 1.0'da harcanacak yer bulamaz ya da birikip 1.5'te satışı anlamsızlaştırır | 2 | 3 | 6 | İnci kataloğu 1.0'da dolu; kazanılabilir toplam İnci içerikten hesaplanır ve tavanlıdır | CC | Simülatör İnci birikimi |
 

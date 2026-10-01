@@ -1,5 +1,5 @@
 # 27 — Görevler
-> Kapsam: 1.0 = görev sistemi, koşul dili, resimli görev balonu, günlük 3 öneri, 60 görev (öğretici zinciri dahil). Mevsim etkinliğinin kendi görev zinciri docs/28'dedir ve bu 60'a dahil değildir. 1.1-1.2 = kalan sakin öyküleri (1.0 binalarının diğer 13 sakini + 8 yeni bina), yeni mevsim zincirleri. Çevrim içi (1.5+) = sosyal görevler (ziyaret, tepki), etkinlik ödülünün sunucuda teslimi. 1.6 = haftalık meydan okuma görevleri. 2.0 = Usta İşleri aşama görevleri.
+> Kapsam: 1.0 = görev sistemi, koşul dili, resimli görev balonu, günlük 3 öneri, 60 görev (öğretici zinciri dahil). Mevsim etkinliğinin kendi görev zinciri docs/28'dedir ve bu 60'a dahil değildir. 1.1-1.4 = kalan sakin öyküleri (1.0 binalarının diğer 13 sakini + 8 yeni bina), yeni mevsim zincirleri, yeni koleksiyon kitaplarının zincirleri (1.3-1.4). Çevrim içi (1.5+) = sosyal görevler (ziyaret, tepki), etkinlik ödülünün sunucuda teslimi. 1.6 = haftalık meydan okuma görevleri. 2.0 = Usta İşleri aşama görevleri.
 
 ## 1. Amaç ve ilkeler
 
@@ -341,7 +341,7 @@ Sikke sütunu teslim ödülüdür. "AS" görevin açıldığı seviyedir. Koşul
 | 59 | `quest.social.sample_01` | Örnek bir adayı gez | `visit_island{sample: any, count: 1}` | 8 | 105 + 10 İlham |
 | 60 | `quest.social.card_01` | Bir paylaşım kartı hazırla | `share_card_create{count: 1}` | 8 | 105 |
 
-Dağılım denetimi (AS'ye göre açılan görev sayısı): AS 1-5: 20; AS 6-9: 22; AS 10-15: 17; AS 16-25: 1. 1.0'da AS 16 sonrası tek görev vardır (uzmanlaşma); o aralıkta yönlendirme günlük öneriler, ziyaretçi istekleri, haftalık tema, mevsim etkinliği ve koleksiyon sayfalarından gelir. Bu bilinçli bir boşluktur ve 1.1'de kalan 8 binanın sakin öyküleriyle (40 görev) doldurulur; G0'da 1.0 için AS 16-25 aralığına 8-10 görev eklenmesi değerlendirilmelidir (§8).
+Dağılım denetimi (AS'ye göre açılan görev sayısı): AS 1-5: 20; AS 6-9: 22; AS 10-15: 17; AS 16-25: 1. 1.0'da AS 16 sonrası tek görev vardır (uzmanlaşma); o aralıkta yönlendirme günlük öneriler, ziyaretçi istekleri, haftalık tema, mevsim etkinliği ve koleksiyon sayfalarından gelir. Bu bilinçli bir boşluktur ve 1.1'de kalan 8 binanın sakin öyküleriyle (40 görev) doldurulur. Ömürlük eğriyle (`docs/24` §3.4) AS 16-25 aralığı aktif profilde ~11. günden ~90. güne uzanır (eskiden ~30 gün); bu yüzden 1.0 için AS 16-25 aralığına 8-10 görev eklenmesi önceliklidir (§8; ürün kararı gerekir). Görevler CP vermediği için eklenecek görevler AS eğrisini hızlandırmaz, yalnızca yönlendirir.
 
 ## 4. Veri
 

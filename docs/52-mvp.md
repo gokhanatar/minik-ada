@@ -33,7 +33,7 @@
 
 | Kalem | Miktar | Kaynak |
 |---|---|---|
-| Parsel | başlangıç 4, 1.0 tavanı 22 (AS 25); ada alanı 48x48 hücre = 36 parsel baştan hazır (1.1: 30, 1.2: 36) | plan §3.1 |
+| Parsel | başlangıç 4, 1.0 tavanı 22 (AS 25); ada alanı 48x48 hücre = 36 parsel baştan hazır (1.1: 26, 1.2: 30, 1.3: 33, 1.4: 36) | plan §3.1 |
 | Ada Seviyesi | AS 1–25 | plan §10.2 |
 | Bina | 16 bina x 5 seviye (L4'te uzmanlaşma) | plan §10.2; kesin liste §8 (`docs/10` ile aynı) |
 | Yapı parçası | 60 (ilkel + mimari) | plan §8 |
@@ -305,7 +305,7 @@ Tetikleyici: kritik yoldaki bir kapı tarihinin 1 haftadan fazla sapması (`docs
 | DoD maddesi ölçülemiyor | Madde sözle yazılmış, testi yok | §6'daki her maddenin ölçüm yöntemi var | G12 denetimi | Test yazılır; madde testsiz "tamam" sayılmaz |
 | Zorunlu özellik yetişmiyor | Tahmin hatası | §3.5 C listesi önceden belli | Kritik yol sapması | Yayın tarihi kayar; özellik yarım çıkarılmaz |
 | Kesilen özelliğin izi kaldı | Kod kesildi, UI girişi ya da içerik atfı kaldı | Kesme = bayrak kapatma + içerik doğrulayıcı | İçerik doğrulayıcı: kapalı bayrağa atıf veren tanım hata verir | Atıf kaldırılır ya da bayrak koşulu eklenir |
-| 1.0 oyuncusu AS 25 tavanına erken çarptı | Zaman eğrisi 30. günde AS 24–25 öngörür (1.0 tavanı 25); hızlı oyuncu daha erken varır | Simülatörde "tavana varış günü" çıktısı; taşan CP saklanır (§8) | Simülatör: aktif profil tavana < 30 günde varıyor | 1.1 takvimi öne çekilir ya da AS 20–25 eşikleri yeniden dengelenir |
+| 1.0 oyuncusu AS 25 tavanına erken çarptı | Zaman eğrisi 90. günde AS 25 öngörür (1.0 tavanı 25; ömürlük eğri); hızlı oyuncu daha erken varır | Simülatörde "tavana varış günü" çıktısı; taşan CP saklanır (§8); AS 20 sonrası yenilik çarpanı öğütmeyi keser | Simülatör: aktif profil tavana < 75 günde varıyor | 1.1 takvimi öne çekilir ya da AS 21–25 eşikleri/yeni tür arzı yeniden dengelenir (bekleme eklenmez, K15) |
 
 ## 6. Test ve kabul ölçütleri
 
@@ -331,7 +331,7 @@ Plan §16'daki tanımın ölçülebilir biçimi. Her satır "kanıt" olmadan tam
 | D14 | Zamanlayıcı yok | Kod taraması + arayüz taraması (sayaç/saat bileşeni). K15 muafiyeti: İnci harcamasında 3 dk geri al penceresi ve ebeveyn kapısında 3 yanlışta 30 sn bekleme güvenlik gecikmesidir, bu testte muaf tutulur | 0 |
 | D15 | Satın alma kenar senaryoları | İki mağazada sandbox: iptal, bekleyen, iade, geri yükleme, çift dokunma, aile paylaşımı (yalnızca iOS) | Hepsi yeşil |
 | D16 | Çocuk Modu, ebeveyn kapısı, "verilerimi sil" | Elle senaryo + Playwright | Çalışır; kapısız satın alma/dış bağlantı yolu 0 |
-| D17 | Ekonomi simülatörü | 5 profil x 180 gün | Hedef eğri +-%15; "48 saat ilerleme yok" alarmı 0 |
+| D17 | Ekonomi simülatörü | 5 profil x 180 gün + uzun ufuk koşusu (`docs/24` §3.12) | Hedef eğri +-%15; "48 saat ilerleme yok" alarmı 0; A1–A17 yeşil |
 | D18 | Çevrim içi hazırlık | Plan §7.10 tablosunun her satırı + sahte sunucu sözleşme testleri | Hepsi yeşil |
 | D19 | Metinsiz derleme | `empty` dil paketiyle ilk 60 dk botu + insan testi | Tamamlanır |
 | D20 | İkon kalite kapıları | Okunabilirlik, silüet, ayırt edilebilirlik, renk körü, çocuk tanıma | Tüm ikonlar geçer; kaynakta 0 emoji/sembol karakteri |
@@ -366,7 +366,7 @@ Plan §16'daki tanımın ölçülebilir biçimi. Her satır "kanıt" olmadan tam
 | 1.1–1.2'ye kalan 8 bina (kesin) | 1.1: Terzi, Liman (Keşif Balonu ile), Müze, Sanat Stüdyosu; 1.2: Sera, Foto Stüdyosu, Plaj ve Havuz, Oyun Parkı | G0'da plan değeri kabul edildi; `docs/54` |
 | Gömülü örnek ada sayısı | 6 | Her oyuncu tipinden en az birine hitap edecek çeşitlilik; boyut bütçesi `docs/37` |
 | AS tavanı sonrası taşan CP | Saklanır; sonraki sürümde AS'ye sayılır | 1.0 oyuncusu tavanda ilerleme kaybetmez |
-| Simülatör çıktısı: tavana varış günü | G0'da plan değeri kabul edildi: aktif profil 30. günde AS 24–25 (tavan) ve 22 parsel; gündelik profil simülatörle belirlenir | Simülatörle doğrulanır |
+| Simülatör çıktısı: tavana varış günü | Ürün kararı (plan §3.2): aktif profil 90. günde AS 25 (tavan) ve 22 parsel; AS 40 ~2. yıl; gündelik profil AS 40'a 4–5 yılda | Simülatörle doğrulanır |
 | 1.0'da açık kalabilecek P2 sayısı | <= 15 | Yayın kararı için |
 | Kapsam kilidi noktası | G9 | Bundan sonra 1.0'a özellik eklenmez |
 | Kesme tetikleyicisi | Kritik yolda kapı sapması > 1 hafta ya da toplam K > 260 | `docs/59`, `docs/60` ile ortak |
@@ -374,7 +374,7 @@ Plan §16'daki tanımın ölçülebilir biçimi. Her satır "kanıt" olmadan tam
 **Planda bulunan ve bu dosyayı etkileyen çelişkiler (G0'da kapatıldı):**
 
 1. Plan §8 "MVP içerik hedefi: 24 bina x 5 seviye" der; §10.2 1.0 satırı "16 bina" der. G0'da kapatıldı: 1.0'da 16 bina, kalan 8 bina 1.1–1.2; içerik hedefi 16 bina x 5 seviye, 60 yapı parçası, 180 dekor, 120 karakter parçası, 3 hayvan, 2 tema, 40 tarif, 60 görev, 1 etkinlik paketi (bu dosya uyumlu).
-2. Zaman eğrisi (plan §3.2) ile 1.0 tavanı. G0'da kapatıldı: zaman eğrisi 30. günde AS 24–25 ve 22 parsel (1.0 tavanı: AS 25, parsel 22); taşan CP saklanır, tavan yükselince geriye dönük işlenir; 1.1 = AS 32 / 30 parsel, 1.2 = AS 40 / 36 parsel.
+2. Zaman eğrisi (plan §3.2) ile 1.0 tavanı. Ürün kararıyla güncellendi (ömürlük ilerleme): zaman eğrisi 30. günde AS 20 ve 16 parsel, 90. günde AS 25 ve 22 parsel (1.0 tavanı: AS 25, parsel 22); taşan CP saklanır, tavan yükselince geriye dönük işlenir; 1.1 = AS 28 / 26 parsel, 1.2 = AS 32 / 30, 1.3 = AS 36 / 33, 1.4 = AS 40 / 36.
 3. Plan §4.11 "Yaşayan eser"i 1.0 listesinde sayar; §13 madde 7–8 "MVP sonrası" der. G0'da kapatıldı: Yaşayan eser 1.1 (YR19; bu dosya uyumlu).
 4. Plan §3.16 (7. gün) "Ada Günlüğü ilk sayfa" der; §13 madde 4 "MVP sonrası" der. G0'da kapatıldı: Ada Günlüğü 1.1 (IL10; bu dosya uyumlu).
 5. Plan §3.2 (3. gün) ve §3.16 (5. gün) "arkadaş kodu/ziyaret, tepkiler" der. G0'da kapatıldı: arkadaş/ziyaret/tepki 1.5; 1.0'da karşılığı örnek adalar ve plan kodudur (bu dosya uyumlu).

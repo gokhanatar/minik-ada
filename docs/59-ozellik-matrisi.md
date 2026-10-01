@@ -115,7 +115,7 @@ TM10 ve TM13 negatif puanlıdır ama kural 5 gereği zorunlu bağımlılıktır 
 | Kimlik | Özellik | D | K | R | P | Sürüm | Bağımlılık |
 |---|---|---|---|---|---|---|---|
 | AD01 | Ada ve parsel modeli, arazi görünümü | 5 | 3 | 2 | 5 | 1.0 | TM01, TM12 |
-| AD02 | Parsel genişleme (36 parsel; parsel tavanı 1.0 = 22, 1.1 = 30, 1.2 = 36), keşif işaretleri, kilometre taşı projeleri | 4 | 2 | 2 | 4 | 1.0 | AD01, EK01, EK07 |
+| AD02 | Parsel genişleme (36 parsel; parsel tavanı 1.0 = 22, 1.1 = 26, 1.2 = 30, 1.3 = 33, 1.4 = 36), keşif işaretleri, kilometre taşı projeleri | 4 | 2 | 2 | 4 | 1.0 | AD01, EK01, EK07 |
 | AD03 | Arazi boyama | 3 | 2 | 2 | 2 | 1.0 | AD01 |
 | AD04 | Arazi yüksekliği, su, otomatik kenar kalıpları | 3 | 4 | 3 | -1 | 1.0 | AD03, KR07, YL01 |
 | AD05 | Bölge etiketleme ve adlandırma | 2 | 2 | 1 | 1 | 1.0 | AD01, SN06 |
@@ -189,7 +189,7 @@ YR14 negatif puanlı olmasına karşın planın 1.0 satırında adıyla geçer; 
 | BN03 | Uzmanlaşma (L4) | 3 | 2 | 2 | 2 | 1.0 | BN02 |
 | BN04 | Dış görünüm kaplaması | 2 | 2 | 1 | 1 | 1.0 | BN01 |
 | BN05 | Kalan 8 bina | 3 | 3 | 2 | 1 | 1.1–1.2 | BN01 |
-| BN06 | L6–7 | 2 | 3 | 2 | -1 | 1.2 | BN02 |
+| BN06 | L6–7 | 2 | 3 | 2 | -1 | 1.1 | BN02 |
 | BN07 | Ev iç mekânı | 4 | 4 | 3 | 1 | 1.2 | BN01, SN01, YL01 |
 
 **Ekonomi ve ilerleme (EK)**
@@ -202,7 +202,7 @@ YR14 negatif puanlı olmasına karşın planın 1.0 satırında adıyla geçer; 
 | EK04 | Depo kapasitesi | 2 | 1 | 1 | 2 | 1.0 | EK01, BN01 |
 | EK05 | Araştırma ağacı | 4 | 3 | 2 | 3 | 1.0 | EK01, KR05, BN01 |
 | EK06 | Pazar | 3 | 2 | 2 | 2 | 1.0 | EK01, BN01, CN01 |
-| EK07 | Canlılık Puanı ve Ada Seviyesi (AS 1–25) | 5 | 2 | 3 | 5 | 1.0 | EK01, BN02 |
+| EK07 | Canlılık Puanı ve Ada Seviyesi (AS 1–25; iki bölgeli eşik, AS 20 sonrası yenilik çarpanı; tavan 1.1–1.4'te 28/32/36/40) | 5 | 2 | 3 | 5 | 1.0 | EK01, BN02 |
 | EK08 | Ekonomi simülatörü | 2 | 3 | 2 | -1 | 1.0 | TM03, EK01 |
 
 EK08 negatif puanlıdır ama G7 kapısının kendisidir; zorunludur.
@@ -346,7 +346,7 @@ OYUN
     - ayarlar: ses, titreşim, erişilebilirlik, el düzeni, etiket göster [SN10, 1.0]
 - 2 Ada
   - 2.1 Parseller
-    - 8x8 parsel, başlangıç 4, tavan 36 (1.0'da 22, 1.1'de 30, 1.2'de 36) [AD01, AD02, 1.0]
+    - 8x8 parsel, başlangıç 4, tavan 36 (1.0'da 22, 1.1'de 26, 1.2'de 30, 1.3'te 33, 1.4'te 36) [AD01, AD02, 1.0]
     - serbest komşu seçimi, sis perdesi
     - keşif işaretleri, kilometre taşı projeleri [AD02, 1.0]
     - 96x96 ve ek adalar [GL02, GL01, 2.0]
@@ -357,7 +357,7 @@ OYUN
     - bölge/bitki fırçası [1.0, docs/57 madde 11]
   - 2.3 Binalar
     - 16 bina [BN01, 1.0]; kalan 8 bina [BN05, 1.1–1.2]
-    - yükseltme L1–5 [BN02, 1.0]; L6–7 [BN06, 1.2]
+    - yükseltme L1–5 [BN02, 1.0]; L6–7 [BN06, 1.1]
     - uzmanlaşma L4 [BN03, 1.0]
     - dış kaplama [BN04, 1.0]
     - iç mekân (Ev) [BN07, 1.2]

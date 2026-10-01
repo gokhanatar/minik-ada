@@ -1,5 +1,5 @@
 # 26 — Koleksiyonlar
-> Kapsam: 1.0 = Ada Defteri'nin koleksiyon bölümü (14 kategori, 43 ödüllü sayfa), 36 başarım, Yaratımlar portfolyosu. 1.1-1.2 = Müze sergisi (1.1), yeni içerik için ek sayfalar, mevsim sayfaları, Festival Bileti sayfaları. Çevrim içi (1.5+) = İnci ödüllerinin sunucuda teslimi; başkalarının vitrinini görme (docs/29). 2.0 = biyom koleksiyonları, Usta İşleri sayfası, mevsim arşivi.
+> Kapsam: 1.0 = Ada Defteri'nin koleksiyon bölümü (14 kategori, 43 ödüllü sayfa), 36 başarım, Yaratımlar portfolyosu. 1.1-1.4 = Müze sergisi (1.1), yeni içerik için ek sayfalar, mevsim sayfaları, Festival Bileti sayfaları, yeni koleksiyon kitapları (1.3-1.4; geç AS'lerin yeni CP arzı, `docs/24` §3.1), AS 40 sonrası Ada Defteri kilometre taşları ve "Ada Ustası" unvanı (1.4; tanım `docs/63` §3.9). Çevrim içi (1.5+) = İnci ödüllerinin sunucuda teslimi; başkalarının vitrinini görme (docs/29). 2.0 = biyom koleksiyonları, Usta İşleri sayfası, mevsim arşivi.
 
 ## 1. Amaç ve ilkeler
 
@@ -123,7 +123,7 @@ Her sayfa: 60 CP + İnci sütunundaki miktar + özel ödül. Toplam: 2.580 CP, 1
 
 Denetimler: mobilya 60 + dekor 120 = 180 katalog nesnesi (plan §8); kıyafet 96 + saç ve yüz 24 = 120 karakter parçası; bina 16; tarif 40. Sayfaya özel ödül nesneleri 180/120 hedeflerine **ek** küçük bir settir (28 dekor/parça, 12 karakter parçası/efekt, 1 zemin boyası, 1 müzik katmanı, 1 amblem çerçevesi) ve kendileri hiçbir sayfanın girdisi değildir (döngüsel gereksinim olmaz).
 
-Sayfa zorluk dağılımı (simülatör hedefi, `aktif` profil): ilk sayfa (Kuruluş) ilk 30 dakikada; 5 sayfa ilk gün; 15 sayfa 7. gün; 30 sayfa 30. gün; 43 sayfa 1.0 içeriğinin sonu.
+Sayfa zorluk dağılımı (simülatör hedefi, `aktif` profil): ilk sayfa (Kuruluş) ilk 30 dakikada; 5 sayfa ilk gün; 12 sayfa 7. gün (AS 15); 22 sayfa 30. gün (AS 20); 43 sayfa 1.0 içeriğinin sonu (~90. gün, AS 25; ömürlük eğri, `docs/24` §3.4).
 
 ### 3.5 Yaratımlar portfolyosu
 

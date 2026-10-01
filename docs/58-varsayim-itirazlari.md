@@ -108,7 +108,7 @@ Kabul edilmiş kararlara rağmen izlenmesi gereken karşı görüşler. Her biri
 | Kimlik | Karar | Karşı görüş | Fikri değiştirecek kanıt | İlgili risk | O durumda yapılacak |
 |---|---|---|---|---|---|
 | Aİ-01 | K1 web yığını | Oyun motoru bellekte daha öngörülebilir; WebView bu tür bir 3B oyunu min cihazda taşımayabilir | G1: < 30 fps, > 450 MB ya da 20 dk'da bellek artışı | TK-01, TK-14 | Godot 4'e geçiş (kayıp <= 2 hafta) |
-| Aİ-02 | K15 zamanlayıcı yok | Bekleme, cozy oyunlarda geri dönüşün ana nedenidir; onsuz D7 düşebilir ve içerik hızla tükenir | G13: D7 < %15; simülatör: aktif profil AS tavanına < 30 günde varıyor | TS-06, TS-08 | Proje derinliği ve koşullu keşifler artırılır; zamanlayıcı eklenmez |
+| Aİ-02 | K15 zamanlayıcı yok | Bekleme, cozy oyunlarda geri dönüşün ana nedenidir; onsuz D7 düşebilir ve içerik hızla tükenir | G13: D7 < %15; simülatör: aktif profil 1.0 AS tavanına < 75 günde varıyor (hedef ~90. gün) | TS-06, TS-08 | Proje derinliği ve koşullu keşifler artırılır; zamanlayıcı eklenmez |
 | Aİ-03 | K0 çevrimdışı | Bulut kayıt olmadan ilk ada kaybı haberi mağaza puanını düşürür | Yorumlarda ve destek iletilerinde kayıp bildirimi | CD-01 | Dışa aktarma önerisi güçlendirilir; çevrim içi kapı öne çekilir (yalnız bulut kayıt) |
 | Aİ-04 | K12 analitik yok | Veri olmadan ekonomi ve öğretici ayarı körlemesine yapılır | G13'te "veri yetersiz" | CD-03 | Gönüllü beta paneli büyütülür; 1.5'te ebeveyn onaylı analitik |
 | Aİ-05 | K13 prosedürel sanat | Koddan üretilen modeller elle yapılanın sıcaklığına ulaşamayabilir | G2 stil onayı alınamıyor; G8 görüşmelerinde "soğuk" | PS-02, PS-05 | Stil kuralları güncellenir; yalnız animasyon için dış destek |

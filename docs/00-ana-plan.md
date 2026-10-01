@@ -65,7 +65,7 @@ Geri dönme nedeni "yapmak zorundayım" değil "yarım projem ve adamda ne deği
 ## 3. Oyun Sistemleri
 
 ### 3.1 Ada ve Genişleme
-- **Izgara:** 1 hücre = 1 m. Ada **parsel**lerden oluşur (8×8 hücre). Başlangıç 4 parsel (16×16). Ada alanı 48×48 (36 parsel) 1.0'dan itibaren hazırdır; **açılabilir parsel tavanı AS'ye bağlıdır**: 1.0 (AS 25) 22 parsel, 1.1 (AS 32) 30 parsel, 1.2 (AS 40) 36 parsel; v2.0 96×96 + ek adalar.
+- **Izgara:** 1 hücre = 1 m. Ada **parsel**lerden oluşur (8×8 hücre). Başlangıç 4 parsel (16×16). Ada alanı 48×48 (36 parsel) 1.0'dan itibaren hazırdır; **açılabilir parsel tavanı AS'ye bağlıdır**: 1.0 (AS 25) 22 parsel, 1.1 (AS 28) 26, 1.2 (AS 32) 30, 1.3 (AS 36) 33, 1.4 (AS 40) 36 parsel; v2.0 96×96 + ek adalar.
 - **Gün döngüsü ve Gök Kadranı'nın sahibi dokümanı:** `docs/08` (döngü, evreler, hava) ve `docs/10` Gözlemevi (Gök Kadranı arayüzü).
 - **Parsel seçimi oyuncunundur:** sınırdaki herhangi bir komşu parsel açılabilir → ada şekli kişiye özgü (uzun, L, halka...). Bazı parsellerde **keşif işareti** (enkaz, kayalık, antik taş) görünür: açınca keşif/tarif verir.
 - **Açma şartı:** AS eşiği + Sikke + 1–2 malzeme; her 5. parselde bir "kilometre taşı projesi" (ör. köprüyü onar). Maliyet `P(n) = 200 · 1.35^n` (n > 18'de öğütme duvarı riski; `docs/24` §8'deki parçalı formül simülatörde sınanır, kazanan ADR ile kilitlenir).
@@ -74,10 +74,11 @@ Geri dönme nedeni "yapmak zorundayım" değil "yarım projem ve adamda ne deği
 - **Temalar** (tropik, orman, kış...): zemin/ağaç/su/gök varlık setini değiştiren veri paketi; yerleşime ve ilerlemeye dokunmaz; parsel bazında uygulanabilir.
 
 ### 3.2 İlerleme: Ada Seviyesi ve Eğilimler
-- **Canlılık puanı (CP)** → Ada Seviyesi. `AS(n) eşiği = 50 · n^1.8`. CP kaynakları kasıtlı olarak çoğul: bina kurma/yükseltme, **benzersiz** nesne yerleştirme (kopya spam'i CP vermez, ilk 3 kopya azalan verim), yaratım tamamlama, keşif, koleksiyon sayfası, ziyaretçi isteği, fotoğraf görevi.
+- **Ömürlük ilerleme ilkesi:** Oyun "2 günde bitip silinen" değil, yıllarca oynanan bir oyundur. İlk oturum cömert ve hızlıdır (her 5–10 dakikada açılım), sonra ilerleme **giderek yavaşlar**; **AS 40 zor ve saygın bir hedeftir**: aktif oyuncu (günde ~1,5 saat) için yaklaşık **2 yıl**, gündelik oyuncu (günde ~30 dk) için 4–6 yıl. Ama yavaşlık **öğütme ile değil yenilik ile** sağlanır: geç oyunda CP yalnızca *yeni* şeylerden gelir (ilk kez yapılan yaratım türü, yeni koleksiyon kaydı, yeni keşif, yeni mevsim içeriği, Usta işi); aynı şeyi tekrarlamak CP'ye neredeyse hiç katkı vermez. Böylece AS 40'a ancak yıllar içinde gelen içeriği görmüş ve gerçekten çok şey yaratmış oyuncu ulaşır. Seviye yavaşken oyuncu boş kalmaz: yaratıcılık (K20), koleksiyonlar, mevsimler ve keşifler seviyeden bağımsız her zaman açıktır.
+- **Canlılık puanı (CP)** → Ada Seviyesi. Eşik formülü iki bölgelidir: `CP(n) = 50 · n^1.8` (n ≤ 20; hızlı başlangıç) ve `CP(n) = 50 · n^1.8 · 1.10^(n−20)` (n > 20; saygın geç oyun). Kesin katsayılar ekonomi simülatöründe aşağıdaki eğriyi tutturacak şekilde kilitlenir. CP kaynakları kasıtlı olarak çoğul: bina kurma/yükseltme, **benzersiz** nesne yerleştirme (kopya spam'i CP vermez, ilk 3 kopya azalan verim), yaratım tamamlama, keşif, koleksiyon sayfası, ziyaretçi isteği, fotoğraf görevi. AS 20'den sonra "yenilik çarpanı": tekrarlanan kaynak türleri (aynı istek türü, aynı tarif, benzer yaratım) CP'nin küçük bir kısmını (%20) verir; yeni türler tam CP verir. **Geç içerik CP ölçeği:** 1.1–1.4 ile gelen içeriğin CP değerleri sürüme göre ölçeklenir (yeni bina/koleksiyon/keşif, eşik büyümesiyle orantılı CP verir); böylece AS 40 içerik adedini patlatmadan erişilebilir kalır.
 - **Eğilimler (10):** meraklı, yaratıcı, sportif, müzikal, kâşif, koleksiyoncu, inşaatçı, gurme, bilimci, sanatçı. Her biri ilgili etkinlikten 1–10 seviye; seviye → animasyon, diyalog, kozmetik, o alana özel görev. Hepsi birlikte yükselir; "en yüksek 3" karakter kartında rozet olur. Kilit yok, sıfırlama yok.
 - **Araştırma (Kütüphane):** İlham harcanan dallanan ağaç; **yaratıcı araçları ve parça ailelerini** açar (ayna, simetri, serbest döndürme, kavisli parçalar...). Güç değil imkân açar. Bina kurmak araştırma istemez; L3/L5 yükseltmeleri **oyuncunun seçtiği herhangi bir daldan** bir düğüm ister (alan-dal bağı yok). Ağacın tam tanımı (dallar, kademeler, İlham bedelleri) `docs/65-arastirma-agaci.md`'de.
-- **Zaman eğrisi (hedef; "aktif" profil = günde ~3×30 dk, süreler kümülatif oynama süresi; ekonomi simülatörüyle doğrulanır):**
+- **Zaman eğrisi (hedef; "aktif" profil = günde ~3×30 dk; ilk satırlar kümülatif oynama süresi, 30 gün ve sonrası takvim süresi; gündelik profil (günde ~30 dk) erken oyunda ~3 kat yavaş, geç oyunda içerik akışıyla sınırlı olduğundan fark kapanır; ekonomi simülatörüyle doğrulanır):**
 
 | Süre | Oyuncunun elinde olan |
 |---|---|
@@ -86,11 +87,14 @@ Geri dönme nedeni "yapmak zorundayım" değil "yarım projem ve adamda ne deği
 | 1 saat | Kafe L1, ilk ziyaretçi NPC, zanaat, Kütüphane L1, 6 parsel, AS 7 |
 | 3 saat | İlk araştırma dalı, 8 bina, arazi boyama, AS 10 |
 | 1 gün | Gün/gece keşifleri, ilk evcil hayvan, plan (blueprint) kaydı, 9 parsel, AS 11 |
-| 3 gün | Arazi yükseklik düzenleme, Pazar, bina L3'ler, uygulamaya gömülü tüm örnek adalar (çevrimdışı gezinti, internet gerekmez) + plan kodu içe aktarma, AS 14 |
-| 7 gün | İlk uzmanlaşma (L4), ilk haftalık yaratıcı tema (gömülü), 14 parsel, AS 17 |
-| 30 gün | 22 parsel (1.0 tavanı), 2. tema, gelişmiş editör araçlarının tamamı, 16 bina, AS 24–25 (1.0 tavanı; tavan sonrası CP birikir) |
-| 90 gün (1.1 çıktıysa) | 1.0 binalarının tamamı L5, koleksiyonların ~%60'ı, 30 parsel, AS 32 |
-| 6 ay (1.2 çıktıysa) | AS 40, 36 parsel, mevsim arşivi; Usta İşleri ve ikinci ada 2.0 ile |
+| 3 gün | Pazar, bina L3'ler, plan kodu içe/dışa aktarma, AS 13 |
+| 7 gün | Arazi yükseklik düzenleme ve uygulamaya gömülü tüm örnek adalar (AS 14; çevrimdışı gezinti, internet gerekmez), ilk uzmanlaşma (L4), ilk haftalık yaratıcı tema (gömülü), 12 parsel, AS 15 |
+| 30 gün | 16 parsel, 2. tema, gelişmiş editör araçlarının çoğu, 16 binanın hepsi açık (çoğu kurulu), AS 20 |
+| 90 gün | 22 parsel, 16 bina, 1.0 binalarının çoğu L4–L5, AS 25 (1.0 tavanı; tavan sonrası CP birikir, yeni sürümle işlenir) |
+| 6 ay (1.1) | 26 parsel, ilk 1.1 binaları, koleksiyonların ~%40'ı, AS 28–29 |
+| 1 yıl (1.2–1.3) | 30–33 parsel, bir mevsim döngüsünün tamamı, 1.0 binalarının tamamı L5, AS 33–34 |
+| 18 ay (1.3–1.4) | Çoğu bina L6–L7, koleksiyonların ~%75'i, AS 37 |
+| 2 yıl (1.4) | **AS 40**: 36 parsel, bütün binalar L7, iki mevsim döngüsünün içeriği; "Ada Ustası" unvanı. Usta İşleri ve ikinci ada 2.0 ile |
 
 ### 3.3 Binalar
 Her bina bir **işlev** taşır; saf dekor bina yok (dekor zaten ayrı katalog). 6 alan, 24 çekirdek bina:
@@ -176,7 +180,7 @@ Hedef: hangi saç + şapka + gözlük + ceket + çanta kombinasyonu seçilirse s
 - **Dekor ve yapı parçaları "sahip olunan tarif"tir:** tarif bir kez açılır, her kopya malzeme harcar. **İstisna (K20): temel yapı parçaları** (blok, panel, silindir, küre, kama, kemer, çatı, direk ve temel mimari aile) **malzeme harcamaz, sınırsızdır** — sınır yalnızca teknik bütçedir. Malzeme; özel parça aileleri, mobilya, dekor ve binalar içindir. Envanterde binlerce stok sayısı yerine "tarif + malzeme" → enflasyon ve kopya hatası sınıfı küçülür. Kaldırılan nesne malzemesinin %100'ünü iade eder (yaratıcılığı cezalandırmamak için).
 - Dönüşüm: malzeme → Sikke (Pazar, düşük kur); Sikke → malzeme (Pazar rafı; stok oynadıkça yenilenir — "günlük" değil, K15); **İnci → Sikke yok** (pay-to-progress'i kesmek için). Zamanlayıcı olmadığı için süre atlama/hızlandırıcı diye bir şey yoktur; para ile ilerleme satın alınamaz.
 - **Zamanlayıcısız tempo:** ilerlemeyi frenleyen tek şey emek ve eşiklerdir → (1) malzeme toplamak eylem ister, kaynak noktaları oynadıkça yenilenir; (2) her bina/yükseltme AS + araştırma şartı taşır; (3) depo tavanı stoklamayı sınırlar; (4) CP yalnızca *çeşitlilikten* gelir. Simülatör "tek oturumda her şeyi bitirme" ve "öğütme duvarı" uçlarını birlikte denetler: hedef, her 5–10 dakikada bir anlamlı açılım.
-- **Ekonomi simülatörü (`tools/econ-sim`)**: 5 profil (yeni, gündelik 2×10 dk, aktif 3×30 dk, ödeyen, ödemeyen) × 180 gün Monte Carlo; çıktılar: AS eğrisi, darboğaz kaynağı, birikim/enflasyon, "48 saat ilerleme yok" alarmı. Denge sayıları bu araçtan çıkmadan içerik kilitlenmez.
+- **Ekonomi simülatörü (`tools/econ-sim`)**: 5 profil (yeni, gündelik ~30 dk/gün, aktif 3×30 dk, ödeyen, ödemeyen) × 180 gün Monte Carlo + uzun koşu (aktif 730 gün, gündelik 1.825 gün; sürüm tavanları ve içerik takvimiyle); çıktılar: AS eğrisi, darboğaz kaynağı, birikim/enflasyon, "48 saat ilerleme yok" alarmı. Denge sayıları bu araçtan çıkmadan içerik kilitlenmez.
 
 ### 3.9 Gelir Modeli (reklamsız)
 **Karşılaştırma:** *Tek seferlik ücretli* → dürüst ama erişim ve canlı içerik finansmanı zayıf. *Abonelik tek başına* → gündelik oyuncuya ağır. *Sezon bileti (süreli)* → FOMO. *Loot box* → çocuk kitlesiyle kabul edilemez. **Seçim: karma, şeffaf, kalıcı.**
@@ -216,7 +220,7 @@ Hedef: hangi saç + şapka + gözlük + ceket + çanta kombinasyonu seçilirse s
 - QR: yalnızca **gösterilir** (plan kodu/ada kartı); 1.0'da QR okuma ve kamera izni yok — kod yazarak veya dosya ile içe aktarma.
 
 ### 3.14 Oyun Sonu
-"Her şeyi açtım" cevabı sayı büyütmek değil: **Usta İşleri** (2.0; çok aşamalı, kendi tasarladığın anıt projeleri; büyük parça bütçesi), mevsim arşivi, koleksiyon nadirleri (gece/hava/mevsim koşullu keşifler), ikinci ada ve biyomlar (2.0), haftalık meydan okuma (1.6), plan yayıncılığı ve takipçi (1.6), tema bölgesi rozetleri, **Ada Günlüğü** (1.1; adanın zaman içindeki fotoğraf arşivi — bağlılık duygusu). 1.0'da AS 25 tavanına ulaşan oyuncu için: CP birikmeye devam eder (1.1'de tavan 32'ye çıkınca geriye dönük işlenir), haftalık yaratıcı tema, koşullu keşifler, koleksiyon tamamlama, Serbest Atölye. Prestij/sıfırlama yok.
+"Her şeyi açtım" cevabı sayı büyütmek değil: **Usta İşleri** (2.0; çok aşamalı, kendi tasarladığın anıt projeleri; büyük parça bütçesi), mevsim arşivi, koleksiyon nadirleri (gece/hava/mevsim koşullu keşifler), ikinci ada ve biyomlar (2.0), haftalık meydan okuma (1.6), plan yayıncılığı ve takipçi (1.6), tema bölgesi rozetleri, **Ada Günlüğü** (1.1; adanın zaman içindeki fotoğraf arşivi — bağlılık duygusu). Sürüm başına AS tavanı: 1.0: 25 · 1.1: 28 · 1.2: 32 · 1.3: 36 · 1.4: 40 (hepsi çevrimdışı içerik güncellemesi). Tavana ulaşan oyuncu için: CP birikmeye devam eder (yeni sürümde tavan yükselince geriye dönük işlenir). AS 40 sonrası: seviye yok, CP "Ada Defteri" kilometre taşlarına (kozmetik unvan ve rozet) akar, haftalık yaratıcı tema, koşullu keşifler, koleksiyon tamamlama, Serbest Atölye. Prestij/sıfırlama yok.
 
 ### 3.15 21 "Vay!" Anı (15, 20 ve 21 numaralılar 1.1+/1.5+/2.0)
 1 şişeden çıkan mektup ve adanın ilk ışığı · 2 ilk kıyafet değişiminde karakterin aynaya bakması · 3 ilk binanın "kutudan çıkma" animasyonu · 4 ilk yükseltmede silüetin değişmesi · 5 sis perdesinin kalkıp yeni parselin açılması · 6 ilk kendi yaratımına isim verip plakasının çakılması · 7 ilk gün batımı (müzik katmanı değişir) · 8 gece ışıklarının tek tek yanması · 9 ilk ziyaretçinin tekneyle gelişi · 10 ilk evcil hayvanın peşine takılması · 11 ilk yağmur ve su birikintileri · 12 ilk nadir keşif (ateş böcekleri) · 13 uzaklaşınca adanın bütün olarak görünmesi · 14 ilk paylaşım kartı · 15 arkadaşın bıraktığı çıkartmayı bulmak · 16 ilk planı tek dokunuşla yeniden kurmak · 17 uzmanlaşma seçimi · 18 Gök Kadranı ile zamanı çevirmek · 19 mevsimin adayı bir gecede değiştirmesi · 20 Ada Günlüğü'nde 1. gün ile 30. günü yan yana görmek · 21 ilk Usta İşi'nin açılış töreni.
@@ -607,7 +611,8 @@ Ayrıca dilimde: tam oturma sistemi (30 parçada kanıtlanmış), ikon sistemini
 | Sürüm | İçerik | Neden / bağımlılık |
 |---|---|---|
 | **1.0 — Piyasaya çıkış (tamamen çevrimdışı)** | 36 parsel, 16 bina, AS 1–25, tam karakter slotları, **§4.11 yaratıcılık katmanlarının 1.0 listesi** (üç kademe, bedelsiz temel parçalar, Serbest Atölye, şekil tutamaçları, renk/desen, Resim Tahtası, Canlandır, modüller, aç-ve-değiştir, İlham kartları; 150 parça), plan kaydet/yeniden kur + **çevrimdışı plan kodu**, arazi boyama + yükseklik, gün/gece, 8 NPC tipi, 3 hayvan, koleksiyon defteri, görevler, yerel profil, **dışa/içe aktarma yedeği**, mağaza (tüketilmeyen paketler + Kurucu), foto modu + paylaşım kartı, gömülü örnek adalar (ziyaret modu), 1 gömülü mevsim etkinliği, **yalnızca Türkçe + eksiksiz i18n altyapısı (§5.5)**, iOS (StoreKit 2) + Android (Play Billing), zamanlayıcısız ekonomi, Çocuk Modu, erişilebilirlik temeli, **§7.10 hazırlıklarının tamamı** | Çekirdek fanteziyi tek başına taşır; sunucu yok, operasyon yok |
-| **1.1–1.2 (çevrimdışı içerik güncellemeleri)** | kalan 8 bina, L6–7, 300 parça, ev iç mekânı, yeni mevsim paketleri, Festival Bileti (tüketilmeyen), yörünge klibi, ilk ek diller (dil paketi olarak: İngilizce + pazar verisine göre) | Mağaza güncellemesiyle; piyasa verisine göre önceliklenir |
+| **1.1–1.2 (çevrimdışı içerik güncellemeleri)** | kalan 8 bina, L6–7, 300 parça, ev iç mekânı, yeni mevsim paketleri, Festival Bileti (tüketilmeyen), yörünge klibi, ilk ek diller (dil paketi olarak: İngilizce + pazar verisine göre); AS tavanı 28 (1.1) ve 32 (1.2) | Mağaza güncellemesiyle; piyasa verisine göre önceliklenir |
+| **1.3–1.4 (çevrimdışı; ~1. yıl ve ~18. ay)** | AS tavanı 36 ve 40, 33 ve 36 parsel, yeni koleksiyon kitapları, ikinci mevsim döngüsü, yeni parça aileleri, "Ada Ustası" unvanı | Ömürlük ilerlemenin son basamakları; içerik akışı AS 40'ın ~2 yılda erişilmesini destekler |
 | **1.5 — Çevrim içi açılış (yalnızca plan; takvimsiz, ayrı kararla)** | hesap bağlama, bulut kayıt + çatışma ekranı, arkadaşlar, salt-okunur ziyaret, tepkiler, CDN içerik, uzaktan yapılandırma, ürün analitiği, İnci satışı | Karar kapısı: 1.0 metrikleri (tutunma, gelir) devam etmeyi haklı çıkarıyor mu? |
 | **1.6** | haftalık meydan okuma (gönderimli), herkese açık keşif rafları, Ada Kulübü | Moderasyon operasyonu olgunlaşmalı |
 | **2.0** | İkinci ada/biyomlar, dünya haritası, Usta İşleri, 96×96, plan pazarı (Sikke), iş birlikli inşa izni (arkadaşa özel) | Chunk akışı + sunucu doğrulama |
@@ -719,7 +724,7 @@ minik/
 - **Sabit maliyetler (1.0):** Apple Developer 99 $/yıl, Google Play 25 $, alan adı (gizlilik politikası sayfası); **sunucu ve SDK maliyeti 0**. Min-cihaz sınıfında 1 Android + 1 iPhone test cihazı.
 
 ### 11.3 Yayın sonrası strateji
-1. ay: hata/denge yamaları, piyasa verisi (mağaza metrikleri, yorumlar, mağaza çökme panoları) · 2–3. ay: 1.1–1.2 çevrimdışı içerik (binalar, mevsim paketi, tema paketleri) + **çevrim içi karar kapısı** · 4–6. ay: 1.5 çevrim içi açılış (hesap, bulut, ziyaret) → 1.6 meydan okuma + keşif + kulüp · 1. yıl: 2.0 ikinci ada; içerik ~1.500 nesne · 2. yıl: yaratıcı paketleri, arşiv; ~3.000+ nesne. Ritim (1.0–1.x): 3–4 haftada bir mağaza güncellemesi; (1.5+): haftalık meydan okuma, 2 haftada içerik damlası (CDN), 6–8 haftada mevsim.
+1. ay: hata/denge yamaları, piyasa verisi (mağaza metrikleri, yorumlar, mağaza çökme panoları) · 2–3. ay: 1.1–1.2 çevrimdışı içerik (binalar, mevsim paketi, tema paketleri) + **çevrim içi karar kapısı** · 4–6. ay: 1.5 çevrim içi açılış (hesap, bulut, ziyaret) → 1.6 meydan okuma + keşif + kulüp · 1. yıl: 1.3 (AS 36); içerik ~1.500 nesne · 18. ay: 1.4 (AS 40) · 2. yıl ve sonrası: 2.0 ikinci ada, yaratıcı paketleri, arşiv; ~3.000+ nesne. Sürüm sırası: 1.0 → 1.1 → 1.2 → 1.3 → 1.4 → 2.0 (çevrim içi katman bu sıradan bağımsız, ayrı kararla). Ritim (1.0–1.x): 3–4 haftada bir mağaza güncellemesi; (1.5+): haftalık meydan okuma, 2 haftada içerik damlası (CDN), 6–8 haftada mevsim.
 
 ---
 
@@ -888,8 +893,8 @@ Biçim: **madde** — neden · aşama [M=MVP, S=MVP sonrası, G=gelecek]. Beş a
 
 1. Referans görsel nerede? — *Varsayılan: §6 yönü.*
 2. Ekip gerçekten 1 kişi + Claude Code mu; sanat/ses için dış kaynak bütçesi var mı? — *Varsayılan: yok; karakter rig'i için tek seferlik serbest sanatçı önerilir.*
-3. Elde hangi test cihazları var (min sınıf Android/iPhone)? — *Spike için şart.*
-4. Apple/Google geliştirici hesapları ve şirket/vergi durumu hazır mı?
+3. Test cihazları — **Eldeki: iPhone 13 mini** (A15, 4 GB; §7.6 "orta" katman, iOS ölçümleri için yeterli). **Eksik:** Android cihaz yok (Android bir çıkış platformu; WebView davranışı iOS'tan farklı) ve min katman cihaz yok. G1 kapısı min cihaz ölçümü ister → Faz 1'den önce **4 GB RAM'li uygun fiyatlı bir Android** (Galaxy A serisi sınıfı, Android 13+) edinilmeli; iPhone XR sınıfı min iOS cihazı yoksa iOS min ölçümü Faz 11'e kadar ertelenir. iOS derlemesi macOS/Xcode ister: **ürün sahibinin Mac'i var.** Çalışma düzeni: geliştirme Windows'ta (web yığını tarayıcıda çalışır, günlük iş burada); Mac yalnızca iOS derleme ve iPhone'a yükleme için. Kod iki makine arasında özel bir git uzak deposuyla taşınır; Mac'te `git pull` → `npx cap sync ios` → Xcode'dan çalıştır. İleride aynı adımlar bulut macOS hattına (GitHub Actions + fastlane → TestFlight) taşınabilir. **Karar (ürün sahibi):** iOS ve Android **paralel geliştirilir** (tek kod tabanı, iki Capacitor projesi her derlemede güncel tutulur); Android cihaz testi sona bırakılır. Bu yüzden G1 kapısı şimdilik iPhone 13 mini + masaüstü tarayıcıda CPU/GPU kısıtlamalı ölçümle geçilir; Android min cihaz ölçümü Faz 11'de yapılır (kabul edilen risk: Android WebView performans farkı geç görülür → azaltma: Android öykünücüsünde düzenli duman testi, bütçelerde %20 pay).
+4. ~~Apple/Google geliştirici hesapları~~ — **Hazır** (ürün sahibi teyit etti).
 5. ~~Hedef pazar~~ — **Karar verildi:** 1.0 yalnızca Türkçe, iOS + Android; diğer diller dil paketiyle sonra.
 6. Mağazada resmen Kids Category / "Aileler için" altında mı listelenecek, yoksa yalnızca kurallarına uyumlu 4+ genel oyun olarak mı? — *Varsayılan: uyumlu tasarla, listeleme kararı yayın öncesi.* Çocuk oynatma testleri için 4–6 yaş 5 çocuğa erişim var mı?
 7. Oyunun adı ve marka (alan adı, mağaza adı uygunluğu)? — *Çalışma adı: Minik Ada.*

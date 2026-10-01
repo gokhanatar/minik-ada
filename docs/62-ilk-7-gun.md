@@ -4,7 +4,7 @@
 
 ## 1. Amaç ve ilkeler
 
-İlk yedi oturum bloğu, oyuncuyu AS 1'den AS 17'ye taşır ve oyunun tüm temel sistemlerini birer birer tanıtır: araştırma, arazi, gün/gece, evcil hayvan, plan, Pazar, yükseklik, örnek adalar, uzmanlaşma, bölge etiketi, haftalık yaratıcı tema. Ada Günlüğü 1.1 özelliğidir (`docs/54` IL10); 1.0'da O7'deki karşılığı Defter'in yaratımlar sayfasıdır.
+İlk yedi oturum bloğu, oyuncuyu AS 1'den AS 17'ye taşır ve oyunun tüm temel sistemlerini birer birer tanıtır: araştırma, arazi, gün/gece, evcil hayvan, plan, Pazar, yükseklik, örnek adalar, uzmanlaşma, bölge etiketi, haftalık yaratıcı tema. Ada Günlüğü 1.1 özelliğidir (`docs/54` IL10); 1.0'da O7'deki karşılığı Defter'in yaratımlar sayfasıdır. Ömürlük eğriyle (plan §3.2) aktif profilde 3. gün AS 13'e (O4 ortası), 7. gün AS 15'e (O5 sonu) denk gelir; O6–O7 ikinci haftaya (~11. ve ~16. gün) taşar. Bloklar AS'ye bağlı olduğu için içerikleri değişmez.
 
 İlkeler:
 
@@ -21,7 +21,7 @@
 |---|---|
 | plan §3.16 | G1 temel + yaratım; G2 araştırma, arazi boyama, gün/gece keşfi; G3 evcil hayvan, plan kaydet ve kopyala; G4 Pazar, yükseklik düzenleme; G5 örnek ada gezisi, plan kodu içe/dışa aktarma (arkadaş ziyareti ve tepkiler 1.5+); G6 uzmanlaşma, tema bölgesi etiketi; G7 ilk haftalık yaratıcı tema (gömülü; gönderimli meydan okuma 1.6, Ada Günlüğü 1.1) |
 | plan §3.16 | Giriş serisi zorunluluğu yok; "oturum n" olarak ilerler; sistemlerin açılması AS'ye bağlı |
-| plan §3.2 (G0) | "Aktif" profil (~3 x 30 dk/gün), kümülatif süre: 1 saat: AS 7, Kütüphane L1; 3 saat: AS 10, ilk araştırma dalı; 1 gün: AS 11, 9 parsel; 3 gün: AS 14, ilk örnek ada gezisi + plan kodu; 7 gün: AS 17, 14 parsel, ilk haftalık yaratıcı tema |
+| plan §3.2 (ömürlük ilerleme kararı) | "Aktif" profil (~3 x 30 dk/gün), kümülatif süre: 1 saat: AS 7, Kütüphane L1; 3 saat: AS 10, ilk araştırma dalı; 1 gün: AS 11, 9 parsel; 3 gün: AS 13, Pazar, bina L3'ler, örnek adalar + plan kodu içe aktarma; 7 gün: AS 15, ilk uzmanlaşma (L4), 12 parsel, ilk haftalık yaratıcı tema |
 | K0, K10 | 1.0'da arkadaş ve ziyaret yok; yerine gömülü örnek adalar ve çevrimdışı plan kodu |
 | plan §3.11 | 1.0'da gönderimsiz haftalık yaratıcı tema; gönderimli meydan okuma 1.6 |
 | K15 | Bekleme yok; "dönünce hazır" yok |
@@ -39,12 +39,12 @@
 | O1 | G1 | 1 -> 7 | 0 – 1 saat | 6 | Temel + ilk yaratım (`docs/61`) |
 | O2 | G2 | 7 -> 10 | 1 – 3 saat | 8 | Araştırma (ilk dal), arazi boyama, gün/gece keşfi |
 | O3 | G3 | 10 -> 11 | 3 – 4 saat | 9 | Evcil hayvan, plan kaydet ve yeniden kur |
-| O4 | G4 | 11 -> 14 | 4 – 6.5 saat | 12 | Pazar, Gök Kadranı, yükseklik düzenleme, L3 binalar |
-| O5 | G5 | 14 -> 15 | 6.5 – 8 saat | 13 | Başka adalar: örnek adaların tamamı, plan kodu |
-| O6 | G6 | 15 -> 16 | 8 – 10.5 saat | 14 | Uzmanlaşma, tema bölgesi etiketi |
-| O7 | G7 | 16 -> 17 | 10.5 – 13 saat | 14 | Haftalık yaratıcı tema; Defter yaratımlar sayfası (Ada Günlüğü 1.1'de gelir) |
+| O4 | G4 | 11 -> 14 | 4 – 10 saat | 12 | Pazar, Gök Kadranı, yükseklik düzenleme, L3 binalar |
+| O5 | G5 | 14 -> 15 | 10 – 13 saat | 12 | Başka adalar: örnek adaların tamamı, plan kodu |
+| O6 | G6 | 15 -> 16 | 13 – 19 saat | 13 | Uzmanlaşma, tema bölgesi etiketi |
+| O7 | G7 | 16 -> 17 | 19 – 26 saat | 14 | Haftalık yaratıcı tema; Defter yaratımlar sayfası (Ada Günlüğü 1.1'de gelir) |
 
-AS eşikleri (`50 * n^1.8`): AS 7 = 1.660, AS 10 = 3.155, AS 11 = 3.745, AS 14 = 5.781, AS 15 = 6.545, AS 16 = 7.352, AS 17 = 8.199 CP. Blok başına ortalama CP hızı 340–810 CP/saat, yavaşlayan eğri (`docs/24` §3.4; simülatörle doğrulanır).
+AS eşikleri (`50 * n^1.8`, n <= 20 bölgesi): AS 7 = 1.660, AS 10 = 3.155, AS 11 = 3.745, AS 13 = 5.059, AS 14 = 5.781, AS 15 = 6.545, AS 16 = 7.352, AS 17 = 8.199 CP. Blok başına ortalama CP hızı 130–750 CP/saat, yavaşlayan eğri (`docs/24` §3.4; simülatörle doğrulanır).
 
 ### 3.2 Yeni sistem tanıtım kalıbı (yazısız)
 
@@ -179,12 +179,12 @@ Blokların takvim gününe denk gelişi oyuncunun temposuna bağlıdır. Hiçbir
 
 | Profil | Günlük oyun | O1 biter | O3 biter (AS 11) | O4 biter (AS 14) | O7 biter (AS 17) |
 |---|---|---|---|---|---|
-| Aktif (plan eğrisi; `docs/24` §3.4) | 1. gün 4 saat, sonra 3 x 30 dk | 1. gün | 1. gün | 3. gün | 7. gün |
-| Gündelik (2 x 10 dk) | 20 dk | 3. gün | 12. gün | 20. gün | 39. gün |
-| Yoğun (günde 3 saat) | 3 saat | 1. gün | 2. gün | 3. gün | 5. gün |
-| 4–7 yaş (10 dk x 1–2) | 10–20 dk | 5.–8. gün | 20+ gün | 30+ gün | 45+ gün |
+| Aktif (plan eğrisi; `docs/24` §3.4) | 1. gün 4 saat, sonra 3 x 30 dk | 1. gün | 1. gün | 5. gün (3. gün AS 13) | 16. gün (7. gün AS 15, O5 sonu) |
+| Gündelik (2 x 10 dk) | 20 dk | 3. gün | 12. gün | 30. gün | 78. gün |
+| Yoğun (günde 3 saat) | 3 saat | 1. gün | 2. gün | 4. gün | 9. gün |
+| 4–7 yaş (10 dk x 1–2) | 10–20 dk | 5.–8. gün | 20+ gün | 40+ gün | 100+ gün |
 
-Not: G0'da kapatıldı: plan §3.2 eğrisi "aktif" profil (~3 x 30 dk/gün) ve **kümülatif oynanan süre** ile tanımlıdır (1 gün AS 11, 3 gün AS 14, 7 gün AS 17); bu doküman `docs/24` §3.4 referans eğrisini esas alır.
+Not: plan §3.2 eğrisi "aktif" profil (~3 x 30 dk/gün) ve **kümülatif oynanan süre** ile tanımlıdır; ömürlük ilerleme kararıyla 1 gün AS 11, 3 gün AS 13, 7 gün AS 15'tir (eskiden 14 ve 17). Bu doküman `docs/24` §3.4 referans eğrisini esas alır; blokların AS sınırları ve içerikleri değişmemiştir, yalnızca takvim eşlemesi uzamıştır.
 
 ### 3.6 Ara veren oyuncu
 
@@ -306,7 +306,7 @@ Oyuncu durumu:
 
 ## 6. Test ve kabul ölçütleri
 
-- **Simülatör:** aktif profil O7'yi (AS 17) 13 saat +-%15 kümülatif oyunda bitirir; gündelik profil hiçbir blokta "48 saat ilerleme yok" alarmı üretmez.
+- **Simülatör:** aktif profil O5'i (AS 15) 13 saat (7. gün) +-%15, O7'yi (AS 17) ~26 saat +-%20 kümülatif oyunda bitirir; gündelik profil hiçbir blokta "48 saat ilerleme yok" alarmı üretmez.
 - **Takvimsizlik:** kayıtta ve içerikte art arda gün, seri veya son giriş tarihine bağlı ödül alanı yok (şema taraması). `friendship.progress` yalnızca artar (özellik tabanlı test).
 - **Yokluk:** O3 ortasında 30 gün atlayan bot, dönüşte aynı durumdan sürer; dostluk yolu, taslak, plan rafı bayt-eşit.
 - **Açılım takvimi:** §3.4'teki her satır için bot, belirtilen AS'de sistemin açık olduğunu ve bir alt AS'de kapalı olduğunu doğrular.
@@ -342,9 +342,9 @@ AS şartları `docs/10`, `docs/11`, `docs/14` ile; süreler ekonomi simülatör�
 | Ad | Değer | Açıklama |
 |---|---|---|
 | Oturum blokları | O1–O7; AS sınırları 7, 10, 11, 14, 15, 16, 17 | Plan G1–G7 ve §3.2 eğrisinden türetildi |
-| Kümülatif süre hedefleri | 1, 3, 4, 6.5, 8, 10.5, 13 saat | Blok sonları (`docs/24` §3.4) |
-| Plan eğrisi yorumu | G0'da kapatıldı: "aktif" profil, kümülatif süre; "1 gün" = 4 saat, "3 gün" = 7 saat, "7 gün" = 13 saat | `docs/24` §3.4 |
-| Blok sonu parsel sayıları | 6, 8, 9, 12, 13, 14, 14 | Plan: 1 saat 6, 1 gün 9, 7 gün 14 (`docs/09` §3.4) |
+| Kümülatif süre hedefleri | 1, 3, 4, 10, 13, 19, 26 saat | Blok sonları (`docs/24` §3.4; ömürlük eğri) |
+| Plan eğrisi yorumu | "aktif" profil, kümülatif süre; "1 gün" = 4 saat (AS 11), "3 gün" = 7 saat (AS 13), "7 gün" = 13 saat (AS 15) | `docs/24` §3.4 |
+| Blok sonu parsel sayıları | 6, 8, 9, 12, 12, 13, 14 | Plan: 1 saat 6, 1 gün 9, 7 gün 12 (`docs/09` §3.4) |
 | `journey.new_systems_per_block_max` | 3 | Tanıtım yoğunluğu |
 | `intro.min_gap_play_min` | 5 | İki sistem tanıtımı arası oynanan süre |
 | `intro.remind_once` | Bir sonraki AS kutlamasında tek hatırlatma | Kullanılmayan sistem için |

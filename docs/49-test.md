@@ -321,9 +321,12 @@ Plan:
 
 | Test | İçerik | Ölçüt |
 |---|---|---|
-| Simülatör (`tools/econ-sim`) | 5 profil (yeni, gündelik 2x10 dk, aktif 3x30 dk, ödeyen, ödemeyen) x 180 gün Monte Carlo | AS eğrisi plan §3.2 tablosundan +/- %15 (G7) |
+| Simülatör (`tools/econ-sim`) | 5 profil (yeni, gündelik 2x10 dk, aktif 3x30 dk, ödeyen, ödemeyen) x 180 gün Monte Carlo + uzun ufuk koşusu (aktif 730 gün, gündelik 1.825 gün; sürüm tavanları 25/28/32/36/40; `docs/24` §3.12) | AS eğrisi plan §3.2 tablosundan +/- %15 (bantları `docs/24` §3.4); aktif AS 40 ~2. yılda, gündelik 4–5. yılda; A1–A17 yeşil (G7) |
+| Eşik eğrisi (birim) | `CP(n)` iki bölge: `50*n^1.8` (n <= 20), `50*n^1.8*1.10^(n-20)` (n > 20) | `docs/24` §3.3 tablosuyla bayt-eşit altın dosya; n = 20/21 sınırı |
+| Yenilik çarpanı | AS 21+ aynı kaynak türünü tekrarlayan bot (aynı istek türü, aynı foto teması, benzer yaratım) | tekrar olayları taban CP'nin %20'sini verir; öğüten bot (`eniyileyici`) AS 21+ CP'sinin > %10'unu tekrardan alamaz (A17); zamanlayıcı/bekleme alanı 0 |
+| AS 40 sonrası | AS 40'ı geçen bot | seviye artmaz; CP kilometre taşlarına akar; ödüller yalnızca kozmetik (`docs/63` §3.9) |
 | Açılım aralığı | art arda iki anlamlı açılım arası süre | ilk 3 saatte ortanca 5–10 dk; hiçbir profilde "48 saat ilerleme yok" |
-| Tek oturumda tüketme | sınırsız süre oynayan bot | ilk oturumda erişilen AS tavanı hedefin üstüne çıkmaz (emek/eşik freni çalışıyor) |
+| Tek oturumda tüketme | sınırsız süre oynayan bot | ilk oturumda erişilen AS hedefin üstüne çıkmaz (8 saatte AS <= 15; emek/eşik freni çalışıyor) |
 | Öğütme duvarı | tek bir açılım için gereken tekrar sayısı | hiçbir adım > `GRIND_MAX_ACTIONS` aynı eylem gerektirmez |
 | Darboğaz | malzeme başına bekleyen talep | tek malzeme toplam beklemenin > %40'ı değil |
 | Enflasyon | AS başına ortalama Sikke birikimi | artan eğri sınır içinde; valfler (Pazar, tema kaplamaları) çalışıyor |
@@ -508,7 +511,7 @@ Her senaryo: otomatik test kimliği + beklenen davranış. Brifin 70. bölümün
 | G4 | 3.9 L01–L15; QA botu "her nesne x her dönüş" |
 | G5 | 3.9 E01–E11, B01–B09; oynatma testleri (docs/50) |
 | G6 | 3.10 0 hata |
-| G7 | 3.11 simülatör +/- %15 |
+| G7 | 3.11 simülatör +/- %15 (180 gün + uzun ufuk koşusu) |
 | G8 | dikey dilim: 3.4 ilk 30 dk botu, M01–M06, oturma 0 hata, min cihaz 30 fps, 0 veri kaybı |
 | G9 | içerik doğrulayıcı 0 hata; bütçe testleri |
 | G10 | 3.12 tamamı; içe aktarma testleri; O01; 3.7 sözleşme |

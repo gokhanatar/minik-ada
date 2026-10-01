@@ -1,6 +1,6 @@
 # 11 — Yükseltme Sistemi
 
-> Kapsam: **1.0** 16 binanın L1–L5 tabloları ve L4 uzmanlaşmaları, yükseltme akışı, önizleme, maliyet kuralları. **1.1** 4 binanın tabloları + tüm binalar için L6–7 (1.1–1.2). **1.2** 4 binanın tabloları + Ev iç mekânı. **2.0** Meydan Usta İşi kaidesi, Liman dünya haritası. 24 binanın tablosu bu dosyadadır; bina kimlikleri ve arsa kuralları `docs/10`.
+> Kapsam: **1.0** 16 binanın L1–L5 tabloları ve L4 uzmanlaşmaları, yükseltme akışı, önizleme, maliyet kuralları. **1.1** 4 binanın tabloları + tüm binalar için L6–7 (içerik 1.1–1.2; kapılar AS 28–40'a yayılır, son L7'ler 1.4 tavanında). **1.2** 4 binanın tabloları + Ev iç mekânı. **2.0** Meydan Usta İşi kaidesi, Liman dünya haritası. 24 binanın tablosu bu dosyadadır; bina kimlikleri ve arsa kuralları `docs/10`.
 
 ## 1. Amaç ve ilkeler
 
@@ -17,11 +17,11 @@ Yükseltme, bir binanın adadaki **görünür dönüşümüdür** ve oyuncuya ye
 
 | Karar | Sonuç |
 |---|---|
-| Plan 3.4 | 5 seviye (+1.1–1.2'de L6–7); silüet + yeni eylem zorunlu; maliyet `base * 1.6^(L-1)` (Sikke + malzeme) + AS/araştırma; L4'te 2 seçenekli uzmanlaşma, Sikke ile değiştirilebilir; hayalet önizleme; dış kaplama seviyeden bağımsız |
+| Plan 3.4 | 5 seviye (+1.1'den itibaren L6–7; her bina L7'ye en geç AS 40'ta ulaşır); silüet + yeni eylem zorunlu; maliyet `base * 1.6^(L-1)` (Sikke + malzeme) + AS/araştırma; L4'te 2 seçenekli uzmanlaşma, Sikke ile değiştirilebilir; hayalet önizleme; dış kaplama seviyeden bağımsız |
 | Plan 3.4 Atölye örneği | L1 tezgâh (40 parça) / L2 alet duvarı (kopyala, ayna, 80 parça) / L3 çatılı atölye (plan rafı 10, gruplama, şablon) / L4 Marangoz veya Demirci / L5 usta atölyesi (150 parça, plan 30, simetri) — aynen uygulanmıştır |
 | Plan 3.8 | Kütüphane İlham tavanını 100'den 300'e çıkarır; Depo malzeme tavanlarını belirler |
-| Plan 3.2 | 3 gün: bina L3'ler (AS 14); 7 gün: ilk uzmanlaşma L4 (AS 17); 30 gün: AS 24–25, 16 bina; 90 gün: tüm çekirdek binalar L5 |
-| Plan 10.2 | 1.0 AS tavanı 25 -> 1.0 binalarının L5 kapısı en çok AS 25 |
+| Plan 3.2 | 3 gün: bina L3'ler (AS 13); 7 gün: ilk uzmanlaşma L4 (AS 15); 30 gün: AS 20, 14 bina; 90 gün: AS 25, 1.0 binalarının çoğu L4–L5; 1 yıl: 1.0 binalarının tamamı L5 (AS 33–34); 18 ay: çoğu bina L6–L7 (AS 37); 2 yıl: bütün binalar L7 (AS 40) |
+| Plan 10.2, 3.14 | 1.0 AS tavanı 25 -> 1.0 binalarının L5 kapısı en çok AS 25; sürüm tavanları 1.1: 28, 1.2: 32, 1.3: 36, 1.4: 40 -> 1.1 binalarının tüm kapıları <= 28, 1.2 binalarınınki <= 32, L6–L7 <= 40 |
 | K15 | Süre sütunu yok |
 | K20 | Yükseltme yaratıcı imkânı kısıtlamaz; yalnızca çeşit ve araç ekler |
 | K4 | Maliyet yalnızca Sikke + 10 malzeme; İnci ve İlham yükseltmede kullanılmaz |
@@ -432,10 +432,10 @@ Renk paleti ilk günden tamdır (K20); Laboratuvar renk değil **yüzey efekti**
 
 Toplam 44. Tablolarda "dekor:" ile yazılanlar bu sayıya girer; uzmanlaşma aileleri ayrı sayılır (aile = parça veya dekor grubu, `docs/16` ve `docs/14` kataloglarında).
 
-### 3.9 L6–7 (1.1–1.2, taslak kural)
+### 3.9 L6–7 (1.1+, taslak kural)
 
 - Aynı değişmezler (3.1) geçerlidir. Sikke: `base * 1.6^5` (x10,49) ve `base * 1.6^6` (x16,78).
-- AS kapıları 26–40 aralığına yayılır (AS tavanı 1.1'de 32, 1.2'de 40; bkz. 8).
+- AS kapıları 28–40 aralığına yayılır: `L6 = min(max(aç+18, 28), 38)`, `L7 = min(max(aç+22, 32), 40)` (`docs/24` §3.3). Sürüm tavanlarıyla: 1.1 (AS 28) aç <= 10 binalar L6; 1.2 (AS 32) aç <= 14 L6, aç <= 10 L7; 1.3 (AS 36) aç <= 18 L6, aç <= 14 L7; 1.4 (AS 40) tüm binalar L7.
 - L6–7 uzmanlaşmayı derinleştirir (uzmanlık başına birer yeni eylem), yeni uzmanlık eklemez.
 - Tabloları 1.1 içerik dokümanında yazılır; bu dosyaya eklenir.
 
@@ -504,7 +504,7 @@ Toplam 44. Tablolarda "dekor:" ile yazılanlar bu sayıya girer; uzmanlaşma ail
 - Özellik tabanlı: rastgele yükselt/uzmanlaş/uzmanlık değiştir/sakla/koy dizileri -> seviye azalmaz; açılan tarif kaybolmaz; kaynak negatif olmaz; toplam harcama = tablolar.
 - Öldürme testi: `building.upgrade` yazımının her adımında süreç öldürülür.
 - Yükseltme animasyonu sırasında uygulama kapatma (plan 9 kenar senaryosu).
-- Ekonomi simülatörü: 3 gün -> en az 3 bina L3; 7 gün -> ilk L4; 90 gün -> 1.0 binalarının tamamı L5 (hedef eğrinin +-%15'i). "48 saat ilerleme yok" alarmı yükseltme kaynaklı tetiklenmez.
+- Ekonomi simülatörü: 3 gün -> en az 3 bina L3; 7 gün -> ilk L4; 90 gün -> 1.0 binalarının en az 10'u L5, tamamı L4+ (hedef eğrinin +-%15'i). Uzun ufuk: 1 yıl -> 1.0 binalarının tamamı L5; 18 ay -> binaların çoğu L6+; 2 yıl -> tamamı L7. "48 saat ilerleme yok" alarmı yükseltme kaynaklı tetiklenmez.
 - Oynatma testi: uzmanlaşma çiftlerinde seçim oranı %30–%70.
 - Metinsiz derleme: yükseltme ve uzmanlaşma seçimi yazı okumadan tamamlanır; çocuk "neye dönüşecek" sorusunu hayaletten yanıtlar (5 çocuktan en az 4'ü).
 - Performans: yükseltme animasyonu min cihazda kare düşürmez (yeni silüet animasyondan önce hazır).
@@ -539,5 +539,6 @@ Tümü ekonomi simülatörüyle doğrulanır.
 | Kıyafet yuvası | 2, 4, 6, 8, 10 | G0'da kapatıldı: Ev L1–L5 2/4/6/8/10 (bu dosya uyumlu) |
 | Aktif hayvan | 1, 2, 3, 3, 3 | plan tavanı 3 |
 | Kafe kapasiteleri | istek 1–4, tarif 4–24 | plan "40 tarif" hedefiyle uzlaştırılır |
-| 1.1–1.2 bina AS kapıları | 26–30 arası değerler içerir | G0'da plan değeri kabul edildi: AS tavanı 1.0'da 25, 1.1'de 32, 1.2'de 40 |
+| 1.1–1.2 bina AS kapıları | 1.1 binaları <= 25, 1.2 binaları 26–30 arası değerler içerir | Ürün kararı (plan §3.14): AS tavanı 1.0'da 25, 1.1'de 28, 1.2'de 32, 1.3'te 36, 1.4'te 40; tablolar bu tavanlara sığar |
+| L6–L7 kapı formülü | L6 min(max(aç+18,28),38); L7 min(max(aç+22,32),40) | `docs/24` §8 |
 | L6–7 çarpanları | 10,49 ve 16,78 | formülün devamı |

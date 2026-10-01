@@ -198,7 +198,7 @@ Uygulama sonrası: özellik dikey dilimde veya betada oynatıldığında form **
 | Sütun | 1.0 | 1.1–1.2 | 1.5+ | 2.0 |
 |---|---|---|---|---|
 | 1 | Parsel seçimi, editör, amblem | Ev iç mekânı, Sahne modu | Salt-okunur ziyaret: adan görülür ama değiştirilemez | İkinci ada, Usta İşleri |
-| 2 | AS 1–25 açılımları | AS 26–40, L6–7, 300 parça | — | 96x96, biyomlar |
+| 2 | AS 1–25 açılımları | AS 26–32, L6–7, 300 parça (1.3–1.4: AS 33–40) | — | 96x96, biyomlar |
 | 3 | Kutudan çıkma, canlı ikonlar | Ezgi Kutusu | Çıkartma tepkileri | Dünya haritası balon yolculuğu |
 | 4 | Sıfır zamanlayıcı | Süresi dolmayan Festival Bileti | Çatışmada sessiz üzerine yazma yok | — |
 | 5 | 150 parça, 5.000 nesne hedefi | 300 parça | Anlık görüntü boyutu sınırı | 10.000+ nesne, chunk akışı |

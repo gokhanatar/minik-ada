@@ -1,6 +1,6 @@
 # 09 — Genişleme Sistemi
 
-> Kapsam: **1.0** 4 başlangıç + 32 açılabilir parsel (alan 36 parsel baştan hazır; 1.0 parsel tavanı 22, AS tavanı 25), keşif işaretli 10 parsel, 6 kilometre taşı projesi, 8 parsel şablonu. **1.1–1.2** parsel tavanı 30 / 36 (AS 32 / 40), yeni şablonlar ve keşif ödülleri (alan büyümez). **2.0** 96x96 alan (144 yuva), ikinci ada.
+> Kapsam: **1.0** 4 başlangıç + 32 açılabilir parsel (alan 36 parsel baştan hazır; 1.0 parsel tavanı 22, AS tavanı 25), keşif işaretli 10 parsel, 6 kilometre taşı projesi, 8 parsel şablonu. **1.1–1.4** parsel tavanı 26 / 30 / 33 / 36 (AS 28 / 32 / 36 / 40), yeni şablonlar ve keşif ödülleri (alan büyümez). **2.0** 96x96 alan (144 yuva), ikinci ada.
 
 ## 1. Amaç ve ilkeler
 
@@ -16,10 +16,10 @@ Genişleme, adanın fiziksel büyümesidir ve oyunun en görünür ilerleme öd�
 
 | Karar | Sonuç |
 |---|---|
-| Plan 3.1 | Parsel 8x8; başlangıç 4; 1.0 tavanı 22 (1.1: 30, 1.2: 36; alan 36 parsel baştan hazır); komşu parsel seçimi oyuncunun; keşif işaretleri; açma şartı AS + Sikke + 1–2 malzeme; her 5. parselde kilometre taşı projesi; `P(n) = 200 * 1.35^n` |
+| Plan 3.1 | Parsel 8x8; başlangıç 4; 1.0 tavanı 22 (1.1: 26, 1.2: 30, 1.3: 33, 1.4: 36; alan 36 parsel baştan hazır); komşu parsel seçimi oyuncunun; keşif işaretleri; açma şartı AS + Sikke + 1–2 malzeme; her 5. parselde kilometre taşı projesi; `P(n) = 200 * 1.35^n` |
 | K15 | Süre yok; proje adımları emekle tamamlanır |
 | K3 | Kapı yalnızca Ada Seviyesi (AS); ikinci bir seviye yok |
-| Plan 3.2 zaman eğrisi | 30 dk: 5. parsel; 1 saat: 6; 1 gün: 9; 7 gün: 14; 30 gün: 22 (1.0 tavanı); 90 gün: 30 (1.1); 6 ay: 36 (1.2) |
+| Plan 3.2 zaman eğrisi | 30 dk: 5. parsel; 1 saat: 6; 1 gün: 9; 7 gün: 12; 30 gün: 16; 90 gün: 22 (1.0 tavanı); 6 ay: 26 (1.1); 1 yıl: 30–33 (1.2–1.3); 2 yıl: 36 (1.4). Ömürlük ilerleme: son parseller yıllar içinde açılır |
 | Plan 3.3 | Kilometre taşı projelerini Usta Kulübesi yürütür |
 | K14, K18 | Açma akışı yazısız anlaşılır; satın alma içermez (gerçek parayla parsel satılmaz) |
 
@@ -85,18 +85,18 @@ Yuvarlama kuralı: 1.000'in altı 10'a; 10.000'in altı 50'ye; 100.000'in altı 
 | 22 | 17 | 25 | 33.000 | metal 20, kumaş 10 | 1.0 parsel tavanı (AS 25); sonrası CP birikir, tavan yükselince geriye dönük işlenir |
 | 23 | 18 | 26 | 44.500 | kristal 8, cam 6 | |
 | 24 | 19 | 27 | 60.000 | proje KT4 | kilometre taşı |
-| 25 | 20 | 28 | 81.000 | odun 48, tuğla 16 | |
-| 26 | 21 | 29 | 110.000 | taş 48, cam 8 | |
+| 25 | 20 | 27 | 81.000 | odun 48, tuğla 16 | |
+| 26 | 21 | 28 | 110.000 | taş 48, cam 8 | 1.1 parsel tavanı (AS 28) |
 | 27 | 22 | 30 | 145.000 | metal 28, kumaş 14 | |
 | 28 | 23 | 31 | 200.000 | kristal 12, tahta 24 | |
 | 29 | 24 | 31 | 270.000 | proje KT5 | kilometre taşı |
-| 30 | 25 | 32 | 365.000 | kil 40, cam 10 | 1.1 parsel tavanı (AS 32) |
+| 30 | 25 | 32 | 365.000 | kil 40, cam 10 | 1.2 parsel tavanı (AS 32) |
 | 31 | 26 | 33 | 490.000 | metal 36, tuğla 20 | |
 | 32 | 27 | 34 | 660.000 | kristal 16, kumaş 18 | |
-| 33 | 28 | 35 | 890.000 | tahta 40, cam 12 | |
+| 33 | 28 | 35 | 890.000 | tahta 40, cam 12 | 1.3 parsel tavanı (AS 36) |
 | 34 | 29 | 37 | 1.205.000 | proje KT6 | kilometre taşı |
 | 35 | 30 | 38 | 1.625.000 | tuğla 30, kristal 18 | |
-| 36 | 31 | 40 | 2.195.000 | cam 16, kristal 20 | 1.2 parsel tavanı (AS 40); son parsel: "ada tamam" töreni |
+| 36 | 31 | 40 | 2.195.000 | cam 16, kristal 20 | 1.4 parsel tavanı (AS 40); son parsel: "ada tamam" töreni |
 
 Toplam Sikke: 8.467.130. Malzeme miktarları, o AS'de erişilebilir Depo tavanını aşmaz (`docs/11` 3.3).
 
@@ -258,7 +258,7 @@ Kıyı kurallı bir binanın su hücreleri açılmamış bir parselin denizinde 
 - Şablon testi: 8 şablon x 4 dönüş -> erişim korunur; tüm şablon nesneleri yerleştirme doğrulayıcıdan geçer.
 - Proje testi: her projede üç adım, kısmi teslim, uygulama kapat-aç, tamamla; ödül tek kez verilir.
 - Öldürme testi: `island.parcel.open` yazımının her adımında süreç öldürülür -> ya hiç harcanmamış ya parsel açık.
-- Ekonomi simülatörü: 5 profilde parsel sayısı hedef eğrinin +-%15 içinde (30 dk: 5, 1 saat: 6, 1 gün: 9, 7 gün: 14, 30 gün: 22, 90 gün: 30, 6 ay: 36).
+- Ekonomi simülatörü: 5 profilde parsel sayısı hedef eğrinin +-%15 içinde (30 dk: 5, 1 saat: 6, 1 gün: 9, 7 gün: 12, 30 gün: 16, 90 gün: 22, 6 ay: 26; uzun ufuk koşusunda 1 yıl: 30–33, 2 yıl: 36; `docs/24` §3.12).
 - Metinsiz derleme: bot ilk parseli ve KT1'i yazı okumadan açar.
 - Kabul: parsel açılış animasyonu min cihazda kare düşürmeden oynar (chunk kurulumu animasyon başlamadan worker'da hazır).
 
@@ -274,9 +274,9 @@ Tümü ekonomi simülatörüyle doğrulanır.
 |---|---|---|
 | `n` başlangıcı | 0 (toplam 5. parsel) | ilk parsel 200 Sikke |
 | Yuvarlama basamakları | 10 / 50 / 500 / 5.000 | okunabilir fiyat |
-| AS kapıları | 3.4 tablosu (4..40) | 1.0 AS tavanı 25'e sığar; parsel tavanı 1.0 22 / 1.1 30 / 1.2 36 (AS 25 / 32 / 40) |
+| AS kapıları | 3.4 tablosu (4..40) | 1.0 AS tavanı 25'e sığar; parsel tavanı 1.0 22 / 1.1 26 / 1.2 30 / 1.3 33 / 1.4 36 (AS 25 / 28 / 32 / 36 / 40; plan §3.1) |
 | Parsel malzemeleri | 3.4 tablosu | Depo tavanına uyumlu |
-| Kilometre taşı satırları | toplam 9, 14, 19, 24, 29, 34 | "her 5. açılış"; plan eğrisindeki 9/14 duraklarıyla örtüşür; KT4 ve sonrası 1.1–1.2 |
+| Kilometre taşı satırları | toplam 9, 14, 19, 24, 29, 34 | "her 5. açılış"; plan eğrisindeki 9/14 duraklarıyla örtüşür; KT4 ve sonrası 1.1–1.4 (KT4 1.1, KT5 1.2, KT6 1.4) |
 | Proje adları ve ödülleri | KT1..KT6 (3.7) | simge yapı + imkân |
 | Proje adım sayısı | 3 (teslim, bileşen, kurulum) | |
 | Keşif işareti sayısı | 10 (enkaz 4, kayalık 3, antik taş 3) | |

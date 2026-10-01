@@ -6,7 +6,7 @@
 
 - Brifin 93. bölümünün sorusuna cevap: **yayından 1 ay, 3 ay, 6 ay, 1 yıl, 2 yıl sonra oyunda ne var, onu kim üretiyor, hangi kararla oraya varılıyor?**
 - Yol haritası bir söz değil, **kapılı bir plandır**: her adım bir öncekinin ölçülmüş sonucuna bağlıdır. Tarihler hedeftir; kapı ölçütleri bağlayıcıdır.
-- Büyüme ekseni sayı değil çeşittir: yeni parça aileleri, yeni araçlar, yeni alanlar. "Sayıyı sonsuza kadar büyütmek" yoktur (plan §3.14); AS 40 tavanı 2.0'da da yükselmez.
+- Büyüme ekseni sayı değil çeşittir: yeni parça aileleri, yeni araçlar, yeni alanlar. "Sayıyı sonsuza kadar büyütmek" yoktur (plan §3.14); AS 40 tavanı 2.0'da da yükselmez. Ömürlük ilerleme (plan §3.2): AS 40 aktif oyuncuda ~2 yıl, gündelik oyuncuda ~4–5 yıl sürer; geç AS'ler yalnızca yeni içerikle (yenilik) beslenir, bu yüzden her içerik güncellemesi yeni *tür* getirmelidir (`docs/24` §3.1 sürüm CP arzı).
 - Tek kişi + Claude Code ile sürdürülebilir olmalı: içerik reçete ailesiyle ölçeklenir (1 reçete -> çok varyant), elle modelleme yoktur (K13).
 - Çevrim içi katman açılmasa da yol haritası geçerlidir: §3.2'de iki yol ayrı ayrı tanımlıdır.
 - Oyuncuya verilen iki kalıcı güvence: **ada her zaman cihazda ve dışa aktarılabilir** kalır; **satın alınan içerik sunucu kapansa da çalışır**.
@@ -16,7 +16,7 @@
 | Karar | Uzun vadeye etkisi |
 |---|---|
 | K0 | Uzun vadede iki yol: çevrim içi açılmış (A) ve çevrimdışı kalmış (B). İkisi de tam ürün. |
-| K3 | AS tavanı 40'ta kalır. Oyun sonu ilerlemesi Usta İşleri, koleksiyon nadirleri, mevsim arşivi, ikinci ada ile sağlanır. |
+| K3 | AS tavanı sürümlere yayılır (1.0: 25, 1.1: 28, 1.2: 32, 1.3: 36, 1.4: 40; plan §3.14) ve 40'ta kalır; AS 40 = "Ada Ustası", sonrası Ada Defteri kilometre taşları (kozmetik). Oyun sonu ilerlemesi Usta İşleri, koleksiyon nadirleri, mevsim arşivi, ikinci ada ile sağlanır. |
 | K5 | Gelir: kalıcı paketler, süresiz Festival Biletleri, (A yolunda) İnci ve Ada Kulübü. Loot box, FOMO, güç satışı hiçbir zaman. |
 | K6 | 2.0'da da serbest mesh yok. Tema araçları (uzun vade) reçete parametreleriyle sınırlı. |
 | K10 | Ortak inşa yalnızca arkadaşa özel, ayrı "ortak parsel"de, tam geri almayla (2.0). Yabancı hiçbir zaman başkasının adasını değiştiremez. |
@@ -34,10 +34,10 @@
 |---|---|---|---|---|---|---|
 | Yayın günü | 1.0 | 360 | 16 bina, AS 25, 2 tema, 1 etkinlik | - | Kurucu Paketi + kalıcı paketler | Yok (sunucusuz) |
 | 1 ay | 1.0.x | 360 | Yeni içerik yok; hata ve denge yamaları; piyasa verisi | Gerektikçe yama | Aynı | Destek e-postası, mağaza yorumları |
-| 3 ay | 1.1 yayında, 1.2 yayında ya da çıkmak üzere | 590 | 24 bina tamam, AS 40, ev iç mekânı, 300 parça, 2 yeni mevsim paketi, Ada Günlüğü, video, 1–2 ek dil | 3–4 haftada bir mağaza güncellemesi | + 2 tema paketi, 1 yaratıcı parça paketi, Festival Bileti | Aynı + çeviri son okuması; **çevrim içi karar kapısı** |
-| 6 ay | A: 1.5 yayında, 1.6 yolda. B: 1.3–1.4 | 850 | A: hesap, bulut, arkadaş, ziyaret, tepki. B: 2 mevsim paketi daha, tema bölgesi rozetleri, yeni hayvanlar | A: 2 haftada içerik damlası (CDN). B: 3–4 haftada mağaza güncellemesi | A: + İnci. B: paketler | A: moderasyon, sunucu izleme. B: değişmez |
-| 1 yıl | 2.0 | 1.500 | İkinci ada ve biyomlar, 96x96, Usta İşleri, mevsim arşivi başlangıcı; A yolunda plan pazarı ve ortak parsel | A: haftalık meydan okuma, 2 haftada damla, 6–8 haftada mevsim | A: + Ada Kulübü, ada teması paketleri | A: moderasyon olgun; olay müdahale el kitabı tatbik edilmiş |
-| 2 yıl | 2.x | 3.000+ | Yaratıcı paketleri, tam mevsim arşivi, tema araçları, tablet/masaüstü düzeni, fantastik hayvanlar | Aynı ritim; içerik üretiminin bir bölümü topluluk tasarımcılarında | + yaratıcı paketleri (gelir paylaşımı kararı §3.5) | Topluluk yönetimi, tasarımcı sözleşmeleri |
+| 3 ay | 1.1 yayında, 1.2 yayında ya da çıkmak üzere | 590 | 24 bina tamam, AS tavanı 32, ev iç mekânı, 300 parça, 2 yeni mevsim paketi, Ada Günlüğü, video, 1–2 ek dil | 3–4 haftada bir mağaza güncellemesi | + 2 tema paketi, 1 yaratıcı parça paketi, Festival Bileti | Aynı + çeviri son okuması; **çevrim içi karar kapısı** |
+| 6 ay | A: 1.5 yayında, 1.6 yolda. B: 1.2.x içerik güncellemeleri (1.3 ~12. ay, 1.4 ~18. ay; plan §10.2) | 850 | A: hesap, bulut, arkadaş, ziyaret, tepki. B: 2 mevsim paketi daha, tema bölgesi rozetleri, yeni hayvanlar | A: 2 haftada içerik damlası (CDN). B: 3–4 haftada mağaza güncellemesi | A: + İnci. B: paketler | A: moderasyon, sunucu izleme. B: değişmez |
+| 1 yıl | 2.0 (+ 1.3 içeriği: AS tavanı 36, 33 parsel; plan §10.2) | 1.500 | İkinci ada ve biyomlar, 96x96, Usta İşleri, mevsim arşivi başlangıcı; A yolunda plan pazarı ve ortak parsel | A: haftalık meydan okuma, 2 haftada damla, 6–8 haftada mevsim | A: + Ada Kulübü, ada teması paketleri | A: moderasyon olgun; olay müdahale el kitabı tatbik edilmiş |
+| 2 yıl | 2.x (1.4 içeriği ~18. ayda: AS tavanı 40, 36 parsel, "Ada Ustası") | 3.000+ | Aktif oyuncu AS 40'a varır; yaratıcı paketleri, tam mevsim arşivi, tema araçları, tablet/masaüstü düzeni, fantastik hayvanlar | Aynı ritim; içerik üretiminin bir bölümü topluluk tasarımcılarında | + yaratıcı paketleri (gelir paylaşımı kararı §3.5) | Topluluk yönetimi, tasarımcı sözleşmeleri |
 
 **Her zaman dilimi için "oyuncu neden dönüyor"**
 
@@ -235,5 +235,5 @@ Yol haritası kaydı (üretim yönetimi):
 
 1. Plan "nesne" sayısını (1.500, 3.000+) tanımlamadan verir. Bu dosya tanımı §3.1'de sabitledi (yapı parçası + dekor + karakter parçası + hayvan kozmetiği).
 2. Plan, çevrim içi katman hiç açılmazsa 2.0'ın ne olacağını söylemez. Bu dosya Yol B'yi tanımladı.
-3. G0'da kapatıldı: plan §3.2 "6 ay: AS 40 (1.2); Usta İşleri ve ikinci ada 2.0 ile" der; 2.0 1. yıldadır (§11.3). 6. ayda AS 40'a varan oyuncu için köprü içerik §5'te ("oyun sonu boşluğu") tanımlıdır.
+3. Ürün kararıyla güncellendi: plan §3.2 artık "2 yıl: AS 40 (1.4); Usta İşleri ve ikinci ada 2.0 ile" der; AS 40 6. ayda değil ~2. yılda gelir, bu yüzden 6. ay köprü içerik ihtiyacı küçülür (§5 "oyun sonu boşluğu" AS 40 sonrası için geçerli kalır). Açık çelişki: plan §11.3 2.0'ı 1. yıla koyar, §10.2 ise 1.3'ü ~1. yıla, 1.4'ü ~18. aya koyar; 1.x ve 2.0 sürüm numaralarının sırası ürün kararı ister.
 4. Oyun kapanış planı planda yalnızca madde 100 olarak geçer; burada §3.7'de açıldı.

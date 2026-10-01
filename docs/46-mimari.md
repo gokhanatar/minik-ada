@@ -402,7 +402,7 @@ Gecelik:
 | İçerik QA botları | her nesne x her dönüş, ölçek uçları, tüm planlar (docs/50 §3.3) |
 | Sızıntı testi | 30 dk bot oynanışı, bellek eğimi |
 | Sentetik adalar | 100/500/1k/5k/10k kare süresi + bellek |
-| Ekonomi simülatörü | 5 profil x 180 gün; hedef eğri +/- %15 |
+| Ekonomi simülatörü | 5 profil x 180 gün + uzun ufuk (aktif 730, gündelik 1.825 gün); hedef eğri +/- %15 (`docs/24` §3.12) |
 | İlk 60 dk botu | Türkçe + metinsiz |
 
 Sürüm adayı: yerel derlemeler (iOS arşiv, Android AAB), imzalama, cihaz kontrol listesi (docs/50), altın dosya arşivleme, mağaza ekran görüntüsü otomasyonu.

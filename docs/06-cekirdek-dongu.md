@@ -1,6 +1,6 @@
 # 06 — Çekirdek Döngü
 
-> Kapsam: 1.0 ana konu (AS 1–25). 1.1–1.2'de döngü değişmez; yalnızca AÇ evresinin havuzu büyür (L6–7, 300 parça, kalan 8 bina). Çevrim içi (1.5+) döngüye dokunmaz. 1.1'de AS 26–32, 1.2'de AS 33–40; 2.0'da Usta İşleri aynı döngünün üstüne biner.
+> Kapsam: 1.0 ana konu (AS 1–25). 1.1–1.4'te döngü değişmez; yalnızca AÇ evresinin havuzu büyür (L6–7, 300 parça, kalan 8 bina, yeni koleksiyon kitapları). Çevrim içi (1.5+) döngüye dokunmaz. AS tavanı 1.1'de 28, 1.2'de 32, 1.3'te 36, 1.4'te 40 (plan §3.14); AS 40 sonrası seviye yok. 2.0'da Usta İşleri aynı döngünün üstüne biner.
 
 ## 1. Amaç ve ilkeler
 
@@ -27,7 +27,7 @@ YAŞA (etkinlik yap -> İlham + malzeme)
 | Karar | Döngüye etkisi |
 |---|---|
 | K15 | İnşaat, yükseltme, zanaat, araştırma, keşif gezisi anında; 2–4 sn kutlama animasyonu |
-| K3 | Tek ilerleme ekseni: CP -> AS; `AS(n) eşiği = 50 * n^1.8` |
+| K3 | Tek ilerleme ekseni: CP -> AS; `AS(n) eşiği = 50 * n^1.8` (n <= 20), `50 * n^1.8 * 1.10^(n-20)` (n > 20); ömürlük ilerleme: AS 40 aktif oyuncuda ~2 yıl (plan §3.2) |
 | K4 | Sikke (inşaat, parsel, katalog), İlham (araştırma, özel tarif), malzemeler (zanaat, inşaat) |
 | K20 | Temel yapı parçaları malzeme harcamaz; KUR/YARAT evresi kaynak kıtlığıyla durmaz |
 | K9 | Her evre geçişi bir `Command`; döngü ölçümü komut akışından türetilir |
@@ -182,7 +182,7 @@ CP döngünün para birimi değil **ölçüsüdür**: harcanmaz, azalmaz, yalnı
 Değişmezler:
 
 - **CP asla azalmaz.** Nesne kaldırılınca, bina taşınınca, yaratım silinince kazanılmış CP geri alınmaz. Bu yüzden "kazan-kaldır-yeniden koy" sömürüsünü önlemek için her verme olayı **kimlik başına bir kez** kaydedilir (`cpGranted` kümesi).
-- CP yalnızca çeşitlilikten gelir; aynı eylemin tekrarı hızla sıfıra iner.
+- CP yalnızca çeşitlilikten gelir; aynı eylemin tekrarı hızla sıfıra iner. AS 20'den sonra **yenilik çarpanı** uygulanır: daha önce CP vermiş kaynak türü (aynı istek türü, aynı foto teması, benzer yaratım) CP'nin küçük bir kısmını verir, yeni tür tam CP verir (değerler `docs/24` §3.2 kural 8). Yavaşlık bekleme ile değil yenilik ile kurulur (K15).
 - Hiçbir AS eşiği belirli bir kaynaktan CP istemez (`docs/05` §3.4).
 - CP dökümü (kaynak başına toplam) Defter'de görünür.
 
@@ -194,7 +194,9 @@ Değişmezler:
 |---|---|---|
 | 0–60 dk | 2–5 dk | 8 dk |
 | 1–10 saat | 5–10 dk | 15 dk |
-| 10+ saat (AS tavanına kadar) | 10–20 dk | 30 dk |
+| 10+ saat (sürüm tavanına kadar) | 10–20 dk | 30 dk |
+
+Geç oyunda (AS 20+) AS artışı aylar sürebilir; tempo AS ile değil anlamlı açılımla ölçülür. Oyuncu sürüm tavanında ve o sürümün yeni türlerini tüketmişse üst sınır uygulanmaz (`docs/24` §3.12 A2, A3, A15).
 
 Tempoyu kuran dört fren (plan §3.8):
 
@@ -261,7 +263,7 @@ Durakta **olmayanlar:** "devam etmelisin" çağrısı, "az kaldı" göstergesi, 
 
 ### 3.12 AS tavanında döngü
 
-1.0'da AS 25 tavanına ulaşan oyuncuda AÇ evresinin AS kaynaklı açılımları biter. Döngü şu biçime döner: `YAŞA -> KUR/YARAT -> CANLAN -> (meta döngü)`. AÇ'ın yerini koleksiyon, koşullu keşifler, araştırma ağacının kalan dalları, bina seviyeleri ve oyun sonu sistemleri alır (`docs/63`). CP birikmeye devam eder; davranışı `docs/63` §3.9'da tanımlıdır.
+Sürüm tavanına (1.0: 25; 1.1: 28; 1.2: 32; 1.3: 36; 1.4: 40) ulaşan oyuncuda AÇ evresinin AS kaynaklı açılımları biter. Döngü şu biçime döner: `YAŞA -> KUR/YARAT -> CANLAN -> (meta döngü)`. AÇ'ın yerini koleksiyon, koşullu keşifler, araştırma ağacının kalan dalları, bina seviyeleri ve oyun sonu sistemleri alır (`docs/63`). CP birikmeye devam eder; davranışı `docs/63` §3.9'da tanımlıdır. AS 40'ta ("Ada Ustası") seviye biter; CP Ada Defteri kilometre taşlarına (kozmetik unvan/rozet) akar.
 
 ## 4. Veri
 

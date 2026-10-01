@@ -1,6 +1,6 @@
 # 54 — MVP Sonrası: 1.0.x, 1.1, 1.2, 1.5, 1.6
 
-> Kapsam: 1.0.x yamaları | 1.1–1.2 (çevrimdışı içerik) | 1.5 (çevrim içi açılış) | 1.6 (meydan okuma, keşif, kulüp). 2.0 ve uzun vade `docs/55`.
+> Kapsam: 1.0.x yamaları | 1.1–1.2 (çevrimdışı içerik; 1.3–1.4 yalnızca §3.1 özet satırı) | 1.5 (çevrim içi açılış) | 1.6 (meydan okuma, keşif, kulüp). 2.0 ve uzun vade `docs/55`.
 
 ## 1. Amaç ve ilkeler
 
@@ -30,8 +30,10 @@
 | Sürüm | Tür | Hedef zaman (1.0 yayınından sonra) | Tek cümleyle amaç |
 |---|---|---|---|
 | 1.0.x | Yama | 0–4 hafta | Hata ve denge düzeltmeleri; piyasa verisini toplama |
-| 1.1 | Çevrimdışı içerik | 6–9. hafta | AS tavanı 32 ve 30 parsel, 4 bina (Terzi, Liman, Müze, Sanat Stüdyosu), Ada Günlüğü, Yaşayan eser, video, ilk ek dil |
-| 1.2 | Çevrimdışı içerik | 11–14. hafta | AS tavanı 40 ve 36 parsel, kalan 4 bina (Sera, Foto Stüdyosu, Plaj ve Havuz, Oyun Parkı), L6–7, 300 parça, ev iç mekânı, Festival Bileti, yetişkin yaratım araçları |
+| 1.1 | Çevrimdışı içerik | 6–9. hafta | AS tavanı 28 ve 26 parsel, 4 bina (Terzi, Liman, Müze, Sanat Stüdyosu), Ada Günlüğü, Yaşayan eser, video, ilk ek dil |
+| 1.2 | Çevrimdışı içerik | 11–14. hafta | AS tavanı 32 ve 30 parsel, kalan 4 bina (Sera, Foto Stüdyosu, Plaj ve Havuz, Oyun Parkı), L6–7, 300 parça, ev iç mekânı, Festival Bileti, yetişkin yaratım araçları |
+| 1.3 | Çevrimdışı içerik | ~12. ay | AS tavanı 36 ve 33 parsel, yeni koleksiyon kitapları, ikinci mevsim döngüsünün başı, yeni parça aileleri (plan §10.2; ayrıntı `docs/55`) |
+| 1.4 | Çevrimdışı içerik | ~18. ay | AS tavanı 40 ve 36 parsel, "Ada Ustası" unvanı, AS 40 sonrası Ada Defteri kilometre taşları (`docs/63` §3.9) |
 | 1.5 | Çevrim içi açılış | 4–6. ay (karar kapısına bağlı) | Hesap, bulut kayıt, arkadaş, ziyaret, tepki, CDN, İnci satışı |
 | 1.6 | Çevrim içi genişleme | 1.5'ten 6–10 hafta sonra | Gönderimli meydan okuma, keşif rafları, Ada Kulübü |
 
@@ -56,7 +58,7 @@ Ritim (plan §11.3): 1.0–1.x döneminde 3–4 haftada bir mağaza güncellemes
 
 | Kimlik | Özellik | Neden şimdi | Bağımlılık |
 |---|---|---|---|
-| EK07 (genişleme) | AS tavanı 25 -> 32, parsel tavanı 22 -> 30; saklanan taşma CP geriye dönük işlenir | 1.0'da tavana varan aktif oyuncunun ilerlemesi açılır | - |
+| EK07 (genişleme) | AS tavanı 25 -> 28, parsel tavanı 22 -> 26; saklanan taşma CP geriye dönük işlenir | Ömürlük eğri (plan §3.2): aktif oyuncu 1.0 tavanına ~90. günde varır; 1.1 ondan önce gelir | - |
 | BN05 (ilk 4) | Terzi, Liman (Keşif Balonu ile), Müze, Sanat Stüdyosu | Liman Keşif Balonu'nu getirir ve NPC Varış Noktası kıyıdaki iniş taşından Liman'a taşınır; Sanat Stüdyosu editör kaplamalarını getirir; Terzi ve Müze `docs/10`. Boya/alaşım 1.1'de Laboratuvar L4+ yüzey efektidir (Laboratuvar 1.0'dadır) | BN01 |
 | IL11 | Keşif Balonu (beklemesiz kısa keşif mini oyunu) | Yeni malzeme/keşif kaynağı | Liman |
 | IL10 | Ada Günlüğü | Bağlılık; en yüksek puanlı 1.1 özelliği (P = 5) | SN04, TM02 |
@@ -75,7 +77,7 @@ Ritim (plan §11.3): 1.0–1.x döneminde 3–4 haftada bir mağaza güncellemes
 
 | Kimlik | Özellik | Neden şimdi | Bağımlılık |
 |---|---|---|---|
-| EK07 (genişleme) | AS tavanı 32 -> 40, parsel tavanı 30 -> 36 | Zaman eğrisindeki 6. ay hedefi | - |
+| EK07 (genişleme) | AS tavanı 28 -> 32, parsel tavanı 26 -> 30 | Zaman eğrisindeki 6 ay (AS 28–29) ve ~10. ay hedefleri; AS 36 / 40 1.3 / 1.4'te | - |
 | BN05 (kalan 4) | Sera, Foto Stüdyosu, Plaj ve Havuz, Oyun Parkı | 24 çekirdek bina tamamlanır; Foto Stüdyosu poz/filtre çeşidini getirir | BN01 |
 | BN06 | L6–7 | Geç oyun derinliği; her seviye yine silüet + yeni eylem | BN02 |
 | BN07 | Ev iç mekânı | Dekoratör oyuncu tipi için ikinci sahne | BN01, SN01, YL01 |
@@ -208,7 +210,8 @@ Sürüm tanımı (üretim yönetimi dosyası; oyun içeriği değildir):
   "exitGate": ["content_validator", "golden_saves", "budgets", "layout_sweep", "econ_sim", "icon_gates", "iap_sandbox"],
   "saveVersion": 2,
   "contentVersion": "1.1.0",
-  "asCap": 32,
+  "asCap": 28,
+  "parcelCap": 26,
   "features": ["BN05a", "IL10", "IL11", "YR19", "YR20", "SN13", "MG07", "MG08"],
   "flagsOn": ["journal", "video.orbitClip", "profiles.multi"],
   "migrations": ["save_1_to_2"]
@@ -270,7 +273,8 @@ Sürüm tanımı (üretim yönetimi dosyası; oyun içeriği değildir):
 
 | Sabit | Değer | Not |
 |---|---|---|
-| AS tavanı | 1.0: 25; 1.1: 32; 1.2: 40 | G0'da plan değeri kabul edildi; parsel tavanı 1.0: 22, 1.1: 30, 1.2: 36 |
+| AS tavanı | 1.0: 25; 1.1: 28; 1.2: 32; 1.3: 36; 1.4: 40 | Ürün kararı (plan §3.14, §10.2); parsel tavanı 1.0: 22, 1.1: 26, 1.2: 30, 1.3: 33, 1.4: 36 |
+| 1.3 / 1.4 hedef zamanı | ~12. ay / ~18. ay | Plan §10.2 |
 | 1.1 / 1.2 bina dağılımı | 1.1: Terzi, Liman (Keşif Balonu ile), Müze, Sanat Stüdyosu; 1.2: Sera, Foto Stüdyosu, Plaj ve Havuz, Oyun Parkı | G0'da plan değeri kabul edildi; `docs/52` §8 ve `docs/10` ile aynı |
 | 1.1 içerik artışı | +60 dekor, +30 karakter parçası, +10 tarif, +15 görev | - |
 | 1.2 içerik artışı | +80 dekor, +40 karakter parçası, +15 tarif, +20 görev | - |

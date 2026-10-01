@@ -170,7 +170,7 @@ Sütunlar: **Oyuncu** (ne yapar), **İkon**, **Animasyon** (öğretim), **Ses ve
 
 ### 3.6 CP ve kaynak bütçesi
 
-Değerler `docs/06` §8 önerileridir; ekonomi simülatörüyle doğrulanır. AS eşikleri `50 * n^1.8`: AS 2 = 174, AS 3 = 361, AS 4 = 606, AS 5 = 906, AS 6 = 1.258, AS 7 = 1.660.
+Değerler `docs/06` §8 önerileridir; ekonomi simülatörüyle doğrulanır. AS eşikleri `50 * n^1.8` (n <= 20 bölgesi; n > 20 için `docs/24` §3.3): AS 2 = 174, AS 3 = 361, AS 4 = 606, AS 5 = 906, AS 6 = 1.258, AS 7 = 1.660.
 
 | Blok | CP kalemleri | Blok toplamı | Kümülatif | AS |
 |---|---|---|---|---|

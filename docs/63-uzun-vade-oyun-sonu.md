@@ -1,6 +1,6 @@
 # 63 — Uzun Vade ve Oyun Sonu
 
-> Kapsam: 1.0 (AS tavanı 25): koşullu keşifler, tema bölgesi rozetleri, haftalık yaratıcı tema, gömülü mevsim etkinliği ve Anı Dükkânı, Serbest Atölye, İlham kartları, plan kodu. 1.1–1.2: AS 26–40 (1.1: 32, 1.2: 40; `docs/54` §8), Ada Günlüğü (1.1, IL10), mevsim arşivi, Günlük klibi. 1.5+: arkadaş ziyareti. 1.6: gönderimli meydan okuma, plan yayıncılığı ve takipçi. 2.0: ikinci ada ve biyomlar, Usta İşleri (G0 kararı; §2 sürüm notu).
+> Kapsam: 1.0 (AS tavanı 25): koşullu keşifler, tema bölgesi rozetleri, haftalık yaratıcı tema, gömülü mevsim etkinliği ve Anı Dükkânı, Serbest Atölye, İlham kartları, plan kodu. 1.1–1.4: AS 26–40 (tavan 1.1: 28, 1.2: 32, 1.3: 36, 1.4: 40; plan §3.14; 1.3 ~1. yıl, 1.4 ~18. ay, hepsi çevrimdışı), Ada Günlüğü (1.1, IL10), mevsim arşivi, Günlük klibi; AS 40 sonrası Ada Defteri kilometre taşları ve "Ada Ustası" unvanı (1.4). 1.5+: arkadaş ziyareti. 1.6: gönderimli meydan okuma, plan yayıncılığı ve takipçi. 2.0: ikinci ada ve biyomlar, Usta İşleri (G0 kararı; §2 sürüm notu).
 
 ## 1. Amaç ve ilkeler
 
@@ -25,7 +25,8 @@ Yanıt sayı büyütmek değildir. Oyun sonu, oyuncunun elindeki araçlarla **ke
 | plan §3.14 | Usta İşleri, mevsim arşivi, koleksiyon nadirleri (gece, hava, mevsim koşullu), ikinci ada ve biyomlar, haftalık meydan okuma, plan yayıncılığı ve takipçi, tema bölgesi rozetleri, Ada Günlüğü. Prestij ve sıfırlama yok |
 | plan §4.8 | Usta İşi boyut kutusu 16x16x20 hücre (normal yaratım 8x8x12) |
 | K3 | AS 1–40 tek eksen |
-| plan §10.2, §3.1, §3.14 | AS tavanı 1.0: 25, 1.1: 32, 1.2: 40; parsel tavanı 22 / 30 / 36. Tavan sonrası CP birikir, tavan yükselince geriye dönük işlenir. 2.0: ikinci ada, Usta İşleri, 96x96 |
+| plan §10.2, §3.1, §3.14 | AS tavanı 1.0: 25, 1.1: 28, 1.2: 32, 1.3: 36, 1.4: 40; parsel tavanı 22 / 26 / 30 / 33 / 36. Tavan sonrası CP birikir, tavan yükselince geriye dönük işlenir. AS 40 sonrası seviye yok; CP Ada Defteri kilometre taşlarına (kozmetik unvan ve rozet) akar; AS 40 = "Ada Ustası". 2.0: ikinci ada, Usta İşleri, 96x96 |
+| plan §3.2 | Ömürlük ilerleme: AS 40 aktif oyuncuda ~2 yıl, gündelik oyuncuda ~4–5 yıl; geç oyunda CP yalnızca yeni şeylerden gelir (yenilik çarpanı, `docs/24` §3.2) |
 | K15, K16 | Zamanlayıcı yok; koşullu keşifler gerçek saate bağlı değil, Gök Kadranı ile erişilir |
 | K20 | Usta İşi'nde de temel parçalar bedelsiz |
 | K6, plan §4.9 | Pişirme; iç içe modüller instanced |
@@ -42,9 +43,11 @@ Yanıt sayı büyütmek değildir. Oyun sonu, oyuncunun elindeki araçlarla **ke
 
 | Sürüm | AS tavanı | Aktif profilde tavana varış (hedef) | O andaki durum |
 |---|---|---|---|
-| 1.0 | 25 | Yaklaşık 30. gün (plan §3.2: AS 24–25) | 22 parsel (1.0 tavanı); 16 binanın tamamı L5'e ulaşabilir; araştırma ağacının 1.0 düğümlerinin büyük bölümü açık (`docs/65`); tavan sonrası CP birikir, 1.1'de geriye dönük işlenir |
-| 1.1 | 32 | Yaklaşık 90. gün (plan §3.2) | 30 parsel; 4 yeni bina (Terzi, Liman, Müze, Sanat Stüdyosu), Ada Günlüğü, Keşif Balonu, Yaşayan eser |
-| 1.2 | 40 | Yaklaşık 6. ay (plan §3.2) | 36 parsel; L6–7, 300 parça, 24 bina tamam; tüm çekirdek binalar L5+, koleksiyonların çoğu |
+| 1.0 | 25 | Yaklaşık 90. gün (plan §3.2) | 22 parsel (1.0 tavanı); 16 binanın tamamı L5'e ulaşabilir; araştırma ağacının 1.0 düğümlerinin büyük bölümü açık (`docs/65`); tavan sonrası CP birikir, 1.1'de geriye dönük işlenir |
+| 1.1 | 28 | Yaklaşık 5–6. ay (plan §3.2: 6 ay AS 28–29) | 26 parsel; 4 yeni bina (Terzi, Liman, Müze, Sanat Stüdyosu), Ada Günlüğü, Keşif Balonu, Yaşayan eser; ilk L6'lar |
+| 1.2 | 32 | Yaklaşık 10. ay (`docs/24` §3.4) | 30 parsel; 300 parça, 24 bina tamam; ilk L7'ler |
+| 1.3 | 36 | Yaklaşık 16. ay (plan §3.2: 1 yıl AS 33–34) | 33 parsel; yeni koleksiyon kitapları, ikinci mevsim döngüsü; 1.0 binalarının tamamı L5, çoğu L6 |
+| 1.4 | 40 | Yaklaşık 2. yıl (plan §3.2); gündelik profilde 4–5. yıl | 36 parsel; bütün binalar L7; koleksiyonların ~%75'i ve üstü; "Ada Ustası" unvanı; sonrası §3.9 |
 | 2.0 | 40 (yükselmez, K3) | — | İkinci ada, Usta İşleri, mevsim arşivi |
 
 Oyun sonu tek bir an değildir: AS tavanına yaklaşırken AÇ evresinin AS kaynaklı açılımları seyrekleşir ve meta döngü (`docs/07`) ağırlık kazanır. Aşağıdaki sistemler bu boşluğu doldurur.
@@ -396,6 +399,9 @@ Ayrıntı: `docs/55`, `docs/08`.
 | Tavan yükselince | Yeni sürüm tavanı yükselttiğinde birikmiş CP **tam** sayılır; oyuncunun hak ettiği AS'ler kaybolmaz |
 | Sunum | Hak edilen AS kutlamaları kuyruğa girer ve oyuncu her birini kendi dokunuşuyla açar; hiçbiri kendiliğinden veya art arda zorla oynamaz |
 | Anlam | Tavandaki oyuncu için CP bir "hedef" değil, adanın canlılığının kaydıdır; hiçbir oyun sonu sistemi CP şartı koymaz |
+| AS 40 ("Ada Ustası") | AS 40'a ulaşan oyuncu "Ada Ustası" unvanını alır (karakter kartı rozeti + Defter sayfası). AS 40 sonrası seviye yoktur |
+| Ada Defteri kilometre taşları (1.4) | AS 40 sonrası CP, Defter'de sonlu bir kilometre taşı dizisine akar (§8 `postcap.*`): her taş yalnızca kozmetik unvan veya rozet verir. Taşlar resimli halka olarak görünür; sayaç değil, dolan halka. Son taştan sonra CP yalnızca kayıttır |
+| Yenilik | Geç oyunda CP yalnızca yeni şeylerden gelir (yenilik çarpanı, `docs/24` §3.2); kilometre taşları öğütmeyle değil yeni içerikle ilerler |
 
 ### 3.10 Oyuncu tipine göre oyun sonu
 
@@ -424,7 +430,8 @@ Ayrıntı: `docs/55`, `docs/08`.
 | Usta İşleri | Yok | Yok | — | — | Tam sistem |
 | Plan | Kod | Aynı | — | Yayıncılık, takipçi | Plan pazarı (Sikke) |
 | İkinci ada | Yok | Yok | — | — | Var |
-| AS tavanı | 25 | 1.1: 32; 1.2: 40 | — | — | 40 (yükselmez) |
+| AS tavanı | 25 | 1.1: 28; 1.2: 32 (1.3: 36; 1.4: 40) | — | — | 40 (yükselmez) |
+| AS 40 sonrası kilometre taşları | Yok | 1.4 | — | — | Aynı |
 
 ### 3.12 Neden prestij yok
 
@@ -558,7 +565,8 @@ AS tavanı alanları: `island.level` tavanla sınırlanır; `island.cp` sınırs
 | Günlük depolaması dolar | 240 kare | Tavan + inceltme | Disk denetimi | Korunan kareler kalır; kullanıcıya sorulur |
 | Günlük karesi bozuk | Yarım yazma | Atomik yazma; kare üst verisi ayrı | Yüklemede dosya denetimi | Kare "eksik" yer tutucusuyla gösterilir; diğerleri etkilenmez |
 | Rozet için nesne yığma | Oyuncu rozeti "ödül" sanar | CP yok; benzersizlik şartı | — | — |
-| Tavanda oyuncu "bitti" hisseder | AS 25 | §3.1 sistemleri; tavanda sahte çubuk yok | Beta çıkış görüşmeleri | 1.1 içerik takvimi (AS tavanı 32); Usta İşleri 2.0'da kalır |
+| Tavanda oyuncu "bitti" hisseder | Sürüm tavanı (1.0: AS 25) | §3.1 sistemleri; tavanda sahte çubuk yok | Beta çıkış görüşmeleri | Sonraki sürümün içerik takvimi (1.1 tavanı AS 28); Usta İşleri 2.0'da kalır |
+| AS 40 sonrası "hedef yok" hissi | Seviye bitti | Ada Defteri kilometre taşları (§3.9), koşullu keşifler, mevsimler | Beta çıkış görüşmeleri | Kilometre taşı listesi veriyle genişletilir (yalnızca kozmetik) |
 | Tavan yükselince 5 AS birden açılır | Birikmiş CP | Kutlama kuyruğu, oyuncu dokunuşuyla | — | — |
 | Tamamlanmış Usta İşi silinir | Kazara | Onay + Geri Dönüşüm Kutusu (7 gün, 200 öğe) | — | Geri yükle; kutudan da düşerse Usta rafındaki plan ile yeniden kurulur, aşama ilerlemesi ve rozet saklıdır |
 | Anı kapsülündeki öğe silinmiş | Oyuncu o yaratımı sildi | Kapsül küçük resmin kopyasını tutar | — | Kapsül görünümü korunur |
@@ -575,7 +583,8 @@ AS tavanı alanları: `island.level` tavanla sınırlanır; `island.cp` sınırs
 - **Koşullu keşifler:** her keşif için bot, koşulları yalnızca 1.0'da ücretsiz araçlarla kurar ve keşfi alır; `random: false` doğrulanır; Gök Kadranı ile her evre ve hava koşulu erişilebilir.
 - **Günlük:** 240 kare tavanında inceltme korunan kareleri silmez; toplam boyut <= 22 MB; ekran dışı çekim kare süresini bütçe dışına çıkarmaz.
 - **Rozet:** her aile için en az bir ulaşılabilir kombinasyon bot ile kanıtlanır; rozet CP'si 0.
-- **AS tavanı:** tavanda CP birikir; `island.level` değişmez; tavan yükseltilen test derlemesinde kutlamalar kuyruğa girer ve kendiliğinden oynamaz.
+- **AS tavanı:** tavanda CP birikir; `island.level` değişmez; tavan yükseltilen test derlemesinde (25 -> 28 -> 32 -> 36 -> 40) kutlamalar kuyruğa girer ve kendiliğinden oynamaz.
+- **AS 40 sonrası:** AS 40'ı geçen CP yalnızca kilometre taşlarını açar; taşlar yalnızca kozmetik verir (Sikke, malzeme, İlham, güç 0); 10. taştan sonra CP yalnızca kaydedilir, yeni sayaç veya seviye belirmez.
 - **Yokluk:** Usta İşi 3. aşamada 90 gün atlayan bot aynı durumdan sürer.
 - **Metinsiz:** Usta İşi açılışı, katkı teslimi, aşama geçişi, tören ve Günlük `empty` dil paketinde tamamlanır.
 - **Oynatma testi (Usta İşleri sürümünde):** 6 oyun sonu oyuncusundan >= 4'ü ilk Usta İşi'ni yönlendirmesiz başlatır; iki oyuncunun aynı çekirdekle yaptığı eserler belirgin farklıdır.
@@ -624,7 +633,7 @@ Performans değerleri Faz 1 spike ve `docs/37` bütçe testleriyle, ekonomi değ
 | Usta Çekirdekleri | Ocak, Filiz, Küre, Çan, Meşale, Çeşme | Alan başına 1 |
 | `masterwork.contribution.coin` | `2000 * 1.5^(n-1)` | 2.000, 3.000, 4.500, 6.750, 10.000 |
 | Aşama malzemeleri | §3.2.6 tablosu | `docs/24` kesinleştirir |
-| `masterwork.cp` | Aşama 300, tamamlanma 1.000 | Toplam 2.500 (yaklaşık 2 AS, AS 25 civarında) |
+| `masterwork.cp` | Aşama 300, tamamlanma 1.000 | Toplam 2.500 (AS 25 civarında yaklaşık yarım AS; yeni eşik eğrisiyle, `docs/24` §3.3) |
 | Anı kapsülü | Temele konan, tüketilmeyen Defter öğesi | İsteğe bağlı |
 | `ceremony.total_sec` / `block_sec` | 12 / 3 | — |
 | `ceremony.npc_animated_max` | 8 | Plan NPC sınırı |
@@ -637,8 +646,10 @@ Performans değerleri Faz 1 spike ve `docs/37` bütçe testleriyle, ekonomi değ
 | `badge.zone.unique_min` / `categories_min` | 12 / 3 | Tema rozeti |
 | `badge.zone.original` | 20 benzersiz tür veya 3 kendi yaratımı | Özgün bölge rozeti |
 | Tema aileleri (1.0) | 11 aile | Veri tanımlı |
-| `as_cap` | 1.0: 25; 1.1: 32; 1.2: 40; 2.0: 40 | G0'da kapatıldı: plan §3.1 ile aynı |
+| `as_cap` | 1.0: 25; 1.1: 28; 1.2: 32; 1.3: 36; 1.4: 40; 2.0: 40 | Ürün kararı: plan §3.1, §3.14 ile aynı |
+| `postcap.milestones` | 10 kilometre taşı; ilki AS 40 eşiği + 25.000 CP, sonra her +25.000 CP | AS 40 sonrası; sonlu liste (sonsuz sayaç yok) |
+| `postcap.rewards` | 3., 6., 10. taşta unvan; diğerlerinde rozet; hepsi kozmetik | AS 40'ta "Ada Ustası" unvanı ayrıca verilir |
 | `pendingAsCelebrations` | Tavan yükselince kutlama kuyruğu | Oyuncu dokunuşuyla açılır |
-| 1.0 tavanına varış | Aktif profilde yaklaşık 30. gün | G0'da kapatıldı: plan §3.2 "30 gün: AS 24–25"; simülatörle doğrulanır |
+| 1.0 tavanına varış | Aktif profilde yaklaşık 90. gün; AS 40 yaklaşık 2. yıl | Ürün kararı: plan §3.2 "90 gün: AS 25", "2 yıl: AS 40"; simülatörle doğrulanır |
 | Usta rafı | Atölye'de `SHELVED` eserler için ayrı raf | — |
 | Maket | Tamamlanmış Usta İşi'nin etkileşimsiz, küçültülmüş kopyası | Çoğaltma yerine |

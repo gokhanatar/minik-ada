@@ -1,6 +1,6 @@
 # 01 — Yönetici Özeti
 
-> Kapsam: 1.0 (tamamen çevrimdışı çıkış) ana konu. 1.1–1.2 (çevrimdışı içerik güncellemeleri), çevrim içi (1.5+) ve 2.0 yalnızca özet satırlarıyla geçer; ayrıntıları ilgili dokümanlardadır.
+> Kapsam: 1.0 (tamamen çevrimdışı çıkış) ana konu. 1.1–1.4 (çevrimdışı içerik güncellemeleri), çevrim içi (1.5+) ve 2.0 yalnızca özet satırlarıyla geçer; ayrıntıları ilgili dokümanlardadır.
 
 ## 1. Amaç ve ilkeler
 
@@ -23,7 +23,7 @@ Ana hedef cümlesi: **"Bana ait minik bir dünya."**
 | K0 | 1.0 tamamen çevrimdışı; sunucu, hesap, bulut kayıt, arkadaş yok | Operasyon ve moderasyon yükü olmadan yayın |
 | K1 | TypeScript + Babylon.js + Svelte 5 + Capacitor; yedek Godot 4 | Faz 1 spike kapısına bağlı |
 | K2 | Telefonda dikey kilitli; tablette dikey ve yatay | Tek elle oynanış, alt sayfa arayüzü |
-| K3 | Tek ilerleme ekseni: Ada Seviyesi (AS 1–40); 10 Eğilim | İki XP çubuğu yok |
+| K3 | Tek ilerleme ekseni: Ada Seviyesi (AS 1–40); 10 Eğilim. Ömürlük ilerleme (plan §3.2): ilk oturum hızlı, AS 40 zor ve saygın (aktif ~2 yıl, gündelik ~4–5 yıl); yavaşlık bekleme ile değil yenilik ile | İki XP çubuğu yok |
 | K4 | Sikke, İlham, İnci, 10 malzeme, geçici etkinlik jetonu | Her birimin tek amacı var |
 | K5 | Ücretsiz, reklamsız; doğrudan fiyatlı kalıcı paketler | Loot box, FOMO, güç satışı yok |
 | K6 | Modüler parça + bağlantı grafı + bütçe; pişirme | Sınırlı teknik maliyetle geniş yaratıcılık |
@@ -90,7 +90,8 @@ Oyuncu bir şişe mektubuyla boş bir adaya gelir. Karakterini giydirir, kutudan
 |---|---|---|
 | Dikey dilim | 1 karakter (30 parça), 16x16 ada + 2 parsel, 5 bina, editör çekirdeği, foto modu, ilk 30 dk | G8 kapısı |
 | 1.0 | 22 parsel (48x48 = 36 parsellik alan baştan hazır), 16 bina, AS 1–25, tam karakter yuvaları, üç kademeli editör (150 parça), Serbest Atölye, Resim Tahtası, Canlandır, plan + çevrimdışı plan kodu, arazi boyama + yükseklik, gün/gece, 8 NPC tipi, 3 hayvan, Ada Defteri, görevler, mağaza (tüketilmeyen paketler + Kurucu Paketi), foto modu + paylaşım kartı, gömülü örnek adalar, 1 gömülü mevsim etkinliği, varsayılan çocuk koruması (ebeveyn kapısından tek tek gevşetilir), dışa/içe aktarma yedeği | G12 (MVP DoD), G13 (yumuşak lansman) |
-| 1.1–1.2 | Kalan 8 bina, AS 32/40, 30/36 parsel, L6–7, 300 parça, ev iç mekânı, Ada Günlüğü, Müze, yaşayan eser, Keşif Balonu, mevsim paketleri, Festival Bileti, yörünge klibi, ilk ek diller | Mağaza güncellemesi |
+| 1.1–1.2 | Kalan 8 bina, AS tavanı 28/32, 26/30 parsel, L6–7, 300 parça, ev iç mekânı, Ada Günlüğü, Müze, yaşayan eser, Keşif Balonu, mevsim paketleri, Festival Bileti, yörünge klibi, ilk ek diller | Mağaza güncellemesi |
+| 1.3–1.4 | AS tavanı 36/40 (~1. yıl, ~18. ay), 33/36 parsel, yeni koleksiyon kitapları, ikinci mevsim döngüsü, yeni parça aileleri, "Ada Ustası" unvanı (AS 40) | Mağaza güncellemesi |
 | 1.5 | Hesap bağlama, bulut kayıt, arkadaşlar, salt-okunur ziyaret, tepkiler, CDN içerik, İnci satışı | Ayrı karar kapısı: 1.0 metrikleri |
 | 1.6 | Gönderimli haftalık meydan okuma, keşif rafları, Ada Kulübü | Moderasyon operasyonu |
 | 2.0 | İkinci ada ve biyomlar, dünya haritası, Usta İşleri, 96x96, plan pazarı (Sikke) | Chunk akışı + sunucu doğrulama |
@@ -192,14 +193,14 @@ Tam tablo: `docs/56`.
 
 | # | Konum | Çelişki / boşluk | G0 kararı |
 |---|---|---|---|
-| 1 | §3.2 zaman eğrisi "3 gün: arkadaş kodu/ziyaret", §3.16 "G5 arkadaş ziyareti, tepkiler" ile K0 | 1.0'da arkadaş ve ziyaret yok | G0'da kapatıldı: arkadaş, ziyaret, tepki, bulut kayıt, hesap 1.5; 1.0 karşılığı 3. günde (AS 14) ilk örnek ada gezisi + plan kodu içe aktarma (`docs/62`) |
-| 2 | §3.16 "G7 ilk haftalık meydan okuma" ile §3.11 | Gönderimli meydan okuma 1.6 | G0'da kapatıldı: gönderimli haftalık meydan okuma 1.6; 1.0'da gömülü, gönderimsiz haftalık yaratıcı tema (ilk tema 7. gün, AS 17) |
-| 3 | §3.2 "30 gün AS 27", "6 ay AS 40" ile §10.2 "1.0: AS 1–25" | 1.0 tavanı 30. günden önce dolar | G0'da kapatıldı: AS tavanı 1.0 = 25, 1.1 = 32, 1.2 = 40; parsel tavanı 22 / 30 / 36; zaman eğrisi 30 gün AS 24–25 ve 22 parsel, 90 gün AS 32, 6 ay AS 40; tavan sonrası CP birikir, tavan yükselince geriye dönük işlenir |
+| 1 | §3.2 zaman eğrisi "3 gün: arkadaş kodu/ziyaret", §3.16 "G5 arkadaş ziyareti, tepkiler" ile K0 | 1.0'da arkadaş ve ziyaret yok | G0'da kapatıldı: arkadaş, ziyaret, tepki, bulut kayıt, hesap 1.5; 1.0 karşılığı: plan kodu içe aktarma AS 8'de, örnek adaların tamamı AS 14'te (aktif profilde 3–7. gün arası; `docs/62`) |
+| 2 | §3.16 "G7 ilk haftalık meydan okuma" ile §3.11 | Gönderimli meydan okuma 1.6 | G0'da kapatıldı: gönderimli haftalık meydan okuma 1.6; 1.0'da gömülü, gönderimsiz haftalık yaratıcı tema (ilk tema en geç 7. gün, AS 15'e kadar Dünya sekmesinden; Meydan tema panosu AS 17) |
+| 3 | §3.2 "30 gün AS 27", "6 ay AS 40" ile §10.2 "1.0: AS 1–25" | 1.0 tavanı 30. günden önce dolar | Ürün kararıyla güncellendi (ömürlük ilerleme): AS tavanı 1.0 = 25, 1.1 = 28, 1.2 = 32, 1.3 = 36, 1.4 = 40; parsel tavanı 22 / 26 / 30 / 33 / 36; zaman eğrisi 7 gün AS 15, 30 gün AS 20, 90 gün AS 25 ve 22 parsel, 1 yıl AS 33–34, 2 yıl AS 40; tavan sonrası CP birikir, tavan yükselince geriye dönük işlenir; AS 40 sonrası CP Ada Defteri kilometre taşlarına akar |
 | 4 | §3.2 "6 ay: Usta İşleri", §4.11 "1.1–1.2'de Usta İşleri", §10.2 "2.0: Usta İşleri" | Üç farklı sürüm | G0'da kapatıldı: Usta İşleri 2.0 |
 | 5 | §8 "MVP içerik hedefi: 24 bina x 5 seviye" ile §10.2 "1.0: 16 bina" | Bina sayısı | G0'da kapatıldı: 1.0 = 16 bina (Ev, Atölye, Depo, Usta Kulübesi, Bahçe, Koru & Taş Ocağı, Hayvan Köşesi, İskele, Kütüphane, Laboratuvar, Gözlemevi, Müzik Stüdyosu, Spor Sahası, Kafe, Pazar, Meydan); 1.1: Terzi, Liman, Müze, Sanat Stüdyosu; 1.2: Sera, Foto Stüdyosu, Plaj & Havuz, Oyun Parkı (`docs/10`) |
 | 6 | §3.16 "tek cümle + parmak hayaleti" ile K18 ve §5.4 "cümle yok" | Öğretici metni | G0'da kapatıldı: cümle yok (K18); isteğe bağlı sesli yönlendirme (`docs/61`) (bu dosya uyumlu) |
 | 7 | §3.16 "45–60: döndüğünde hazır" ile K15 | "Dönünce hazır" mekaniği yasak | G0'da kapatıldı: "dönünce hazır" yok (K15); "sıradaki hedefin silüeti" olarak yorumlanır (bu dosya uyumlu) |
-| 8 | §5.3 "Dünya sekmesi AS 8'de belirir" ile §3.16 "45–60 dk (AS 7) örnek ada gezisi" | Sekme henüz yok | G0'da kapatıldı: 45–60. dakikada tek seferlik davet nesnesiyle bir örnek ada gezilir (atlanabilir; `docs/61`); Dünya sekmesi AS 8'de belirir; örnek adaların tamamı ve plan kodu 3. günde (AS 14, `docs/62`) |
+| 8 | §5.3 "Dünya sekmesi AS 8'de belirir" ile §3.16 "45–60 dk (AS 7) örnek ada gezisi" | Sekme henüz yok | G0'da kapatıldı: 45–60. dakikada tek seferlik davet nesnesiyle bir örnek ada gezilir (atlanabilir; `docs/61`); Dünya sekmesi AS 8'de belirir; örnek adaların tamamı ve plan kodu dışa aktarma AS 14'te (`docs/62`) |
 | 9 | §3.2 "3 saat: Kütüphane + araştırma" ile §3.16 "45–60 dk: Kütüphane kurar" | Zamanlama | G0'da kapatıldı: Kütüphane L1 60. dakikada (AS 7); 3. saat (AS 10) = ilk araştırma dalı (bu dosya uyumlu) |
 | 10 | §7.3 `BuildingState{level, spec, timer}` ile K15 | `timer` alanı | G0'da kapatıldı: `BuildingState{level, spec}`; `timer` alanı yok (`docs/47`) |
 | 11 | §12 ve §14 "herkese açık keşif 1.2'ye" ile §10.2 "1.6" | Sürüm | G0'da kapatıldı: herkese açık keşif 1.6 |

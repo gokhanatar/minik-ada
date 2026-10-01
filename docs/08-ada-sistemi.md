@@ -23,7 +23,7 @@ Ada, oyuncunun tek ve kalıcı dünyasıdır. Bu doküman adanın **uzay modelin
 | K15 | Parsel açma, bina taşıma, tema değiştirme anında olur |
 | K16 | Gün evresi adanın durumudur, gerçek saate bağlı değildir. Gün döngüsü ve Gök Kadranı kuralının sahibi bu doküman (§3.12; G0); arayüz `docs/10` Gözlemevi, görsel `docs/35`, ses `docs/34` |
 | K20 | Ada düzenleme araçları (taşı, döndür, sakla, bölge, tema) bedelsizdir |
-| Plan 3.1 | Parsel 8x8, başlangıç 4 parsel; ada alanı 48x48 (36 parsel) 1.0'dan itibaren hazır; açılabilir parsel tavanı 1.0 22 (AS 25), 1.1 30 (AS 32), 1.2 36 (AS 40); bölge bonusu yok, tema parsel bazında |
+| Plan 3.1 | Parsel 8x8, başlangıç 4 parsel; ada alanı 48x48 (36 parsel) 1.0'dan itibaren hazır; açılabilir parsel tavanı 1.0 22 (AS 25), 1.1 26 (AS 28), 1.2 30 (AS 32), 1.3 33 (AS 36), 1.4 36 (AS 40); bölge bonusu yok, tema parsel bazında |
 | Plan 7.7 | Parsel = chunk; mantıksal nesne kaydı yaklaşık 40 bayt |
 
 ## 3. Kurallar ve akışlar

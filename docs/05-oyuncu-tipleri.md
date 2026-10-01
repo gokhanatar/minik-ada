@@ -98,7 +98,7 @@ Her tip için: ilk 60 dakikadaki kanca, uzun vade hedefi, en yakın Eğilimler, 
 | Başlık | İçerik |
 |---|---|
 | İlk 60 dk kancası | 0–5. dakika: Ev'in kutudan çıkması; 10–20. dakika: ilk yükseltmede silüet değişimi |
-| Uzun vade hedefi | 1.0: 16 binanın tamamı L5 ve uzmanlaşmalar; 22 parsel (1.0 tavanı). Sonra: 30 / 36 parsel (1.1 / 1.2), L6–7, kalan 8 bina, 96x96 (2.0) |
+| Uzun vade hedefi | 1.0: 16 binanın tamamı L5 ve uzmanlaşmalar; 22 parsel (1.0 tavanı). Sonra: 26 / 30 / 33 / 36 parsel (1.1 / 1.2 / 1.3 / 1.4), L6–7, kalan 8 bina, 96x96 (2.0) |
 | Eğilimler | İnşaatçı, bilimci |
 | Tasarım kuralları | Her seviye silüeti değiştirir ve en az bir yeni eylem açar. Her 5. parselde kilometre taşı projesi. Yükseltme öncesi hayalet önizleme |
 | Risk | Zamanlayıcı olmadığı için tek oturumda tüketme |
@@ -158,7 +158,7 @@ Her tip için: ilk 60 dakikadaki kanca, uzun vade hedefi, en yakın Eğilimler, 
 | Başlık | İçerik |
 |---|---|
 | İlk 60 dk kancası | İlk 5 dakikada anlamlı sonuç (Ev); her 5–10 dakikada bir açılım |
-| Uzun vade hedefi | Yavaş ama kesintisiz büyüme; mevsim değişimleri; "adamda ne değişti" |
+| Uzun vade hedefi | Yavaş ama kesintisiz büyüme; mevsim değişimleri; "adamda ne değişti"; AS 40 yaklaşık 4–5 yılda (ömürlük ilerleme, `docs/24` §3.4) |
 | Eğilimler | Hepsi; hangisi denk gelirse |
 | Tasarım kuralları | 2 dakikalık oturum da anlamlıdır: bir istek karşılanır veya bir nesne yerleşir. 30 gün girmeyen hiçbir şey kaybetmez. Öneriler birikmez. Açılışta en fazla 1 balon, 0 zorunlu pencere (`docs/07`) |
 | Risk | Uzun aradan sonra "ne yapıyordum" |
@@ -182,7 +182,7 @@ Her tip için: ilk 60 dakikadaki kanca, uzun vade hedefi, en yakın Eğilimler, 
 | Başlık | İçerik |
 |---|---|
 | İlk 60 dk kancası | 10–20. dakika: yükseltme önizlemesinde maliyet ve kazanım; AS çubuğunun hızla dolması |
-| Uzun vade hedefi | En kısa sürede AS tavanı; tam araştırma ağacı; Depo ve Pazar dengesi |
+| Uzun vade hedefi | En kısa sürede sürüm AS tavanı (AS 40 = "Ada Ustası"; aktif tempoda ~2 yıl, yenilikle sınırlı, öğütmeyle hızlanmaz); tam araştırma ağacı; Depo ve Pazar dengesi |
 | Eğilimler | Bilimci, inşaatçı |
 | Tasarım kuralları | Formüller açık ve Defter'de görünür (CP dökümü: hangi kaynaktan ne kadar). Optimizasyon **çeşitlilik** yönünde ödüllenir: en verimli strateji farklı şeyler yapmaktır, aynı şeyi tekrarlamak değil. Bölge bonusu yok. İnci -> Sikke yok |
 | Risk | Verim arayışı adayı çirkinleştirir (kopya spam) veya tek kaynağı sömürür |
@@ -336,7 +336,7 @@ Döküm yalnızca oyuncuya bilgi verir; herhangi bir şartta kullanılmaz (§3.4
 - **Simülatör:** 5 temel profile ek olarak 10 tek-tip botu koşar. Her biri §3.4 kural 3'ü sağlar. Dengeli bot kural 5'i sağlar.
 - **Zorunluluk taraması:** içerik doğrulayıcı tüm açılım şartlarını tarar; CP kaynağına, paylaşıma, satın almaya veya gerçek zamana bağlı şart sayısı 0.
 - **Yaratımsız ilerleme:** hiç yaratım yapmayan bot AS tavanına ulaşır.
-- **Dekorsuz ilerleme:** öğretici dışında hiç dekor yerleştirmeyen bot AS tavanına ulaşır.
+- **Dekorsuz ilerleme:** öğretici dışında hiç dekor yerleştirmeyen bot 1.0 içeriğiyle en az AS 24'e, 1.1 içeriğiyle 1.0 tavanına (AS 25) ulaşır (dekor 1.0 CP arzının ~%19'u; kapsama oranı 1,2, `docs/24` §3.1).
 - **Fotosuz ilerleme:** foto modunu hiç açmayan bot AS tavanına ulaşır.
 - **Tamamlanabilirlik:** ücretsiz Defter sayfalarındaki her öğenin 1.0'da, ücretsiz, çevrimdışı bir elde etme yolu vardır (doğrulayıcı + bot).
 - **İlk oturum kapsaması:** `docs/61` akışındaki her 6 zaman diliminde §3.5'teki tiplere ait en az bir eylem bulunur (akış tablosuyla çapraz denetim).

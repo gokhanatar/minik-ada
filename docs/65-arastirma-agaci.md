@@ -19,7 +19,7 @@ Bu doküman Kütüphane araştırma ağacının **sahibi**dir: dallar, düğüml
 | Karar | Bu dosyadaki sonucu |
 |---|---|
 | Plan §3.2 | Kütüphane'de İlham harcanan dallanan ağaç; yaratıcı araçları ve parça ailelerini açar; tam tanım bu dosyada |
-| Plan §3.2 zaman eğrisi (G0) | 1 saat: Kütüphane L1 (AS 6–7, ilk düğüm); 3 saat: ilk araştırma dalı (bir dalın kademe I–II düğümleri, AS 9–10); 30 gün: gelişmiş editör araçlarının tamamı (kademe V, AS 23) |
+| Plan §3.2 zaman eğrisi (ömürlük ilerleme kararı) | 1 saat: Kütüphane L1 (AS 6–7, ilk düğüm); 3 saat: ilk araştırma dalı (bir dalın kademe I–II düğümleri, AS 9–10); 30 gün (AS 20): gelişmiş editör araçlarının çoğu (kademe IV, AS 18); tamamı kademe V ile AS 23'te (~60. gün). Kademe VI AS 28 (1.1 tavanı), VII AS 32 (1.2 tavanı) |
 | Plan §3.8 | İlham tavanı 100 -> 300 (Kütüphane); basamaklar docs/24 §3.6: Kütüphane yok 100, L1 120, L2 160, L3 200, L4 250, L5 300 |
 | Plan §3.4, docs/11 §3.4 | Bina kurmak araştırma istemez; L3 ve L5 herhangi bir dalda II. ve IV. kademe düğümü ister; kademe <= Kütüphane seviyesi. Alan-dal bağı yok (§3.5) |
 | Plan §4.7, §4.11 | İleri editör araçları araştırmayla kademeli açılır; yeni oyuncu 6 düğme görür; kademeler arasında serbest geçiş, yaş kilidi yok |
@@ -40,9 +40,9 @@ Bu doküman Kütüphane araştırma ağacının **sahibi**dir: dallar, düğüml
 | IV | L4 | 18 | 110 | 250 | 1.0 |
 | V | L5 | 23 | 160 | 300 | 1.0 |
 | VI | L6 | 28 | 220 | 300 | 1.1 |
-| VII | L7 | 34 | 280 | 300 | 1.2 |
+| VII | L7 | 32 | 280 | 300 | 1.2 |
 
-- Kütüphane seviye AS'leri docs/11 §3.7'dir (L1 6, L2 9, L3 13, L4 18, L5 23); L6–L7 docs/11 §3.9 kapı kuralıyla (Kütüphane açılış AS 6 -> L6 AS 28, L7 AS 34).
+- Kütüphane seviye AS'leri docs/11 §3.7'dir (L1 6, L2 9, L3 13, L4 18, L5 23); L6–L7 docs/11 §3.9 kapı kuralıyla (Kütüphane açılış AS 6 -> L6 AS 28, L7 AS 32; sürüm tavanları 1.1 = 28, 1.2 = 32 olduğundan kademe VI 1.1'de, VII 1.2'de erişilebilir).
 - Kademe bedelleri docs/24 §3.6 ile aynıdır. Doğrulayıcı kuralı: düğüm bedeli, düğümün açılabildiği Kütüphane seviyesindeki İlham tavanını aşamaz (her satırda sağlanır).
 - **Ön koşul:** (a) düğümün `minAs` değeri, (b) Kütüphane seviyesi >= kademe, (c) `requires` listesindeki düğümler (aynı dalda bir önceki kademenin omurga düğümü). Başka dala ön koşul yoktur.
 
@@ -94,7 +94,7 @@ Sütunlar: **K** kademe, **O/Y** omurga/yan, **AS** en erken AS, **İ** İlham b
 | `research.yapi.mimari_01` | IV | O | 18 | 110 | `suslu_01` | 1.0 | Mimari süs dekor ailesi: sütun, korniş (2 dekor; docs/16 "Araştırma" kaynağı) | — |
 | `research.yapi.kule_01` | V | O | 23 | 160 | `mimari_01` | 1.0 | Çatı süsü dekor ailesi: rüzgâr gülü (1 dekor, 3 renk kanalı) | — |
 | `research.yapi.kule_02` | VI | O | 28 | 220 | `kule_01` | 1.1 | Kule ve kubbe parça ailesi II (1.1 içerik paketiyle gelen parçalar; 300 parça bütçesiyle uyumlu) | S, U |
-| `research.yapi.icmekan_01` | VII | O | 34 | 280 | `kule_02` | 1.2 | İç mekân yapı parçaları: ara kat, merdiven boşluğu (Ev iç mekânı 1.2 ile) | S, U |
+| `research.yapi.icmekan_01` | VII | O | 32 | 280 | `kule_02` | 1.2 | İç mekân yapı parçaları: ara kat, merdiven boşluğu (Ev iç mekânı 1.2 ile) | S, U |
 
 **Dal 2 — Editör Araçları (`editor`)**
 
@@ -107,7 +107,7 @@ Sütunlar: **K** kademe, **O/Y** omurga/yan, **AS** en erken AS, **İ** İlham b
 | `research.editor.modul_01` | IV | O | 18 | 110 | `hassas_01` | 1.0 | Modül yap / düzenle; iç içe modüller (derinlik en çok 3; docs/14 §3.10) | U |
 | `research.editor.dairesel_simetri_01` | V | O | 23 | 160 | `modul_01` | 1.0 | N'li dairesel simetri (N = 2..12). Bu düğümle 1.0'ın gelişmiş editör araçlarının tamamı açılmış olur (eksen simetrisi Atölye L5, AS 22) | U |
 | `research.editor.ezgi_01` | VI | O | 28 | 220 | `dairesel_simetri_01` | 1.1 | Ezgi Kutusu ek ses paletleri: çan, marimba, kalimba (Ezgi Kutusu'nun kendisi 1.1 sürümüyle bedelsiz gelir) | S, U |
-| `research.editor.kural_01` | VII | O | 34 | 280 | `ezgi_01` | 1.2 | Kural blokları ek tetik/eylem blokları: "hava değişince", "hayvan yaklaşınca", "renk değiştir" (2 bloklu temel set 1.2 sürümüyle bedelsiz gelir) | S, U |
+| `research.editor.kural_01` | VII | O | 32 | 280 | `ezgi_01` | 1.2 | Kural blokları ek tetik/eylem blokları: "hava değişince", "hayvan yaklaşınca", "renk değiştir" (2 bloklu temel set 1.2 sürümüyle bedelsiz gelir) | S, U |
 
 **Dal 3 — Renk/Desen (`renk`)**
 
@@ -121,7 +121,7 @@ Tam palet, 1–3 renk kanalı, temel desenler (çizgi, puan, kareli, dalga), ken
 | `research.renk.ustalik_01` | IV | O | 18 | 110 | `desen_02` | 1.0 | Palet yönetimi sekmesi: "yaratımdaki renkleri palete çek", "renk değiştir" (bir rengi tüm yaratımda başka renge eşle); docs/14 §3.4 "renk ustalığı" | U |
 | `research.renk.desen_03` | V | O | 23 | 160 | `ustalik_01` | 1.0 | Desen çeşidi III: mozaik, dantel, rüzgâr gülü | S, U |
 | `research.renk.kaleydoskop_01` | VI | O | 28 | 220 | `desen_03` | 1.1 | Desen üretecine 6'lı ve 8'li kaleydoskop kipleri (4'lü kip desen üreteciyle bedelsiz gelir) | S, U |
-| `research.renk.tekrar_01` | VII | O | 34 | 280 | `kaleydoskop_01` | 1.2 | Kumaş ve duvar kâğıdı desenleri için yarım kaydırma ve ayna tekrar kalıpları | S, U |
+| `research.renk.tekrar_01` | VII | O | 32 | 280 | `kaleydoskop_01` | 1.2 | Kumaş ve duvar kâğıdı desenleri için yarım kaydırma ve ayna tekrar kalıpları | S, U |
 
 **Dal 4 — Arazi (`arazi`)**
 
@@ -135,7 +135,7 @@ Arazi araçları AS ile açılır ve bu dala bağlı değildir: boya, boya silgi
 | `research.arazi.teras_01` | IV | O | 18 | 110 | `kiyi_01` | 1.0 | İstinat duvarı ailesi: yükseklik kenarına oturan taş duvar (1 dekor ailesi; çizgi-sürükle) | — |
 | `research.arazi.genis_firca_01` | V | O | 23 | 160 | `teras_01` | 1.0 | Boya, boya silgisi ve düzle araçlarına 7x7 fırça boyutu (darbe başına 256 hücre sınırı korunur; docs/17 §3.6) | — |
 | `research.arazi.ust_boya_01` | VI | O | 28 | 220 | `genis_firca_01` | 1.1 | Yeni üst boyalar: kiremit döşeme, yaprak halısı (docs/17 kapsamı "1.1–1.2 yeni boyalar") | — |
-| `research.arazi.dere_01` | VII | O | 34 | 280 | `ust_boya_01` | 1.2 | Dere ve şelale dekor ailesi (uçurum kenarına oturan su akışı; su hücresi kuralları docs/17) | — |
+| `research.arazi.dere_01` | VII | O | 32 | 280 | `ust_boya_01` | 1.2 | Dere ve şelale dekor ailesi (uçurum kenarına oturan su akışı; su hücresi kuralları docs/17) | — |
 
 **Dal 5 — Doğa/Zanaat (`doga`)**
 
@@ -147,7 +147,7 @@ Arazi araçları AS ile açılır ve bu dala bağlı değildir: boya, boya silgi
 | `research.doga.teleskop_01` | IV | O | 18 | 110 | `meyve_01` | 1.0 | Bahçe Teleskobu tarifi `recipe.lab.telescope_01` (Laboratuvar L3; docs/22 #34) | — |
 | `research.doga.kristal_01` | V | O | 23 | 160 | `teleskop_01` | 1.0 | Işıklı kristal öbeği dekoru (1 dekor; gece ışık bütçesi docs/16) | — |
 | `research.doga.kumas_01` | VI | O | 28 | 220 | `kristal_01` | 1.1 | Terzi (1.1) desenli kumaş tarifleri (3) | — |
-| `research.doga.sera_01` | VII | O | 34 | 280 | `kumas_01` | 1.2 | Sera (1.2) mevsim dışı çiçek tarhı ailesi (3 dekor) | — |
+| `research.doga.sera_01` | VII | O | 32 | 280 | `kumas_01` | 1.2 | Sera (1.2) mevsim dışı çiçek tarhı ailesi (3 dekor) | — |
 
 **Dal 6 — Yaşam/Sakinler (`yasam`)**
 
@@ -159,7 +159,7 @@ Arazi araçları AS ile açılır ve bu dala bağlı değildir: boya, boya silgi
 | `research.yasam.hayvan_01` | IV | O | 18 | 110 | `oyun_01` | 1.0 | Kedi tırmalama kulesi (1 dekor; hayvan etkileşim noktası, docs/21) | — |
 | `research.yasam.senlik_01` | V | O | 23 | 160 | `hayvan_01` | 1.0 | Bayrak zinciri (1 dekor; Resim Tahtası baskısı alır, çizgi-sürükle) | — |
 | `research.yasam.yasayan_01` | VI | O | 28 | 220 | `senlik_01` | 1.1 | Yaşayan eser ek nokta türleri: dans, oyun, uyku (oturma/ışık/ses noktaları Yaşayan eserle 1.1'de bedelsiz gelir; docs/14 §3.12) | S, U |
-| `research.yasam.sahne_01` | VII | O | 34 | 280 | `yasayan_01` | 1.2 | Sahne modu ek poz setleri (12 poz) | — |
+| `research.yasam.sahne_01` | VII | O | 32 | 280 | `yasayan_01` | 1.2 | Sahne modu ek poz setleri (12 poz) | — |
 
 **Sayımlar (1.0):** 32 düğüm (6 dal x 5 omurga + 2 yan). İlham toplamı: omurga 6 x 400 = 2.400 + yan 40 + 70 = **2.510 İlham**. Araştırmayla açılan dekor 20 (yapi 3, arazi 6, doga 6, yasam 5; fener ve teleskop tarifleri dahil) = docs/16 §3.2 "Araştırma" satırı. Araştırmayla açılan yapı parçası 8 (kavisli 6, sihirli 2), özel parça tarifi 2 (tekerlek, süslü kemer), dekor tarifi 2 (fener, teleskop). 1.1–1.2: 12 düğüm (6 x VI + 6 x VII), 3.000 İlham.
 
@@ -279,7 +279,7 @@ Doğrulayıcı kuralları (`pnpm content:build`):
 - Birim: her düğüm için `research.unlock` şart denetimi (AS, Kütüphane seviyesi, `requires`, İlham), İlham düşüşü, açılımların verilmesi; ikinci kez açma reddi; geri al yığınına girmeme.
 - Özellik tabanlı: rastgele komut dizilerinde `done` yalnızca büyür; İlham negatif olmaz; hiçbir düğüm açılımı mevcut bir aracı/parçayı kaldırmaz (açılım öncesi ve sonrası araç kümesi alt küme ilişkisi).
 - Bot: AS 6'da her dalın kademe I düğümü açılabilir; 1.0 ağacının tamamı AS 23'te açılabilir; her bina kapısı eşlenen dalda tek düğümle geçilir.
-- Simülatör (docs/24): aktif profil 3. saatte (AS 10) en az bir dalın I–II düğümlerini, 30. günde (AS 24–25) `editor` dalının tamamını açmış; 1.0 ağacının tamamı (2.510 İlham) gündelik profilde 180 günde açılabilir; İlham tavanda geçen süre alarmı (docs/12 §3.6) tetiklenmez.
+- Simülatör (docs/24): aktif profil 3. saatte (AS 10) en az bir dalın I–II düğümlerini, 30. günde (AS 20) `editor` dalının kademe IV'e kadarını, ~60. günde (AS 23) tamamını açmış; 1.0 ağacının tamamı (2.510 İlham) gündelik profilde AS 23'e ulaşıldığında açılabilir (uzun ufuk koşusu; `docs/24` §3.4 gündelik hedefi); İlham tavanda geçen süre alarmı (docs/12 §3.6) tetiklenmez.
 - Metinsiz derleme: 4–6 yaş 5 çocuktan >= 4'ü ağaçta bir düğümü açıp açılan parçayı editörde bulur (docs/50 oynatma protokolü).
 - Metinsiz derleme: yetişkin ilk Usta aracını (`serbest_dondurme_01`) ağaçtaki silüetten tanıyıp açar ve Usta konumuna geçer.
 - K20 testi: araştırması hiç yapılmamış kayıtla Kolay ve Serbest Yapı'nın varsayılan araçları, 44 bedelsiz parça, tam palet ve Serbest Atölye eksiksiz çalışır.
@@ -308,7 +308,7 @@ Hepsi ekonomi simülatörüyle doğrulanacaktır.
 | Ad | Değer | Not |
 |---|---|---|
 | Dal sayısı / kodları | 6: `yapi`, `editor`, `renk`, `arazi`, `doga`, `yasam` | |
-| Kademe -> Kütüphane seviyesi -> AS | I–VII -> L1–L7 -> 6, 9, 13, 18, 23, 28, 34 | docs/11 |
+| Kademe -> Kütüphane seviyesi -> AS | I–VII -> L1–L7 -> 6, 9, 13, 18, 23, 28, 32 | docs/11; VI/VII = 1.1/1.2 tavanı |
 | Kademe bedelleri | 20 / 40 / 70 / 110 / 160 / 220 / 280 | docs/24 §3.6 |
 | 1.0 düğüm sayısı | 32 (30 omurga + 2 yan) | |
 | 1.0 İlham toplamı | 2.510 | |

@@ -1,6 +1,6 @@
 # 10 — Bina Sistemi
 
-> Kapsam: **1.0** 16 bina (L1–L5, uzmanlaşma dahil), bina yaşam döngüsü, arsa ve kapı kuralları, kıyı kuralı, etkileşim noktaları, bina paneli, 3 ücretsiz dış kaplama. **1.1** 4 bina (Terzi, Liman, Müze, Sanat Stüdyosu) + L6–7. **1.2** 4 bina (Sera, Foto Stüdyosu, Plaj & Havuz, Oyun Parkı) + Ev iç mekânı. **1.5+** Liman'ın arkadaş ziyareti kapısı. **2.0** Liman dünya haritası, Meydan Usta İşi kaidesi.
+> Kapsam: **1.0** 16 bina (L1–L5, uzmanlaşma dahil), bina yaşam döngüsü, arsa ve kapı kuralları, kıyı kuralı, etkileşim noktaları, bina paneli, 3 ücretsiz dış kaplama. **1.1** 4 bina (Terzi, Liman, Müze, Sanat Stüdyosu) + L6–7 (L6 kapıları AS 28'den, L7 AS 32'den; `docs/24` §3.3). **1.2** 4 bina (Sera, Foto Stüdyosu, Plaj & Havuz, Oyun Parkı) + Ev iç mekânı. **1.5+** Liman'ın arkadaş ziyareti kapısı. **2.0** Liman dünya haritası, Meydan Usta İşi kaidesi.
 
 ## 1. Amaç ve ilkeler
 
@@ -87,12 +87,12 @@ Açılma şartı: AS eşiği + (varsa) araştırma. Kural: **AS 7 ve sonrasında
 | 11 | Hayvan Köşesi | Doğa I | 1 gün (ilk hayvan) |
 | 12 | Gözlemevi | Bilgi I | 1 gün (gün/gece keşifleri) |
 | 13 | Pazar | Topluluk I | 3 gün |
-| 14 | Laboratuvar | Bilgi I | 3 gün |
+| 14 | Laboratuvar | Bilgi I | 3–7 gün |
 | 15 | Müzik Stüdyosu | Sanat I | 7 gün |
-| 16 | Spor Sahası | Hareket I | 7 gün |
-| 17 | Meydan | Topluluk I | 7 gün (haftalık tema) |
+| 16 | Spor Sahası | Hareket I | 7–30 gün (~11. gün) |
+| 17 | Meydan | Topluluk I | 7–30 gün (~16. gün; ilk haftalık tema 7. günde Dünya sekmesinden, AS 8) |
 
-1.1–1.2 binaları (AS tavanı yükseldiğinde): Terzi AS 9, Liman AS 12, Müze AS 13, Sanat Stüdyosu AS 15, Foto Stüdyosu AS 16, Sera AS 18, Plaj & Havuz AS 19, Oyun Parkı AS 20. Mevcut oyuncu güncellemeyi aldığında AS şartını zaten sağlıyorsa bina hemen kurulabilir.
+1.1–1.2 binaları (AS tavanı yükseldiğinde; 1.1 tavanı AS 28, 1.2 tavanı AS 32 — açılış ve L5 kapılarının tamamı bu tavanlara sığar, `docs/11` §3.7): Terzi AS 9, Liman AS 12, Müze AS 13, Sanat Stüdyosu AS 15, Foto Stüdyosu AS 16, Sera AS 18, Plaj & Havuz AS 19, Oyun Parkı AS 20. Mevcut oyuncu güncellemeyi aldığında AS şartını zaten sağlıyorsa bina hemen kurulabilir.
 
 Kilitli bina katalogda **silüet** olarak görünür; dokununca açan şeyin resmi (AS rozeti, araştırma ikonu) gösterilir.
 

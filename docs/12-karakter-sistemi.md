@@ -211,7 +211,7 @@ Tavan davranışı:
 
 - Seviye 10'dan sonra XP birikmeye devam eder (kişilik hesabı için) ama yeni seviye yoktur.
 - XP hiçbir zaman azalmaz.
-- Simülatör hedefi: gündelik profil (2 x 10 dk) ilk Eğilimini 10. seviyeye yaklaşık 3–4 haftada, tüm Eğilimleri AS 40 civarında tamamlar.
+- Simülatör hedefi: gündelik profil (2 x 10 dk) ilk Eğilimini 10. seviyeye yaklaşık 3–4 haftada, tüm Eğilimleri yaklaşık 12–18 ayda tamamlar. Eğilim eşikleri ömürlük AS eğrisine (AS 40 gündelikte 4–5 yıl, `docs/24` §3.4) **yayılmaz**: Eğilim ödülleri kişilik ve kozmetiktir, uzun vadeli saygınlık ekseni AS'dir; 10. seviyeden sonra XP yalnızca kişilik hesabına birikir.
 
 **Seviye ödül kalıbı (her Eğilimde aynı tür, farklı içerik)**
 
