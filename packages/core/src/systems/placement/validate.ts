@@ -1,6 +1,7 @@
 import type { IslandObjectTuple, SaveRoot, Spatial } from "@minik/schema";
 import type { ContentLookup } from "../../ports";
-import { boxesIntersect, cellOf, intersectionVolume, occupiesCells, parcelOfCell, worldShape, type Transform, type WorldShape } from "./geometry";
+import { groundYU, LEVEL_WATER, majorityLevel, terrainOf, WATER_SURFACE_U, type TerrainRead } from "../../shared/terrain";
+import { boxesIntersect, cellKey, cellOf, footprintCells, intersectionVolume, occupiesCells, parcelOfCell, worldShape, type Transform, type WorldShape } from "./geometry";
 
 /**
  * Yerleştirme doğrulayıcı (docs/15 §3.4–3.6): saf fonksiyon. Kısa devre yok; her adım
@@ -44,8 +45,10 @@ export interface Reason {
 }
 
 export interface Fix {
-  kind: "nudgeToValid" | "dropToGround" | "rotate90";
+  kind: "nudgeToValid" | "dropToGround" | "rotate90" | "flatten";
   transform: Transform;
+  /** `flatten`: önce uygulanacak `terrain.flatten` yükü (ayak izi hücreleri + hedef seviye). */
+  terrain?: { level: number; cells: Array<[number, number]> };
 }
 
 export interface Candidate {
@@ -133,13 +136,13 @@ export interface ValidateOptions {
 }
 
 export function validatePlacement(root: SaveRoot, content: ContentLookup, cand: Candidate, opts: ValidateOptions = {}): ValidationResult {
-  const run = (t: Transform) => evaluate(root, content, { ...cand, transform: t }, opts);
+  const run = (t: Transform, ter?: TerrainRead) => evaluate(root, content, { ...cand, transform: t }, opts, ter);
   const res = run(cand.transform);
-  if (!opts.fast && !CONFIRMABLE.has(res.status)) res.fixes = findFixes(cand.transform, res, run);
+  if (!opts.fast && !CONFIRMABLE.has(res.status)) res.fixes = findFixes(cand.transform, res, run, terrainFixEnv(root, content, cand, opts.islandIx ?? 0));
   return res;
 }
 
-function evaluate(root: SaveRoot, content: ContentLookup, cand: Candidate, opts: ValidateOptions): ValidationResult {
+function evaluate(root: SaveRoot, content: ContentLookup, cand: Candidate, opts: ValidateOptions, ter?: TerrainRead): ValidationResult {
   const reasons: Reason[] = [];
   const sp = spatialOf(content, cand.ref);
   if (!sp) return { status: "INTERSECTING", reasons: [{ code: "UNKNOWN_REF", status: "INTERSECTING" }], fixes: [] };
@@ -164,14 +167,8 @@ function evaluate(root: SaveRoot, content: ContentLookup, cand: Candidate, opts:
 
   // 3) Ayrılmış alan: Varış Noktası, kilometre taşı alanı, keşif işareti (veri Faz 7/9; kanca hazır).
 
-  // 4) Yüzey uygunluğu: arazi düz seviye 0 (arazi sistemi docs/17 gelene kadar).
-  if (!sp.selfSupported) {
-    if (sp.placementRule === "ground" && t.pos[1] !== 0) {
-      reasons.push({ code: t.pos[1] > 0 ? "NO_CONTACT" : "IN_TERRAIN", status: t.pos[1] > 0 ? "FLOATING" : "INTERSECTING" });
-    } else if (sp.placementRule === "water") {
-      reasons.push({ code: "WRONG_SURFACE", status: "FLOATING" });
-    }
-  }
+  // 4) Yüzey uygunluğu (docs/15 §3.3, docs/17 §3.8): ayak izi altındaki gerçek arazi.
+  if (!sp.selfSupported) reasons.push(...surfaceReasons(sp, t, shape.cells, ter ?? terrainOf(island)));
 
   // 5–6) Hücre işgali + hacim çakışması.
   const idx = islandIndex(root, content, islandIx);
@@ -231,13 +228,101 @@ function evaluate(root: SaveRoot, content: ContentLookup, cand: Candidate, opts:
   return { status, reasons, fixes: [] };
 }
 
+/**
+ * Zemin/su kuralı (docs/15 §3.3): `ground` ayak izi hücreleri aynı seviyede, su ve rampa değil,
+ * taban o seviyenin yüksekliğinde; `water` hücrelerin tamamı su, taban su yüzeyinde.
+ */
+function surfaceReasons(sp: Spatial, t: Transform, cells: readonly number[], ter: TerrainRead): Reason[] {
+  if (sp.placementRule !== "ground" && sp.placementRule !== "water") return [];
+  const water: number[] = [];
+  const land: number[] = [];
+  const slope: number[] = [];
+  const levels = new Set<number>();
+  for (const c of cells) {
+    const [cx, cz] = cellOf(c);
+    const h = ter.level(cx, cz);
+    if (h === LEVEL_WATER) water.push(c);
+    else {
+      land.push(c);
+      levels.add(h);
+    }
+    // Eğimde yalnızca katman 0 kaplama durur (docs/17 T10).
+    if (sp.layer > 0 && ter.ramp(cx, cz)) slope.push(c);
+  }
+  const out: Reason[] = [];
+  let y: number;
+  if (sp.placementRule === "water") {
+    if (land.length) return [{ code: "WRONG_SURFACE", status: "FLOATING", cells: land }];
+    y = WATER_SURFACE_U;
+  } else {
+    if (water.length) out.push({ code: "WRONG_SURFACE", status: "FLOATING", cells: water });
+    if (levels.size + (water.length ? 1 : 0) > 1) out.push({ code: "GROUND_UNEVEN", status: "FLOATING", cells: [...cells] });
+    if (slope.length) out.push({ code: "TERRAIN_SLOPE", status: "FLOATING", cells: slope });
+    if (out.length) return out;
+    y = levels.size ? groundYU([...levels][0]!) : 0;
+  }
+  if (t.pos[1] > y) out.push({ code: "NO_CONTACT", status: "FLOATING" });
+  else if (t.pos[1] < y) out.push({ code: "IN_TERRAIN", status: "INTERSECTING" });
+  return out;
+}
+
+interface TerrainFixEnv {
+  rule: Spatial["placementRule"] | undefined;
+  ter: TerrainRead;
+  cellsAt(t: Transform): Array<[number, number]>;
+  /** Hücrelerden biri bir nesnenin ayak izinde mi (arazi komutu onları değiştirmez). */
+  occupied(cells: Array<[number, number]>): boolean;
+}
+
+function terrainFixEnv(root: SaveRoot, content: ContentLookup, cand: Candidate, islandIx: number): TerrainFixEnv {
+  const sp = spatialOf(content, cand.ref);
+  return {
+    rule: sp?.placementRule,
+    ter: terrainOf(root.islands[islandIx]!),
+    cellsAt: (t) => (sp ? footprintCells(sp, t).map(cellOf) : []),
+    occupied(cells) {
+      const idx = islandIndex(root, content, islandIx);
+      return cells.some(([x, z]) => {
+        const k = cellKey(x, z);
+        return (idx.byCell.get(k) ?? []).some((uid) => idx.shapes.get(uid)!.shape.cells.includes(k));
+      });
+    },
+  };
+}
+
+/** Düzleştirme önizlemesi: değişecek hücreler hedef seviyede ve rampasız okunur. */
+function flattened(ter: TerrainRead, cells: Array<[number, number]>, level: number): TerrainRead {
+  const set = new Set(cells.map(([x, z]) => cellKey(x, z)));
+  return {
+    open: (x, z) => ter.open(x, z),
+    level: (x, z) => (set.has(cellKey(x, z)) ? level : ter.level(x, z)),
+    ramp: (x, z) => (set.has(cellKey(x, z)) ? 0 : ter.ramp(x, z)),
+    paint: (x, z) => ter.paint(x, z),
+  };
+}
+
 /** Tek dokunuş düzeltmeler (docs/15 §3.5): her biri kendi doğrulamasından geçmiş dönüşümdür. */
-function findFixes(t: Transform, res: ValidationResult, run: (t: Transform) => ValidationResult): Fix[] {
+function findFixes(t: Transform, res: ValidationResult, run: (t: Transform, ter?: TerrainRead) => ValidationResult, env: TerrainFixEnv): Fix[] {
   const fixes: Fix[] = [];
   const has = (...codes: PlacementStatus[]) => res.reasons.some((r) => codes.includes(r.status));
   if (has("FLOATING", "UNSUPPORTED") || res.reasons.some((r) => r.code === "IN_TERRAIN")) {
-    const down: Transform = { ...t, pos: [t.pos[0], 0, t.pos[2]] };
-    if (CONFIRMABLE.has(run(down).status)) fixes.push({ kind: "dropToGround", transform: down });
+    // Ayak izi altındaki en yüksek araziye (su kuralında su yüzeyine) iner.
+    const levels = env.cellsAt(t).map(([x, z]) => env.ter.level(x, z));
+    const y = env.rule === "water" ? WATER_SURFACE_U : levels.length ? groundYU(Math.max(...levels)) : 0;
+    const down: Transform = { ...t, pos: [t.pos[0], y, t.pos[2]] };
+    if (y !== t.pos[1] && CONFIRMABLE.has(run(down).status)) fixes.push({ kind: "dropToGround", transform: down });
+  }
+  if (env.rule === "ground" && res.reasons.some((r) => r.code === "GROUND_UNEVEN")) {
+    // Düzle (docs/17 §3.9): çoğunluk seviyesi, eşitlikte alçak; arazi doğrulamasından geçmezse önerilmez.
+    const cells = env.cellsAt(t);
+    if (cells.every(([x, z]) => env.ter.open(x, z))) {
+      const level = majorityLevel(cells.map(([x, z]) => env.ter.level(x, z)));
+      const change = cells.filter(([x, z]) => env.ter.level(x, z) !== level);
+      const flat: Transform = { ...t, pos: [t.pos[0], groundYU(level), t.pos[2]] };
+      if (change.length && !env.occupied(change) && CONFIRMABLE.has(run(flat, flattened(env.ter, change, level)).status)) {
+        fixes.push({ kind: "flatten", transform: flat, terrain: { level, cells } });
+      }
+    }
   }
   if (has("INTERSECTING", "OCCUPIED", "RESERVED", "BLOCKED", "OUTSIDE_ISLAND")) {
     // Spiral: yarım hücre (8 U) adım, yarıçap <= 3 hücre, <= 120 aday.

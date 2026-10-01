@@ -3,6 +3,7 @@ import type { CommandHandler } from "../commands/types";
 import { economyHandlers } from "./economy";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
+import { terrainHandlers } from "./terrain";
 import { walletHandlers } from "./wallet";
 
 /**
@@ -14,6 +15,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   walletHandlers as readonly CommandHandler[],
   placementHandlers as readonly CommandHandler[],
   progressionHandlers as readonly CommandHandler[],
+  terrainHandlers as readonly CommandHandler[],
 ];
 
 export function createRegistry(): CommandRegistry {

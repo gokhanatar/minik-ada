@@ -52,3 +52,4 @@ export {
 } from "./systems";
 export { cosQ14, rotY, sinQ14 } from "./shared/fixed";
 export { emptyContent, type ContentLookup } from "./ports";
+export * from "./systems/terrain";

@@ -136,6 +136,25 @@ export const Parcel = z.looseObject({
   discovery: z.looseObject({ defIx: int().min(0), found: z.boolean() }).optional(),
 });
 
+/**
+ * Arazi chunk'ı (docs/47 §4.2.6, docs/17 §4): parsel başına 64 hücre, `i = lz * 8 + lx`.
+ * Değer düzeyindeki bozukluk (aralık dışı seviye, bilinmeyen boya) çözücüde varsayılana çekilir.
+ */
+export const TerrainChunk = z.looseObject({
+  px: int().min(-6).max(5),
+  pz: int().min(-6).max(5),
+  /** Hücre başına 3 bit (seviye + 1), LSB önce paketli: 24 bayt = 32 base64 karakteri. */
+  height: z.string().regex(/^[A-Za-z0-9+/]{32}$/),
+  /** Hücre başına 1 bayt (taban | üst << 4), (sayı, değer) çiftleriyle RLE + base64. */
+  paint: z
+    .string()
+    .max(172)
+    .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+  /** Rampalar: (hücre << 2) | yön (0 K, 1 D, 2 G, 3 B), artan sıralı; yoksa alan yazılmaz. */
+  ramps: z.array(int().min(0).max(255)).max(64).optional(),
+});
+export type TerrainChunk = z.infer<typeof TerrainChunk>;
+
 export const Island = z.looseObject({
   id: Uid,
   kind: z.enum(["home", "second", "seasonal"]),
@@ -144,7 +163,7 @@ export const Island = z.looseObject({
   level: int().min(1).max(40),
   cp: count(),
   parcels: z.array(Parcel),
-  terrain: Pending,
+  terrain: z.array(TerrainChunk).max(144),
   zones: Pending,
   objects: z.array(IslandObjectTuple),
   objectExtra: z.record(z.string(), z.looseObject({})),

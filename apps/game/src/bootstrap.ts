@@ -4,7 +4,7 @@ import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
 import { IdbStorage, NativeStorage } from "@minik/platform";
-import { CameraRig, createPaletteMaterial, IslandView, RigCamera } from "@minik/render";
+import { CameraRig, createPaletteMaterial, RigCamera, TerrainView } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
 import { mountDebugMenu } from "./debug/debug-menu";
@@ -91,9 +91,10 @@ async function main(): Promise<void> {
   sun.intensity = 0.7;
   const material = createPaletteMaterial(scene);
 
-  const island = new IslandView(scene, material);
+  const island = new TerrainView(scene, material);
   island.build(store.getRoot().islands[0]!);
-  const rig = new CameraRig();
+  store.subscribe((s) => island.update(s.root.islands[0]!));
+  const rig = new CameraRig({ terrainHeight: (x, z) => island.heightAt(x, z) });
   rig.bounds = island.bounds;
   rig.yawSnap = store.getRoot().player.tier === "easy";
   const cam = new RigCamera(scene, rig);
@@ -157,7 +158,7 @@ async function main(): Promise<void> {
 
   // 7) UI (Faz 8+): şimdilik geliştirici menüsü.
   if (DEV || params.get("debug") === "1") {
-    mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend });
+    mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend, focusCell: () => [Math.floor(rig.desired.tx), Math.floor(rig.desired.tz)] });
   }
   (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene };
 }
