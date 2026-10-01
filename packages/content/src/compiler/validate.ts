@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Building, type Cost, type Decoration, type Item, type Recipe } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Building, type Condition, type Cost, type Decoration, type Item, type Recipe, type Research } from "@minik/schema";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -86,6 +86,8 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   };
 
   // 2) Çapraz kurallar.
+  const buildings: { id: string; file: string; def: Building }[] = [];
+  const researchNodes: { id: string; file: string; def: Research }[] = [];
   for (const [id, { prefix, def }] of defs) {
     const file = `${id}.json`;
     const base = def as { deprecated?: boolean; remapTo?: { id: string }; legacyMesh?: boolean };
@@ -137,7 +139,10 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         checkCost(file, id, lv.cost, false);
         for (const u of lv.unlocks) if (u.kind === "recipe" || u.kind === "item") ref(file, id, u.id);
       });
+      buildings.push({ id, file, def: b });
     }
+
+    if (prefix === "research") researchNodes.push({ id, file, def: def as Research });
 
     if (prefix === "cur") {
       const c = def as { role: string; purchasable: boolean; cap?: { byBuildingLevel?: { building: string } } };
@@ -146,5 +151,187 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
     }
   }
 
+  checkBuildingsAndResearch(defs, buildings, researchNodes, issues, ref);
   return { defs, issues };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Bina, araştırma ve kaynak noktası kuralları (docs/10 §6, docs/11 §3.1, docs/24 §3.6–3.9, docs/65 §4).
+
+type Ref = (file: string, id: string, target: string, ...prefixes: Prefix[]) => void;
+interface Entry<T> {
+  id: string;
+  file: string;
+  def: T;
+}
+
+/** Kademe bedelleri (docs/24 §3.6, docs/65 §3.1). */
+const TIER_COST = [20, 40, 70, 110, 160, 220, 280];
+const RESEARCH_UNLOCK_KINDS = new Set(["tool", "family", "recipe", "item", "feature"]);
+/** Araştırma kapısı (docs/11 §3.4): L3 herhangi bir dalda II, L5 herhangi bir dalda IV; diğer seviyeler araştırma istemez. */
+const RESEARCH_GATE: Record<number, number> = { 3: 2, 5: 4 };
+const SIKKE_ID = "cur.soft.sikke_01";
+
+function walkCond(c: Condition | undefined, fn: (c: Condition) => void): void {
+  if (!c) return;
+  fn(c);
+  if (c.type === "all" || c.type === "any") c.of.forEach((x) => walkCond(x, fn));
+  else if (c.type === "not") walkCond(c.of, fn);
+}
+
+function asGate(c: Condition | undefined): number {
+  let as = 1;
+  walkCond(c, (x) => {
+    if (x.type === "as_gte") as = Math.max(as, x.value);
+  });
+  return as;
+}
+
+const sameShape = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<Building>[], nodes: Entry<Research>[], issues: Issue[], ref: Ref): void {
+  const levelAs = (b: Building, i: number) => (i === 0 ? Math.max(asGate(b.unlock), asGate(b.levels[0]!.requires)) : asGate(b.levels[i]!.requires));
+
+  // Depo seviyesinin ve Kütüphane kademesinin erişildiği AS'ler (bina seviyelerinin `capacity` alanından).
+  const storageAs: { as: number; level: number }[] = [{ as: 1, level: 0 }];
+  const tierAs = new Map<number, number>();
+  const tierCap = new Map<number, number>();
+  for (const { def } of buildings) {
+    def.levels.forEach((lv, i) => {
+      const as = levelAs(def, i);
+      const st = lv.capacity?.["storage.level"];
+      if (st !== undefined) storageAs.push({ as, level: st });
+      const tier = lv.capacity?.["research.tier"];
+      if (tier !== undefined) {
+        tierAs.set(tier, Math.min(tierAs.get(tier) ?? 99, as));
+        tierCap.set(tier, Math.max(tierCap.get(tier) ?? 0, lv.capacity?.["ilham.cap"] ?? 0));
+      }
+    });
+  }
+  const storageLevelAt = (as: number) => storageAs.filter((s) => s.as <= as).reduce((m, s) => Math.max(m, s.level), 0);
+
+  for (const { id, file, def: b } of buildings) {
+    let prevAs = 0;
+    const sp0 = b.levels[0]!.spatial;
+    b.levels.forEach((lv, i) => {
+      const L = i + 1;
+      const as = levelAs(b, i);
+      // D6: AS kapısı azalmaz.
+      if (as < prevAs) issues.push({ rule: "V-B03", file, id, message: `L${L}: AS kapısı önceki seviyeden küçük (${as} < ${prevAs})` });
+      prevAs = as;
+      // D4: arsa ve kapı L1 ile aynı (yükseltme hiçbir zaman "yer yok" vermesin, docs/10 §3.4).
+      if (!sameShape(lv.spatial.footprint, sp0.footprint) || !sameShape(lv.spatial.door ?? null, sp0.door ?? null)) {
+        issues.push({ rule: "V-B04", file, id, message: `L${L}: arsa/kapı L1 ile aynı olmalı` });
+      }
+      if (lv.spatial.overlapClass !== "building" || lv.spatial.scaleClass !== "FIXED") issues.push({ rule: "V-B05", file, id, message: `L${L}: bina "building" sınıfı ve FIXED olmalı` });
+      // Araştırma kuralı: bina kurmak istemez; L3/L5 ilgili kademenin bütün düğümlerinden biri (dal serbest).
+      const refs: string[] = [];
+      walkCond(lv.requires, (c) => {
+        if (c.type === "research") refs.push(c.id);
+      });
+      if (L === 1) {
+        walkCond(b.unlock, (c) => {
+          if (c.type === "research") refs.push(c.id);
+        });
+      }
+      for (const r of refs) ref(file, id, r, "research");
+      const gate = RESEARCH_GATE[L];
+      if (gate === undefined) {
+        if (refs.length) issues.push({ rule: "V-B06", file, id, message: `L${L}: araştırma şartı taşıyamaz (yalnızca L3/L5)` });
+      } else {
+        const want = nodes.filter((n) => n.def.tier === gate).map((n) => n.id).sort();
+        const got = [...new Set(refs)].sort();
+        if (!sameShape(want, got)) issues.push({ rule: "V-B06", file, id, message: `L${L}: kademe ${gate} düğümlerinin tamamı "any" ile istenmeli` });
+      }
+      // %60 kuralı (docs/24 §3.9-4): tek maliyet satırı açıldığı AS'deki depo tavanının %60'ını aşamaz.
+      const st = storageLevelAt(as);
+      for (const m of lv.cost.materials ?? []) {
+        const caps = (defs.get(m.id)?.def as { caps?: number[] } | undefined)?.caps;
+        const cap = caps?.[Math.min(st, caps.length - 1)];
+        if (cap !== undefined && m.n * 10 > cap * 6) issues.push({ rule: "V-B07", file, id, message: `L${L}: ${m.id} ${m.n} > tavan ${cap} x %60 (AS ${as})` });
+      }
+      for (const gp of lv.gather ?? []) ref(file, id, gp.res, "res");
+      if (lv.needsSpec && L !== 4) issues.push({ rule: "V-B08", file, id, message: `needsSpec yalnızca L4'te (L${L})` });
+    });
+    // D9: L4'te uzmanlaşma seçimi, tam 2 seçenek; değiştirme bedeli L4 Sikke / 2, malzemesiz (docs/11 §3.6).
+    const l4 = b.levels[3];
+    if (l4) {
+      if (!l4.needsSpec) issues.push({ rule: "V-B08", file, id, message: "L4 uzmanlaşma seçimi ister (needsSpec)" });
+      if (b.specializations?.length !== 2) issues.push({ rule: "V-B08", file, id, message: "L4'te tam 2 uzmanlaşma olmalı" });
+      const coin = l4.cost.currencies?.find((c) => c.id === SIKKE_ID)?.n ?? 0;
+      for (const sp of b.specializations ?? []) {
+        const sw = sp.switchCost.currencies?.find((c) => c.id === SIKKE_ID)?.n ?? 0;
+        if (sw !== Math.floor(coin / 2) || (sp.switchCost.materials?.length ?? 0) > 0) issues.push({ rule: "V-B08", file, id, message: `uzmanlık ${sp.key}: değiştirme bedeli L4 Sikke / 2, malzemesiz` });
+        for (const r of sp.recipes) ref(file, id, r, "rcp");
+      }
+    }
+  }
+
+  // Araştırma (docs/65 §4, R01–R07).
+  const byId = new Map(nodes.map((n) => [n.id, n.def]));
+  const atelierTools = new Set<string>();
+  for (const { def } of buildings) for (const lv of def.levels) for (const u of lv.unlocks) if (u.kind === "tool") atelierTools.add(u.key);
+  const spine = new Map<string, number>();
+  for (const { id, file, def: n } of nodes) {
+    if (id.split(".")[1] !== n.branch) issues.push({ rule: "R01", file, id, message: `dal kimlikteki dalla aynı olmalı (${n.branch})` });
+    if (n.cost.inspire !== TIER_COST[n.tier - 1]) issues.push({ rule: "R02", file, id, message: `bedel kademe ${n.tier} için ${TIER_COST[n.tier - 1]} olmalı` });
+    const cap = tierCap.get(n.tier);
+    if (cap !== undefined && n.cost.inspire > cap) issues.push({ rule: "R02", file, id, message: `bedel Kütüphane kademe ${n.tier} İlham tavanını (${cap}) aşıyor` });
+    const minAs = tierAs.get(n.tier);
+    if (minAs === undefined) issues.push({ rule: "R03", file, id, message: `kademe ${n.tier} için Kütüphane seviyesi yok` });
+    else if (n.minAs < minAs) issues.push({ rule: "R03", file, id, message: `minAs >= ${minAs} olmalı` });
+    for (const r of n.requires) {
+      const req = byId.get(r);
+      if (!req) ref(file, id, r, "research");
+      else if (req.branch !== n.branch || req.tier >= n.tier) issues.push({ rule: "R04", file, id, message: `ön koşul aynı dalda alt kademe olmalı: ${r}` });
+      else if (req.side) issues.push({ rule: "R04", file, id, message: `yan düğüm ön koşul olamaz: ${r}` });
+    }
+    for (const u of n.unlocks) {
+      if (!RESEARCH_UNLOCK_KINDS.has(u.kind)) issues.push({ rule: "R06", file, id, message: `açılım türü yasak: ${u.kind}` });
+      if (u.kind === "recipe" || u.kind === "item") ref(file, id, u.id);
+      if (u.kind === "tool" && atelierTools.has(u.key)) issues.push({ rule: "R07", file, id, message: `araç hem bina seviyesinde hem araştırmada: ${u.key}` });
+    }
+    if (!n.side && n.since === "1.0.0") spine.set(`${n.branch}:${n.tier}`, (spine.get(`${n.branch}:${n.tier}`) ?? 0) + 1);
+  }
+  if (nodes.length) {
+    for (const branch of ["yapi", "editor", "renk", "arazi", "doga", "yasam"]) {
+      for (let t = 1; t <= 5; t++) {
+        const c = spine.get(`${branch}:${t}`) ?? 0;
+        if (c !== 1) issues.push({ rule: "R05", file: "research", message: `${branch} dalı kademe ${t}: ${c} omurga düğümü (1 olmalı)` });
+      }
+    }
+  }
+
+  // Kaynak noktaları (docs/24 §3.8): ham malzeme; tür başına tek şarj bedeli; "yalnızca topla" döngüsü söner.
+  const regen = new Map<string, number>();
+  const addGather = (file: string, id: string, res: string, T: number) => {
+    const r = defs.get(res);
+    if (r && (r.def as { class?: string }).class !== "raw") issues.push({ rule: "V-G01", file, id, message: `kaynak noktası yalnızca ham malzeme verir: ${res}` });
+    const prev = regen.get(res);
+    if (prev !== undefined && prev !== T) issues.push({ rule: "V-G02", file, id, message: `${res} için şarj bedeli tutarsız (${prev} / ${T})` });
+    if (prev === undefined) regen.set(res, T);
+  };
+  for (const [id, { prefix, def }] of defs) {
+    const file = `${id}.json`;
+    if (prefix === "deco") {
+      const gd = (def as Decoration).gather;
+      if (gd) {
+        ref(file, id, gd.res, "res");
+        addGather(file, id, gd.res, gd.regen);
+      }
+    }
+    if (prefix === "bld") for (const lv of (def as Building).levels) for (const gp of lv.gather ?? []) addGather(file, id, gp.res, gp.regen);
+  }
+  // Yakınsama: max_r sum_{s != r} 1/T[s] < 1 (ortak paydayla tamsayı).
+  const Ts = [...regen.values()];
+  const denom = Ts.reduce((a, t) => a * t, 1);
+  for (let i = 0; i < Ts.length; i++) {
+    let sum = 0;
+    for (let j = 0; j < Ts.length; j++) if (j !== i) sum += denom / Ts[j]!;
+    if (sum >= denom) {
+      issues.push({ rule: "V-G03", file: "gather", message: "yenilenme yakınsamıyor: diğer türlerin 1/T toplamı >= 1" });
+      break;
+    }
+  }
+}
+

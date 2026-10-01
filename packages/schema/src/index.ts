@@ -1,6 +1,8 @@
 export * from "./ids";
 export * from "./units";
 export {
+  AffinityState,
+  BuildingState,
   CommandTuple,
   Inventory,
   Island,

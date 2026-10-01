@@ -1,0 +1,28 @@
+{
+  "id": "research.yapi.kule_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yapi",
+    "family"
+  ],
+  "nameKey": "research.yapi.kule_01.name",
+  "origin": "base",
+  "branch": "yapi",
+  "tier": 5,
+  "requires": [
+    "research.yapi.mimari_01"
+  ],
+  "minAs": 23,
+  "cost": {
+    "inspire": 160
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.roof_ornament"
+    }
+  ]
+}

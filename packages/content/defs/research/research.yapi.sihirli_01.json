@@ -1,0 +1,30 @@
+{
+  "id": "research.yapi.sihirli_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yapi",
+    "family"
+  ],
+  "nameKey": "research.yapi.sihirli_01.name",
+  "origin": "base",
+  "branch": "yapi",
+  "tier": 2,
+  "side": true,
+  "requires": [
+    "research.yapi.kavisli_01"
+  ],
+  "minAs": 9,
+  "cost": {
+    "inspire": 40
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "part.magic"
+    }
+  ],
+  "editorTier": "easy"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "rcp.process.plank_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "process"
+  ],
+  "nameKey": "item.rcp.process.plank_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 1
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 1,
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 2
+    }
+  ],
+  "output": {
+    "kind": "resource",
+    "id": "res.proc.plank_01",
+    "n": 1
+  },
+  "consume": "once",
+  "refund": 100
+}
