@@ -1,0 +1,28 @@
+{
+  "id": "research.arazi.kopru_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "arazi",
+    "family"
+  ],
+  "nameKey": "research.arazi.kopru_01.name",
+  "origin": "base",
+  "branch": "arazi",
+  "tier": 2,
+  "requires": [
+    "research.arazi.yol_01"
+  ],
+  "minAs": 9,
+  "cost": {
+    "inspire": 40
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.bridge_wood"
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "id": "npc.visitor.painter_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "npc",
+    "visitor",
+    "artist"
+  ],
+  "nameKey": "npc.visitor.painter_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "all",
+    "of": [
+      {
+        "type": "building",
+        "id": "bld.community.cafe_01"
+      },
+      {
+        "type": "as_gte",
+        "value": 10
+      }
+    ]
+  },
+  "role": "artist",
+  "kind": "visitor",
+  "appearance": {
+    "appearanceSeed": 55102,
+    "palette": [
+      41,
+      9,
+      18
+    ]
+  },
+  "schedule": [
+    {
+      "slot": 0,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 3
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "targets": [
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "targets": [
+        {
+          "want": "eat",
+          "tag": "table",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "bench",
+          "w": 1
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "targets": [
+        {
+          "want": "look",
+          "tag": "plant",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 3
+        },
+        {
+          "want": "look",
+          "tag": "light",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "targets": [
+        {
+          "want": "look",
+          "tag": "light",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "bench",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 1
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "signpost",
+      "picture": "deco.sign.signpost_01",
+      "pictogram": "camera",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "id": "deco.sign.signpost_01"
+        }
+      ],
+      "weight": 8,
+      "labelKey": "npc.request.signpost"
+    },
+    {
+      "id": "lantern_near_water",
+      "picture": "deco.light.lantern_01",
+      "pictogram": "water",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "lantern"
+        }
+      ],
+      "near": {
+        "kind": "shore",
+        "within": 3
+      },
+      "weight": 8,
+      "coinMul": 120,
+      "labelKey": "npc.request.lantern_near_water"
+    },
+    {
+      "id": "two_pots",
+      "picture": "deco.plant.pot_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 2,
+          "tag": "pot"
+        }
+      ],
+      "weight": 6,
+      "coinMul": 110,
+      "labelKey": "npc.request.two_pots"
+    },
+    {
+      "id": "well",
+      "picture": "deco.water.well_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "id": "deco.water.well_01"
+        }
+      ],
+      "weight": 4,
+      "coinMul": 150,
+      "minAs": 12,
+      "labelKey": "npc.request.well"
+    },
+    {
+      "id": "give_fiber",
+      "picture": "res.raw.fiber_01",
+      "pictogram": "hand",
+      "objectives": [],
+      "give": [
+        {
+          "id": "res.raw.fiber_01",
+          "n": 4
+        }
+      ],
+      "weight": 6,
+      "coinMul": 90,
+      "labelKey": "npc.request.give_fiber"
+    }
+  ],
+  "recipePool": [],
+  "voice": "voice.murmur.npc_visitor_painter_01",
+  "arrival": "boat"
+}

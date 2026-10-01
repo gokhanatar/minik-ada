@@ -1,0 +1,8 @@
+{
+  "name": "@minik/icon-forge",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": { "build": "node --experimental-strip-types src/cli.ts", "typecheck": "tsc --noEmit -p ." },
+  "dependencies": { "@resvg/resvg-js": "2.6.2" }
+}

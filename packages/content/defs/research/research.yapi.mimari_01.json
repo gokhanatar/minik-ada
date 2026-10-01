@@ -1,0 +1,28 @@
+{
+  "id": "research.yapi.mimari_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yapi",
+    "family"
+  ],
+  "nameKey": "research.yapi.mimari_01.name",
+  "origin": "base",
+  "branch": "yapi",
+  "tier": 4,
+  "requires": [
+    "research.yapi.suslu_01"
+  ],
+  "minAs": 18,
+  "cost": {
+    "inspire": 110
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.architectural"
+    }
+  ]
+}
