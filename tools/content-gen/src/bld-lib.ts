@@ -12,6 +12,7 @@ import {
   deriveCollision,
   resolveParams,
   translate,
+  voxelize,
   U_PER_M,
   type BoxU,
   type Mesh,
@@ -82,6 +83,39 @@ export function bareMesh(recipe: Recipe, params: Readonly<Record<string, number>
   const withYard = bounds(rawBuild(recipe, { ...params, yard: 1 }));
   const t = [-(withYard.min[0] + withYard.max[0]) / 2, -withYard.min[1], -(withYard.min[2] + withYard.max[2]) / 2] as const;
   return translate(rawBuild(recipe, { ...params, yard: 0 }), t);
+}
+
+/**
+ * Binanın (avlusuz) zemin izi: zemin katmanında (avlu üstünden 0.5 m) dolu voksel sütunu
+ * hücrenin en az çeyreğini kaplayan arsa hücreleri (docs/48 FOOTPRINT_CELL_FILL).
+ */
+export function groundCells(recipe: Recipe, params: Readonly<Record<string, number>>): number {
+  const lot = LOTS[recipe.id as BuildingId];
+  const bare = bareMesh(recipe, params);
+  if (!lot || bare.positions.length === 0) return 0;
+  const g = voxelize(bare);
+  const col = (x: number, z: number) => {
+    const ix = Math.floor((x - g.origin[0]) / g.size), iz = Math.floor((z - g.origin[2]) / g.size);
+    if (ix < 0 || iz < 0 || ix >= g.n[0] || iz >= g.n[2]) return false;
+    for (let iy = 0; iy < g.n[1]; iy++) {
+      const y = g.origin[1] + (iy + 0.5) * g.size;
+      if (y > 10) break;
+      if (g.occ[ix + g.n[0] * (iy + g.n[1] * iz)]) return true;
+    }
+    return false;
+  };
+  let cells = 0;
+  for (let cz = 0; cz < lot.d; cz++) {
+    for (let cx = 0; cx < lot.w; cx++) {
+      let n = 0, tot = 0;
+      for (let z = 1; z < 16; z += 2) for (let x = 1; x < 16; x += 2) {
+        tot++;
+        if (col(-lot.w * 8 + cx * 16 + x, -lot.d * 8 + cz * 16 + z)) n++;
+      }
+      if (n / tot >= 0.25) cells++;
+    }
+  }
+  return cells;
 }
 
 type InteractionKind = "sit" | "use" | "sleep" | "read" | "eat" | "play" | "look" | "stand";
@@ -187,6 +221,41 @@ export function placementDefaults(lot: LotInfo): Record<string, unknown> {
   };
 }
 
+interface AuthoredPoint {
+  id: string;
+  kind: string;
+  pos: [number, number, number];
+  yaw: number;
+  animKey: string;
+  for: string[];
+}
+
+/**
+ * Tanımda yazılmış etkileşim noktalarının anlamı (kimlik, tür, animasyon, kullanıcı) içerik
+ * yazarınındır; konum ve yön geometriden gelir. Her tanım noktasına aynı şema türündeki en yakın
+ * boş reçete noktası, yoksa herhangi bir boş nokta atanır; reçetede nokta kalmazsa konum korunur.
+ */
+export function placeAuthoredPoints(
+  authored: readonly AuthoredPoint[],
+  derived: DerivedLevel["spatial"]["interactionPoints"],
+): { points: AuthoredPoint[]; unplaced: number } {
+  const free = [...derived];
+  let unplaced = 0;
+  const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[2]! - b[2]!);
+  const points = authored.map((q) => {
+    const same = free.filter((f) => f.kind === q.kind);
+    const pool = same.length ? same : free;
+    if (pool.length === 0) {
+      unplaced++;
+      return { ...q };
+    }
+    const best = pool.reduce((m, f) => (dist(f.pos, q.pos) < dist(m.pos, q.pos) ? f : m));
+    free.splice(free.indexOf(best), 1);
+    return { ...q, pos: [...best.pos] as [number, number, number], yaw: best.yaw };
+  });
+  return { points, unplaced };
+}
+
 const KEEP_SPATIAL = ["placementRule", "layer", "rotation", "scaleClass", "overlapClass", "selfSupported", "surfaces", "light", "sockets"] as const;
 
 /**
@@ -217,10 +286,17 @@ export function applyBuildingGeo(def: Record<string, unknown>, recipe: Recipe, d
     const kept: Record<string, unknown> = {};
     for (const k of KEEP_SPATIAL) if (prev[k] !== undefined) kept[k] = prev[k];
     updated.push(stage);
+    const spatial: Record<string, unknown> = { ...placementDefaults(lot), ...kept, ...d.spatial };
+    const authored = prev["interactionPoints"];
+    if (Array.isArray(authored) && authored.length > 0) {
+      const r = placeAuthoredPoints(authored as AuthoredPoint[], d.spatial.interactionPoints);
+      if (r.unplaced > 0) warnings.push(`${recipe.id} L${stage}: ${r.unplaced} tanım noktasına reçetede karşılık yok, konumu korundu`);
+      spatial["interactionPoints"] = r.points;
+    }
     return {
       ...lvRec,
       geo: { recipe: recipe.id, params: { stage } },
-      spatial: { ...placementDefaults(lot), ...kept, ...d.spatial },
+      spatial,
     };
   });
   return { def: { ...def, levels: out }, updated, warnings };

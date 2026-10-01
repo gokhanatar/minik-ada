@@ -8,7 +8,7 @@ import {
   ASSETS_DIR,
   bareMesh,
   BUILDING_IDS,
-  collisionWithoutYard,
+  groundCells,
   deriveLevel,
   iou,
   loadBuildingRecipes,
@@ -91,14 +91,7 @@ describe("bina reçeteleri", () => {
             expect(meta.footprint.full).toBe(true);
             // binanın kendi (döşemesiz) izi arsada kalır ve seviyeyle küçülmez (V-B06)
             if (s.spec !== 2) {
-              const boxes = collisionWithoutYard(recipe, { stage: s.stage, spec: s.spec });
-              let cells = 0;
-              for (let cz = 0; cz < lot.d; cz++) {
-                for (let cx = 0; cx < lot.w; cx++) {
-                  const x0 = -lot.w * 8 + cx * 16, z0 = -lot.d * 8 + cz * 16;
-                  if (boxes.some((b) => b.min[0] < x0 + 16 && b.max[0] > x0 && b.min[2] < z0 + 16 && b.max[2] > z0)) cells++;
-                }
-              }
+              const cells = groundCells(recipe, { stage: s.stage, spec: s.spec });
               expect(cells).toBeGreaterThanOrEqual(prevCells);
               prevCells = cells;
             }
@@ -134,8 +127,8 @@ describe("bina reçeteleri", () => {
             expect(pts.length).toBeGreaterThanOrEqual(1);
             expect(pts.length).toBeLessThanOrEqual(MAX_INTERACTION_POINTS);
             expect(new Set(pts.map((k) => k.id)).size).toBe(pts.length);
-            // oturma: noktanın baktığı yönde 0.5 m önü boş (oraya gelinir). Diğerleri: karakter noktada
-            // durup baktığı yöne döner; durduğu yer ve 0.5 m arkası ya da bir yanı boş. Yükseklik: +0.5 m.
+            // yaklaşma: noktanın 0.5 m önü, arkası ya da bir yanı boş (nokta yüksekliğinden 0.5 m yukarı);
+            // oturma dışındaki türlerde karakterin durduğu yer de boş.
             const grid = voxelize(bareMesh(recipe, { stage: s.stage, spec: s.spec }));
             const column = (x: number, y0: number, z: number) => {
               let n = 0;
@@ -147,13 +140,14 @@ describe("bina reçeteleri", () => {
               expect(Math.abs(k.pos[2]), `${s.key} ${k.id} z`).toBeLessThanOrEqual(lot.d * 8);
               const yaw = (Number(k.data?.["yaw"] ?? 0) * Math.PI) / 180;
               const fx = Math.sin(yaw) * 8, fz = Math.cos(yaw) * 8;
-              if (k.data?.["kind"] === "sit") {
-                expect(column(k.pos[0] + fx, k.pos[1], k.pos[2] + fz), `${s.key} ${k.id} oturağın önü dolu`).toBe(0);
-              } else {
-                expect(column(k.pos[0], k.pos[1], k.pos[2]), `${s.key} ${k.id} durma yeri dolu`).toBe(0);
-                const sides = [column(k.pos[0] - fx, k.pos[1], k.pos[2] - fz), column(k.pos[0] + fz, k.pos[1], k.pos[2] - fx), column(k.pos[0] - fz, k.pos[1], k.pos[2] + fx)];
-                expect(Math.min(...sides), `${s.key} ${k.id} arkadan ya da yandan yaklaşılamıyor`).toBe(0);
-              }
+              const around = [
+                column(k.pos[0] + fx, k.pos[1], k.pos[2] + fz),
+                column(k.pos[0] - fx, k.pos[1], k.pos[2] - fz),
+                column(k.pos[0] + fz, k.pos[1], k.pos[2] - fx),
+                column(k.pos[0] - fz, k.pos[1], k.pos[2] + fx),
+              ];
+              if (k.data?.["kind"] !== "sit") expect(column(k.pos[0], k.pos[1], k.pos[2]), `${s.key} ${k.id} durma yeri dolu`).toBe(0);
+              expect(Math.min(...around), `${s.key} ${k.id} hiçbir yandan yaklaşılamıyor`).toBe(0);
             }
             if (s.spec !== 2) {
               expect(pts.length, `${s.key} nokta sayısı`).toBeGreaterThanOrEqual(prev);

@@ -216,4 +216,8 @@ async function main(): Promise<void> {
   Object.assign(window, { binaDone: true });
 }
 
+// reçete dosyaları değişince sayfa kendiliğinden yenilenmesin (uzun çizim yarıda kalmasın);
+// yeni hali görmek için sayfa yeniden açılır
+import.meta.hot?.accept(["./recipes", "./scene"], () => {});
+
 void main();

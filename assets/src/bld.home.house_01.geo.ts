@@ -217,7 +217,7 @@ export default defineRecipe({
         }
       }
       path = pathStones(g, stone, DX, L >= 5 ? 1.45 : 1.65, fz + (wide ? 1.15 : 0.3), wide || L >= 5 ? 2 : 3);
-      if (L < 5) parts.push(!wide && fine && bush(g, 0.32, leaf, [-1.62, Y0, 0.85]), fine && bush(g, 0.28, leaf2, [-1.6, Y0, -1.55]));
+      if (L < 5) parts.push(!wide && fine && bush(g, 0.32, leaf, [-1.62, Y0, 0.85]), fine && bush(g, 0.28, leaf2, [-1.6, Y0, -1.55]), !tower && fine && bush(g, 0.26, leaf, [1.62, Y0, -1.55]));
     }
     return finish(g, ID, p, g.merge(yardSlab(g, LOTS[ID], lawn), path), parts, pts);
   },

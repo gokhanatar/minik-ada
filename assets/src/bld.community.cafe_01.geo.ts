@@ -11,6 +11,8 @@ import {
   dome,
   finish,
   gableRoof,
+  hipRoof,
+  shedRoof,
   lampPost,
   lv,
   pathStones,
@@ -133,7 +135,7 @@ export default defineRecipe({
         box(g, [1.34, 0.1, 0.06], red, [cx, Y0 + 0.4, cz + 0.31], g.P1 / 2 + 0.02),
         cyl(g, 0.17, 0.17, 0.06, dark, [cx - 0.42, Y0 + 0.08, cz + 0.32], [90, 0, 0], g.P1 / 2 + 0.02),
         cyl(g, 0.17, 0.17, 0.06, dark, [cx + 0.42, Y0 + 0.08, cz + 0.32], [90, 0, 0], g.P1 / 2 + 0.02),
-        umbrella(g, 0.98, 2.3, red, cream, wood, [cx, Y0 + 0.69, cz - 0.05]),
+        umbrella(g, 0.98, 2.45, red, cream, wood, [cx, Y0, cz - 0.05]),
         box(g, [0.3, 0.34, 0.26], dark, [cx + 0.35, Y0 + 0.69, cz - 0.12], g.P1),
         fine && cyl(g, 0.06, 0.05, 0.1, cream, [cx - 0.1, Y0 + 0.69, cz + 0.12], undefined, g.P1 / 2 + 0.02),
         fine && cyl(g, 0.06, 0.05, 0.1, cream, [cx - 0.3, Y0 + 0.69, cz + 0.05], undefined, g.P1 / 2 + 0.02),
@@ -147,7 +149,7 @@ export default defineRecipe({
       const fz = cz + d / 2;
       parts.push(
         box(g, [w, h, d], cream, [cx, Y0, cz], g.P3),
-        box(g, [w + 0.2, 0.18, d + 0.2], redDk, [cx, Y0 + h - 0.02, cz], g.P2),
+        box(g, [w + 0.2, 0.18, d + 0.12], redDk, [cx, Y0 + h - 0.02, cz + 0.04], g.P2),
         box(g, [1.2, 0.7, 0.1], dark, [cx, Y0 + 0.95, fz], g.P1),
         box(g, [1.4, 0.07, 0.3], gold, [cx, Y0 + 0.9, fz + 0.08], g.P1),
         box(g, [1.2, 0.85, 0.08], mint, [cx, Y0 + 0.05, fz + 0.02], g.P1),
@@ -158,10 +160,11 @@ export default defineRecipe({
       table("sit_1", -1.35, -0.4);
       table("sit_3", 1.35, 0.95);
       pts.unshift(pt("queue_1", "queue", [cx, Y0, fz + 0.75], 180), pt("queue_2", "queue", [0.15, Y0, fz + 1.3], 160));
-      path = pathStones(g, cream, DX, 1.3, 0.6, 2);
+      path = pathStones(g, cream, DX, 1.22, 0.6, 2);
     } else {
-      // L3+: çatılı dükkân (L5'te iki kat), vitrin, kapı, boydan çizgili tente
-      const cx = -0.35, cz = -0.65, w = 2.6, d = 1.4;
+      // L3+: çatılı dükkân (L5'te iki kat): solda vitrin, ortada kapı, çizgili tente; sağ şerit L4
+      // uzmanlık kanadına ayrılır (A fırın evi, B çay köşkü)
+      const cx = -0.6, cz = -0.65, w = 2.3, d = 1.4;
       const h = L >= 5 ? 3.8 : 2.2;
       const fz = cz + d / 2;
       const roofY = Y0 + h - 0.06;
@@ -170,73 +173,73 @@ export default defineRecipe({
         box(g, [w + 0.06, 0.12, d + 0.06], mint, [cx, Y0, cz], g.P1),
         gableRoof(g, w + 0.3, d + 0.24, 0.9, red, [cx, roofY, cz], "x"),
         arched(g, 0.78, 1.5, mintDk, [DX, Y0, fz]),
-        windowPane(g, 0.95, 1.0, pane, [0.45, Y0 + 0.5, fz], 0, gold),
-        windowPane(g, 0.45, 0.6, pane, [cx + w / 2, Y0 + 0.9, cz], 90),
-        stripedAwning(g, 2.5, 0.55, 0.22, red, cream, 7, [cx, Y0 + 1.95, fz]),
+        windowPane(g, 0.62, 1.0, pane, [-1.27, Y0 + 0.5, fz], 0, gold),
+        windowPane(g, 0.42, 0.6, pane, [cx + w / 2, Y0 + 0.9, cz], 90),
+        stripedAwning(g, 2.2, 0.55, 0.22, red, cream, 5, [cx, Y0 + 1.95, fz]),
       );
       if (L >= 5) {
-        // ikinci kat: kat kuşağı, iki pencere, çiçek saksılı küçük balkon
+        // ikinci kat: kat kuşağı, pencere, çiçek saksılı balkon kapısı
         parts.push(
           box(g, [w + 0.06, 0.1, d + 0.06], gold, [cx, Y0 + 2.25, cz], g.P1),
-          windowPane(g, 0.5, 0.62, pane, [-1.05, Y0 + 2.75, fz]),
-          arched(g, 0.62, 1.1, mintDk, [0.35, Y0 + 2.42, fz]),
-          box(g, [1.1, 0.1, 0.45], woodLt, [0.35, Y0 + 2.36, fz + 0.2], g.P1),
-          box(g, [1.1, 0.22, 0.18], wood, [0.35, Y0 + 2.46, fz + 0.38], g.P1),
-          fine && bush(g, 0.16, leaf, [0.12, Y0 + 2.62, fz + 0.38], [1.4, 0.7, 0.8]),
-          fine && ball(g, 0.07, red, [0.55, Y0 + 2.72, fz + 0.4]),
-          windowPane(g, 0.45, 0.55, pane, [cx + w / 2, Y0 + 2.7, cz], 90),
+          windowPane(g, 0.5, 0.62, pane, [-1.25, Y0 + 2.75, fz]),
+          arched(g, 0.6, 1.1, mintDk, [-0.25, Y0 + 2.42, fz]),
+          box(g, [0.95, 0.1, 0.42], woodLt, [-0.25, Y0 + 2.36, fz + 0.19], g.P1),
+          box(g, [0.95, 0.2, 0.16], wood, [-0.25, Y0 + 2.46, fz + 0.36], g.P1),
+          fine && bush(g, 0.15, leaf, [-0.35, Y0 + 2.6, fz + 0.36], [1.8, 0.7, 0.8]),
         );
       }
-      // imza tabelası çatı mahyasında: L3 fincan, A pasta; B'de semaver avluda, fincan kalır
+      // imza mahyada: L3 fincan, A dev pasta, B dev semaver
       const ridgeY = roofY + 0.84;
-      if (S === 1) parts.push(cakeSign(g, cream, red, redDk, [0.35, ridgeY, cz]));
-      else parts.push(cupSign(g, cream, dark, [0.35, ridgeY, cz], 1.1));
-      table("sit_1", -1.35, 0.85);
-      table("sit_3", 1.45, 0.85);
-      pts.unshift(pt("queue_1", "queue", [0.45, Y0, fz + 0.75], 180), pt("queue_2", "queue", [0.4, Y0, fz + 1.25], 180));
-      path = pathStones(g, cream, DX, 1.3, fz + 0.4, 2);
-      if (L < 5) parts.push(fine && bush(g, 0.26, leaf, [1.62, Y0, -1.15]));
+      if (S === 1) parts.push(cakeSign(g, cream, red, redDk, [-0.75, ridgeY, cz]));
+      else if (S === 2) parts.push(samovar(g, gold, dark, [-0.75, ridgeY - 0.02, cz]));
+      else parts.push(cupSign(g, cream, dark, [-0.75, ridgeY, cz], 1.1));
+      table("sit_1", 0.35, 0.85, "z");
+      table("sit_3", 1.35, 0.85);
+      pts.unshift(pt("queue_1", "queue", [-1.27, Y0, fz + 0.55], 180), pt("queue_2", "queue", [-1.22, Y0, fz + 1.05], 180));
+      path = pathStones(g, cream, DX, 1.22, fz + 0.4, 2);
+      if (L < 4) parts.push(fine && bush(g, 0.3, leaf, [1.45, Y0, -0.9]), fine && bush(g, 0.22, mintDk, [1.75, Y0, -0.35]));
       if (S === 1) {
-        // pastane: taş fırın kubbesi, yuvarlak baca
-        const ox = 1.48, oz = -0.85;
+        // pastane: tek eğimli çatılı fırın evi, önünde taş fırın kubbesi, yuvarlak yüksek baca
+        const ox = 1.3, oz = -0.8;
         parts.push(
-          box(g, [0.9, 0.45, 0.9], woodLt, [ox, Y0, oz], g.P2),
-          dome(g, 0.42, wood, [ox, Y0 + 0.43, oz], 0.9),
-          arched(g, 0.32, 0.3, dark, [ox, Y0 + 0.45, oz + 0.38]),
-          cyl(g, 0.1, 0.12, L >= 5 ? 4.0 : 3.2, wood, [ox + 0.15, Y0 + 0.5, oz - 0.25], undefined, g.P1),
-          cyl(g, 0.15, 0.15, 0.12, redDk, [ox + 0.15, Y0 + (L >= 5 ? 4.45 : 3.65), oz - 0.25], undefined, g.P1),
+          box(g, [1.2, 1.9, 1.1], cream, [ox, Y0, oz], g.P3),
+          shedRoof(g, 1.26, 1.24, 0.3, redDk, [ox, Y0 + 1.84, oz]),
+          box(g, [0.85, 0.42, 0.55], woodLt, [ox, Y0, oz + 0.75], g.P2),
+          dome(g, 0.36, wood, [ox, Y0 + 0.4, oz + 0.75], 0.9),
+          arched(g, 0.28, 0.26, dark, [ox, Y0 + 0.42, oz + 1.06]),
+          cyl(g, 0.11, 0.13, L >= 5 ? 2.6 : 2.0, wood, [ox + 0.3, Y0 + 1.9, oz - 0.2], undefined, g.P1),
+          cyl(g, 0.16, 0.16, 0.12, redDk, [ox + 0.3, Y0 + (L >= 5 ? 4.45 : 3.85), oz - 0.2], undefined, g.P1),
+          windowPane(g, 0.4, 0.5, pane, [ox + 0.6, Y0 + 1.0, oz], 90),
         );
-        pts.push(pt("work_1", "work", [ox, Y0, oz + 0.85], 180));
+        pts.push(pt("work_1", "work", [ox - 0.55, Y0, oz + 0.75], 90));
       } else if (S === 2) {
-        // çay bahçesi: sarmaşıklı çardak, altında semaver
-        const posts: Vec3[] = [[1.0, Y0, -1.38], [1.9, Y0, -1.38], [1.0, Y0, 1.38], [1.9, Y0, 1.38]];
+        // çay bahçesi: alçak duvarlı, piramit çatılı çay köşkü; çevresinde sarmaşık
+        const kx = 1.35, kz = -0.75;
         parts.push(
-          ...posts.map((q) => box(g, [0.1, 2.3, 0.1], wood, q, g.P1)),
-          box(g, [0.1, 0.12, 2.86], wood, [1.0, Y0 + 2.24, 0], g.P1),
-          box(g, [0.1, 0.12, 2.86], wood, [1.9, Y0 + 2.24, 0], g.P1),
-          ...[-1.15, -0.4, 0.4, 1.15].map((z) => box(g, [1.06, 0.08, 0.1], woodLt, [1.45, Y0 + 2.36, z], g.P1 / 2 + 0.02)),
-          bush(g, 0.3, leaf, [1.3, Y0 + 2.3, -0.9], [1.3, 0.55, 1.2]),
-          bush(g, 0.32, mintDk, [1.6, Y0 + 2.3, 0.1], [1.2, 0.55, 1.4]),
-          bush(g, 0.28, leaf, [1.35, Y0 + 2.3, 1.0], [1.3, 0.55, 1.2]),
-          fine && bush(g, 0.14, leaf, [1.9, Y0 + 1.7, 0.6], [0.8, 1.6, 0.8]),
-          box(g, [0.5, 0.45, 0.5], woodLt, [1.45, Y0, -0.8], g.P1),
-          samovar(g, gold, dark, [1.45, Y0 + 0.45, -0.8]),
+          box(g, [1.2, 0.55, 1.1], woodLt, [kx, Y0, kz], g.P2),
+          box(g, [1.08, 1.6, 0.08], cream, [kx, Y0 + 0.5, kz - 0.47], g.P1),
+          ...[[-0.52, -0.47], [0.52, -0.47], [-0.52, 0.47], [0.52, 0.47]].map(([dx, dz]) => box(g, [0.12, 1.7, 0.12], wood, [kx + dx!, Y0 + 0.5, kz + dz!], g.P1)),
+          box(g, [1.24, 0.14, 1.14], wood, [kx, Y0 + 2.12, kz], g.P1),
+          hipRoof(g, 1.26, 1.2, 1.3, mintDk, [kx, Y0 + 2.2, kz], gold),
+          bush(g, 0.26, leaf, [kx - 0.45, Y0 + 2.1, kz + 0.5], [1.1, 0.7, 0.9]),
+          fine && bush(g, 0.16, leaf, [kx + 0.45, Y0 + 1.5, kz + 0.56], [0.7, 1.8, 0.7]),
+          box(g, [0.5, 0.1, 0.5], dark, [kx, Y0 + 0.55, kz], g.P1),
+          g.lod(0) && cyl(g, 0.05, 0.04, 0.1, gold, [kx - 0.12, Y0 + 0.65, kz + 0.1], undefined, g.P1 / 2 + 0.02),
+          g.lod(0) && cyl(g, 0.05, 0.04, 0.1, gold, [kx + 0.12, Y0 + 0.65, kz - 0.08], undefined, g.P1 / 2 + 0.02),
         );
-        pts.push(pt("work_1", "work", [1.45, Y0, -0.1], 180));
+        pts.push(pt("work_1", "work", [kx - 0.25, Y0, kz + 0.95], 180));
       }
       if (L >= 5) {
-        // bahçe: köşe fenerleri arasında ışık zinciri, saksılı çalılar, bank
+        // bahçe: köşe fenerinden dükkâna ışık zinciri, saksılı ağaç, bank
         const glow = g.emit("warm");
         parts.push(
-          lampPost(g, 1.9, wood, glow, [-1.82, Y0, 1.32], "lamp_l"),
-          stringLights(g, [-1.82, Y0 + 1.95, 1.32], [-0.9, Y0 + 2.2, fz + 0.62], 0.12, dark, glow, 4),
-          stringLights(g, [-1.82, Y0 + 1.95, 1.32], [1.0, Y0 + 2.2, fz + 0.62], 0.2, dark, glow, 6),
-          box(g, [0.36, 0.3, 0.36], wood, [-1.75, Y0, -0.05], g.P1),
-          bush(g, 0.24, leaf, [-1.75, Y0 + 0.28, -0.05]),
-          bench(g, 0.8, woodLt, wood, [1.0, Y0, 1.3], 0),
+          lampPost(g, 1.9, wood, glow, [-1.8, Y0, 1.3], "lamp_l"),
+          stringLights(g, [-1.8, Y0 + 1.95, 1.3], [0.45, Y0 + 2.2, fz + 0.6], 0.22, dark, glow, 5),
+          box(g, [0.42, 0.34, 0.42], wood, [1.68, Y0, 0.15], g.P1),
+          bush(g, 0.26, leaf, [1.68, Y0 + 0.3, 0.15], [1, 1.5, 1]),
+          bench(g, 0.7, woodLt, wood, [-1.75, Y0, 0.62], 90),
         );
-        if (S === 2) parts.push(lampPost(g, 1.6, wood, glow, [1.45, Y0, 0.05], "lamp_r"));
-        pts.push(pt("sit_5", "sit", [1.0, Y0 + 0.35, 1.32]));
+        pts.push(pt("sit_5", "sit", [-1.75, Y0 + 0.35, 0.62], 90));
       }
     }
     return finish(g, ID, p, g.merge(yardSlab(g, LOTS[ID], tile), path), parts, pts);
