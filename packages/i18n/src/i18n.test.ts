@@ -51,7 +51,7 @@ function makeLoader(extra: Record<string, Record<string, unknown>> = {}, include
 describe("I18n", () => {
   it("t() ICU biçimler ve yer tutucuyu yön yalıtımıyla sarar", async () => {
     const i = await I18n.create({ loader: makeLoader(), locale: "tr" });
-    expect(i.t("ui.hello", { name: "Ece" })).toBe("Merhaba ⁨Ece⁩");
+    expect(i.t("ui.hello", { name: "Ece" })).toBe(`Merhaba ${String.fromCharCode(0x2068)}Ece${String.fromCharCode(0x2069)}`);
     expect(i.t("ui.count", { count: 3 })).toBe("3 parça");
     expect(i.t("item.x.name")).toBe("Bank");
   });

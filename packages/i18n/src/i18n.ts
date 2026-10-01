@@ -14,8 +14,8 @@ import { graphemeLength, graphemes, localeCssVars, lower, truncateGraphemes, upp
 export type MessageArgs = Readonly<Record<string, string | number | Date>>;
 
 /** Unicode yön yalıtımı (FSI ... PDI): RTL cümledeki LTR ad sırayı bozmaz (docs/45 §3.9). */
-const FSI = "⁨";
-const PDI = "⁩";
+const FSI = String.fromCharCode(0x2068);
+const PDI = String.fromCharCode(0x2069);
 
 class Catalog {
   private readonly compiled = new Map<string, IntlMessageFormat | null>();

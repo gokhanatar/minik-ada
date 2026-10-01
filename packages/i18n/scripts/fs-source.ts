@@ -32,19 +32,28 @@ export function readNotes(code: string, dir = LOCALES_DIR): Notes | undefined {
   return readJson(join(dir, code, "notes.json")) as Notes | undefined;
 }
 
-/** `packages/content/defs` altındaki her tanımın `nameKey` değeri (L15). */
+/**
+ * `packages/content/defs` altındaki her metin anahtarı (L15): tanımın `nameKey`'i ve iç içe
+ * `nameKey` / `labelKey` alanları (bina uzmanlıkları, sakin istekleri, öykü adımları).
+ */
 export function contentNameKeys(defsDir = join(REPO_ROOT, "packages", "content", "defs")): string[] {
-  const out: string[] = [];
+  const out = new Set<string>();
+  const scan = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(scan);
+    else if (v && typeof v === "object") {
+      for (const [k, x] of Object.entries(v)) {
+        if ((k === "nameKey" || k === "labelKey") && typeof x === "string") out.add(x);
+        else scan(x);
+      }
+    }
+  };
   const walk = (d: string) => {
     for (const name of readdirSync(d)) {
       const p = join(d, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (name.endsWith(".json")) {
-        const def = JSON.parse(readFileSync(p, "utf8")) as { nameKey?: unknown };
-        if (typeof def.nameKey === "string") out.push(def.nameKey);
-      }
+      else if (name.endsWith(".json")) scan(JSON.parse(readFileSync(p, "utf8")));
     }
   };
   walk(defsDir);
-  return out.sort();
+  return [...out].sort();
 }

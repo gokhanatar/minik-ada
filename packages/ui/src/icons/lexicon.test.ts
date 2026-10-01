@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ICONS, iconEntry, resolveIconId } from "./lexicon";
-import { iconSvg } from "./render";
+import { iconSvg, parseSprite } from "./render";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const trUi = JSON.parse(readFileSync(join(here, "..", "..", "..", "..", "locales", "tr", "ui.json"), "utf8")) as Record<string, string>;
@@ -40,9 +40,33 @@ describe("ikon sözlüğü ve geometrik yedek", () => {
     expect(iconEntry("confirm")!.mirrorInRtl).toBe(false);
   });
 
-  it("sprite varsa ve kimliği içeriyorsa <use> kullanılır, yoksa yedek", () => {
-    const sprite = { url: "/icons/sprite.svg", symbol: (id: string) => (id === "icon.act.confirm" ? "act-confirm" : null) };
-    expect(iconSvg("confirm", sprite)).toContain('href="/icons/sprite.svg#act-confirm"');
-    expect(iconSvg("cancel", sprite)).not.toContain("<use");
+  it("sprite: ikon yerinde çizilir, iç kimlikler örnek başına benzersiz; sprite'ta olmayan yedeğe düşer", () => {
+    const text =
+      '<svg><defs><style>.mi-act-confirm.is-act .a{animation:k 1s}</style></defs>' +
+      '<symbol id="icon.act.confirm" viewBox="0 0 48 48" class="mi mi-act-confirm"><defs><path id="act-confirm-g" d="M0 0Z"/><clipPath id="act-confirm-g-sh"><path d="M0 0Z"/></clipPath></defs><use href="#act-confirm-g" clip-path="url(#act-confirm-g-sh)"/></symbol></svg>';
+    const sprite = parseSprite(text, new Map([["icon.act.confirm", false]]))!;
+    expect(sprite.css).toContain("is-act");
+    const a = iconSvg("confirm", sprite, 1);
+    const b = iconSvg("confirm", sprite, 2);
+    expect(a).toContain('class="mi-svg mi mi-act-confirm"');
+    expect(a).toContain('id="act-confirm-g-i1"');
+    expect(a).toContain('href="#act-confirm-g-i1"');
+    expect(a).toContain("url(#act-confirm-g-sh-i1)");
+    expect(b).toContain('id="act-confirm-g-i2"');
+    expect(iconSvg("cancel", sprite)).not.toContain("mi-act-confirm");
+    expect(sprite.mirrorInRtl("icon.act.cancel")).toBeNull();
+  });
+
+  it("depodaki sprite sözlüğü: her kimlik çözülür, durumlar eşleşir, etiketleri tr'de var", () => {
+    const lexPath = join(here, "..", "..", "..", "..", "assets", "icons", "lexicon.json");
+    let lex: { icons: { id: string; labelKey: string }[] };
+    try {
+      lex = JSON.parse(readFileSync(lexPath, "utf8")) as typeof lex;
+    } catch {
+      return; // sprite henüz üretilmemiş: geometrik yedek yeterli
+    }
+    const ids = new Set(lex.icons.map((i) => i.id));
+    for (const s of STATUSES) expect(ids.has(resolveIconId(s)), s).toBe(true);
+    for (const i of lex.icons) expect(trUi[i.labelKey], i.labelKey).toBeTruthy();
   });
 });

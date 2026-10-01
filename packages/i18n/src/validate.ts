@@ -38,8 +38,19 @@ export interface ValidateOptions {
   requiredContentKeys?: readonly string[];
 }
 
-/** K19: emoji ve süs sembolü aralıkları (scripts/check-symbols.mjs ile aynı) + denetim karakterleri. */
-const FORBIDDEN = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{2500}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}\u{FE0F}\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u;
+/** K19: emoji ve süs sembolü aralıkları (scripts/check-symbols.mjs ile aynı). */
+const SYMBOLS = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{2500}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}]/u;
+const VS16 = String.fromCharCode(0xfe0f);
+
+/** Yasak karakter: sembol aralığı, emoji varyant seçicisi, sekme/satır sonu dışı denetim karakteri. */
+export function hasForbiddenChar(s: string): boolean {
+  if (SYMBOLS.test(s) || s.includes(VS16)) return true;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if ((c < 0x20 && c !== 0x09 && c !== 0x0a && c !== 0x0d) || c === 0x7f) return true;
+  }
+  return false;
+}
 /** `ui.icon.*` ikincil etiket hedefi (docs/45 §8). */
 export const ICON_LABEL_MAX = 14;
 
@@ -91,7 +102,7 @@ export function validatePack(pack: PackInput, ref: ReferenceInput, opts: Validat
     for (const k of Object.keys(msgs)) if (!(k in refMsgs)) push("L02", opts.release ? "error" : "warn", `${file}.json: referansta olmayan anahtar`, k);
 
     for (const [k, v] of Object.entries(msgs)) {
-      if (FORBIDDEN.test(v)) push("L08", "error", "yasak karakter (emoji/sembol/denetim)", k);
+      if (hasForbiddenChar(v)) push("L08", "error", "yasak karakter (emoji/sembol/denetim)", k);
       if (v === "") continue;
       const p = parseMessage(v);
       if (!p.ok) {

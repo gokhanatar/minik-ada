@@ -20,7 +20,7 @@ export {
 } from "./selectors";
 export { clampBox, RING, ringLayout, type RingLayout } from "./ring-layout";
 export { ICONS, iconEntry, resolveIconId, statusIcon, statusLabelKey, type IconEntry } from "./icons/lexicon";
-export { hasIcon, iconSvg } from "./icons/render";
+export { hasIcon, iconSvg, parseSprite, renderIcon, type IconRender } from "./icons/render";
 export { PALETTE_TONES, TONES } from "./icons/shapes";
 export {
   NO_PLACEMENT,

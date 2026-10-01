@@ -1,8 +1,12 @@
+<script lang="ts" module>
+  let seq = 0;
+</script>
+
 <script lang="ts">
   import { untrack } from "svelte";
   import { useModel } from "../context";
   import { iconEntry } from "../icons/lexicon";
-  import { iconSvg } from "../icons/render";
+  import { renderIcon } from "../icons/render";
 
   interface Props {
     id: string;
@@ -10,37 +14,54 @@
     mode?: "idle" | "sleep" | "attention" | "missing";
     /** Her artışta `act` animasyonu bir kez oynar (docs/35 §3.11). */
     act?: number;
+    /** Basılı tutma: eylem döngüde oynar (`hold` durumu). */
+    hold?: boolean;
   }
 
-  let { id, size = 32, mode = "idle", act = 0 }: Props = $props();
+  let { id, size = 32, mode = "idle", act = 0, hold = false }: Props = $props();
   const m = useModel();
+  const instance = ++seq;
   const entry = $derived(iconEntry(id));
-  const markup = $derived(iconSvg(id, m.deps.icons ?? null));
+  const icon = $derived(renderIcon(id, m.deps.icons ?? null, instance));
   let el: HTMLSpanElement | undefined = $state();
   let played = untrack(() => act);
+
+  const svg = () => el?.firstElementChild as SVGElement | null | undefined;
 
   $effect(() => {
     if (act > played && el) {
       played = act;
+      if (m.reducedMotion) return;
       el.classList.remove("mi-act");
+      svg()?.classList.remove("is-act");
       void el.offsetWidth;
       el.classList.add("mi-act");
+      svg()?.classList.add("is-act");
     }
   });
 
+  $effect(() => {
+    void icon;
+    svg()?.classList.toggle("is-hold", hold && !m.reducedMotion);
+    svg()?.classList.toggle("is-still", m.reducedMotion);
+  });
+
   function onEnd(e: AnimationEvent) {
-    if (e.animationName.startsWith("mi-a-")) el?.classList.remove("mi-act");
+    if (e.animationName.startsWith("mi-a-") || e.animationName.startsWith("k-")) {
+      el?.classList.remove("mi-act");
+      svg()?.classList.remove("is-act");
+    }
   }
 </script>
 
 <span
   bind:this={el}
   class="mi-icon mi-anim-{entry?.act ?? 'pop'}"
-  class:mi-mirror={entry?.mirrorInRtl === true}
+  class:mi-mirror={icon.mirror}
   class:mi-sleep={mode === "sleep"}
   class:mi-attention={mode === "attention"}
   class:mi-missing={mode === "missing"}
   style:--mi-size="{size}px"
   aria-hidden="true"
   onanimationend={onEnd}
->{@html markup}</span>
+>{@html icon.markup}</span>

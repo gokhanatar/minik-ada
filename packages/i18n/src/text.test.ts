@@ -24,7 +24,7 @@ describe("Türkçe büyük/küçük harf (docs/45 §3.11)", () => {
 
 describe("grafem", () => {
   it("birleşik grafemi tek sayar, ortasından kırmaz", () => {
-    const flag = "é"; // e + birleşen akut
+    const flag = `e${String.fromCharCode(0x301)}`; // e + birleşen akut
     expect(graphemeLength(`a${flag}b`)).toBe(3);
     expect(truncateGraphemes(`a${flag}b`, 2)).toBe(`a${flag}`);
     expect(graphemes("çiğ")).toEqual(["ç", "i", "ğ"]);

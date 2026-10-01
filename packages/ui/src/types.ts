@@ -101,11 +101,18 @@ export interface ThumbnailProvider {
   onChange?(cb: () => void): () => void;
 }
 
-/** Prosedürel ikon sprite'ı (`assets/icons/sprite.svg` + manifest). Yoksa geometrik yedek çizilir. */
+/**
+ * Prosedürel ikon sprite'ı (`assets/icons/sprite.svg` + `lexicon.json`, icon-forge çıktısı).
+ * İkon yerinde çizilir (animasyon sınıfları `is-act` / `is-hold` / `is-still` kökte değişebilsin);
+ * sprite'ta olmayan kimlik için geometrik yedek çizilir.
+ */
 export interface IconSprite {
-  url: string;
-  /** Sözlük kimliği (`icon.act.confirm`) -> sprite içindeki `symbol` kimliği; yoksa null. */
-  symbol(iconId: string): string | null;
+  /** Tam `<svg>` işaretlemesi; iç kimlikler `instance` ile benzersizleştirilir. Yoksa null. */
+  svg(iconId: string, instance: number): string | null;
+  /** Sözlükteki RTL aynalama bayrağı; kimlik yoksa null. */
+  mirrorInRtl(iconId: string): boolean | null;
+  /** Sprite animasyon stili; belgeye bir kez eklenir. */
+  css: string;
 }
 
 export type UiLog = (sys: string, ev: string, data?: Record<string, string | number | boolean>) => void;

@@ -31,18 +31,26 @@
   let holdTimer: ReturnType<typeof setTimeout> | null = null;
   let held = false;
 
+  let holding = $state(false);
+
+  // Basılı tutunca ikon eylemi döngüde önizler (docs/35 §3.11 `hold`); anlamı olmayan
+  // düğmede bırakınca yine dokunuş sayılır (docs/19 §3.7 kural 3).
   function down(e: PointerEvent) {
-    if (!onhold || e.button > 0) return;
+    if (e.button > 0) return;
     held = false;
     holdTimer = setTimeout(() => {
-      held = true;
-      onhold?.(true);
+      holding = true;
+      if (onhold) {
+        held = true;
+        onhold(true);
+      }
     }, HOLD_MS);
   }
 
   function up() {
     if (holdTimer) clearTimeout(holdTimer);
     holdTimer = null;
+    holding = false;
     if (held) onhold?.(false);
   }
 
@@ -79,7 +87,7 @@
   oncontextmenu={(e) => e.preventDefault()}
 >
   <span class="mi-plate">
-    <Icon id={icon} size={Math.round(size * 0.62)} {act} mode={sleep ? "sleep" : attention ? "attention" : "idle"} />
+    <Icon id={icon} size={Math.round(size * 0.62)} {act} hold={holding} mode={sleep ? "sleep" : attention ? "attention" : "idle"} />
   </span>
   <span class="mi-label" class:hidden={!m.settings.labels}>{label}</span>
 </button>

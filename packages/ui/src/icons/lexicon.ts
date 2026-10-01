@@ -222,27 +222,27 @@ const ENTRIES: IconEntry[] = [
   material("glass", [{ k: "rbox", x: 12, y: 8, w: 24, h: 32, r: 3, tone: "lagoon", v: 1 }, { k: "capsule", x1: 18, y1: 15, x2: 24, y2: 21, t: 3, tone: "paper", flat: true }]),
 
   // M. Genel durum
-  e("icon.st.missing", "none", [{ k: "disc", x: 24, y: 22, d: 26, tone: "inkSoft", dash: true }, { k: "ring", x: 24, y: 40, d: 9, t: 2.5, tone: "inkSoft", flat: true }], { label: null }),
+  e("icon.st.missing", "none", [{ k: "disc", x: 24, y: 22, d: 26, tone: "inkSoft", dash: true }, { k: "ring", x: 24, y: 40, d: 9, t: 2.5, tone: "inkSoft", flat: true }]),
 
   // Yerleştirme doğrulayıcının 10 durumu (docs/35 §3.12)
-  e("icon.place.valid", "none", [{ k: "ring", x: 24, y: 38, d: 30, t: 3, tone: "valid", flat: true, cls: "p-b" }, blk(24, 26, 18, "clay", { cls: "p-a" })], { label: "ui.status.valid", loop: "valid" }),
-  e("icon.place.warning", "none", [blk(10, 26, 14, "clay", { cls: "p-a" }), blk(38, 26, 14, "clay", { cls: "p-c" }), ...figure(24, 12, 0.85, { cls: "p-b" })], { label: "ui.status.warning", loop: "warning" }),
-  e("icon.place.overlapping", "none", [{ k: "disc", x: 18, y: 24, d: 22, tone: "mint", cls: "p-a" }, { k: "rbox", x: 21, y: 14, w: 20, h: 20, r: 4, tone: "honey", op: 0.9, cls: "p-b" }], { label: "ui.status.overlapping", loop: "overlapping" }),
-  e("icon.place.unsupported", "none", [ground(40, 4, 40), blk(13, 31, 16, "clay"), blk(36, 22, 14, "float", { cls: "p-b" }), { k: "disc", x: 25, y: 28, d: 5, tone: "float", cls: "p-a" }], { label: "ui.status.unsupported", loop: "unsupported" }),
+  e("icon.place.valid", "none", [{ k: "ring", x: 24, y: 38, d: 30, t: 3, tone: "valid", flat: true, cls: "p-b" }, blk(24, 26, 18, "clay", { cls: "p-a" })], { label: "ui.icon.place.valid", loop: "valid" }),
+  e("icon.place.warning", "none", [blk(10, 26, 14, "clay", { cls: "p-a" }), blk(38, 26, 14, "clay", { cls: "p-c" }), ...figure(24, 12, 0.85, { cls: "p-b" })], { label: "ui.icon.place.warning", loop: "warning" }),
+  e("icon.place.overlapping", "none", [{ k: "disc", x: 18, y: 24, d: 22, tone: "mint", cls: "p-a" }, { k: "rbox", x: 21, y: 14, w: 20, h: 20, r: 4, tone: "honey", op: 0.9, cls: "p-b" }], { label: "ui.icon.place.overlapping", loop: "overlapping" }),
+  e("icon.place.unsupported", "none", [ground(40, 4, 40), blk(13, 31, 16, "clay"), blk(36, 22, 14, "float", { cls: "p-b" }), { k: "disc", x: 25, y: 28, d: 5, tone: "float", cls: "p-a" }], { label: "ui.icon.place.unsupported", loop: "unsupported" }),
   e("icon.place.floating", "none", [
     blk(24, 14, 16, "float", { cls: "p-a" }),
     { k: "capsule", x1: 24, y1: 26, x2: 24, y2: 38, t: 3, tone: "float", dash: true },
     { k: "capsule", x1: 10, y1: 41, x2: 38, y2: 41, t: 4, tone: "pebble" },
-  ], { label: "ui.status.floating", loop: "floating" }),
-  e("icon.place.blocked", "none", [...house(34, 40, 0.75), blk(21, 34, 10, "clay"), ...figure(9, 18, 0.7, { cls: "p-a" })], { label: "ui.status.blocked", loop: "blocked" }),
+  ], { label: "ui.icon.place.floating", loop: "floating" }),
+  e("icon.place.blocked", "none", [...house(34, 40, 0.75), blk(21, 34, 10, "clay"), ...figure(9, 18, 0.7, { cls: "p-a" })], { label: "ui.icon.place.blocked", loop: "blocked" }),
   e("icon.place.intersecting", "none", [
     blk(12, 24, 16, "block", { cls: "p-a" }),
     blk(36, 24, 16, "block", { cls: "p-b" }),
     { k: "capsule", x1: 24, y1: 8, x2: 24, y2: 13, t: 3, tone: "accent", cls: "p-c", flat: true },
     { k: "capsule", x1: 17, y1: 10, x2: 19, y2: 14, t: 3, tone: "accent", cls: "p-c", flat: true },
     { k: "capsule", x1: 31, y1: 10, x2: 29, y2: 14, t: 3, tone: "accent", cls: "p-c", flat: true },
-  ], { label: "ui.status.intersecting", loop: "intersecting" }),
-  e("icon.place.occupied", "none", [{ k: "rbox", x: 10, y: 38, w: 28, h: 7, r: 3, tone: "pebble" }, blk(24, 30, 16, "clay"), blk(24, 10, 14, "block", { cls: "p-a" })], { label: "ui.status.occupied", loop: "occupied" }),
+  ], { label: "ui.icon.place.intersecting", loop: "intersecting" }),
+  e("icon.place.occupied", "none", [{ k: "rbox", x: 10, y: 38, w: 28, h: 7, r: 3, tone: "pebble" }, blk(24, 30, 16, "clay"), blk(24, 10, 14, "block", { cls: "p-a" })], { label: "ui.icon.place.occupied", loop: "occupied" }),
   e("icon.place.reserved", "none", [
     { k: "rbox", x: 6, y: 36, w: 36, h: 6, r: 2, tone: "pebble", dash: true },
     { k: "capsule", x1: 12, y1: 12, x2: 12, y2: 36, t: 4, tone: "block", cls: "p-a" },
@@ -250,12 +250,12 @@ const ENTRIES: IconEntry[] = [
     { k: "capsule", x1: 36, y1: 12, x2: 36, y2: 36, t: 4, tone: "block", cls: "p-a" },
     { k: "capsule", x1: 9, y1: 20, x2: 39, y2: 20, t: 4, tone: "clay", cls: "p-a" },
     { k: "capsule", x1: 9, y1: 29, x2: 39, y2: 29, t: 4, tone: "clay", cls: "p-a" },
-  ], { label: "ui.status.reserved", loop: "reserved" }),
-  e("icon.place.outside_island", "none", [
+  ], { label: "ui.icon.place.reserved", loop: "reserved" }),
+  e("icon.place.outside", "none", [
     ...island(14, 26, 26),
     { k: "wave", x: 28, y: 38, len: 16, amp: 2.5, periods: 2, t: 3, tone: "sky", cls: "p-b", flat: true },
     blk(36, 22, 14, "block", { cls: "p-a" }),
-  ], { label: "ui.status.outside_island", loop: "outside" }),
+  ], { label: "ui.icon.place.outside", loop: "outside" }),
 ];
 
 export const ICONS: ReadonlyMap<string, IconEntry> = new Map(ENTRIES.map((x) => [x.id, x]));
@@ -292,9 +292,11 @@ const ALIASES: Record<string, string> = {
 };
 
 const STATUS = ["VALID", "WARNING", "OVERLAPPING", "UNSUPPORTED", "FLOATING", "BLOCKED", "INTERSECTING", "OCCUPIED", "RESERVED", "OUTSIDE_ISLAND"];
+/** Doğrulayıcı durumu -> sözlük kimliği (icon-forge `OUTSIDE_ISLAND` için `outside` adını kullanır). */
+const statusSlug = (s: string) => (s === "OUTSIDE_ISLAND" ? "outside" : s.toLowerCase());
 for (const s of STATUS) {
-  ALIASES[s] = `icon.place.${s.toLowerCase()}`;
-  ALIASES[s.toLowerCase()] = `icon.place.${s.toLowerCase()}`;
+  ALIASES[s] = `icon.place.${statusSlug(s)}`;
+  ALIASES[s.toLowerCase()] = `icon.place.${statusSlug(s)}`;
 }
 
 export function resolveIconId(id: string): string {
@@ -308,7 +310,7 @@ export function iconEntry(id: string): IconEntry | undefined {
 
 /** Yerleştirme durumunun sözlük kimliği ve etiket anahtarı. */
 export function statusIcon(status: string): string {
-  return `icon.place.${status.toLowerCase()}`;
+  return `icon.place.${statusSlug(status)}`;
 }
 export function statusLabelKey(status: string): string {
   return `ui.status.${status.toLowerCase()}`;

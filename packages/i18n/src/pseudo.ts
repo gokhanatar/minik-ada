@@ -38,7 +38,7 @@ const HEBREW_A = 0x05d0;
 export function toRtlLetters(text: string): string {
   return Array.from(text)
     .map((ch) => {
-      const base = ch.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace("ı", "i");
+      const base = ch.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replace("ı", "i");
       const k = base.charCodeAt(0) - 97;
       if (base.length === 1 && k >= 0 && k < 26) return String.fromCharCode(HEBREW_A + k);
       return ch;

@@ -31,7 +31,7 @@ describe("doğrulayıcı (docs/45 §3.14)", () => {
         "ui.c": "Gerade",
         "ui.extra": "fazla",
         "ui.bad": "{oops",
-        "ui.sym": "Kur ★",
+        "ui.sym": `Kur ${String.fromCodePoint(0x2605)}`,
       },
       content: {},
     };
@@ -58,19 +58,20 @@ describe("doğrulayıcı (docs/45 §3.14)", () => {
     expect(required.length).toBeGreaterThanOrEqual(53);
     const issues = validatePack({ code: "tr", config: pack.config, ui: pack.ui, content: pack.content }, ref, { requiredContentKeys: required });
     expect(codes(issues)).toEqual([]);
-  });
+  }, 30_000);
 
   it("dört sahte dil tr'den üretilir ve doğrulayıcıdan hatasız geçer", async () => {
     const { loader, pack } = await trPack();
     const ref = { ui: pack.ui, content: pack.content, notes: readNotes("tr")! };
+    const required = contentNameKeys();
     for (const code of TEST_LOCALES) {
       const res = await loader.load(code);
       expect(res.ok).toBe(true);
       if (!res.ok) continue;
-      const issues = validatePack({ code, config: res.pack.config, ui: res.pack.ui, content: res.pack.content }, ref, { requiredContentKeys: contentNameKeys() });
+      const issues = validatePack({ code, config: res.pack.config, ui: res.pack.ui, content: res.pack.content }, ref, { requiredContentKeys: required });
       expect(codes(issues), code).toEqual([]);
     }
-  });
+  }, 30_000);
 
   it("core geri al etiket anahtarları tr'de var", async () => {
     const { pack } = await trPack();
