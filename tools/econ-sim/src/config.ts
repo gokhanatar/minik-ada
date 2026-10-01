@@ -376,7 +376,13 @@ export interface Policy {
 
 /** Simülatör yapılandırması. Testler `structuredClone` ile kopyalayıp bozar. */
 export const DEFAULT_CONFIG = {
-  /** docs/24 §3.3, plan §3.2: `CP(n) = round(50 n^1.8)` (n <= 20), `* 1.10^(n-20)` (n > 20). core ile eşitliği testte denetlenir. */
+  /**
+   * İçerik paketinde tanımlı olanlar (16 binanın seviye maliyeti/kapısı/CP'si/kaynak noktaları,
+   * araştırma düğümleri, istasyon tarifleri, doğal nokta taşıyan dekorlar) içerikten okunur;
+   * içerikte olmayanlar (1.1-1.2 binaları, L6/L7, sentetik katalog) aşağıdaki doküman değerleridir.
+   */
+  useContent: true,
+  /** docs/24 §3.3, plan §3.2:`CP(n) = round(50 n^1.8)` (n <= 20), `* 1.10^(n-20)` (n > 20). core ile eşitliği testte denetlenir. */
   as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.1, max: 40 },
   /** docs/24 §3.5: `g(AS) = 1.20^(AS-1)`, 5'e yuvarlama, başlangıç 200 Sikke. */
   sikke: { gBase: 1.2, round: 5, start: 200 },
@@ -430,8 +436,11 @@ export const DEFAULT_CONFIG = {
   /** docs/11 §3.2 yükseltme `base * 1.6^(L-1)`, 10'a yuvarlama; L6/L7 malzemesi VARSAYIM (L5 x 1,5 / x 2). */
   building: { growth: 1.6, l6MatFactor: 1.5, l7MatFactor: 2, l7ResearchTier: 6 },
   buildings: BUILDINGS,
-  /** docs/23 §3.3 bina noktaları. */
+  /** docs/23 §3.3 bina noktaları (içerikte tanımlı binalarda içerik geçerlidir). */
   nodes: {
+    /** Başlangıç noktaları dolu başlar; sonradan gelen nokta core `gather` gibi boş başlar ("Yeni nokta boş başlar"). */
+    startFull: true,
+    newFull: false,
     bahce: [null, { count: 3, max: 4, y: 1 }, { count: 4, max: 4, y: 1 }, { count: 5, max: 4, y: 2 }, { count: 6, max: 5, y: 2 }, { count: 6, max: 5, y: 3 }] as (NodeSpec | null)[],
     koru: [
       null,

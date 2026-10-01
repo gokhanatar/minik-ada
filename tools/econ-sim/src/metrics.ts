@@ -51,6 +51,9 @@ export interface Agg {
   /** AS bandına göre açılım aralığı p50/p90 (dk) ve örnek sayısı; tükenmiş günler hariç. */
   intervals: { band: string; n: number; p50: number; p90: number }[];
   a2: { runsWithViolation: number; windows: number; firstDay: number };
+  /** Tavanın altında içerik tükenmiş gün sayısı (medyan) ve sürüm başına dağılımı. */
+  droughtDays: number;
+  droughtByVersion: number[];
   blockedShare: number;
   blockedByUnit: Record<string, number>;
   noGoalShare: number;
@@ -111,7 +114,7 @@ export function aggregate(cfg: SimConfig, key: string, runs: RunResult[]): Agg {
     for (let d = 0; d + 1 < r.days; d++) {
       const sess = r.sessionsByDay[d]! + r.sessionsByDay[d + 1]!;
       const unl = r.unlocksByDay[d]! + r.unlocksByDay[d + 1]!;
-      const ex = r.exhaustedByDay[d]! && r.exhaustedByDay[d + 1]!;
+      const ex = r.exhaustedByDay[d]! > 0 && r.exhaustedByDay[d + 1]! > 0;
       if (sess >= 2 && unl === 0 && !ex) {
         c++;
         if (first < 0) first = d;
@@ -171,6 +174,11 @@ export function aggregate(cfg: SimConfig, key: string, runs: RunResult[]): Agg {
     minuteAs: r0.minuteAs.length > 0 ? bandsOf(runs, 60, (r, i) => r.minuteAs[i] ?? NaN) : [],
     intervals: bands.map((b, i) => ({ band: i === 0 ? `AS < ${b.upTo}` : Number.isFinite(b.upTo) ? `AS ${b.lo}-${b.upTo - 1}` : `AS ${b.lo}+`, n: b.vals.length, p50: median(b.vals), p90: pct(b.vals, 0.9) })),
     a2: { runsWithViolation, windows, firstDay: median(firstDays) },
+    droughtDays: median(runs.map((r) => r.exhaustedByDay.reduce((s, v) => s + (v === 2 ? 1 : 0), 0))),
+    droughtByVersion: cfg.versions.map((v, i) => {
+      const end = cfg.versions[i + 1]?.day ?? Infinity;
+      return median(runs.map((r) => r.exhaustedByDay.reduce((s, x, d) => s + (x === 2 && d >= v.day && d < end ? 1 : 0), 0)));
+    }),
     blockedShare: totalHours > 0 ? blocked / 3600 / totalHours : 0,
     blockedByUnit: byUnit,
     noGoalShare: totalHours > 0 ? sum((r) => r.noGoalSec) / 3600 / totalHours : 0,

@@ -28,6 +28,13 @@ export const matGroup = (ix: number): 0 | 1 | 2 => (ix <= 3 ? 0 : ix <= 5 ? 1 : 
 /** İlk erişim AS'si (docs/23 §8 ve docs/11 §3.3'ün büyüğü; dekor malzemesi seçerken). */
 export const MAT_FIRST_AS = [1, 1, 1, 5, 8, 13, 4, 6, 6, 14];
 
+export interface GatherSpec {
+  mat: number;
+  slots: number;
+  max: number;
+  y: number;
+}
+
 export interface BLevel {
   L: number;
   as: number;
@@ -36,7 +43,31 @@ export interface BLevel {
   mats: Pairs;
   cp: number;
   since: number;
+  /** Bu seviyedeki kaynak noktaları (içerikten; yoksa docs/23 tablosundan). */
+  gather: GatherSpec[];
+  /** Değerler içerik paketinden mi geldi. */
+  fromContent: boolean;
 }
+
+/** Simülatör bina kimliği -> içerik kimliği. */
+export const BUILDING_CONTENT_ID: Record<string, string> = {
+  ev: "bld.home.house_01",
+  bahce: "bld.nature.garden_01",
+  atolye: "bld.home.workshop_01",
+  depo: "bld.home.storage_01",
+  kafe: "bld.community.cafe_01",
+  kutuphane: "bld.knowledge.library_01",
+  koru: "bld.nature.grove_quarry_01",
+  iskele: "bld.nature.pier_01",
+  usta: "bld.home.master_hut_01",
+  hayvan: "bld.nature.pet_corner_01",
+  gozlem: "bld.knowledge.observatory_01",
+  pazar: "bld.community.market_01",
+  lab: "bld.knowledge.lab_01",
+  muzik: "bld.art.music_studio_01",
+  spor: "bld.motion.sports_field_01",
+  meydan: "bld.community.plaza_01",
+};
 
 export interface BDef {
   ix: number;
@@ -63,6 +94,8 @@ export interface DDef {
   craft: number;
   content: boolean;
   seat: boolean;
+  /** Doğal kaynak noktası taşıyan dekor (içerik `gather`; ör. ağaç, kaya). */
+  gather: GatherSpec | null;
 }
 
 export interface CDef {
@@ -204,24 +237,44 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   const scale = lateScale(cfg, thr);
   const vIxOf = (id: string): number => Math.max(0, cfg.versions.findIndex((v) => v.id === id));
 
-  // --- Binalar (docs/11 §3.7; L6/L7 docs/11 §3.9) ---
+  // --- Binalar (docs/11 §3.7; L6/L7 docs/11 §3.9). İçerikte tanımlı binalar içerikten okunur. ---
+  const fallbackGather = (id: string, L: number): GatherSpec[] => {
+    const nd = cfg.nodes;
+    if (id === "bahce") {
+      const s = nd.bahce[L];
+      return s ? [{ mat: MI.lif, slots: s.count, max: s.max, y: s.y }] : [];
+    }
+    if (id === "iskele") {
+      const s = nd.iskele[L];
+      return s ? [{ mat: MI.kil, slots: s.count, max: s.max, y: s.y }] : [];
+    }
+    if (id === "koru") {
+      const s = nd.koru[L];
+      return s ? Object.entries(s).filter(([, v]) => v).map(([m, v]) => ({ mat: MI[m as Mat], slots: v!.count, max: v!.max, y: v!.y })) : [];
+    }
+    return [];
+  };
   const buildings: BDef[] = cfg.buildings.map((b, ix) => {
     const vIx = vIxOf(b.surum);
+    const cb = cfg.useContent ? content.buildings.find((x) => x.id === BUILDING_CONTENT_ID[b.id]) : undefined;
     const levels: BLevel[] = b.levels.map((l, i) => {
       const L = i + 1;
+      const cl = cb?.levels[i];
       // docs/11 §3.4 tek biçim: L1 araştırma istemez; L3 kademe II; L5 kademe IV.
-      const tier = L === 3 ? 2 : L === 5 ? 4 : 0;
-      const since = versionIndexForGate(cfg, l.as, vIx);
-      const cpBase = L === 1 ? cfg.cp.buildingPlace : cfg.cp.upgrade[L]!;
-      return { L, as: l.as, tier, sikke: l.sikke, mats: toPairs(l.mats), cp: Math.round(cpBase * scale[since]!), since };
+      const tier = cl ? cl.tier : L === 3 ? 2 : L === 5 ? 4 : 0;
+      const as = cl ? cl.as : l.as;
+      const since = versionIndexForGate(cfg, as, vIx);
+      const cpBase = cl && cl.cp > 0 ? cl.cp : L === 1 ? cfg.cp.buildingPlace : cfg.cp.upgrade[L]!;
+      const mats = cl ? toPairs(cl.mats) : toPairs(l.mats);
+      const gather = cl && cl.gather.length > 0 ? cl.gather.map((g) => ({ mat: MI[g.mat], slots: g.slots, max: g.max, y: g.y })) : fallbackGather(b.id, L);
+      return { L, as, tier, sikke: cl ? cl.sikke : l.sikke, mats, cp: Math.round(cpBase * scale[since]!), since, gather, fromContent: !!cl };
     });
-    const l5 = b.levels[4]!;
     for (const L of [6, 7]) {
       const gate = L === 6 ? l6Gate(b.acilis) : l7Gate(b.acilis);
       const since = versionIndexForGate(cfg, gate, Math.max(1, vIx));
       const f = L === 6 ? cfg.building.l6MatFactor : cfg.building.l7MatFactor;
-      const mats: Pairs = toPairs(l5.mats).map(([m, q]) => [m, Math.min(Math.round(q * f), Math.floor(capFor(cfg, m, 5) * cfg.storage.maxCostShare))]);
-      levels.push({ L, as: gate, tier: L === 7 ? cfg.building.l7ResearchTier : 0, sikke: upgradeSikke(cfg, b.base, L), mats, cp: Math.round(cfg.cp.upgrade[L]! * scale[since]!), since });
+      const mats: Pairs = levels[4]!.mats.map(([m, q]) => [m, Math.min(Math.round(q * f), Math.floor(capFor(cfg, m, 5) * cfg.storage.maxCostShare))]);
+      levels.push({ L, as: gate, tier: L === 7 ? cfg.building.l7ResearchTier : 0, sikke: upgradeSikke(cfg, b.base, L), mats, cp: Math.round(cfg.cp.upgrade[L]! * scale[since]!), since, gather: levels[4]!.gather, fromContent: false });
     }
     return { ix, id: b.id, ad: b.ad, acilis: b.acilis, vIx, levels };
   });
@@ -250,6 +303,16 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     };
   });
 
+  // İçerikteki istasyon tarifleri girdileri geçersiz kılar (`rcp.process.*` <-> `recipe.process.*`).
+  if (cfg.useContent) {
+    for (const cr of content.recipes) {
+      const rc = recipes.find((x) => x.id === cr.id.replace(/^rcp\./, "recipe."));
+      if (!rc) continue;
+      rc.inputs = toPairs(cr.inputs);
+      rc.stationLevel = cr.stationLevel;
+    }
+  }
+
   // --- Dekor kataloğu (docs/16 §3.2) ---
   const decor: DDef[] = [];
   const addDecor = (d: Omit<DDef, "ix">): number => {
@@ -257,6 +320,10 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     return decor.length - 1;
   };
   const sizeCp = (size: 0 | 1 | 2, vIx: number): number => Math.round(cfg.cp.placeUnique[size]! * scale[vIx]!);
+  const naturalOf = (id: string): GatherSpec | null => {
+    const n = cfg.useContent ? content.natural.find((x) => x.id === id) : undefined;
+    return n ? { mat: MI[n.gather.mat], slots: 1, max: n.gather.max, y: n.gather.y } : null;
+  };
 
   // İçerikteki dekorlar: yalnızca odun/taş/lif isteyenler başlangıç seti (docs/16 "başlangıç 14").
   const assigned: Record<string, number> = {};
@@ -278,7 +345,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     bump(source);
     sizeUsed[d.sizeClass]!++;
     const cp = cfg.cp.useContentCpValue ? d.cpValue : sizeCp(d.sizeClass, 0);
-    addDecor({ id: d.id, size: d.sizeClass, cp, cost: toPairs(d.inputs), coin: d.coin, source, gateAs, price: 0, vIx: 0, craft: -1, content: true, seat: d.category === "seat" });
+    addDecor({ id: d.id, size: d.sizeClass, cp, cost: toPairs(d.inputs), coin: d.coin, source, gateAs, price: 0, vIx: 0, craft: -1, content: true, seat: d.category === "seat", gather: naturalOf(d.id) });
   }
 
   // docs/22 item tarifleri: istasyonda üretilen dekorlar.
@@ -291,7 +358,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     bump(craftSourceBucket[rc.unlock] ?? "as");
     sizeUsed[size]!++;
     const seat = /bench|stool|hammock|swing/.test(rc.id);
-    rc.decor = addDecor({ id: rc.id.replace("recipe.", "deco.craft."), size, cp: sizeCp(size, 0), cost: rc.inputs, coin: 0, source: "craft", gateAs: rc.as, price: 0, vIx: 0, craft: rc.ix, content: false, seat });
+    rc.decor = addDecor({ id: rc.id.replace("recipe.", "deco.craft."), size, cp: sizeCp(size, 0), cost: rc.inputs, coin: 0, source: "craft", gateAs: rc.as, price: 0, vIx: 0, craft: rc.ix, content: false, seat, gather: null });
   }
 
   // Sentetik dekorlar: kalan kaynak ve boyut adetleri.
@@ -329,7 +396,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     const size = nextSize();
     salt++;
     const price = priceAs >= 0 ? recipePrice(cfg, priceAs, cfg.catalog.rarityBySize[size]!) : 0;
-    return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0 });
+    return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0, gather: null });
   };
 
   // AS ödülü (docs/16 §3.2 "Ada Seviyesi ödülü"): AS atlayınca bedelsiz açılır; kalan adet AS 2..25 arasına yayılır.
@@ -360,6 +427,12 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   const research: RDef[] = cfg.research.map((rd, ix) => ({ ix, id: rd.id, tier: rd.tier, minAs: rd.minAs, cost: rd.cost, requires: -1, vIx: vIxOf(rd.surum), decor: [], partTypes: rd.partTypes, recipes: [] }));
   cfg.research.forEach((rd, ix) => {
     const node = research[ix]!;
+    const cr = cfg.useContent ? content.research.find((x) => x.id === rd.id) : undefined;
+    if (cr) {
+      node.tier = cr.tier;
+      node.minAs = cr.minAs;
+      node.cost = cr.cost;
+    }
     if (rd.requires) node.requires = cfg.research.findIndex((x) => x.id === rd.requires);
     for (let k = 0; k < rd.decor; k++) node.decor.push(synth("research", rd.minAs, node.vIx));
     for (const rid of rd.recipes) {

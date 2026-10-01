@@ -336,6 +336,18 @@ export function evaluate(inp: AlarmInput): Alarm[] {
         }
       }
     }
+    // İçerik kuraklığı: tavanın altında yeni tür kalmamış günler (A2 dışında tutulur, burada sayılır).
+    const dsrc = longA ?? aktif;
+    if (dsrc) {
+      dsrc.droughtByVersion.forEach((d, v) => {
+        if (!(d > 0)) return;
+        lines.push(`${cfg.versions[v]!.id} içerik kuraklığı ${f1(d)} gün (${dsrc.key})`);
+        if (d > A.a15.maxCapDays) {
+          red = true;
+          oneri.push(`${cfg.versions[v]!.id}: oyuncu tavana (AS ${cfg.versions[v]!.asCap}) varmadan sürümün bütün yeni türlerini bitiriyor ve ${f1(d)} gün hiçbir açılım bulamıyor. Bu sürümün CP arzı tavan eşiğine yetmiyor: ya sürüm içerik/CP'si artırılmalı ya da tavan bir AS düşürülmeli (kapsama oranı §10).`);
+        }
+      });
+    }
     for (const s of statics.supply.slice(1)) {
       const ok = s.newCp >= s.targetNew * A.a15.supplyShare;
       lines.push(`${s.version} yeni arz ${int(s.newCp)} / hedef ${int(s.targetNew)} (${pc(s.newCp / s.targetNew)})`);

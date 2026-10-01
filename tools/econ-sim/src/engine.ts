@@ -16,7 +16,7 @@ import {
   requestSikke,
   sellPrice,
 } from "./formulas";
-import { avgYield, cap, ilhamCap, lvl, OWNER_GARDEN, OWNER_ISKELE, OWNER_KORU, OWNER_NATURE, OWNER_VEIN, requestSlots, type OpenRequest, type SimState, type UnlockKind } from "./state";
+import { avgYield, cap, ilhamCap, lvl, OWNER_NATURE, OWNER_VEIN, requestSlots, type OpenRequest, type SimState, type UnlockKind } from "./state";
 
 /**
  * Eylem motoru: docs/24 kurallarının (EP havuzu, CP kanalları, azalan verim, kota, yenilik
@@ -217,6 +217,7 @@ export function addEp(s: SimState, e: number, cat: EpCat, harvested = -1): void 
   s.ep += e;
   for (const r of RAWS) {
     if (cat === "harvest" && r === harvested) continue; // tür kendini yenileyemez
+    if (s.nodes[r]!.length === 0) continue; // core applyEffort: noktası olmayan tür birikim almaz
     s.acc[r]! += e;
     regen(s, r);
   }
@@ -386,7 +387,7 @@ export function harvest(s: SimState, m: number, k: number): number {
     nd.ch--;
     s.mats[m]! += nd.y;
     s.matSeen[m] = true;
-    if (nd.owner === OWNER_GARDEN && lvl(s, "bahce") >= 2 && s.seeds < s.cfg.pages.seeds && s.rng.chance(s.cfg.pages.seedChance)) s.seeds++;
+    if (nd.owner === buildingOwner(s.cat.bIx["bahce"]!) && lvl(s, "bahce") >= 2 && s.seeds < s.cfg.pages.seeds && s.rng.chance(s.cfg.pages.seedChance)) s.seeds++;
     sec += spend(s, s.cfg.times.harvest);
     addEp(s, s.cfg.effort.ep.harvest, "harvest", m);
   }
@@ -459,7 +460,10 @@ export function place(s: SimState, d: number): number {
       if (def.vIx === 0) s.uniqueDecor10++;
     }
     if (def.seat) s.seatPlaced = true;
-  } else if (peak < 3) {
+  }
+  // İçerikte `gather` taşıyan dekor (ağaç, kaya) adaya bir kaynak noktası ekler (docs/23 §3.3).
+  if (def.gather) s.nodes[def.gather.mat]!.push({ max: def.gather.max, ch: newCharge(s, def.gather.max), y: def.gather.y, owner: OWNER_NATURE });
+  if (peak > 0 && peak < 3) {
     // docs/24 §3.2 kural 8: kopya her zaman tekrar sayılır.
     grantCp(s, "cp.place.copy", copyCp(s.cfg, def.cp, peak), null, true);
   }
@@ -520,7 +524,10 @@ export function buildOrUpgrade(s: SimState, b: number): number {
   return sec;
 }
 
-/** Bina noktalarını seviyeye göre yeniden kur; mevcut şarjlar korunur, yeni noktalar dolu gelir. */
+/** Yeni noktanın başlangıç şarjı: core `gather` yeni noktayı boş başlatır (yapılandırılabilir). */
+export const newCharge = (s: SimState, max: number): number => (s.cfg.nodes.newFull ? max : 0);
+
+/** Bina noktalarını seviyeye göre yeniden kur; mevcut şarjlar korunur. */
 function setNodes(s: SimState, m: number, owner: number, count: number, max: number, y: number): void {
   const list = s.nodes[m]!;
   const own = list.filter((n) => n.owner === owner);
@@ -528,30 +535,19 @@ function setNodes(s: SimState, m: number, owner: number, count: number, max: num
   const next = [];
   for (let i = 0; i < count; i++) {
     const prev = own[i];
-    next.push({ max, ch: prev ? Math.min(prev.ch, max) : max, y, owner });
+    next.push({ max, ch: prev ? Math.min(prev.ch, max) : newCharge(s, max), y, owner });
   }
   s.nodes[m] = [...rest, ...next];
 }
 
+/** Bina noktalarının sahibi: bina dizini + 10 (doğal/damar noktalarından ayrı). */
+export const buildingOwner = (b: number): number => 10 + b;
+
 function applyBuilding(s: SimState, b: number, L: number): void {
-  const id = s.cat.buildings[b]!.id;
-  const nodes = s.cfg.nodes;
-  if (id === "bahce") {
-    const spec = nodes.bahce[L];
-    if (spec) setNodes(s, MI.lif, OWNER_GARDEN, spec.count, spec.max, spec.y);
-  } else if (id === "koru") {
-    const spec = nodes.koru[L];
-    if (spec) {
-      for (const [mat, ns] of Object.entries(spec)) {
-        if (ns) setNodes(s, MI[mat as keyof typeof MI], OWNER_KORU, ns.count, ns.max, ns.y);
-      }
-    }
-  } else if (id === "iskele") {
-    const spec = nodes.iskele[L];
-    if (spec) setNodes(s, MI.kil, OWNER_ISKELE, spec.count, spec.max, spec.y);
-  } else if (id === "hayvan") {
-    checkPets(s);
-  }
+  const def = s.cat.buildings[b]!;
+  const lv = def.levels[L - 1]!;
+  for (const g of lv.gather) setNodes(s, g.mat, buildingOwner(b), g.slots, g.max, g.y);
+  if (def.id === "hayvan") checkPets(s);
   for (const d of decorForLevel(s.cat, b, L)) makeKnown(s, d);
 }
 
@@ -604,7 +600,7 @@ function addParcelNodes(s: SimState, n: number): void {
   const nd = s.cfg.nodes;
   const tpl = s.rng.weighted(Object.entries(t.weights) as [string, number][]);
   const push = (m: number, spec: { max: number; y: number }, count: number): void => {
-    for (let i = 0; i < count; i++) s.nodes[m]!.push({ max: spec.max, ch: spec.max, y: spec.y, owner: OWNER_NATURE });
+    for (let i = 0; i < count; i++) s.nodes[m]!.push({ max: spec.max, ch: newCharge(s, spec.max), y: spec.y, owner: OWNER_NATURE });
   };
   if (tpl === "grove") push(MI.odun, nd.tree, s.rng.int(4, 6));
   else if (tpl === "rocks") push(MI.tas, nd.rock, s.rng.int(3, 4));
@@ -687,7 +683,7 @@ export function discover(s: SimState, x: number): number {
   const sec = spend(s, s.rng.range(lo, hi));
   earn(s, discoverySikke(s.cfg, s.as), "kesif");
   giveMats(s, def.mats);
-  for (const nd of def.nodes) for (let i = 0; i < nd.count; i++) s.nodes[nd.mat]!.push({ max: nd.max, ch: nd.max, y: nd.y, owner: OWNER_VEIN });
+  for (const nd of def.nodes) for (let i = 0; i < nd.count; i++) s.nodes[nd.mat]!.push({ max: nd.max, ch: newCharge(s, nd.max), y: nd.y, owner: OWNER_VEIN });
   for (const d of def.decor) makeKnown(s, d);
   if (def.partTypes > 0) {
     s.partTypesAvail += def.partTypes;

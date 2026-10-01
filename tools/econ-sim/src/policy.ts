@@ -172,7 +172,9 @@ export function enumerateGoals(s: SimState): Goal[] {
     const lv = b.levels[L - 1];
     if (!lv || s.vIx < b.vIx || s.vIx < lv.since || s.as < lv.as) continue;
     if (lv.tier > 0 && s.maxTier < lv.tier) continue;
-    const econ = ECON.has(b.id) ? 1.5 : 1;
+    let econ = ECON.has(b.id) ? 1.5 : 1;
+    // Stok tavana dayanmışsa Depo öncelik kazanır (docs/23 §3.4: dolu depoda toplama yok).
+    if (b.id === "depo" && s.mats.some((v, m) => v >= cap(s, m) * 0.9)) econ += 2.5;
     add("build", b.ix, lv.sikke, 0, lv.mats, lv.cp + ub * econ, L === 1 ? T.build : T.upgrade, L === 1 ? w.build : w.upgrade, true);
   }
   // Parsel ve kilometre taşı (docs/09 §3.3, §3.7).
@@ -288,6 +290,17 @@ export function enumerateGoals(s: SimState): Goal[] {
   return out;
 }
 
+/** Edinilebilir (tavan/kaynak engeli olmayan) yeni tür hedefi var mı (A2/A15 tükenme tanımı). */
+export function hasReachableNewGoal(s: SimState): boolean {
+  const est = estimates(s);
+  for (const g of enumerateGoals(s)) {
+    if (!(g.unlock || g.kind === "place" || g.kind === "learn")) continue;
+    acquisition(s, g, est);
+    if (Number.isFinite(g.acq)) return true;
+  }
+  return false;
+}
+
 function merge(p: Pairs): Pairs {
   const m = new Map<number, number>();
   for (const [k, v] of p) m.set(k, (m.get(k) ?? 0) + v);
@@ -365,16 +378,26 @@ export function step(s: SimState): number {
   for (const g of goals) {
     if (g.acq !== 0 || !Number.isFinite(g.score)) continue;
     if (bestAll && g !== bestAll && bestAll.acq > 0 && conflicts(s, g, bestAll)) continue;
+    // CP'si tükenmiş yaratım ara iş olarak seçilmez (EP'si toplamaya göre çok düşük).
+    if (g.kind === "creation" && g !== bestAll && g.value < 25) continue;
     if (!bestAff || g.score > bestAff.score) bestAff = g;
   }
   const before = s.t;
   let blockedUnit = -1;
   let sec: number;
-  if (bestAff && (!bestAll || bestAff.score >= 0.6 * bestAll.score)) sec = execute(s, bestAff);
-  else if (bestAll) {
+  if (bestAff && (!bestAll || bestAff.score >= 0.6 * bestAll.score)) {
+    s.reserve = [];
+    sec = execute(s, bestAff);
+    s.trace?.push(`do ${bestAff.kind}:${bestAff.ref}`);
+  } else if (bestAll) {
     blockedUnit = bestAll.unit;
+    s.reserve = bestAll.mats;
     sec = acquire(s, bestAll, est);
-  } else sec = genericEp(s, -1, false);
+    s.trace?.push(`acq ${bestAll.kind}:${bestAll.ref} unit ${bestAll.unit} mats ${s.mats.join(",")} ch ${[0, 1, 2].map((m) => charges(s, m)).join("/")}`);
+  } else {
+    s.reserve = [];
+    sec = genericEp(s, -1, false);
+  }
   // Enflasyon ölçütü (docs/24 §3.11): cüzdan / en ucuz açık Sikke hedefi.
   const dt = s.t - before;
   if (Number.isFinite(cheapestSikke)) {
@@ -421,7 +444,7 @@ function acquireUnit(s: SimState, g: Goal, unit: number): number {
     let bestZ = 0;
     for (let i = 0; i < s.reqQueue.length; i++) {
       const r = s.reqQueue[i]!;
-      if (affordable(s, requestCost(s, r)) && r.z > bestZ) {
+      if (safe(s, requestCost(s, r)) && r.z > bestZ) {
         best = i;
         bestZ = r.z;
       }
@@ -477,8 +500,12 @@ function acquireMat(s: SimState, m: number, g: Goal, depth: number): number {
   return acquireMat(s, worst, sub, depth + 1);
 }
 
-function affordable(s: SimState, cost: Pairs): boolean {
-  for (const [m, q] of cost) if (s.mats[m]! < q) return false;
+/** Karşılanabilir ve hedef için ayrılan malzemeyi yemiyor. */
+function safe(s: SimState, cost: Pairs): boolean {
+  for (const [m, q] of cost) {
+    if (s.mats[m]! < q) return false;
+    for (const [rm, rq] of s.reserve) if (rm === m && s.mats[m]! - q < rq) return false;
+  }
   return true;
 }
 
@@ -498,18 +525,18 @@ export function genericEp(s: SimState, excludeRaw: number, noActivity: boolean):
   }
   if (best >= 0) return harvest(s, best, Math.min(5, charges(s, best)));
   if (!noActivity && s.ilhamCharges > 0 && s.ilham < ilhamCap(s)) return activity(s);
-  for (let i = 0; i < s.reqQueue.length; i++) if (affordable(s, requestCost(s, s.reqQueue[i]!))) return fulfillRequest(s, i);
+  for (let i = 0; i < s.reqQueue.length; i++) if (safe(s, requestCost(s, s.reqQueue[i]!))) return fulfillRequest(s, i);
   for (const rc of s.cat.recipes) {
     if (rc.kind !== "process" || !s.recipeUnlocked[rc.ix]) continue;
     if (s.mats[rc.outMat]! + rc.outN * 2 > cap(s, rc.outMat) * 0.8) continue;
-    if (rc.inputs.every(([i, q]) => s.mats[i]! >= q * 4)) return craftProcess(s, rc.ix, 2);
+    if (safe(s, rc.inputs.map(([i, q]) => [i, q * 2] as [number, number])) && rc.inputs.every(([i, q]) => s.mats[i]! >= q * 4)) return craftProcess(s, rc.ix, 2);
   }
   if (s.event.active && s.event.charges > 0) return eventHarvest(s, Math.min(3, s.event.charges));
   if (!noActivity && s.ilhamCharges > 0 && lvl(s, "iskele") >= 1 && s.as >= s.cfg.minigame.fishFromAs) return minigame(s, true);
   // Bolluk varsa ucuz bir kopya koy (EP 1, docs/24 §3.8 zirve kuralı).
   for (const d of s.cat.decor) {
     if (s.dPeak[d.ix] === 0 || d.source === "paid" || d.coin > s.sikke) continue;
-    if (d.cost.every(([i, q]) => s.mats[i]! >= q && s.mats[i]! >= cap(s, i) * 0.6)) return place(s, d.ix);
+    if (safe(s, d.cost) && d.cost.every(([i, q]) => s.mats[i]! >= q && s.mats[i]! >= cap(s, i) * 0.6)) return place(s, d.ix);
   }
   // Yaratım bedelsizdir (K20): CP vermese de EP verir.
   if (s.policy.w.creation > 0 && s.as >= s.cfg.creation.fromAs && lvl(s, "atolye") >= 1) return creation(s);

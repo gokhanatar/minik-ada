@@ -1,7 +1,7 @@
 import { type Policy, type Profile, type SimConfig } from "./config";
 import { type Catalog } from "./catalog";
 import { grantPaidPack, harvest, setVersion, updateEvent } from "./engine";
-import { enumerateGoals, step } from "./policy";
+import { hasReachableNewGoal, step } from "./policy";
 import { charges, createState, OWNER_GARDEN, OWNER_ISKELE, OWNER_KORU, type SimState } from "./state";
 
 /**
@@ -82,11 +82,13 @@ function l1Count(s: SimState, minLevel: number): number {
   return n;
 }
 
-/** Sürüm tavanında ve yeni tür kalmamışken A2/A3 sayılmaz (docs/24 §3.12). */
-function exhausted(s: SimState): boolean {
-  if (s.as < s.asCap) return false;
-  for (const g of enumerateGoals(s)) if (g.unlock || g.kind === "place" || g.kind === "learn") return false;
-  return true;
+/**
+ * Yeni tür kalmadı mı: 1 = sürüm tavanında ve tükenmiş (docs/24 §3.12: A2/A3 sayılmaz, A15),
+ * 2 = tavanın altında ama sürüm içeriği tükenmiş ("içerik kuraklığı"; A15'te raporlanır), 0 = değil.
+ */
+function exhausted(s: SimState): number {
+  if (hasReachableNewGoal(s)) return 0;
+  return s.as >= s.asCap ? 1 : 2;
 }
 
 export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResult {
@@ -191,7 +193,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     r.sessionsByDay[day] = sessions.length;
     r.unlocksByDay[day] = s.log.length - logCursor;
     logCursor = s.log.length;
-    r.exhaustedByDay[day] = sessions.length > 0 && exhausted(s) ? 1 : 0;
+    r.exhaustedByDay[day] = sessions.length > 0 ? exhausted(s) : day > 0 ? r.exhaustedByDay[day - 1]! : 0;
     // Başarım eşikleri (docs/26 §3.6): gün çözünürlüğü yeterli.
     const counters: Record<string, number> = { uniqueDecor: s.uniqueDecorTotal, creations: s.creations, partTypes: s.partTypesUsed, discoveries: s.discoveries, recipes: s.recipesDistinct, requests: s.stats.requests, photos: s.stats.photos, parcels: s.parcels };
     cfg.achievements.forEach((a, ai) => {
@@ -221,7 +223,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
   for (let i = 0; i < n; i++) {
     r.intervalSec[i] = times[i + 1]! - times[i]!;
     r.intervalAs[i] = ases[i]!;
-    r.intervalExhausted[i] = r.exhaustedByDay[days[i + 1]!] ?? 0;
+    r.intervalExhausted[i] = (r.exhaustedByDay[days[i + 1]!] ?? 0) > 0 ? 1 : 0;
   }
   r.unlockCount = times.length;
   const last = s.t;

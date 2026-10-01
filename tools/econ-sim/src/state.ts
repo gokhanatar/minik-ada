@@ -153,6 +153,10 @@ export interface SimState {
   pageRewardNext: number;
   log: UnlockEvent[];
   stats: SimStats;
+  /** Botun o anki hedefi için ayrılmış malzeme (yan eylemler bunu yemez). */
+  reserve: [number, number][];
+  /** Hata ayıklama izi (yalnızca araçlar doldurur). */
+  trace?: string[];
   /** Aynı karede birden çok AS atlanınca açılım olayları tek tek yazılır. */
   lastActionSec: number;
 }
@@ -273,6 +277,7 @@ export function createState(cfg: SimConfig, cat: Catalog, policy: Policy, profil
       actions: 0,
       refunds: 0,
     },
+    reserve: [],
     lastActionSec: 0,
   };
   s.stats.walletAtAs[1] = s.sikke;

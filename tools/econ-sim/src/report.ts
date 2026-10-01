@@ -128,7 +128,7 @@ export function renderMarkdown(inp: ReportInput): string {
   const aktif = aggs["aktif"];
   const longA = aggs["uzun:aktif"];
   const longG = aggs["uzun:gundelik"];
-  if (aktif) P(`- Aktif/dengeli 180 gün: medyan AS ${f1(aktif.asDay[aktif.days - 1]!.p50)}, net ${f1(aktif.hoursDay[aktif.days - 1]!)} saat; 1.0 tavanına (AS ${cfg.versions[0]!.asCap}) medyan ${f1(aktif.capDay[0]! + 1)}. günde varılıyor (hedef ~90. gün).`);
+  if (aktif) P(`- Aktif/dengeli 180 gün: medyan AS ${f1(aktif.asDay[aktif.days - 1]!.p50)}, net ${f1(aktif.hoursDay[aktif.days - 1]!)} saat; ${Number.isFinite(aktif.capDay[0]!) ? `1.0 tavanına (AS ${cfg.versions[0]!.asCap}) medyan ${f1(aktif.capDay[0]! + 1)}. günde varılıyor (hedef ~90. gün)` : `1.0 tavanına (AS ${cfg.versions[0]!.asCap}) 1.1 yayınından (${cfg.versions[1]?.day ?? "-"}. gün) önce varılmıyor; 30. gün AS ${f1(aktif.asDay[29]?.p50 ?? NaN)}`}.`);
   if (longA) P(`- Aktif uzun koşu (${longA.days} gün): son AS ${f1(longA.final["as"]!)}, CP ${f0(longA.final["cp"]!)}; AS 40'a ulaşan koşu ${pc(longA.as40Reached)}.`);
   if (longG) P(`- Gündelik uzun koşu (${longG.days} gün): son AS ${f1(longG.final["as"]!)}; AS 40'a ulaşan koşu ${pc(longG.as40Reached)}.`);
   for (const a of red.slice(0, 6)) P(`- **${a.code} ${a.ad}:** ${a.olcum}`);
