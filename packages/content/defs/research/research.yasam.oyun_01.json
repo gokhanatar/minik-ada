@@ -1,0 +1,28 @@
+{
+  "id": "research.yasam.oyun_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yasam",
+    "family"
+  ],
+  "nameKey": "research.yasam.oyun_01.name",
+  "origin": "base",
+  "branch": "yasam",
+  "tier": 3,
+  "requires": [
+    "research.yasam.istek_01"
+  ],
+  "minAs": 13,
+  "cost": {
+    "inspire": 70
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.hopscotch"
+    }
+  ]
+}

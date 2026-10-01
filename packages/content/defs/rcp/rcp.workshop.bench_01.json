@@ -1,0 +1,32 @@
+{
+  "id": "rcp.workshop.bench_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "furniture"
+  ],
+  "nameKey": "item.rcp.workshop.bench_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 1
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 1,
+  "inputs": [
+    {
+      "id": "res.proc.plank_01",
+      "n": 3
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.seat.bench_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

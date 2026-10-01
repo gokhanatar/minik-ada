@@ -1,0 +1,28 @@
+{
+  "id": "research.doga.meyve_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "doga",
+    "family"
+  ],
+  "nameKey": "research.doga.meyve_01.name",
+  "origin": "base",
+  "branch": "doga",
+  "tier": 3,
+  "requires": [
+    "research.doga.fener_01"
+  ],
+  "minAs": 13,
+  "cost": {
+    "inspire": 70
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.fruit_tree"
+    }
+  ]
+}

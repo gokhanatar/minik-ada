@@ -1,0 +1,33 @@
+{
+  "id": "research.renk.ustalik_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "renk",
+    "tool"
+  ],
+  "nameKey": "research.renk.ustalik_01.name",
+  "origin": "base",
+  "branch": "renk",
+  "tier": 4,
+  "requires": [
+    "research.renk.desen_02"
+  ],
+  "minAs": 18,
+  "cost": {
+    "inspire": 110
+  },
+  "unlocks": [
+    {
+      "kind": "tool",
+      "key": "palette_extract"
+    },
+    {
+      "kind": "tool",
+      "key": "color_replace"
+    }
+  ],
+  "editorTier": "master"
+}
