@@ -1,0 +1,38 @@
+{
+  "id": "qst.story.lale_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "story"
+  ],
+  "nameKey": "qst.story.lale_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.community.cafe_01"
+  },
+  "kind": "story",
+  "giver": "npc.resident.cook_01",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "npc_request_done",
+          "id": "npc.resident.cook_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [],
+  "repeat": "once",
+  "optional": true,
+  "priority": 70,
+  "picture": {
+    "target": "npc.resident.cook_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

@@ -230,6 +230,7 @@
   "recipePool": [],
   "story": [
     {
+      "quest": "qst.story.lale_01",
       "gate": {},
       "picture": "npc.resident.cook_01",
       "pictogram": "npc",
@@ -243,6 +244,7 @@
       "labelKey": "npc.resident.cook_01.story.s1"
     },
     {
+      "quest": "qst.story.lale_02",
       "gate": {},
       "objectives": [
         {
@@ -279,6 +281,7 @@
       "labelKey": "npc.resident.cook_01.story.s2"
     },
     {
+      "quest": "qst.story.lale_03",
       "gate": {
         "friendship": 4,
         "homeLevel": 2
@@ -295,6 +298,7 @@
       "labelKey": "npc.resident.cook_01.story.s3"
     },
     {
+      "quest": "qst.story.lale_04",
       "gate": {
         "friendship": 9
       },
@@ -310,6 +314,7 @@
       "labelKey": "npc.resident.cook_01.story.s4"
     },
     {
+      "quest": "qst.story.lale_05",
       "gate": {
         "friendship": 15,
         "homeLevel": 3

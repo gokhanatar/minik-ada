@@ -1,0 +1,51 @@
+{
+  "id": "qst.tutorial.craft_bench_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "tutorial"
+  ],
+  "nameKey": "qst.tutorial.craft_bench_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.tutorial.workshop_01"
+  },
+  "kind": "tutorial",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "craft",
+          "id": "rcp.workshop.bench_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "kind": "material",
+      "id": "res.proc.plank_01",
+      "n": 3
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 120
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "skippable": true,
+  "priority": 100,
+  "picture": {
+    "target": "deco.seat.bench_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

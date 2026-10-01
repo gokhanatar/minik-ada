@@ -101,7 +101,7 @@ export function createProfile(p: NewProfileInput): SaveRoot {
     palettes: [],
     buildings: [],
     world: {},
-    quests: {},
+    quests: { active: [], done: [], skipped: [], hidden: [] },
     collections: {},
     research: { done: [] },
     pets: [],

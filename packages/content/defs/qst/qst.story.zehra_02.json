@@ -1,0 +1,43 @@
+{
+  "id": "qst.story.zehra_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "story"
+  ],
+  "nameKey": "qst.story.zehra_02.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.story.zehra_01"
+  },
+  "kind": "story",
+  "giver": "npc.resident.builder_01",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "spend",
+          "id": "res.raw.wood_01",
+          "count": 10
+        },
+        {
+          "type": "spend",
+          "id": "res.raw.metal_01",
+          "count": 4
+        }
+      ]
+    }
+  ],
+  "rewards": [],
+  "repeat": "once",
+  "optional": true,
+  "priority": 70,
+  "picture": {
+    "target": "res.raw.wood_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

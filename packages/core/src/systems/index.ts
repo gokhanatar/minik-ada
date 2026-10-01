@@ -11,6 +11,8 @@ import { researchHandlers } from "./research";
 import { craftingHandlers } from "./crafting";
 import { gatherHandlers } from "./gather";
 import { lifeHandlers } from "./life";
+import { rewardHandlers } from "./reward";
+import { questHandlers, questReactions } from "./quest";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -27,11 +29,17 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   craftingHandlers as readonly CommandHandler[],
   gatherHandlers as readonly CommandHandler[],
   lifeHandlers as readonly CommandHandler[],
+  rewardHandlers as readonly CommandHandler[],
+  questHandlers as readonly CommandHandler[],
 ];
+
+/** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
+const REACTIONS = [...questReactions];
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
   for (const list of SYSTEMS) for (const h of list) r.register(h);
+  for (const fn of REACTIONS) r.addReaction(fn);
   return r;
 }
 
