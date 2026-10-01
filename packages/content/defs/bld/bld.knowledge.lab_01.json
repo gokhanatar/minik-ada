@@ -1,0 +1,832 @@
+{
+  "id": "bld.knowledge.lab_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "knowledge",
+    "lab"
+  ],
+  "nameKey": "bld.knowledge.lab_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 14
+  },
+  "domain": "knowledge",
+  "role": "lab",
+  "maxCount": 1,
+  "affinity": "scientist",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.knowledge.lab_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2000
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 4
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "make_glass"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.process.glass_01"
+        }
+      ],
+      "capacity": {
+        "surface.effects": 0
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.knowledge.lab_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 3200
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 8
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 14
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 16
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "surface_effects"
+        }
+      ],
+      "capacity": {
+        "surface.effects": 3
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.knowledge.lab_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 5120
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 18
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 18
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "experiment"
+        }
+      ],
+      "capacity": {
+        "surface.effects": 5,
+        "experiments": 12
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.knowledge.lab_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 8190
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 24
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 21
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "alchemy.colored_glass"
+        },
+        {
+          "kind": "action",
+          "key": "mechanics.mechanism_parts"
+        }
+      ],
+      "capacity": {
+        "surface.effects": 7,
+        "experiments": 20
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.knowledge.lab_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              48,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            52,
+            48
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "experiment",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 13110
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 26
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 20
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 14
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 25
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "mirror_chrome"
+        },
+        {
+          "kind": "action",
+          "key": "experiment_log"
+        }
+      ],
+      "capacity": {
+        "surface.effects": 9,
+        "experiments": 30
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "alchemy",
+      "nameKey": "bld.knowledge.lab_01.spec.alchemy",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "stained_glass"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4095
+          }
+        ]
+      }
+    },
+    {
+      "key": "mechanics",
+      "nameKey": "bld.knowledge.lab_01.spec.mechanics",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "mechanism_parts"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4095
+          }
+        ]
+      }
+    }
+  ]
+}

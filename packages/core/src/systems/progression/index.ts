@@ -54,4 +54,44 @@ export const progressionUnmarkUnique: CommandHandler<Mark> = {
   },
 };
 
-export const progressionHandlers = [progressionMarkUnique, progressionUnmarkUnique];
+const Grant = z.object({ n: count().min(1), island: int().min(0).max(7).default(0), reason: z.string().min(1).max(64) });
+type Grant = z.infer<typeof Grant>;
+
+/** Benzersizlikten bağımsız CP (görev, koleksiyon sayfası, keşif ödülü). Yalnızca türetilmiş gelir. */
+export const progressionGrantCp: CommandHandler<Grant> = {
+  type: "progression.grantCp",
+  schema: Grant,
+  undoable: true,
+  important: false,
+  validate(root, p) {
+    if (!root.islands[p.island]) return reject("no_island");
+    return null;
+  },
+  apply(root, p, ctx) {
+    const isl = root.islands[p.island]!;
+    const cp = isl.cp + p.n;
+    const level = Math.max(isl.level, levelForCp(cp, ctx.limits.asCap));
+    const r = withIsland(root, p.island, (i) => ({ ...i, cp, level }));
+    const events = [{ type: "progression.cpGained", data: { n: p.n, cp } }];
+    if (level > isl.level) events.push({ type: "progression.levelUp", data: { n: level, cp } });
+    return { root: r, events, inverse: [{ type: "progression.revokeCp", payload: p }] };
+  },
+};
+
+/** AS geri düşmez (docs/46 §3.4); yalnızca CP azalır. */
+export const progressionRevokeCp: CommandHandler<Grant> = {
+  type: "progression.revokeCp",
+  schema: Grant,
+  undoable: true,
+  important: false,
+  validate(root, p) {
+    if (!root.islands[p.island]) return reject("no_island");
+    return null;
+  },
+  apply(root, p) {
+    const r = withIsland(root, p.island, (i) => ({ ...i, cp: Math.max(0, i.cp - p.n) }));
+    return { root: r, events: [], inverse: [{ type: "progression.grantCp", payload: p }] };
+  },
+};
+
+export const progressionHandlers = [progressionMarkUnique, progressionUnmarkUnique, progressionGrantCp, progressionRevokeCp];

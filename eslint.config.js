@@ -4,9 +4,13 @@ import tseslint from "typescript-eslint";
 /** Kurallar: docs/46 §3.9. Katman matrisi dependency-cruiser'da (.dependency-cruiser.cjs). */
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/*.svelte"],
+    ignores: [".claude/**", "**/dist/**", "**/node_modules/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/*.svelte"],
   },
   js.configs.recommended,
+  {
+    files: ["**/*.mjs", "**/*.cjs"],
+    languageOptions: { globals: { console: "readonly", process: "readonly", module: "writable", require: "readonly" } },
+  },
   ...tseslint.configs.recommended,
   {
     files: ["**/*.ts"],

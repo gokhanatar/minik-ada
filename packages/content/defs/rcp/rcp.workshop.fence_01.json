@@ -1,0 +1,35 @@
+{
+  "id": "rcp.workshop.fence_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "fence"
+  ],
+  "nameKey": "item.rcp.workshop.fence_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 5
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 1,
+  "inputs": [
+    {
+      "id": "res.proc.plank_01",
+      "n": 1
+    },
+    {
+      "id": "res.raw.wood_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.fence.picket_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

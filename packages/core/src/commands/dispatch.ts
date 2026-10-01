@@ -115,7 +115,7 @@ function applyOne(
   };
 }
 
-function applyMany(registry: CommandRegistry, root: SaveRoot, cmds: Command[], ctx: Ctx): Step | Reject {
+function applyMany(registry: CommandRegistry, root: SaveRoot, cmds: Command[], ctx: Ctx, withReactions = true): Step | Reject {
   let r = root;
   const events: DomainEvent[] = [];
   const inverses: Command[][] = [];
@@ -134,6 +134,27 @@ function applyMany(registry: CommandRegistry, root: SaveRoot, cmds: Command[], c
     important ||= res.important;
     stack ??= res.stack;
     labelKey ??= res.labelKey;
+  }
+  // Tepki kuralları: en çok iki tur (görev ilerlemesi -> sonraki görevin açılması).
+  // Geri al/yinele yolunda çalışmaz: tepkilerin etkisi ters komutlarda zaten vardır.
+  if (withReactions && registry.reactions.length > 0) {
+    let pending: DomainEvent[] = events;
+    for (let round = 0; round < 2 && pending.length > 0; round++) {
+      const derived: Command[] = [];
+      for (const react of registry.reactions) derived.push(...react(r, pending, ctx));
+      const produced: DomainEvent[] = [];
+      for (const d of derived) {
+        if (++budget.count > ctx.limits.derivedCountMax) return reject("derived_count", d.type);
+        const res = applyOne(registry, r, d, ctx, 1, budget);
+        if (!res.ok) return res;
+        r = res.root;
+        produced.push(...res.events);
+        inverses.push(res.inverse);
+        important ||= res.important;
+      }
+      events.push(...produced);
+      pending = produced;
+    }
   }
   return { ok: true, root: r, events, inverse: inverses.reverse().flat(), undoable, important, stack, labelKey };
 }
@@ -240,7 +261,7 @@ function runHistory(registry: CommandRegistry, state: State, cmd: Command, ctx: 
   }
 
   // Ters komutlar normal hattan geçer (doğrulama dahil). Geçmezse adım atlanmaz, durur (docs/46 §3.4).
-  const res = applyMany(registry, rootAfterPop, fromTuples(entry.inverse), ctx);
+  const res = applyMany(registry, rootAfterPop, fromTuples(entry.inverse), ctx, false);
   if (!res.ok) return { ...res, code: isUndo ? "undo_blocked" : "redo_blocked" };
 
   const mirrored: UndoEntry = { stack, gestureId: entry.gestureId, labelKey: entry.labelKey, inverse: toTuples(res.inverse) };

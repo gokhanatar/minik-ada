@@ -1,0 +1,220 @@
+{
+  "id": "npc.resident.musician_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "npc",
+    "resident",
+    "music"
+  ],
+  "nameKey": "npc.resident.musician_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.art.music_studio_01"
+  },
+  "role": "musician",
+  "kind": "resident",
+  "appearance": {
+    "appearanceSeed": 610447,
+    "palette": [
+      18,
+      3,
+      44
+    ]
+  },
+  "home": "bld.art.music_studio_01",
+  "schedule": [
+    {
+      "slot": 0,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 3
+        },
+        {
+          "want": "eat",
+          "tag": "table",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "targets": [
+        {
+          "want": "stand",
+          "tag": "sign",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "bench",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "targets": [
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 2
+        },
+        {
+          "want": "view_water",
+          "w": 1
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 3
+        },
+        {
+          "want": "look",
+          "tag": "light",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "targets": [
+        {
+          "want": "stand",
+          "tag": "sign",
+          "w": 4
+        },
+        {
+          "want": "view_water",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "targets": [
+        {
+          "want": "eat",
+          "tag": "table",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "targets": [
+        {
+          "want": "sleep",
+          "w": 5
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "targets": [
+        {
+          "want": "own_building",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "two_chairs",
+      "picture": "deco.seat.chair_01",
+      "pictogram": "note",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 2,
+          "tag": "chair"
+        }
+      ],
+      "weight": 8,
+      "labelKey": "npc.request.two_chairs"
+    },
+    {
+      "id": "signpost",
+      "picture": "deco.sign.signpost_01",
+      "pictogram": "note",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "id": "deco.sign.signpost_01"
+        }
+      ],
+      "weight": 6,
+      "labelKey": "npc.request.signpost"
+    },
+    {
+      "id": "street_lamp",
+      "picture": "deco.light.street_lamp_01",
+      "pictogram": "home",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "lamp"
+        }
+      ],
+      "near": {
+        "kind": "home",
+        "within": 6
+      },
+      "weight": 6,
+      "labelKey": "npc.request.street_lamp"
+    },
+    {
+      "id": "bench_near_water",
+      "picture": "deco.seat.bench_01",
+      "pictogram": "water",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "bench"
+        }
+      ],
+      "near": {
+        "kind": "shore",
+        "within": 3
+      },
+      "weight": 6,
+      "coinMul": 120,
+      "labelKey": "npc.request.bench_near_water"
+    }
+  ],
+  "recipePool": [],
+  "voice": "voice.murmur.npc_resident_musician_01",
+  "arrival": "boat"
+}

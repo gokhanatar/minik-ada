@@ -1,0 +1,835 @@
+{
+  "id": "bld.knowledge.observatory_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "knowledge",
+    "sky"
+  ],
+  "nameKey": "bld.knowledge.observatory_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 12
+  },
+  "domain": "knowledge",
+  "role": "sky",
+  "maxCount": 1,
+  "affinity": "explorer",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.knowledge.observatory_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              64,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            68,
+            48
+          ]
+        },
+        "height": 68,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "look",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1400
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 8
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "sky_dial_phase"
+        },
+        {
+          "kind": "action",
+          "key": "stargaze"
+        }
+      ],
+      "capacity": {
+        "sky.phases": 4
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.knowledge.observatory_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              64,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            68,
+            48
+          ]
+        },
+        "height": 68,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "look",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2240
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 20
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 14
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "sky_dial_weather"
+        }
+      ],
+      "capacity": {
+        "weather.presets": 3
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.knowledge.observatory_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              64,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            68,
+            48
+          ]
+        },
+        "height": 68,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "look",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 3580
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 17
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "constellations"
+        }
+      ],
+      "capacity": {
+        "constellations": 12
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.knowledge.observatory_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              64,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            68,
+            48
+          ]
+        },
+        "height": 68,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "look",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 5730
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 22
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 10
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 20
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "star_house.night_sky_preset"
+        },
+        {
+          "kind": "action",
+          "key": "weather_station.weather_event"
+        }
+      ],
+      "capacity": {
+        "constellations": 12
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.knowledge.observatory_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              64,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            68,
+            48
+          ]
+        },
+        "height": 68,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "look",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "look",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "stargaze",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 9180
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 24
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 24
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "sky_event"
+        }
+      ],
+      "capacity": {
+        "constellations": 24
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "star_house",
+      "nameKey": "bld.knowledge.observatory_01.spec.star_house",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "star_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2865
+          }
+        ]
+      }
+    },
+    {
+      "key": "weather_station",
+      "nameKey": "bld.knowledge.observatory_01.spec.weather_station",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "wind_vane_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2865
+          }
+        ]
+      }
+    }
+  ]
+}

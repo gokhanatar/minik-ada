@@ -1,0 +1,5262 @@
+{
+  "ver": 1,
+  "icons": [
+    {
+      "id": "icon.nav.build",
+      "family": 2,
+      "concept": "build",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.nav.me",
+        "icon.nav.book",
+        "icon.nav.world",
+        "icon.hud.photo"
+      ],
+      "shapes": [
+        {
+          "part": "soil",
+          "k": "dome",
+          "params": {
+            "d": 34,
+            "cut": 0.35
+          }
+        },
+        {
+          "part": "grass",
+          "k": "rbox",
+          "params": {
+            "w": 34,
+            "h": 8,
+            "r": 4
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "kb",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 520,
+        "parts": [
+          {
+            "part": "kb",
+            "origin": [
+              35.5,
+              17
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "y": 7
+              },
+              {
+                "t": 0.55,
+                "y": 7,
+                "sy": 0.85,
+                "sx": 1.1,
+                "e": "back"
+              },
+              {
+                "t": 0.75,
+                "y": 7
+              },
+              {
+                "t": 0.85,
+                "y": 7,
+                "o": 0
+              },
+              {
+                "t": 0.9,
+                "o": 0
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.nav.build",
+      "labelKey": "ui.icon.nav.build",
+      "source": "§3.14 #1",
+      "deviation": "Küçük blok Blok'un üstünde değil yanında havada: dikey 40 birime ada + iki blok sığmaz. Blok çimden 1.5 birim boşlukla ayrılır (Q4)."
+    },
+    {
+      "id": "icon.nav.me",
+      "family": 2,
+      "concept": "me",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.nav.build",
+        "icon.nav.book",
+        "icon.nav.world",
+        "icon.hud.photo"
+      ],
+      "shapes": [
+        {
+          "part": "arm",
+          "k": "capsule",
+          "params": {
+            "len": 14,
+            "t": 6,
+            "angle": 90
+          }
+        },
+        {
+          "part": "body",
+          "k": "dome",
+          "params": {
+            "d": 30,
+            "cut": 0.55
+          }
+        },
+        {
+          "part": "head",
+          "k": "disc",
+          "params": {
+            "d": 18
+          }
+        },
+        {
+          "part": "hair",
+          "k": "dome",
+          "params": {
+            "d": 20,
+            "cut": 0.42
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "arm",
+            "origin": [
+              32,
+              28.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.2,
+                "r": -25,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "r": 10,
+                "e": "inout"
+              },
+              {
+                "t": 0.6,
+                "r": -25,
+                "e": "inout"
+              },
+              {
+                "t": 0.8,
+                "r": 5,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.nav.me",
+      "labelKey": "ui.icon.nav.me",
+      "source": "§3.14 #2",
+      "deviation": "Kol statik karede kalkık (el sallıyor): figür siluetinin ev/ada siluetinden ayrışması için (Q2); act animasyonu kolu sallar."
+    },
+    {
+      "id": "icon.nav.book",
+      "family": 2,
+      "concept": "book",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.nav.build",
+        "icon.nav.me",
+        "icon.nav.world",
+        "icon.hud.photo"
+      ],
+      "shapes": [
+        {
+          "part": "pages",
+          "k": "rbox",
+          "params": {
+            "w": 30,
+            "h": 36,
+            "r": 8
+          }
+        },
+        {
+          "part": "cover",
+          "k": "rbox",
+          "params": {
+            "w": 30,
+            "h": 38,
+            "r": 8
+          }
+        },
+        {
+          "part": "spine",
+          "k": "rbox",
+          "params": {
+            "w": 7,
+            "h": 38,
+            "r": 4
+          }
+        },
+        {
+          "part": "ribbon",
+          "k": "capsule",
+          "params": {
+            "len": 12,
+            "t": 6,
+            "angle": 90
+          }
+        },
+        {
+          "part": "spark",
+          "k": "burst",
+          "params": {
+            "n": 4,
+            "d": 14,
+            "di": 4
+          }
+        },
+        {
+          "part": "leaf",
+          "k": "leaf",
+          "params": {
+            "len": 13,
+            "w": 7,
+            "angle": -40
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "cover",
+            "origin": [
+              6,
+              24
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "sx": 0.12
+              },
+              {
+                "t": 0.5,
+                "sx": 0.12,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "spark",
+            "origin": [
+              6,
+              24
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "sx": 0.12
+              },
+              {
+                "t": 0.5,
+                "sx": 0.12,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "leaf",
+            "origin": [
+              6,
+              24
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "sx": 0.12
+              },
+              {
+                "t": 0.5,
+                "sx": 0.12,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "ribbon",
+            "origin": [
+              29,
+              32
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "r": 12,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.nav.book",
+      "labelKey": "ui.icon.nav.book",
+      "source": "§3.14 #3",
+      "deviation": "Açık defter yerine kapalı defter: kağıt sayfalar krem zeminde siluetsiz kalıyordu (Q5). Gök kapak + koyu cilt sırtı + kağıt sayfa kenarı + mercan ayraç; kapakta Parıltı ve yaprak korunur."
+    },
+    {
+      "id": "icon.nav.world",
+      "family": 2,
+      "concept": "world",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.nav.build",
+        "icon.nav.me",
+        "icon.nav.book",
+        "icon.hud.photo"
+      ],
+      "shapes": [
+        {
+          "part": "waves",
+          "k": "wave",
+          "params": {
+            "len": 16,
+            "amp": 1.5,
+            "periods": 1.5,
+            "t": 4
+          }
+        },
+        {
+          "part": "waves",
+          "k": "wave",
+          "params": {
+            "len": 12,
+            "amp": 1.5,
+            "periods": 1.5,
+            "t": 4
+          }
+        },
+        {
+          "part": "tsoil",
+          "k": "dome",
+          "params": {
+            "d": 18,
+            "cut": 0.35
+          }
+        },
+        {
+          "part": "tgrass",
+          "k": "rbox",
+          "params": {
+            "w": 18,
+            "h": 4,
+            "r": 2
+          }
+        },
+        {
+          "part": "lsoil",
+          "k": "dome",
+          "params": {
+            "d": 18,
+            "cut": 0.35
+          }
+        },
+        {
+          "part": "lgrass",
+          "k": "rbox",
+          "params": {
+            "w": 18,
+            "h": 4,
+            "r": 2
+          }
+        },
+        {
+          "part": "rsoil",
+          "k": "dome",
+          "params": {
+            "d": 18,
+            "cut": 0.35
+          }
+        },
+        {
+          "part": "rgrass",
+          "k": "rbox",
+          "params": {
+            "w": 18,
+            "h": 4,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "tsoil",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.25,
+                "y": -3,
+                "e": "inout"
+              },
+              {
+                "t": 0.5
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "tgrass",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.25,
+                "y": -3,
+                "e": "inout"
+              },
+              {
+                "t": 0.5
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "rsoil",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.25,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "y": -3,
+                "e": "inout"
+              },
+              {
+                "t": 0.75
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "rgrass",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.25,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "y": -3,
+                "e": "inout"
+              },
+              {
+                "t": 0.75
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.nav.world",
+      "labelKey": "ui.icon.nav.world",
+      "source": "§3.14 #4",
+      "deviation": "Ada çapı 14 yerine 18: 24 px'te üç ada seçilebilsin. Ada motifi iki ton ailesi taşır (filiz + kil); deniz dalgası (gök) üçüncü aile olarak istisnadır."
+    },
+    {
+      "id": "icon.hud.photo",
+      "family": 2,
+      "concept": "photo",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.nav.build",
+        "icon.nav.me",
+        "icon.nav.book",
+        "icon.nav.world"
+      ],
+      "shapes": [
+        {
+          "part": "shutter",
+          "k": "rbox",
+          "params": {
+            "w": 10,
+            "h": 6,
+            "r": 2
+          }
+        },
+        {
+          "part": "body",
+          "k": "rbox",
+          "params": {
+            "w": 38,
+            "h": 28,
+            "r": 8
+          }
+        },
+        {
+          "part": "ring",
+          "k": "ring",
+          "params": {
+            "d": 20,
+            "t": 4
+          }
+        },
+        {
+          "part": "lens",
+          "k": "disc",
+          "params": {
+            "d": 9
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 420,
+        "parts": [
+          {
+            "part": "lens",
+            "origin": [
+              24.5,
+              25
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.35,
+                "s": 0.6,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "shutter",
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.25,
+                "y": 2
+              },
+              {
+                "t": 0.6,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "body",
+            "origin": [
+              24.5,
+              38.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.3,
+                "sy": 0.96,
+                "e": "back"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.hud.photo",
+      "labelKey": "ui.icon.hud.photo",
+      "source": "§3.14 #5"
+    },
+    {
+      "id": "icon.nav.island_home",
+      "family": 2,
+      "concept": "island_home",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "trunk",
+          "k": "capsule",
+          "params": {
+            "len": 10,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "crown",
+          "k": "disc",
+          "params": {
+            "d": 12
+          }
+        },
+        {
+          "part": "soil",
+          "k": "dome",
+          "params": {
+            "d": 30,
+            "cut": 0.35
+          }
+        },
+        {
+          "part": "grass",
+          "k": "rbox",
+          "params": {
+            "w": 30,
+            "h": 7,
+            "r": 2
+          }
+        },
+        {
+          "part": "wall",
+          "k": "rbox",
+          "params": {
+            "w": 18,
+            "h": 13.5,
+            "r": 2
+          }
+        },
+        {
+          "part": "roof",
+          "k": "wedge",
+          "params": {
+            "base": 22.5,
+            "h": 10.5,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "door",
+          "k": "rbox",
+          "params": {
+            "w": 4.5,
+            "h": 7,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 520,
+        "parts": [
+          {
+            "part": "wall",
+            "origin": [
+              19,
+              26.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.35,
+                "y": -4
+              },
+              {
+                "t": 0.6,
+                "sy": 0.92,
+                "e": "back"
+              },
+              {
+                "t": 0.8
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "roof",
+            "origin": [
+              19,
+              26.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.35,
+                "y": -4
+              },
+              {
+                "t": 0.6,
+                "sy": 0.92,
+                "e": "back"
+              },
+              {
+                "t": 0.8
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "door",
+            "origin": [
+              19,
+              26.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.35,
+                "y": -4
+              },
+              {
+                "t": 0.6,
+                "sy": 0.92,
+                "e": "back"
+              },
+              {
+                "t": 0.8
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.nav.island_home",
+      "labelKey": "ui.icon.nav.island_home",
+      "source": "§3.14 #16",
+      "deviation": "Ada (filiz + kil) ve Ev (kil + mercan çatı) motiflerinin birleşimi doğal olarak 3 ton ailesi taşır; docs/35 reçetesinin kendisi bu birleşimi ister. Ev sola alındı ve sağa küçük ağaç eklendi: ev + ada siluetinin Ben (figür) siluetinden ayrışması için."
+    },
+    {
+      "id": "icon.nav.settings",
+      "family": 2,
+      "concept": "settings",
+      "core": false,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "gear",
+          "k": "burst",
+          "params": {
+            "n": 8,
+            "d": 38,
+            "di": 27
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "gear",
+            "origin": [
+              24,
+              24
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.8,
+                "r": 45
+              },
+              {
+                "t": 0.999,
+                "r": 45
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.nav.settings",
+      "labelKey": "ui.icon.nav.settings",
+      "source": "§3.14 #12",
+      "deviation": "Dış çap 34 yerine 38, göbek boşluğu 10 yerine 12: 24 px'te dişler ve boşluk okunur. Çakıl D3: D2 krem zeminde ayrışmıyordu (Q5). 8 katlı simetri: 45 derece dönüş sonunda statik kareye görünmez geçiş."
+    },
+    {
+      "id": "icon.act.confirm",
+      "family": 2,
+      "concept": "confirm",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.act.cancel"
+      ],
+      "shapes": [
+        {
+          "part": "disc",
+          "k": "disc",
+          "params": {
+            "d": 40
+          }
+        },
+        {
+          "part": "check",
+          "k": "capsule",
+          "params": {
+            "len": 12.485281374238571,
+            "t": 4,
+            "angle": 45
+          }
+        },
+        {
+          "part": "check",
+          "k": "capsule",
+          "params": {
+            "len": 20.970562748477143,
+            "t": 4,
+            "angle": -45
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 480,
+        "parts": [
+          {
+            "part": "disc",
+            "origin": [
+              24,
+              44
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.2,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.4,
+                "y": 0,
+                "sy": 0.96,
+                "e": "out"
+              },
+              {
+                "t": 0.6,
+                "y": -3,
+                "e": "in"
+              },
+              {
+                "t": 0.8,
+                "y": 0,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "check",
+            "origin": [
+              24,
+              44
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.2,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.4,
+                "y": 0,
+                "sy": 0.96,
+                "e": "out"
+              },
+              {
+                "t": 0.6,
+                "y": -3,
+                "e": "in"
+              },
+              {
+                "t": 0.8,
+                "y": 0,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.act.confirm",
+      "labelKey": "ui.icon.act.confirm",
+      "source": "§3.14 #18"
+    },
+    {
+      "id": "icon.act.cancel",
+      "family": 2,
+      "concept": "cancel",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.act.confirm"
+      ],
+      "shapes": [
+        {
+          "part": "plate",
+          "k": "rbox",
+          "params": {
+            "w": 36,
+            "h": 36,
+            "r": 12
+          }
+        },
+        {
+          "part": "cross",
+          "k": "capsule",
+          "params": {
+            "len": 25.213203435596427,
+            "t": 4,
+            "angle": 45
+          }
+        },
+        {
+          "part": "cross",
+          "k": "capsule",
+          "params": {
+            "len": 25.213203435596427,
+            "t": 4,
+            "angle": 135
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 480,
+        "parts": [
+          {
+            "part": "plate",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.18,
+                "x": -4,
+                "e": "inout"
+              },
+              {
+                "t": 0.42,
+                "x": 4,
+                "e": "inout"
+              },
+              {
+                "t": 0.66,
+                "x": -3,
+                "e": "inout"
+              },
+              {
+                "t": 0.86,
+                "x": 2,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "cross",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.18,
+                "x": -4,
+                "e": "inout"
+              },
+              {
+                "t": 0.42,
+                "x": 4,
+                "e": "inout"
+              },
+              {
+                "t": 0.66,
+                "x": -3,
+                "e": "inout"
+              },
+              {
+                "t": 0.86,
+                "x": 2,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.act.cancel",
+      "labelKey": "ui.icon.act.cancel",
+      "source": "§3.14 #19",
+      "deviation": "Zemin ui.line yerine çakıl D2: ui.line krem zeminde kaybolur (Q5); §3.10'daki ui.ink_soft zemin kırmızı çarpıyla döteranopide birleşir."
+    },
+    {
+      "id": "icon.act.undo",
+      "family": 2,
+      "concept": "undo",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": true,
+      "coOccurs": [
+        "icon.act.redo"
+      ],
+      "shapes": [
+        {
+          "part": "arc",
+          "k": "arc",
+          "params": {
+            "r": 15,
+            "a0": 180,
+            "a1": 445,
+            "t": 4
+          }
+        },
+        {
+          "part": "arc",
+          "k": "wedge",
+          "params": {
+            "base": 13,
+            "h": 11,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 520,
+        "parts": [
+          {
+            "part": "arc",
+            "origin": [
+              24,
+              25
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.55,
+                "r": -50,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "x": -4,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.act.undo",
+      "labelKey": "ui.icon.act.undo",
+      "source": "§3.14 #20"
+    },
+    {
+      "id": "icon.act.redo",
+      "family": 2,
+      "concept": "redo",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": true,
+      "coOccurs": [
+        "icon.act.undo"
+      ],
+      "shapes": [
+        {
+          "part": "arc",
+          "k": "arc",
+          "params": {
+            "r": 15,
+            "a0": 180,
+            "a1": 445,
+            "t": 4
+          }
+        },
+        {
+          "part": "arc",
+          "k": "wedge",
+          "params": {
+            "base": 13,
+            "h": 11,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 520,
+        "parts": [
+          {
+            "part": "arc",
+            "origin": [
+              24,
+              25
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.55,
+                "r": 50,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "x": 4,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.act.redo",
+      "labelKey": "ui.icon.act.redo",
+      "source": "§3.14 #21"
+    },
+    {
+      "id": "icon.act.delete",
+      "family": 2,
+      "concept": "delete",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.move",
+        "icon.edit.rotate",
+        "icon.edit.duplicate",
+        "icon.act.stash"
+      ],
+      "shapes": [
+        {
+          "part": "dust",
+          "k": "wave",
+          "params": {
+            "len": 30,
+            "amp": 2,
+            "periods": 1.5,
+            "t": 4
+          }
+        },
+        {
+          "part": "a",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "b",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "c",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "a",
+            "origin": [
+              15,
+              16.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.55,
+                "x": -5,
+                "y": -4,
+                "r": -30,
+                "s": 0.4,
+                "o": 0
+              },
+              {
+                "t": 0.7,
+                "o": 0,
+                "s": 0.4
+              },
+              {
+                "t": 1,
+                "e": "out"
+              }
+            ]
+          },
+          {
+            "part": "b",
+            "origin": [
+              32,
+              13.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.55,
+                "x": 5,
+                "y": -5,
+                "r": 30,
+                "s": 0.4,
+                "o": 0
+              },
+              {
+                "t": 0.7,
+                "o": 0,
+                "s": 0.4
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "c",
+            "origin": [
+              24,
+              27.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.55,
+                "y": 5,
+                "r": 15,
+                "s": 0.4,
+                "o": 0
+              },
+              {
+                "t": 0.7,
+                "o": 0,
+                "s": 0.4
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "dust",
+            "origin": [
+              24,
+              38.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.5,
+                "sx": 1.25,
+                "o": 0.4
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.act.delete",
+      "labelKey": "ui.icon.act.delete",
+      "source": "§3.14 #22"
+    },
+    {
+      "id": "icon.act.stash",
+      "family": 2,
+      "concept": "stash",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.move",
+        "icon.edit.rotate",
+        "icon.edit.duplicate",
+        "icon.act.delete"
+      ],
+      "shapes": [
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "lid",
+          "k": "rbox",
+          "params": {
+            "w": 32,
+            "h": 6,
+            "r": 2
+          }
+        },
+        {
+          "part": "box",
+          "k": "rbox",
+          "params": {
+            "w": 28,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "arrow",
+          "k": "arrow",
+          "params": {
+            "len": 15,
+            "t": 4,
+            "head": 11,
+            "angle": 90,
+            "both": 0
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "lid",
+            "origin": [
+              8,
+              22
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.25,
+                "r": -35
+              },
+              {
+                "t": 0.6,
+                "r": -35,
+                "e": "back"
+              },
+              {
+                "t": 0.8
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.2,
+                "e": "in"
+              },
+              {
+                "t": 0.55,
+                "x": 3,
+                "y": 18
+              },
+              {
+                "t": 0.6,
+                "x": 3,
+                "y": 18,
+                "o": 0
+              },
+              {
+                "t": 0.85,
+                "o": 0
+              },
+              {
+                "t": 1,
+                "e": "out"
+              }
+            ]
+          },
+          {
+            "part": "arrow",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "y": 4
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.act.stash",
+      "labelKey": "ui.icon.act.stash",
+      "source": "§3.14 #23",
+      "deviation": "Statik karede kapak kapalı, Blok yerine Küçük blok: açık kapak + blok + ok 40 birime ve optik merkez sınırına sığmıyor. Kapak act animasyonunda 35 derece açılır, blok iner, kapak kapanır."
+    },
+    {
+      "id": "icon.edit.move",
+      "family": 2,
+      "concept": "move",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.rotate",
+        "icon.edit.scale",
+        "icon.edit.duplicate",
+        "icon.edit.color",
+        "icon.act.stash",
+        "icon.act.delete"
+      ],
+      "shapes": [
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "heads",
+          "k": "wedge",
+          "params": {
+            "base": 11,
+            "h": 8,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "heads",
+          "k": "wedge",
+          "params": {
+            "base": 11,
+            "h": 8,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "heads",
+          "k": "wedge",
+          "params": {
+            "base": 11,
+            "h": 8,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "heads",
+          "k": "wedge",
+          "params": {
+            "base": 11,
+            "h": 8,
+            "r": 2,
+            "angle": 0
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 520,
+        "parts": [
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.45,
+                "x": 5,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.move",
+      "labelKey": "ui.icon.edit.move",
+      "source": "§3.14 #39"
+    },
+    {
+      "id": "icon.edit.rotate",
+      "family": 2,
+      "concept": "rotate",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.move",
+        "icon.edit.scale",
+        "icon.edit.duplicate",
+        "icon.edit.color",
+        "icon.act.stash",
+        "icon.act.delete"
+      ],
+      "shapes": [
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "arc",
+          "k": "arc",
+          "params": {
+            "r": 18,
+            "a0": -205,
+            "a1": 30,
+            "t": 4
+          }
+        },
+        {
+          "part": "arc",
+          "k": "wedge",
+          "params": {
+            "base": 13,
+            "h": 11,
+            "r": 2,
+            "angle": 0
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "blk",
+            "origin": [
+              24,
+              26
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.55,
+                "r": 90
+              },
+              {
+                "t": 0.75,
+                "r": 90,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "arc",
+            "origin": [
+              24,
+              26
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.55,
+                "r": 90
+              },
+              {
+                "t": 0.75,
+                "r": 90,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.rotate",
+      "labelKey": "ui.icon.edit.rotate",
+      "source": "§3.14 #40",
+      "deviation": "Yay yarıçapı 19 yerine 18: dış kenar güvenli alanda (4..44) kalır. Blok statik karede 15 derece eğik: dönüş fikri durağan halde de görünsün ve taşı ikonundan ayrışsın (Q3)."
+    },
+    {
+      "id": "icon.edit.scale",
+      "family": 2,
+      "concept": "scale",
+      "core": false,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.move",
+        "icon.edit.rotate",
+        "icon.edit.duplicate"
+      ],
+      "shapes": [
+        {
+          "part": "outline",
+          "k": "rbox",
+          "params": {
+            "w": 30,
+            "h": 30,
+            "r": 8
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "arrow",
+          "k": "arrow",
+          "params": {
+            "len": 22,
+            "t": 4,
+            "head": 10,
+            "angle": -45,
+            "both": 1
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "blk",
+            "origin": [
+              10,
+              38
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.5,
+                "s": 2.5
+              },
+              {
+                "t": 0.7,
+                "s": 2.5,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.scale",
+      "labelKey": "ui.icon.edit.scale",
+      "source": "§3.14 #41"
+    },
+    {
+      "id": "icon.edit.duplicate",
+      "family": 2,
+      "concept": "duplicate",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.move",
+        "icon.edit.rotate",
+        "icon.act.stash",
+        "icon.act.delete"
+      ],
+      "shapes": [
+        {
+          "part": "back",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "front",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 460,
+        "parts": [
+          {
+            "part": "back",
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.14,
+                "x": -10,
+                "y": 10,
+                "s": 0.9,
+                "e": "back"
+              },
+              {
+                "t": 0.85
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.duplicate",
+      "labelKey": "ui.icon.edit.duplicate",
+      "source": "§3.14 #42",
+      "deviation": "Arka Blok kayması 6 yerine 10 birim: 24 px'te ikinci blok seçilebilsin."
+    },
+    {
+      "id": "icon.edit.mirror",
+      "family": 2,
+      "concept": "mirror",
+      "core": false,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "axis",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "axis",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "axis",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "axis",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "axis",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "ghost",
+          "k": "wedge",
+          "params": {
+            "base": 24,
+            "h": 15,
+            "r": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "solid",
+          "k": "wedge",
+          "params": {
+            "base": 24,
+            "h": 15,
+            "r": 4,
+            "angle": -90
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "solid",
+            "origin": [
+              24,
+              24
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "sx": -1
+              },
+              {
+                "t": 0.7,
+                "sx": -1,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.mirror",
+      "labelKey": "ui.icon.edit.mirror",
+      "source": "§3.14 #43"
+    },
+    {
+      "id": "icon.edit.group",
+      "family": 2,
+      "concept": "group",
+      "core": false,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "frame",
+          "k": "rbox",
+          "params": {
+            "w": 38,
+            "h": 32,
+            "r": 8
+          }
+        },
+        {
+          "part": "a",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "b",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "c",
+          "k": "disc",
+          "params": {
+            "d": 12
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 520,
+        "parts": [
+          {
+            "part": "frame",
+            "origin": [
+              24,
+              24
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.15,
+                "s": 1.12,
+                "o": 0.3,
+                "e": "back"
+              },
+              {
+                "t": 0.75
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "a",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.15,
+                "x": -5,
+                "y": 3,
+                "e": "back"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "b",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.15,
+                "x": 5,
+                "y": 3,
+                "e": "back"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "c",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.15,
+                "y": -5,
+                "e": "back"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.group",
+      "labelKey": "ui.icon.edit.group",
+      "source": "§3.14 #44"
+    },
+    {
+      "id": "icon.edit.color",
+      "family": 2,
+      "concept": "color",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.edit.move",
+        "icon.edit.rotate",
+        "icon.edit.duplicate"
+      ],
+      "shapes": [
+        {
+          "part": "drop",
+          "k": "drop",
+          "params": {
+            "h": 29,
+            "w": 21,
+            "angle": 0
+          }
+        },
+        {
+          "part": "d1",
+          "k": "disc",
+          "params": {
+            "d": 9
+          }
+        },
+        {
+          "part": "d2",
+          "k": "disc",
+          "params": {
+            "d": 9
+          }
+        },
+        {
+          "part": "d3",
+          "k": "disc",
+          "params": {
+            "d": 9
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "drop",
+            "origin": [
+              24,
+              32.5
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.3,
+                "y": 3,
+                "sy": 0.88,
+                "sx": 1.08,
+                "e": "back"
+              },
+              {
+                "t": 0.6
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "d1",
+            "origin": [
+              12,
+              39
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.3,
+                "e": "out"
+              },
+              {
+                "t": 0.45,
+                "s": 1.3
+              },
+              {
+                "t": 0.6
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "d2",
+            "origin": [
+              24,
+              39
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.45,
+                "e": "out"
+              },
+              {
+                "t": 0.6,
+                "s": 1.3
+              },
+              {
+                "t": 0.75
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "d3",
+            "origin": [
+              36,
+              39
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.6,
+                "e": "out"
+              },
+              {
+                "t": 0.75,
+                "s": 1.3
+              },
+              {
+                "t": 0.9
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.color",
+      "labelKey": "ui.icon.edit.color",
+      "source": "§3.14 #54",
+      "deviation": "Kavram renk paletidir: 4 ton ailesi (mercan + nane/bal/gök) reçetenin kendisinden gelir; 2 aile sınırına istisna."
+    },
+    {
+      "id": "icon.edit.magnet",
+      "family": 2,
+      "concept": "magnet",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "shoe",
+          "k": "arc",
+          "params": {
+            "r": 12,
+            "a0": 180,
+            "a1": 360,
+            "t": 8
+          }
+        },
+        {
+          "part": "tips",
+          "k": "rbox",
+          "params": {
+            "w": 8,
+            "h": 7,
+            "r": 2
+          }
+        },
+        {
+          "part": "tips",
+          "k": "rbox",
+          "params": {
+            "w": 8,
+            "h": 7,
+            "r": 2
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 480,
+        "parts": [
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.35,
+                "y": -6.5,
+                "e": "out"
+              },
+              {
+                "t": 0.45,
+                "y": -6,
+                "sy": 0.92
+              },
+              {
+                "t": 0.75,
+                "y": -6.5,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.edit.magnet",
+      "labelKey": "ui.icon.edit.magnet",
+      "source": "§3.14 #65",
+      "deviation": "Küçük blok çakıl tonunda (metal): ikon 2 ton ailesinde kalsın."
+    },
+    {
+      "id": "icon.fix.drop",
+      "family": 2,
+      "concept": "fix_drop",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.fix.support",
+        "icon.place.floating",
+        "icon.place.unsupported"
+      ],
+      "shapes": [
+        {
+          "part": "ground",
+          "k": "rbox",
+          "params": {
+            "w": 38,
+            "h": 5,
+            "r": 2
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "arrow",
+          "k": "arrow",
+          "params": {
+            "len": 22,
+            "t": 4,
+            "head": 12,
+            "angle": 90,
+            "both": 0
+          }
+        },
+        {
+          "part": "trail",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "trail",
+          "k": "capsule",
+          "params": {
+            "len": 6,
+            "t": 2,
+            "angle": 0
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "blk",
+            "origin": [
+              18,
+              39
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "y": 14
+              },
+              {
+                "t": 0.55,
+                "y": 14,
+                "sy": 0.88,
+                "sx": 1.08,
+                "e": "back"
+              },
+              {
+                "t": 0.75,
+                "y": 14
+              },
+              {
+                "t": 0.85,
+                "y": 14,
+                "o": 0
+              },
+              {
+                "t": 0.9,
+                "o": 0
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "trail",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.2,
+                "o": 0
+              },
+              {
+                "t": 0.9,
+                "o": 0
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "arrow",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "y": 4
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.fix.drop",
+      "labelKey": "ui.icon.fix.drop",
+      "source": "§3.14 #81"
+    },
+    {
+      "id": "icon.fix.support",
+      "family": 2,
+      "concept": "fix_support",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.fix.drop",
+        "icon.place.floating",
+        "icon.place.unsupported"
+      ],
+      "shapes": [
+        {
+          "part": "post",
+          "k": "capsule",
+          "params": {
+            "len": 20,
+            "t": 10,
+            "angle": 90
+          }
+        },
+        {
+          "part": "ground",
+          "k": "rbox",
+          "params": {
+            "w": 36,
+            "h": 5,
+            "r": 2
+          }
+        },
+        {
+          "part": "heads",
+          "k": "arrow",
+          "params": {
+            "len": 15,
+            "t": 4,
+            "head": 10,
+            "angle": -90,
+            "both": 0
+          }
+        },
+        {
+          "part": "heads",
+          "k": "arrow",
+          "params": {
+            "len": 15,
+            "t": 4,
+            "head": 10,
+            "angle": -90,
+            "both": 0
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 30,
+            "h": 13,
+            "r": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "post",
+            "origin": [
+              24,
+              40
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.1,
+                "sy": 0.05
+              },
+              {
+                "t": 0.7,
+                "sy": 1.05,
+                "e": "back"
+              },
+              {
+                "t": 0.85
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "heads",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "y": -4
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.fix.support",
+      "labelKey": "ui.icon.fix.support",
+      "source": "§3.14 #82",
+      "deviation": "Direğin iki yanına yukarı bakan iki kısa Ok (ui.accent) eklendi: direğin zeminden büyüdüğü statik karede de okunsun; FLOATING piktogramı ve yere indir ikonundan ayrışsın (Q2/Q3). Havadaki nesne Blok yerine geniş levha (rbox 30 x 13): direğe oturan yük olarak okunur."
+    },
+    {
+      "id": "icon.cat.materials",
+      "family": 2,
+      "concept": "materials",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.cur.sikke",
+        "icon.cur.ilham",
+        "icon.cur.inci"
+      ],
+      "shapes": [
+        {
+          "part": "log",
+          "k": "capsule",
+          "params": {
+            "len": 34,
+            "t": 12,
+            "angle": 0
+          }
+        },
+        {
+          "part": "ring",
+          "k": "disc",
+          "params": {
+            "d": 6
+          }
+        },
+        {
+          "part": "stone",
+          "k": "rbox",
+          "params": {
+            "w": 16,
+            "h": 14,
+            "r": 4
+          }
+        },
+        {
+          "part": "fiber",
+          "k": "leaf",
+          "params": {
+            "len": 22,
+            "w": 11,
+            "angle": -55
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "log",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.18,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.36
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "ring",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.18,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.36
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "stone",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.2,
+                "e": "out"
+              },
+              {
+                "t": 0.38,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.56
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "fiber",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.4,
+                "e": "out"
+              },
+              {
+                "t": 0.5800000000000001,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.76
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.cat.materials",
+      "labelKey": "ui.icon.cat.materials",
+      "source": "§3.14 #182",
+      "deviation": "Üç istif üç malzemenin doğal tonundadır (kil, çakıl, filiz): nesne ikonu kuralı S03 (<= 3 ton) uygulandı. Kütüğün ucuna yıllık halkası (disc) eklendi."
+    },
+    {
+      "id": "icon.cur.sikke",
+      "family": 1,
+      "concept": "sikke",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.cur.ilham",
+        "icon.cur.inci",
+        "icon.cat.materials"
+      ],
+      "shapes": [
+        {
+          "part": "s3",
+          "k": "capsule",
+          "params": {
+            "len": 22,
+            "t": 7,
+            "angle": 0
+          }
+        },
+        {
+          "part": "s2",
+          "k": "capsule",
+          "params": {
+            "len": 22,
+            "t": 7,
+            "angle": 0
+          }
+        },
+        {
+          "part": "s1",
+          "k": "capsule",
+          "params": {
+            "len": 22,
+            "t": 7,
+            "angle": 0
+          }
+        },
+        {
+          "part": "edge",
+          "k": "disc",
+          "params": {
+            "d": 26
+          }
+        },
+        {
+          "part": "face",
+          "k": "disc",
+          "params": {
+            "d": 26
+          }
+        },
+        {
+          "part": "emboss",
+          "k": "burst",
+          "params": {
+            "n": 4,
+            "d": 16,
+            "di": 6
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "edge",
+            "origin": [
+              17,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "sx": 0.08
+              },
+              {
+                "t": 0.7,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "face",
+            "origin": [
+              17,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "sx": 0.08
+              },
+              {
+                "t": 0.7,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "emboss",
+            "origin": [
+              17,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "sx": 0.08
+              },
+              {
+                "t": 0.7,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "s1",
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.5,
+                "e": "out"
+              },
+              {
+                "t": 0.7,
+                "y": -3,
+                "e": "back"
+              },
+              {
+                "t": 0.9
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.cur.sikke",
+      "labelKey": "ui.icon.cur.sikke",
+      "source": "§3.14 #187",
+      "deviation": "Aile 1 (model render'ı) yerine aynı gramerde 2B ikon: önde kalın kil para (kil D3 kenar + bal yüz + kabartma parıltı), arkada üç sikkelik istif. Kabartma ada silueti 24-48 px'te yüz gibi okunduğu için parıltıyla değiştirildi. İstif, yuvarlak kütleli ilham/inci ikonlarından siluet ayrışması için (Q2/Q3)."
+    },
+    {
+      "id": "icon.cur.ilham",
+      "family": 1,
+      "concept": "ilham",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.cur.sikke",
+        "icon.cur.inci",
+        "icon.cat.materials"
+      ],
+      "shapes": [
+        {
+          "part": "stone",
+          "k": "drop",
+          "params": {
+            "h": 35,
+            "w": 28,
+            "angle": 0
+          }
+        },
+        {
+          "part": "core",
+          "k": "drop",
+          "params": {
+            "h": 15,
+            "w": 11,
+            "angle": 0
+          }
+        },
+        {
+          "part": "sparks",
+          "k": "burst",
+          "params": {
+            "n": 4,
+            "d": 12,
+            "di": 3.5
+          }
+        },
+        {
+          "part": "sparks",
+          "k": "burst",
+          "params": {
+            "n": 4,
+            "d": 9,
+            "di": 2.5
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "core",
+            "origin": [
+              23,
+              33
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "s": 1.25
+              },
+              {
+                "t": 1,
+                "e": "back"
+              }
+            ]
+          },
+          {
+            "part": "sparks",
+            "origin": [
+              24,
+              12
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.5,
+                "s": 1.15,
+                "r": 20,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.cur.ilham",
+      "labelKey": "ui.icon.cur.ilham",
+      "source": "§3.14 #188",
+      "deviation": "Aile 1 yerine aynı gramerde 2B ikon: lavanta damla taş + ışıklı çekirdek (emit.warm) + iki parıltı."
+    },
+    {
+      "id": "icon.cur.inci",
+      "family": 1,
+      "concept": "inci",
+      "core": false,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.cur.sikke",
+        "icon.cur.ilham",
+        "icon.cat.materials"
+      ],
+      "shapes": [
+        {
+          "part": "top",
+          "k": "dome",
+          "params": {
+            "d": 32,
+            "cut": 0.4
+          }
+        },
+        {
+          "part": "pearl",
+          "k": "disc",
+          "params": {
+            "d": 15
+          }
+        },
+        {
+          "part": "bottom",
+          "k": "dome",
+          "params": {
+            "d": 38,
+            "cut": 0.36
+          }
+        },
+        {
+          "part": "spark",
+          "k": "burst",
+          "params": {
+            "n": 4,
+            "d": 10,
+            "di": 3
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 560,
+        "parts": [
+          {
+            "part": "top",
+            "origin": [
+              9,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "r": -12
+              },
+              {
+                "t": 1,
+                "e": "back"
+              }
+            ]
+          },
+          {
+            "part": "spark",
+            "origin": [
+              37,
+              20
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.4,
+                "s": 1.4,
+                "r": 45,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.cur.inci",
+      "labelKey": "ui.icon.cur.inci",
+      "source": "§3.14 #189",
+      "deviation": "Aile 1 yerine aynı gramerde 2B ikon: yarı açık istiridye (leylak) içinde inci + parıltı."
+    },
+    {
+      "id": "icon.prog.upgrade",
+      "family": 2,
+      "concept": "upgrade",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "ghost",
+          "k": "rbox",
+          "params": {
+            "w": 22,
+            "h": 26,
+            "r": 4
+          }
+        },
+        {
+          "part": "ghost",
+          "k": "wedge",
+          "params": {
+            "base": 30,
+            "h": 13,
+            "r": 4,
+            "angle": 0
+          }
+        },
+        {
+          "part": "wall",
+          "k": "rbox",
+          "params": {
+            "w": 14.5,
+            "h": 11,
+            "r": 2
+          }
+        },
+        {
+          "part": "roof",
+          "k": "wedge",
+          "params": {
+            "base": 18,
+            "h": 8.5,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "door",
+          "k": "rbox",
+          "params": {
+            "w": 4,
+            "h": 6,
+            "r": 2
+          }
+        },
+        {
+          "part": "arrow",
+          "k": "arrow",
+          "params": {
+            "len": 22,
+            "t": 4,
+            "head": 12,
+            "angle": -90,
+            "both": 0
+          }
+        }
+      ],
+      "anim": {
+        "kind": "act",
+        "durMs": 600,
+        "parts": [
+          {
+            "part": "wall",
+            "origin": [
+              15,
+              36.4
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.55,
+                "s": 1.45
+              },
+              {
+                "t": 0.8,
+                "s": 1.45,
+                "o": 0
+              },
+              {
+                "t": 0.85,
+                "o": 0
+              },
+              {
+                "t": 1,
+                "e": "out"
+              }
+            ]
+          },
+          {
+            "part": "roof",
+            "origin": [
+              15,
+              36.4
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.55,
+                "s": 1.45
+              },
+              {
+                "t": 0.8,
+                "s": 1.45,
+                "o": 0
+              },
+              {
+                "t": 0.85,
+                "o": 0
+              },
+              {
+                "t": 1,
+                "e": "out"
+              }
+            ]
+          },
+          {
+            "part": "door",
+            "origin": [
+              15,
+              36.4
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "back"
+              },
+              {
+                "t": 0.55,
+                "s": 1.45
+              },
+              {
+                "t": 0.8,
+                "s": 1.45,
+                "o": 0
+              },
+              {
+                "t": 0.85,
+                "o": 0
+              },
+              {
+                "t": 1,
+                "e": "out"
+              }
+            ]
+          },
+          {
+            "part": "arrow",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.4,
+                "y": -4
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.prog.upgrade",
+      "labelKey": "ui.icon.prog.upgrade",
+      "source": "§3.14 #195"
+    },
+    {
+      "id": "icon.st.new",
+      "family": 3,
+      "concept": "new",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.st.locked",
+        "icon.st.missing"
+      ],
+      "shapes": [
+        {
+          "part": "star",
+          "k": "burst",
+          "params": {
+            "n": 4,
+            "d": 34,
+            "di": 11
+          }
+        },
+        {
+          "part": "d1",
+          "k": "disc",
+          "params": {
+            "d": 7
+          }
+        },
+        {
+          "part": "d2",
+          "k": "disc",
+          "params": {
+            "d": 5
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1600,
+        "parts": [
+          {
+            "part": "star",
+            "origin": [
+              22,
+              25
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "r": 45,
+                "s": 0.9,
+                "e": "inout"
+              },
+              {
+                "t": 0.999,
+                "r": 90
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "d1",
+            "origin": [
+              38.5,
+              10.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.25,
+                "o": 0.25,
+                "s": 0.6
+              },
+              {
+                "t": 0.5
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "d2",
+            "origin": [
+              40,
+              37
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.5
+              },
+              {
+                "t": 0.75,
+                "o": 0.25,
+                "s": 0.6
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.st.new",
+      "labelKey": "ui.icon.st.new",
+      "source": "§3.14 #245",
+      "deviation": "Parıltı dış çapı 20 yerine 34: rozet 24 px'te tek başına okunur (Q1)."
+    },
+    {
+      "id": "icon.st.locked",
+      "family": 3,
+      "concept": "locked",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.st.new",
+        "icon.st.missing"
+      ],
+      "shapes": [
+        {
+          "part": "ghost",
+          "k": "rbox",
+          "params": {
+            "w": 22,
+            "h": 22,
+            "r": 4
+          }
+        },
+        {
+          "part": "shackle",
+          "k": "arc",
+          "params": {
+            "r": 7.5,
+            "a0": 180,
+            "a1": 360,
+            "t": 4
+          }
+        },
+        {
+          "part": "body",
+          "k": "rbox",
+          "params": {
+            "w": 26,
+            "h": 19,
+            "r": 4
+          }
+        },
+        {
+          "part": "hole",
+          "k": "disc",
+          "params": {
+            "d": 6
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1600,
+        "parts": [
+          {
+            "part": "body",
+            "origin": [
+              29.5,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.1,
+                "e": "inout"
+              },
+              {
+                "t": 0.2,
+                "r": -8,
+                "e": "inout"
+              },
+              {
+                "t": 0.32,
+                "r": 6,
+                "e": "inout"
+              },
+              {
+                "t": 0.42
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "hole",
+            "origin": [
+              29.5,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.1,
+                "e": "inout"
+              },
+              {
+                "t": 0.2,
+                "r": -8,
+                "e": "inout"
+              },
+              {
+                "t": 0.32,
+                "r": 6,
+                "e": "inout"
+              },
+              {
+                "t": 0.42
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "shackle",
+            "origin": [
+              29.5,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.1,
+                "e": "inout"
+              },
+              {
+                "t": 0.2,
+                "r": -8,
+                "e": "inout"
+              },
+              {
+                "t": 0.32,
+                "r": 6,
+                "e": "inout"
+              },
+              {
+                "t": 0.42
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.st.locked",
+      "labelKey": "ui.icon.st.locked",
+      "source": "§3.14 #246"
+    },
+    {
+      "id": "icon.st.missing",
+      "family": 3,
+      "concept": "missing",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.st.locked",
+        "icon.st.new"
+      ],
+      "shapes": [
+        {
+          "part": "outline",
+          "k": "capsule",
+          "params": {
+            "len": 34,
+            "t": 16,
+            "angle": 0
+          }
+        },
+        {
+          "part": "slot",
+          "k": "ring",
+          "params": {
+            "d": 14,
+            "t": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 2000,
+        "parts": [
+          {
+            "part": "outline",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "o": 0.45,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "slot",
+            "origin": [
+              24,
+              37
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "s": 0.88,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.st.missing",
+      "labelKey": "ui.icon.st.missing",
+      "source": "§3.14 #247",
+      "deviation": "Malzeme ikonu olarak kütük biçimi (kalın capsule) kesik konturla çizildi; altında boş halka."
+    },
+    {
+      "id": "icon.place.valid",
+      "family": 3,
+      "concept": "place_valid",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "halo",
+          "k": "ring",
+          "params": {
+            "d": 38,
+            "t": 4
+          }
+        },
+        {
+          "part": "ground",
+          "k": "rbox",
+          "params": {
+            "w": 26,
+            "h": 5,
+            "r": 2
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "check",
+          "k": "capsule",
+          "params": {
+            "len": 9.65685424949238,
+            "t": 4,
+            "angle": 45
+          }
+        },
+        {
+          "part": "check",
+          "k": "capsule",
+          "params": {
+            "len": 14.259142264341596,
+            "t": 4,
+            "angle": -47
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1400,
+        "parts": [
+          {
+            "part": "blk",
+            "origin": [
+              24,
+              35.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.15,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.3,
+                "sy": 0.94,
+                "sx": 1.04,
+                "e": "back"
+              },
+              {
+                "t": 0.45
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "check",
+            "origin": [
+              24,
+              35.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.15,
+                "y": -4,
+                "e": "in"
+              },
+              {
+                "t": 0.3,
+                "sy": 0.94,
+                "sx": 1.04,
+                "e": "back"
+              },
+              {
+                "t": 0.45
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "halo",
+            "origin": [
+              24,
+              23
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.3,
+                "s": 0.8,
+                "o": 0.2,
+                "e": "out"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.valid",
+      "labelKey": "ui.icon.place.valid",
+      "source": "§3.12 VALID",
+      "deviation": "docs/35'te VALID için piktogram yok (yalnız oturma animasyonu); rozet ve öğretici için yeşil Blok + onay çengeli + taban halkası tasarlandı."
+    },
+    {
+      "id": "icon.place.warning",
+      "family": 3,
+      "concept": "place_warning",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "left",
+          "k": "rbox",
+          "params": {
+            "w": 11,
+            "h": 30,
+            "r": 4
+          }
+        },
+        {
+          "part": "right",
+          "k": "rbox",
+          "params": {
+            "w": 11,
+            "h": 30,
+            "r": 4
+          }
+        },
+        {
+          "part": "body",
+          "k": "dome",
+          "params": {
+            "d": 14.5,
+            "cut": 0.55
+          }
+        },
+        {
+          "part": "head",
+          "k": "disc",
+          "params": {
+            "d": 9.5
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1600,
+        "parts": [
+          {
+            "part": "left",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "x": 2,
+                "e": "inout"
+              },
+              {
+                "t": 0.65,
+                "x": 2,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "right",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "x": -2,
+                "e": "inout"
+              },
+              {
+                "t": 0.65,
+                "x": -2,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "body",
+            "origin": [
+              24,
+              37
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "sx": 0.78,
+                "sy": 1.06,
+                "e": "inout"
+              },
+              {
+                "t": 0.65,
+                "sx": 0.78,
+                "sy": 1.06,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "head",
+            "origin": [
+              24,
+              37
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "y": -1,
+                "e": "inout"
+              },
+              {
+                "t": 0.65,
+                "y": -1,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.warning",
+      "labelKey": "ui.icon.place.warning",
+      "source": "§3.12 WARNING (yol daralıyor)",
+      "deviation": "Bloklar 20 x 20 yerine 11 x 30 duvar dilimi: figürle birlikte 40 birime sığsın."
+    },
+    {
+      "id": "icon.place.overlapping",
+      "family": 3,
+      "concept": "place_overlapping",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "box",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "ball",
+          "k": "disc",
+          "params": {
+            "d": 22
+          }
+        },
+        {
+          "part": "mix",
+          "k": "disc",
+          "params": {
+            "d": 22
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1800,
+        "parts": [
+          {
+            "part": "ball",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "x": -3,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "mix",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "x": -3,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "box",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "x": 3,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.overlapping",
+      "labelKey": "ui.icon.place.overlapping",
+      "source": "§3.12 OVERLAPPING",
+      "deviation": "rbox 45 derece döndürülmüş (eşkenar dörtgen): disk + kare siluetinin sikke ve katı çakışma piktogramlarından ayrışması için (Q2)."
+    },
+    {
+      "id": "icon.place.intersecting",
+      "family": 3,
+      "concept": "place_intersecting",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "bang",
+          "k": "capsule",
+          "params": {
+            "len": 8.5,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "bang",
+          "k": "capsule",
+          "params": {
+            "len": 8.301162633521313,
+            "t": 4,
+            "angle": 54
+          }
+        },
+        {
+          "part": "bang",
+          "k": "capsule",
+          "params": {
+            "len": 8.301162633521313,
+            "t": 4,
+            "angle": 126
+          }
+        },
+        {
+          "part": "left",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        },
+        {
+          "part": "right",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1400,
+        "parts": [
+          {
+            "part": "left",
+            "origin": [
+              4.5,
+              27
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.3,
+                "x": -3,
+                "e": "in"
+              },
+              {
+                "t": 0.5,
+                "sx": 0.85,
+                "e": "back"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "right",
+            "origin": [
+              43.5,
+              27
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "out"
+              },
+              {
+                "t": 0.3,
+                "x": 3,
+                "e": "in"
+              },
+              {
+                "t": 0.5,
+                "sx": 0.85,
+                "e": "back"
+              },
+              {
+                "t": 0.7
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "bang",
+            "origin": [
+              24,
+              12
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.25,
+                "o": 0,
+                "s": 0.6
+              },
+              {
+                "t": 0.5,
+                "o": 0,
+                "s": 0.6,
+                "e": "back"
+              },
+              {
+                "t": 0.65
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.intersecting",
+      "labelKey": "ui.icon.place.intersecting",
+      "source": "§3.12 INTERSECTING"
+    },
+    {
+      "id": "icon.place.occupied",
+      "family": 3,
+      "concept": "place_occupied",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "cell",
+          "k": "rbox",
+          "params": {
+            "w": 32,
+            "h": 7,
+            "r": 2
+          }
+        },
+        {
+          "part": "base",
+          "k": "rbox",
+          "params": {
+            "w": 16,
+            "h": 16,
+            "r": 4
+          }
+        },
+        {
+          "part": "ghost",
+          "k": "rbox",
+          "params": {
+            "w": 16,
+            "h": 16,
+            "r": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1400,
+        "parts": [
+          {
+            "part": "ghost",
+            "origin": [
+              26.5,
+              20
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "in"
+              },
+              {
+                "t": 0.3,
+                "y": 0.5,
+                "sy": 0.9,
+                "e": "out"
+              },
+              {
+                "t": 0.55,
+                "y": -3,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "base",
+            "origin": [
+              21.5,
+              36.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.3,
+                "sy": 0.95,
+                "e": "out"
+              },
+              {
+                "t": 0.45
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.occupied",
+      "labelKey": "ui.icon.place.occupied",
+      "source": "§3.12 OCCUPIED",
+      "deviation": "Bloklar 20 yerine 16 birim: zemin karesi + iki blok dikeyde sığsın."
+    },
+    {
+      "id": "icon.place.reserved",
+      "family": 3,
+      "concept": "place_reserved",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "area",
+          "k": "rbox",
+          "params": {
+            "w": 40,
+            "h": 10,
+            "r": 4
+          }
+        },
+        {
+          "part": "rails",
+          "k": "capsule",
+          "params": {
+            "len": 30,
+            "t": 4,
+            "angle": 0
+          }
+        },
+        {
+          "part": "rails",
+          "k": "capsule",
+          "params": {
+            "len": 30,
+            "t": 4,
+            "angle": 0
+          }
+        },
+        {
+          "part": "stakes",
+          "k": "capsule",
+          "params": {
+            "len": 22,
+            "t": 7,
+            "angle": 90
+          }
+        },
+        {
+          "part": "stakes",
+          "k": "capsule",
+          "params": {
+            "len": 22,
+            "t": 7,
+            "angle": 90
+          }
+        },
+        {
+          "part": "stakes",
+          "k": "capsule",
+          "params": {
+            "len": 22,
+            "t": 7,
+            "angle": 90
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 2000,
+        "parts": [
+          {
+            "part": "rails",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.25,
+                "x": -1,
+                "e": "inout"
+              },
+              {
+                "t": 0.75,
+                "x": 1,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "stakes",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.25,
+                "x": -1,
+                "e": "inout"
+              },
+              {
+                "t": 0.75,
+                "x": 1,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.reserved",
+      "labelKey": "ui.icon.place.reserved",
+      "source": "§3.12 RESERVED"
+    },
+    {
+      "id": "icon.place.blocked",
+      "family": 3,
+      "concept": "place_blocked",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "wall",
+          "k": "rbox",
+          "params": {
+            "w": 20.5,
+            "h": 15.5,
+            "r": 2
+          }
+        },
+        {
+          "part": "roof",
+          "k": "wedge",
+          "params": {
+            "base": 25.5,
+            "h": 12,
+            "r": 2,
+            "angle": 0
+          }
+        },
+        {
+          "part": "door",
+          "k": "rbox",
+          "params": {
+            "w": 5,
+            "h": 7.5,
+            "r": 2
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "body",
+          "k": "dome",
+          "params": {
+            "d": 13,
+            "cut": 0.55
+          }
+        },
+        {
+          "part": "head",
+          "k": "disc",
+          "params": {
+            "d": 8.5
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1800,
+        "parts": [
+          {
+            "part": "body",
+            "origin": [
+              10.5,
+              34
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "x": 2.5,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "x": 3,
+                "sx": 0.9
+              },
+              {
+                "t": 0.6,
+                "x": 0,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "head",
+            "origin": [
+              10.5,
+              34
+            ],
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.35,
+                "x": 2.5,
+                "e": "in"
+              },
+              {
+                "t": 0.45,
+                "x": 3,
+                "sx": 0.9
+              },
+              {
+                "t": 0.6,
+                "x": 0,
+                "e": "out"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "blk",
+            "origin": [
+              26,
+              34
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.4,
+                "e": "out"
+              },
+              {
+                "t": 0.48,
+                "sx": 0.92,
+                "x": 0.5
+              },
+              {
+                "t": 0.6
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.blocked",
+      "labelKey": "ui.icon.place.blocked",
+      "source": "§3.12 BLOCKED",
+      "deviation": "Kapı ile figür arasındaki kesik yol çizilmedi: 7 şekil sınırı ve 24 px okunurluğu için figür + blok + ev yeterli."
+    },
+    {
+      "id": "icon.place.outside",
+      "family": 3,
+      "concept": "place_outside_island",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [],
+      "shapes": [
+        {
+          "part": "soil",
+          "k": "dome",
+          "params": {
+            "d": 24,
+            "cut": 0.35
+          }
+        },
+        {
+          "part": "grass",
+          "k": "rbox",
+          "params": {
+            "w": 24,
+            "h": 5,
+            "r": 2
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 12,
+            "h": 12,
+            "r": 2
+          }
+        },
+        {
+          "part": "mist",
+          "k": "wave",
+          "params": {
+            "len": 16,
+            "amp": 1.5,
+            "periods": 1.5,
+            "t": 4
+          }
+        },
+        {
+          "part": "mist",
+          "k": "wave",
+          "params": {
+            "len": 14,
+            "amp": 1.5,
+            "periods": 1.5,
+            "t": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1800,
+        "parts": [
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.3,
+                "x": -5,
+                "e": "inout"
+              },
+              {
+                "t": 0.55,
+                "x": -5
+              },
+              {
+                "t": 0.8,
+                "e": "back"
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "mist",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "x": 2,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.outside",
+      "labelKey": "ui.icon.place.outside",
+      "source": "§3.12 OUTSIDE_ISLAND"
+    },
+    {
+      "id": "icon.place.floating",
+      "family": 3,
+      "concept": "place_floating",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.fix.drop"
+      ],
+      "shapes": [
+        {
+          "part": "ground",
+          "k": "capsule",
+          "params": {
+            "len": 30,
+            "t": 6,
+            "angle": 0
+          }
+        },
+        {
+          "part": "dash",
+          "k": "capsule",
+          "params": {
+            "len": 5,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "dash",
+          "k": "capsule",
+          "params": {
+            "len": 5,
+            "t": 4,
+            "angle": 90
+          }
+        },
+        {
+          "part": "blk",
+          "k": "rbox",
+          "params": {
+            "w": 20,
+            "h": 20,
+            "r": 4
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1600,
+        "parts": [
+          {
+            "part": "blk",
+            "keys": [
+              {
+                "t": 0,
+                "e": "inout"
+              },
+              {
+                "t": 0.5,
+                "y": 2.5,
+                "e": "inout"
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.floating",
+      "labelKey": "ui.icon.place.floating",
+      "source": "§3.12 FLOATING"
+    },
+    {
+      "id": "icon.place.unsupported",
+      "family": 3,
+      "concept": "place_unsupported",
+      "core": true,
+      "tier": "easy",
+      "mirrorInRtl": false,
+      "coOccurs": [
+        "icon.fix.drop",
+        "icon.fix.support"
+      ],
+      "shapes": [
+        {
+          "part": "ground",
+          "k": "rbox",
+          "params": {
+            "w": 38,
+            "h": 5,
+            "r": 2
+          }
+        },
+        {
+          "part": "base",
+          "k": "rbox",
+          "params": {
+            "w": 18,
+            "h": 18,
+            "r": 4
+          }
+        },
+        {
+          "part": "ghost",
+          "k": "rbox",
+          "params": {
+            "w": 14,
+            "h": 14,
+            "r": 4
+          }
+        },
+        {
+          "part": "spark",
+          "k": "disc",
+          "params": {
+            "d": 5
+          }
+        }
+      ],
+      "anim": {
+        "kind": "loop",
+        "durMs": 1600,
+        "parts": [
+          {
+            "part": "spark",
+            "origin": [
+              26.5,
+              17.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.2,
+                "o": 0.1,
+                "s": 0.6
+              },
+              {
+                "t": 0.4
+              },
+              {
+                "t": 0.6,
+                "o": 0.1,
+                "s": 0.6
+              },
+              {
+                "t": 0.8
+              },
+              {
+                "t": 1
+              }
+            ]
+          },
+          {
+            "part": "ghost",
+            "origin": [
+              37,
+              21.5
+            ],
+            "keys": [
+              {
+                "t": 0
+              },
+              {
+                "t": 0.1,
+                "r": 4,
+                "e": "inout"
+              },
+              {
+                "t": 0.2,
+                "r": -4,
+                "e": "inout"
+              },
+              {
+                "t": 0.3,
+                "r": 3,
+                "e": "inout"
+              },
+              {
+                "t": 0.4
+              },
+              {
+                "t": 1
+              }
+            ]
+          }
+        ]
+      },
+      "childTest": {
+        "round": 0,
+        "result": null,
+        "class": null
+      },
+      "status": "auto_pass",
+      "voiceKey": "voice.icon.place.unsupported",
+      "labelKey": "ui.icon.place.unsupported",
+      "source": "§3.12 UNSUPPORTED",
+      "deviation": "İkinci blok 14 birim, boşluk 3 yerine 9: yanıp sönen kopuk bağlantı noktası 2 birim boşlukla sığsın."
+    }
+  ]
+}

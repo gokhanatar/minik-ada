@@ -16,3 +16,4 @@ tools/**/out/
 assets/build/
 .kotlin/
 packages/content/dist/
+.claude/

@@ -1,0 +1,26 @@
+{
+  "id": "research.doga.cicek_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "doga",
+    "family"
+  ],
+  "nameKey": "research.doga.cicek_01.name",
+  "origin": "base",
+  "branch": "doga",
+  "tier": 1,
+  "requires": [],
+  "minAs": 6,
+  "cost": {
+    "inspire": 20
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.flower_bush"
+    }
+  ]
+}
