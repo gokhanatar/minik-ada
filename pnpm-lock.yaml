@@ -96,6 +96,8 @@ importers:
 
   packages/geo: {}
 
+  packages/input: {}
+
   packages/platform:
     dependencies:
       '@capacitor/core':
