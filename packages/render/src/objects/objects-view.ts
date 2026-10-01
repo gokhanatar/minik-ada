@@ -1,0 +1,341 @@
+import { Mesh, VertexBuffer, type Material, type Scene } from "@babylonjs/core";
+import type { ContentLookup, DomainEvent } from "@minik/core";
+import type { Detail, Mesh as GeoMesh } from "@minik/geo";
+import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
+import { ChunkIndex } from "./chunk-index";
+import { chunkCenter, tupleTransform, xformOf } from "./coords";
+import { chooseLod, DEFAULT_LOD, type LodOptions } from "./lod";
+import { maskRanges, mergeItems, type MergeItem } from "./merge";
+import type { ShadowCasters } from "./shadow-casters";
+import { VisualLibrary, type RecipeSource } from "./visual";
+
+/**
+ * Ada nesneleri görünümü (docs/37 §3.3, ADR 0001): durumdaki nesneler parsel (8x8 hücre) =
+ * chunk başına birleşik mesh'e dönüşür. Chunk başına mesafe LOD'u (LOD0/LOD1, genel bakışta
+ * LOD2); gölgeyi yalnızca görüş alanındaki LOD0 chunk'lar düşürür. Store olayları yalnızca
+ * etkilenen chunk'ı kirletir; yeniden birleştirme kare bütçesiyle (kare başına en çok N chunk).
+ * Yeni mesh hazır olana kadar eski mesh ekranda kalır; kaldırılan/taşınan nesne eski mesh'te
+ * indeks aralığı dejenere edilerek anında gizlenir.
+ */
+
+export interface ObjectsViewOptions {
+  recipes: RecipeSource;
+  content: ContentLookup;
+  casters?: ShadowCasters | null;
+  /** Kare başına en çok yeniden birleştirilecek chunk varyantı. */
+  rebuildPerFrame?: number;
+  lod?: LodOptions;
+  islandIx?: number;
+}
+
+interface Variant {
+  mesh: Mesh | null;
+  version: number;
+  indices: Uint32Array;
+  ranges: Map<number, [number, number]>;
+  tris: number;
+  /** Olayla kaldırılan/taşınan, henüz yeniden birleştirilmemiş nesneler. */
+  masked: Set<number>;
+}
+
+interface Chunk {
+  key: number;
+  version: number;
+  want: Detail;
+  shown: Detail | null;
+  variants: [Variant | null, Variant | null, Variant | null];
+}
+
+interface StoreLike {
+  getRoot(): SaveRoot;
+  events: { subscribe(fn: (e: DomainEvent, origin: string) => void): () => void };
+}
+
+const OBJECT_EVENTS = new Set(["island.objectPlaced", "island.objectsRemoved", "island.objectsMoved"]);
+
+export interface ObjectsStats {
+  objects: number;
+  chunks: number;
+  shownMeshes: number;
+  tris: number;
+  pending: number;
+  lastRebuildMs: number;
+  maxRebuildMs: number;
+  rebuilds: number;
+  cache: number;
+}
+
+export class ObjectsView {
+  readonly lib: VisualLibrary;
+  private readonly index = new ChunkIndex();
+  private readonly chunks = new Map<number, Chunk>();
+  private readonly hidden = new Set<number>();
+  private pinnedChunk: number | null = null;
+  private source: () => SaveRoot | null = () => null;
+  private lastObjects: readonly IslandObjectTuple[] | null = null;
+  private unsub: Array<() => void> = [];
+  private readonly perFrame: number;
+  private readonly lodOpts: LodOptions;
+  private readonly islandIx: number;
+  private readonly casters: ShadowCasters | null;
+  private readonly timing = { last: 0, max: 0, count: 0 };
+  enabled = true;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly material: Material,
+    opts: ObjectsViewOptions,
+  ) {
+    this.lib = new VisualLibrary(opts.content, opts.recipes);
+    this.perFrame = Math.max(1, opts.rebuildPerFrame ?? 2);
+    this.lodOpts = opts.lod ?? DEFAULT_LOD;
+    this.islandIx = opts.islandIx ?? 0;
+    this.casters = opts.casters ?? null;
+  }
+
+  /** Store'a bağlan: olaylar etkilenen chunk'ı kirletir; olaysız değişim (yükleme) karede yakalanır. */
+  attach(store: StoreLike): () => void {
+    this.detach();
+    this.source = () => store.getRoot();
+    this.unsub.push(store.events.subscribe((e) => this.onEvent(e)));
+    this.rebuildAll();
+    return () => this.detach();
+  }
+
+  /** Geliştirici kıyası: durumdan bağımsız bir kök göster (store'a yazmadan). */
+  showRoot(getRoot: () => SaveRoot): void {
+    this.source = getRoot;
+    this.rebuildAll();
+  }
+
+  detach(): void {
+    for (const u of this.unsub) u();
+    this.unsub = [];
+  }
+
+  private objects(): readonly IslandObjectTuple[] {
+    return this.source()?.islands[this.islandIx]?.objects ?? [];
+  }
+
+  private onEvent(e: DomainEvent): void {
+    if (!OBJECT_EVENTS.has(e.type)) return;
+    const d = e.data as { uid?: number; uids?: number[]; island?: number };
+    if ((d.island ?? 0) !== this.islandIx) return;
+    const uids = d.uids ?? (d.uid !== undefined ? [d.uid] : []);
+    const objects = this.objects();
+    // Eski chunk'larında hemen gizle (taşınan/kaldırılan), sonra farkı kirlet.
+    for (const uid of uids) {
+      const old = this.index.recs.get(uid);
+      if (old) this.maskInChunk(old.chunk, uid);
+    }
+    this.markDirty(this.index.syncUids(objects, uids));
+    this.lastObjects = objects;
+  }
+
+  /** Tam kurulum: yükleme sonrası, bağlam kaybı sonrası, kaynak değişince. */
+  rebuildAll(): void {
+    for (const c of this.chunks.values()) for (const v of c.variants) v?.mesh?.dispose();
+    this.chunks.clear();
+    this.index.clear();
+    const objects = this.objects();
+    this.markDirty(this.index.diffAll(objects));
+    this.lastObjects = objects;
+  }
+
+  private markDirty(keys: Iterable<number>): void {
+    for (const k of keys) {
+      let c = this.chunks.get(k);
+      if (!c) {
+        c = { key: k, version: 0, want: 0, shown: null, variants: [null, null, null] };
+        this.chunks.set(k, c);
+      }
+      c.version++;
+    }
+  }
+
+  private maskInChunk(key: number, uid: number): void {
+    const c = this.chunks.get(key);
+    if (!c) return;
+    for (const v of c.variants) {
+      if (!v?.mesh || !v.ranges.has(uid) || v.masked.has(uid)) continue;
+      v.masked.add(uid);
+      this.uploadMask(v);
+    }
+  }
+
+  private uploadMask(v: Variant): void {
+    if (!v.mesh) return;
+    const hide: number[] = [...v.masked];
+    for (const uid of this.hidden) if (v.ranges.has(uid)) hide.push(uid);
+    v.mesh.updateIndices(hide.length ? maskRanges(v.indices, v.ranges, hide) : v.indices);
+  }
+
+  /** Canlı nesne: seçili/taşınan nesne birleşik mesh'te gizlenir, tekil mesh olarak çizilir. */
+  setHidden(uid: number, hidden: boolean): void {
+    if (hidden === this.hidden.has(uid)) return;
+    if (hidden) this.hidden.add(uid);
+    else this.hidden.delete(uid);
+    const rec = this.index.recs.get(uid);
+    const c = rec ? this.chunks.get(rec.chunk) : undefined;
+    if (!c) return;
+    for (const v of c.variants) if (v?.mesh && v.ranges.has(uid)) this.uploadMask(v);
+  }
+
+  /** Seçili nesnenin chunk'ı her zaman yakın katmanda (docs/37 §3.3). */
+  setPinned(uid: number | null): void {
+    this.pinnedChunk = uid === null ? null : (this.index.recs.get(uid)?.chunk ?? null);
+  }
+
+  /** Tekil mesh için LOD0 (ghost, seçim, çakışma vurgusu). */
+  meshFor(ref: string, detail: Detail = 0): GeoMesh {
+    return this.lib.mesh(ref, detail);
+  }
+
+  /** Kare güncellemesi: olaysız değişimi yakala, LOD seç, bütçe kadar yeniden birleştir. */
+  update(camX: number, camY: number, camZ: number, overview: boolean): void {
+    if (!this.enabled) return;
+    const objects = this.objects();
+    if (objects !== this.lastObjects) {
+      this.markDirty(this.index.diffAll(objects));
+      this.lastObjects = objects;
+    }
+    const queue: Array<{ c: Chunk; lod: Detail; d: number }> = [];
+    for (const c of this.chunks.values()) {
+      if (!this.index.members.has(c.key)) {
+        for (let i = 0; i < 3; i++) {
+          c.variants[i]?.mesh?.dispose();
+          c.variants[i] = null;
+        }
+        this.chunks.delete(c.key);
+        continue;
+      }
+      const [cx, cz] = chunkCenter(c.key);
+      const d = Math.hypot(cx - camX, camY, cz - camZ);
+      const pinned = this.pinnedChunk === c.key;
+      c.want = chooseLod(d, c.shown, overview, pinned, this.lodOpts);
+      const v = c.variants[c.want];
+      if (!v || v.version !== c.version) queue.push({ c, lod: c.want, d: pinned ? -1 : d });
+      this.show(c);
+    }
+    queue.sort((a, b) => a.d - b.d);
+    const root = this.source();
+    for (let i = 0; i < queue.length && i < this.perFrame && root; i++) {
+      const { c, lod } = queue[i]!;
+      this.build(c, lod, root);
+      this.show(c);
+    }
+  }
+
+  /** İstenen varyant tazeyse onu, değilse elde olanı (eski de olsa) göster: boş kare yok. */
+  private show(c: Chunk): void {
+    const want = c.variants[c.want];
+    let pick: Detail | null = null;
+    if (want && want.version === c.version) pick = c.want;
+    else if (c.shown !== null && c.variants[c.shown]) pick = c.shown;
+    else {
+      for (const l of [c.want, 0, 1, 2] as Detail[]) {
+        if (c.variants[l]) {
+          pick = l;
+          break;
+        }
+      }
+    }
+    for (let l = 0; l < 3; l++) {
+      const v = c.variants[l];
+      if (!v) continue;
+      v.mesh?.setEnabled(l === pick);
+      // Bayat ve gösterilmeyen varyant bellekte tutulmaz.
+      if (l !== pick && v.version !== c.version) {
+        v.mesh?.dispose();
+        c.variants[l] = null;
+      }
+    }
+    c.shown = pick;
+  }
+
+  private build(c: Chunk, lod: Detail, root: SaveRoot): void {
+    const t0 = performance.now();
+    c.variants[lod]?.mesh?.dispose();
+    const items: MergeItem[] = [];
+    const members = this.index.members.get(c.key);
+    if (members) {
+      for (const uid of members) {
+        const rec = this.index.recs.get(uid);
+        const ref = rec ? root.idTable[rec.tuple[1]] : undefined;
+        if (!rec || !ref) continue;
+        items.push({ uid, mesh: this.lib.mesh(ref, lod), xf: xformOf(tupleTransform(rec.tuple)) });
+      }
+    }
+    const merged = mergeItems(items);
+    const v: Variant = { mesh: null, version: c.version, indices: merged.indices, ranges: merged.ranges, tris: merged.tris, masked: new Set() };
+    if (merged.tris > 0) {
+      const mesh = new Mesh(`objs_${c.key}_l${lod}`, this.scene);
+      mesh.setVerticesData(VertexBuffer.PositionKind, merged.positions, false);
+      mesh.setVerticesData(VertexBuffer.NormalKind, merged.normals, false);
+      mesh.setVerticesData(VertexBuffer.UVKind, merged.uvs, false);
+      const hide = [...this.hidden].filter((u) => merged.ranges.has(u));
+      mesh.setIndices(hide.length ? maskRanges(merged.indices, merged.ranges, hide) : merged.indices, null, true);
+      mesh.material = this.material;
+      mesh.receiveShadows = true;
+      mesh.isPickable = false;
+      mesh.freezeWorldMatrix();
+      mesh.doNotSyncBoundingInfo = true;
+      mesh.setEnabled(false);
+      if (lod === 0) this.casters?.add(mesh);
+      v.mesh = mesh;
+    }
+    c.variants[lod] = v;
+    this.casters?.invalidate();
+    const ms = performance.now() - t0;
+    this.timing.last = ms;
+    this.timing.max = Math.max(this.timing.max, ms);
+    this.timing.count++;
+  }
+
+  stats(): ObjectsStats {
+    let shownMeshes = 0;
+    let tris = 0;
+    let pending = 0;
+    for (const c of this.chunks.values()) {
+      const v = c.shown !== null ? c.variants[c.shown] : null;
+      if (v?.mesh) {
+        shownMeshes++;
+        tris += v.tris;
+      }
+      const w = c.variants[c.want];
+      if (!w || w.version !== c.version) pending++;
+    }
+    return {
+      objects: this.index.recs.size,
+      chunks: this.chunks.size,
+      shownMeshes,
+      tris,
+      pending,
+      lastRebuildMs: this.timing.last,
+      maxRebuildMs: this.timing.max,
+      rebuilds: this.timing.count,
+      cache: this.lib.cache.size,
+    };
+  }
+
+  /** Bekleyen iş kalmayana kadar birleştir (kıyas ve açılış ölçümü için). */
+  flushAll(camX: number, camY: number, camZ: number, overview: boolean): void {
+    for (let guard = 0; guard < 200; guard++) {
+      this.update(camX, camY, camZ, overview);
+      if (this.stats().pending === 0) return;
+    }
+  }
+
+  resetTiming(): void {
+    this.timing.last = 0;
+    this.timing.max = 0;
+    this.timing.count = 0;
+  }
+
+  dispose(): void {
+    this.detach();
+    for (const c of this.chunks.values()) for (const v of c.variants) v?.mesh?.dispose();
+    this.chunks.clear();
+    this.index.clear();
+  }
+}

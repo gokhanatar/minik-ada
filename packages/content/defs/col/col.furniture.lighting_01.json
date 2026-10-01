@@ -1,0 +1,23 @@
+{
+  "id": "col.furniture.lighting_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "furniture"
+  ],
+  "nameKey": "col.furniture.lighting_01.name",
+  "origin": "base",
+  "kind": "furniture",
+  "entries": [
+    {
+      "ref": "deco.light.lantern_01"
+    },
+    {
+      "ref": "deco.light.street_lamp_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

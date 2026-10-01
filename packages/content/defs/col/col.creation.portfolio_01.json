@@ -1,0 +1,17 @@
+{
+  "id": "col.creation.portfolio_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "creation"
+  ],
+  "nameKey": "col.creation.portfolio_01.name",
+  "origin": "base",
+  "kind": "creation",
+  "entries": [],
+  "rewards": [],
+  "frozen": true,
+  "dynamic": "player_creations"
+}
