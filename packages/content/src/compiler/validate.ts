@@ -1,4 +1,5 @@
 import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Recipe, type Research } from "@minik/schema";
+import { z } from "zod";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -426,7 +427,7 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
 // Genişleme kural dosyası `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
 
 /** `base * (num/den)^n`, ham değerin büyüklüğüne göre basamağa yarım yukarı yuvarlanır (tamsayı, BigInt). */
-export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number; step: number }[]): number {
+export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number | undefined; step: number }[]): number {
   const N = BigInt(base) * BigInt(num) ** BigInt(n);
   const D = BigInt(den) ** BigInt(n);
   const st = steps.find((s) => s.below === undefined || N < BigInt(s.below) * D) ?? steps[steps.length - 1]!;
@@ -434,19 +435,50 @@ export function roundedPow(base: number, num: number, den: number, n: number, st
   return Number(((2n * N + step * D) / (2n * step * D)) * step);
 }
 
-interface ParcelRulesFile {
-  formula?: { base: number; growthNum: number; growthDen: number; round: { below?: number; step: number }[] };
-  field?: { min: number; max: number };
-  start?: [number, number][];
-  cap?: number;
-  rows?: { total: number; as: number; sikke: number; materials?: { id: string; n: number }[]; milestone?: string }[];
-  milestones?: { key: string; total: number; steps: { kind: string; materials?: { id: string; n: number }[]; station?: string }[] }[];
-  discovery?: {
-    cp: number;
-    sikkeByAs: { base: number; growthNum: number; growthDen: number; round: number; table: number[] };
-    rings: { innerEdge: number; innerCorner: number; outer: number };
-    kinds: { key: string; count: number; rewards: { id: string; n: number }[][] }[];
-  };
+const PInt = z.number().int();
+/** Miktarın tamsayılığı `resRef` içinde atıfla birlikte raporlanır. */
+const PAmount = z.object({ id: z.string(), n: z.number() });
+/** Şekil denetimi: bozuk dosya derleyiciyi çökertmez, sorun olarak raporlanır; sayılar tamsayıdır. */
+const ParcelRulesFile = z.looseObject({
+  formula: z.object({
+    base: PInt.min(1),
+    growthNum: PInt.min(1),
+    growthDen: PInt.min(1),
+    round: z.array(z.object({ below: PInt.optional(), step: PInt.min(1) })).min(1),
+  }),
+  field: z.object({ min: PInt, max: PInt }),
+  start: z.array(z.tuple([PInt, PInt])),
+  cap: PInt,
+  rows: z.array(z.object({ total: PInt, as: PInt.min(1), sikke: PInt, materials: z.array(PAmount).optional(), milestone: z.string().optional() })),
+  milestones: z.array(
+    z.object({ key: z.string(), total: PInt, steps: z.array(z.object({ kind: z.string(), materials: z.array(PAmount).optional(), station: z.string().optional() })) }),
+  ),
+  discovery: z.object({
+    cp: PInt.min(0),
+    sikkeByAs: z.object({ base: PInt.min(1), growthNum: PInt.min(1), growthDen: PInt.min(1), round: PInt.min(1), table: z.array(PInt) }),
+    rings: z.object({ innerEdge: PInt.min(0), innerCorner: PInt.min(0), outer: PInt.min(0) }),
+    kinds: z.array(z.object({ key: z.string(), count: PInt.min(0), rewards: z.array(z.array(PAmount)) })),
+  }),
+});
+
+/** Keşif halkalarının parsel sayıları; çekirdekteki halka tanımıyla aynı (`core/systems/expansion/model.ts`, docs/09 §3.8). */
+function ringSizes(field: { min: number; max: number }, start: [number, number][]): { innerEdge: number; innerCorner: number; outer: number } {
+  const own = new Set(start.map(([x, z]) => `${x},${z}`));
+  const xs = start.map((p) => p[0]);
+  const zs = start.map((p) => p[1]);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const out = { innerEdge: 0, innerCorner: 0, outer: 0 };
+  for (let z = field.min; z <= field.max; z++) {
+    for (let x = field.min; x <= field.max; x++) {
+      if (own.has(`${x},${z}`)) continue;
+      const dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
+      const dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0;
+      if (dx + dz === 1) out.innerEdge++;
+      else if (dx === 1 && dz === 1) out.innerCorner++;
+      else if (x === field.min || x === field.max || z === field.min || z === field.max) out.outer++;
+    }
+  }
+  return out;
 }
 
 const MILESTONE_TOTALS = [9, 14, 19, 24, 29, 34];
@@ -459,13 +491,14 @@ const DISCOVERY_KINDS = ["wreck", "rocks", "ancient"];
 export function validateParcelRules(raw: unknown, file: string, defs: ValidatedSet["defs"]): Issue[] {
   const out: Issue[] = [];
   const bad = (message: string) => out.push({ rule: "V-X01", file, message });
-  const d = raw as ParcelRulesFile;
-  const f = d.formula;
-  const ms = d.milestones;
-  if (!f || !d.field || !d.start || !d.rows || !ms || !d.discovery || typeof d.cap !== "number") {
-    bad("eksik alan (formula, field, start, cap, rows, milestones, discovery)");
+  const parsed = ParcelRulesFile.safeParse(raw);
+  if (!parsed.success) {
+    for (const i of parsed.error.issues.slice(0, 8)) bad(`şekil ${i.path.join(".")}: ${i.message}`);
     return out;
   }
+  const d = parsed.data;
+  const f = d.formula;
+  const ms = d.milestones;
   const resRef = (where: string, list: { id: string; n: number }[] | undefined) => {
     for (const m of list ?? []) {
       if (defs.get(m.id)?.prefix !== "res") out.push({ rule: "V-X02", file, message: `${where}: çözülmeyen malzeme ${m.id}` });
@@ -474,6 +507,7 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
   };
   if (d.field.min < -6 || d.field.max > 5 || d.field.min > d.field.max) bad("alan kayıt aralığının (-6..5) içinde olmalı");
   if (d.start.length !== 4) bad("başlangıç 4 parsel olmalı");
+  if (d.start.some(([x, z]) => x < d.field.min || x > d.field.max || z < d.field.min || z > d.field.max)) bad("başlangıç parselleri alan içinde olmalı");
   const cells = (d.field.max - d.field.min + 1) ** 2;
   if (d.cap > 36 || d.cap > cells) bad(`parsel tavanı ${d.cap} > min(36, alan ${cells})`);
   let prevAs = 0;
@@ -520,6 +554,11 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
   if (disc.kinds.map((k) => k.key).join(",") !== DISCOVERY_KINDS.join(",")) bad(`keşif türleri sırası ${DISCOVERY_KINDS.join(",")} olmalı (kayıtta dizinle tutulur)`);
   const total = disc.kinds.reduce((a, k) => a + k.count, 0);
   if (total !== disc.rings.innerEdge + disc.rings.innerCorner + disc.rings.outer) bad("keşif adedi halka toplamına eşit olmalı");
+  // Sığmayan işaret çekirdekte sessizce düşerdi (dağıtım halka başına en çok o halkadaki parsel kadar seçer).
+  if (d.start.length > 0) {
+    const room = ringSizes(d.field, d.start);
+    for (const k of ["innerEdge", "innerCorner", "outer"] as const) if (disc.rings[k] > room[k]) bad(`keşif halkası ${k}: ${disc.rings[k]} işaret > ${room[k]} parsel`);
+  }
   for (const k of disc.kinds) {
     if (k.rewards.length !== k.count) bad(`keşif ${k.key}: her keşif sırası için ödül satırı`);
     k.rewards.forEach((r, i) => resRef(`keşif ${k.key}#${i + 1}`, r));
