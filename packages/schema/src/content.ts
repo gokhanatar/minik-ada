@@ -160,6 +160,13 @@ const Handle = z.object({
 
 const Material = z.enum(["wood", "stone", "metal", "fabric", "glass", "clay", "plant", "paper"]);
 
+/**
+ * Kaynak noktası (docs/23 §3.3): dokununca malzeme veren nesne. `regen` = 1 şarjın Emek Puanı
+ * bedeli (docs/24 §3.8 `T[r]`); saatle değil oynadıkça yenilenir (K15).
+ */
+export const Gather = z.object({ res: ContentId, yield: int().min(1).max(10), max: int().min(1).max(20), regen: int().min(1).max(100) });
+export type Gather = z.infer<typeof Gather>;
+
 const ItemFields = {
   category: Tag,
   family: Tag.optional(),
@@ -192,6 +199,7 @@ export const Decoration = ContentBase.extend({
   brush: z.object({ density: int().min(1), jitterU: U.min(0) }).optional(),
   seasonal: z.array(z.enum(["spring", "summer", "autumn", "winter"])).optional(),
   ambient: z.object({ animKey: z.string(), soundKey: z.string().optional() }).optional(),
+  gather: Gather.optional(),
 });
 export type Decoration = z.infer<typeof Decoration>;
 
@@ -214,6 +222,8 @@ export const BuildingLevel = z.object({
   capacity: z.record(z.string(), int()).optional(),
   cpValue: int().min(0),
   needsSpec: z.boolean().optional(),
+  /** Binanın kaynak noktaları (docs/23 §3.3): tür başına yuva sayısı. */
+  gather: z.array(Gather.extend({ slots: int().min(1).max(16) })).max(6).optional(),
 });
 
 export const Building = ContentBase.extend({
@@ -382,6 +392,21 @@ export const Npc = ContentBase.extend({
 });
 export type Npc = z.infer<typeof Npc>;
 
+/** Kütüphane araştırma düğümü (docs/47 §4.1.8, docs/65). Bedel yalnızca İlham. */
+export const ResearchBranch = z.enum(["yapi", "editor", "renk", "arazi", "doga", "yasam"]);
+export const Research = ContentBase.extend({
+  branch: ResearchBranch,
+  tier: int().min(1).max(7),
+  /** Yan düğüm (docs/65 §3.3 "Y"): omurga değildir, hiçbir şeyin ön koşulu olmaz. */
+  side: z.boolean().optional(),
+  requires: z.array(ContentId).max(4),
+  minAs: int().min(1).max(40),
+  cost: z.object({ inspire: count().min(1) }),
+  unlocks: z.array(Unlock).min(1),
+  editorTier: z.enum(["easy", "free", "master"]).optional(),
+});
+export type Research = z.infer<typeof Research>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -393,4 +418,5 @@ export const SCHEMA_BY_PREFIX = {
   cur: Currency,
   qst: Quest,
   npc: Npc,
+  research: Research,
 } as const;

@@ -1,0 +1,27 @@
+{
+  "id": "research.yapi.kavisli_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yapi",
+    "family"
+  ],
+  "nameKey": "research.yapi.kavisli_01.name",
+  "origin": "base",
+  "branch": "yapi",
+  "tier": 1,
+  "requires": [],
+  "minAs": 6,
+  "cost": {
+    "inspire": 20
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "part.curve"
+    }
+  ],
+  "editorTier": "free"
+}

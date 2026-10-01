@@ -11,7 +11,7 @@ beforeAll(() => {
 
 const CAFE = "bld.community.cafe_01";
 const LIB = "bld.knowledge.library_01";
-const HUT = "bld.home.mastershut_01";
+const HUT = "bld.home.master_hut_01";
 const LALE = "npc.resident.cook_01";
 const SELIN = "npc.resident.librarian_01";
 const ZEHRA = "npc.resident.builder_01";
@@ -29,7 +29,7 @@ function withWorld(root: SaveRoot, o: Setup): SaveRoot {
   let r = root;
   for (const [id, level] of o.buildings ?? []) {
     const t = internId(r, id);
-    r = { ...t.root, buildings: [...t.root.buildings, { defIx: t.ix, level }] };
+    r = { ...t.root, buildings: [...t.root.buildings, { objectUid: 1_000_000 + t.root.buildings.length, defIx: t.ix, level }] };
   }
   if (o.as) r = { ...r, islands: r.islands.map((i, k) => (k === 0 ? { ...i, level: o.as! } : i)) };
   return r;

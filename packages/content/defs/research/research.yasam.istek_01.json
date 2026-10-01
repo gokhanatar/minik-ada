@@ -1,0 +1,28 @@
+{
+  "id": "research.yasam.istek_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "yasam",
+    "family"
+  ],
+  "nameKey": "research.yasam.istek_01.name",
+  "origin": "base",
+  "branch": "yasam",
+  "tier": 2,
+  "requires": [
+    "research.yasam.bulusma_01"
+  ],
+  "minAs": 9,
+  "cost": {
+    "inspire": 40
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.name_sign"
+    }
+  ]
+}

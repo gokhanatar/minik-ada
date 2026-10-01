@@ -12,14 +12,14 @@ beforeAll(() => {
 
 const CAFE = "bld.community.cafe_01";
 const LIB = "bld.knowledge.library_01";
-const HUT = "bld.home.mastershut_01";
+const HUT = "bld.home.master_hut_01";
 const NPCS = ["npc.resident.cook_01", "npc.resident.librarian_01", "npc.resident.builder_01", "npc.visitor.traveler_01"];
 
 function withBuildings(root: SaveRoot, list: string[], as: number): SaveRoot {
   let r = root;
   for (const id of list) {
     const t = internId(r, id);
-    r = { ...t.root, buildings: [...t.root.buildings, { defIx: t.ix, level: 1 }] };
+    r = { ...t.root, buildings: [...t.root.buildings, { objectUid: 1_000_000 + t.root.buildings.length, defIx: t.ix, level: 1 }] };
   }
   return { ...r, islands: r.islands.map((i, k) => (k === 0 ? { ...i, level: as } : i)) };
 }

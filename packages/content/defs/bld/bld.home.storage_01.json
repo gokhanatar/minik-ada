@@ -1,0 +1,741 @@
+{
+  "id": "bld.home.storage_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "home",
+    "storage"
+  ],
+  "nameKey": "bld.home.storage_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 4
+  },
+  "domain": "home",
+  "role": "storage",
+  "maxCount": 1,
+  "affinity": "collector",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.home.storage_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 200
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 6
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "storage_view"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.crate_01"
+        }
+      ],
+      "capacity": {
+        "storage.level": 1
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.home.storage_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 320
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 4
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 7
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "bulk_store"
+        }
+      ],
+      "capacity": {
+        "storage.level": 2
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.home.storage_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 510
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 8
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 10
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 12
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "set_shelf"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.barrel_01"
+        }
+      ],
+      "capacity": {
+        "storage.level": 3,
+        "set.slots": 3
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.home.storage_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 820
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 12
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 16
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 18
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "pantry.cafe_delivery"
+        },
+        {
+          "kind": "action",
+          "key": "mine.project_delivery"
+        }
+      ],
+      "capacity": {
+        "storage.level": 4,
+        "set.slots": 5,
+        "capBonus.pantry.res.raw.fiber_01": 80,
+        "capBonus.pantry.res.raw.wood_01": 80,
+        "capBonus.pantry.res.raw.clay_01": 80,
+        "capBonus.mine.res.raw.stone_01": 80,
+        "capBonus.mine.res.raw.metal_01": 80,
+        "capBonus.mine.res.raw.crystal_01": 80
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.home.storage_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "shelve",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1310
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 20
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 24
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 23
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "overflow_chest"
+        }
+      ],
+      "capacity": {
+        "storage.level": 5,
+        "set.slots": 8,
+        "overflow": 20,
+        "capBonus.pantry.res.raw.fiber_01": 80,
+        "capBonus.pantry.res.raw.wood_01": 80,
+        "capBonus.pantry.res.raw.clay_01": 80,
+        "capBonus.mine.res.raw.stone_01": 80,
+        "capBonus.mine.res.raw.metal_01": 80,
+        "capBonus.mine.res.raw.crystal_01": 80
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "pantry",
+      "nameKey": "bld.home.storage_01.spec.pantry",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "pantry_shelf"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 410
+          }
+        ]
+      }
+    },
+    {
+      "key": "mine",
+      "nameKey": "bld.home.storage_01.spec.mine",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "mine_cart"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 410
+          }
+        ]
+      }
+    }
+  ]
+}

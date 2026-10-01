@@ -220,7 +220,6 @@
   "recipePool": [],
   "story": [
     {
-      "quest": "qst.story.selin_01",
       "gate": {},
       "picture": "npc.resident.librarian_01",
       "pictogram": "npc",
@@ -234,7 +233,6 @@
       "labelKey": "npc.resident.librarian_01.story.s1"
     },
     {
-      "quest": "qst.story.selin_02",
       "gate": {},
       "objectives": [
         {
@@ -271,7 +269,6 @@
       "labelKey": "npc.resident.librarian_01.story.s2"
     },
     {
-      "quest": "qst.story.selin_03",
       "gate": {
         "friendship": 4,
         "homeLevel": 2
@@ -288,7 +285,6 @@
       "labelKey": "npc.resident.librarian_01.story.s3"
     },
     {
-      "quest": "qst.story.selin_04",
       "gate": {
         "friendship": 9
       },
@@ -304,7 +300,6 @@
       "labelKey": "npc.resident.librarian_01.story.s4"
     },
     {
-      "quest": "qst.story.selin_05",
       "gate": {
         "friendship": 15,
         "homeLevel": 3

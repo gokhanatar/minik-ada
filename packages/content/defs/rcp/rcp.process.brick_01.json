@@ -1,0 +1,36 @@
+{
+  "id": "rcp.process.brick_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "process"
+  ],
+  "nameKey": "item.rcp.process.brick_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 2,
+  "inputs": [
+    {
+      "id": "res.raw.clay_01",
+      "n": 2
+    },
+    {
+      "id": "res.raw.stone_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "resource",
+    "id": "res.proc.brick_01",
+    "n": 1
+  },
+  "consume": "once",
+  "refund": 100
+}

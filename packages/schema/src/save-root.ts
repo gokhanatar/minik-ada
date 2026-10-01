@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AffinityId } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -105,7 +106,27 @@ export const Inventory = z.looseObject({
   grants: z.array(z.string()),
   nodes: CountMap,
   marketCycle: z.looseObject({ refreshIx: count(), bought: CountMap }),
+  /** Zanaatta üretilmiş hazır kopyalar: çıktı idTable indeksi -> adet (docs/22 §3.1 `item`). */
+  copies: CountMap.optional(),
+  /** Emek Puanı (docs/24 §3.8): toplam, etkinlik dışı toplam ve tür başına yenilenme birikimi (anahtar = Resource kimliği). */
+  effort: z.looseObject({ total: count(), work: count(), acc: CountMap }).optional(),
+  /** İlham tazeliği (docs/24 §3.6): şarj, son eşitleme anındaki `effort.work`, son kullanılan nokta. */
+  inspire: z.looseObject({ charges: int().min(0).max(6), at: count(), last: z.string() }).optional(),
 });
+
+/** Bina durumu (docs/47 §4.2.7): konum ada nesnesinde (`objectUid`), seviye ve uzmanlık burada. Zamanlayıcı yok (K15). */
+export const BuildingState = z.looseObject({
+  objectUid: Uid,
+  defIx: int().min(0),
+  level: int().min(1).max(7),
+  spec: z.string().optional(),
+  skin: int().min(0).optional(),
+  counters: CountMap.optional(),
+});
+export type BuildingState = z.infer<typeof BuildingState>;
+
+/** Eğilim izi (docs/12 §3.7): seviye 1..10, toplam XP. */
+export const AffinityState = z.looseObject({ level: int().min(1).max(10), xp: count() });
 
 export const LedgerEntry = z.looseObject({
   seq: int().min(0),
@@ -204,7 +225,7 @@ export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
   player: Player,
-  character: z.looseObject({}),
+  character: z.looseObject({ affinities: z.partialRecord(AffinityId, AffinityState).optional() }),
   inventory: Inventory,
   wallet: Wallet,
   islands: z.array(Island).min(1),
@@ -212,7 +233,7 @@ export const SaveRoot = z.looseObject({
   blueprints: Pending,
   drawings: Pending,
   palettes: Pending,
-  buildings: Pending,
+  buildings: z.array(BuildingState),
   world: z.looseObject({}),
   quests: z.looseObject({}),
   collections: z.looseObject({}),

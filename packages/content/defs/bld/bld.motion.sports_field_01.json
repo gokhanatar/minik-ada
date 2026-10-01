@@ -1,0 +1,896 @@
+{
+  "id": "bld.motion.sports_field_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "motion",
+    "sports"
+  ],
+  "nameKey": "bld.motion.sports_field_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 16
+  },
+  "domain": "motion",
+  "role": "sports",
+  "maxCount": 1,
+  "affinity": "sporty",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.motion.sports_field_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 6,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -47,
+              0,
+              -31
+            ],
+            "size": [
+              94,
+              16,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -48,
+            0,
+            -32
+          ],
+          "size": [
+            96,
+            20,
+            64
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "ball",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2800
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 20
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 4
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "play_ball"
+        }
+      ],
+      "capacity": {
+        "emotes": 2
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.motion.sports_field_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 6,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -47,
+              0,
+              -31
+            ],
+            "size": [
+              94,
+              16,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -48,
+            0,
+            -32
+          ],
+          "size": [
+            96,
+            20,
+            64
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "ball",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "play",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 4480
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 12
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 18
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "field_surface"
+        }
+      ],
+      "capacity": {
+        "field.surfaces": 2,
+        "emotes": 4
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.motion.sports_field_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 6,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -47,
+              0,
+              -31
+            ],
+            "size": [
+              94,
+              16,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -48,
+            0,
+            -32
+          ],
+          "size": [
+            96,
+            20,
+            64
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "ball",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "play",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 7170
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 14
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 20
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "play_together"
+        }
+      ],
+      "capacity": {
+        "field.surfaces": 3,
+        "emotes": 6
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.motion.sports_field_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 6,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -47,
+              0,
+              -31
+            ],
+            "size": [
+              94,
+              16,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -48,
+            0,
+            -32
+          ],
+          "size": [
+            96,
+            20,
+            64
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "ball",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "play",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "look",
+            "pos": [
+              40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 11470
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 22
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 30
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 18
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 22
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "athletics_track.run"
+        },
+        {
+          "kind": "action",
+          "key": "gymnastics_hall.jump_balance"
+        }
+      ],
+      "capacity": {
+        "emotes": 10
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.motion.sports_field_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 6,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -47,
+              0,
+              -31
+            ],
+            "size": [
+              94,
+              16,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -48,
+            0,
+            -32
+          ],
+          "size": [
+            96,
+            20,
+            64
+          ]
+        },
+        "height": 20,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "play",
+            "pos": [
+              -40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "ball",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "play",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "play",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "exercise",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "look",
+            "pos": [
+              40,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 18350
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 34
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 40
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 16
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 25
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "parkour"
+        }
+      ],
+      "capacity": {
+        "emotes": 12,
+        "stations": 6
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "athletics_track",
+      "nameKey": "bld.motion.sports_field_01.spec.athletics_track",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "track_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 5735
+          }
+        ]
+      }
+    },
+    {
+      "key": "gymnastics_hall",
+      "nameKey": "bld.motion.sports_field_01.spec.gymnastics_hall",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "gym_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 5735
+          }
+        ]
+      }
+    }
+  ]
+}
