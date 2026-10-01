@@ -69,5 +69,11 @@
     "overlapClass": "solid",
     "sockets": [],
     "cost": 1
+  },
+  "gather": {
+    "res": "res.raw.stone_01",
+    "yield": 1,
+    "max": 4,
+    "regen": 6
   }
 }

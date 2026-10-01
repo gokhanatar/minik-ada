@@ -1,0 +1,28 @@
+{
+  "id": "research.doga.kristal_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "doga",
+    "family"
+  ],
+  "nameKey": "research.doga.kristal_01.name",
+  "origin": "base",
+  "branch": "doga",
+  "tier": 5,
+  "requires": [
+    "research.doga.teleskop_01"
+  ],
+  "minAs": 23,
+  "cost": {
+    "inspire": 160
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.crystal_cluster"
+    }
+  ]
+}

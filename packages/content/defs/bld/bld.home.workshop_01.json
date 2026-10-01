@@ -1,0 +1,935 @@
+{
+  "id": "bld.home.workshop_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "home",
+    "crafting"
+  ],
+  "nameKey": "bld.home.workshop_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 3
+  },
+  "domain": "home",
+  "role": "crafting",
+  "maxCount": 1,
+  "affinity": "builder",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.home.workshop_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sketch",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 150
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 8
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 6
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "craft"
+        },
+        {
+          "kind": "action",
+          "key": "creation_editor"
+        },
+        {
+          "kind": "action",
+          "key": "free_workshop"
+        },
+        {
+          "kind": "action",
+          "key": "drawing_board"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.process.plank_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.workshop.bench_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.workshop.table_01"
+        }
+      ],
+      "capacity": {
+        "creation.maxParts": 40
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.home.workshop_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sketch",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 240
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 6
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 5
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "duplicate_mirror"
+        },
+        {
+          "kind": "tool",
+          "key": "copy"
+        },
+        {
+          "kind": "tool",
+          "key": "mirror"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.process.brick_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.process.cloth_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.workshop.mailbox_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.workshop.well_01"
+        }
+      ],
+      "capacity": {
+        "creation.maxParts": 80
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.home.workshop_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sketch",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 380
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 10
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "blueprint_save"
+        },
+        {
+          "kind": "tool",
+          "key": "group"
+        },
+        {
+          "kind": "tool",
+          "key": "template"
+        },
+        {
+          "kind": "feature",
+          "key": "blueprint_shelf"
+        }
+      ],
+      "capacity": {
+        "creation.maxParts": 80,
+        "blueprint.shelf": 10
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.home.workshop_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sketch",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 610
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 16
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 17
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "disassemble"
+        },
+        {
+          "kind": "action",
+          "key": "carpenter.carve_parts"
+        },
+        {
+          "kind": "action",
+          "key": "smith.forge_parts"
+        }
+      ],
+      "capacity": {
+        "creation.maxParts": 120,
+        "blueprint.shelf": 20
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.home.workshop_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -23
+            ],
+            "size": [
+              62,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -24
+          ],
+          "size": [
+            64,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "sketch",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              8,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "stand",
+            "pos": [
+              24,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "animKey": "craft",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 980
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 24
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 22
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "symmetry_mode"
+        },
+        {
+          "kind": "tool",
+          "key": "symmetry_axis"
+        }
+      ],
+      "capacity": {
+        "creation.maxParts": 150,
+        "blueprint.shelf": 30,
+        "animate.slots": 8
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "carpenter",
+      "nameKey": "bld.home.workshop_01.spec.carpenter",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "carved_wood"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 305
+          }
+        ]
+      }
+    },
+    {
+      "key": "smith",
+      "nameKey": "bld.home.workshop_01.spec.smith",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "wrought_metal"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 305
+          }
+        ]
+      }
+    }
+  ]
+}

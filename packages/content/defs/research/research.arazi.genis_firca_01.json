@@ -1,0 +1,28 @@
+{
+  "id": "research.arazi.genis_firca_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "arazi",
+    "tool"
+  ],
+  "nameKey": "research.arazi.genis_firca_01.name",
+  "origin": "base",
+  "branch": "arazi",
+  "tier": 5,
+  "requires": [
+    "research.arazi.teras_01"
+  ],
+  "minAs": 23,
+  "cost": {
+    "inspire": 160
+  },
+  "unlocks": [
+    {
+      "kind": "tool",
+      "key": "brush_7x7"
+    }
+  ]
+}

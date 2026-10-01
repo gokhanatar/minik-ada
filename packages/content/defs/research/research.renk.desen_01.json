@@ -1,0 +1,27 @@
+{
+  "id": "research.renk.desen_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "renk",
+    "family"
+  ],
+  "nameKey": "research.renk.desen_01.name",
+  "origin": "base",
+  "branch": "renk",
+  "tier": 1,
+  "requires": [],
+  "minAs": 6,
+  "cost": {
+    "inspire": 20
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "pattern.set_1"
+    }
+  ],
+  "editorTier": "free"
+}

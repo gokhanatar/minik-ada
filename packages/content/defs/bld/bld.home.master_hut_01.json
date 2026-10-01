@@ -1,0 +1,787 @@
+{
+  "id": "bld.home.master_hut_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "home",
+    "projects"
+  ],
+  "nameKey": "bld.home.master_hut_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 10
+  },
+  "domain": "home",
+  "role": "projects",
+  "maxCount": 1,
+  "affinity": "builder",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.home.master_hut_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 900
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 14
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "milestone_project"
+        },
+        {
+          "kind": "feature",
+          "key": "milestone.kt1"
+        }
+      ],
+      "capacity": {
+        "masters": 1
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.home.master_hut_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1440
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 12
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "skin_apply"
+        },
+        {
+          "kind": "feature",
+          "key": "milestone.kt2"
+        }
+      ],
+      "capacity": {
+        "masters": 1,
+        "skins.free": 3
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.home.master_hut_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2300
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 24
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 15
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "bulk_move"
+        },
+        {
+          "kind": "feature",
+          "key": "milestone.kt3"
+        },
+        {
+          "kind": "feature",
+          "key": "milestone.kt4"
+        }
+      ],
+      "capacity": {
+        "masters": 2
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.home.master_hut_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 3690
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 20
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 20
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "stone_mason.flatten_area"
+        },
+        {
+          "kind": "action",
+          "key": "wood_master.bridge_variants"
+        },
+        {
+          "kind": "feature",
+          "key": "milestone.kt5"
+        }
+      ],
+      "capacity": {
+        "masters": 2
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.home.master_hut_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 3,
+          "d": 3
+        },
+        "collision": [
+          {
+            "min": [
+              -23,
+              0,
+              -23
+            ],
+            "size": [
+              46,
+              40,
+              46
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -24,
+            0,
+            -24
+          ],
+          "size": [
+            48,
+            44,
+            48
+          ]
+        },
+        "height": 44,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "stand",
+            "pos": [
+              -16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              0,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "use",
+            "pos": [
+              16,
+              0,
+              16
+            ],
+            "yaw": 0,
+            "animKey": "build",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 5900
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 24
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 30
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 12
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 24
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "layout_slots"
+        },
+        {
+          "kind": "feature",
+          "key": "milestone.kt6"
+        }
+      ],
+      "capacity": {
+        "masters": 3,
+        "layout.slots": 2
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "stone_mason",
+      "nameKey": "bld.home.master_hut_01.spec.stone_mason",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "stone_arch_wall"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1845
+          }
+        ]
+      }
+    },
+    {
+      "key": "wood_master",
+      "nameKey": "bld.home.master_hut_01.spec.wood_master",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "wood_pergola"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1845
+          }
+        ]
+      }
+    }
+  ]
+}

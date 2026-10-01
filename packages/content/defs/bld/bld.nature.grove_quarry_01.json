@@ -1,0 +1,912 @@
+{
+  "id": "bld.nature.grove_quarry_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "nature",
+    "gathering"
+  ],
+  "nameKey": "bld.nature.grove_quarry_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 7
+  },
+  "domain": "nature",
+  "role": "gathering",
+  "maxCount": 1,
+  "affinity": "explorer",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.nature.grove_quarry_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 5,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -39,
+              0,
+              -31
+            ],
+            "size": [
+              78,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -40,
+            0,
+            -32
+          ],
+          "size": [
+            80,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -32,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 500
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "chop_wood"
+        },
+        {
+          "kind": "action",
+          "key": "break_stone"
+        },
+        {
+          "kind": "action",
+          "key": "dig_metal"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.stump_01"
+        }
+      ],
+      "cpValue": 120,
+      "gather": [
+        {
+          "res": "res.raw.wood_01",
+          "yield": 1,
+          "max": 5,
+          "regen": 6,
+          "slots": 3
+        },
+        {
+          "res": "res.raw.stone_01",
+          "yield": 1,
+          "max": 5,
+          "regen": 6,
+          "slots": 2
+        },
+        {
+          "res": "res.raw.metal_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 10,
+          "slots": 1
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.nature.grove_quarry_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 5,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -39,
+              0,
+              -31
+            ],
+            "size": [
+              78,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -40,
+            0,
+            -32
+          ],
+          "size": [
+            80,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -32,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 800
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.fiber_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 10
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "plant_sapling"
+        },
+        {
+          "kind": "action",
+          "key": "dig_clay"
+        }
+      ],
+      "capacity": {
+        "saplings": 3
+      },
+      "cpValue": 150,
+      "gather": [
+        {
+          "res": "res.raw.wood_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 4
+        },
+        {
+          "res": "res.raw.stone_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 3
+        },
+        {
+          "res": "res.raw.metal_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 10,
+          "slots": 2
+        },
+        {
+          "res": "res.raw.clay_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 8,
+          "slots": 1
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.nature.grove_quarry_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 5,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -39,
+              0,
+              -31
+            ],
+            "size": [
+              78,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -40,
+            0,
+            -32
+          ],
+          "size": [
+            80,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -32,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1280
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 8
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 13
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "dig_crystal"
+        }
+      ],
+      "capacity": {
+        "saplings": 3
+      },
+      "cpValue": 200,
+      "gather": [
+        {
+          "res": "res.raw.wood_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 4
+        },
+        {
+          "res": "res.raw.stone_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 3
+        },
+        {
+          "res": "res.raw.metal_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 10,
+          "slots": 2
+        },
+        {
+          "res": "res.raw.clay_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 8,
+          "slots": 1
+        },
+        {
+          "res": "res.raw.crystal_01",
+          "yield": 1,
+          "max": 2,
+          "regen": 16,
+          "slots": 1
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.nature.grove_quarry_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 5,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -39,
+              0,
+              -31
+            ],
+            "size": [
+              78,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -40,
+            0,
+            -32
+          ],
+          "size": [
+            80,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -32,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2050
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 12
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 16
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 19
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "forest_grove.grow_rare_trees"
+        },
+        {
+          "kind": "action",
+          "key": "mine.search_vein"
+        }
+      ],
+      "capacity": {
+        "saplings": 4
+      },
+      "cpValue": 260,
+      "needsSpec": true,
+      "gather": [
+        {
+          "res": "res.raw.wood_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 5
+        },
+        {
+          "res": "res.raw.stone_01",
+          "yield": 2,
+          "max": 5,
+          "regen": 6,
+          "slots": 4
+        },
+        {
+          "res": "res.raw.metal_01",
+          "yield": 2,
+          "max": 3,
+          "regen": 10,
+          "slots": 3
+        },
+        {
+          "res": "res.raw.clay_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 8,
+          "slots": 1
+        },
+        {
+          "res": "res.raw.crystal_01",
+          "yield": 1,
+          "max": 2,
+          "regen": 16,
+          "slots": 1
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.nature.grove_quarry_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 5,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -39,
+              0,
+              -31
+            ],
+            "size": [
+              78,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -40,
+            0,
+            -32
+          ],
+          "size": [
+            80,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -32,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "use",
+            "pos": [
+              -16,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "stand",
+            "pos": [
+              0,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "gather",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 3280
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 18
+          },
+          {
+            "id": "res.raw.metal_01",
+            "n": 24
+          },
+          {
+            "id": "res.raw.crystal_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 23
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "master_strike"
+        }
+      ],
+      "capacity": {
+        "saplings": 6
+      },
+      "cpValue": 340,
+      "gather": [
+        {
+          "res": "res.raw.wood_01",
+          "yield": 3,
+          "max": 5,
+          "regen": 6,
+          "slots": 6
+        },
+        {
+          "res": "res.raw.stone_01",
+          "yield": 3,
+          "max": 5,
+          "regen": 6,
+          "slots": 4
+        },
+        {
+          "res": "res.raw.metal_01",
+          "yield": 2,
+          "max": 3,
+          "regen": 10,
+          "slots": 3
+        },
+        {
+          "res": "res.raw.clay_01",
+          "yield": 1,
+          "max": 3,
+          "regen": 8,
+          "slots": 1
+        },
+        {
+          "res": "res.raw.crystal_01",
+          "yield": 1,
+          "max": 2,
+          "regen": 16,
+          "slots": 2
+        }
+      ]
+    }
+  ],
+  "specializations": [
+    {
+      "key": "forest_grove",
+      "nameKey": "bld.nature.grove_quarry_01.spec.forest_grove",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "tree_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1025
+          }
+        ]
+      }
+    },
+    {
+      "key": "mine",
+      "nameKey": "bld.nature.grove_quarry_01.spec.mine",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "mine_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1025
+          }
+        ]
+      }
+    }
+  ]
+}
