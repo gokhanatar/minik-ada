@@ -1,0 +1,36 @@
+{
+  "id": "rcp.process.glass_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "process"
+  ],
+  "nameKey": "item.rcp.process.glass_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.knowledge.lab_01",
+    "level": 1
+  },
+  "station": "bld.knowledge.lab_01",
+  "stationLevel": 1,
+  "inputs": [
+    {
+      "id": "res.raw.stone_01",
+      "n": 3
+    },
+    {
+      "id": "res.raw.crystal_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "resource",
+    "id": "res.proc.glass_01",
+    "n": 2
+  },
+  "consume": "once",
+  "refund": 100
+}

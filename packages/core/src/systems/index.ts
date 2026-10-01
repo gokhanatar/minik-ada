@@ -3,9 +3,16 @@ import type { CommandHandler } from "../commands/types";
 import { blueprintHandlers } from "./blueprint";
 import { creationHandlers } from "./creation";
 import { economyHandlers } from "./economy";
+import { npcHandlers } from "./npc";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
 import { walletHandlers } from "./wallet";
+import { createBuildingHandlers } from "./building";
+import { CONFIRMABLE as PLACE_OK, validatePlacement as placeValidator } from "./placement";
+import { researchHandlers } from "./research";
+import { craftingHandlers } from "./crafting";
+import { gatherHandlers } from "./gather";
+import { lifeHandlers } from "./life";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -18,6 +25,12 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   progressionHandlers as readonly CommandHandler[],
   creationHandlers,
   blueprintHandlers,
+  npcHandlers as readonly CommandHandler[],
+  createBuildingHandlers({ validate: placeValidator, confirmable: PLACE_OK }),
+  researchHandlers as readonly CommandHandler[],
+  craftingHandlers as readonly CommandHandler[],
+  gatherHandlers as readonly CommandHandler[],
+  lifeHandlers as readonly CommandHandler[],
 ];
 
 export function createRegistry(): CommandRegistry {
@@ -41,3 +54,6 @@ export {
   type Transform,
   type ValidationResult,
 } from "./placement";
+export { gatherNodes, storageCap, type NodeRef } from "./gather";
+export { AFFINITY_THRESHOLDS, affinityLevel, ilhamCap } from "./life";
+export { researchTier } from "./research";

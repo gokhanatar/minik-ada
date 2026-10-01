@@ -9,7 +9,7 @@ const SKIP = /(node_modules|dist|android|ios|coverage|\.vite)/;
 
 // Emoji ve piktografik semboller; oklar, kutu çizimi, geometrik şekiller, dingbat'ler.
 const FORBIDDEN =
-  /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{2500}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
+  /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{2500}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}]|\u{FE0F}/u;
 
 function* walk(dir) {
   let entries;

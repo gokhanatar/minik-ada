@@ -141,10 +141,10 @@ describe("destek grafı", () => {
     let pid = 1;
     for (let x = 0; x < 6; x++) for (let z = 0; z < 5; z++) for (let y = 0; y < 5; y++) parts.push(g(pid++, block, [8 + x * 16, y * 16, 8 + z * 16]));
     const gr = buildGraph(parts, []);
-    const t0 = globalThis.performance.now();
+    const t0 = Date.now();
     let cur = gr;
     for (let i = 0; i < 100; i++) cur = updateGraph(cur, [], [g(75, block, [8 + (i % 6) * 16, 64, 8 + 2 * 16])], []);
-    const per = (globalThis.performance.now() - t0) / 100;
+    const per = (Date.now() - t0) / 100;
     expect(parts).toHaveLength(150);
     expect(per).toBeLessThan(5);
   });

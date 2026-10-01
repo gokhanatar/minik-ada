@@ -1,0 +1,34 @@
+{
+  "id": "research.renk.damga_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "renk",
+    "tool",
+    "family"
+  ],
+  "nameKey": "research.renk.damga_01.name",
+  "origin": "base",
+  "branch": "renk",
+  "tier": 2,
+  "requires": [
+    "research.renk.desen_01"
+  ],
+  "minAs": 9,
+  "cost": {
+    "inspire": 40
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "stamp.set_2"
+    },
+    {
+      "kind": "tool",
+      "key": "brush_round_fine"
+    }
+  ],
+  "editorTier": "easy"
+}

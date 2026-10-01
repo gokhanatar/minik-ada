@@ -1,0 +1,28 @@
+{
+  "id": "research.doga.fener_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "doga",
+    "recipe"
+  ],
+  "nameKey": "research.doga.fener_01.name",
+  "origin": "base",
+  "branch": "doga",
+  "tier": 2,
+  "requires": [
+    "research.doga.cicek_01"
+  ],
+  "minAs": 9,
+  "cost": {
+    "inspire": 40
+  },
+  "unlocks": [
+    {
+      "kind": "recipe",
+      "id": "rcp.workshop.lantern_01"
+    }
+  ]
+}

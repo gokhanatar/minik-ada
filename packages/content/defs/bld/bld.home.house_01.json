@@ -1,0 +1,1042 @@
+{
+  "id": "bld.home.house_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "home"
+  ],
+  "nameKey": "bld.home.house_01.name",
+  "origin": "base",
+  "domain": "home",
+  "role": "home",
+  "maxCount": 1,
+  "affinity": "artist",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.home.house_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "dress",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sleep",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sleep",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {},
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "wardrobe"
+        },
+        {
+          "kind": "action",
+          "key": "sleep"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.flower_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.signpost_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.rock_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.mushroom_01"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.round_tree_01"
+        }
+      ],
+      "capacity": {
+        "outfit.slots": 2
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.home.house_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "dress",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sleep",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sleep",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 160
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 10
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 2
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "outfit_save"
+        },
+        {
+          "kind": "action",
+          "key": "porch_sit"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.mailbox_01"
+        }
+      ],
+      "capacity": {
+        "outfit.slots": 4
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.home.house_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "dress",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sleep",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sleep",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "host",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "look",
+            "pos": [
+              -8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 260
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 16
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 9
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "host_guest"
+        },
+        {
+          "kind": "action",
+          "key": "balcony_view"
+        },
+        {
+          "kind": "feature",
+          "key": "mirror_face_hair"
+        }
+      ],
+      "capacity": {
+        "outfit.slots": 6,
+        "guests": 1
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.home.house_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "dress",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sleep",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sleep",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "host",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "look",
+            "pos": [
+              -8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p6",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 410
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 24
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 15
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "garden_house.veranda_breakfast"
+        },
+        {
+          "kind": "action",
+          "key": "tower_house.tower_photo"
+        },
+        {
+          "kind": "action",
+          "key": "tower_house.mannequin"
+        }
+      ],
+      "capacity": {
+        "outfit.slots": 8,
+        "guests": 2
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.home.house_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              48,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            52,
+            64
+          ]
+        },
+        "height": 52,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "dress",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sleep",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sleep",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "sit",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "use",
+            "pos": [
+              -24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "host",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "look",
+            "pos": [
+              -8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p6",
+            "kind": "sit",
+            "pos": [
+              8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p7",
+            "kind": "use",
+            "pos": [
+              24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "host",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 660
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.plank_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 21
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "home_gathering"
+        },
+        {
+          "kind": "action",
+          "key": "night_windows"
+        },
+        {
+          "kind": "recipe",
+          "id": "rcp.deco.lantern_01"
+        }
+      ],
+      "capacity": {
+        "outfit.slots": 10,
+        "guests": 3
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "garden_house",
+      "nameKey": "bld.home.house_01.spec.garden_house",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "veranda_furniture"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 205
+          }
+        ]
+      }
+    },
+    {
+      "key": "tower_house",
+      "nameKey": "bld.home.house_01.spec.tower_house",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "tower_roof_parts"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 205
+          }
+        ]
+      }
+    }
+  ]
+}
