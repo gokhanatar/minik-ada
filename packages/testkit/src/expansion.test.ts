@@ -86,6 +86,38 @@ describe("maliyet tablosu", () => {
     expect(issues.some((m) => m.includes("proje adımlarında"))).toBe(true);
     expect(issues.some((m) => m.includes("unobtainium"))).toBe(true);
   });
+
+  it("derleyici bozuk şekli çökmeden raporlar; tamsayı, başlangıç alanı ve halka kapasitesi denetlenir", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const { defs } = validateDefs(loadSources(join(here, "..", "..", "content", "defs")));
+    type Raw = {
+      rows: unknown;
+      field: { min: number };
+      start: [number, number][];
+      milestones: { steps?: unknown }[];
+      discovery: { cp: number; sikkeByAs?: unknown; kinds?: unknown; rings: Record<string, number> };
+    };
+    const check = (mut: (d: Raw) => void): string[] => {
+      const d = structuredClone(rules) as unknown as Raw;
+      mut(d);
+      return validateParcelRules(d, "parcels.json", defs).map((i) => i.message);
+    };
+    for (const mut of [
+      (d: Raw) => delete d.discovery.sikkeByAs,
+      (d: Raw) => delete d.discovery.kinds,
+      (d: Raw) => (d.rows = {}),
+      (d: Raw) => delete d.milestones[0]!.steps,
+    ]) {
+      expect(() => check(mut)).not.toThrow();
+      expect(check(mut).length).toBeGreaterThan(0);
+    }
+    expect(check((d) => ((d.rows as { as: number }[])[0]!.as = 4.5)).length).toBeGreaterThan(0);
+    expect(check((d) => (d.discovery.cp = 1.5)).length).toBeGreaterThan(0);
+    expect(check((d) => (d.field.min = -3.5)).length).toBeGreaterThan(0);
+    expect(check((d) => (d.start[0] = [5, 5])).some((m) => m.includes("başlangıç"))).toBe(true);
+    // Halka toplamı tutsa da iç halka kenarında yalnızca 8 parsel var: 9 işaret sığmaz.
+    expect(check((d) => Object.assign(d.discovery.rings, { innerEdge: 9, innerCorner: 1, outer: 0 })).some((m) => m.includes("halka"))).toBe(true);
+  });
 });
 
 describe("parsel açma", () => {

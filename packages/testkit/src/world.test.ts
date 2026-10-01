@@ -14,10 +14,10 @@ beforeAll(() => {
 const MIN = 60_000;
 const OBS = "bld.knowledge.observatory_01";
 
-function withObservatory(root: SaveRoot, level: number): SaveRoot {
+function withObservatory(root: SaveRoot, level: number, spec?: string): SaveRoot {
   const idTable = root.idTable.includes(OBS) ? root.idTable : [...root.idTable, OBS];
   const defIx = idTable.indexOf(OBS);
-  return { ...root, idTable, buildings: [...root.buildings.filter((b) => b.defIx !== defIx), { objectUid: 77_000, defIx, level }] };
+  return { ...root, idTable, buildings: [...root.buildings.filter((b) => b.defIx !== defIx), { objectUid: 77_000, defIx, level, ...(spec ? { spec } : {}) }] };
 }
 
 const dial = (s: Store, phase: string, weather: string) => s.dispatch({ type: "world.setSkyDial", payload: { phase, weather } });
@@ -97,6 +97,17 @@ describe("Gök Kadranı", () => {
     expect(s.getRoot().meta.clock.weatherOverride).toBeUndefined();
     expect(world.dayPhase(s.getRoot(), 10 * MIN)).toBe("day");
     expect(dial(s, "noon", "auto")).toMatchObject({ ok: false, code: "bad_payload" });
+  });
+
+  it("L4 Hava İstasyonu (docs/11) karı da açar; Yıldız Evi açmaz (uzmanlık önekli anahtar yalnız kendi uzmanlığında)", () => {
+    const s = newGameStore(content);
+    s.reset(withObservatory(s.getRoot(), 4, "star_house"));
+    expect(world.skyDialAccess(s.getRoot(), content).weathers).toEqual(["clear", "rain", "fog"]);
+    expect(dial(s, "auto", "snow")).toMatchObject({ ok: false, code: "locked" });
+    s.reset(withObservatory(s.getRoot(), 4, "weather_station"));
+    expect(world.skyDialAccess(s.getRoot(), content).weathers).toEqual(["clear", "rain", "fog", "snow"]);
+    expect(dial(s, "auto", "snow").ok).toBe(true);
+    expect(world.skyState(s.getRoot(), 0).weather).toBe("snow");
   });
 });
 

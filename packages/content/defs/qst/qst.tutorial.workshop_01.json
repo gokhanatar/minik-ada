@@ -1,0 +1,45 @@
+{
+  "id": "qst.tutorial.workshop_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "tutorial"
+  ],
+  "nameKey": "qst.tutorial.workshop_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.tutorial.upgrade_01"
+  },
+  "kind": "tutorial",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "build",
+          "mode": "state",
+          "id": "bld.home.workshop_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 110
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "skippable": true,
+  "priority": 100,
+  "picture": {
+    "target": "bld.home.workshop_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

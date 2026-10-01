@@ -1,4 +1,5 @@
-import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { z } from "zod";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -163,7 +164,9 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   }
 
   checkBuildingsAndResearch(defs, buildings, researchNodes, issues, ref);
+  checkQuests(defs, issues);
   checkCollections(defs, issues, ref);
+  checkPurchases(defs, issues, ref);
   return { defs, issues };
 }
 
@@ -347,6 +350,147 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
   }
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Görev kuralları (docs/27 §3.6-3.9, docs/47 §3.4 / §4.1.9, docs/20 §3.6).
+
+/** Durum kipinde ölçülebilen hedef tipleri (core `STATE_OBJECTIVE_TYPES` ile aynı). */
+const QUEST_STATE_TYPES = new Set(["place", "build", "upgrade", "research", "unlock_parcel"]);
+/** Hedef kimliğinin beklenen önekleri; listede olmayan tipte kimlik yalnızca çözülmelidir. */
+const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
+  place: ["deco", "item", "part"],
+  remove_to_storage: ["deco", "item", "part"],
+  craft: ["rcp"],
+  gather: ["res"],
+  build: ["bld"],
+  upgrade: ["bld"],
+  research: ["research"],
+  npc_request_done: ["npc"],
+  earn: ["cur", "res"],
+  spend: ["cur", "res"],
+  sell: ["res"],
+};
+/** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
+const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain"]);
+/** Görevde izinli ödül türleri: hayvan ve Eğilim XP sahipleri gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
+const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card"]);
+const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"] };
+
+interface QuestLike {
+  id: string;
+  kind: string;
+  giver?: string;
+  nameKey: string;
+  descKey?: string;
+  unlock?: Condition;
+  steps: { id: string; objectives: { type: string; mode: string; id?: string; tag?: string; count: number; where?: Condition }[]; rewards?: { kind: string; id?: string }[] }[];
+  onStart?: { kind: string; id?: string }[];
+  rewards: { kind: string; id?: string }[];
+  repeat: string;
+  skippable?: boolean;
+}
+
+function condDepth(c: Condition): number {
+  if (c.type === "all" || c.type === "any") return 1 + Math.max(0, ...c.of.map(condDepth));
+  if (c.type === "not") return 1 + condDepth(c.of);
+  return 1;
+}
+
+function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
+  const tags = new Set<string>();
+  for (const { def } of defs.values()) for (const t of (def["tags"] as string[] | undefined) ?? []) tags.add(t);
+  const quests = [...defs].filter(([, d]) => d.prefix === "qst").map(([id, d]) => ({ id, q: d.def as unknown as QuestLike }));
+  const push = (rule: string, id: string, message: string) => issues.push({ rule, file: `${id}.json`, id, message });
+  const prefixOk = (target: string, prefixes: Prefix[] | undefined) => {
+    const d = defs.get(target);
+    return !!d && (!prefixes || prefixes.includes(d.prefix));
+  };
+
+  // NPC öykü adımı -> görev bağı.
+  const boundBy = new Map<string, string[]>();
+  for (const [npcId, { prefix, def }] of defs) {
+    if (prefix !== "npc") continue;
+    for (const step of (def["story"] as { quest?: string }[] | undefined) ?? []) {
+      if (!step.quest) continue;
+      boundBy.set(step.quest, [...(boundBy.get(step.quest) ?? []), npcId]);
+      const target = defs.get(step.quest);
+      if (!target || target.prefix !== "qst") {
+        issues.push({ rule: "V-Q10", file: `${npcId}.json`, id: npcId, message: `öykü adımı görevi çözülmüyor: ${step.quest}` });
+        continue;
+      }
+      const q = target.def as unknown as QuestLike;
+      if (q.kind !== "story" || q.giver !== npcId) issues.push({ rule: "V-Q10", file: `${npcId}.json`, id: npcId, message: `öykü görevi ${step.quest} story türünde ve giver=${npcId} olmalı` });
+      if (q.rewards.length || q.onStart?.length || q.steps.some((s) => s.rewards?.length)) push("V-Q10", step.quest, "NPC öyküsüne bağlı görevin ödülü boş olmalı (ödülü öykü adımı verir; çift ödül yok)");
+    }
+  }
+
+  for (const { id, q } of quests) {
+    if (q.nameKey !== `${id}.name`) push("V-Q05", id, `nameKey "${id}.name" olmalı`);
+    if (q.descKey !== undefined && q.descKey !== `${id}.desc`) push("V-Q05", id, `descKey "${id}.desc" olmalı`);
+    if ((q.kind === "tutorial") !== (q.skippable === true)) push("V-Q06", id, "yalnızca öğretici atlanabilir ve her öğretici atlanabilir");
+    if ((q.kind === "daily") !== (q.repeat === "pool")) push("V-Q07", id, "günlük öneri havuzu = kind daily + repeat pool");
+    if (q.kind === "daily" && q.steps.length !== 1) push("V-Q07", id, "günlük öneri tek adımlıdır");
+    if (q.giver && !prefixOk(q.giver, ["npc"])) push("V-Q01", id, `giver NPC değil: ${q.giver}`);
+    if (q.kind === "story" && q.giver && !(boundBy.get(id) ?? []).includes(q.giver)) push("V-Q10", id, `öykü görevi ${q.giver} öyküsünde bir adıma bağlanmalı`);
+    if ((boundBy.get(id)?.length ?? 0) > 1) push("V-Q10", id, "görev birden çok öykü adımına bağlı");
+
+    // Kilit koşulu: derinlik, görev atıfları, kendine atıf.
+    if (q.unlock) {
+      if (condDepth(q.unlock) > 3) push("V-Q09", id, "unlock derinliği 3'ü aşıyor");
+      walkCond(q.unlock, (c) => {
+        if (c.type !== "quest_done") return;
+        if (c.id === id) push("V-Q09", id, "görev kendi tamamlanmasına bağlı");
+        else if (!prefixOk(c.id, ["qst"])) push("V-Q01", id, `quest_done görev değil: ${c.id}`);
+      });
+    }
+
+    const stepIds = q.steps.map((s) => s.id);
+    if (new Set(stepIds).size !== stepIds.length) push("V-Q02", id, "adım kimlikleri benzersiz olmalı");
+    q.steps.forEach((s, si) => {
+      for (const o of s.objectives) {
+        const at = `adım ${si + 1} ${o.type}`;
+        if (o.id && !prefixOk(o.id, QUEST_OBJECTIVE_PREFIX[o.type])) push("V-Q01", id, `${at}: hedef kimliği çözülmüyor ya da türü yanlış: ${o.id}`);
+        if (o.tag && !QUEST_KEY_TAG_TYPES.has(o.type) && !tags.has(o.tag)) push("V-Q03", id, `${at}: etiket hiçbir tanımda yok: ${o.tag}`);
+        if (o.mode === "state" && !QUEST_STATE_TYPES.has(o.type)) push("V-Q08", id, `${at}: durum kipinde ölçülemez`);
+        if (o.mode === "state" && o.id && (o.type === "build" || o.type === "research") && o.count !== 1) push("V-Q08", id, `${at}: kimlikli durum hedefi count 1 olmalı`);
+        if (o.mode === "state" && o.type === "upgrade" && o.id && o.count > 7) push("V-Q08", id, `${at}: bina seviyesi en çok 7`);
+        if (o.where && condDepth(o.where) > 3) push("V-Q09", id, `${at}: where derinliği 3'ü aşıyor`);
+      }
+    });
+
+    const checkRewards = (list: { kind: string; id?: string }[] | undefined, where: string, final: boolean) => {
+      for (const r of list ?? []) {
+        if (!QUEST_REWARD_KINDS.has(r.kind)) push("V-Q04", id, `${where}: görevde izinsiz ödül türü ${r.kind}`);
+        if (r.id && !prefixOk(r.id, QUEST_REWARD_PREFIX[r.kind])) push("V-Q04", id, `${where}: ödül kimliği çözülmüyor ya da türü yanlış: ${r.id}`);
+        if (r.id?.startsWith("cur.premium.") && !(final && (q.kind === "story" || q.kind === "season"))) push("V-Q04", id, `${where}: İnci yalnızca hikaye zinciri sonu ve mevsim görevi ödülü`);
+      }
+    };
+    checkRewards(q.onStart, "onStart", false);
+    q.steps.forEach((s, i) => checkRewards(s.rewards, `adım ${i + 1}`, i === q.steps.length - 1));
+    checkRewards(q.rewards, "ödül", true);
+  }
+
+  // quest_done döngüsü (görev hiç açılamaz).
+  const deps = new Map<string, string[]>();
+  for (const { id, q } of quests) {
+    const out: string[] = [];
+    walkCond(q.unlock, (c) => {
+      if (c.type === "quest_done") out.push(c.id);
+    });
+    deps.set(id, out);
+  }
+  const state = new Map<string, 1 | 2>();
+  const visit = (id: string): boolean => {
+    if (state.get(id) === 2) return false;
+    if (state.get(id) === 1) return true;
+    state.set(id, 1);
+    const cyc = (deps.get(id) ?? []).some(visit);
+    state.set(id, 2);
+    return cyc;
+  };
+  for (const { id } of quests) if (visit(id)) push("V-Q09", id, "quest_done zinciri döngülü");
+}
+
 // ---------------------------------------------------------------------------------------------
 // Ada Defteri ve başarım kuralları (docs/26 §3.1-3.6, §5, §6).
 
@@ -426,7 +570,7 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
 // Genişleme kural dosyası `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
 
 /** `base * (num/den)^n`, ham değerin büyüklüğüne göre basamağa yarım yukarı yuvarlanır (tamsayı, BigInt). */
-export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number; step: number }[]): number {
+export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number | undefined; step: number }[]): number {
   const N = BigInt(base) * BigInt(num) ** BigInt(n);
   const D = BigInt(den) ** BigInt(n);
   const st = steps.find((s) => s.below === undefined || N < BigInt(s.below) * D) ?? steps[steps.length - 1]!;
@@ -434,19 +578,50 @@ export function roundedPow(base: number, num: number, den: number, n: number, st
   return Number(((2n * N + step * D) / (2n * step * D)) * step);
 }
 
-interface ParcelRulesFile {
-  formula?: { base: number; growthNum: number; growthDen: number; round: { below?: number; step: number }[] };
-  field?: { min: number; max: number };
-  start?: [number, number][];
-  cap?: number;
-  rows?: { total: number; as: number; sikke: number; materials?: { id: string; n: number }[]; milestone?: string }[];
-  milestones?: { key: string; total: number; steps: { kind: string; materials?: { id: string; n: number }[]; station?: string }[] }[];
-  discovery?: {
-    cp: number;
-    sikkeByAs: { base: number; growthNum: number; growthDen: number; round: number; table: number[] };
-    rings: { innerEdge: number; innerCorner: number; outer: number };
-    kinds: { key: string; count: number; rewards: { id: string; n: number }[][] }[];
-  };
+const PInt = z.number().int();
+/** Miktarın tamsayılığı `resRef` içinde atıfla birlikte raporlanır. */
+const PAmount = z.object({ id: z.string(), n: z.number() });
+/** Şekil denetimi: bozuk dosya derleyiciyi çökertmez, sorun olarak raporlanır; sayılar tamsayıdır. */
+const ParcelRulesFile = z.looseObject({
+  formula: z.object({
+    base: PInt.min(1),
+    growthNum: PInt.min(1),
+    growthDen: PInt.min(1),
+    round: z.array(z.object({ below: PInt.optional(), step: PInt.min(1) })).min(1),
+  }),
+  field: z.object({ min: PInt, max: PInt }),
+  start: z.array(z.tuple([PInt, PInt])),
+  cap: PInt,
+  rows: z.array(z.object({ total: PInt, as: PInt.min(1), sikke: PInt, materials: z.array(PAmount).optional(), milestone: z.string().optional() })),
+  milestones: z.array(
+    z.object({ key: z.string(), total: PInt, steps: z.array(z.object({ kind: z.string(), materials: z.array(PAmount).optional(), station: z.string().optional() })) }),
+  ),
+  discovery: z.object({
+    cp: PInt.min(0),
+    sikkeByAs: z.object({ base: PInt.min(1), growthNum: PInt.min(1), growthDen: PInt.min(1), round: PInt.min(1), table: z.array(PInt) }),
+    rings: z.object({ innerEdge: PInt.min(0), innerCorner: PInt.min(0), outer: PInt.min(0) }),
+    kinds: z.array(z.object({ key: z.string(), count: PInt.min(0), rewards: z.array(z.array(PAmount)) })),
+  }),
+});
+
+/** Keşif halkalarının parsel sayıları; çekirdekteki halka tanımıyla aynı (`core/systems/expansion/model.ts`, docs/09 §3.8). */
+function ringSizes(field: { min: number; max: number }, start: [number, number][]): { innerEdge: number; innerCorner: number; outer: number } {
+  const own = new Set(start.map(([x, z]) => `${x},${z}`));
+  const xs = start.map((p) => p[0]);
+  const zs = start.map((p) => p[1]);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const out = { innerEdge: 0, innerCorner: 0, outer: 0 };
+  for (let z = field.min; z <= field.max; z++) {
+    for (let x = field.min; x <= field.max; x++) {
+      if (own.has(`${x},${z}`)) continue;
+      const dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
+      const dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0;
+      if (dx + dz === 1) out.innerEdge++;
+      else if (dx === 1 && dz === 1) out.innerCorner++;
+      else if (x === field.min || x === field.max || z === field.min || z === field.max) out.outer++;
+    }
+  }
+  return out;
 }
 
 const MILESTONE_TOTALS = [9, 14, 19, 24, 29, 34];
@@ -459,13 +634,14 @@ const DISCOVERY_KINDS = ["wreck", "rocks", "ancient"];
 export function validateParcelRules(raw: unknown, file: string, defs: ValidatedSet["defs"]): Issue[] {
   const out: Issue[] = [];
   const bad = (message: string) => out.push({ rule: "V-X01", file, message });
-  const d = raw as ParcelRulesFile;
-  const f = d.formula;
-  const ms = d.milestones;
-  if (!f || !d.field || !d.start || !d.rows || !ms || !d.discovery || typeof d.cap !== "number") {
-    bad("eksik alan (formula, field, start, cap, rows, milestones, discovery)");
+  const parsed = ParcelRulesFile.safeParse(raw);
+  if (!parsed.success) {
+    for (const i of parsed.error.issues.slice(0, 8)) bad(`şekil ${i.path.join(".")}: ${i.message}`);
     return out;
   }
+  const d = parsed.data;
+  const f = d.formula;
+  const ms = d.milestones;
   const resRef = (where: string, list: { id: string; n: number }[] | undefined) => {
     for (const m of list ?? []) {
       if (defs.get(m.id)?.prefix !== "res") out.push({ rule: "V-X02", file, message: `${where}: çözülmeyen malzeme ${m.id}` });
@@ -474,6 +650,7 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
   };
   if (d.field.min < -6 || d.field.max > 5 || d.field.min > d.field.max) bad("alan kayıt aralığının (-6..5) içinde olmalı");
   if (d.start.length !== 4) bad("başlangıç 4 parsel olmalı");
+  if (d.start.some(([x, z]) => x < d.field.min || x > d.field.max || z < d.field.min || z > d.field.max)) bad("başlangıç parselleri alan içinde olmalı");
   const cells = (d.field.max - d.field.min + 1) ** 2;
   if (d.cap > 36 || d.cap > cells) bad(`parsel tavanı ${d.cap} > min(36, alan ${cells})`);
   let prevAs = 0;
@@ -520,9 +697,50 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
   if (disc.kinds.map((k) => k.key).join(",") !== DISCOVERY_KINDS.join(",")) bad(`keşif türleri sırası ${DISCOVERY_KINDS.join(",")} olmalı (kayıtta dizinle tutulur)`);
   const total = disc.kinds.reduce((a, k) => a + k.count, 0);
   if (total !== disc.rings.innerEdge + disc.rings.innerCorner + disc.rings.outer) bad("keşif adedi halka toplamına eşit olmalı");
+  // Sığmayan işaret çekirdekte sessizce düşerdi (dağıtım halka başına en çok o halkadaki parsel kadar seçer).
+  if (d.start.length > 0) {
+    const room = ringSizes(d.field, d.start);
+    for (const k of ["innerEdge", "innerCorner", "outer"] as const) if (disc.rings[k] > room[k]) bad(`keşif halkası ${k}: ${disc.rings[k]} işaret > ${room[k]} parsel`);
+  }
   for (const k of disc.kinds) {
     if (k.rewards.length !== k.count) bad(`keşif ${k.key}: her keşif sırası için ödül satırı`);
     k.rewards.forEach((r, i) => resRef(`keşif ${k.key}#${i + 1}`, r));
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mağaza ürünleri (docs/25 §3.3, §3.4, §4; docs/42 §3.4). Tüketilmeyen olma ve "para ilerleme
+// satın almaz" şemada zorunludur (`type` sabit, ödül türleri yalnızca görünüm).
+
+/** 1.0 vitrini tek ekrana sığar (docs/25 §3.3-6). */
+const PRODUCTS_MAX_1_0 = 10;
+/** K7 ayrılmıştır, 1.0'da kullanılmaz (docs/25 §3.4). */
+const RESERVED_TIERS = new Set(["K7"]);
+const GIFT_SECTIONS = new Set(["decor", "creator", "bundle"]);
+
+function checkPurchases(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
+  const owner = new Map<string, string>();
+  let count10 = 0;
+  for (const [id, { prefix, def }] of defs) {
+    if (prefix !== "iap") continue;
+    const file = `${id}.json`;
+    const p = def as Purchase;
+    if (p.productId !== id) issues.push({ rule: "V-M01", file, id, message: "productId kimlikle aynı olmalı (iki mağazada aynı ad)" });
+    if (p.since.startsWith("1.0.") && RESERVED_TIERS.has(p.priceTier)) issues.push({ rule: "V-M02", file, id, message: `fiyat kademesi ${p.priceTier} 1.0'da kullanılmaz` });
+    if (p.origin !== "paid") issues.push({ rule: "V-M03", file, id, message: 'ürün origin "paid" olmalı' });
+    if (p.oneTime && p.section !== "bundle") issues.push({ rule: "V-M04", file, id, message: "oneTime yalnızca Kurucu Paketi gibi demetlerde" });
+    if (p.giftCopies > 0 && !GIFT_SECTIONS.has(p.section)) issues.push({ rule: "V-M04", file, id, message: `hediye kopya yalnızca dekor/parça paketlerinde (${p.section})` });
+    if (p.since.startsWith("1.0.")) count10++;
+    for (const g of p.grants) {
+      ref(file, id, g.id);
+      const target = defs.get(g.id)?.def as { origin?: string } | undefined;
+      // Ücretsiz içerik satılamaz (K20; çeşit satılır, yetenek satılmaz).
+      if (target && target.origin !== "paid") issues.push({ rule: "V-M05", file, id, message: `ücretsiz içerik pakete konamaz: ${g.id}` });
+      const prev = owner.get(g.id);
+      if (prev && prev !== id) issues.push({ rule: "V-M06", file, id, message: `${g.id} iki üründe birden (${prev}); örtüşme yasak` });
+      else owner.set(g.id, id);
+    }
+  }
+  if (count10 > PRODUCTS_MAX_1_0) issues.push({ rule: "V-M07", file: "iap", message: `1.0 ürün sayısı ${count10} > ${PRODUCTS_MAX_1_0}` });
 }
