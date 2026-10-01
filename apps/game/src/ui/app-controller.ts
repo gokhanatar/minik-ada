@@ -40,8 +40,14 @@ export function toPlacementView(raw: unknown): PlacementView {
     .map((f) => (typeof f === "string" ? f : isRec(f) && typeof f["kind"] === "string" ? f["kind"] : ""))
     .filter((k): k is FixKind => FIX_KINDS.has(k));
   const m = raw["mode"];
-  const uid = num(raw["uid"]);
-  const ref = typeof raw["ref"] === "string" ? raw["ref"] : null;
+  const uid = num(raw["uid"]) ?? num(raw["selected"]);
+  const ref = typeof raw["ref"] === "string" ? raw["ref"] : typeof raw["placing"] === "string" ? raw["placing"] : null;
+  // Gerçek denetleyici (scene/placement-controller): status "NONE" + selected = seçili nesne;
+  // hayalet varken status doğrulayıcı durumudur (yeni nesne ya da taşıma).
+  if (m === undefined && "selected" in raw) {
+    if (status) return { mode: "ghost", status, fixes, ref, uid, anchor: null };
+    return uid !== null ? { mode: "selected", status: null, fixes: [], ref: null, uid, anchor: null } : NO_PLACEMENT;
+  }
   const mode: PlacementView["mode"] =
     m === "ghost" || m === "placing" || m === "place" ? "ghost" : m === "selected" || m === "select" || m === "move" ? "selected" : m === "idle" || m === "none" ? "none" : status ? (uid !== null ? "selected" : "ghost") : "none";
   const scr = isRec(raw["screen"]) ? raw["screen"] : isRec(raw["anchor"]) ? raw["anchor"] : null;

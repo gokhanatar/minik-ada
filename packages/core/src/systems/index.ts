@@ -1,9 +1,12 @@
 import { CommandRegistry } from "../commands/registry";
 import type { CommandHandler } from "../commands/types";
+import { blueprintHandlers } from "./blueprint";
+import { creationHandlers } from "./creation";
 import { economyHandlers } from "./economy";
 import { npcHandlers } from "./npc";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
+import { terrainHandlers } from "./terrain";
 import { walletHandlers } from "./wallet";
 import { createBuildingHandlers } from "./building";
 import { CONFIRMABLE as PLACE_OK, validatePlacement as placeValidator } from "./placement";
@@ -11,6 +14,9 @@ import { researchHandlers } from "./research";
 import { craftingHandlers } from "./crafting";
 import { gatherHandlers } from "./gather";
 import { lifeHandlers } from "./life";
+import { collectionHandlers, collectionReaction } from "./collection";
+import { expansionHandlers } from "./expansion";
+import { worldHandlers } from "./world";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -21,17 +27,24 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   walletHandlers as readonly CommandHandler[],
   placementHandlers as readonly CommandHandler[],
   progressionHandlers as readonly CommandHandler[],
+  creationHandlers,
+  blueprintHandlers,
   npcHandlers as readonly CommandHandler[],
   createBuildingHandlers({ validate: placeValidator, confirmable: PLACE_OK }),
   researchHandlers as readonly CommandHandler[],
   craftingHandlers as readonly CommandHandler[],
   gatherHandlers as readonly CommandHandler[],
   lifeHandlers as readonly CommandHandler[],
+  terrainHandlers as readonly CommandHandler[],
+  collectionHandlers as readonly CommandHandler[],
+  expansionHandlers as readonly CommandHandler[],
+  worldHandlers as readonly CommandHandler[],
 ];
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
   for (const list of SYSTEMS) for (const h of list) r.register(h);
+  r.addReaction(collectionReaction);
   return r;
 }
 

@@ -1,0 +1,23 @@
+{
+  "id": "col.decor.rockwater_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.rockwater_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.nature.rock_01"
+    },
+    {
+      "ref": "deco.water.well_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}
