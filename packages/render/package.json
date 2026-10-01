@@ -8,6 +8,7 @@
   "dependencies": {
     "@babylonjs/core": "9.28.0",
     "@minik/core": "workspace:*",
+    "@minik/character": "workspace:*",
     "@minik/content": "workspace:*",
     "@minik/geo": "workspace:*",
     "@minik/schema": "workspace:*"

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geo Studio - Karakter</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="./character.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">Geo Studio <span class="muted">minik ada / karakter</span></div>
+      <nav class="tabs">
+        <a class="tab" href="/">Nesneler</a>
+        <button class="tab" data-view="live">Canlı</button>
+        <button class="tab" data-view="sheet">Temas sayfası</button>
+      </nav>
+    </header>
+    <main id="view-live" class="view char-live">
+      <aside class="side char-side" id="slots"></aside>
+      <section class="stage">
+        <canvas id="viewport"></canvas>
+        <div class="hud">
+          <div class="seg" id="anim-seg"></div>
+          <div class="seg" id="pose-seg"></div>
+        </div>
+        <div class="stats" id="stats"></div>
+      </section>
+      <aside class="panel">
+        <h2>Oturma testi</h2>
+        <div id="fit"></div>
+      </aside>
+    </main>
+    <main id="view-sheet" class="view sheet-view" hidden>
+      <div class="sheet-bar">
+        <div>
+          <strong>Karakter temas sayfası</strong>
+          <span class="muted">8 kıyafet x 4 poz (dinlenme, oturma, el sallama, öne eğilme), ön ve 3/4 açı</span>
+        </div>
+        <div class="sheet-actions">
+          <span id="sheet-summary" class="muted"></span>
+          <button id="sheet-render">Yeniden üret</button>
+          <a id="sheet-download" class="button" download="karakter-temas.png">PNG indir</a>
+          <button id="sheet-save">Diske kaydet</button>
+        </div>
+      </div>
+      <div id="sheet-img" class="char-sheet"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
