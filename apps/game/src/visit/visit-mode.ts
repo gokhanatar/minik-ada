@@ -1,27 +1,23 @@
-import { readMinikHeader, sampleToMinik, VisitSession, type ImportContent, type VisitView } from "@minik/core";
-import { SAVE_VERSION, type Island } from "@minik/schema";
+import { readMinikHeader, sampleToMinik, VisitSession, type ImportContent, type IslandSnapshot, type VisitView } from "@minik/core";
+import { SAVE_VERSION, type SaveRoot } from "@minik/schema";
 
 /**
  * Ziyaret modu bağlantısı (docs/29 §3.3–3.4): gömülü örnek adalar ve içe aktarılan `.minik`
- * dosyaları salt-okunur gezilir. Oyuncu durumuna yazılmaz; çıkışta oyuncunun adası yeniden kurulur.
- * Render tarafı mevcut ada görünümünün girdisini (`build(island)`) aynen kullanır.
+ * dosyaları salt-okunur gezilir. Oyuncu durumuna yazılmaz; görüntülemek için store'a girmeyen
+ * bir gösterim kökü kurulur (kimlik tablosu anlık görüntününki). Render tarafı mevcut ada ve
+ * nesne görünümlerinin girdisini aynen kullanır; bağlantı `present` kancasıyla bileşim kökündedir.
  */
 
 /** Örnek ada kaynakları içerik paketinden (derleyicide doğrulanmış). */
 const SAMPLE_SOURCES = import.meta.glob("../../../../packages/content/islands/*.json", { eager: true, import: "default" });
 
-export interface IslandRenderer {
-  build(island: Island): void;
-}
-
 export interface VisitModeOptions {
-  view: IslandRenderer;
-  /** Oyuncunun kendi adası (çıkışta yeniden somutlaşır). */
-  home: () => Island;
   content: ImportContent;
   contentVersion: string;
-  /** Ada yeniden kurulunca (kamera sınırları vb.). */
-  onBuilt?: (view: VisitView | null) => void;
+  /** Gösterim kökünün oyuncuya ait olmayan alanları için taban (yalnızca okunur). */
+  base: () => SaveRoot;
+  /** `root` null ise oyuncunun kendi adasına dönülür. */
+  present: (root: SaveRoot | null, view: VisitView | null) => void;
 }
 
 export interface VisitMode {
@@ -31,6 +27,11 @@ export interface VisitMode {
   enterFile(bytes: Uint8Array): boolean;
   leave(): void;
   toggle(): void;
+}
+
+/** Anlık görüntüden store'a yazılmayan gösterim kökü. */
+export function displayRoot(base: SaveRoot, snap: IslandSnapshot, view: VisitView): SaveRoot {
+  return { ...base, idTable: [...snap.ids], islands: [view.island] };
 }
 
 export function createVisitMode(o: VisitModeOptions): VisitMode {
@@ -44,8 +45,8 @@ export function createVisitMode(o: VisitModeOptions): VisitMode {
 
   const show = (r: ReturnType<VisitSession["open"]>): boolean => {
     if (!r.ok) return false;
-    o.view.build(r.view.island);
-    o.onBuilt?.(r.view);
+    const root = displayRoot(o.base(), r.snapshot, r.view);
+    o.present(root, r.view);
     return true;
   };
 
@@ -67,8 +68,7 @@ export function createVisitMode(o: VisitModeOptions): VisitMode {
       if (session.phase === "idle") return;
       session.command("visit.exit");
       session.leave();
-      o.view.build(o.home());
-      o.onBuilt?.(null);
+      o.present(null, null);
     },
     toggle() {
       if (session.phase === "active") mode.leave();

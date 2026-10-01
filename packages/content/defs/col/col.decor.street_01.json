@@ -1,0 +1,23 @@
+{
+  "id": "col.decor.street_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.street_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.prop.barrel_01"
+    },
+    {
+      "ref": "deco.prop.crate_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

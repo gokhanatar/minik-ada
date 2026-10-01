@@ -1,4 +1,4 @@
-import { ContentId, count, Emblem, GameMs, int, IslandObjectTuple, Meta, NameStatus, Parcel, Uid, type SaveRoot } from "@minik/schema";
+import { ContentId, count, Emblem, GameMs, int, IslandObjectTuple, Meta, NameStatus, Parcel, TerrainChunk, Uid, type SaveRoot } from "@minik/schema";
 import { z } from "zod";
 
 /**
@@ -42,7 +42,7 @@ export const SnapshotIsland = z.strictObject({
   name: SnapshotName,
   level: int().min(1).max(40),
   parcels: z.array(SnapshotParcel).max(SNAPSHOT_LIMITS.parcels),
-  terrain: Loose,
+  terrain: z.array(TerrainChunk).max(SNAPSHOT_LIMITS.parcels),
   zones: Loose,
   objects: z.array(IslandObjectTuple),
   objectExtra: z.record(z.string(), z.looseObject({})),
@@ -155,7 +155,7 @@ export function deriveSnapshot(root: SaveRoot, opts: DeriveOptions = {}): Island
         const theme = p.theme === undefined ? undefined : map.get(p.theme);
         return { px: p.px, pz: p.pz, order: p.order, ...(theme !== undefined ? { theme } : {}) };
       }),
-      terrain: scrub(isl.terrain),
+      terrain: isl.terrain.map((c) => ({ px: c.px, pz: c.pz, height: c.height, paint: c.paint, ...(c.ramps ? { ramps: [...c.ramps] } : {}) })),
       zones: scrub(isl.zones),
       objects,
       objectExtra,

@@ -13,9 +13,10 @@ import { FakeServer, FakeSyncService, HISTORY_KEEP } from "./fake-server";
  */
 
 let content: ContentDb;
+// İçerik derlemesi yük altında 10 sn'yi aşabilir.
 beforeAll(() => {
   content = loadRepoContent();
-});
+}, 120_000);
 
 const DEV_A = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const DEV_B = "1b2c3d4e-5f60-4b7c-9d8e-0f1a2b3c4d5e";

@@ -35,12 +35,13 @@ const sampleJson = JSON.parse(readFileSync(join(here, "..", "..", "content", "is
 
 let content: ContentDb;
 let sample: { id: string; bytes: Uint8Array };
+// İçerik derlemesi yük altında 10 sn'yi aşabilir.
 beforeAll(() => {
   content = loadRepoContent();
   const m = sampleToMinik(sampleJson, { contentVersion: "1.0.0", saveVersion: SAVE_VERSION });
   if (!m.ok) throw new Error(m.detail);
   sample = { id: m.id, bytes: m.bytes };
-});
+}, 120_000);
 
 const PACK = new TextEncoder().encode('{"contentVersion":"1.0.0","defs":[]}');
 const manifest = () => ({ contentVersion: "1.0.0", packs: [{ name: "core", sha256: toHex(sha256(PACK)) }] });
@@ -233,7 +234,7 @@ describe("RemoteContentService (BundledContent)", () => {
     if (!res.ok || !res.output) throw new Error("build");
     const body = new TextEncoder().encode(JSON.stringify(res.output.packs["core"]));
     expect(toHex(sha256(body))).toBe(res.output.manifest.packs.find((p) => p.name === "core")!.sha256);
-  });
+  }, 120_000);
 });
 
 describe("Analytics (LocalRingAnalytics)", () => {

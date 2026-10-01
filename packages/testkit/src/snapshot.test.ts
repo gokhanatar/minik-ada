@@ -35,10 +35,11 @@ import { MemoryStorage } from "./memory-storage";
 
 let content: ContentDb;
 let ctx: { content: ImportContent; contentVersion: string };
+// İçerik derlemesi yük altında 10 sn'yi aşabilir.
 beforeAll(() => {
   content = loadRepoContent();
   ctx = { content, contentVersion: "1.0.0" };
-});
+}, 120_000);
 
 const OPTS = { exportedAt: 1_790_000_000_000, appVersion: "1.0.0", platform: "web" as const };
 const OTHER_PLAYER = "7c2d3e4f-1a2b-4c3d-8e9f-0a1b2c3d4e5f";

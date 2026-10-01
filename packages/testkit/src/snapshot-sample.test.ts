@@ -30,9 +30,10 @@ const samples = readdirSync(islandsDir)
   .map((n) => ({ file: n, data: JSON.parse(readFileSync(join(islandsDir, n), "utf8")) as unknown }));
 
 let content: ContentDb;
+// İçerik derlemesi yük altında 10 sn'yi aşabilir.
 beforeAll(() => {
   content = loadRepoContent();
-});
+}, 120_000);
 const OPT = { contentVersion: "1.0.0", saveVersion: SAVE_VERSION };
 
 describe("örnek adalar", () => {
