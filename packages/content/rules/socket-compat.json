@@ -1,0 +1,21 @@
+{
+  "id": "socket-compat",
+  "ver": 1,
+  "types": ["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic"],
+  "compat": {
+    "flat": ["flat", "edge", "peg", "ridge", "magic"],
+    "edge": ["flat", "edge", "rail", "ridge", "eave", "magic"],
+    "peg": ["flat", "hole", "magic"],
+    "hole": ["peg", "axle", "magic"],
+    "rail": ["edge", "rail", "magic"],
+    "frame": ["insert", "magic"],
+    "insert": ["frame", "magic"],
+    "ridge": ["flat", "edge", "eave", "magic"],
+    "eave": ["edge", "ridge", "magic"],
+    "hang": ["hook", "magic"],
+    "hook": ["hang", "magic"],
+    "axle": ["hole", "hub", "magic"],
+    "hub": ["axle", "magic"],
+    "magic": ["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic"]
+  }
+}

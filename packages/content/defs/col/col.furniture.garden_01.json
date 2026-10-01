@@ -1,0 +1,29 @@
+{
+  "id": "col.furniture.garden_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "furniture"
+  ],
+  "nameKey": "col.furniture.garden_01.name",
+  "origin": "base",
+  "kind": "furniture",
+  "entries": [
+    {
+      "ref": "deco.seat.bench_01"
+    },
+    {
+      "ref": "deco.seat.chair_01"
+    },
+    {
+      "ref": "deco.table.table_01"
+    },
+    {
+      "ref": "deco.prop.umbrella_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

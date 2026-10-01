@@ -1,0 +1,39 @@
+{
+  "id": "col.building.founding_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "building"
+  ],
+  "nameKey": "col.building.founding_01.name",
+  "origin": "base",
+  "kind": "building",
+  "entries": [
+    {
+      "ref": "bld.home.house_01"
+    },
+    {
+      "ref": "bld.nature.garden_01"
+    },
+    {
+      "ref": "bld.home.workshop_01"
+    },
+    {
+      "ref": "bld.home.storage_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 2
+    }
+  ],
+  "frozen": true
+}
