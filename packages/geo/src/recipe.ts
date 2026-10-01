@@ -13,9 +13,12 @@ import {
 import { hashString, mulberry32, type Vec2, type Vec3 } from "./math";
 import * as M from "./mesh";
 import type { Mark, Mesh } from "./mesh";
+import { cullInterior } from "./cull";
+import * as Df from "./deform";
 import { emitColor, toneColor, type EmitId, type PaletteColor, type ToneId, type ToneValue } from "./palette";
+import { HANDLE_KINDS, type HandleKind } from "./part";
 import * as Pr from "./primitives";
-import { arcNodes, makeProfile, path, rectOutline, ngonOutline, type PNode, type Profile } from "./profile";
+import { arcNodes, arcPath, makeProfile, path, rectOutline, ngonOutline, type PNode, type Profile } from "./profile";
 import { familyBevel, KIT_VERSION, P1, P2, P3, P4, U_PER_M, type Detail } from "./quality";
 
 export type SizeClass = "small" | "medium" | "large" | "building";
@@ -87,8 +90,12 @@ export interface BuildCtx {
   sweep(section: readonly PNode[], pathPts: readonly Vec3[], opts?: Omit<Pr.SweepOpts, "detail">): Mesh;
   extrude(outline: readonly PNode[], depth: number, opts?: Omit<Pr.ExtrudeOpts, "detail">): Mesh;
   plate(outline: readonly PNode[], thickness: number): Mesh;
+  wedge(size: Vec3, apex?: number, opts?: Omit<Pr.WedgeOpts, "detail">): Mesh;
+  arch(span: number, rise: number, thickness: number, depth: number, opts?: Omit<Pr.ArchOpts, "detail">): Mesh;
   profile(nodes: readonly PNode[], opts?: { closed?: boolean; round?: number }): Profile;
   arc(center: Vec2, radius: number, a0Deg: number, a1Deg: number, c?: PaletteColor): PNode[];
+  /** Ekstrüzyon çevresine yay: iç noktalar düzgün, uçlar pahlanan köşe. */
+  arcPath(center: Vec2, radius: number, a0Deg: number, a1Deg: number, opts?: { ends?: "corner" | "none" }): PNode[];
   readonly path: typeof path;
   rect(w: number, h: number): Vec2[];
   ngon(n: number, r: number, startDeg?: number): Vec2[];
@@ -108,6 +115,11 @@ export interface BuildCtx {
   warp(m: Mesh, fn: (p: Vec3) => Vec3): Mesh;
   flattenBase(m: Mesh, y?: number): Mesh;
   offsetShell(m: Mesh, thickness: number): Mesh;
+  bend(m: Mesh, angleDeg: number, opts?: Omit<Df.BendOpts, "detail">): Mesh;
+  twist(m: Mesh, angleDeg: number, opts?: Omit<Df.TwistOpts, "detail">): Mesh;
+  taper(m: Mesh, ratio: number, axis?: Df.Axis): Mesh;
+  clip(m: Mesh, target: Df.ClipPlane | Df.ClipBox): Mesh;
+  cullInterior(m: Mesh): Mesh;
 
   markInteraction(m: Mesh, id: string, kind: string, pos: Vec3, yawDeg: number): Mesh;
   markSurface(m: Mesh, id: string, pos: Vec3, size: Vec2): Mesh;
@@ -127,6 +139,8 @@ export interface RecipeDef<P extends Record<string, ParamSpec>> {
   readonly proportions?: readonly ProportionKey[];
   readonly tags?: readonly string[];
   readonly params: P;
+  /** Oyuncuya şekil tutamacı olarak açılan parametreler ve tutamaç türü (docs/48 §3.3 `handles`). */
+  readonly handles?: { readonly [K in keyof P]?: HandleKind };
   readonly sockets?: readonly SocketDef[] | ((p: ParamValues<P>) => readonly SocketDef[]);
   build(ctx: BuildCtx, p: ParamValues<P>): Mesh;
 }
@@ -141,6 +155,7 @@ export interface Recipe {
   readonly proportions: readonly ProportionKey[];
   readonly tags: readonly string[];
   readonly params: Readonly<Record<string, ParamSpec>>;
+  readonly handles: Readonly<Record<string, HandleKind>>;
   readonly sockets?: readonly SocketDef[] | ((p: Readonly<Record<string, number>>) => readonly SocketDef[]);
   build(ctx: BuildCtx, p: Readonly<Record<string, number>>): Mesh;
 }
@@ -155,6 +170,13 @@ export function defineRecipe<P extends Record<string, ParamSpec>>(def: RecipeDef
       s.step > 0 && s.min <= s.default && s.default <= s.max && (s.default - s.min) % s.step === 0;
     if (!ok) throw new Pr.GeoError(`${def.id}: parametre ${k} tamsayı adımlı aralıkta olmalı`);
   }
+  const handles: Record<string, HandleKind> = {};
+  for (const [k, kind] of Object.entries(def.handles ?? {}) as [string, HandleKind | undefined][]) {
+    if (!kind) continue;
+    if (!(k in def.params)) throw new Pr.GeoError(`${def.id}: tutamaç ${k} bir parametre değil`);
+    if (!HANDLE_KINDS.includes(kind)) throw new Pr.GeoError(`${def.id}: bilinmeyen tutamaç türü ${kind}`);
+    handles[k] = kind;
+  }
   const r: Recipe = {
     id: def.id,
     kitVer: def.kitVer,
@@ -164,6 +186,7 @@ export function defineRecipe<P extends Record<string, ParamSpec>>(def: RecipeDef
     proportions: def.proportions ?? [],
     tags: def.tags ?? [],
     params: def.params,
+    handles,
     build: (ctx, p) => def.build(ctx, p as ParamValues<P>),
   };
   if (def.sockets) {
@@ -216,8 +239,11 @@ export function createCtx(recipe: Pick<Recipe, "id" | "interactive" | "themed">,
     sweep: (section, pts, opts = {}) => Pr.sweep(section, pts, { ...opts, detail }),
     extrude: (outline, depth, opts = {}) => Pr.extrude(outline, depth, { ...opts, detail }),
     plate: (outline, t) => Pr.plate(outline, t, q),
+    wedge: (size, apex, opts = {}) => Pr.wedge(size, apex, { ...opts, detail }),
+    arch: (span, rise, t, depth, opts = {}) => Pr.arch(span, rise, t, depth, { ...opts, detail }),
     profile: (nodes, opts = {}) => makeProfile(nodes, { ...opts, detail }),
     arc: (center, radius, a0, a1, c) => arcNodes(center, radius, a0, a1, detail, c ? { c } : {}),
+    arcPath: (center, radius, a0, a1, opts = {}) => arcPath(center, radius, a0, a1, detail, opts),
     path,
     rect: rectOutline,
     ngon: ngonOutline,
@@ -235,6 +261,11 @@ export function createCtx(recipe: Pick<Recipe, "id" | "interactive" | "themed">,
     warp: M.warp,
     flattenBase: (m, y) => M.flattenBase(m, y),
     offsetShell: M.offsetShell,
+    bend: (m, angle, opts = {}) => Df.bend(m, angle, { ...opts, detail }),
+    twist: (m, angle, opts = {}) => Df.twist(m, angle, { ...opts, detail }),
+    taper: (m, ratio, axis) => Df.taper(m, ratio, axis),
+    clip: Df.clip,
+    cullInterior: (m) => cullInterior(m),
     markInteraction: (m, id, kind, pos, yawDeg) => M.addMark(m, { kind: "interaction", id, pos, data: { kind, yaw: yawDeg } }),
     markSurface: (m, id, pos, size) => M.addMark(m, { kind: "surface", id, pos, data: { w: size[0], d: size[1] } }),
     markLight: (m, id, pos) => M.addMark(m, { kind: "light", id, pos }),

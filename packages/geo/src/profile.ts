@@ -166,6 +166,31 @@ export function arcNodes(
   return out;
 }
 
+/**
+ * Ekstrüzyon çevresi için yay: iç noktalar düzgün (komşulardan normal), uçlar köşe düğümü
+ * (çevre yuvarlamasıyla pahlanır; düz kenara keskin geçiş olmaz). `ends: "none"` uçları atlar.
+ */
+export function arcPath(
+  center: Vec2,
+  radius: number,
+  a0Deg: number,
+  a1Deg: number,
+  detail: Detail,
+  opts: { segs?: number; ends?: "corner" | "none" } = {},
+): PNode[] {
+  const segs = Math.max(1, opts.segs ?? arcSegs(radius, a1Deg - a0Deg, detail));
+  const out: PNode[] = [];
+  for (let k = 0; k <= segs; k++) {
+    const a = (a0Deg + ((a1Deg - a0Deg) * k) / segs) * DEG;
+    const p: Vec2 = [center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius];
+    const end = k === 0 || k === segs;
+    if (end) {
+      if ((opts.ends ?? "corner") === "corner") out.push(p);
+    } else out.push({ p, smooth: true });
+  }
+  return out;
+}
+
 /** Kenarları w x h, köşeleri yuvarlanacak dikdörtgen çevresi (CCW, merkezli). */
 export function rectOutline(w: number, h: number): Vec2[] {
   return [
@@ -257,6 +282,77 @@ export function triangulate(pts: readonly Vec2[]): [number, number, number][] {
   if (idx.length === 3) tris.push([idx[0]!, idx[1]!, idx[2]!]);
   else if (idx.length > 3) for (let i = 1; i < idx.length - 1; i++) tris.push([idx[0]!, idx[i]!, idx[i + 1]!]);
   return tris;
+}
+
+/**
+ * Delikli çokgen üçgenleme: her delik, en sağ köşesinden görünen bir dış köşeye köprüyle bağlanıp
+ * tek basit çokgene çevrilir, sonra kulak kırpılır. Dış çevre ve delikler her yönde verilebilir.
+ * İndeksler birleşik diziye göre: [dış..., delik0..., delik1...].
+ */
+export function triangulateHoles(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): [number, number, number][] {
+  if (holes.length === 0) return triangulate(outer);
+  const all: Vec2[] = [...outer];
+  let poly = outer.map((_, i) => i);
+  if (polygonArea(outer) < 0) poly.reverse();
+  const lists = holes.map((h) => {
+    const base = all.length;
+    all.push(...h);
+    const idx = h.map((_, i) => base + i);
+    if (polygonArea(h) > 0) idx.reverse();
+    return idx;
+  });
+  const maxX = (l: number[]) => Math.max(...l.map((i) => all[i]![0]));
+  lists.sort((a, b) => maxX(b) - maxX(a));
+  for (const hole of lists) {
+    let mi = 0;
+    for (let i = 1; i < hole.length; i++) {
+      const p = all[hole[i]!]!, q = all[hole[mi]!]!;
+      if (p[0] > q[0] || (p[0] === q[0] && p[1] < q[1])) mi = i;
+    }
+    const M = all[hole[mi]!]!;
+    let best = Infinity, bi = -1;
+    for (let e = 0; e < poly.length; e++) {
+      const p = all[poly[e]!]!, q = all[poly[(e + 1) % poly.length]!]!;
+      if (p[1] > M[1] === q[1] > M[1]) continue;
+      const x = p[0] + ((M[1] - p[1]) * (q[0] - p[0])) / (q[1] - p[1]);
+      if (x >= M[0] - 1e-12 && x < best) {
+        best = x;
+        bi = e;
+      }
+    }
+    let ci: number;
+    if (bi < 0) {
+      // ışın kesmezse en yakın köşe
+      ci = 0;
+      for (let i = 1; i < poly.length; i++) if (v2.len(v2.sub(all[poly[i]!]!, M)) < v2.len(v2.sub(all[poly[ci]!]!, M))) ci = i;
+    } else {
+      const ea = bi, eb = (bi + 1) % poly.length;
+      ci = all[poly[ea]!]![0] > all[poly[eb]!]![0] ? ea : eb;
+      const I: Vec2 = [best, M[1]];
+      const C = all[poly[ci]!]!;
+      const inTri = (p: Vec2) => {
+        const d1 = v2.cross(v2.sub(I, M), v2.sub(p, M));
+        const d2 = v2.cross(v2.sub(C, I), v2.sub(p, I));
+        const d3 = v2.cross(v2.sub(M, C), v2.sub(p, C));
+        return (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0);
+      };
+      let bestAng = Infinity;
+      for (let i = 0; i < poly.length; i++) {
+        if (i === ci) continue;
+        const p = all[poly[i]!]!;
+        if (p[0] <= M[0] || !inTri(p)) continue;
+        const ang = Math.atan2(Math.abs(p[1] - M[1]), p[0] - M[0]);
+        if (ang < bestAng - 1e-12) {
+          bestAng = ang;
+          ci = i;
+        }
+      }
+    }
+    const ring = [...hole.slice(mi), ...hole.slice(0, mi), hole[mi]!];
+    poly = [...poly.slice(0, ci + 1), ...ring, poly[ci]!, ...poly.slice(ci + 1)];
+  }
+  const pts = poly.map((i) => all[i]!);
+  return triangulate(pts).map(([a, b, c]) => [poly[a]!, poly[b]!, poly[c]!]);
 }
 
 /** 3B yol yardımcıları. */
