@@ -1,0 +1,29 @@
+{
+  "id": "research.editor.dairesel_simetri_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "editor",
+    "tool"
+  ],
+  "nameKey": "research.editor.dairesel_simetri_01.name",
+  "origin": "base",
+  "branch": "editor",
+  "tier": 5,
+  "requires": [
+    "research.editor.modul_01"
+  ],
+  "minAs": 23,
+  "cost": {
+    "inspire": 160
+  },
+  "unlocks": [
+    {
+      "kind": "tool",
+      "key": "symmetry_radial"
+    }
+  ],
+  "editorTier": "master"
+}

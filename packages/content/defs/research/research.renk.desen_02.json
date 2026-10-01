@@ -1,0 +1,33 @@
+{
+  "id": "research.renk.desen_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "renk",
+    "family"
+  ],
+  "nameKey": "research.renk.desen_02.name",
+  "origin": "base",
+  "branch": "renk",
+  "tier": 3,
+  "requires": [
+    "research.renk.damga_01"
+  ],
+  "minAs": 13,
+  "cost": {
+    "inspire": 70
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "pattern.set_2"
+    },
+    {
+      "kind": "feature",
+      "key": "pattern_angle_15"
+    }
+  ],
+  "editorTier": "free"
+}
