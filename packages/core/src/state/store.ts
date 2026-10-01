@@ -3,7 +3,7 @@ import { runCommand, type TxRecord, type TxResult } from "../commands/dispatch";
 import type { CommandRegistry } from "../commands/registry";
 import { DEFAULT_LIMITS, type Command, type Limits, type Origin, type Reject, type State } from "../commands/types";
 import { EventBus } from "../events/bus";
-import { nullLog, type Log } from "../ports";
+import { emptyContent, nullLog, type ContentLookup, type Log } from "../ports";
 import { deepFreeze } from "../shared/invariants";
 
 export interface StoreOptions {
@@ -13,6 +13,7 @@ export interface StoreOptions {
   gameClock?: () => number;
   /** Geliştirme/test: her işlemde değişmez denetimi ve derin dondurma. */
   dev?: boolean;
+  content?: ContentLookup;
 }
 
 export type CommitListener = (record: TxRecord, state: State) => void;
@@ -27,6 +28,7 @@ export class Store {
   private readonly log: Log;
   private readonly gameClock: () => number;
   private readonly dev: boolean;
+  readonly content: ContentLookup;
   private readonly commitListeners = new Set<CommitListener>();
   private readonly stateListeners = new Set<(s: State) => void>();
   private gestureSeq = 0;
@@ -41,6 +43,7 @@ export class Store {
     this.log = opts.log ?? nullLog;
     this.gameClock = opts.gameClock ?? (() => root.meta.playTimeMs);
     this.dev = opts.dev ?? false;
+    this.content = opts.content ?? emptyContent;
     this.events = new EventBus(this.log);
     this.state = this.prepare({ root, session: { redo: { island: [], editor: [] } } });
   }
@@ -66,6 +69,7 @@ export class Store {
     const gid = gestureId ?? this.newGesture();
     const res = runCommand(this.registry, this.state, cmd, { gestureId: gid, gameMs: this.gameClock(), origin }, this.limits, {
       checkInvariants: this.dev,
+      content: this.content,
     });
     if (!res.ok) {
       if (res.code === "invariant_violation") this.log.event("core", "invariant_violation", { type: cmd.type, detail: res.reasons.join(";") });
@@ -81,6 +85,7 @@ export class Store {
     if (!cmd) return { ok: false, code: "replay_bad_record", reasons: [String(record.seq)] };
     const res = runCommand(this.registry, this.state, cmd, { gestureId: record.gestureId, gameMs: record.gameMs, origin: "replay", replayUndo: record.undo }, this.limits, {
       checkInvariants: this.dev,
+      content: this.content,
     });
     if (!res.ok) return res;
     if (res.record.seq !== record.seq) return { ok: false, code: "replay_seq_gap", reasons: [`${res.record.seq}!=${record.seq}`] };

@@ -1,5 +1,6 @@
 import type { SaveRoot, UndoEntry } from "@minik/schema";
 import type { ZodType } from "zod";
+import type { ContentLookup } from "../ports";
 import type { Rng } from "../shared/rng";
 
 /** Komut: `alan.eylem` + yalnızca tamsayı/metin/kimlik içeren yük (docs/46 §3.3). */
@@ -48,6 +49,7 @@ export const DEFAULT_LIMITS: Limits = {
 };
 
 export interface Ctx {
+  readonly content: ContentLookup;
   readonly now: number;
   readonly rng: Rng;
   readonly limits: Limits;

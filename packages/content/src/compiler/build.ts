@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
+import { OverlapClass } from "@minik/schema";
 import { validateDefs, type Issue, type SourceDef } from "./validate.ts";
 
 /**
@@ -10,7 +11,7 @@ import { validateDefs, type Issue, type SourceDef } from "./validate.ts";
 
 export interface PackOutput {
   manifest: { contentVersion: string; packs: { name: string; sha256: string; count: number }[] };
-  packs: Record<string, { contentVersion: string; defs: Record<string, unknown>[] }>;
+  packs: Record<string, { contentVersion: string; defs: Record<string, unknown>[]; rules?: Record<string, unknown> }>;
 }
 
 export interface BuildResult {
@@ -47,8 +48,37 @@ function stable(v: unknown): unknown {
   return v;
 }
 
-export function buildContent(defsDir: string, contentVersion: string): BuildResult {
+/** Kural dosyaları (çakışma matrisi vb.): şekil ve simetri denetimi. */
+export function loadRules(rulesDir: string, issues: Issue[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  let names: string[] = [];
+  try {
+    names = readdirSync(rulesDir).filter((n) => n.endsWith(".json")).sort();
+  } catch {
+    return out;
+  }
+  for (const n of names) {
+    const data = JSON.parse(readFileSync(join(rulesDir, n), "utf8")) as { matrix?: Record<string, Record<string, unknown>> };
+    const name = basename(n, ".json");
+    if (name === "overlap-matrix") {
+      const m = data.matrix ?? {};
+      const classes = OverlapClass.options as readonly string[];
+      for (const a of classes) {
+        for (const c of classes) {
+          const v = m[a]?.[c];
+          if (v === undefined) issues.push({ rule: "V-O01", file: n, message: "eksik hücre " + a + "/" + c });
+          else if (JSON.stringify(v) !== JSON.stringify(m[c]?.[a])) issues.push({ rule: "V-O02", file: n, message: "simetrik değil " + a + "/" + c });
+        }
+      }
+    }
+    out[name] = data;
+  }
+  return out;
+}
+
+export function buildContent(defsDir: string, contentVersion: string, rulesDir = join(defsDir, "..", "rules")): BuildResult {
   const { defs, issues } = validateDefs(loadSources(defsDir));
+  const rules = loadRules(rulesDir, issues);
   if (issues.length > 0) return { ok: false, issues, output: null };
   const byPack = new Map<string, Record<string, unknown>[]>();
   for (const id of [...defs.keys()].sort()) {
@@ -60,7 +90,7 @@ export function buildContent(defsDir: string, contentVersion: string): BuildResu
   const packs: PackOutput["packs"] = {};
   const manifest: PackOutput["manifest"] = { contentVersion, packs: [] };
   for (const [name, list] of byPack) {
-    const body = { contentVersion, defs: list };
+    const body = name === "core" ? { contentVersion, defs: list, rules } : { contentVersion, defs: list };
     packs[name] = body;
     const sha256 = createHash("sha256").update(JSON.stringify(body)).digest("hex");
     manifest.packs.push({ name, sha256, count: list.length });

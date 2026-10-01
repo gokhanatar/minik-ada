@@ -1,0 +1,9 @@
+{
+  "name": "@minik/geo-studio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": { "dev": "vite --host", "build": "vite build", "typecheck": "tsc --noEmit -p ." },
+  "dependencies": { "@minik/geo": "workspace:*", "@babylonjs/core": "9.28.0" },
+  "devDependencies": { "vite": "8.3.1" }
+}

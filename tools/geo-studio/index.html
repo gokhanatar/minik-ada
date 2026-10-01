@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geo Studio</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">Geo Studio <span class="muted">minik ada / geometri kiti</span></div>
+      <nav class="tabs">
+        <button class="tab" data-view="preview">Önizleme</button>
+        <button class="tab" data-view="sheet">Temas sayfası</button>
+      </nav>
+    </header>
+    <main id="view-preview" class="view">
+      <aside class="side">
+        <input id="search" class="search" type="search" placeholder="Reçete ara" autocomplete="off" />
+        <ul id="recipe-list" class="list"></ul>
+      </aside>
+      <section class="stage">
+        <canvas id="viewport"></canvas>
+        <div class="hud">
+          <div class="seg" id="lod-seg">
+            <button data-lod="0">LOD0</button>
+            <button data-lod="1">LOD1</button>
+            <button data-lod="2">LOD2</button>
+          </div>
+          <div class="toggles">
+            <label><input type="checkbox" id="t-collision" checked /> Çarpışma</label>
+            <label><input type="checkbox" id="t-footprint" checked /> Ayak izi</label>
+            <label><input type="checkbox" id="t-sockets" checked /> Soket / işaret</label>
+            <label><input type="checkbox" id="t-scale" checked /> Ölçek referansı</label>
+            <label><input type="checkbox" id="t-wire" /> Tel kafes</label>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+      </section>
+      <aside class="panel">
+        <h2 id="recipe-title">-</h2>
+        <div class="meta-line" id="recipe-sub"></div>
+        <section>
+          <h3>Parametreler</h3>
+          <div id="params"></div>
+          <button id="reset-params" class="ghost">Varsayılana dön</button>
+        </section>
+        <section>
+          <h3>Stil denetçisi</h3>
+          <div id="validator"></div>
+        </section>
+        <section>
+          <h3>Türetilenler (U)</h3>
+          <div id="derived"></div>
+        </section>
+      </aside>
+    </main>
+    <main id="view-sheet" class="view sheet-view" hidden>
+      <div class="sheet-bar">
+        <div>
+          <strong>Temas sayfası</strong>
+          <span class="muted">sabit ışık, yaw 45, eğim 35, FOV 25; büyük kare LOD0, köşede LOD1</span>
+        </div>
+        <div class="sheet-actions">
+          <span id="sheet-summary" class="muted"></span>
+          <button id="sheet-render">Yeniden üret</button>
+          <a id="sheet-download" class="button" download="temas-sayfasi.png">PNG indir</a>
+          <button id="sheet-save">Diske kaydet</button>
+        </div>
+      </div>
+      <div id="sheet-grid" class="sheet-grid"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

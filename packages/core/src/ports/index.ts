@@ -45,3 +45,11 @@ export const nullLog: Log = { event() {} };
 export interface WallClock {
   nowMs(): number;
 }
+
+/** İçerik sorgusu (docs/46 §3.3 Ctx.content). ContentDb yapısal olarak uyar; core content paketini içe aktarmaz. */
+export interface ContentLookup {
+  get<T = Record<string, unknown>>(id: string): T | undefined;
+  rule<T = unknown>(name: string): T | undefined;
+}
+
+export const emptyContent: ContentLookup = { get: () => undefined, rule: () => undefined };

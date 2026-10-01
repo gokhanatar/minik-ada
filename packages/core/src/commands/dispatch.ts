@@ -1,6 +1,7 @@
 import type { SaveRoot, UndoEntry } from "@minik/schema";
 import { findNonInteger } from "../shared/invariants";
 import { createRng } from "../shared/rng";
+import { emptyContent, type ContentLookup } from "../ports";
 import type { CommandRegistry } from "./registry";
 import { reject, type Command, type CommandMeta, type Ctx, type DomainEvent, type Limits, type Reject, type State, type UndoStack } from "./types";
 
@@ -44,6 +45,7 @@ export type TxResult = TxOk | Reject;
 
 export interface TxOptions {
   checkInvariants: boolean;
+  content?: ContentLookup;
 }
 
 interface Step {
@@ -174,7 +176,7 @@ export function runCommand(
   opts: TxOptions,
 ): TxResult {
   const rng = createRng(state.root.meta.rng.seed, state.root.meta.rng.counter);
-  const ctx: Ctx = { now: meta.gameMs, rng, limits, meta };
+  const ctx: Ctx = { content: opts.content ?? emptyContent, now: meta.gameMs, rng, limits, meta };
 
   if (cmd.type === UNDO || cmd.type === REDO) return runHistory(registry, state, cmd, ctx, opts);
 

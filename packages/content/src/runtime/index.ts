@@ -5,17 +5,20 @@
 
 export interface ContentPack {
   contentVersion: string;
+  rules?: Record<string, unknown>;
   defs: Array<{ id: string; tags?: string[]; deprecated?: boolean; remapTo?: { id: string } } & Record<string, unknown>>;
 }
 
 export class ContentDb {
   private readonly byId = new Map<string, ContentPack["defs"][number]>();
   private readonly byTag = new Map<string, string[]>();
+  private readonly rules = new Map<string, unknown>();
   readonly contentVersion: string;
 
   constructor(packs: readonly ContentPack[]) {
     this.contentVersion = packs[0]?.contentVersion ?? "0.0.0";
     for (const p of packs) {
+      for (const [k, v] of Object.entries(p.rules ?? {})) this.rules.set(k, v);
       for (const d of p.defs) {
         this.byId.set(d.id, d);
         for (const t of d.tags ?? []) {
@@ -25,6 +28,10 @@ export class ContentDb {
         }
       }
     }
+  }
+
+  rule<T = unknown>(name: string): T | undefined {
+    return this.rules.get(name) as T | undefined;
   }
 
   get<T = Record<string, unknown>>(id: string): T | undefined {
