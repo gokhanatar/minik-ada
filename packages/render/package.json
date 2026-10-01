@@ -1,0 +1,15 @@
+{
+  "name": "@minik/render",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "dependencies": {
+    "@babylonjs/core": "9.28.0",
+    "@minik/core": "workspace:*",
+    "@minik/content": "workspace:*",
+    "@minik/geo": "workspace:*",
+    "@minik/schema": "workspace:*"
+  }
+}

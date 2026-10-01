@@ -110,6 +110,24 @@ importers:
         specifier: workspace:*
         version: link:../schema
 
+  packages/render:
+    dependencies:
+      '@babylonjs/core':
+        specifier: 9.28.0
+        version: 9.28.0
+      '@minik/content':
+        specifier: workspace:*
+        version: link:../content
+      '@minik/core':
+        specifier: workspace:*
+        version: link:../core
+      '@minik/geo':
+        specifier: workspace:*
+        version: link:../geo
+      '@minik/schema':
+        specifier: workspace:*
+        version: link:../schema
+
   packages/schema:
     dependencies:
       zod:
