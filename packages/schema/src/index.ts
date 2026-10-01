@@ -13,6 +13,7 @@ export {
   NpcState,
   Parcel,
   Player,
+  PurchaseRecord,
   QuarantineEntry,
   QUEST_ACTIVE_MAX, QuestEntry, QuestState,
   ROOT_KEYS,

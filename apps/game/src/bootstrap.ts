@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
-import { IdbStorage, NativeStorage } from "@minik/platform";
+import { FakeIap, fakeCatalog, IdbStorage, NativeIap, NativeStorage, StoreEntitlements, storeHost } from "@minik/platform";
 import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
@@ -82,6 +82,12 @@ async function main(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void save.flush().then(() => save.snapshot());
   });
+  // Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
+  const iapDefs = (corePack as unknown as { defs: { id: string; priceTier?: string }[] }).defs.filter((d) => d.id.startsWith("iap."));
+  const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))));
+  const entitlements = new StoreEntitlements(iap, storeHost(store), { now: () => Date.now(), persist: () => save.flush(), tzOffsetMin: () => -new Date().getTimezoneOffset() });
+  void entitlements.start();
+  document.addEventListener("visibilitychange", () => void (!document.hidden && entitlements.refresh()));
 
   // 6) Render.
   const { engine, backend } = await createEngine(canvas);
@@ -272,7 +278,7 @@ async function main(): Promise<void> {
   // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
   const audio = mountAudio({ store, content, log });
   (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine };
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements };
 }
 
 main().catch((e) => {

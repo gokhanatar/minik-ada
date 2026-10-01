@@ -1,0 +1,22 @@
+{
+  "id": "iap.skin.wood_cabin_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "iap",
+    "skin"
+  ],
+  "nameKey": "item.iap.skin.wood_cabin_01.name",
+  "descKey": "item.iap.skin.wood_cabin_01.desc",
+  "origin": "paid",
+  "productId": "iap.skin.wood_cabin_01",
+  "type": "non_consumable",
+  "section": "skin",
+  "grants": [],
+  "giftCopies": 0,
+  "priceTier": "K3",
+  "parentGate": true,
+  "familyShareable": true,
+  "refundPolicy": "keep_placed"
+}
