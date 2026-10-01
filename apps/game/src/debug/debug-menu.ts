@@ -8,6 +8,8 @@ export interface DebugInfo {
   fps(): number;
   drawCalls(): number;
   backend: string;
+  /** Ek geliştirici düğmeleri (ör. ziyaret modu). */
+  actions?: readonly { label: string; run: () => void }[];
 }
 
 export function mountDebugMenu(root: HTMLElement, store: Store, save: SaveManager, info: DebugInfo): () => void {
@@ -28,6 +30,7 @@ export function mountDebugMenu(root: HTMLElement, store: Store, save: SaveManage
   btn("Geri al", () => store.dispatch({ type: "history.undo", payload: { stack: "island" } }));
   btn("Yinele", () => store.dispatch({ type: "history.redo", payload: { stack: "island" } }));
   btn("Kaydet", () => void save.snapshot());
+  for (const a of info.actions ?? []) btn(a.label, a.run);
   panel.append(stats, row);
   root.appendChild(panel);
 

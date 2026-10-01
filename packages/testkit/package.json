@@ -13,6 +13,7 @@
     "@minik/schema": "workspace:*",
     "@minik/core": "workspace:*",
     "fast-check": "4.10.2",
-    "@minik/content": "workspace:*"
+    "@minik/content": "workspace:*",
+    "@minik/services": "workspace:*"
   }
 }

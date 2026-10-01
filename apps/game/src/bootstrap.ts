@@ -8,6 +8,7 @@ import { CameraRig, createPaletteMaterial, IslandView, RigCamera } from "@minik/
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
 import { mountDebugMenu } from "./debug/debug-menu";
+import { createVisitMode } from "./visit/visit-mode";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
@@ -97,6 +98,7 @@ async function main(): Promise<void> {
   rig.bounds = island.bounds;
   rig.yawSnap = store.getRoot().player.tier === "easy";
   const cam = new RigCamera(scene, rig);
+  const visit = createVisitMode({ view: island, home: () => store.getRoot().islands[0]!, content, contentVersion: content.contentVersion, onBuilt: () => (rig.bounds = island.bounds) });
   const instr = new SceneInstrumentation(scene);
 
   // Girdi: jest makinesi -> niyet -> kamera (nesne niyetleri Faz 4'te yerleştirmeye gider).
@@ -157,7 +159,7 @@ async function main(): Promise<void> {
 
   // 7) UI (Faz 8+): şimdilik geliştirici menüsü.
   if (DEV || params.get("debug") === "1") {
-    mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend });
+    mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend, actions: [{ label: "Örnek ada", run: () => visit.toggle() }] });
   }
   (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene };
 }
