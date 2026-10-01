@@ -12,6 +12,7 @@ import { mountDebugMenu } from "./debug/debug-menu";
 import { addRealObjects, benchRoot, grantPlenty } from "./scene/bench";
 import { PlacementController } from "./scene/placement-controller";
 import { recipeSource } from "./scene/recipes";
+import { createVisitMode } from "./visit/visit-mode";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
@@ -139,12 +140,27 @@ async function main(): Promise<void> {
     easy,
     viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
   });
+  // Ziyaret modu (docs/29): store'a yazmadan gösterim kökü; çıkışta oyuncunun adası geri gelir.
+  const visit = createVisitMode({
+    content,
+    contentVersion: content.contentVersion,
+    base: () => store.getRoot(),
+    present: (root) => {
+      placement.select(null);
+      if (root) {
+        objects.detach();
+        objects.showRoot(() => root);
+      } else objects.attach(store);
+      island.build((root ?? store.getRoot()).islands[0]!);
+      rig.bounds = island.bounds;
+    },
+  });
   let bench: ReturnType<typeof benchRoot> | null = null;
-  const input = new PointerAdapter(canvas, machine, { classify: (p) => (bench ? "ground" : placement.classify(p)) });
+  const input = new PointerAdapter(canvas, machine, { classify: (p) => (bench || visit.active ? "ground" : placement.classify(p)) });
   let lastFinger: { x: number; y: number } | null = null;
   let twoMid: { x: number; y: number } = { x: 0, y: 0 };
   const applyIntent = (i: Intent) => {
-    if (!bench && placement.handleIntent(i)) return;
+    if (!bench && !visit.active && placement.handleIntent(i)) return;
     switch (i.type) {
       case "cam.pan.begin":
       case "cam.two.begin":
@@ -230,6 +246,7 @@ async function main(): Promise<void> {
         fps: () => fps,
         drawCalls: () => instr.drawCallsCounter.current,
         backend,
+        actions: [{ label: "Örnek ada", run: () => visit.toggle() }],
         focusCell: () => [Math.floor(rig.desired.tx), Math.floor(rig.desired.tz)],
         extra: () => {
           const s = objects.stats();

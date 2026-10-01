@@ -9,6 +9,8 @@ export interface DebugInfo {
   fps(): number;
   drawCalls(): number;
   backend: string;
+  /** Ek geliştirici düğmeleri (ör. ziyaret modu). */
+  actions?: readonly { label: string; run: () => void }[];
   /** Ek satır (nesne/chunk/üçgen sayaçları). */
   extra?: () => string;
   /** Kamera odağının altındaki hücre (arazi deneme fırçası merkezi). */
@@ -76,6 +78,7 @@ export function mountDebugMenu(root: HTMLElement, store: Store, save: SaveManage
     const phase = order[(order.indexOf(cur ?? "auto") + 1) % order.length]!;
     store.dispatch({ type: "world.setSkyDial", payload: { phase, weather: "auto" } }, "debug");
   });
+  for (const a of info.actions ?? []) btn(a.label, a.run);
   panel.append(stats, row);
 
   const disposers: Array<() => void> = [];
