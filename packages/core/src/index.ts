@@ -55,3 +55,5 @@ export { emptyContent, type ContentLookup } from "./ports";
 export * as npc from "./systems/npc";
 export * as pathing from "./pathing";
 export { AFFINITY_THRESHOLDS, affinityLevel, gatherNodes, ilhamCap, researchTier, storageCap, type NodeRef } from "./systems";
+export * as expansion from "./systems/expansion";
+export * as world from "./systems/world";

@@ -1,4 +1,5 @@
 import type { SaveManager, Store } from "@minik/core";
+import { expansion, world } from "@minik/core";
 
 /**
  * Geliştirici menüsü (docs/51): yalnızca geliştirme derlemesinde ve `?debug=1` ile.
@@ -28,6 +29,17 @@ export function mountDebugMenu(root: HTMLElement, store: Store, save: SaveManage
   btn("Geri al", () => store.dispatch({ type: "history.undo", payload: { stack: "island" } }));
   btn("Yinele", () => store.dispatch({ type: "history.redo", payload: { stack: "island" } }));
   btn("Kaydet", () => void save.snapshot());
+  btn("Parsel aç", () => {
+    const rules = expansion.parcelRules(store.content);
+    const next = rules ? expansion.frontier(store.getRoot(), rules)[0] : undefined;
+    if (next) store.dispatch({ type: "island.unlockParcel", payload: { px: next[0], pz: next[1] } }, "debug");
+  });
+  btn("Gök kadranı", () => {
+    const cur = store.getRoot().meta.clock.phaseOverride;
+    const order = ["auto", ...world.PHASES];
+    const phase = order[(order.indexOf(cur ?? "auto") + 1) % order.length]!;
+    store.dispatch({ type: "world.setSkyDial", payload: { phase, weather: "auto" } }, "debug");
+  });
   panel.append(stats, row);
   root.appendChild(panel);
 

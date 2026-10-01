@@ -172,6 +172,8 @@ export const Island = z.looseObject({
   activePets: z.array(Uid).max(3),
   detail: z.looseObject({ used: count(), cap: count() }),
   uniqueSeen: z.array(int().min(0)),
+  /** Kilometre taşı projeleri (docs/09 §3.7): tamamlanan adım sayısı ve teslim edilenler (anahtar = içerik kimliği). */
+  milestones: z.array(z.looseObject({ key: z.string().min(1).max(16), step: int().min(0).max(8), delivered: CountMap })).max(16).optional(),
 });
 
 /** Ters komut: [tip, yük] (yük yalnızca tamsayı/metin/kimlik). */
@@ -234,7 +236,13 @@ export const SaveRoot = z.looseObject({
   drawings: Pending,
   palettes: Pending,
   buildings: z.array(BuildingState),
-  world: z.looseObject({}),
+  /** Dünya anlık durumu (docs/47 WorldState, docs/08 §3.12); `anchorMs` = `meta.clock`'un yazıldığı oyun saati. */
+  world: z.looseObject({
+    anchorMs: GameMs.optional(),
+    dayPhase: z.enum(["sunrise", "day", "sunset", "night"]).optional(),
+    weather: z.enum(["clear", "rain", "snow", "fog"]).optional(),
+    actors: Pending.optional(),
+  }),
   quests: z.looseObject({}),
   collections: z.looseObject({}),
   research: z.looseObject({ done: z.array(int().min(0)) }),
