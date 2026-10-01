@@ -1,0 +1,55 @@
+/**
+ * Katman matrisi (docs/46 §3.2). Satır paketi sütun paketini içe aktarabilir mi?
+ * Burada yalnızca YASAK yönler tanımlanır; listelenmeyen yön serbesttir.
+ */
+const pkg = (name) => `^packages/${name}/`;
+
+const forbidden = (from, toList, comment) =>
+  toList.map((to) => ({
+    name: `layers/${from}-x-${to}`,
+    comment,
+    severity: "error",
+    from: { path: pkg(from) },
+    to: { path: pkg(to) },
+  }));
+
+const ALL = ["schema", "core", "content", "geo", "i18n", "platform", "services", "render", "input", "ui", "testkit"];
+const except = (...allowed) => ALL.filter((p) => !allowed.includes(p));
+
+module.exports = {
+  forbidden: [
+    { name: "layers/no-cycle", severity: "error", from: {}, to: { circular: true } },
+    ...forbidden("schema", except("schema"), "schema yaprak pakettir"),
+    ...forbidden("core", except("core", "schema"), "core yalnızca schema'ya bağımlıdır"),
+    ...forbidden("content", except("content", "schema"), ""),
+    ...forbidden("geo", except("geo"), "geo hiçbir şeye bağımlı değildir"),
+    ...forbidden("i18n", except("i18n", "schema"), ""),
+    ...forbidden("platform", except("platform", "schema", "core"), ""),
+    ...forbidden("services", except("services", "schema", "core", "platform"), ""),
+    ...forbidden("render", except("render", "schema", "core", "content", "geo"), ""),
+    ...forbidden("input", except("input", "core"), ""),
+    ...forbidden("ui", except("ui", "schema", "core", "i18n"), ""),
+    ...forbidden("testkit", ["render", "input", "ui"], ""),
+    {
+      name: "core/system-isolation",
+      comment: "core/systems/a, core/systems/b'yi içe aktaramaz",
+      severity: "error",
+      from: { path: "^packages/core/src/systems/([^/]+)/" },
+      to: { path: "^packages/core/src/systems/([^/]+)/", pathNot: "^packages/core/src/systems/$1/" },
+    },
+    {
+      name: "core/dep-allowlist",
+      comment: "core dış kütüphane beyaz listesi: zod, @msgpack/msgpack, fflate (fast-check yalnızca test)",
+      severity: "error",
+      from: { path: "^packages/core/src/", pathNot: "\\.test\\.ts$" },
+      to: { dependencyTypes: ["npm"], pathNot: "node_modules/(zod|@msgpack/msgpack|fflate)/" },
+    },
+  ],
+  options: {
+    doNotFollow: { path: "node_modules" },
+    exclude: { path: "(node_modules|dist|android|ios)/" },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: "tsconfig.base.json" },
+    enhancedResolveOptions: { exportsFields: ["exports"], conditionNames: ["import", "default"] },
+  },
+};

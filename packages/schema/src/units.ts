@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+/** Temel tamsayı tipleri (docs/47 §3.1, K8). Durumda ve komutlarda kayan nokta yoktur. */
+
+export const CELL_U = 16; // 1 hücre = 16 alt-birim = 1 m
+export const PARCEL_CELLS = 8; // 1 parsel = 8x8 hücre
+export const PARCEL_U = CELL_U * PARCEL_CELLS;
+
+export const int = () => z.number().int();
+export const count = () => z.number().int().min(0).max(2 ** 31 - 1);
+
+export const U = z.number().int().min(-32768).max(32767);
+export const Deg = z.number().int().min(0).max(359);
+export const Tilt = z.number().int().min(0).max(5);
+export const ScaleQ = z.number().int().min(1).max(12); // 4 = 1.0
+export const ColorIx = z.number().int().min(0).max(255);
+export const Uid = z.number().int().min(1).max(2 ** 32 - 1);
+export const GameMs = z.number().int().min(0);
+export const WallMs = z.number().int().min(0);
+export const Vec3U = z.tuple([U, U, U]);
+
+export type U = z.infer<typeof U>;
+export type Deg = z.infer<typeof Deg>;
+export type ScaleQ = z.infer<typeof ScaleQ>;
+export type Uid = z.infer<typeof Uid>;
+export type Vec3U = z.infer<typeof Vec3U>;
+
+/** UUID v4 metni (playerId, deviceId). */
+export const UuidText = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
+export const NameStatus = z.enum(["local_ok", "local_blocked", "pending", "approved", "rejected", "hidden"]);
+export type NameStatus = z.infer<typeof NameStatus>;
+
+/** Amblem: üç `emb.*` piktogramının idTable indeksi (adın yerine geçebilir, docs/14). */
+export const Emblem = z.tuple([int().min(0), int().min(0), int().min(0)]);

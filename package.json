@@ -1,9 +1,24 @@
 {
   "name": "minik",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "lint": "eslint . && depcruise packages apps tools --config .dependency-cruiser.cjs && node scripts/check-symbols.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "spike:dev": "pnpm --filter @minik/spike dev",
     "spike:build": "pnpm --filter @minik/spike build"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "dependency-cruiser": "18.5.0",
+    "eslint": "10.11.0",
+    "fast-check": "4.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.0",
+    "vitest": "5.0.3",
+    "@types/node": "26.6.3"
   }
 }

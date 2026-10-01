@@ -120,7 +120,7 @@ export async function createWorld(canvas: HTMLCanvasElement, p: SpikeParams): Pr
     sun.autoUpdateExtends = true;
   }
   // Gölge düşürmeye uygun mesh'ler; her kare yalnızca kamera görüş alanındakiler
-  // gölge haritasına girer (gölge çizim maliyeti görünür alanla sınırlı, ışık frustumu dar → keskin gölge).
+  // gölge haritasına girer (gölge çizim maliyeti görünür alanla sınırlı, ışık frustumu dar -> keskin gölge).
   const eligibleCasters = new Set<Mesh>();
   const addCaster = (m: Mesh) => {
     if (!shadowGen) return;

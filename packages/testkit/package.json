@@ -1,0 +1,9 @@
+{
+  "name": "@minik/testkit",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p ." },
+  "dependencies": { "@minik/schema": "workspace:*", "@minik/core": "workspace:*", "fast-check": "4.10.2" }
+}
