@@ -167,17 +167,78 @@ export function clip(m: Mesh, target: ClipPlane | ClipBox): Mesh {
   return compact({ ...merge(...parts), marks: m.marks });
 }
 
-/** Mesh'i eksene dik düzlemlerle dilimler (iki taraf da kalır); bükme ve burma öncesi ara köşe üretir. */
+/**
+ * Mesh'i eksene dik düzlemlerle dilimler (iki taraf da kalır); bükme ve burma öncesi ara köşe
+ * üretir. Her üçgen tüm düzlemlerle bir kerede bantlara bölünür (ardışık bölmede uzun üçgenler
+ * katlanarak çoğalırdı). Yeni köşeler özgün kenar üzerinde konum sırasıyla hesaplanır: komşu
+ * üçgenler bit-eşit nokta paylaşır, kapalı yüzey kapalı kalır.
+ */
 export function slice(m: Mesh, axis: Axis, coords: readonly number[]): Mesh {
-  const a = AX[axis];
-  const n: [number, number, number] = [0, 0, 0];
-  n[a] = 1;
-  let cur = m;
-  for (const c of coords) {
-    const s = splitByPlane(cur, n, c);
-    cur = compact({ ...merge(s.below, s.above), marks: m.marks });
+  const cuts = [...coords].sort((x, y) => x - y);
+  if (cuts.length === 0 || m.indices.length === 0) return m;
+  const ax = AX[axis];
+  const P = m.positions, N = m.normals, T = m.uvs, I = m.indices;
+  const pos: number[] = Array.from(P);
+  const nor: number[] = Array.from(N);
+  const uv: number[] = Array.from(T);
+  const cache = new Map<string, number>();
+  const cutVert = (a: number, b: number, k: number): number => {
+    const key = a < b ? `${a},${b},${k}` : `${b},${a},${k}`;
+    const hit = cache.get(key);
+    if (hit !== undefined) return hit;
+    const [i0, i1] = lexLess(P, a, b) ? [a, b] : [b, a];
+    const x0 = P[i0 * 3 + ax]!, x1 = P[i1 * 3 + ax]!;
+    const t = (cuts[k]! - x0) / (x1 - x0);
+    const idx = pos.length / 3;
+    for (let q = 0; q < 3; q++) pos.push(P[i0 * 3 + q]! + (P[i1 * 3 + q]! - P[i0 * 3 + q]!) * t);
+    pos[idx * 3 + ax] = cuts[k]!;
+    const nn = v3.normalize([
+      N[i0 * 3]! + (N[i1 * 3]! - N[i0 * 3]!) * t,
+      N[i0 * 3 + 1]! + (N[i1 * 3 + 1]! - N[i0 * 3 + 1]!) * t,
+      N[i0 * 3 + 2]! + (N[i1 * 3 + 2]! - N[i0 * 3 + 2]!) * t,
+    ]);
+    nor.push(nn[0], nn[1], nn[2]);
+    const src = t < 0.5 ? i0 : i1;
+    uv.push(T[src * 2]!, T[src * 2 + 1]!);
+    cache.set(key, idx);
+    return idx;
+  };
+  interface PV {
+    v: number;
+    x: number;
+    /** Kesim noktasının üzerinde durduğu özgün kenar; özgün köşede null. */
+    on: [number, number] | null;
   }
-  return cur;
+  const out: number[] = [];
+  const fan = (poly: PV[]) => {
+    for (let q = 1; q < poly.length - 1; q++) out.push(poly[0]!.v, poly[q]!.v, poly[q + 1]!.v);
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    let poly: PV[] = [I[t]!, I[t + 1]!, I[t + 2]!].map((v) => ({ v, x: P[v * 3 + ax]!, on: null }));
+    for (let k = 0; k < cuts.length && poly.length >= 3; k++) {
+      const c = cuts[k]!;
+      const d = poly.map((q) => (Math.abs(q.x - c) < ON_EPS ? 0 : q.x - c));
+      if (d.every((x) => x >= 0)) continue;
+      if (d.every((x) => x <= 0)) break;
+      const lo: PV[] = [], hi: PV[] = [];
+      for (let i = 0; i < poly.length; i++) {
+        const j = (i + 1) % poly.length;
+        const pi = poly[i]!, pj = poly[j]!;
+        if (d[i]! <= 0) lo.push(pi);
+        if (d[i]! >= 0) hi.push(pi);
+        if ((d[i]! < 0 && d[j]! > 0) || (d[i]! > 0 && d[j]! < 0)) {
+          const e: [number, number] = pi.on ?? pj.on ?? [pi.v, pj.v];
+          const w: PV = { v: cutVert(e[0], e[1], k), x: c, on: e };
+          lo.push(w);
+          hi.push(w);
+        }
+      }
+      fan(lo);
+      poly = hi;
+    }
+    if (poly.length >= 3) fan(poly);
+  }
+  return compact({ positions: new Float32Array(pos), normals: new Float32Array(nor), uvs: new Float32Array(uv), indices: new Uint32Array(out), marks: m.marks, bevelMin: m.bevelMin });
 }
 
 /** 3x3 satır öncelikli Jacobi matrisi. */
@@ -327,20 +388,23 @@ export function twist(m: Mesh, angleDeg: number, opts: TwistOpts = {}): Mesh {
 /**
  * Daraltma (docs/48 `deform.taper`; "incelt"): eksene dik iki boyut, taban ucunda 1'den tepe
  * ucunda `ratio`ya doğrusal ölçeklenir (sınır kutusu merkezinde). Doğrusal olduğu için dilim gerekmez.
+ * `start` verilirse daralma eksende o koordinattan başlar (altı olduğu gibi kalır: taban pahı bozulmaz).
  */
-export function taper(m: Mesh, ratio: number, axis: Axis = "y"): Mesh {
+export function taper(m: Mesh, ratio: number, axis: Axis = "y", start?: number): Mesh {
   if (!(ratio > 0)) throw new DeformError("taper: oran > 0 olmalı");
   if (Math.abs(ratio - 1) < 1e-12 || m.positions.length === 0) return m;
   const a = AX[axis];
   const u = (a + 1) % 3, w = (a + 2) % 3;
   const bb = bounds(m);
-  const a0 = bb.min[a];
+  const a0 = Math.max(bb.min[a], start ?? bb.min[a]);
   const L = bb.max[a] - a0;
   if (!(L > 1e-9)) return m;
   const cu = (bb.min[u]! + bb.max[u]!) / 2, cw = (bb.min[w]! + bb.max[w]!) / 2;
-  const ds = (ratio - 1) / L;
+  const dsl = (ratio - 1) / L;
   return deform(m, (p) => {
-    const sc = 1 + ds * (p[a] - a0);
+    const below = p[a] < a0;
+    const ds = below ? 0 : dsl;
+    const sc = below ? 1 : 1 + ds * (p[a] - a0);
     const du = p[u]! - cu, dw = p[w]! - cw;
     const q: [number, number, number] = [p[0], p[1], p[2]];
     q[u] = cu + du * sc;

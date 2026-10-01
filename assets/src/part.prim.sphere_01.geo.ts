@@ -1,4 +1,4 @@
-import { defineRecipe, FREE_Q, keepHullSockets, um, withSockets, type PartSocket } from "../../packages/geo/src/index";
+import { defineRecipe, faceCenterSockets, FREE_Q, keepHullSockets, um, withSockets, type PartSocket } from "../../packages/geo/src/index";
 
 // Küre: çap 16 U. Kesit açısı (90..360) portakal dilimi verir; kesik yüzler düz kapaklı.
 export default defineRecipe({
@@ -18,14 +18,8 @@ export default defineRecipe({
     const segDeg = 90 * (p.seg + 1);
     const body = segDeg === 360 ? g.sphere(r) : g.lathe(g.arc([0, 0], r, -90, 90), { arcDeg: segDeg, caps: true });
     const m = g.paint(g.stand(body, [0, 0, 0]), g.color("lavender", 2));
-    const socks: PartSocket[] = [
-      { id: "top", type: "flat", pos: [0, 2 * r, 0], normal: "+y" },
-      { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
-      { id: "e", type: "flat", pos: [r, r, 0], normal: "+x" },
-      { id: "w", type: "flat", pos: [-r, r, 0], normal: "-x" },
-      { id: "s", type: "flat", pos: [0, r, r], normal: "+z" },
-      { id: "n", type: "flat", pos: [0, r, -r], normal: "-z" },
-    ];
+    const socks: PartSocket[] =
+      segDeg === 360 ? faceCenterSockets(m, { "+y": "flat", "-y": "flat", "+x": "flat", "-x": "flat", "+z": "flat", "-z": "flat" }) : faceCenterSockets(m, { "+y": "flat", "-y": "flat" });
     if (segDeg <= 180) socks.push({ id: "cut0", type: "flat", pos: [segDeg === 180 ? 0 : r / 2, r, 0], normal: "+z" });
     if (segDeg === 90) socks.push({ id: "cut1", type: "flat", pos: [0, r, -r / 2], normal: "-x" });
     const out = keepHullSockets(withSockets(m, socks));

@@ -1,4 +1,4 @@
-import { defineRecipe, FREE_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
+import { defineRecipe, faceCenterSockets, FREE_Q, um, withHullSockets } from "../../packages/geo/src/index";
 
 // Kapsül: çap 16 U, boy 32 U (2 hücre). Tutamaçsız; boy ve çap eksen ölçeğiyle değişir.
 export default defineRecipe({
@@ -16,14 +16,7 @@ export default defineRecipe({
     const r = Math.min(rx, rz);
     const H = Math.max(um(8 * p.qy), 2 * r);
     const m = g.paint(g.stand(g.capsule(r, H), [0, 0, 0]), g.color("grass", 2));
-    const socks: PartSocket[] = [
-      { id: "top", type: "flat", pos: [0, H, 0], normal: "+y" },
-      { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
-      { id: "e", type: "flat", pos: [r, H / 2, 0], normal: "+x" },
-      { id: "w", type: "flat", pos: [-r, H / 2, 0], normal: "-x" },
-      { id: "s", type: "flat", pos: [0, H / 2, r], normal: "+z" },
-      { id: "n", type: "flat", pos: [0, H / 2, -r], normal: "-z" },
-    ];
+    const socks = faceCenterSockets(m, { "+y": "flat", "-y": "flat", "+x": "flat", "-x": "flat", "+z": "flat", "-z": "flat" });
     const out = withHullSockets(m, socks);
     return rx === rz ? out : g.scale(out, [rx / r, 1, rz / r]);
   },

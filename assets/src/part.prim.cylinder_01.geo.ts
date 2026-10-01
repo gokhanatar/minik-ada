@@ -1,4 +1,4 @@
-import { defineRecipe, familyBevel, FREE_Q, keepHullSockets, um, withSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
+import { defineRecipe, faceCenterSockets, familyBevel, FREE_Q, keepHullSockets, um, withSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
 // Silindir: çap 16 U, boy 16 U. Daralma tutamacı (incelt); delik oranı ve kesit açısı (90..360)
 // değişken parametre. Kısmi kesitte daralma sıfıra çekilir; delikli gövdede duvar >= 1 U kalır.
@@ -51,12 +51,7 @@ export default defineRecipe({
       { id: "bottom", type: hole > 0 && full ? "hole" : "flat", pos: [cx, 0, cz], normal: "-y" },
     ];
     if (full && taper === 0) {
-      socks.push(
-        { id: "e", type: "flat", pos: [r, h / 2, 0], normal: "+x" },
-        { id: "w", type: "flat", pos: [-r, h / 2, 0], normal: "-x" },
-        { id: "s", type: "flat", pos: [0, h / 2, r], normal: "+z" },
-        { id: "n", type: "flat", pos: [0, h / 2, -r], normal: "-z" },
-      );
+      socks.push(...faceCenterSockets(m, { "+x": "flat", "-x": "flat", "+z": "flat", "-z": "flat" }));
     } else if (!full) {
       // kesik yüzler: açı 0 düzlemi (z = 0, +z) ve çeyrek kesitte x = 0 düzlemi (-x)
       socks.push({ id: "cut0", type: "flat", pos: [segDeg === 180 ? 0 : (r + ri) / 2, h / 2, 0], normal: "+z" });

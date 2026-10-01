@@ -69,6 +69,24 @@ export function socketOnHull(b: { min: Vec3; max: Vec3 }, s: { pos: Vec3; normal
 }
 
 /**
+ * Sınır kutusu yüz merkezlerine soket (yuvarlak gövdeler için: çokgen yaklaşımı analitik uç
+ * noktaya varmadığından konum ölçülen kutudan alınır). Yan yüzlerde yükseklik kutu ortası.
+ */
+export function faceCenterSockets(m: Mesh, spec: Partial<Record<AxisDir, PartSocketType>>, ids: Partial<Record<AxisDir, string>> = {}): PartSocket[] {
+  const b = bounds(m);
+  const c: Vec3 = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2];
+  const name: Record<AxisDir, string> = { "+y": "top", "-y": "bottom", "+x": "e", "-x": "w", "+z": "s", "-z": "n" };
+  const out: PartSocket[] = [];
+  for (const [n, type] of Object.entries(spec) as [AxisDir, PartSocketType][]) {
+    const [a, sg] = AXIS_OF[n];
+    const pos: [number, number, number] = [c[0], c[1], c[2]];
+    pos[a] = sg > 0 ? b.max[a] : b.min[a];
+    out.push({ id: ids[n] ?? name[n], type, pos, normal: n });
+  }
+  return out;
+}
+
+/**
  * Sınır kutusu yüzeyinden çekilmiş soket işaretlerini atar (bükme gibi deformasyonlardan sonra).
  */
 export function keepHullSockets(m: Mesh): Mesh {
@@ -93,12 +111,12 @@ export function withHullSockets(m: Mesh, list: readonly PartSocket[]): Mesh {
 
 /**
  * Bir boy boyunca hücre ortası konumları (m, merkezli). 1 hücreden kısa boyda yalnız merkez;
- * adet `maxN`'i aşarsa 2 hücre aralık. Uzun yüzlerde ızgara soketleri için (docs/15 §3.7.1).
+ * adet `maxN`'i aşarsa aralık büyür (en çok `maxN` nokta). Uzun yüzlerde ızgara soketleri için (docs/15 §3.7.1).
  */
 export function cellCenters(lenM: number, maxN = 4): number[] {
   const cells = Math.floor(lenM + 1e-9);
   if (cells < 2) return [0];
-  const step = cells > maxN ? 2 : 1;
+  const step = cells > maxN ? Math.ceil(cells / maxN) : 1;
   const n = Math.floor((cells - 1) / step) + 1;
   const span = (n - 1) * step;
   return Array.from({ length: n }, (_, i) => -span / 2 + i * step);

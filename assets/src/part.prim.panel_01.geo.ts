@@ -5,7 +5,7 @@ import { boxGridSockets, DEG, defineRecipe, FREE_Q, keepHullSockets, roundRadius
 export default defineRecipe({
   id: "part.prim.panel_01",
   kitVer: 1,
-  sizeClass: "small",
+  sizeClass: "medium",
   tags: ["panel", "basic", "primitive"],
   params: {
     round: { min: 0, max: 4, step: 1, default: 0 },

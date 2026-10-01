@@ -474,7 +474,10 @@ export function wedge(size: Vec3, apex = 0, opts: WedgeOpts = {}): Mesh {
   requirePositive(size, "wedge");
   const [w, h, dpt] = size;
   const ap = Math.min(1, Math.max(0, apex));
-  const tip = Math.min(h, opts.tip ?? 1 / 16);
+  // dudak, iki köşe yuvarlamasını taşıyacak boyda (kısa kenarda kıstırılan yay kıl üçgen üretir)
+  const bevel = opts.bevel ?? BEVEL_MIN;
+  const roundEff = Math.max(opts.round ?? bevel * 1.5, Math.min(bevel, dpt / 2) * 1.25);
+  const tip = Math.min(h / 2, Math.max(opts.tip ?? 1 / 16, 2 * roundEff + 1e-3));
   const rw = Math.min(w, opts.ridge ?? 1 / 8);
   let rl = -w / 2 + ap * w - rw / 2;
   rl = Math.min(w / 2 - rw, Math.max(-w / 2, rl));

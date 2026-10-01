@@ -117,7 +117,7 @@ export interface BuildCtx {
   offsetShell(m: Mesh, thickness: number): Mesh;
   bend(m: Mesh, angleDeg: number, opts?: Omit<Df.BendOpts, "detail">): Mesh;
   twist(m: Mesh, angleDeg: number, opts?: Omit<Df.TwistOpts, "detail">): Mesh;
-  taper(m: Mesh, ratio: number, axis?: Df.Axis): Mesh;
+  taper(m: Mesh, ratio: number, axis?: Df.Axis, start?: number): Mesh;
   clip(m: Mesh, target: Df.ClipPlane | Df.ClipBox): Mesh;
   cullInterior(m: Mesh): Mesh;
 
@@ -263,7 +263,7 @@ export function createCtx(recipe: Pick<Recipe, "id" | "interactive" | "themed">,
     offsetShell: M.offsetShell,
     bend: (m, angle, opts = {}) => Df.bend(m, angle, { ...opts, detail }),
     twist: (m, angle, opts = {}) => Df.twist(m, angle, { ...opts, detail }),
-    taper: (m, ratio, axis) => Df.taper(m, ratio, axis),
+    taper: (m, ratio, axis, start) => Df.taper(m, ratio, axis, start),
     clip: Df.clip,
     cullInterior: (m) => cullInterior(m),
     markInteraction: (m, id, kind, pos, yawDeg) => M.addMark(m, { kind: "interaction", id, pos, data: { kind, yaw: yawDeg } }),

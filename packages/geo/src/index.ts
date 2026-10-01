@@ -105,6 +105,7 @@ export {
 } from "./primitives";
 export { DeformError, bend, clip, compact, deform, slice, taper, twist, type Axis, type BendOpts, type ClipBox, type ClipPlane, type TwistOpts } from "./deform";
 export { cullInterior, type CullOpts } from "./cull";
+export { bentTube, doorLeaves, openingPath, wallSockets, type Opening } from "./partkit";
 export {
   FREE_Q,
   HANDLE_KINDS,
@@ -113,6 +114,7 @@ export {
   boxGridSockets,
   boxSockets,
   cellCenters,
+  faceCenterSockets,
   keepHullSockets,
   roundRadius,
   socketOnHull,
