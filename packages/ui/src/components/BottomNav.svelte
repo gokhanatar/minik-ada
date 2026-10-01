@@ -1,0 +1,38 @@
+<script lang="ts">
+  import { useModel } from "../context";
+  import IconButton from "./IconButton.svelte";
+
+  const m = useModel();
+  const CORE = 64;
+
+  function toggleBuild() {
+    m.sheet = m.sheet === "closed" ? "half" : "closed";
+  }
+</script>
+
+<!-- Alt 4 düğme (plan §5.3): yeni oyuncuda yalnızca Kur ve Ben; Dünya AS 8'de. -->
+<nav class="bottom-nav" aria-label={m.t("a11y.nav.bar")}>
+  {#if m.nav.build}
+    <IconButton icon="build" size={CORE} label={m.t("ui.icon.nav.build")} expanded={m.sheet !== "closed"} onpress={toggleBuild} />
+  {/if}
+  {#if m.nav.me}
+    <IconButton icon="me" size={CORE} label={m.t("ui.icon.nav.me")} onpress={() => m.deps.controller.open("me")} />
+  {/if}
+  {#if m.nav.book}
+    <IconButton icon="book" size={CORE} label={m.t("ui.icon.nav.book")} onpress={() => m.deps.controller.open("book")} />
+  {/if}
+  {#if m.nav.world}
+    <IconButton icon="world" size={CORE} label={m.t("ui.icon.nav.world")} onpress={() => m.deps.controller.open("world")} />
+  {/if}
+</nav>
+
+<style>
+  .bottom-nav {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: auto;
+    padding-block-start: 8px;
+  }
+</style>

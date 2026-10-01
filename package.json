@@ -10,7 +10,9 @@
     "test:watch": "vitest",
     "spike:dev": "pnpm --filter @minik/spike dev",
     "spike:build": "pnpm --filter @minik/spike build",
-    "content:build": "pnpm --filter @minik/content build"
+    "content:build": "pnpm --filter @minik/content build",
+    "i18n:check": "pnpm --filter @minik/i18n check",
+    "i18n:pseudo": "pnpm --filter @minik/i18n pseudo"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

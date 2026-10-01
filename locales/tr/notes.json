@@ -1,0 +1,603 @@
+{
+  "ui.icon.nav.build": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.nav.build). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.nav.me": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.nav.me). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.nav.book": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.nav.book). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.nav.world": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.nav.world). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.nav.close": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.nav.close). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.hud.level": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.hud.level). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cur.sikke": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cur.sikke). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cur.ilham": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cur.ilham). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cur.inci": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cur.inci). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.confirm": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.confirm). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.cancel": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.cancel). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.undo": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.undo). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.redo": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.redo). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.delete": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.delete). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.stash": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.stash). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.favorite": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.favorite). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.act.recent": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.act.recent). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.rotate": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.rotate). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.duplicate": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.duplicate). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.height": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.height). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.height_up": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.height_up). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.height_down": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.height_down). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.color": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.color). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.move": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.move). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.fix.drop": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.fix.drop). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.fix.nearest": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.fix.nearest). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cat.plants": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.plants). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cat.decor": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.decor). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cat.lights": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.lights). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cat.paths_fences": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.paths_fences). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.cat.furniture": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.furniture). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.wood": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.wood). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.stone": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.stone). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.fiber": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.fiber). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.metal": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.metal). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.crystal": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.crystal). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.clay": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.clay). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.plank": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.plank). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.brick": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.brick). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.cloth": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.cloth). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.glass": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.glass). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.fix.rotate90": {
+    "context": "Geçersiz yerleşimde tek dokunuş düzeltme düğmesinin etiketi: nesneyi çevirerek sığdırır.",
+    "maxLen": 14
+  },
+  "ui.build.shelf_favorites": {
+    "context": "Kur kataloğunda raf başlığı.",
+    "maxLen": 20
+  },
+  "ui.build.shelf_recent": {
+    "context": "Kur kataloğunda raf başlığı.",
+    "maxLen": 20
+  },
+  "ui.status.valid": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.warning": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.overlapping": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.unsupported": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.floating": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.blocked": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.intersecting": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.occupied": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.reserved": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.status.outside_island": {
+    "context": "Yerleştirme durumu piktogramının yanındaki ikincil etiket; çocuk dostu, suçlamayan dil.",
+    "maxLen": 22
+  },
+  "ui.color.coral": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.apricot": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.honey": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.sprout": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.grass": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.mint": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.lagoon": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.sky": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.lavender": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.lilac": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.clay": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "ui.color.pebble": {
+    "context": "Renk paletinde ton adı (renk körü yardımı açıkken görünür).",
+    "maxLen": 10
+  },
+  "undo.place": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.remove": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.move": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.restore": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.economy.grant": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.economy.spend": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "ui.undo.generic": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "a11y.hud.level": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "level": "Ada Seviyesi (1-40)"
+    }
+  },
+  "a11y.hud.sikke": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "amount": "eldeki miktar"
+    }
+  },
+  "a11y.hud.ilham": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "amount": "eldeki miktar"
+    }
+  },
+  "a11y.hud.inci": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "amount": "eldeki miktar"
+    }
+  },
+  "a11y.nav.bar": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.build.sheet": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.build.handle": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.build.categories": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.build.tile_ready": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "name": "nesne ya da malzeme adı (içerik çevirisi)"
+    }
+  },
+  "a11y.build.tile_missing": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "name": "nesne ya da malzeme adı (içerik çevirisi)"
+    }
+  },
+  "a11y.build.cost_line": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "name": "nesne ya da malzeme adı (içerik çevirisi)",
+      "need": "gereken miktar",
+      "have": "eldeki miktar"
+    }
+  },
+  "a11y.ring.tools": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.ring.delete_armed": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.ring.palette": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.history.undo": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "action": "geri alınacak eylemin adı (undo.* çevirisi)"
+    }
+  },
+  "a11y.history.redo": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60,
+    "placeholders": {
+      "action": "geri alınacak eylemin adı (undo.* çevirisi)"
+    }
+  },
+  "a11y.status.region": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "item.cur.soft.sikke_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.cur.unlock.ilham_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.cur.premium.inci_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.fence.picket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.light.lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.light.street_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.nature.mushroom_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.nature.rock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.nature.stump_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.plant.bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.plant.flower_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.plant.pine_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.plant.pot_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.plant.round_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.play.mailbox_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.prop.barrel_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.prop.crate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.prop.umbrella_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.seat.bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.seat.chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.sign.signpost_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.table.table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.water.well_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.barrel_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.crate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flower_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.mailbox_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.mushroom_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.picket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.pine_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.pot_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.rock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.round_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.signpost_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.street_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stump_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.umbrella_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.well_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.raw.wood_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.raw.stone_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.raw.fiber_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.raw.metal_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.raw.crystal_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.raw.clay_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.plank_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.brick_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.cloth_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.glass_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  }
+}

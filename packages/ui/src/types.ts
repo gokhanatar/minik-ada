@@ -1,0 +1,121 @@
+import type { PlacementStatus, State } from "@minik/core";
+import type { I18n } from "@minik/i18n";
+
+/**
+ * UI sözleşmeleri (docs/46 §3.1–3.2): ui yalnızca seçici okur, eylemi `AppController`'a verir.
+ * Durum yazmaz, içerik kimliği bilmez (katalog uygulamadan veri olarak gelir), ham metin taşımaz.
+ */
+
+/** Depo okuma yüzü (core `Store` yapısal olarak uyar). */
+export interface StoreLike {
+  getState(): State;
+  subscribe(fn: (s: State) => void): () => void;
+}
+
+export type FixKind = "nudgeToValid" | "dropToGround" | "rotate90";
+export type PlacementMode = "none" | "ghost" | "selected";
+
+/** Yerleştirme denetleyicisinin UI'ya yansıyan hali (render'daki hayaletin özeti). */
+export interface PlacementView {
+  mode: PlacementMode;
+  status: PlacementStatus | null;
+  fixes: readonly FixKind[];
+  ref: string | null;
+  uid: number | null;
+  /** Seçili nesnenin ekran izdüşümü (CSS px); yoksa halka alt şeride yaslanır. */
+  anchor: { x: number; y: number } | null;
+}
+
+export const NO_PLACEMENT: PlacementView = { mode: "none", status: null, fixes: [], ref: null, uid: null, anchor: null };
+
+export type NavTarget = "me" | "book" | "world";
+
+/** UI'nın tek eylem kapısı; uygulama (apps/game) yerleştirme denetleyicisi ve depo üzerinden kurar. */
+export interface AppController {
+  beginPlace(ref: string): void;
+  confirm(): void;
+  cancel(): void;
+  applyFix(index: number): void;
+  rotate(dir: 1 | -1): void;
+  duplicate(): void;
+  /** `dy`: yükseklik adımı (+1 yukarı, -1 aşağı); adım boyunu denetleyici belirler. */
+  raise(dy: number): void;
+  /** Palet tonu (0..11) seçili nesneye. */
+  recolor(tone: number): void;
+  remove(mode: "store" | "trash"): void;
+  select(uid: number | null): void;
+  undo(): void;
+  redo(): void;
+  open(target: NavTarget): void;
+  onPlacement(cb: (v: PlacementView) => void): () => void;
+}
+
+export interface CatalogCategory {
+  id: string;
+  /** İkon kavram kimliği (ör. `cat.plants`). */
+  icon: string;
+  labelKey: string;
+}
+
+export interface CostLine {
+  id: string;
+  n: number;
+}
+
+export interface CatalogItem {
+  ref: string;
+  nameKey: string;
+  category: string;
+  /** Küçük resim yokken yuvarlak karonun palet rengi (CSS rengi). */
+  tint: string;
+  cost: readonly CostLine[];
+}
+
+export interface CurrencyEntry {
+  id: string;
+  role: "soft" | "unlock" | "premium";
+  icon: string;
+  labelKey: string;
+  /** `a11y.hud.<x>` biçiminde, `{amount}` alan ekran okuyucu etiketi. */
+  a11yKey: string;
+}
+
+export interface MaterialEntry {
+  id: string;
+  icon: string;
+  nameKey: string;
+  tint: string;
+}
+
+/** Uygulamanın içerikten derlediği katalog (UI içerik kimliği bilmez, yalnızca taşır). */
+export interface UiCatalog {
+  categories: readonly CatalogCategory[];
+  items: readonly CatalogItem[];
+  currencies: readonly CurrencyEntry[];
+  materials: readonly MaterialEntry[];
+}
+
+/** Nesne küçük resimleri (docs/35 §3.8 aile 1; thumb-baker). Yoksa palet renginde yuvarlak karo. */
+export interface ThumbnailProvider {
+  url(ref: string, sizePx: number): string | null;
+  onChange?(cb: () => void): () => void;
+}
+
+/** Prosedürel ikon sprite'ı (`assets/icons/sprite.svg` + manifest). Yoksa geometrik yedek çizilir. */
+export interface IconSprite {
+  url: string;
+  /** Sözlük kimliği (`icon.act.confirm`) -> sprite içindeki `symbol` kimliği; yoksa null. */
+  symbol(iconId: string): string | null;
+}
+
+export type UiLog = (sys: string, ev: string, data?: Record<string, string | number | boolean>) => void;
+
+export interface UiDeps {
+  store: StoreLike;
+  i18n: I18n;
+  controller: AppController;
+  catalog: UiCatalog;
+  thumbnails?: ThumbnailProvider | null;
+  icons?: IconSprite | null;
+  log?: UiLog;
+}

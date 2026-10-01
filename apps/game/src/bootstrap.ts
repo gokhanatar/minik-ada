@@ -8,6 +8,7 @@ import { CameraRig, createPaletteMaterial, IslandView, RigCamera } from "@minik/
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
 import { mountDebugMenu } from "./debug/debug-menu";
+import { mountGameUi } from "./ui/mount-ui";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
@@ -155,11 +156,12 @@ async function main(): Promise<void> {
   });
   window.addEventListener("resize", () => engine.resize());
 
-  // 7) UI (Faz 8+): şimdilik geliştirici menüsü.
+  // 7) UI: Svelte kabuğu (HUD, Kur, bağlamsal halka) + geliştirici menüsü.
+  const gameUi = await mountGameUi({ target: document.getElementById("ui")!, store, content, log, dev: DEV, params });
   if (DEV || params.get("debug") === "1") {
     mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend });
   }
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene };
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, i18n: gameUi.i18n, placement: gameUi.placement, ui: gameUi.ui };
 }
 
 main().catch((e) => {

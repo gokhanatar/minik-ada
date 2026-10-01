@@ -1,0 +1,39 @@
+{
+  "code": "tr",
+  "nameNative": "Türkçe",
+  "direction": "ltr",
+  "script": "latin",
+  "fallbackLocale": null,
+  "fontStack": {
+    "body": ["Nunito", "ui-rounded", "system-ui", "sans-serif"],
+    "heading": ["Baloo 2", "Nunito", "ui-rounded", "system-ui", "sans-serif"],
+    "numeric": ["Nunito", "system-ui", "sans-serif"],
+    "world": ["Baloo 2", "Nunito", "sans-serif"]
+  },
+  "fontScale": 1.0,
+  "lineHeight": { "body": 1.3, "heading": 1.2, "label": 1.2 },
+  "letterSpacing": 0,
+  "lineBreak": "word",
+  "lineBreakStrictness": "auto",
+  "hyphenation": "none",
+  "expansionAllowance": 1.0,
+  "number": { "numberingSystem": "latn" },
+  "date": { "short": { "day": "numeric", "month": "short" }, "long": { "day": "numeric", "month": "long", "year": "numeric" } },
+  "pluralRule": "intl",
+  "collation": { "sensitivity": "base", "numeric": true },
+  "caseLocale": "tr",
+  "search": {
+    "steps": ["nfkc", "lower", "stripMarks", "punctToSpace", "collapse", "segment", "fold"],
+    "fold": { "ı": "i", "ğ": "g", "ş": "s", "ç": "c", "ö": "o", "ü": "u", "â": "a", "î": "i", "û": "u" },
+    "minQueryGraphemes": 2
+  },
+  "affixRules": "tr-vowel-harmony",
+  "graphemeLimitFactor": 1.0,
+  "ime": false,
+  "quotes": ["“", "”"],
+  "listFormat": { "style": "long", "type": "conjunction" },
+  "voice": { "available": true, "defaultOn": true },
+  "mirrorIcons": false,
+  "minAppVersion": "1.0.0",
+  "packVersion": "1.0.0"
+}
