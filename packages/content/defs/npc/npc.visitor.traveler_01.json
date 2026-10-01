@@ -1,0 +1,326 @@
+{
+  "id": "npc.visitor.traveler_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "npc",
+    "visitor",
+    "boat"
+  ],
+  "nameKey": "npc.visitor.traveler_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "all",
+    "of": [
+      {
+        "type": "building",
+        "id": "bld.community.cafe_01"
+      },
+      {
+        "type": "as_gte",
+        "value": 6
+      }
+    ]
+  },
+  "role": "visitor",
+  "kind": "visitor",
+  "appearance": {
+    "appearanceSeed": 918273,
+    "palette": [
+      14,
+      2,
+      33,
+      7
+    ]
+  },
+  "schedule": [
+    {
+      "slot": 0,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 3
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "targets": [
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "targets": [
+        {
+          "want": "eat",
+          "tag": "table",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "bench",
+          "w": 1
+        },
+        {
+          "want": "wander",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "targets": [
+        {
+          "want": "look",
+          "tag": "plant",
+          "w": 2
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "seat",
+          "w": 2
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 3
+        },
+        {
+          "want": "look",
+          "tag": "light",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "targets": [
+        {
+          "want": "look",
+          "tag": "light",
+          "w": 2
+        },
+        {
+          "want": "sit",
+          "tag": "bench",
+          "w": 1
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "targets": [
+        {
+          "want": "view_water",
+          "w": 1
+        },
+        {
+          "want": "wander",
+          "w": 2
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "bench_near_water",
+      "picture": "deco.seat.bench_01",
+      "pictogram": "water",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "bench"
+        }
+      ],
+      "near": {
+        "kind": "shore",
+        "within": 3
+      },
+      "weight": 10,
+      "coinMul": 120,
+      "labelKey": "npc.request.bench_near_water"
+    },
+    {
+      "id": "two_flowers",
+      "picture": "deco.plant.flower_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 2,
+          "tag": "flower"
+        }
+      ],
+      "weight": 10,
+      "coinMul": 80,
+      "labelKey": "npc.request.two_flowers"
+    },
+    {
+      "id": "street_lamp",
+      "picture": "deco.light.street_lamp_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "lamp"
+        }
+      ],
+      "weight": 8,
+      "labelKey": "npc.request.street_lamp"
+    },
+    {
+      "id": "give_wood",
+      "picture": "res.raw.wood_01",
+      "pictogram": "hand",
+      "objectives": [],
+      "give": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 3
+        }
+      ],
+      "weight": 8,
+      "coinMul": 90,
+      "labelKey": "npc.request.give_wood"
+    },
+    {
+      "id": "umbrella_near_water",
+      "picture": "deco.prop.umbrella_01",
+      "pictogram": "water",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "umbrella"
+        }
+      ],
+      "near": {
+        "kind": "shore",
+        "within": 3
+      },
+      "weight": 6,
+      "coinMul": 110,
+      "minAs": 8,
+      "labelKey": "npc.request.umbrella_near_water"
+    },
+    {
+      "id": "table_and_chair",
+      "picture": "deco.table.table_01",
+      "pictogram": "together",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "table"
+        },
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "id": "deco.seat.chair_01"
+        }
+      ],
+      "weight": 6,
+      "coinMul": 130,
+      "labelKey": "npc.request.table_and_chair"
+    },
+    {
+      "id": "one_tree",
+      "picture": "deco.plant.round_tree_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "tag": "tree"
+        }
+      ],
+      "weight": 6,
+      "labelKey": "npc.request.one_tree"
+    },
+    {
+      "id": "give_stone",
+      "picture": "res.raw.stone_01",
+      "pictogram": "hand",
+      "objectives": [],
+      "give": [
+        {
+          "id": "res.raw.stone_01",
+          "n": 4
+        }
+      ],
+      "weight": 6,
+      "coinMul": 90,
+      "labelKey": "npc.request.give_stone"
+    },
+    {
+      "id": "mailbox",
+      "picture": "deco.play.mailbox_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 1,
+          "id": "deco.play.mailbox_01"
+        }
+      ],
+      "weight": 4,
+      "coinMul": 110,
+      "labelKey": "npc.request.mailbox"
+    },
+    {
+      "id": "three_flowers",
+      "picture": "deco.plant.flower_01",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "count": 3,
+          "tag": "flower"
+        }
+      ],
+      "weight": 4,
+      "minAs": 10,
+      "labelKey": "npc.request.three_flowers"
+    }
+  ],
+  "recipePool": [],
+  "voice": "voice.murmur.npc_visitor_traveler_01",
+  "arrival": "boat"
+}

@@ -7,6 +7,8 @@ export {
   IslandObjectTuple,
   LedgerEntry,
   Meta,
+  NpcRequestState,
+  NpcState,
   Parcel,
   Player,
   QuarantineEntry,

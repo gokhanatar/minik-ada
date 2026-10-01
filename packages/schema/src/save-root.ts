@@ -174,6 +174,32 @@ export const QuarantineEntry = z.looseObject({
 });
 export type QuarantineEntry = z.infer<typeof QuarantineEntry>;
 
+/**
+ * NPC durumu (docs/47 §4.2.12, docs/20 §4). Konum, yol, hedef ve rezervasyon kaydedilmez;
+ * programdan hesaplanır. Sakin ve ziyaretçi tanımı başına bir kayıt (çapa) vardır; adadaki
+ * her ziyaretçi ayrıca `visit` taşıyan bir kayıttır ve isteği kapanınca silinir.
+ */
+export const NpcRequestState = z.looseObject({
+  rid: int().min(1),
+  id: z.string().min(1).max(32),
+  progress: z.array(count()).max(3),
+  offeredSeq: count(),
+});
+
+export const NpcState = z.looseObject({
+  defIx: int().min(0),
+  met: z.boolean(),
+  friendship: count(),
+  storyStep: int().min(0).max(5),
+  requestsDone: count(),
+  lastOfferSeq: count(),
+  recipesGiven: count(),
+  recent: z.array(z.string().min(1).max(32)).max(5),
+  visit: z.looseObject({ seq: count(), seed: int().min(0).max(2 ** 32 - 1) }).optional(),
+  request: NpcRequestState.optional(),
+});
+export type NpcState = z.infer<typeof NpcState>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
@@ -192,7 +218,7 @@ export const SaveRoot = z.looseObject({
   collections: z.looseObject({}),
   research: z.looseObject({ done: z.array(int().min(0)) }),
   pets: Pending,
-  npcs: Pending,
+  npcs: z.array(NpcState).max(64),
   events: Pending,
   social: z.looseObject({ friends: Pending, visits: Pending, reactions: Pending, blocked: z.array(z.string()) }),
   purchases: Pending,
