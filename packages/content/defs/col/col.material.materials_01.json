@@ -1,0 +1,57 @@
+{
+  "id": "col.material.materials_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "material"
+  ],
+  "nameKey": "col.material.materials_01.name",
+  "origin": "base",
+  "kind": "material",
+  "entries": [
+    {
+      "ref": "res.raw.wood_01"
+    },
+    {
+      "ref": "res.raw.stone_01"
+    },
+    {
+      "ref": "res.raw.fiber_01"
+    },
+    {
+      "ref": "res.raw.clay_01"
+    },
+    {
+      "ref": "res.raw.metal_01"
+    },
+    {
+      "ref": "res.raw.crystal_01"
+    },
+    {
+      "ref": "res.proc.plank_01"
+    },
+    {
+      "ref": "res.proc.brick_01"
+    },
+    {
+      "ref": "res.proc.cloth_01"
+    },
+    {
+      "ref": "res.proc.glass_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 2
+    }
+  ],
+  "frozen": true
+}

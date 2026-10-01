@@ -29,7 +29,7 @@ const num = (v: unknown): number | undefined => (typeof v === "number" ? v : und
 export type DayPhase = "sunrise" | "day" | "sunset" | "night";
 const DAY_MS = 40 * 60 * 1000;
 export function dayPhaseOf(root: SaveRoot): DayPhase {
-  const o = root.meta.clock.phaseOverride;
+  const o = root.meta.clock.phaseOverride ?? (root.world as Loose | undefined)?.["dayPhase"];
   if (o === "sunrise" || o === "day" || o === "sunset" || o === "night") return o;
   const m = Math.floor((((root.meta.clock.cycleMs % DAY_MS) + DAY_MS) % DAY_MS) / 60000);
   if (m < 5) return "sunrise";
@@ -134,10 +134,10 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
     case "quest_done":
       return hasDefIx((root.quests as Loose | undefined)?.["done"], root, c.id);
     case "collection_page": {
-      // docs/47 CollectionState.pagesClaimed: "<colDefIx>:<page>".
+      // Her `col.*` tanımı bir sayfadır; `pagesClaimed` sayfa kimliğinin idTable indeksini tutar
+      // (systems/collection). `page` alanı şema uyumu için durur, okunmaz.
       const ix = idIndex(root, c.id);
-      const claimed = arr((root.collections as Loose | undefined)?.["pagesClaimed"]);
-      return ix >= 0 && claimed.includes(`${ix}:${c.page}`);
+      return ix >= 0 && arr((root.collections as Loose | undefined)?.["pagesClaimed"]).includes(ix);
     }
     case "affinity_gte": {
       const a = (root.character as Loose | undefined)?.["affinities"];

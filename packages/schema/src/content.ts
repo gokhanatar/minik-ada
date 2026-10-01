@@ -407,6 +407,42 @@ export const Research = ContentBase.extend({
 });
 export type Research = z.infer<typeof Research>;
 
+/**
+ * Ada Defteri sayfası (docs/26 §3.4, §4). docs/47 §4.1.13 bir tanımda çok sayfa öngörür; burada
+ * docs/26'daki gibi tanım = sayfa (`col.<kategori>.<isim>_nn`): yeni içerik var olan sayfaya
+ * eklenmez, yeni kimlikle yeni sayfa açar (§3.8). `frozen` olmayan sayfa taslaktır: girdileri
+ * değişebileceği için ödül taşıyamaz ve alınamaz (doğrulayıcı V-K04).
+ */
+export const CollectionKind = z.enum([
+  "furniture", "decor", "clothing", "hair", "pet", "building", "material", "theme",
+  "music", "discovery", "sea", "seed", "recipe", "card", "creation", "pack",
+]);
+export type CollectionKind = z.infer<typeof CollectionKind>;
+/** Sayfa başına en çok çıkartma (docs/26 §3.1). */
+export const COLLECTION_PAGE_MAX = 24;
+
+export const Collection = ContentBase.extend({
+  kind: CollectionKind,
+  entries: z
+    .array(z.object({ ref: ContentId, hint: z.object({ icons: z.array(z.string().regex(/^[a-z][a-z0-9_.]*$/)).min(1).max(3) }).optional() }))
+    .max(COLLECTION_PAGE_MAX),
+  rewards: z.array(Reward).max(4),
+  frozen: z.boolean(),
+  /** Yaratımlar portfolyosu: girdiler oyuncu durumundan gelir, ödülsüzdür (docs/26 §3.5). */
+  dynamic: z.literal("player_creations").optional(),
+});
+export type Collection = z.infer<typeof Collection>;
+
+/** Başarım sayaç eşiği tavanı (docs/26 §3.6 tablosundaki en yüksek eşik; gündelik 30 gün, A11). */
+export const ACHIEVEMENT_AT_MAX = 60;
+
+/** Başarım ailesi (docs/26 §3.6): 3 kademe, yalnızca İnci; sayaç bir hedef türüdür (docs/47 §3.4). */
+export const Achievement = ContentBase.extend({
+  counter: z.object({ type: ObjectiveType, distinct: z.boolean(), tag: Tag.optional() }),
+  tiers: z.array(z.object({ at: int().min(1).max(ACHIEVEMENT_AT_MAX), inci: count().min(1).max(5) })).length(3),
+});
+export type Achievement = z.infer<typeof Achievement>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -419,4 +455,6 @@ export const SCHEMA_BY_PREFIX = {
   qst: Quest,
   npc: Npc,
   research: Research,
+  col: Collection,
+  ach: Achievement,
 } as const;

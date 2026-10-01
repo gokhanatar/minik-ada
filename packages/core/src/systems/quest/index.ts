@@ -362,6 +362,8 @@ export const questTakeDaily: CommandHandler<One> = {
 export const questReaction: Reaction = (root, events, ctx) => {
   const ids = questIds(ctx.content);
   if (ids.length === 0) return [];
+  // Saat eşitlemesi (world.sync) oyun durumunu değiştirmez: görev açılımı/ilerlemesi sonraki işleme kalır.
+  if (events.length > 0 && events.every((e) => e.type.startsWith("world."))) return [];
   const q = questsOf(root);
   const seq = txSeq(root);
   const set: QuestEntry[] = [];

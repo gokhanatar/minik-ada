@@ -1,0 +1,23 @@
+{
+  "id": "col.decor.signs_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.signs_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.sign.signpost_01"
+    },
+    {
+      "ref": "deco.play.mailbox_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

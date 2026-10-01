@@ -52,8 +52,14 @@ export {
 } from "./systems";
 export { cosQ14, rotY, sinQ14 } from "./shared/fixed";
 export { emptyContent, type ContentLookup } from "./ports";
+export { ABS_MAX_FLAT, ABS_MAX_PARTS, bakedHashOf, buildGraph, checkName, creationHandlers, creationHealth, creationSpace, creationSupport, EDITOR_BOX, embedIssue, finishIssue, FLAT_FACTOR, flattenCreation, graphemeCount, graphSignature, MAGNET_DEFAULT, MAGNET_EASY, MAX_MOVING, mergeBoxes, MODULE_DEPTH_MAX, moduleDepth, NAME_MAX_GRAPHEMES, PART_FLAG, PLACEHOLDER_ID, planStructureIssue, snapAngle, snapPart, SOCKET_COMPAT_DEFAULT, SOCKET_TYPES, statusOf, summarize, updateGraph, type CreationHealth, type CreationSpace, type FlatCreation, type FlatPart, type Magnet, type SnapInput, type SnapKind, type SnapResult, type SupportGraph, type SupportStatus } from "./systems/creation";
+export { allRows, base32Decode, base32Encode, blueprintHandlers, bodyHash, creationPlanCode, creationToBody, decodePlanCode, decodePlanFile, encodePlanCode, encodePlanFile, exportPlanCode, exportPlanFile, filterPlanName, FORMAT_VER, missingRecipes, PLAN_QR_TEXT_MAX, PLAN_SLOTS, PLAN_TEXT_MAX, PLAN_TEXT_PREFIX, planFileToCode, previewImport, resolveAsset, type PlanDecode, type PlanDecodeCode } from "./systems/blueprint";
 export * as npc from "./systems/npc";
 export * as pathing from "./pathing";
 export { AFFINITY_THRESHOLDS, affinityLevel, gatherNodes, ilhamCap, researchTier, storageCap, type NodeRef } from "./systems";
 export * as quest from "./systems/quest";
 export * as conditions from "./conditions";
+export * from "./systems/terrain";
+export * as collection from "./systems/collection";
+export * as expansion from "./systems/expansion";
+export * as world from "./systems/world";

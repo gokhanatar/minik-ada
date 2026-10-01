@@ -158,9 +158,9 @@ describe("koşul dili: durum tipleri", () => {
     const evt = add("evt.spring.bloom_01");
     r = {
       ...r,
-      collections: { found: [], pagesClaimed: [`${col}:2`] },
+      collections: { found: [], pagesClaimed: [col] },
       character: { affinities: { curious: { level: 3, xp: 70 } } },
-      creations: [{ id: 1, state: "finished", parts: [[], [], []] }, { id: 2, state: "draft", parts: [[], [], [], []] }],
+      creations: [{ id: 1, state: "finished", parts: [[], [], []] }, { id: 2, state: "draft", parts: [[], [], [], []] }] as unknown as SaveRoot["creations"],
       pets: [{ defIx: pet, owned: true }],
       events: [{ defIx: evt, converted: false }],
     };

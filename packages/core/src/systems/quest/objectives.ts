@@ -28,7 +28,8 @@ const one = (key: unknown): Hit[] => [{ key: str(key), n: 1 }];
  * Hedef tipi -> dinlenen olay(lar) ve olay verisinden sayım (docs/46 §3.5 "ReactionRule").
  * Bugün yayılanlar: island.objectPlaced/objectsRemoved, craft.done, gather.collected,
  * building.built/upgraded, research.unlocked, life.activityDone, npc.requestCompleted,
- * economy.granted/spent. Diğerleri ilgili sistemi yazan ajan için SÖZLEŞMEDİR: olay adı ve
+ * economy.granted/spent, island.parcelUnlocked, island.discoveryFound, creation.finished,
+ * blueprint.saved. Diğerleri ilgili sistemi yazan ajan için SÖZLEŞMEDİR: olay adı ve
  * veri şekli aşağıdaki gibi yayılmalıdır (alan adları birebir).
  */
 export const OBJECTIVE_EVENT_MAP: Readonly<Record<Objective["type"], { events: readonly string[]; read: (d: Data) => Hit[]; contract: string }>> = {
@@ -48,9 +49,9 @@ export const OBJECTIVE_EVENT_MAP: Readonly<Record<Objective["type"], { events: r
   gather: { events: ["gather.collected"], read: (d) => [{ key: str(d["res"]), n: pos(d["n"]) }], contract: "{uid, res, n}" },
   build: { events: ["building.built"], read: (d) => one(d["id"]), contract: "{id, uid, level}" },
   upgrade: { events: ["building.upgraded"], read: (d) => one(d["id"]), contract: "{id, level}" },
-  unlock_parcel: { events: ["island.parcelUnlocked"], read: () => one(""), contract: "{px, pz, island}" },
+  unlock_parcel: { events: ["island.parcelUnlocked"], read: () => one(""), contract: "{island, px, pz, order}" },
   research: { events: ["research.unlocked"], read: (d) => one(d["id"]), contract: "{id, branch, tier}" },
-  creation_finish: { events: ["creation.finished"], read: () => one(""), contract: "{creation: uid, parts: n}" },
+  creation_finish: { events: ["creation.finished"], read: () => one(""), contract: "{creation: uid, rev}" },
   creation_place: { events: ["creation.placed"], read: () => one(""), contract: "{creation: uid, uid, island}" },
   blueprint_save: { events: ["blueprint.saved"], read: () => one(""), contract: "{blueprint: uid}" },
   blueprint_build: { events: ["blueprint.built"], read: () => one(""), contract: "{blueprint: uid, island}" },
@@ -60,7 +61,7 @@ export const OBJECTIVE_EVENT_MAP: Readonly<Record<Objective["type"], { events: r
   activity_do: { events: ["life.activityDone"], read: (d) => one(d["activity"]), contract: "{uid, point, activity, ilham}" },
   npc_request_done: { events: ["npc.requestCompleted"], read: (d) => one(d["def"]), contract: "{npc, def, rid, id, coin}" },
   pet_interact: { events: ["pet.interacted"], read: (d) => one(d["pet"]), contract: "{pet}" },
-  discovery_find: { events: ["discovery.found"], read: (d) => one(d["id"]), contract: "{id, category}" },
+  discovery_find: { events: ["island.discoveryFound"], read: (d) => one(d["kind"]), contract: "{island, px, pz, kind, order}" },
   paint_terrain: { events: ["terrain.painted"], read: (d) => [{ key: str(d["paint"]), n: pos(d["cells"]) }], contract: "{paint, cells, island}" },
   zone_label: { events: ["zone.labelled"], read: (d) => one(d["tag"]), contract: "{zone: uid, tag}" },
   drawing_make: { events: ["drawing.saved"], read: () => one(""), contract: "{drawing: uid}" },
