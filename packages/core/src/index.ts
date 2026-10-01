@@ -59,3 +59,5 @@ export * as pathing from "./pathing";
 export { AFFINITY_THRESHOLDS, affinityLevel, gatherNodes, ilhamCap, researchTier, storageCap, type NodeRef } from "./systems";
 export * from "./systems/terrain";
 export * as collection from "./systems/collection";
+export * as expansion from "./systems/expansion";
+export * as world from "./systems/world";

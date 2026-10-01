@@ -421,3 +421,108 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
     for (const r of def.rewards) if ("id" in r && entryPage.has(r.id)) issues.push({ rule: "V-K05", file, id, message: `ödül bir sayfanın girdisi: ${r.id}` });
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Genişleme kural dosyası `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
+
+/** `base * (num/den)^n`, ham değerin büyüklüğüne göre basamağa yarım yukarı yuvarlanır (tamsayı, BigInt). */
+export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number; step: number }[]): number {
+  const N = BigInt(base) * BigInt(num) ** BigInt(n);
+  const D = BigInt(den) ** BigInt(n);
+  const st = steps.find((s) => s.below === undefined || N < BigInt(s.below) * D) ?? steps[steps.length - 1]!;
+  const step = BigInt(st.step);
+  return Number(((2n * N + step * D) / (2n * step * D)) * step);
+}
+
+interface ParcelRulesFile {
+  formula?: { base: number; growthNum: number; growthDen: number; round: { below?: number; step: number }[] };
+  field?: { min: number; max: number };
+  start?: [number, number][];
+  cap?: number;
+  rows?: { total: number; as: number; sikke: number; materials?: { id: string; n: number }[]; milestone?: string }[];
+  milestones?: { key: string; total: number; steps: { kind: string; materials?: { id: string; n: number }[]; station?: string }[] }[];
+  discovery?: {
+    cp: number;
+    sikkeByAs: { base: number; growthNum: number; growthDen: number; round: number; table: number[] };
+    rings: { innerEdge: number; innerCorner: number; outer: number };
+    kinds: { key: string; count: number; rewards: { id: string; n: number }[][] }[];
+  };
+}
+
+const MILESTONE_TOTALS = [9, 14, 19, 24, 29, 34];
+const DISCOVERY_KINDS = ["wreck", "rocks", "ancient"];
+
+/**
+ * Parsel kuralları: P(n) tablosu formül + yuvarlama ile birebir, AS kapıları azalmayan, satırlar 5..cap
+ * kesintisiz, her 5. açılış kilometre taşı (malzemesiz), atıflar çözülür, keşif dağılımı 4/3/3 ve 2/1/7.
+ */
+export function validateParcelRules(raw: unknown, file: string, defs: ValidatedSet["defs"]): Issue[] {
+  const out: Issue[] = [];
+  const bad = (message: string) => out.push({ rule: "V-X01", file, message });
+  const d = raw as ParcelRulesFile;
+  const f = d.formula;
+  const ms = d.milestones;
+  if (!f || !d.field || !d.start || !d.rows || !ms || !d.discovery || typeof d.cap !== "number") {
+    bad("eksik alan (formula, field, start, cap, rows, milestones, discovery)");
+    return out;
+  }
+  const resRef = (where: string, list: { id: string; n: number }[] | undefined) => {
+    for (const m of list ?? []) {
+      if (defs.get(m.id)?.prefix !== "res") out.push({ rule: "V-X02", file, message: `${where}: çözülmeyen malzeme ${m.id}` });
+      if (!Number.isInteger(m.n) || m.n < 1) bad(`${where}: miktar pozitif tamsayı olmalı (${m.id})`);
+    }
+  };
+  if (d.field.min < -6 || d.field.max > 5 || d.field.min > d.field.max) bad("alan kayıt aralığının (-6..5) içinde olmalı");
+  if (d.start.length !== 4) bad("başlangıç 4 parsel olmalı");
+  const cells = (d.field.max - d.field.min + 1) ** 2;
+  if (d.cap > 36 || d.cap > cells) bad(`parsel tavanı ${d.cap} > min(36, alan ${cells})`);
+  let prevAs = 0;
+  d.rows.forEach((r, i) => {
+    const where = `toplam ${r.total}`;
+    if (r.total !== i + 5) bad(`${where}: satırlar 5'ten kesintisiz artmalı`);
+    const n = r.total - 5;
+    const want = roundedPow(f.base, f.growthNum, f.growthDen, n, f.round);
+    if (r.sikke !== want) bad(`${where}: Sikke ${r.sikke} != P(${n}) = ${want}`);
+    if (r.as < prevAs) bad(`${where}: AS kapısı azalamaz (${r.as} < ${prevAs})`);
+    if (r.as > 40) bad(`${where}: AS kapısı 40'ı aşamaz`);
+    prevAs = r.as;
+    const isMs = MILESTONE_TOTALS.includes(r.total);
+    if (isMs !== !!r.milestone) bad(`${where}: kilometre taşı satırları ${MILESTONE_TOTALS.join("/")}`);
+    if (r.milestone && r.materials?.length) bad(`${where}: kilometre taşı satırında malzeme proje adımlarında ödenir`);
+    if (!r.milestone && (!r.materials || r.materials.length < 1 || r.materials.length > 2)) bad(`${where}: 1-2 malzeme`);
+    resRef(where, r.materials);
+    if (r.milestone && !ms.some((m) => m.key === r.milestone && m.total === r.total)) bad(`${where}: proje tanımı yok (${r.milestone})`);
+  });
+  if (d.rows.length && d.rows[d.rows.length - 1]!.total !== d.cap) bad(`son satır tavana (${d.cap}) eşit olmalı`);
+  const features = new Set<string>();
+  for (const [, { prefix, def }] of defs) {
+    if (prefix !== "bld") continue;
+    for (const lv of (def as Building).levels) for (const u of lv.unlocks) if (u.kind === "feature") features.add(u.key);
+  }
+  for (const m of ms) {
+    const where = `proje ${m.key}`;
+    const kinds = m.steps.map((s) => s.kind).join(",");
+    if (kinds !== "deliver,component,assemble") bad(`${where}: adımlar teslim, bileşen, kurulum (${kinds})`);
+    for (const s of m.steps) {
+      resRef(where, s.materials);
+      if (s.station && defs.get(s.station)?.prefix !== "bld") out.push({ rule: "V-X02", file, message: `${where}: çözülmeyen istasyon ${s.station}` });
+      if (s.kind !== "assemble" && !s.materials?.length) bad(`${where}: ${s.kind} adımı malzeme ister`);
+    }
+    if (features.size && !features.has(`milestone.${m.key}`)) out.push({ rule: "V-X03", file, message: `${where}: hiçbir bina seviyesi "milestone.${m.key}" açmıyor` });
+  }
+  const disc = d.discovery;
+  const sb = disc.sikkeByAs;
+  if (sb.table.length !== 40) bad("keşif Sikke tablosu 40 AS satırı olmalı");
+  sb.table.forEach((v, i) => {
+    const want = roundedPow(sb.base, sb.growthNum, sb.growthDen, i, [{ step: sb.round }]);
+    if (v !== want) bad(`keşif Sikke AS ${i + 1}: ${v} != ${want}`);
+  });
+  if (disc.kinds.map((k) => k.key).join(",") !== DISCOVERY_KINDS.join(",")) bad(`keşif türleri sırası ${DISCOVERY_KINDS.join(",")} olmalı (kayıtta dizinle tutulur)`);
+  const total = disc.kinds.reduce((a, k) => a + k.count, 0);
+  if (total !== disc.rings.innerEdge + disc.rings.innerCorner + disc.rings.outer) bad("keşif adedi halka toplamına eşit olmalı");
+  for (const k of disc.kinds) {
+    if (k.rewards.length !== k.count) bad(`keşif ${k.key}: her keşif sırası için ödül satırı`);
+    k.rewards.forEach((r, i) => resRef(`keşif ${k.key}#${i + 1}`, r));
+  }
+  return out;
+}

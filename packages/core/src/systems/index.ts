@@ -15,6 +15,8 @@ import { craftingHandlers } from "./crafting";
 import { gatherHandlers } from "./gather";
 import { lifeHandlers } from "./life";
 import { collectionHandlers, collectionReaction } from "./collection";
+import { expansionHandlers } from "./expansion";
+import { worldHandlers } from "./world";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -35,6 +37,8 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   lifeHandlers as readonly CommandHandler[],
   terrainHandlers as readonly CommandHandler[],
   collectionHandlers as readonly CommandHandler[],
+  expansionHandlers as readonly CommandHandler[],
+  worldHandlers as readonly CommandHandler[],
 ];
 
 export function createRegistry(): CommandRegistry {
