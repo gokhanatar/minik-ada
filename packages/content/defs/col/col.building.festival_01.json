@@ -1,0 +1,39 @@
+{
+  "id": "col.building.festival_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "building"
+  ],
+  "nameKey": "col.building.festival_01.name",
+  "origin": "base",
+  "kind": "building",
+  "entries": [
+    {
+      "ref": "bld.community.market_01"
+    },
+    {
+      "ref": "bld.community.plaza_01"
+    },
+    {
+      "ref": "bld.art.music_studio_01"
+    },
+    {
+      "ref": "bld.motion.sports_field_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Building, type Condition, type Cost, type Decoration, type Item, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Recipe, type Research } from "@minik/schema";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -163,6 +163,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   }
 
   checkBuildingsAndResearch(defs, buildings, researchNodes, issues, ref);
+  checkCollections(defs, issues, ref);
   return { defs, issues };
 }
 
@@ -346,3 +347,77 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Ada Defteri ve başarım kuralları (docs/26 §3.1-3.6, §5, §6).
+
+/** Sayfa türü -> girdi önekleri (docs/26 §3.2). `pack` serbest, `creation` girdisizdir. */
+const ENTRY_PREFIX: Record<string, string[]> = {
+  furniture: ["deco"], decor: ["deco"], clothing: ["cpart"], hair: ["cpart"], pet: ["pet"], building: ["bld"],
+  material: ["res"], theme: ["thm", "item"], music: ["item"], sea: ["item"], seed: ["item"], discovery: ["disc"],
+  recipe: ["rcp"], card: ["card"], creation: [],
+};
+const PAGE_CP = 60; // docs/24 §3.1 `cp.collection.page`
+const PAGE_PEARL = [2, 5] as const; // docs/26 §8
+const TIER_PEARL = [1, 3, 5]; // docs/26 §3.6
+/** Sayacı bugün üretilebilen (tür:farklı) çiftleri; core `collection.SUPPORTED_COUNTERS` ile aynı (testkit denetler). */
+const ACH_COUNTERS = new Set(["place:true", "craft:true", "build:true", "discovery_find:true", "npc_request_done:false", "creation_finish:false"]);
+
+function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
+  const entryPage = new Map<string, string>();
+  const pages: Entry<Collection>[] = [];
+  for (const [id, { prefix, def }] of defs) {
+    const file = `${id}.json`;
+    if ((prefix === "col" || prefix === "ach") && (def as { nameKey: string }).nameKey !== `${id}.name`) {
+      issues.push({ rule: "V-K06", file, id, message: `yerelleştirme anahtarı "${id}.name" olmalı` });
+    }
+    if (prefix === "ach") {
+      const a = def as Achievement;
+      a.tiers.forEach((t, i) => {
+        if (i > 0 && t.at <= a.tiers[i - 1]!.at) issues.push({ rule: "V-A01", file, id, message: "kademe eşikleri artan olmalı" });
+        if (t.inci !== TIER_PEARL[i]) issues.push({ rule: "V-A01", file, id, message: `kademe ${i + 1} İnci ${TIER_PEARL[i]} olmalı` });
+      });
+      if (!ACH_COUNTERS.has(`${a.counter.type}:${a.counter.distinct}`)) issues.push({ rule: "V-A02", file, id, message: `sayaç kaynağı yok: ${a.counter.type} (distinct=${a.counter.distinct})` });
+      continue;
+    }
+    if (prefix !== "col") continue;
+    const c = def as Collection;
+    pages.push({ id, file, def: c });
+    const allowed = ENTRY_PREFIX[c.kind];
+    if (c.dynamic) {
+      if (c.entries.length > 0 || c.rewards.length > 0) issues.push({ rule: "V-K07", file, id, message: "dinamik sayfa (portfolyo) girdi ve ödül taşımaz" });
+    } else if (c.entries.length === 0) {
+      issues.push({ rule: "V-K02", file, id, message: "sayfa en az bir girdi ister" });
+    }
+    const seen = new Set<string>();
+    for (const e of c.entries) {
+      if (seen.has(e.ref)) issues.push({ rule: "V-K02", file, id, message: `girdi sayfada iki kez: ${e.ref}` });
+      seen.add(e.ref);
+      if (allowed && !allowed.includes(e.ref.split(".")[0]!)) issues.push({ rule: "V-K01", file, id, message: `${c.kind} sayfasına uymayan girdi: ${e.ref}` });
+      ref(file, id, e.ref);
+      if (c.kind !== "pack") {
+        const other = entryPage.get(e.ref);
+        if (other) issues.push({ rule: "V-K03", file, id, message: `girdi iki sayfada: ${e.ref} (${other})` });
+        else entryPage.set(e.ref, id);
+      }
+      if (c.rewards.length > 0 && (defs.get(e.ref)?.def as { origin?: string } | undefined)?.origin === "paid") {
+        issues.push({ rule: "V-K08", file, id, message: `ücretli varlık ödüllü sayfada olamaz: ${e.ref}` });
+      }
+    }
+    // Ödül: yalnızca dondurulmuş sayfa; tam 60 CP + 2..5 İnci. Kozmetik ödül teslim yolu (envanter/karakter) gelince açılır.
+    if (c.rewards.length > 0 && !c.frozen) issues.push({ rule: "V-K04", file, id, message: "taslak (frozen:false) sayfa ödül taşıyamaz: girdileri değişebilir" });
+    if (c.kind === "pack" && c.rewards.length > 0) issues.push({ rule: "V-K04", file, id, message: "paket sayfası ödülsüzdür (yalnızca damga)" });
+    if (c.frozen && !c.dynamic && c.kind !== "pack") {
+      const cp = c.rewards.flatMap((r) => (r.kind === "cp" ? [r] : []));
+      const pearl = c.rewards.flatMap((r) => (r.kind === "currency" && r.id.startsWith("cur.premium.") ? [r] : []));
+      if (cp.length !== 1 || cp[0]!.n !== PAGE_CP) issues.push({ rule: "V-K04", file, id, message: `sayfa tam bir kez ${PAGE_CP} CP verir` });
+      if (pearl.length !== 1 || pearl[0]!.n < PAGE_PEARL[0] || pearl[0]!.n > PAGE_PEARL[1]) issues.push({ rule: "V-K04", file, id, message: `sayfa ${PAGE_PEARL[0]}..${PAGE_PEARL[1]} İnci verir` });
+    }
+    for (const r of c.rewards) {
+      if (r.kind !== "cp" && !(r.kind === "currency" && r.id.startsWith("cur.premium."))) issues.push({ rule: "V-K04", file, id, message: `ödül türü desteklenmiyor: ${r.kind}` });
+    }
+  }
+  // Döngüsel gereksinim: sayfa ödülü hiçbir sayfanın girdisi olamaz.
+  for (const { id, file, def } of pages) {
+    for (const r of def.rewards) if ("id" in r && entryPage.has(r.id)) issues.push({ rule: "V-K05", file, id, message: `ödül bir sayfanın girdisi: ${r.id}` });
+  }
+}

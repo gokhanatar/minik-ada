@@ -221,6 +221,22 @@ export const NpcState = z.looseObject({
 });
 export type NpcState = z.infer<typeof NpcState>;
 
+/**
+ * Ada Defteri durumu (docs/47 §4.2.11, docs/26 §4). "Sayfa tamam mı" saklanmaz, `found`tan
+ * hesaplanır. Alanlar isteğe bağlıdır: boş dal `{}` geçerli yeni oyundur. `found` ve
+ * `pagesClaimed` idTable indeksleri (sıralı); `achievements` başarım indeksi -> alınmış kademe;
+ * `counters` "farklı" olmayan sayaçlar (hedef türü -> adet); `portfolio` yalnızca yaratım
+ * başvurusu tutar (yaratımın kendisi `creations` dalında).
+ */
+export const CollectionState = z.looseObject({
+  found: z.array(int().min(0)).optional(),
+  pagesClaimed: z.array(int().min(0)).optional(),
+  achievements: z.record(z.string(), int().min(0).max(3)).optional(),
+  counters: CountMap.optional(),
+  portfolio: z.looseObject({ uids: z.array(Uid), finished: count() }).optional(),
+});
+export type CollectionState = z.infer<typeof CollectionState>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
@@ -236,7 +252,7 @@ export const SaveRoot = z.looseObject({
   buildings: z.array(BuildingState),
   world: z.looseObject({}),
   quests: z.looseObject({}),
-  collections: z.looseObject({}),
+  collections: CollectionState,
   research: z.looseObject({ done: z.array(int().min(0)) }),
   pets: Pending,
   npcs: z.array(NpcState).max(64),
