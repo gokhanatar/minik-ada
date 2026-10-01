@@ -96,7 +96,9 @@ function paletteIssues(recipe: Recipe, m: Mesh): StyleIssue[] {
       issue("S18", "error", recipe.interactive ? "etkileşimli nesne B bandı dışında renk kullanıyor" : "etkileşimsiz nesne B bandı kullanıyor", String(wrongBand), "0"),
     );
   }
-  if (tones.size > MAX_TONES) out.push(issue("S03", "error", "ton ailesi sayısı fazla", String(tones.size), `<= ${MAX_TONES}`));
+  // docs/35 S03: bina 4 ton ailesine kadar
+  const maxTones = recipe.sizeClass === "building" ? MAX_TONES + 1 : MAX_TONES;
+  if (tones.size > maxTones) out.push(issue("S03", "error", "ton ailesi sayısı fazla", String(tones.size), `<= ${maxTones}`));
   // ışıklı alan oranı
   let total = 0, emit = 0;
   for (let t = 0; t < I.length; t += 3) {

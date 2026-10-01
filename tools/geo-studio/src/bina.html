@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geo Studio - bina temas</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      body { overflow: auto; }
+      .bina-bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; position: sticky; top: 0; background: #fbf5ea; border-bottom: 1px solid #e9dfcf; z-index: 2; }
+      .bina-grid { display: grid; grid-template-columns: 170px repeat(7, 1fr); gap: 6px; padding: 12px 16px; }
+      .bina-grid .hd { font-weight: 600; color: #4a3f3a; font-size: 13px; text-align: center; }
+      .bina-grid .rowlab { font-size: 12px; color: #4a3f3a; display: flex; align-items: center; word-break: break-all; }
+      .bina-grid .cell { background: #fffdf8; border: 1px solid #e9dfcf; border-radius: 8px; overflow: hidden; cursor: pointer; }
+      .bina-grid .cell img { width: 100%; display: block; }
+      .bina-grid .cap { font-size: 11px; color: #8c7f77; padding: 2px 6px 4px; display: flex; gap: 6px; align-items: center; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+      .dot.ok { background: #4fb86a; } .dot.warn { background: #f2b632; } .dot.bad { background: #d9483f; }
+    </style>
+  </head>
+  <body>
+    <div class="bina-bar">
+      <strong>Bina temas sayfası</strong>
+      <span class="muted">L1, L2, L3, L4-A, L4-B, L5-A, L5-B; yaw 45 / eğim 35 / FOV 25; her satır aynı çerçeve</span>
+      <span id="bina-status" class="muted"></span>
+      <a id="bina-download" class="button" download="bina-temas.png">PNG indir</a>
+      <button id="bina-save">Diske kaydet</button>
+    </div>
+    <div id="bina-grid" class="bina-grid"></div>
+    <script type="module" src="/src/bina.ts"></script>
+  </body>
+</html>

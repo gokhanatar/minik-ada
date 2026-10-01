@@ -6,6 +6,8 @@ const sources = import.meta.glob<string>("../../../assets/src/*.geo.ts", { eager
 
 const entries = Object.entries(mods)
   .map(([path, recipe]) => ({ path, recipe, file: path.split("/").pop()!.replace(/\.geo\.ts$/, ""), source: sources[path] ?? "" }))
+  // bina reçeteleri (bld.*) kendi testlerinde: tools/content-gen/src/buildings.test.ts
+  .filter((e) => e.file.startsWith("deco."))
   .sort((a, b) => a.file.localeCompare(b.file));
 
 const EXPECTED = [

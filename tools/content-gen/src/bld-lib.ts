@@ -1,0 +1,294 @@
+/**
+ * Bina reçetelerinden uzay tanımı türetme (docs/48 §3.4) ve silüet ölçümü (docs/35 S20,
+ * docs/48 V-B03). `gen-buildings.ts` ve bina testleri ortak kullanır.
+ */
+import { readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  bounds,
+  buildRecipe,
+  createCtx,
+  deriveCollision,
+  resolveParams,
+  translate,
+  U_PER_M,
+  type BoxU,
+  type Mesh,
+  type MarkU,
+  type Recipe,
+} from "@minik/geo";
+import { LOTS, type BuildingId, type LotInfo } from "../../../assets/src/bld._parts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const ASSETS_DIR = join(here, "..", "..", "..", "assets", "src");
+
+/** 1.0'ın 16 binası (docs/10 §3.1); kimlikler içerik tanımlarıyla ortak. */
+export const BUILDING_IDS = Object.keys(LOTS) as BuildingId[];
+
+export { LOTS, type BuildingId, type LotInfo };
+
+/** docs/11 §3.1: bina başına 7 silüet. */
+export const SILHOUETTES = [
+  { key: "L1", stage: 1, spec: 0 },
+  { key: "L2", stage: 2, spec: 0 },
+  { key: "L3", stage: 3, spec: 0 },
+  { key: "L4-A", stage: 4, spec: 1 },
+  { key: "L4-B", stage: 4, spec: 2 },
+  { key: "L5-A", stage: 5, spec: 1 },
+  { key: "L5-B", stage: 5, spec: 2 },
+] as const;
+
+/** Silüet farkı denetlenen ardışık çiftler (L4/L5 her iki uzmanlık kolu). */
+export const SILHOUETTE_PAIRS = [
+  ["L1", "L2"],
+  ["L2", "L3"],
+  ["L3", "L4-A"],
+  ["L3", "L4-B"],
+  ["L4-A", "L5-A"],
+  ["L4-B", "L5-B"],
+] as const;
+
+export async function loadBuildingRecipes(): Promise<Map<string, Recipe>> {
+  const out = new Map<string, Recipe>();
+  const files = readdirSync(ASSETS_DIR)
+    .filter((n) => n.startsWith("bld.") && n.endsWith(".geo.ts"))
+    .sort();
+  for (const f of files) {
+    const mod = (await import(pathToFileURL(join(ASSETS_DIR, f)).href)) as { default: Recipe };
+    out.set(mod.default.id, mod.default);
+  }
+  return out;
+}
+
+/** Reçeteyi pivot düzeltmesi yapmadan çalıştırır (arsa çerçevesi). */
+function rawBuild(recipe: Recipe, params: Readonly<Record<string, number>>): Mesh {
+  const p = resolveParams(recipe, params);
+  return recipe.build(createCtx(recipe, 0), p);
+}
+
+/**
+ * Avlu döşemesiz çarpışma (döşemenin üstünde yürünür). Pivot avlulu mesh'ten gelir; döşeme
+ * arsada ortalandığı için iki yapı aynı çerçevededir.
+ */
+export function collisionWithoutYard(recipe: Recipe, params: Readonly<Record<string, number>>): BoxU[] {
+  const bare = bareMesh(recipe, params);
+  if (bare.positions.length === 0) return [];
+  return deriveCollision(bare).boxes;
+}
+
+/** Avlu döşemesiz mesh, avlulu mesh'in pivot çerçevesinde. */
+export function bareMesh(recipe: Recipe, params: Readonly<Record<string, number>>): Mesh {
+  const withYard = bounds(rawBuild(recipe, { ...params, yard: 1 }));
+  const t = [-(withYard.min[0] + withYard.max[0]) / 2, -withYard.min[1], -(withYard.min[2] + withYard.max[2]) / 2] as const;
+  return translate(rawBuild(recipe, { ...params, yard: 0 }), t);
+}
+
+type InteractionKind = "sit" | "use" | "sleep" | "read" | "eat" | "play" | "look" | "stand";
+type Actor = "player" | "npc" | "pet";
+
+/** docs/10 §3.5 nokta türü -> şema türü, kullanıcı, animasyon anahtarı. */
+export const ROLE_MAP: Readonly<Record<string, { kind: InteractionKind; for: Actor[] }>> = {
+  work: { kind: "use", for: ["player", "npc"] },
+  sit: { kind: "sit", for: ["player", "npc"] },
+  look: { kind: "look", for: ["player", "npc"] },
+  gather: { kind: "use", for: ["player"] },
+  queue: { kind: "stand", for: ["npc"] },
+  resident: { kind: "stand", for: ["npc"] },
+  pet: { kind: "sleep", for: ["pet"] },
+};
+
+export const MAX_INTERACTION_POINTS = 8;
+/** docs/48 §8 COST_TRI_UNIT. */
+export const COST_TRI_UNIT = 150;
+
+export interface Aabb {
+  min: [number, number, number];
+  size: [number, number, number];
+}
+
+export interface DerivedLevel {
+  readonly stage: number;
+  readonly tris: number;
+  readonly spatial: {
+    footprint: { w: number; d: number; origin: [number, number] };
+    collision: Aabb[];
+    visualBounds: Aabb;
+    height: number;
+    interactionPoints: Array<{ id: string; kind: InteractionKind; pos: [number, number, number]; yaw: number; animKey: string; for: Actor[] }>;
+    door: { pos: [number, number, number]; yaw: number };
+    cost: number;
+  };
+  /** Şema sınırı yüzünden atılan etkileşim noktası sayısı. */
+  readonly droppedPoints: number;
+}
+
+const aabb = (b: BoxU): Aabb => ({
+  min: [b.min[0], b.min[1], b.min[2]],
+  size: [Math.max(1, b.max[0] - b.min[0]), Math.max(1, b.max[1] - b.min[1]), Math.max(1, b.max[2] - b.min[2])],
+});
+
+const yawOf = (k: MarkU) => {
+  const y = Math.round(Number(k.data?.["yaw"] ?? 0)) % 360;
+  return y < 0 ? y + 360 : y;
+};
+
+/**
+ * Bir seviyenin uzay tanımı. Tanımdaki seviye `geo.params` yalnızca `stage` taşır; L4+ için bu
+ * A uzmanlığını çizer. Görsel sınır ve yükseklik iki uzmanlığın birleşimidir (ayrılmış yükseklik
+ * ikisini de kapsasın); işaretler ve çarpışma varsayılan (A) silüetten.
+ */
+export function deriveLevel(recipe: Recipe, stage: number): DerivedLevel {
+  const main = buildRecipe(recipe, { stage }, 0);
+  const meta = main.meta;
+  let vb = meta.visualBounds;
+  if (stage >= 4) {
+    const alt = buildRecipe(recipe, { stage, spec: 2 }, 0).meta.visualBounds;
+    vb = {
+      min: [Math.min(vb.min[0], alt.min[0]), Math.min(vb.min[1], alt.min[1]), Math.min(vb.min[2], alt.min[2])],
+      max: [Math.max(vb.max[0], alt.max[0]), Math.max(vb.max[1], alt.max[1]), Math.max(vb.max[2], alt.max[2])],
+    };
+  }
+  const fp = meta.footprint;
+  const coll = collisionWithoutYard(recipe, { stage });
+  const doorMark = meta.marks.find((k) => k.kind === "interaction" && k.id === "door");
+  if (!doorMark) throw new Error(`${recipe.id} L${stage}: kapı işareti yok`);
+  const points = meta.marks
+    .filter((k) => k.kind === "interaction" && k.id !== "door")
+    .map((k) => {
+      const role = String(k.data?.["kind"] ?? "work");
+      const m = ROLE_MAP[role] ?? ROLE_MAP["work"]!;
+      return { id: k.id, kind: m.kind, pos: [k.pos[0], k.pos[1], k.pos[2]] as [number, number, number], yaw: yawOf(k), animKey: `bld_${role}`, for: [...m.for] };
+    });
+  return {
+    stage,
+    tris: main.tris,
+    droppedPoints: Math.max(0, points.length - MAX_INTERACTION_POINTS),
+    spatial: {
+      footprint: { w: fp.w, d: fp.d, origin: [fp.origin[0], fp.origin[1]] },
+      collision: (coll.length ? coll : meta.collision).slice(0, 4).map(aabb),
+      visualBounds: aabb(vb),
+      height: Math.max(1, vb.max[1] - vb.min[1]),
+      interactionPoints: points.slice(0, MAX_INTERACTION_POINTS),
+      door: { pos: [doorMark.pos[0], doorMark.pos[1], doorMark.pos[2]], yaw: yawOf(doorMark) },
+      cost: Math.min(200, Math.ceil(main.tris / COST_TRI_UNIT) + 1),
+    },
+  };
+}
+
+/** Yerleşim alanları: tanımda varsa korunur, yoksa bina varsayılanı (docs/10 §3.4). */
+export function placementDefaults(lot: LotInfo): Record<string, unknown> {
+  return {
+    placementRule: lot.shore ? "water" : "ground",
+    layer: 2,
+    rotation: { step: 90, axes: "yaw" },
+    scaleClass: "FIXED",
+    overlapClass: "building",
+  };
+}
+
+const KEEP_SPATIAL = ["placementRule", "layer", "rotation", "scaleClass", "overlapClass", "selfSupported", "surfaces", "light", "sockets"] as const;
+
+/**
+ * Tanımın seviyelerinde `geo` ve `spatial` alanlarını reçeteden yeniler; diğer alanlar (maliyet,
+ * açılımlar, kapasite ...) aynen kalır. Saf işlev: yeni nesne döndürür.
+ */
+export function applyBuildingGeo(def: Record<string, unknown>, recipe: Recipe, derive: (stage: number) => DerivedLevel = (s) => deriveLevel(recipe, s)): {
+  def: Record<string, unknown>;
+  updated: number[];
+  warnings: string[];
+} {
+  const warnings: string[] = [];
+  const levels = def["levels"];
+  if (!Array.isArray(levels)) return { def, updated: [], warnings: [`${recipe.id}: levels yok`] };
+  const lot = LOTS[recipe.id as BuildingId];
+  if (!lot) return { def, updated: [], warnings: [`${recipe.id}: arsa bilgisi yok`] };
+  const updated: number[] = [];
+  const out = levels.map((raw: unknown) => {
+    const lvRec = (raw ?? {}) as Record<string, unknown>;
+    const stage = Number(lvRec["level"]);
+    if (!Number.isInteger(stage) || stage < 1 || stage > 5) {
+      warnings.push(`${recipe.id}: seviye ${String(lvRec["level"])} reçetede yok (1..5), dokunulmadı`);
+      return raw;
+    }
+    const d = derive(stage);
+    if (d.droppedPoints > 0) warnings.push(`${recipe.id} L${stage}: ${d.droppedPoints} etkileşim noktası şema sınırı (${MAX_INTERACTION_POINTS}) yüzünden atıldı`);
+    const prev = (lvRec["spatial"] ?? {}) as Record<string, unknown>;
+    const kept: Record<string, unknown> = {};
+    for (const k of KEEP_SPATIAL) if (prev[k] !== undefined) kept[k] = prev[k];
+    updated.push(stage);
+    return {
+      ...lvRec,
+      geo: { recipe: recipe.id, params: { stage } },
+      spatial: { ...placementDefaults(lot), ...kept, ...d.spatial },
+    };
+  });
+  return { def: { ...def, levels: out }, updated, warnings };
+}
+
+// --- silüet ölçümü ---------------------------------------------------------------------------
+
+export type View = "front" | "side" | "top";
+
+/** Ortografik ikili maske (sabit ızgara; tüm seviyeler aynı çerçevede karşılaştırılır). */
+export interface Mask {
+  readonly n: number;
+  readonly bits: Uint8Array;
+}
+
+const MASK_EXTENT = 8; // m; en büyük arsa 6 m + yükseklik 7 m sığar
+
+/** Üçgenleri görünüş düzlemine izdüşürüp tarar (ön: xy, yan: zy, üst: xz). */
+export function silhouette(mesh: Mesh, view: View, n = 160): Mask {
+  const bits = new Uint8Array(n * n);
+  const P = mesh.positions, I = mesh.indices;
+  const scale = n / MASK_EXTENT;
+  const proj = (k: number): [number, number] => {
+    const x = P[k * 3]!, y = P[k * 3 + 1]!, z = P[k * 3 + 2]!;
+    const [u, v] = view === "front" ? [x, y] : view === "side" ? [z, y] : [x, z];
+    // u ortada, v (yükseklik) alttan; üst görünüşte z ortada
+    return [(u + MASK_EXTENT / 2) * scale, (view === "top" ? v + MASK_EXTENT / 2 : v + 0.5) * scale];
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    const a = proj(I[t]!), b = proj(I[t + 1]!), c = proj(I[t + 2]!);
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
+    const x1 = Math.min(n - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+    const y1 = Math.min(n - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+    if (Math.abs(area) < 1e-12) continue;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const px = x + 0.5, py = y + 0.5;
+        const w0 = ((b[0] - px) * (c[1] - py) - (c[0] - px) * (b[1] - py)) / area;
+        const w1 = ((c[0] - px) * (a[1] - py) - (a[0] - px) * (c[1] - py)) / area;
+        const w2 = 1 - w0 - w1;
+        if (w0 >= -1e-9 && w1 >= -1e-9 && w2 >= -1e-9) bits[y * n + x] = 1;
+      }
+    }
+  }
+  return { n, bits };
+}
+
+export function maskArea(m: Mask): number {
+  let s = 0;
+  for (let i = 0; i < m.bits.length; i++) s += m.bits[i]!;
+  return s;
+}
+
+export function iou(a: Mask, b: Mask): number {
+  let inter = 0, union = 0;
+  for (let i = 0; i < a.bits.length; i++) {
+    const x = a.bits[i]!, y = b.bits[i]!;
+    inter += x & y;
+    union += x | y;
+  }
+  return union === 0 ? 1 : inter / union;
+}
+
+/** Sınır kutusu boyu (m) ve yükseklik (U). */
+export function meshExtent(mesh: Mesh): { size: [number, number, number]; heightU: number } {
+  const b = bounds(mesh);
+  const size: [number, number, number] = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
+  return { size, heightU: Math.round(size[1] * U_PER_M) };
+}
