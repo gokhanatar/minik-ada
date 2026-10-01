@@ -1,0 +1,29 @@
+{
+  "id": "ach.craft.crafter_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.craft.crafter_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "craft",
+    "distinct": true
+  },
+  "tiers": [
+    {
+      "at": 5,
+      "inci": 1
+    },
+    {
+      "at": 12,
+      "inci": 3
+    },
+    {
+      "at": 24,
+      "inci": 5
+    }
+  ]
+}
