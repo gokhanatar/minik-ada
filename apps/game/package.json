@@ -1,0 +1,31 @@
+{
+  "name": "@minik/game",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "content": "pnpm --filter @minik/content build",
+    "dev": "pnpm content && vite --host",
+    "build": "pnpm content && vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "cap:sync": "pnpm build && cap sync"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.28.0",
+    "@capacitor/android": "8.5.2",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/ios": "8.5.2",
+    "@minik/content": "workspace:*",
+    "@minik/core": "workspace:*",
+    "@minik/geo": "workspace:*",
+    "@minik/input": "workspace:*",
+    "@minik/platform": "workspace:*",
+    "@minik/render": "workspace:*",
+    "@minik/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.2",
+    "typescript": "6.0.3",
+    "vite": "8.3.1"
+  }
+}
