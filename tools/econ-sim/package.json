@@ -1,0 +1,11 @@
+{
+  "name": "@minik/econ-sim",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "sim": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "@minik/core": "workspace:*", "@minik/content": "workspace:*" }
+}
