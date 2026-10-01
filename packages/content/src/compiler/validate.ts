@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Building, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -163,6 +163,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   }
 
   checkBuildingsAndResearch(defs, buildings, researchNodes, issues, ref);
+  checkCollections(defs, issues, ref);
   checkPurchases(defs, issues, ref);
   return { defs, issues };
 }
@@ -345,6 +346,186 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
       break;
     }
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ada Defteri ve başarım kuralları (docs/26 §3.1-3.6, §5, §6).
+
+/** Sayfa türü -> girdi önekleri (docs/26 §3.2). `pack` serbest, `creation` girdisizdir. */
+const ENTRY_PREFIX: Record<string, string[]> = {
+  furniture: ["deco"], decor: ["deco"], clothing: ["cpart"], hair: ["cpart"], pet: ["pet"], building: ["bld"],
+  material: ["res"], theme: ["thm", "item"], music: ["item"], sea: ["item"], seed: ["item"], discovery: ["disc"],
+  recipe: ["rcp"], card: ["card"], creation: [],
+};
+const PAGE_CP = 60; // docs/24 §3.1 `cp.collection.page`
+const PAGE_PEARL = [2, 5] as const; // docs/26 §8
+const TIER_PEARL = [1, 3, 5]; // docs/26 §3.6
+/** Sayacı bugün üretilebilen (tür:farklı) çiftleri; core `collection.SUPPORTED_COUNTERS` ile aynı (testkit denetler). */
+const ACH_COUNTERS = new Set(["place:true", "craft:true", "build:true", "discovery_find:true", "npc_request_done:false", "creation_finish:false"]);
+
+function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
+  const entryPage = new Map<string, string>();
+  const pages: Entry<Collection>[] = [];
+  for (const [id, { prefix, def }] of defs) {
+    const file = `${id}.json`;
+    if ((prefix === "col" || prefix === "ach") && (def as { nameKey: string }).nameKey !== `${id}.name`) {
+      issues.push({ rule: "V-K06", file, id, message: `yerelleştirme anahtarı "${id}.name" olmalı` });
+    }
+    if (prefix === "ach") {
+      const a = def as Achievement;
+      a.tiers.forEach((t, i) => {
+        if (i > 0 && t.at <= a.tiers[i - 1]!.at) issues.push({ rule: "V-A01", file, id, message: "kademe eşikleri artan olmalı" });
+        if (t.inci !== TIER_PEARL[i]) issues.push({ rule: "V-A01", file, id, message: `kademe ${i + 1} İnci ${TIER_PEARL[i]} olmalı` });
+      });
+      if (!ACH_COUNTERS.has(`${a.counter.type}:${a.counter.distinct}`)) issues.push({ rule: "V-A02", file, id, message: `sayaç kaynağı yok: ${a.counter.type} (distinct=${a.counter.distinct})` });
+      continue;
+    }
+    if (prefix !== "col") continue;
+    const c = def as Collection;
+    pages.push({ id, file, def: c });
+    const allowed = ENTRY_PREFIX[c.kind];
+    if (c.dynamic) {
+      if (c.entries.length > 0 || c.rewards.length > 0) issues.push({ rule: "V-K07", file, id, message: "dinamik sayfa (portfolyo) girdi ve ödül taşımaz" });
+    } else if (c.entries.length === 0) {
+      issues.push({ rule: "V-K02", file, id, message: "sayfa en az bir girdi ister" });
+    }
+    const seen = new Set<string>();
+    for (const e of c.entries) {
+      if (seen.has(e.ref)) issues.push({ rule: "V-K02", file, id, message: `girdi sayfada iki kez: ${e.ref}` });
+      seen.add(e.ref);
+      if (allowed && !allowed.includes(e.ref.split(".")[0]!)) issues.push({ rule: "V-K01", file, id, message: `${c.kind} sayfasına uymayan girdi: ${e.ref}` });
+      ref(file, id, e.ref);
+      if (c.kind !== "pack") {
+        const other = entryPage.get(e.ref);
+        if (other) issues.push({ rule: "V-K03", file, id, message: `girdi iki sayfada: ${e.ref} (${other})` });
+        else entryPage.set(e.ref, id);
+      }
+      if (c.rewards.length > 0 && (defs.get(e.ref)?.def as { origin?: string } | undefined)?.origin === "paid") {
+        issues.push({ rule: "V-K08", file, id, message: `ücretli varlık ödüllü sayfada olamaz: ${e.ref}` });
+      }
+    }
+    // Ödül: yalnızca dondurulmuş sayfa; tam 60 CP + 2..5 İnci. Kozmetik ödül teslim yolu (envanter/karakter) gelince açılır.
+    if (c.rewards.length > 0 && !c.frozen) issues.push({ rule: "V-K04", file, id, message: "taslak (frozen:false) sayfa ödül taşıyamaz: girdileri değişebilir" });
+    if (c.kind === "pack" && c.rewards.length > 0) issues.push({ rule: "V-K04", file, id, message: "paket sayfası ödülsüzdür (yalnızca damga)" });
+    if (c.frozen && !c.dynamic && c.kind !== "pack") {
+      const cp = c.rewards.flatMap((r) => (r.kind === "cp" ? [r] : []));
+      const pearl = c.rewards.flatMap((r) => (r.kind === "currency" && r.id.startsWith("cur.premium.") ? [r] : []));
+      if (cp.length !== 1 || cp[0]!.n !== PAGE_CP) issues.push({ rule: "V-K04", file, id, message: `sayfa tam bir kez ${PAGE_CP} CP verir` });
+      if (pearl.length !== 1 || pearl[0]!.n < PAGE_PEARL[0] || pearl[0]!.n > PAGE_PEARL[1]) issues.push({ rule: "V-K04", file, id, message: `sayfa ${PAGE_PEARL[0]}..${PAGE_PEARL[1]} İnci verir` });
+    }
+    for (const r of c.rewards) {
+      if (r.kind !== "cp" && !(r.kind === "currency" && r.id.startsWith("cur.premium."))) issues.push({ rule: "V-K04", file, id, message: `ödül türü desteklenmiyor: ${r.kind}` });
+    }
+  }
+  // Döngüsel gereksinim: sayfa ödülü hiçbir sayfanın girdisi olamaz.
+  for (const { id, file, def } of pages) {
+    for (const r of def.rewards) if ("id" in r && entryPage.has(r.id)) issues.push({ rule: "V-K05", file, id, message: `ödül bir sayfanın girdisi: ${r.id}` });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Genişleme kural dosyası `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
+
+/** `base * (num/den)^n`, ham değerin büyüklüğüne göre basamağa yarım yukarı yuvarlanır (tamsayı, BigInt). */
+export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number; step: number }[]): number {
+  const N = BigInt(base) * BigInt(num) ** BigInt(n);
+  const D = BigInt(den) ** BigInt(n);
+  const st = steps.find((s) => s.below === undefined || N < BigInt(s.below) * D) ?? steps[steps.length - 1]!;
+  const step = BigInt(st.step);
+  return Number(((2n * N + step * D) / (2n * step * D)) * step);
+}
+
+interface ParcelRulesFile {
+  formula?: { base: number; growthNum: number; growthDen: number; round: { below?: number; step: number }[] };
+  field?: { min: number; max: number };
+  start?: [number, number][];
+  cap?: number;
+  rows?: { total: number; as: number; sikke: number; materials?: { id: string; n: number }[]; milestone?: string }[];
+  milestones?: { key: string; total: number; steps: { kind: string; materials?: { id: string; n: number }[]; station?: string }[] }[];
+  discovery?: {
+    cp: number;
+    sikkeByAs: { base: number; growthNum: number; growthDen: number; round: number; table: number[] };
+    rings: { innerEdge: number; innerCorner: number; outer: number };
+    kinds: { key: string; count: number; rewards: { id: string; n: number }[][] }[];
+  };
+}
+
+const MILESTONE_TOTALS = [9, 14, 19, 24, 29, 34];
+const DISCOVERY_KINDS = ["wreck", "rocks", "ancient"];
+
+/**
+ * Parsel kuralları: P(n) tablosu formül + yuvarlama ile birebir, AS kapıları azalmayan, satırlar 5..cap
+ * kesintisiz, her 5. açılış kilometre taşı (malzemesiz), atıflar çözülür, keşif dağılımı 4/3/3 ve 2/1/7.
+ */
+export function validateParcelRules(raw: unknown, file: string, defs: ValidatedSet["defs"]): Issue[] {
+  const out: Issue[] = [];
+  const bad = (message: string) => out.push({ rule: "V-X01", file, message });
+  const d = raw as ParcelRulesFile;
+  const f = d.formula;
+  const ms = d.milestones;
+  if (!f || !d.field || !d.start || !d.rows || !ms || !d.discovery || typeof d.cap !== "number") {
+    bad("eksik alan (formula, field, start, cap, rows, milestones, discovery)");
+    return out;
+  }
+  const resRef = (where: string, list: { id: string; n: number }[] | undefined) => {
+    for (const m of list ?? []) {
+      if (defs.get(m.id)?.prefix !== "res") out.push({ rule: "V-X02", file, message: `${where}: çözülmeyen malzeme ${m.id}` });
+      if (!Number.isInteger(m.n) || m.n < 1) bad(`${where}: miktar pozitif tamsayı olmalı (${m.id})`);
+    }
+  };
+  if (d.field.min < -6 || d.field.max > 5 || d.field.min > d.field.max) bad("alan kayıt aralığının (-6..5) içinde olmalı");
+  if (d.start.length !== 4) bad("başlangıç 4 parsel olmalı");
+  const cells = (d.field.max - d.field.min + 1) ** 2;
+  if (d.cap > 36 || d.cap > cells) bad(`parsel tavanı ${d.cap} > min(36, alan ${cells})`);
+  let prevAs = 0;
+  d.rows.forEach((r, i) => {
+    const where = `toplam ${r.total}`;
+    if (r.total !== i + 5) bad(`${where}: satırlar 5'ten kesintisiz artmalı`);
+    const n = r.total - 5;
+    const want = roundedPow(f.base, f.growthNum, f.growthDen, n, f.round);
+    if (r.sikke !== want) bad(`${where}: Sikke ${r.sikke} != P(${n}) = ${want}`);
+    if (r.as < prevAs) bad(`${where}: AS kapısı azalamaz (${r.as} < ${prevAs})`);
+    if (r.as > 40) bad(`${where}: AS kapısı 40'ı aşamaz`);
+    prevAs = r.as;
+    const isMs = MILESTONE_TOTALS.includes(r.total);
+    if (isMs !== !!r.milestone) bad(`${where}: kilometre taşı satırları ${MILESTONE_TOTALS.join("/")}`);
+    if (r.milestone && r.materials?.length) bad(`${where}: kilometre taşı satırında malzeme proje adımlarında ödenir`);
+    if (!r.milestone && (!r.materials || r.materials.length < 1 || r.materials.length > 2)) bad(`${where}: 1-2 malzeme`);
+    resRef(where, r.materials);
+    if (r.milestone && !ms.some((m) => m.key === r.milestone && m.total === r.total)) bad(`${where}: proje tanımı yok (${r.milestone})`);
+  });
+  if (d.rows.length && d.rows[d.rows.length - 1]!.total !== d.cap) bad(`son satır tavana (${d.cap}) eşit olmalı`);
+  const features = new Set<string>();
+  for (const [, { prefix, def }] of defs) {
+    if (prefix !== "bld") continue;
+    for (const lv of (def as Building).levels) for (const u of lv.unlocks) if (u.kind === "feature") features.add(u.key);
+  }
+  for (const m of ms) {
+    const where = `proje ${m.key}`;
+    const kinds = m.steps.map((s) => s.kind).join(",");
+    if (kinds !== "deliver,component,assemble") bad(`${where}: adımlar teslim, bileşen, kurulum (${kinds})`);
+    for (const s of m.steps) {
+      resRef(where, s.materials);
+      if (s.station && defs.get(s.station)?.prefix !== "bld") out.push({ rule: "V-X02", file, message: `${where}: çözülmeyen istasyon ${s.station}` });
+      if (s.kind !== "assemble" && !s.materials?.length) bad(`${where}: ${s.kind} adımı malzeme ister`);
+    }
+    if (features.size && !features.has(`milestone.${m.key}`)) out.push({ rule: "V-X03", file, message: `${where}: hiçbir bina seviyesi "milestone.${m.key}" açmıyor` });
+  }
+  const disc = d.discovery;
+  const sb = disc.sikkeByAs;
+  if (sb.table.length !== 40) bad("keşif Sikke tablosu 40 AS satırı olmalı");
+  sb.table.forEach((v, i) => {
+    const want = roundedPow(sb.base, sb.growthNum, sb.growthDen, i, [{ step: sb.round }]);
+    if (v !== want) bad(`keşif Sikke AS ${i + 1}: ${v} != ${want}`);
+  });
+  if (disc.kinds.map((k) => k.key).join(",") !== DISCOVERY_KINDS.join(",")) bad(`keşif türleri sırası ${DISCOVERY_KINDS.join(",")} olmalı (kayıtta dizinle tutulur)`);
+  const total = disc.kinds.reduce((a, k) => a + k.count, 0);
+  if (total !== disc.rings.innerEdge + disc.rings.innerCorner + disc.rings.outer) bad("keşif adedi halka toplamına eşit olmalı");
+  for (const k of disc.kinds) {
+    if (k.rewards.length !== k.count) bad(`keşif ${k.key}: her keşif sırası için ödül satırı`);
+    k.rewards.forEach((r, i) => resRef(`keşif ${k.key}#${i + 1}`, r));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------

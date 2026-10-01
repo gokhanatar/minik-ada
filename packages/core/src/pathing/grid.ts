@@ -48,6 +48,9 @@ export interface NavGrid {
   readonly pw: number;
   readonly ph: number;
   readonly parcelVer: Uint32Array;
+  /** Arazi seviyesi (-1..3) ve rampa kodu (0 yok, 1 K, 2 D, 3 G, 4 B; docs/17 §3.3, §3.7). */
+  readonly level: Int8Array;
+  readonly ramp: Uint8Array;
   /** Herhangi bir hücre değişince artar (ulaşılamaz önbellek kayıtları için). */
   version: number;
 }
@@ -70,6 +73,8 @@ export function createGrid(bounds: GridBounds = BOUNDS_1_0): NavGrid {
     pw,
     ph,
     parcelVer: new Uint32Array(pw * ph),
+    level: new Int8Array(w * h),
+    ramp: new Uint8Array(w * h),
     version: 0,
   };
 }
@@ -112,6 +117,55 @@ export function setCost(g: NavGrid, ix: number, cost: number): boolean {
   return true;
 }
 
+/** Arazi seviyesi/rampa yazar (arazi kancası); değiştiyse sürümler artar. */
+export function setTerrainCell(g: NavGrid, ix: number, level: number, ramp: number): boolean {
+  if (g.level[ix] === level && g.ramp[ix] === ramp) return false;
+  g.level[ix] = level;
+  g.ramp[ix] = ramp;
+  const p = parcelSlot(g, ix);
+  g.parcelVer[p] = (g.parcelVer[p]! + 1) >>> 0;
+  g.version++;
+  return true;
+}
+
+const RAMP_D: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+/**
+ * Yükseklik geçişi (docs/17 §3.7): aynı seviye serbest; fark 1 yalnızca rampanın ekseni boyunca
+ * (alt hücre o yöne çıkan rampa); rampaya yandan giriş yok; çapraz adımda dört hücre aynı seviye ve rampasız.
+ */
+export function heightStep(g: NavGrid, a: number, b: number, dx: number, dz: number): boolean {
+  const la = g.level[a]!;
+  const lb = g.level[b]!;
+  const ra = g.ramp[a]!;
+  const rb = g.ramp[b]!;
+  if (dx !== 0 && dz !== 0) {
+    if (ra || rb || la !== lb) return false;
+    const ax = a % g.w;
+    const az = (a / g.w) | 0;
+    const s1 = az * g.w + ax + dx;
+    const s2 = (az + dz) * g.w + ax;
+    return !g.ramp[s1] && !g.ramp[s2] && g.level[s1] === la && g.level[s2] === la;
+  }
+  if (!ra && !rb) return la === lb;
+  if (ra) {
+    const [rx, rz] = RAMP_D[ra]!;
+    if (dx === rx && dz === rz) return rb ? false : lb === la + 1;
+    if (dx === -rx && dz === -rz) return rb ? rb === ra && lb === la - 1 : lb === la;
+    return false;
+  }
+  const [rx, rz] = RAMP_D[rb]!;
+  if (dx === rx && dz === rz) return la === lb;
+  if (dx === -rx && dz === -rz) return la === lb + 1;
+  return false;
+}
+
 /** Çapraz adım maliyeti: x 1,414 (16 -> 23, 12 -> 17, 24 -> 34). */
 export const diagCost = (c: number) => (c * 181 + 64) >> 7;
 
@@ -138,6 +192,7 @@ export const DIRS: ReadonlyArray<readonly [number, number]> = [
 /** `a` -> `a + d` adımına izin var mı: hedef yürünebilir, çaprazda iki dik komşu da (köşe kesme yok). */
 export function canStep(g: NavGrid, ax: number, az: number, dx: number, dz: number): boolean {
   if (!walkableAt(g, ax + dx, az + dz)) return false;
-  if (dx !== 0 && dz !== 0) return walkableAt(g, ax + dx, az) && walkableAt(g, ax, az + dz);
-  return true;
+  if (dx !== 0 && dz !== 0 && !(walkableAt(g, ax + dx, az) && walkableAt(g, ax, az + dz))) return false;
+  const a = cellIx(g, ax, az);
+  return a < 0 || heightStep(g, a, cellIx(g, ax + dx, az + dz), dx, dz);
 }

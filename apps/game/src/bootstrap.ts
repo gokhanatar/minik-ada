@@ -1,13 +1,17 @@
-import { AbstractEngine, Color3, Color4, DirectionalLight, Engine, HemisphericLight, Scene, SceneInstrumentation, Vector3, WebGPUEngine } from "@babylonjs/core";
+import { AbstractEngine, Color3, Color4, DirectionalLight, Engine, HemisphericLight, Scene, SceneInstrumentation, ShadowGenerator, Vector3, WebGPUEngine } from "@babylonjs/core";
 import { Capacitor } from "@capacitor/core";
 import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
 import { FakeIap, fakeCatalog, IdbStorage, NativeIap, NativeStorage, StoreEntitlements, storeHost } from "@minik/platform";
-import { CameraRig, createPaletteMaterial, IslandView, RigCamera } from "@minik/render";
+import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
+import { mountAudio } from "./audio/audio-binding";
 import { mountDebugMenu } from "./debug/debug-menu";
+import { addRealObjects, benchRoot, grantPlenty } from "./scene/bench";
+import { PlacementController } from "./scene/placement-controller";
+import { recipeSource } from "./scene/recipes";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
@@ -77,7 +81,7 @@ async function main(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void save.flush().then(() => save.snapshot());
   });
-  // 8) Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
+  // Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
   const iapDefs = (corePack as unknown as { defs: { id: string; priceTier?: string }[] }).defs.filter((d) => d.id.startsWith("iap."));
   const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))));
   const entitlements = new StoreEntitlements(iap, storeHost(store), { now: () => Date.now(), persist: () => save.flush(), tzOffsetMin: () => -new Date().getTimezoneOffset() });
@@ -95,23 +99,58 @@ async function main(): Promise<void> {
   hemi.groundColor = new Color3(0.6, 0.56, 0.66);
   const sun = new DirectionalLight("sun", new Vector3(-0.45, -1, -0.3), scene);
   sun.intensity = 0.7;
+  sun.position = new Vector3(20, 40, 14);
   const material = createPaletteMaterial(scene);
 
-  const island = new IslandView(scene, material);
+  // Gölge: tek kaskad 1024 (docs/37 "orta"); düşürenler görüş alanındaki yakın chunk'lar + canlı nesneler.
+  const shadowGen = new ShadowGenerator(1024, sun);
+  shadowGen.usePercentageCloserFiltering = true;
+  shadowGen.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  shadowGen.bias = 0.002;
+  shadowGen.normalBias = 0.01;
+  shadowGen.darkness = 0.35;
+  sun.autoUpdateExtends = true;
+  const casters = new ShadowCasters(scene, shadowGen);
+
+  const island = new TerrainView(scene, material);
   island.build(store.getRoot().islands[0]!);
-  const rig = new CameraRig();
+  store.subscribe((s) => island.update(s.root.islands[0]!));
+  const rig = new CameraRig({ terrainHeight: (x, z) => island.heightAt(x, z) });
   rig.bounds = island.bounds;
   rig.yawSnap = store.getRoot().player.tier === "easy";
   const cam = new RigCamera(scene, rig);
   const instr = new SceneInstrumentation(scene);
 
-  // Girdi: jest makinesi -> niyet -> kamera (nesne niyetleri Faz 4'te yerleştirmeye gider).
+  // Ada nesneleri (Faz 4): chunk başına birleşik mesh, hayalet, seçim vurgusu.
+  const reduced = store.getRoot().player.settings.reducedMotion;
+  rig.reducedMotion = reduced;
+  const objects = new ObjectsView(scene, material, { recipes: recipeSource, content, casters, rebuildPerFrame: 2 });
+  objects.attach(store);
+  const ghost = new GhostView(scene, material.diffuseTexture, casters);
+  ghost.reducedMotion = reduced;
+  const selection = new SelectionView(scene, material.diffuseTexture, casters);
+  selection.reducedMotion = reduced;
+
+  // Girdi: jest makinesi -> niyet -> yerleştirme denetleyicisi, kalanlar kamera.
   const easy = store.getRoot().player.tier === "easy";
   const machine = new GestureMachine({ lassoTool: false, carryMode: easy, longPressPickup: true }, easy ? THRESHOLDS_EASY : undefined);
-  const input = new PointerAdapter(canvas, machine, { classify: () => "ground" });
+  const placement = new PlacementController({
+    store,
+    content,
+    rig,
+    objects,
+    ghost,
+    selection,
+    machine,
+    easy,
+    viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
+  });
+  let bench: ReturnType<typeof benchRoot> | null = null;
+  const input = new PointerAdapter(canvas, machine, { classify: (p) => (bench ? "ground" : placement.classify(p)) });
   let lastFinger: { x: number; y: number } | null = null;
   let twoMid: { x: number; y: number } = { x: 0, y: 0 };
   const applyIntent = (i: Intent) => {
+    if (!bench && placement.handleIntent(i)) return;
     switch (i.type) {
       case "cam.pan.begin":
       case "cam.two.begin":
@@ -148,8 +187,12 @@ async function main(): Promise<void> {
   };
   canvas.addEventListener("wheel", (e) => rig.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.offsetX, e.offsetY), { passive: true });
 
+  // Bağlam kaybı: Babylon tamponları geri kurar; chunk mesh'leri yine de baştan kurulur (docs/18 §3.10).
+  engine.onContextRestoredObservable.add(() => objects.rebuildAll());
+
   let fps = 60;
   let last = performance.now();
+  const camPos: Vec3 = { x: 0, y: 0, z: 0 };
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dt = (now - last) / 1000;
@@ -157,15 +200,68 @@ async function main(): Promise<void> {
     fps = fps * 0.95 + (1 / Math.max(1e-3, dt)) * 0.05;
     for (const i of input.flush()) applyIntent(i);
     cam.update(dt, canvas.clientWidth, canvas.clientHeight);
+    cameraPosition(rig.current, camPos);
+    objects.update(camPos.x, camPos.y, camPos.z, rig.mode === "overview");
+    placement.update(Math.min(dt, 0.05));
     scene.render();
   });
   window.addEventListener("resize", () => engine.resize());
 
+  // Geliştirici kıyası: store'a yazmadan sentetik ada (36 parsel, N nesne).
+  const decoIds = content.withPrefix("deco");
+  const setBench = (n: number | null) => {
+    placement.select(null);
+    if (n === null) {
+      bench = null;
+      objects.attach(store);
+      island.build(store.getRoot().islands[0]!);
+    } else {
+      const b = benchRoot(store.getRoot(), decoIds, n);
+      bench = b;
+      objects.detach();
+      objects.showRoot(() => b);
+      island.build(b.islands[0]!);
+    }
+    rig.bounds = island.bounds;
+    objects.resetTiming();
+  };
+
   // 7) UI (Faz 8+): şimdilik geliştirici menüsü.
   if (DEV || params.get("debug") === "1") {
-    mountDebugMenu(document.getElementById("ui")!, store, save, { fps: () => fps, drawCalls: () => instr.drawCallsCounter.current, backend });
+    mountDebugMenu(
+      document.getElementById("ui")!,
+      store,
+      save,
+      {
+        fps: () => fps,
+        drawCalls: () => instr.drawCallsCounter.current,
+        backend,
+        focusCell: () => [Math.floor(rig.desired.tx), Math.floor(rig.desired.tz)],
+        extra: () => {
+          const s = objects.stats();
+          return `nesne ${s.objects} · chunk ${s.shownMeshes}/${s.chunks} · üçgen ${Math.round(scene.getActiveIndices() / 3 / 1000)}k · bekleyen ${s.pending} · birleştirme ${s.lastRebuildMs.toFixed(1)}/${s.maxRebuildMs.toFixed(1)} ms${bench ? " · KIYAS" : ""}`;
+        },
+      },
+      {
+        placeRandom: () => {
+          grantPlenty(store);
+          placement.beginPlace(decoIds[Math.floor(Math.random() * decoIds.length)]!);
+        },
+        confirm: () => placement.confirm(),
+        cancel: () => placement.cancel(),
+        rotate: () => placement.rotate(1),
+        remove: () => placement.remove("store"),
+        addReal: (n) => addRealObjects(store, content, decoIds, n),
+        bench: (n) => setBench(n),
+        overview: () => rig.toggleOverview(),
+        onStatus: (cb) => placement.onStatus(cb),
+      },
+    );
   }
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, entitlements };
+  // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
+  const audio = mountAudio({ store, content, log });
+  (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements };
 }
 
 main().catch((e) => {

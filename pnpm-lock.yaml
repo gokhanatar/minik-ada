@@ -50,6 +50,9 @@ importers:
       '@capacitor/ios':
         specifier: 8.5.2
         version: 8.5.2(@capacitor/core@8.5.2)
+      '@minik/audio':
+        specifier: workspace:*
+        version: link:../../packages/audio
       '@minik/content':
         specifier: workspace:*
         version: link:../../packages/content
@@ -115,6 +118,12 @@ importers:
       vite:
         specifier: 8.3.1
         version: 8.3.1(@types/node@26.6.3)(esbuild@0.28.2)(tsx@4.23.15)
+
+  packages/audio:
+    dependencies:
+      '@minik/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/content:
     dependencies:

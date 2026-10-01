@@ -1,0 +1,29 @@
+{
+  "id": "ach.decor.placer_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.decor.placer_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "place",
+    "distinct": true
+  },
+  "tiers": [
+    {
+      "at": 10,
+      "inci": 1
+    },
+    {
+      "at": 30,
+      "inci": 3
+    },
+    {
+      "at": 60,
+      "inci": 5
+    }
+  ]
+}
