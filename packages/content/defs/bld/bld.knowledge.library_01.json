@@ -1,0 +1,938 @@
+{
+  "id": "bld.knowledge.library_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "building",
+    "knowledge",
+    "research"
+  ],
+  "nameKey": "bld.knowledge.library_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 6
+  },
+  "domain": "knowledge",
+  "role": "research",
+  "maxCount": 1,
+  "affinity": "curious",
+  "levels": [
+    {
+      "level": 1,
+      "geo": {
+        "recipe": "bld.knowledge.library_01",
+        "params": {
+          "stage": 1
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              56,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            60,
+            64
+          ]
+        },
+        "height": 60,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "read",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 400
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 12
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 8
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "read"
+        },
+        {
+          "kind": "action",
+          "key": "research"
+        }
+      ],
+      "capacity": {
+        "ilham.cap": 120,
+        "research.tier": 1
+      },
+      "cpValue": 120
+    },
+    {
+      "level": 2,
+      "geo": {
+        "recipe": "bld.knowledge.library_01",
+        "params": {
+          "stage": 2
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              56,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            60,
+            64
+          ]
+        },
+        "height": 60,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "read",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "read",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 640
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.wood_01",
+            "n": 14
+          },
+          {
+            "id": "res.raw.stone_01",
+            "n": 10
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 4
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 9
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "story_listen"
+        }
+      ],
+      "capacity": {
+        "ilham.cap": 160,
+        "research.tier": 2
+      },
+      "cpValue": 150
+    },
+    {
+      "level": 3,
+      "geo": {
+        "recipe": "bld.knowledge.library_01",
+        "params": {
+          "stage": 3
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              56,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            60,
+            64
+          ]
+        },
+        "height": 60,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "read",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "read",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "look",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              -24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1020
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.raw.stone_01",
+            "n": 16
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 8
+          },
+          {
+            "id": "res.proc.brick_01",
+            "n": 6
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 13
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mekanik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yapi.sihirli_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.serbest_dondurme_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.damga_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.kopru_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.fener_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.istek_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "idea_card"
+        }
+      ],
+      "capacity": {
+        "ilham.cap": 200,
+        "research.tier": 3
+      },
+      "cpValue": 200
+    },
+    {
+      "level": 4,
+      "geo": {
+        "recipe": "bld.knowledge.library_01",
+        "params": {
+          "stage": 4
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              56,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            60,
+            64
+          ]
+        },
+        "height": 60,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "read",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "read",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "look",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              -24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 1640
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 14
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 12
+          },
+          {
+            "id": "res.proc.cloth_01",
+            "n": 8
+          }
+        ]
+      },
+      "requires": {
+        "type": "as_gte",
+        "value": 18
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "specialize"
+        },
+        {
+          "kind": "action",
+          "key": "archive.map_view"
+        },
+        {
+          "kind": "action",
+          "key": "reading_garden.read_together"
+        }
+      ],
+      "capacity": {
+        "ilham.cap": 250,
+        "research.tier": 4
+      },
+      "cpValue": 260,
+      "needsSpec": true
+    },
+    {
+      "level": 5,
+      "geo": {
+        "recipe": "bld.knowledge.library_01",
+        "params": {
+          "stage": 5
+        }
+      },
+      "spatial": {
+        "footprint": {
+          "w": 4,
+          "d": 4
+        },
+        "collision": [
+          {
+            "min": [
+              -31,
+              0,
+              -31
+            ],
+            "size": [
+              62,
+              56,
+              62
+            ]
+          }
+        ],
+        "visualBounds": {
+          "min": [
+            -32,
+            0,
+            -32
+          ],
+          "size": [
+            64,
+            60,
+            64
+          ]
+        },
+        "height": 60,
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
+        "door": {
+          "pos": [
+            0,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "read",
+            "pos": [
+              -24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "read",
+            "pos": [
+              8,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "look",
+            "pos": [
+              24,
+              0,
+              24
+            ],
+            "yaw": 0,
+            "animKey": "rest",
+            "for": [
+              "player"
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "stand",
+            "pos": [
+              -24,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "read",
+            "for": [
+              "npc"
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "sit",
+            "pos": [
+              -8,
+              0,
+              8
+            ],
+            "yaw": 0,
+            "animKey": "sit",
+            "for": [
+              "player"
+            ]
+          }
+        ],
+        "cost": 8
+      },
+      "cost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 2620
+          }
+        ],
+        "materials": [
+          {
+            "id": "res.proc.brick_01",
+            "n": 20
+          },
+          {
+            "id": "res.proc.plank_01",
+            "n": 18
+          },
+          {
+            "id": "res.proc.glass_01",
+            "n": 10
+          }
+        ]
+      },
+      "requires": {
+        "type": "all",
+        "of": [
+          {
+            "type": "as_gte",
+            "value": 23
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "research",
+                "id": "research.yapi.mimari_01"
+              },
+              {
+                "type": "research",
+                "id": "research.editor.modul_01"
+              },
+              {
+                "type": "research",
+                "id": "research.renk.ustalik_01"
+              },
+              {
+                "type": "research",
+                "id": "research.arazi.teras_01"
+              },
+              {
+                "type": "research",
+                "id": "research.doga.teleskop_01"
+              },
+              {
+                "type": "research",
+                "id": "research.yasam.hayvan_01"
+              }
+            ]
+          }
+        ]
+      },
+      "unlocks": [
+        {
+          "kind": "action",
+          "key": "own_book"
+        }
+      ],
+      "capacity": {
+        "ilham.cap": 300,
+        "research.tier": 5
+      },
+      "cpValue": 340
+    }
+  ],
+  "specializations": [
+    {
+      "key": "archive",
+      "nameKey": "bld.knowledge.library_01.spec.archive",
+      "geoParams": {
+        "spec": 1
+      },
+      "recipes": [],
+      "families": [
+        "map_globe_deco"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 820
+          }
+        ]
+      }
+    },
+    {
+      "key": "reading_garden",
+      "nameKey": "bld.knowledge.library_01.spec.reading_garden",
+      "geoParams": {
+        "spec": 2
+      },
+      "recipes": [],
+      "families": [
+        "outdoor_reading"
+      ],
+      "switchCost": {
+        "currencies": [
+          {
+            "id": "cur.soft.sikke_01",
+            "n": 820
+          }
+        ]
+      }
+    }
+  ]
+}

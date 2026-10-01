@@ -1,0 +1,30 @@
+{
+  "id": "research.arazi.yol_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "arazi",
+    "family"
+  ],
+  "nameKey": "research.arazi.yol_01.name",
+  "origin": "base",
+  "branch": "arazi",
+  "tier": 1,
+  "requires": [],
+  "minAs": 6,
+  "cost": {
+    "inspire": 20
+  },
+  "unlocks": [
+    {
+      "kind": "family",
+      "key": "deco.path_gravel"
+    },
+    {
+      "kind": "family",
+      "key": "deco.fence_rod"
+    }
+  ]
+}

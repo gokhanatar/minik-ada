@@ -1,0 +1,38 @@
+{
+  "id": "research.editor.cogaltma_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "research",
+    "editor",
+    "tool"
+  ],
+  "nameKey": "research.editor.cogaltma_01.name",
+  "origin": "base",
+  "branch": "editor",
+  "tier": 3,
+  "side": true,
+  "requires": [
+    "research.editor.serbest_dondurme_01"
+  ],
+  "minAs": 13,
+  "cost": {
+    "inspire": 70
+  },
+  "unlocks": [
+    {
+      "kind": "tool",
+      "key": "array_linear"
+    },
+    {
+      "kind": "tool",
+      "key": "array_radial"
+    },
+    {
+      "kind": "tool",
+      "key": "array_path"
+    }
+  ],
+  "editorTier": "master"
+}

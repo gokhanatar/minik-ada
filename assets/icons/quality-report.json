@@ -1,0 +1,3855 @@
+{
+  "generatedFor": 41,
+  "icons": [
+    {
+      "id": "icon.nav.build",
+      "label": "Kur (yapı modu)",
+      "legibility": {
+        "id": "icon.nav.build",
+        "hull24": 0.5523003472222222,
+        "coverage24": 0.4374795767847293,
+        "aa24": 0.24742268041237114,
+        "thinLoss": 0,
+        "centroidOff": 1.0305932429180595,
+        "centroidDx": -0.13959212103294405,
+        "centroidDy": -1.0210957213179803,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.nav.build",
+        "shapes": 4,
+        "families": [
+          "clay",
+          "sprout"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.nav.build",
+        "pairs": [
+          {
+            "a": "soil",
+            "b": "grass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          }
+        ],
+        "minDeltaE": 19.827068835533847,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.nav.build",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 22.184094239276487,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 24.015948245014435,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 8.48953587334017,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.199024193594533,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.build",
+        "b": "icon.cat.materials",
+        "iou": 0.6128364389233955,
+        "sim": 0.5557868330240368,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.nav.me",
+      "label": "Ben (karakter)",
+      "legibility": {
+        "id": "icon.nav.me",
+        "hull24": 0.4010416666666667,
+        "coverage24": 0.30593001222910565,
+        "aa24": 0.29906542056074764,
+        "thinLoss": 0.0014209591474245115,
+        "centroidOff": 1.4200948356296417,
+        "centroidDx": 0.7447735696341731,
+        "centroidDy": 1.2091243410651984,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.nav.me",
+        "shapes": 4,
+        "families": [
+          "coral",
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.nav.me",
+        "pairs": [
+          {
+            "a": "head",
+            "b": "hair",
+            "deltaE": {
+              "normal": 24.3857820652569,
+              "protan": 24.87548192443864,
+              "deutan": 23.150601227586538,
+              "tritan": 24.710623247519074
+            },
+            "min": 23.150601227586538
+          }
+        ],
+        "minDeltaE": 23.150601227586538,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.nav.me",
+        "bg": {
+          "cream": {
+            "contrast": 2.8810305786729344,
+            "medianDeltaE": 26.825864751945957,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.0755709897352546,
+            "medianDeltaE": 28.357785486759102,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.029185762190556,
+            "medianDeltaE": 48.06325603972767,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.960664884188823,
+            "medianDeltaE": 45.3978849511632,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.me",
+        "b": "icon.nav.island_home",
+        "iou": 0.5664335664335665,
+        "sim": 0.5200871785543711,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.nav.book",
+      "label": "Defter",
+      "legibility": {
+        "id": "icon.nav.book",
+        "hull24": 0.5772569444444444,
+        "coverage24": 0.5024850240701603,
+        "aa24": 0.3236994219653179,
+        "thinLoss": 0.014480224767668035,
+        "centroidOff": 0.9447106578306169,
+        "centroidDx": -0.8286978053738565,
+        "centroidDy": -0.4535837016332387,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.nav.book",
+        "shapes": 6,
+        "families": [
+          "sky"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.nav.book",
+        "pairs": [
+          {
+            "a": "cover",
+            "b": "spark",
+            "deltaE": {
+              "normal": 25.328673638017165,
+              "protan": 23.762302505678864,
+              "deutan": 26.502160755213733,
+              "tritan": 26.634809348283845
+            },
+            "min": 23.762302505678864
+          },
+          {
+            "a": "spine",
+            "b": "spark",
+            "deltaE": {
+              "normal": 36.373266114696975,
+              "protan": 34.08865942956665,
+              "deutan": 37.912795013511925,
+              "tritan": 35.80762997408229
+            },
+            "min": 34.08865942956665
+          },
+          {
+            "a": "cover",
+            "b": "leaf",
+            "deltaE": {
+              "normal": 25.328673638017165,
+              "protan": 23.762302505678864,
+              "deutan": 26.502160755213733,
+              "tritan": 26.634809348283845
+            },
+            "min": 23.762302505678864
+          }
+        ],
+        "minDeltaE": 23.762302505678864,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.nav.book",
+        "bg": {
+          "cream": {
+            "contrast": 2.881823224290804,
+            "medianDeltaE": 27.554437400007473,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.076417158424163,
+            "medianDeltaE": 25.328673638017165,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 8.11388470913501,
+            "medianDeltaE": 60.8757876538753,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.880476529763189,
+            "medianDeltaE": 57.17237997456186,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.book",
+        "b": "icon.cur.ilham",
+        "iou": 0.5204991087344029,
+        "sim": 0.4692727608678531,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.nav.world",
+      "label": "Dünya",
+      "legibility": {
+        "id": "icon.nav.world",
+        "hull24": 0.4548611111111111,
+        "coverage24": 0.21699346565744942,
+        "aa24": 0.5,
+        "thinLoss": 0,
+        "centroidOff": 0.22063537246912635,
+        "centroidDx": -0.003210909115320959,
+        "centroidDy": -0.22061200703326023,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.nav.world",
+        "shapes": 3,
+        "families": [
+          "sky",
+          "clay",
+          "sprout"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.nav.world",
+        "pairs": [
+          {
+            "a": "tsoil",
+            "b": "tgrass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          },
+          {
+            "a": "waves",
+            "b": "lgrass",
+            "deltaE": {
+              "normal": 47.80095509242843,
+              "protan": 44.49468178574338,
+              "deutan": 44.93617128904802,
+              "tritan": 19.332483417069646
+            },
+            "min": 19.332483417069646
+          },
+          {
+            "a": "lsoil",
+            "b": "lgrass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          },
+          {
+            "a": "waves",
+            "b": "rgrass",
+            "deltaE": {
+              "normal": 47.80095509242843,
+              "protan": 44.49468178574338,
+              "deutan": 44.93617128904802,
+              "tritan": 19.332483417069646
+            },
+            "min": 19.332483417069646
+          },
+          {
+            "a": "rsoil",
+            "b": "rgrass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          }
+        ],
+        "minDeltaE": 19.332483417069646,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.nav.world",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 27.826450431739083,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 29.687553051090124,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 8.63819041922373,
+            "medianDeltaE": 50.23408639851744,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.32508145847567,
+            "medianDeltaE": 47.76375111803368,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.world",
+        "b": "icon.place.occupied",
+        "iou": 0.39947780678851175,
+        "sim": 0.4286564398616115,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.hud.photo",
+      "label": "Kamera / foto",
+      "legibility": {
+        "id": "icon.hud.photo",
+        "hull24": 0.4854600694444444,
+        "coverage24": 0.3896037615939147,
+        "aa24": 0.4740484429065744,
+        "thinLoss": 0.012943162633652222,
+        "centroidOff": 0.22135634843322272,
+        "centroidDx": 0.2175686872443947,
+        "centroidDy": -0.04077375776698844,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.hud.photo",
+        "shapes": 4,
+        "families": [
+          "sky"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.hud.photo",
+        "pairs": [
+          {
+            "a": "body",
+            "b": "lens",
+            "deltaE": {
+              "normal": 53.85814233308898,
+              "protan": 55.015187306007036,
+              "deutan": 52.94547910297251,
+              "tritan": 63.97113890884137
+            },
+            "min": 52.94547910297251
+          }
+        ],
+        "minDeltaE": 52.94547910297251,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.hud.photo",
+        "bg": {
+          "cream": {
+            "contrast": 2.881823224290804,
+            "medianDeltaE": 27.554437400007473,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.076417158424163,
+            "medianDeltaE": 25.328673638017165,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 8.297461272045888,
+            "medianDeltaE": 60.8757876538753,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.036147244568989,
+            "medianDeltaE": 57.17237997456186,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.hud.photo",
+        "b": "icon.cur.sikke",
+        "iou": 0.6652806652806653,
+        "sim": 0.47734768413616724,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.nav.island_home",
+      "label": "Ev (adaya dön)",
+      "legibility": {
+        "id": "icon.nav.island_home",
+        "hull24": 0.4286024305555556,
+        "coverage24": 0.33773829116641235,
+        "aa24": 0.31277533039647576,
+        "thinLoss": 0.0012682308180088776,
+        "centroidOff": 1.1982730759090736,
+        "centroidDx": 0.21361130158151198,
+        "centroidDy": 1.179079546207653,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.nav.island_home",
+        "shapes": 7,
+        "families": [
+          "clay",
+          "sprout",
+          "coral"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.nav.island_home",
+        "pairs": [
+          {
+            "a": "trunk",
+            "b": "grass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          },
+          {
+            "a": "soil",
+            "b": "grass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          },
+          {
+            "a": "grass",
+            "b": "wall",
+            "deltaE": {
+              "normal": 22.906827414958872,
+              "protan": 17.986024507014513,
+              "deutan": 15.615916173321368,
+              "tritan": 19.820502370502812
+            },
+            "min": 15.615916173321368
+          },
+          {
+            "a": "grass",
+            "b": "door",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          },
+          {
+            "a": "wall",
+            "b": "door",
+            "deltaE": {
+              "normal": 24.3857820652569,
+              "protan": 24.87548192443864,
+              "deutan": 23.150601227586538,
+              "tritan": 24.710623247519074
+            },
+            "min": 23.150601227586538
+          }
+        ],
+        "minDeltaE": 15.615916173321368,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.nav.island_home",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 27.457979236147047,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 29.104015635074703,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 8.179010492402162,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.935702409759682,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.me",
+        "b": "icon.nav.island_home",
+        "iou": 0.5664335664335665,
+        "sim": 0.5200871785543711,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.nav.settings",
+      "label": "Ayarlar (ebeveyn)",
+      "legibility": {
+        "id": "icon.nav.settings",
+        "hull24": 0.4869791666666667,
+        "coverage24": 0.3169798502025919,
+        "aa24": 0.39823008849557523,
+        "thinLoss": 0.002751031636863824,
+        "centroidOff": 0.004385720682307872,
+        "centroidDx": -0.004134099768556609,
+        "centroidDy": -0.001464160171170903,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.nav.settings",
+        "shapes": 2,
+        "families": [
+          "pebble"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.nav.settings",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.nav.settings",
+        "bg": {
+          "cream": {
+            "contrast": 6.393344853188153,
+            "medianDeltaE": 24.809561123186715,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 6.82505284858725,
+            "medianDeltaE": 26.419005054429952,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 4.62458844027217,
+            "medianDeltaE": 39.45112451675968,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 3.9215953102319783,
+            "medianDeltaE": 36.57544580787142,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.nav.settings",
+        "b": "icon.edit.move",
+        "iou": 0.48704663212435234,
+        "sim": 0.5046950213917348,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.act.confirm",
+      "label": "Onayla",
+      "legibility": {
+        "id": "icon.act.confirm",
+        "hull24": 0.5690104166666666,
+        "coverage24": 0.5421977136284113,
+        "aa24": 0.14457831325301204,
+        "thinLoss": 0,
+        "centroidOff": 0.0057884072467603255,
+        "centroidDx": -0.004396208929037471,
+        "centroidDy": -0.0037655020258391403,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.act.confirm",
+        "shapes": 3,
+        "families": [
+          "signal.valid"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.act.confirm",
+        "pairs": [
+          {
+            "a": "disc",
+            "b": "check",
+            "deltaE": {
+              "normal": 32.772782276551936,
+              "protan": 27.054593352374795,
+              "deutan": 27.061635558631647,
+              "tritan": 33.421615776238745
+            },
+            "min": 27.054593352374795
+          }
+        ],
+        "minDeltaE": 27.054593352374795,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.act.confirm",
+        "bg": {
+          "cream": {
+            "contrast": 3.107065359598537,
+            "medianDeltaE": 31.747346337749477,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 3.3168686767615982,
+            "medianDeltaE": 32.772782276551936,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 5.615977267106406,
+            "medianDeltaE": 54.719905869251875,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 4.762281097549458,
+            "medianDeltaE": 52.626235679831424,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.act.confirm",
+        "b": "icon.place.overlapping",
+        "iou": 0.18,
+        "sim": 0.25288124344990753,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.act.cancel",
+      "label": "İptal",
+      "legibility": {
+        "id": "icon.act.cancel",
+        "hull24": 0.5164930555555556,
+        "coverage24": 0.5077478217685388,
+        "aa24": 0.08,
+        "thinLoss": 0,
+        "centroidOff": 0.0007004725254411426,
+        "centroidDx": 0,
+        "centroidDy": 0.0007004725254411426,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.act.cancel",
+        "shapes": 3,
+        "families": [
+          "pebble",
+          "signal.block"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.act.cancel",
+        "pairs": [
+          {
+            "a": "plate",
+            "b": "cross",
+            "deltaE": {
+              "normal": 35.78712439516381,
+              "protan": 33.576452494293754,
+              "deutan": 26.11294056623888,
+              "tritan": 35.37776441794827
+            },
+            "min": 26.11294056623888
+          }
+        ],
+        "minDeltaE": 26.11294056623888,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.act.cancel",
+        "bg": {
+          "cream": {
+            "contrast": 2.7986037263145596,
+            "medianDeltaE": 17.079743408217656,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.9875782978960097,
+            "medianDeltaE": 18.58125425897554,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 8.460389716325148,
+            "medianDeltaE": 53.42388343624231,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.174308603410107,
+            "medianDeltaE": 50.78217678124921,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.act.cancel",
+        "b": "icon.place.blocked",
+        "iou": 0.17490494296577946,
+        "sim": 0.3413972079570899,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.act.undo",
+      "label": "Geri al",
+      "legibility": {
+        "id": "icon.act.undo",
+        "hull24": 0.4073350694444444,
+        "coverage24": 0.20902097151459506,
+        "aa24": 0.5032258064516129,
+        "thinLoss": 0,
+        "centroidOff": 0.5318620556763801,
+        "centroidDx": 0.048567457213643195,
+        "centroidDy": -0.5296399233140434,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.act.undo",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.act.undo",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.act.undo",
+        "bg": {
+          "cream": {
+            "contrast": 2.9748183622513507,
+            "medianDeltaE": 33.84538104261638,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 35.08086450862448,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 6.200014045180969,
+            "medianDeltaE": 44.89086940026621,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.257537252660508,
+            "medianDeltaE": 42.276154776360144,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.act.undo",
+        "b": "icon.act.redo",
+        "iou": 0.664179104477612,
+        "sim": 0.7390641629170268,
+        "mirrored": false,
+        "limit": 0.5,
+        "coOccurs": true,
+        "mirrorPair": true,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.act.redo",
+      "label": "Yinele",
+      "legibility": {
+        "id": "icon.act.redo",
+        "hull24": 0.4049479166666667,
+        "coverage24": 0.20891203908508438,
+        "aa24": 0.49032258064516127,
+        "thinLoss": 0,
+        "centroidOff": 0.5302013088439286,
+        "centroidDx": -0.056537650128792194,
+        "centroidDy": -0.5271782639845171,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.act.redo",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.act.redo",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.act.redo",
+        "bg": {
+          "cream": {
+            "contrast": 3.0147220916204605,
+            "medianDeltaE": 34.07766776840258,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 3.197928507575566,
+            "medianDeltaE": 35.52382792164492,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 6.293187774917462,
+            "medianDeltaE": 44.89086940026621,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.336547453522825,
+            "medianDeltaE": 42.276154776360144,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.act.undo",
+        "b": "icon.act.redo",
+        "iou": 0.664179104477612,
+        "sim": 0.7390641629170268,
+        "mirrored": false,
+        "limit": 0.5,
+        "coOccurs": true,
+        "mirrorPair": true,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.act.delete",
+      "label": "Sil",
+      "legibility": {
+        "id": "icon.act.delete",
+        "hull24": 0.4828559027777778,
+        "coverage24": 0.2396650342982159,
+        "aa24": 0.4419889502762431,
+        "thinLoss": 0.0008960573476702509,
+        "centroidOff": 0.26144223017039747,
+        "centroidDx": -0.20075027713160765,
+        "centroidDy": 0.16748542010591194,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.act.delete",
+        "shapes": 2,
+        "families": [
+          "pebble",
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.act.delete",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.act.delete",
+        "bg": {
+          "cream": {
+            "contrast": 2.747147916790863,
+            "medianDeltaE": 17.193863700801206,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.9076262511496846,
+            "medianDeltaE": 19.784436930863382,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.act.delete",
+        "b": "icon.fix.support",
+        "iou": 0.5621761658031088,
+        "sim": 0.5277756216798513,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.act.stash",
+      "label": "Sakla (envantere)",
+      "legibility": {
+        "id": "icon.act.stash",
+        "hull24": 0.5010850694444444,
+        "coverage24": 0.39385212603439057,
+        "aa24": 0.25384615384615383,
+        "thinLoss": 0.0005485463521667581,
+        "centroidOff": 1.6126481121362388,
+        "centroidDx": 0.29637183541980505,
+        "centroidDy": 1.5851806423075168,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.act.stash",
+        "shapes": 4,
+        "families": [
+          "clay",
+          "apricot"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.act.stash",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.act.stash",
+        "bg": {
+          "cream": {
+            "contrast": 2.1488020989557133,
+            "medianDeltaE": 22.374584487982123,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.2938990815135916,
+            "medianDeltaE": 24.814803338893203,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 8.66535708661529,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.348118465295481,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.act.stash",
+        "b": "icon.fix.support",
+        "iou": 0.49411764705882355,
+        "sim": 0.5229909768441181,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.move",
+      "label": "Taşı",
+      "legibility": {
+        "id": "icon.edit.move",
+        "hull24": 0.3402777777777778,
+        "coverage24": 0.22764161322265863,
+        "aa24": 0.23648648648648649,
+        "thinLoss": 0,
+        "centroidOff": 0.006802888869340539,
+        "centroidDx": -0.00674566415039024,
+        "centroidDy": -0.0008805181081257274,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.move",
+        "shapes": 2,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.move",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.move",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 27.11009742728392,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 28.647683181713926,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 50.31028839963796,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 47.76375111803368,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.move",
+        "b": "icon.place.valid",
+        "iou": 0.49764150943396224,
+        "sim": 0.5111585175491205,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.rotate",
+      "label": "Döndür",
+      "legibility": {
+        "id": "icon.edit.rotate",
+        "hull24": 0.5091145833333334,
+        "coverage24": 0.32386301948119783,
+        "aa24": 0.4199134199134199,
+        "thinLoss": 0,
+        "centroidOff": 1.0921592416391332,
+        "centroidDx": 1.0827282244088785,
+        "centroidDy": -0.1432180196978159,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.rotate",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.rotate",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.rotate",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 44.89086940026621,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 42.276154776360144,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.move",
+        "b": "icon.edit.rotate",
+        "iou": 0.4223300970873786,
+        "sim": 0.47331932204766447,
+        "mirrored": false,
+        "limit": 0.5,
+        "coOccurs": true,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.scale",
+      "label": "Ölçekle",
+      "legibility": {
+        "id": "icon.edit.scale",
+        "hull24": 0.4702690972222222,
+        "coverage24": 0.2492510904558003,
+        "aa24": 0.24390243902439024,
+        "thinLoss": 0.020689655172413793,
+        "centroidOff": 0.1918437294636202,
+        "centroidDx": 0.13355547894368414,
+        "centroidDy": -0.13772055249175352,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.scale",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.scale",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.scale",
+        "bg": {
+          "cream": {
+            "contrast": 2.2059306678629347,
+            "medianDeltaE": 17.193863700801206,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.304464839312613,
+            "medianDeltaE": 19.784436930863382,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.build",
+        "b": "icon.edit.scale",
+        "iou": 0.44,
+        "sim": 0.4134497551015577,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.duplicate",
+      "label": "Çoğalt",
+      "legibility": {
+        "id": "icon.edit.duplicate",
+        "hull24": 0.3263888888888889,
+        "coverage24": 0.2757965707375358,
+        "aa24": 0.355,
+        "thinLoss": 0,
+        "centroidOff": 0.25171249913472743,
+        "centroidDx": -0.17930574936340093,
+        "centroidDy": 0.17665964583310867,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.duplicate",
+        "shapes": 2,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.duplicate",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.duplicate",
+        "bg": {
+          "cream": {
+            "contrast": 1.7296766873374554,
+            "medianDeltaE": 17.193863700801206,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 1.8460157999322293,
+            "medianDeltaE": 19.784436930863382,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 11.122647578191762,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 9.431871212616018,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.duplicate",
+        "b": "icon.st.locked",
+        "iou": 0.5542986425339367,
+        "sim": 0.4990136241814238,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.mirror",
+      "label": "Aynala",
+      "legibility": {
+        "id": "icon.edit.mirror",
+        "hull24": 0.3203125,
+        "coverage24": 0.16983932624053624,
+        "aa24": 0.45161290322580644,
+        "thinLoss": 0,
+        "centroidOff": 0.003189113894478334,
+        "centroidDx": -0.0012193634147621424,
+        "centroidDy": 0.0029467949190085108,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.mirror",
+        "shapes": 3,
+        "families": [
+          "coral"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.mirror",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.mirror",
+        "bg": {
+          "cream": {
+            "contrast": 2.9973154150085155,
+            "medianDeltaE": 26.825864751945957,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.0864249432876902,
+            "medianDeltaE": 28.357785486759102,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 9.083557906338388,
+            "medianDeltaE": 59.52019141845389,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.738390666816437,
+            "medianDeltaE": 56.414976653275026,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.mirror",
+        "b": "icon.place.overlapping",
+        "iou": 0.45625,
+        "sim": 0.48488074113709867,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.group",
+      "label": "Grupla",
+      "legibility": {
+        "id": "icon.edit.group",
+        "hull24": 0.6111111111111112,
+        "coverage24": 0.28157679981086403,
+        "aa24": 0.4700460829493088,
+        "thinLoss": 0,
+        "centroidOff": 0.7215575955294501,
+        "centroidDx": -0.02633687998369183,
+        "centroidDy": 0.7210767867702899,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.group",
+        "shapes": 3,
+        "families": [
+          "clay",
+          "coral"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.group",
+        "pairs": [
+          {
+            "a": "frame",
+            "b": "c",
+            "deltaE": {
+              "normal": 25.250056003498937,
+              "protan": 16.793205073470705,
+              "deutan": 22.38671678944768,
+              "tritan": 23.188903351800782
+            },
+            "min": 16.793205073470705
+          }
+        ],
+        "minDeltaE": 16.793205073470705,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.group",
+        "bg": {
+          "cream": {
+            "contrast": 3.5721108044424135,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 3.813316124997004,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 41.27036540099413,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 38.64810638035605,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.edit.group",
+        "b": "icon.place.intersecting",
+        "iou": 0.3496932515337423,
+        "sim": 0.43814334900040236,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.color",
+      "label": "Renk / boya",
+      "legibility": {
+        "id": "icon.edit.color",
+        "hull24": 0.3778211805555556,
+        "coverage24": 0.25264161373747307,
+        "aa24": 0.3333333333333333,
+        "thinLoss": 0,
+        "centroidOff": 1.944438184666672,
+        "centroidDx": -0.005802864153142906,
+        "centroidDy": 1.9444295257883333,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.color",
+        "shapes": 2,
+        "families": [
+          "coral",
+          "mint",
+          "honey",
+          "sky"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.color",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.color",
+        "bg": {
+          "cream": {
+            "contrast": 2.8041976131540034,
+            "medianDeltaE": 26.825864751945957,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.9688527239521707,
+            "medianDeltaE": 28.357785486759102,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 7.186879952168399,
+            "medianDeltaE": 59.52019141845389,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.094387658410768,
+            "medianDeltaE": 56.414976653275026,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.color",
+        "b": "icon.cur.ilham",
+        "iou": 0.46228710462287104,
+        "sim": 0.38568080859752707,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.edit.magnet",
+      "label": "Mıknatıs (snap)",
+      "legibility": {
+        "id": "icon.edit.magnet",
+        "hull24": 0.4398871527777778,
+        "coverage24": 0.24844090508607528,
+        "aa24": 0.27906976744186046,
+        "thinLoss": 0,
+        "centroidOff": 2.136295169153449,
+        "centroidDx": -0.00938539502542568,
+        "centroidDy": -2.136274552605208,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.edit.magnet",
+        "shapes": 3,
+        "families": [
+          "coral",
+          "pebble"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.edit.magnet",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.edit.magnet",
+        "bg": {
+          "cream": {
+            "contrast": 2.5793861846384374,
+            "medianDeltaE": 24.809561123186715,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.733962505449875,
+            "medianDeltaE": 26.419005054429952,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 8.460389716325148,
+            "medianDeltaE": 59.52019141845389,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.174308603410107,
+            "medianDeltaE": 56.414976653275026,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.magnet",
+        "b": "icon.cur.inci",
+        "iou": 0.4145785876993166,
+        "sim": 0.43180856888311914,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.fix.drop",
+      "label": "Yere indir",
+      "legibility": {
+        "id": "icon.fix.drop",
+        "hull24": 0.5713975694444444,
+        "coverage24": 0.28960375893964535,
+        "aa24": 0.26424870466321243,
+        "thinLoss": 0,
+        "centroidOff": 1.3802255680446867,
+        "centroidDx": -1.3344132558549475,
+        "centroidDy": -0.35265263544014047,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.fix.drop",
+        "shapes": 4,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.fix.drop",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.fix.drop",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 41.27036540099413,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 38.64810638035605,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.build",
+        "b": "icon.fix.drop",
+        "iou": 0.42379182156133827,
+        "sim": 0.5188166164055136,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.fix.support",
+      "label": "Destek ekle",
+      "legibility": {
+        "id": "icon.fix.support",
+        "hull24": 0.5073784722222222,
+        "coverage24": 0.34724264898492646,
+        "aa24": 0.376,
+        "thinLoss": 0,
+        "centroidOff": 1.701104426621444,
+        "centroidDx": -0.004294484250113584,
+        "centroidDy": 1.70109900584184,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.fix.support",
+        "shapes": 4,
+        "families": [
+          "apricot",
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.fix.support",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.fix.support",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 26.825864751945957,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.1414510001584843,
+            "medianDeltaE": 28.357785486759102,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 47.99884592184673,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 45.36301322143811,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.act.delete",
+        "b": "icon.fix.support",
+        "iou": 0.5621761658031088,
+        "sim": 0.5277756216798513,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.cat.materials",
+      "label": "Malzeme",
+      "legibility": {
+        "id": "icon.cat.materials",
+        "hull24": 0.4715711805555556,
+        "coverage24": 0.3248706441113932,
+        "aa24": 0.32599118942731276,
+        "thinLoss": 0.00033025099075297226,
+        "centroidOff": 0.13882166868038387,
+        "centroidDx": -0.08918400280571248,
+        "centroidDy": -0.10638453524247282,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.cat.materials",
+        "shapes": 4,
+        "families": [
+          "clay",
+          "pebble",
+          "sprout"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.cat.materials",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.cat.materials",
+        "bg": {
+          "cream": {
+            "contrast": 2.3855197784639186,
+            "medianDeltaE": 18.966833611458654,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.5265847181556764,
+            "medianDeltaE": 20.938685059110345,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 8.460389716325148,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 7.174308603410107,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.nav.build",
+        "b": "icon.cat.materials",
+        "iou": 0.6128364389233955,
+        "sim": 0.5557868330240368,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.cur.sikke",
+      "label": "Sikke",
+      "legibility": {
+        "id": "icon.cur.sikke",
+        "hull24": 0.4396701388888889,
+        "coverage24": 0.37945942424185986,
+        "aa24": 0.2549019607843137,
+        "thinLoss": 0.002565564424173318,
+        "centroidOff": 1.8002136559248376,
+        "centroidDx": -1.7978070406246438,
+        "centroidDy": 0.09305402548374175,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.cur.sikke",
+        "shapes": 4,
+        "families": [
+          "honey",
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.cur.sikke",
+        "pairs": [
+          {
+            "a": "edge",
+            "b": "face",
+            "deltaE": {
+              "normal": 26.050650709442547,
+              "protan": 24.694951706775996,
+              "deutan": 23.311805104543136,
+              "tritan": 20.117727836865896
+            },
+            "min": 20.117727836865896
+          },
+          {
+            "a": "face",
+            "b": "emboss",
+            "deltaE": {
+              "normal": 26.050650709442547,
+              "protan": 24.694951706775996,
+              "deutan": 23.311805104543136,
+              "tritan": 20.117727836865896
+            },
+            "min": 20.117727836865896
+          }
+        ],
+        "minDeltaE": 20.117727836865896,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.cur.sikke",
+        "bg": {
+          "cream": {
+            "contrast": 1.9739852382505099,
+            "medianDeltaE": 22.782066110616512,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.033386510571929,
+            "medianDeltaE": 25.44431537342966,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 10.33225947152304,
+            "medianDeltaE": 63.804158065432055,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 8.761631615642761,
+            "medianDeltaE": 61.218682974514856,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.cur.sikke",
+        "b": "icon.st.locked",
+        "iou": 0.5510597302504817,
+        "sim": 0.49113452242789846,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.cur.ilham",
+      "label": "İlham",
+      "legibility": {
+        "id": "icon.cur.ilham",
+        "hull24": 0.3055555555555556,
+        "coverage24": 0.2893722774848963,
+        "aa24": 0.17486338797814208,
+        "thinLoss": 0,
+        "centroidOff": 1.4630733229645136,
+        "centroidDx": -0.08694986648577796,
+        "centroidDy": 1.460487339585157,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.cur.ilham",
+        "shapes": 3,
+        "families": [
+          "lavender"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.cur.ilham",
+        "pairs": [
+          {
+            "a": "stone",
+            "b": "core",
+            "deltaE": {
+              "normal": 47.555190623815825,
+              "protan": 45.01993077743731,
+              "deutan": 45.28765943414744,
+              "tritan": 23.20681923759097
+            },
+            "min": 23.20681923759097
+          }
+        ],
+        "minDeltaE": 23.20681923759097,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.cur.ilham",
+        "bg": {
+          "cream": {
+            "contrast": 3.4547465613644643,
+            "medianDeltaE": 32.1008424016873,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 3.676414596714138,
+            "medianDeltaE": 30.480656310792963,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 6.522659607015632,
+            "medianDeltaE": 53.93865547131376,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.5311368039502025,
+            "medianDeltaE": 50.689847716190286,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.nav.book",
+        "b": "icon.cur.ilham",
+        "iou": 0.5204991087344029,
+        "sim": 0.4692727608678531,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "deutan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.cur.inci",
+      "label": "İnci",
+      "legibility": {
+        "id": "icon.cur.inci",
+        "hull24": 0.4516059027777778,
+        "coverage24": 0.33037854192015303,
+        "aa24": 0.26146788990825687,
+        "thinLoss": 0,
+        "centroidOff": 0.18514522328610128,
+        "centroidDx": -0.03278096938399955,
+        "centroidDy": -0.18222009151546814,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.cur.inci",
+        "shapes": 4,
+        "families": [
+          "lilac"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.cur.inci",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.cur.inci",
+        "bg": {
+          "cream": {
+            "contrast": 3.109892336929698,
+            "medianDeltaE": 35.53287867085735,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 3.3198865445803984,
+            "medianDeltaE": 35.11498523283777,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.072488445579564,
+            "medianDeltaE": 39.62220736391169,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.997385038272156,
+            "medianDeltaE": 36.33207108124062,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.fix.support",
+        "b": "icon.cur.inci",
+        "iou": 0.4863157894736842,
+        "sim": 0.4630097289914543,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.prog.upgrade",
+      "label": "Yükselt (bina)",
+      "legibility": {
+        "id": "icon.prog.upgrade",
+        "hull24": 0.4116753472222222,
+        "coverage24": 0.3344703177248852,
+        "aa24": 0.31877729257641924,
+        "thinLoss": 0.004816955684007707,
+        "centroidOff": 0.22267960441326085,
+        "centroidDx": 0.16854460468056232,
+        "centroidDy": 0.14552979919837483,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.prog.upgrade",
+        "shapes": 6,
+        "families": [
+          "clay",
+          "coral"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.prog.upgrade",
+        "pairs": [
+          {
+            "a": "wall",
+            "b": "door",
+            "deltaE": {
+              "normal": 24.3857820652569,
+              "protan": 24.87548192443864,
+              "deutan": 23.150601227586538,
+              "tritan": 24.710623247519074
+            },
+            "min": 23.150601227586538
+          },
+          {
+            "a": "ghost",
+            "b": "arrow",
+            "deltaE": {
+              "normal": 30.50245205604764,
+              "protan": 27.82420883469964,
+              "deutan": 23.08469405427023,
+              "tritan": 30.148220708947004
+            },
+            "min": 23.08469405427023
+          }
+        ],
+        "minDeltaE": 23.08469405427023,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.prog.upgrade",
+        "bg": {
+          "cream": {
+            "contrast": 1.8063876507183425,
+            "medianDeltaE": 17.193863700801206,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 1.9108397097585494,
+            "medianDeltaE": 19.242661295692038,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 11.122647578191762,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 9.431871212616018,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.prog.upgrade",
+        "b": "icon.st.locked",
+        "iou": 0.6324786324786325,
+        "sim": 0.46910928718369316,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.st.new",
+      "label": "Yeni",
+      "legibility": {
+        "id": "icon.st.new",
+        "hull24": 0.4273003472222222,
+        "coverage24": 0.1694989122527962,
+        "aa24": 0.4146341463414634,
+        "thinLoss": 0.0012674271229404308,
+        "centroidOff": 0.5326913829650185,
+        "centroidDx": 0.5061863327262408,
+        "centroidDy": 0.16593825974242193,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.st.new",
+        "shapes": 2,
+        "families": [
+          "coral",
+          "honey"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.st.new",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.st.new",
+        "bg": {
+          "cream": {
+            "contrast": 2.247057586192206,
+            "medianDeltaE": 26.825864751945957,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.361851897902271,
+            "medianDeltaE": 28.357785486759102,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 7.029185762190556,
+            "medianDeltaE": 59.52019141845389,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.960664884188823,
+            "medianDeltaE": 56.414976653275026,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.move",
+        "b": "icon.st.new",
+        "iou": 0.45017182130584193,
+        "sim": 0.4775777371685771,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.st.locked",
+      "label": "Kilitli",
+      "legibility": {
+        "id": "icon.st.locked",
+        "hull24": 0.4817708333333333,
+        "coverage24": 0.39117647231452995,
+        "aa24": 0.3345724907063197,
+        "thinLoss": 0.007724137931034483,
+        "centroidOff": 0.29609887382772515,
+        "centroidDx": 0.22224851528417133,
+        "centroidDy": 0.19565311276856434,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.st.locked",
+        "shapes": 4,
+        "families": [
+          "pebble",
+          "honey"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.st.locked",
+        "pairs": [
+          {
+            "a": "body",
+            "b": "hole",
+            "deltaE": {
+              "normal": 59.079514810355015,
+              "protan": 58.558118195473355,
+              "deutan": 58.736678510669115,
+              "tritan": 54.61486513948858
+            },
+            "min": 54.61486513948858
+          }
+        ],
+        "minDeltaE": 54.61486513948858,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.st.locked",
+        "bg": {
+          "cream": {
+            "contrast": 1.8008357629115541,
+            "medianDeltaE": 17.772194912888626,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 1.9224364609971374,
+            "medianDeltaE": 19.169190745813214,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 12.036500364922114,
+            "medianDeltaE": 71.77978529262842,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 10.206807371577929,
+            "medianDeltaE": 64.57647373628559,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.duplicate",
+        "b": "icon.st.locked",
+        "iou": 0.5542986425339367,
+        "sim": 0.4990136241814238,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.st.missing",
+      "label": "Eksik malzeme",
+      "legibility": {
+        "id": "icon.st.missing",
+        "hull24": 0.4184027777777778,
+        "coverage24": 0.134688182371772,
+        "aa24": 0.6090909090909091,
+        "thinLoss": 0,
+        "centroidOff": 1.7087185039093964,
+        "centroidDx": -0.0362541706210493,
+        "centroidDy": 1.7083338551685223,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.st.missing",
+        "shapes": 2,
+        "families": [],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.st.missing",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.st.missing",
+        "bg": {
+          "cream": {
+            "contrast": 3.5721108044424135,
+            "medianDeltaE": 31.31299395715852,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 3.813316124997004,
+            "medianDeltaE": 32.89054789665791,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 3.6231772053434845,
+            "medianDeltaE": 31.803451573028998,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 3.0724106415355306,
+            "medianDeltaE": 28.81103875540988,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.nav.settings",
+        "b": "icon.st.missing",
+        "iou": 0.15931372549019607,
+        "sim": 0.4090397631277819,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.valid",
+      "label": "Geçerli yerleşim",
+      "legibility": {
+        "id": "icon.place.valid",
+        "hull24": 0.5520833333333334,
+        "coverage24": 0.3662105140813057,
+        "aa24": 0.39849624060150374,
+        "thinLoss": 0.015854374633000587,
+        "centroidOff": 1.2553564140698676,
+        "centroidDx": -0.0007024553910284226,
+        "centroidDy": 1.255356217534601,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.valid",
+        "shapes": 5,
+        "families": [
+          "grass",
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.valid",
+        "pairs": [
+          {
+            "a": "blk",
+            "b": "check",
+            "deltaE": {
+              "normal": 32.772782276551936,
+              "protan": 27.054593352374795,
+              "deutan": 27.061635558631647,
+              "tritan": 33.421615776238745
+            },
+            "min": 27.054593352374795
+          }
+        ],
+        "minDeltaE": 27.054593352374795,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.valid",
+        "bg": {
+          "cream": {
+            "contrast": 2.94274345253801,
+            "medianDeltaE": 24.56632532120827,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 3.130094443917579,
+            "medianDeltaE": 25.712813385475393,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 11.440760677470097,
+            "medianDeltaE": 55.33470605494629,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 9.701627290235729,
+            "medianDeltaE": 52.626235679831424,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.edit.move",
+        "b": "icon.place.valid",
+        "iou": 0.49764150943396224,
+        "sim": 0.5111585175491205,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.warning",
+      "label": "Uyarı (yol daralıyor)",
+      "legibility": {
+        "id": "icon.place.warning",
+        "hull24": 0.5173611111111112,
+        "coverage24": 0.341761984810647,
+        "aa24": 0.28879310344827586,
+        "thinLoss": 0,
+        "centroidOff": 0.1722660262970197,
+        "centroidDx": -0.002455883077054466,
+        "centroidDy": 0.17224851945510977,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.warning",
+        "shapes": 4,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.warning",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.warning",
+        "bg": {
+          "cream": {
+            "contrast": 2.209495879171434,
+            "medianDeltaE": 26.8462225277762,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.3586911844057523,
+            "medianDeltaE": 29.296874405295853,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 7.6999825542532445,
+            "medianDeltaE": 60.43043087079496,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.529492486438522,
+            "medianDeltaE": 56.85684240680499,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.cur.sikke",
+        "b": "icon.place.warning",
+        "iou": 0.5216494845360825,
+        "sim": 0.47516318988576256,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.overlapping",
+      "label": "İç içe (yumuşak çakışma)",
+      "legibility": {
+        "id": "icon.place.overlapping",
+        "hull24": 0.3190104166666667,
+        "coverage24": 0.29258578539722496,
+        "aa24": 0.22916666666666666,
+        "thinLoss": 0,
+        "centroidOff": 0.9048744323688723,
+        "centroidDx": -0.9048730453818017,
+        "centroidDy": 0.0015843283601668645,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.overlapping",
+        "shapes": 3,
+        "families": [
+          "honey",
+          "mint"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.overlapping",
+        "pairs": [
+          {
+            "a": "box",
+            "b": "mix",
+            "deltaE": {
+              "normal": 26.77124015930095,
+              "protan": 21.257212403146415,
+              "deutan": 22.640137997846978,
+              "tritan": 35.70014208500228
+            },
+            "min": 21.257212403146415
+          },
+          {
+            "a": "ball",
+            "b": "mix",
+            "deltaE": {
+              "normal": 20.328969432289426,
+              "protan": 16.777045624291272,
+              "deutan": 18.20378818363057,
+              "tritan": 20.543708038300515
+            },
+            "min": 16.777045624291272
+          }
+        ],
+        "minDeltaE": 16.777045624291272,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.overlapping",
+        "bg": {
+          "cream": {
+            "contrast": 2.2483996816436407,
+            "medianDeltaE": 24.758731685989808,
+            "pass": true,
+            "strict": false
+          },
+          "paper": {
+            "contrast": 2.4002219502225537,
+            "medianDeltaE": 27.42894111985773,
+            "pass": true,
+            "strict": false
+          },
+          "dark": {
+            "contrast": 10.33225947152304,
+            "medianDeltaE": 63.804158065432055,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 8.761631615642761,
+            "medianDeltaE": 61.218682974514856,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": false
+      },
+      "nearest": {
+        "a": "icon.cur.sikke",
+        "b": "icon.place.overlapping",
+        "iou": 0.6476190476190476,
+        "sim": 0.488097163331801,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.intersecting",
+      "label": "Katı çakışma",
+      "legibility": {
+        "id": "icon.place.intersecting",
+        "hull24": 0.4861111111111111,
+        "coverage24": 0.35069444650758264,
+        "aa24": 0.35,
+        "thinLoss": 0,
+        "centroidOff": 1.0450892914386771,
+        "centroidDx": 0.05878084136143613,
+        "centroidDy": 1.043434923590656,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.intersecting",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.intersecting",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.intersecting",
+        "bg": {
+          "cream": {
+            "contrast": 3.9100136928300486,
+            "medianDeltaE": 40.636283269570235,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 4.174035767671349,
+            "medianDeltaE": 41.827133632283385,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 6.655301135133117,
+            "medianDeltaE": 39.24463063538537,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 5.643615222586936,
+            "medianDeltaE": 36.993603871810244,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.place.intersecting",
+        "b": "icon.place.unsupported",
+        "iou": 0.46770601336302897,
+        "sim": 0.533120375940807,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.occupied",
+      "label": "Dolu",
+      "legibility": {
+        "id": "icon.place.occupied",
+        "hull24": 0.4340277777777778,
+        "coverage24": 0.2982366570763083,
+        "aa24": 0.28921568627450983,
+        "thinLoss": 0,
+        "centroidOff": 2.404686865015913,
+        "centroidDx": -0.1202168121863707,
+        "centroidDy": 2.4016800030078542,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.occupied",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.occupied",
+        "pairs": [
+          {
+            "a": "base",
+            "b": "ghost",
+            "deltaE": {
+              "normal": 30.27634309997997,
+              "protan": 28.26133724010988,
+              "deutan": 19.682055305406685,
+              "tritan": 27.941979882263432
+            },
+            "min": 19.682055305406685
+          }
+        ],
+        "minDeltaE": 19.682055305406685,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.occupied",
+        "bg": {
+          "cream": {
+            "contrast": 3.9100136928300486,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 4.174035767671349,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 5.033326338676,
+            "medianDeltaE": 41.27036540099413,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 4.316355464052699,
+            "medianDeltaE": 38.64810638035605,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.edit.move",
+        "b": "icon.place.occupied",
+        "iou": 0.4015544041450777,
+        "sim": 0.49536649572325553,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.reserved",
+      "label": "Ayrılmış alan",
+      "legibility": {
+        "id": "icon.place.reserved",
+        "hull24": 0.640625,
+        "coverage24": 0.2949074105644185,
+        "aa24": 0.596,
+        "thinLoss": 0,
+        "centroidOff": 1.142196854155029,
+        "centroidDx": -0.049418320591676945,
+        "centroidDy": -1.1411272861655455,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.reserved",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.reserved",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.reserved",
+        "bg": {
+          "cream": {
+            "contrast": 3.9100136928300486,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 4.174035767671349,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 4.398069573633606,
+            "medianDeltaE": 39.24463063538537,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 3.7295100389561253,
+            "medianDeltaE": 36.993603871810244,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.nav.settings",
+        "b": "icon.place.reserved",
+        "iou": 0.3298538622129436,
+        "sim": 0.4624327768050309,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.blocked",
+      "label": "Kapı engellendi",
+      "legibility": {
+        "id": "icon.place.blocked",
+        "hull24": 0.3331163194444444,
+        "coverage24": 0.22266476147342473,
+        "aa24": 0.34177215189873417,
+        "thinLoss": 0.002440214738897023,
+        "centroidOff": 1.8477318197803858,
+        "centroidDx": 1.8470184665910239,
+        "centroidDy": -0.05133869788647871,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.blocked",
+        "shapes": 6,
+        "families": [
+          "clay",
+          "coral"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.blocked",
+        "pairs": [
+          {
+            "a": "wall",
+            "b": "door",
+            "deltaE": {
+              "normal": 24.3857820652569,
+              "protan": 24.87548192443864,
+              "deutan": 23.150601227586538,
+              "tritan": 24.710623247519074
+            },
+            "min": 23.150601227586538
+          }
+        ],
+        "minDeltaE": 23.150601227586538,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.blocked",
+        "bg": {
+          "cream": {
+            "contrast": 3.9100136928300486,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 4.174035767671349,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 44.89086940026621,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 42.276154776360144,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.place.intersecting",
+        "b": "icon.place.blocked",
+        "iou": 0.4587378640776699,
+        "sim": 0.4446262969847822,
+        "mirrored": true,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "protan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.outside",
+      "label": "Ada dışı",
+      "legibility": {
+        "id": "icon.place.outside",
+        "hull24": 0.3975694444444444,
+        "coverage24": 0.2265863303327933,
+        "aa24": 0.39759036144578314,
+        "thinLoss": 0,
+        "centroidOff": 2.4287289879906995,
+        "centroidDx": 2.4216451634417666,
+        "centroidDy": 0.18536234646072458,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.outside",
+        "shapes": 4,
+        "families": [
+          "clay",
+          "sprout"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.outside",
+        "pairs": [
+          {
+            "a": "soil",
+            "b": "grass",
+            "deltaE": {
+              "normal": 32.452573838836365,
+              "protan": 24.021306137340652,
+              "deutan": 19.827068835533847,
+              "tritan": 34.98247349462731
+            },
+            "min": 19.827068835533847
+          }
+        ],
+        "minDeltaE": 19.827068835533847,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.outside",
+        "bg": {
+          "cream": {
+            "contrast": 3.9100136928300486,
+            "medianDeltaE": 31.31299395715852,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 4.174035767671349,
+            "medianDeltaE": 32.89054789665791,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 4.398069573633606,
+            "medianDeltaE": 34.95001539505008,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 3.7295100389561253,
+            "medianDeltaE": 33.03733283196661,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.place.outside",
+        "b": "icon.place.unsupported",
+        "iou": 0.4305177111716621,
+        "sim": 0.5041079862205438,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "gray",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.floating",
+      "label": "Havada",
+      "legibility": {
+        "id": "icon.place.floating",
+        "hull24": 0.4383680555555556,
+        "coverage24": 0.25626361711571616,
+        "aa24": 0.18125,
+        "thinLoss": 0,
+        "centroidOff": 1.2396431540919952,
+        "centroidDx": -0.009853397691387045,
+        "centroidDy": -1.2396039932337608,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.floating",
+        "shapes": 3,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.floating",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.floating",
+        "bg": {
+          "cream": {
+            "contrast": 5.4066619401945255,
+            "medianDeltaE": 47.71828664988534,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 5.771744575591242,
+            "medianDeltaE": 46.44762028883658,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 3.6231772053434845,
+            "medianDeltaE": 36.03958021470116,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 3.0724106415355306,
+            "medianDeltaE": 33.00261252434745,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.place.occupied",
+        "b": "icon.place.floating",
+        "iou": 0.38235294117647056,
+        "sim": 0.4736065255595056,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "tritan",
+        "pass": true
+      },
+      "errors": []
+    },
+    {
+      "id": "icon.place.unsupported",
+      "label": "Desteksiz",
+      "legibility": {
+        "id": "icon.place.unsupported",
+        "hull24": 0.4702690972222222,
+        "coverage24": 0.29216367272763616,
+        "aa24": 0.3712871287128713,
+        "thinLoss": 0.0003671071953010279,
+        "centroidOff": 1.1667472434373227,
+        "centroidDx": -1.1453318553009488,
+        "centroidDy": -0.22251757526424143,
+        "pass": true,
+        "fails": []
+      },
+      "grammar": {
+        "id": "icon.place.unsupported",
+        "shapes": 4,
+        "families": [
+          "clay"
+        ],
+        "errors": []
+      },
+      "anim": [],
+      "text": [],
+      "colorBlind": {
+        "id": "icon.place.unsupported",
+        "pairs": [],
+        "minDeltaE": null,
+        "pass": true
+      },
+      "contrast": {
+        "id": "icon.place.unsupported",
+        "bg": {
+          "cream": {
+            "contrast": 3.9196931470560203,
+            "medianDeltaE": 29.41969629308455,
+            "pass": true,
+            "strict": true
+          },
+          "paper": {
+            "contrast": 4.184368823083617,
+            "medianDeltaE": 31.657534648179116,
+            "pass": true,
+            "strict": true
+          },
+          "dark": {
+            "contrast": 7.484399679225451,
+            "medianDeltaE": 41.27036540099413,
+            "pass": true,
+            "strict": true
+          },
+          "darkSurface": {
+            "contrast": 6.346680804362534,
+            "medianDeltaE": 38.64810638035605,
+            "pass": true,
+            "strict": true
+          }
+        },
+        "pass": true,
+        "strictAll": true
+      },
+      "nearest": {
+        "a": "icon.place.intersecting",
+        "b": "icon.place.unsupported",
+        "iou": 0.46770601336302897,
+        "sim": 0.533120375940807,
+        "mirrored": false,
+        "limit": 0.62,
+        "coOccurs": false,
+        "mirrorPair": false,
+        "vision": "normal",
+        "pass": true
+      },
+      "errors": []
+    }
+  ],
+  "lexicon": [],
+  "topPairs": [
+    {
+      "a": "icon.act.undo",
+      "b": "icon.act.redo",
+      "iou": 0.664179104477612,
+      "sim": 0.7390641629170268,
+      "mirrored": false,
+      "limit": 0.5,
+      "coOccurs": true,
+      "mirrorPair": true,
+      "vision": "tritan",
+      "pass": true
+    },
+    {
+      "a": "icon.nav.build",
+      "b": "icon.cat.materials",
+      "iou": 0.6128364389233955,
+      "sim": 0.5557868330240368,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "tritan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.intersecting",
+      "b": "icon.place.unsupported",
+      "iou": 0.46770601336302897,
+      "sim": 0.533120375940807,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "normal",
+      "pass": true
+    },
+    {
+      "a": "icon.act.delete",
+      "b": "icon.fix.support",
+      "iou": 0.5621761658031088,
+      "sim": 0.5277756216798513,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    },
+    {
+      "a": "icon.act.stash",
+      "b": "icon.fix.support",
+      "iou": 0.49411764705882355,
+      "sim": 0.5229909768441181,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    },
+    {
+      "a": "icon.nav.me",
+      "b": "icon.nav.island_home",
+      "iou": 0.5664335664335665,
+      "sim": 0.5200871785543711,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "normal",
+      "pass": true
+    },
+    {
+      "a": "icon.nav.build",
+      "b": "icon.fix.drop",
+      "iou": 0.42379182156133827,
+      "sim": 0.5188166164055136,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "deutan",
+      "pass": true
+    },
+    {
+      "a": "icon.edit.move",
+      "b": "icon.place.valid",
+      "iou": 0.49764150943396224,
+      "sim": 0.5111585175491205,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    },
+    {
+      "a": "icon.nav.settings",
+      "b": "icon.edit.move",
+      "iou": 0.48704663212435234,
+      "sim": 0.5046950213917348,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "deutan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.outside",
+      "b": "icon.place.unsupported",
+      "iou": 0.4305177111716621,
+      "sim": 0.5041079862205438,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "gray",
+      "pass": true
+    },
+    {
+      "a": "icon.edit.duplicate",
+      "b": "icon.st.locked",
+      "iou": 0.5542986425339367,
+      "sim": 0.4990136241814238,
+      "mirrored": true,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "tritan",
+      "pass": true
+    },
+    {
+      "a": "icon.edit.move",
+      "b": "icon.place.occupied",
+      "iou": 0.4015544041450777,
+      "sim": 0.49536649572325553,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    }
+  ],
+  "pairFailures": [],
+  "statePairs": [
+    {
+      "a": "valid",
+      "b": "warn",
+      "deltaE": {
+        "normal": 36.54214747656563,
+        "protan": 10.851916927995656,
+        "deutan": 16.93083871803099,
+        "tritan": 51.505871216162795,
+        "gray": 7.782475479452684
+      },
+      "min": 10.851916927995656,
+      "pass": false
+    },
+    {
+      "a": "valid",
+      "b": "block",
+      "deltaE": {
+        "normal": 67.06698500435934,
+        "protan": 24.556730825769908,
+        "deutan": 10.341559450581874,
+        "tritan": 67.19379287323538,
+        "gray": 13.94046106580863
+      },
+      "min": 10.341559450581874,
+      "pass": false
+    },
+    {
+      "a": "valid",
+      "b": "float",
+      "deltaE": {
+        "normal": 52.32208619944241,
+        "protan": 53.54717241933287,
+        "deutan": 47.99261936642257,
+        "tritan": 32.27732817786848,
+        "gray": 14.009285031728243
+      },
+      "min": 32.27732817786848,
+      "pass": true
+    },
+    {
+      "a": "warn",
+      "b": "block",
+      "deltaE": {
+        "normal": 40.48171595130043,
+        "protan": 31.31988523225317,
+        "deutan": 20.338603738188688,
+        "tritan": 24.028164874950416,
+        "gray": 21.559874346659136
+      },
+      "min": 20.338603738188688,
+      "pass": true
+    },
+    {
+      "a": "warn",
+      "b": "float",
+      "deltaE": {
+        "normal": 64.93313453310392,
+        "protan": 63.319855953472405,
+        "deutan": 63.57061855880729,
+        "tritan": 31.236643477881657,
+        "gray": 21.627280054022165
+      },
+      "min": 31.236643477881657,
+      "pass": true
+    },
+    {
+      "a": "block",
+      "b": "float",
+      "deltaE": {
+        "normal": 37.61893384107271,
+        "protan": 46.391145352237224,
+        "deutan": 52.50916615008775,
+        "tritan": 31.90652644235378,
+        "gray": 0.06925000937302593
+      },
+      "min": 31.90652644235378,
+      "pass": true
+    }
+  ],
+  "stateShape": [
+    {
+      "a": "icon.place.intersecting",
+      "b": "icon.place.unsupported",
+      "iou": 0.46770601336302897,
+      "sim": 0.533120375940807,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "normal",
+      "pass": true
+    },
+    {
+      "a": "icon.place.outside",
+      "b": "icon.place.unsupported",
+      "iou": 0.4305177111716621,
+      "sim": 0.5041079862205438,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "gray",
+      "pass": true
+    },
+    {
+      "a": "icon.place.occupied",
+      "b": "icon.place.floating",
+      "iou": 0.38235294117647056,
+      "sim": 0.4736065255595056,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "tritan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.warning",
+      "b": "icon.place.intersecting",
+      "iou": 0.5,
+      "sim": 0.4626776835957557,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.warning",
+      "b": "icon.place.unsupported",
+      "iou": 0.4813953488372093,
+      "sim": 0.44916381073922246,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.intersecting",
+      "b": "icon.place.blocked",
+      "iou": 0.4587378640776699,
+      "sim": 0.4446262969847822,
+      "mirrored": true,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.intersecting",
+      "b": "icon.place.outside",
+      "iou": 0.38073394495412843,
+      "sim": 0.4354682550257395,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "deutan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.overlapping",
+      "b": "icon.place.intersecting",
+      "iou": 0.6292682926829268,
+      "sim": 0.43018041430515075,
+      "mirrored": true,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "tritan",
+      "pass": true
+    },
+    {
+      "a": "icon.place.occupied",
+      "b": "icon.place.outside",
+      "iou": 0.30392156862745096,
+      "sim": 0.42812706772486164,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "gray",
+      "pass": true
+    },
+    {
+      "a": "icon.place.occupied",
+      "b": "icon.place.unsupported",
+      "iou": 0.26939655172413796,
+      "sim": 0.42767246939009645,
+      "mirrored": false,
+      "limit": 0.62,
+      "coOccurs": false,
+      "mirrorPair": false,
+      "vision": "protan",
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "failures": []
+}
