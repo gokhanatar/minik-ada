@@ -6,6 +6,7 @@ import { economyHandlers } from "./economy";
 import { npcHandlers } from "./npc";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
+import { terrainHandlers } from "./terrain";
 import { walletHandlers } from "./wallet";
 import { createBuildingHandlers } from "./building";
 import { CONFIRMABLE as PLACE_OK, validatePlacement as placeValidator } from "./placement";
@@ -31,6 +32,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   craftingHandlers as readonly CommandHandler[],
   gatherHandlers as readonly CommandHandler[],
   lifeHandlers as readonly CommandHandler[],
+  terrainHandlers as readonly CommandHandler[],
 ];
 
 export function createRegistry(): CommandRegistry {

@@ -16,3 +16,4 @@ export * from "./pick/pick";
 export * from "./ghost/ghost-style";
 export * from "./ghost/ghost-view";
 export * from "./selection/selection-view";
+export * from "./terrain/terrain-view";

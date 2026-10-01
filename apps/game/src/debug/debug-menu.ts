@@ -10,6 +10,8 @@ export interface DebugInfo {
   backend: string;
   /** Ek satır (nesne/chunk/üçgen sayaçları). */
   extra?: () => string;
+  /** Kamera odağının altındaki hücre (arazi deneme fırçası merkezi). */
+  focusCell?(): [number, number];
 }
 
 /** Yerleştirme uçtan uca denemesi ve performans kıyası (Faz 4). */
@@ -44,6 +46,24 @@ export function mountDebugMenu(root: HTMLElement, store: Store, save: SaveManage
   btn("Geri al", () => store.dispatch({ type: "history.undo", payload: { stack: "island" } }));
   btn("Yinele", () => store.dispatch({ type: "history.redo", payload: { stack: "island" } }));
   btn("Kaydet", () => void save.snapshot());
+  // Arazi deneme fırçası (docs/17): odak hücresi çevresinde 3x3; araç kapıları `debug` kökeninde atlanır.
+  const brush = (): [number, number][] => {
+    const [fx, fz] = info.focusCell?.() ?? [0, 0];
+    const out: [number, number][] = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) out.push([fx + dx, fz + dz]);
+    return out;
+  };
+  let paint = 0;
+  const terrain = (type: string, payload: object) => {
+    const r = store.dispatch({ type, payload: { cells: brush(), ...payload } }, "debug");
+    if (!r.ok) console.info(`[debug] ${type}: ${r.code} ${r.reasons.join(",")}`);
+  };
+  btn("Boya", () => terrain("terrain.paint", { layer: "base", paint: (paint = (paint + 1) % 8) }));
+  btn("Patika", () => terrain("terrain.paint", { layer: "over", paint: 1 }));
+  btn("Yükselt", () => terrain("terrain.setLevel", { delta: 1 }));
+  btn("Alçalt", () => terrain("terrain.setLevel", { delta: -1 }));
+  btn("Su yap", () => terrain("terrain.setLevel", { level: -1 }));
+  btn("Kara yap", () => terrain("terrain.setLevel", { level: 0 }));
   panel.append(stats, row);
 
   const disposers: Array<() => void> = [];

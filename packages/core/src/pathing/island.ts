@@ -3,7 +3,8 @@ import type { ContentLookup } from "../ports";
 import { rotY } from "../shared/fixed";
 import { cellOf } from "../systems/placement/geometry";
 import { islandIndex } from "../systems/placement/validate";
-import { BOUNDS_1_0, cellIx, cellXZ, COST, createGrid, PARCEL_CELLS, setCost, type Cell, type GridBounds, type NavGrid } from "./grid";
+import { terrainOf } from "../shared/terrain";
+import { BOUNDS_1_0, cellIx, cellXZ, COST, createGrid, PARCEL_CELLS, setCost, setTerrainCell, type Cell, type GridBounds, type NavGrid } from "./grid";
 
 /**
  * Ada -> yol bulma ızgarası (docs/20 §3.4 tablo). Yerleştirmenin türetilmiş indeksinden
@@ -35,6 +36,9 @@ export interface IslandNav {
   /** 1 = açık parsel. */
   readonly open: Uint8Array;
   readonly water: Set<number>;
+  /** Arazi kancası (docs/17 §3.7): seviye -1 hücreleri; seviye/rampa ızgaraya `refresh` ile yazılır. */
+  terrain: readonly unknown[] | null;
+  readonly terrainWater: Set<number>;
   readonly occ: Map<number, number[]>;
   readonly effects: Map<number, Effect>;
 }
@@ -71,6 +75,8 @@ export function buildIslandNav(root: SaveRoot, content: ContentLookup, opts: Isl
     parcels: null,
     open: new Uint8Array(grid.w * grid.h),
     water: new Set(),
+    terrain: null,
+    terrainWater: new Set(),
     occ: new Map(),
     effects: new Map(),
   };
@@ -83,7 +89,7 @@ export function buildIslandNav(root: SaveRoot, content: ContentLookup, opts: Isl
 }
 
 function recomputeCell(nav: IslandNav, ix: number): void {
-  let cost: number = nav.open[ix] && !nav.water.has(ix) ? COST.GRASS : COST.BLOCKED;
+  let cost: number = nav.open[ix] && !nav.water.has(ix) && !nav.terrainWater.has(ix) ? COST.GRASS : COST.BLOCKED;
   if (cost > 0) {
     for (const uid of nav.occ.get(ix) ?? []) {
       const e = nav.effects.get(uid)!;
@@ -140,6 +146,23 @@ export function refreshIslandNav(nav: IslandNav, root: SaveRoot, content: Conten
       }
     }
     nav.parcels = island.parcels;
+  }
+
+  if (island.terrain !== nav.terrain || dirty.size) {
+    const t = terrainOf(island);
+    for (let i = 0; i < grid.cost.length; i++) {
+      const [cx, cz] = cellXZ(grid, i);
+      const open = nav.open[i] === 1;
+      const level = open ? t.level(cx, cz) : -1;
+      setTerrainCell(grid, i, level, open ? t.ramp(cx, cz) : 0);
+      const wet = open && level < 0;
+      if (wet !== nav.terrainWater.has(i)) {
+        if (wet) nav.terrainWater.add(i);
+        else nav.terrainWater.delete(i);
+        dirty.add(i);
+      }
+    }
+    nav.terrain = island.terrain;
   }
 
   if (island.objects !== nav.objects) {
@@ -233,7 +256,7 @@ export function isShore(nav: IslandNav, ix: number): boolean {
   const [cx, cz] = cellXZ(g, ix);
   for (const [dx, dz] of N4) {
     const n = cellIx(g, cx + dx, cz + dz);
-    if (n < 0 || !nav.open[n] || nav.water.has(n)) return true;
+    if (n < 0 || !nav.open[n] || nav.water.has(n) || nav.terrainWater.has(n)) return true;
   }
   return false;
 }

@@ -4,7 +4,7 @@ import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
 import { IdbStorage, NativeStorage } from "@minik/platform";
-import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, IslandView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
+import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
 import { mountAudio } from "./audio/audio-binding";
@@ -106,9 +106,10 @@ async function main(): Promise<void> {
   sun.autoUpdateExtends = true;
   const casters = new ShadowCasters(scene, shadowGen);
 
-  const island = new IslandView(scene, material);
+  const island = new TerrainView(scene, material);
   island.build(store.getRoot().islands[0]!);
-  const rig = new CameraRig();
+  store.subscribe((s) => island.update(s.root.islands[0]!));
+  const rig = new CameraRig({ terrainHeight: (x, z) => island.heightAt(x, z) });
   rig.bounds = island.bounds;
   rig.yawSnap = store.getRoot().player.tier === "easy";
   const cam = new RigCamera(scene, rig);
@@ -229,6 +230,7 @@ async function main(): Promise<void> {
         fps: () => fps,
         drawCalls: () => instr.drawCallsCounter.current,
         backend,
+        focusCell: () => [Math.floor(rig.desired.tx), Math.floor(rig.desired.tz)],
         extra: () => {
           const s = objects.stats();
           return `nesne ${s.objects} · chunk ${s.shownMeshes}/${s.chunks} · üçgen ${Math.round(scene.getActiveIndices() / 3 / 1000)}k · bekleyen ${s.pending} · birleştirme ${s.lastRebuildMs.toFixed(1)}/${s.maxRebuildMs.toFixed(1)} ms${bench ? " · KIYAS" : ""}`;

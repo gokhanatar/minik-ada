@@ -17,6 +17,7 @@ export {
   ROOT_KEYS,
   SAVE_VERSION,
   SaveRoot,
+  TerrainChunk,
   TrashEntry,
   UndoEntry,
   Wallet,
