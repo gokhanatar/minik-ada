@@ -1,0 +1,50 @@
+{
+  "id": "qst.craft.glass_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "craft"
+  ],
+  "nameKey": "qst.craft.glass_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.knowledge.lab_01"
+  },
+  "kind": "craft",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "craft",
+          "id": "rcp.process.glass_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "kind": "material",
+      "id": "res.raw.crystal_01",
+      "n": 1
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 535
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "res.proc.glass_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

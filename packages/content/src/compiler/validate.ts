@@ -164,6 +164,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   }
 
   checkBuildingsAndResearch(defs, buildings, researchNodes, issues, ref);
+  checkQuests(defs, issues);
   checkCollections(defs, issues, ref);
   return { defs, issues };
 }
@@ -346,6 +347,147 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
       break;
     }
   }
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Görev kuralları (docs/27 §3.6-3.9, docs/47 §3.4 / §4.1.9, docs/20 §3.6).
+
+/** Durum kipinde ölçülebilen hedef tipleri (core `STATE_OBJECTIVE_TYPES` ile aynı). */
+const QUEST_STATE_TYPES = new Set(["place", "build", "upgrade", "research", "unlock_parcel"]);
+/** Hedef kimliğinin beklenen önekleri; listede olmayan tipte kimlik yalnızca çözülmelidir. */
+const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
+  place: ["deco", "item", "part"],
+  remove_to_storage: ["deco", "item", "part"],
+  craft: ["rcp"],
+  gather: ["res"],
+  build: ["bld"],
+  upgrade: ["bld"],
+  research: ["research"],
+  npc_request_done: ["npc"],
+  earn: ["cur", "res"],
+  spend: ["cur", "res"],
+  sell: ["res"],
+};
+/** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
+const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain"]);
+/** Görevde izinli ödül türleri: hayvan ve Eğilim XP sahipleri gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
+const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card"]);
+const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"] };
+
+interface QuestLike {
+  id: string;
+  kind: string;
+  giver?: string;
+  nameKey: string;
+  descKey?: string;
+  unlock?: Condition;
+  steps: { id: string; objectives: { type: string; mode: string; id?: string; tag?: string; count: number; where?: Condition }[]; rewards?: { kind: string; id?: string }[] }[];
+  onStart?: { kind: string; id?: string }[];
+  rewards: { kind: string; id?: string }[];
+  repeat: string;
+  skippable?: boolean;
+}
+
+function condDepth(c: Condition): number {
+  if (c.type === "all" || c.type === "any") return 1 + Math.max(0, ...c.of.map(condDepth));
+  if (c.type === "not") return 1 + condDepth(c.of);
+  return 1;
+}
+
+function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
+  const tags = new Set<string>();
+  for (const { def } of defs.values()) for (const t of (def["tags"] as string[] | undefined) ?? []) tags.add(t);
+  const quests = [...defs].filter(([, d]) => d.prefix === "qst").map(([id, d]) => ({ id, q: d.def as unknown as QuestLike }));
+  const push = (rule: string, id: string, message: string) => issues.push({ rule, file: `${id}.json`, id, message });
+  const prefixOk = (target: string, prefixes: Prefix[] | undefined) => {
+    const d = defs.get(target);
+    return !!d && (!prefixes || prefixes.includes(d.prefix));
+  };
+
+  // NPC öykü adımı -> görev bağı.
+  const boundBy = new Map<string, string[]>();
+  for (const [npcId, { prefix, def }] of defs) {
+    if (prefix !== "npc") continue;
+    for (const step of (def["story"] as { quest?: string }[] | undefined) ?? []) {
+      if (!step.quest) continue;
+      boundBy.set(step.quest, [...(boundBy.get(step.quest) ?? []), npcId]);
+      const target = defs.get(step.quest);
+      if (!target || target.prefix !== "qst") {
+        issues.push({ rule: "V-Q10", file: `${npcId}.json`, id: npcId, message: `öykü adımı görevi çözülmüyor: ${step.quest}` });
+        continue;
+      }
+      const q = target.def as unknown as QuestLike;
+      if (q.kind !== "story" || q.giver !== npcId) issues.push({ rule: "V-Q10", file: `${npcId}.json`, id: npcId, message: `öykü görevi ${step.quest} story türünde ve giver=${npcId} olmalı` });
+      if (q.rewards.length || q.onStart?.length || q.steps.some((s) => s.rewards?.length)) push("V-Q10", step.quest, "NPC öyküsüne bağlı görevin ödülü boş olmalı (ödülü öykü adımı verir; çift ödül yok)");
+    }
+  }
+
+  for (const { id, q } of quests) {
+    if (q.nameKey !== `${id}.name`) push("V-Q05", id, `nameKey "${id}.name" olmalı`);
+    if (q.descKey !== undefined && q.descKey !== `${id}.desc`) push("V-Q05", id, `descKey "${id}.desc" olmalı`);
+    if ((q.kind === "tutorial") !== (q.skippable === true)) push("V-Q06", id, "yalnızca öğretici atlanabilir ve her öğretici atlanabilir");
+    if ((q.kind === "daily") !== (q.repeat === "pool")) push("V-Q07", id, "günlük öneri havuzu = kind daily + repeat pool");
+    if (q.kind === "daily" && q.steps.length !== 1) push("V-Q07", id, "günlük öneri tek adımlıdır");
+    if (q.giver && !prefixOk(q.giver, ["npc"])) push("V-Q01", id, `giver NPC değil: ${q.giver}`);
+    if (q.kind === "story" && q.giver && !(boundBy.get(id) ?? []).includes(q.giver)) push("V-Q10", id, `öykü görevi ${q.giver} öyküsünde bir adıma bağlanmalı`);
+    if ((boundBy.get(id)?.length ?? 0) > 1) push("V-Q10", id, "görev birden çok öykü adımına bağlı");
+
+    // Kilit koşulu: derinlik, görev atıfları, kendine atıf.
+    if (q.unlock) {
+      if (condDepth(q.unlock) > 3) push("V-Q09", id, "unlock derinliği 3'ü aşıyor");
+      walkCond(q.unlock, (c) => {
+        if (c.type !== "quest_done") return;
+        if (c.id === id) push("V-Q09", id, "görev kendi tamamlanmasına bağlı");
+        else if (!prefixOk(c.id, ["qst"])) push("V-Q01", id, `quest_done görev değil: ${c.id}`);
+      });
+    }
+
+    const stepIds = q.steps.map((s) => s.id);
+    if (new Set(stepIds).size !== stepIds.length) push("V-Q02", id, "adım kimlikleri benzersiz olmalı");
+    q.steps.forEach((s, si) => {
+      for (const o of s.objectives) {
+        const at = `adım ${si + 1} ${o.type}`;
+        if (o.id && !prefixOk(o.id, QUEST_OBJECTIVE_PREFIX[o.type])) push("V-Q01", id, `${at}: hedef kimliği çözülmüyor ya da türü yanlış: ${o.id}`);
+        if (o.tag && !QUEST_KEY_TAG_TYPES.has(o.type) && !tags.has(o.tag)) push("V-Q03", id, `${at}: etiket hiçbir tanımda yok: ${o.tag}`);
+        if (o.mode === "state" && !QUEST_STATE_TYPES.has(o.type)) push("V-Q08", id, `${at}: durum kipinde ölçülemez`);
+        if (o.mode === "state" && o.id && (o.type === "build" || o.type === "research") && o.count !== 1) push("V-Q08", id, `${at}: kimlikli durum hedefi count 1 olmalı`);
+        if (o.mode === "state" && o.type === "upgrade" && o.id && o.count > 7) push("V-Q08", id, `${at}: bina seviyesi en çok 7`);
+        if (o.where && condDepth(o.where) > 3) push("V-Q09", id, `${at}: where derinliği 3'ü aşıyor`);
+      }
+    });
+
+    const checkRewards = (list: { kind: string; id?: string }[] | undefined, where: string, final: boolean) => {
+      for (const r of list ?? []) {
+        if (!QUEST_REWARD_KINDS.has(r.kind)) push("V-Q04", id, `${where}: görevde izinsiz ödül türü ${r.kind}`);
+        if (r.id && !prefixOk(r.id, QUEST_REWARD_PREFIX[r.kind])) push("V-Q04", id, `${where}: ödül kimliği çözülmüyor ya da türü yanlış: ${r.id}`);
+        if (r.id?.startsWith("cur.premium.") && !(final && (q.kind === "story" || q.kind === "season"))) push("V-Q04", id, `${where}: İnci yalnızca hikaye zinciri sonu ve mevsim görevi ödülü`);
+      }
+    };
+    checkRewards(q.onStart, "onStart", false);
+    q.steps.forEach((s, i) => checkRewards(s.rewards, `adım ${i + 1}`, i === q.steps.length - 1));
+    checkRewards(q.rewards, "ödül", true);
+  }
+
+  // quest_done döngüsü (görev hiç açılamaz).
+  const deps = new Map<string, string[]>();
+  for (const { id, q } of quests) {
+    const out: string[] = [];
+    walkCond(q.unlock, (c) => {
+      if (c.type === "quest_done") out.push(c.id);
+    });
+    deps.set(id, out);
+  }
+  const state = new Map<string, 1 | 2>();
+  const visit = (id: string): boolean => {
+    if (state.get(id) === 2) return false;
+    if (state.get(id) === 1) return true;
+    state.set(id, 1);
+    const cyc = (deps.get(id) ?? []).some(visit);
+    state.set(id, 2);
+    return cyc;
+  };
+  for (const { id } of quests) if (visit(id)) push("V-Q09", id, "quest_done zinciri döngülü");
 }
 
 // ---------------------------------------------------------------------------------------------

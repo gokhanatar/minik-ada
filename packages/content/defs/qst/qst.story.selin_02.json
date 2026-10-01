@@ -1,0 +1,45 @@
+{
+  "id": "qst.story.selin_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "story"
+  ],
+  "nameKey": "qst.story.selin_02.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.story.selin_01"
+  },
+  "kind": "story",
+  "giver": "npc.resident.librarian_01",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "tag": "bench",
+          "count": 1
+        },
+        {
+          "type": "place",
+          "mode": "state",
+          "tag": "light",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [],
+  "repeat": "once",
+  "optional": true,
+  "priority": 70,
+  "picture": {
+    "target": "deco.seat.bench_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

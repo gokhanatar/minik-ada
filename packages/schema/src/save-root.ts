@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AffinityId, Spatial } from "./content";
+import { AffinityId, OBJECTIVE_MAX_COUNT, Spatial } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -387,6 +387,35 @@ export const NpcState = z.looseObject({
 export type NpcState = z.infer<typeof NpcState>;
 
 /**
+ * Görev durumu (docs/47 §4.2.11, docs/27 §3.2). Etkin görevler içerik kimliğiyle tutulur
+ * (tepki kuralı her işlemde görev açabilir; kimlik tablosunu büyütmesin), alınanlar defIx'tir
+ * (koşul dili `quest_done`). `progress` geçerli adımın hedef sayaçları; `seen` ayrık
+ * (distinct) sayım ve aynı nesnenin iki kez sayılmaması için görülen anahtarlar. Seri yoktur (K15).
+ */
+export const QUEST_ACTIVE_MAX = 12;
+export const QuestEntry = z.looseObject({
+  id: ContentId,
+  step: int().min(0).max(4),
+  status: z.enum(["active", "claimable"]),
+  progress: z.array(count().max(OBJECTIVE_MAX_COUNT)).max(4),
+  seen: z.array(z.array(z.string().min(1).max(64)).max(OBJECTIVE_MAX_COUNT)).max(4).optional(),
+  startedSeq: count(),
+  lastSeq: count(),
+  daily: z.literal(true).optional(),
+});
+export type QuestEntry = z.infer<typeof QuestEntry>;
+
+export const QuestState = z.looseObject({
+  active: z.array(QuestEntry).max(QUEST_ACTIVE_MAX).default([]),
+  done: z.array(int().min(0)).default([]),
+  skipped: z.array(int().min(0)).default([]),
+  hidden: z.array(ContentId).max(64).default([]),
+  pinned: ContentId.optional(),
+  /** Günlük "3 öneri, istersen": oyun içi gün sayacına bağlı; birikmez. */
+  daily: z.looseObject({ day: count(), offers: z.array(ContentId).max(3), taken: z.array(ContentId).max(3) }).optional(),
+});
+export type QuestState = z.infer<typeof QuestState>;
+/**
  * Ada Defteri durumu (docs/47 §4.2.11, docs/26 §4). "Sayfa tamam mı" saklanmaz, `found`tan
  * hesaplanır. Alanlar isteğe bağlıdır: boş dal `{}` geçerli yeni oyundur. `found` ve
  * `pagesClaimed` idTable indeksleri (sıralı); `achievements` başarım indeksi -> alınmış kademe;
@@ -422,7 +451,7 @@ export const SaveRoot = z.looseObject({
     weather: z.enum(["clear", "rain", "snow", "fog"]).optional(),
     actors: Pending.optional(),
   }),
-  quests: z.looseObject({}),
+  quests: QuestState,
   collections: CollectionState,
   research: z.looseObject({ done: z.array(int().min(0)) }),
   pets: Pending,
