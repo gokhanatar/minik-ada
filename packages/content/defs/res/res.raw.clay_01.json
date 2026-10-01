@@ -1,0 +1,28 @@
+{
+  "id": "res.raw.clay_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "raw",
+    "clay"
+  ],
+  "nameKey": "item.res.raw.clay_01.name",
+  "origin": "base",
+  "class": "raw",
+  "caps": [
+    30,
+    60,
+    100,
+    160,
+    250,
+    400
+  ],
+  "sellCoin": 3,
+  "nodes": [
+    "clay_bank"
+  ],
+  "geo": {
+    "recipe": "res.raw.clay"
+  }
+}

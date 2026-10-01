@@ -1,0 +1,28 @@
+{
+  "id": "res.raw.wood_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "raw",
+    "wood"
+  ],
+  "nameKey": "item.res.raw.wood_01.name",
+  "origin": "base",
+  "class": "raw",
+  "caps": [
+    30,
+    60,
+    100,
+    160,
+    250,
+    400
+  ],
+  "sellCoin": 2,
+  "nodes": [
+    "tree"
+  ],
+  "geo": {
+    "recipe": "res.raw.wood"
+  }
+}

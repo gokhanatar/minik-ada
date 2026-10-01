@@ -1,0 +1,25 @@
+{
+  "id": "res.proc.glass_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "processed",
+    "glass"
+  ],
+  "nameKey": "item.res.proc.glass_01.name",
+  "origin": "base",
+  "class": "processed",
+  "caps": [
+    15,
+    30,
+    50,
+    80,
+    125,
+    200
+  ],
+  "sellCoin": 20,
+  "geo": {
+    "recipe": "res.proc.glass"
+  }
+}

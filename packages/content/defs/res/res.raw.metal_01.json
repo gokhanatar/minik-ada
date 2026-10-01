@@ -1,0 +1,29 @@
+{
+  "id": "res.raw.metal_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "raw",
+    "metal",
+    "rare"
+  ],
+  "nameKey": "item.res.raw.metal_01.name",
+  "origin": "base",
+  "class": "raw",
+  "caps": [
+    10,
+    20,
+    35,
+    60,
+    100,
+    160
+  ],
+  "sellCoin": 6,
+  "nodes": [
+    "metal_vein"
+  ],
+  "geo": {
+    "recipe": "res.raw.metal"
+  }
+}

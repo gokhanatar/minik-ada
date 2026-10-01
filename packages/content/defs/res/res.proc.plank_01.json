@@ -1,0 +1,26 @@
+{
+  "id": "res.proc.plank_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "processed",
+    "wood",
+    "plank"
+  ],
+  "nameKey": "item.res.proc.plank_01.name",
+  "origin": "base",
+  "class": "processed",
+  "caps": [
+    15,
+    30,
+    50,
+    80,
+    125,
+    200
+  ],
+  "sellCoin": 5,
+  "geo": {
+    "recipe": "res.proc.plank"
+  }
+}

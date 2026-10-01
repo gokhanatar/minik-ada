@@ -1,0 +1,30 @@
+{
+  "id": "res.raw.crystal_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "raw",
+    "crystal",
+    "rare"
+  ],
+  "nameKey": "item.res.raw.crystal_01.name",
+  "origin": "base",
+  "class": "raw",
+  "caps": [
+    10,
+    20,
+    35,
+    60,
+    100,
+    160
+  ],
+  "sellCoin": 15,
+  "nodes": [
+    "crystal_vein",
+    "night_find"
+  ],
+  "geo": {
+    "recipe": "res.raw.crystal"
+  }
+}

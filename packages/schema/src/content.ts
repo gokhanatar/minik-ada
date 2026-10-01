@@ -1,0 +1,272 @@
+import { z } from "zod";
+import { ContentId } from "./ids";
+import { ColorIx, count, Deg, int, U, Vec3U } from "./units";
+
+/**
+ * İçerik modelleri (docs/47 §3.3–3.6, §4.1). Salt okunur; `pnpm content:build` doğrular.
+ * Faz 2 kapsamı: ortak alanlar, koşul dili, maliyet/ödül, uzay tanımı, Item, Decoration,
+ * Building, Recipe, Resource, Currency. Diğer modeller ilgili fazda eklenir.
+ */
+
+const LocKey = z.string().regex(/^[a-z0-9_.]+$/);
+const Tag = z.string().regex(/^[a-z][a-z0-9_]*$/);
+
+export const AffinityId = z.enum(["curious", "creative", "sporty", "musical", "explorer", "collector", "builder", "foodie", "scientist", "artist"]);
+
+export const Size3U = z.tuple([U.min(1), U.min(1), U.min(1)]);
+export const Aabb = z.object({ min: Vec3U, size: Size3U });
+export const Obb = z.object({ c: Vec3U, half: Size3U, yaw: Deg });
+export const Box = z.union([Aabb, Obb]);
+
+const RemapTransform = z.object({
+  offset: Vec3U.optional(),
+  yawAdd: Deg.optional(),
+  scaleQ: z.tuple([int(), int(), int()]).optional(),
+  colorMap: z.array(ColorIx).optional(),
+});
+
+/** Koşul: durum üzerinde saf yüklem (docs/47 §3.4). Derinlik <= 3, çocuk 1..8. */
+export type Condition =
+  | { type: "all"; of: Condition[] }
+  | { type: "any"; of: Condition[] }
+  | { type: "not"; of: Condition }
+  | { type: "as_gte"; value: number }
+  | { type: "building"; id: string; level?: number; spec?: string }
+  | { type: "research"; id: string }
+  | { type: "recipe_owned"; id: string }
+  | { type: "quest_done"; id: string }
+  | { type: "collection_page"; id: string; page: number }
+  | { type: "affinity_gte"; affinity: z.infer<typeof AffinityId>; value: number }
+  | { type: "parcels_gte"; value: number }
+  | { type: "placed"; tag?: string; id?: string; count: number; zoneTag?: string }
+  | { type: "creations_gte"; value: number; minParts?: number }
+  | { type: "pet_owned"; id: string }
+  | { type: "entitlement"; id: string }
+  | { type: "flag"; key: string }
+  | { type: "day_phase"; phase: "sunrise" | "day" | "sunset" | "night" }
+  | { type: "weather"; kind: "clear" | "rain" | "snow" | "fog" }
+  | { type: "season"; season: "spring" | "summer" | "autumn" | "winter" }
+  | { type: "event_active"; id: string };
+
+export const Condition: z.ZodType<Condition> = z.lazy(() =>
+  z.discriminatedUnion("type", [
+    z.object({ type: z.literal("all"), of: z.array(Condition).min(1).max(8) }),
+    z.object({ type: z.literal("any"), of: z.array(Condition).min(1).max(8) }),
+    z.object({ type: z.literal("not"), of: Condition }),
+    z.object({ type: z.literal("as_gte"), value: int().min(1).max(40) }),
+    z.object({ type: z.literal("building"), id: ContentId, level: int().min(1).max(7).optional(), spec: z.string().optional() }),
+    z.object({ type: z.literal("research"), id: ContentId }),
+    z.object({ type: z.literal("recipe_owned"), id: ContentId }),
+    z.object({ type: z.literal("quest_done"), id: ContentId }),
+    z.object({ type: z.literal("collection_page"), id: ContentId, page: int().min(0) }),
+    z.object({ type: z.literal("affinity_gte"), affinity: AffinityId, value: int().min(1).max(10) }),
+    z.object({ type: z.literal("parcels_gte"), value: int().min(1) }),
+    z.object({ type: z.literal("placed"), tag: Tag.optional(), id: ContentId.optional(), count: int().min(1), zoneTag: Tag.optional() }),
+    z.object({ type: z.literal("creations_gte"), value: int().min(1), minParts: int().min(1).optional() }),
+    z.object({ type: z.literal("pet_owned"), id: ContentId }),
+    z.object({ type: z.literal("entitlement"), id: ContentId }),
+    z.object({ type: z.literal("flag"), key: z.string() }),
+    z.object({ type: z.literal("day_phase"), phase: z.enum(["sunrise", "day", "sunset", "night"]) }),
+    z.object({ type: z.literal("weather"), kind: z.enum(["clear", "rain", "snow", "fog"]) }),
+    z.object({ type: z.literal("season"), season: z.enum(["spring", "summer", "autumn", "winter"]) }),
+    z.object({ type: z.literal("event_active"), id: ContentId }),
+  ]),
+) as z.ZodType<Condition>;
+
+export const ContentBase = z.object({
+  id: ContentId,
+  ver: int().min(1),
+  since: z.string().regex(/^\d+\.\d+\.\d+$/),
+  pack: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  tags: z.array(Tag).min(1).max(16),
+  nameKey: LocKey,
+  descKey: LocKey.optional(),
+  unlock: Condition.optional(),
+  origin: z.enum(["base", "research", "quest", "event", "collection", "paid"]),
+  deprecated: z.boolean().optional(),
+  remapTo: z.object({ id: ContentId, transform: RemapTransform.optional() }).optional(),
+  legacyMesh: z.boolean().optional(),
+});
+
+const Amount = z.object({ id: ContentId, n: count().min(1) });
+export const Cost = z.object({ currencies: z.array(Amount).optional(), materials: z.array(Amount).optional() });
+export type Cost = z.infer<typeof Cost>;
+
+export const Reward = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("currency"), id: ContentId, n: count().min(1) }),
+  z.object({ kind: z.literal("material"), id: ContentId, n: count().min(1) }),
+  z.object({ kind: z.literal("recipe"), id: ContentId }),
+  z.object({ kind: z.literal("item"), id: ContentId }),
+  z.object({ kind: z.literal("cpart"), id: ContentId }),
+  z.object({ kind: z.literal("pet"), id: ContentId }),
+  z.object({ kind: z.literal("cp"), n: count().min(1) }),
+  z.object({ kind: z.literal("affinity_xp"), affinity: AffinityId, n: count().min(1) }),
+  z.object({ kind: z.literal("emblem"), id: ContentId }),
+  z.object({ kind: z.literal("card"), id: ContentId }),
+]);
+export type Reward = z.infer<typeof Reward>;
+
+export const SocketType = z.enum(["flat", "edge", "post", "hole", "hinge", "rail", "hang"]);
+const Unit3 = z.tuple([int().min(-1).max(1), int().min(-1).max(1), int().min(-1).max(1)]);
+export const Socket = z.object({ id: z.string().min(1), type: SocketType, pos: Vec3U, normal: Unit3, gender: z.enum(["plug", "hole", "flat"]).optional() });
+export const InteractionPoint = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["sit", "use", "sleep", "read", "eat", "play", "look", "stand"]),
+  pos: Vec3U,
+  yaw: Deg,
+  animKey: z.string(),
+  for: z.array(z.enum(["player", "npc", "pet"])).min(1),
+});
+
+export const OverlapClass = z.enum(["building", "solid", "linear", "deco", "small", "plant", "flat", "hanging", "fx", "structure", "ghost"]);
+export type OverlapClass = z.infer<typeof OverlapClass>;
+
+export const Spatial = z.object({
+  footprint: z.object({ w: int().min(1).max(16), d: int().min(1).max(16), mask: z.array(z.string().regex(/^[01]+$/)).optional() }),
+  collision: z.array(Box).min(1).max(4),
+  visualBounds: Aabb,
+  height: U.min(1),
+  placementRule: z.enum(["ground", "surface", "wall", "water", "ceiling", "free"]),
+  layer: int().min(0).max(3),
+  rotation: z.object({ step: z.union([z.literal(90), z.literal(45), z.literal(15), z.literal(1)]), axes: z.enum(["yaw", "yaw+tilt"]) }),
+  scaleClass: z.enum(["FREE", "LIMITED", "FIXED"]),
+  overlapClass: OverlapClass,
+  selfSupported: z.boolean().optional(),
+  sockets: z.array(Socket).max(24).optional(),
+  interactionPoints: z.array(InteractionPoint).max(8).optional(),
+  surfaces: z.array(Aabb).optional(),
+  door: z.object({ pos: Vec3U, yaw: Deg }).optional(),
+  light: z.object({ color: ColorIx, radiusU: U.min(1), nightOnly: z.boolean() }).optional(),
+  cost: int().min(1).max(200),
+});
+export type Spatial = z.infer<typeof Spatial>;
+
+const Geo = z.object({ recipe: z.string().regex(/^[a-z][a-z0-9_.]*$/), params: z.record(z.string(), int()).optional() });
+
+const Handle = z.object({
+  id: z.string(),
+  kind: z.enum(["length", "width", "height", "bend", "taper", "round", "pitch", "span", "steps"]),
+  min: int(),
+  max: int(),
+  step: int().min(1),
+  default: int(),
+});
+
+const Material = z.enum(["wood", "stone", "metal", "fabric", "glass", "clay", "plant", "paper"]);
+
+const ItemFields = {
+  category: Tag,
+  family: Tag.optional(),
+  geo: Geo.optional(),
+  spatial: Spatial.optional(),
+  free: z.boolean().optional(),
+  recipe: ContentId.optional(),
+  colorChannels: int().min(0).max(3),
+  defaultColors: z.array(ColorIx).max(3),
+  patternSlots: int().min(0).max(1).optional(),
+  handles: z.array(Handle).max(6).optional(),
+  behaviors: z.array(ContentId).optional(),
+  openable: z.boolean().optional(),
+  sourceBlueprint: z.string().optional(),
+  material: Material,
+  sizeClass: z.enum(["small", "medium", "large"]),
+};
+
+export const Item = ContentBase.extend({ kind: z.enum(["part", "token"]), ...ItemFields });
+export type Item = z.infer<typeof Item>;
+
+export const Decoration = ContentBase.extend({
+  kind: z.literal("decoration"),
+  ...ItemFields,
+  spatial: Spatial,
+  recipe: ContentId,
+  cpValue: int().min(0).max(100),
+  theme: z.array(Tag).optional(),
+  linear: z.object({ kind: z.enum(["fence", "wall", "path", "hedge"]), autoCorner: z.boolean(), pieceLenU: U.min(1) }).optional(),
+  brush: z.object({ density: int().min(1), jitterU: U.min(0) }).optional(),
+  seasonal: z.array(z.enum(["spring", "summer", "autumn", "winter"])).optional(),
+  ambient: z.object({ animKey: z.string(), soundKey: z.string().optional() }).optional(),
+});
+export type Decoration = z.infer<typeof Decoration>;
+
+export const Unlock = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("action"), key: z.string() }),
+  z.object({ kind: z.literal("recipe"), id: ContentId }),
+  z.object({ kind: z.literal("tool"), key: z.string() }),
+  z.object({ kind: z.literal("family"), key: z.string() }),
+  z.object({ kind: z.literal("item"), id: ContentId }),
+  z.object({ kind: z.literal("feature"), key: z.string() }),
+]);
+
+export const BuildingLevel = z.object({
+  level: int().min(1).max(7),
+  geo: Geo,
+  spatial: Spatial,
+  cost: Cost,
+  requires: Condition.optional(),
+  unlocks: z.array(Unlock).min(1),
+  capacity: z.record(z.string(), int()).optional(),
+  cpValue: int().min(0),
+  needsSpec: z.boolean().optional(),
+});
+
+export const Building = ContentBase.extend({
+  domain: z.enum(["home", "nature", "knowledge", "art", "motion", "community"]),
+  role: z.string(),
+  maxCount: z.literal(1),
+  levels: z.array(BuildingLevel).min(1).max(7),
+  specializations: z
+    .array(z.object({ key: z.string(), nameKey: LocKey, geoParams: z.record(z.string(), int()), recipes: z.array(ContentId), families: z.array(z.string()).optional(), switchCost: Cost }))
+    .optional(),
+  skins: z.array(ContentId).optional(),
+  resident: ContentId.optional(),
+  affinity: AffinityId.optional(),
+});
+export type Building = z.infer<typeof Building>;
+
+export const Recipe = ContentBase.extend({
+  station: z.union([ContentId, z.literal("none")]),
+  stationLevel: int().min(1).max(7).optional(),
+  spec: z.string().optional(),
+  inputs: z.array(Amount).max(4),
+  coin: count().optional(),
+  inspire: count().optional(),
+  output: z.object({ kind: z.enum(["placeable", "cpart", "resource"]), id: ContentId, n: count().min(1) }),
+  consume: z.enum(["per_copy", "once"]),
+  refund: z.literal(100),
+});
+export type Recipe = z.infer<typeof Recipe>;
+
+export const Resource = ContentBase.extend({
+  class: z.enum(["raw", "processed"]),
+  /** Depo L0..L5 tavanı (docs/24 §3.9 yetkili tablo; doğrusal değil). */
+  caps: z.array(count()).length(6),
+  sellCoin: count(),
+  buyCoin: count().optional(),
+  buyLimitPerCycle: count().optional(),
+  nodes: z.array(z.string()).optional(),
+  geo: Geo,
+});
+export type Resource = z.infer<typeof Resource>;
+
+export const Currency = ContentBase.extend({
+  role: z.enum(["soft", "unlock", "premium", "event"]),
+  cap: z.object({ base: count(), byBuildingLevel: z.object({ building: ContentId, caps: z.array(count()) }).optional() }).optional(),
+  module: z.literal("wallet"),
+  purchasable: z.boolean(),
+  expiresWithEvent: ContentId.optional(),
+  convertOnExpire: z.object({ to: ContentId, rateNum: int().min(1), rateDen: int().min(1) }).optional(),
+  hudVisible: z.enum(["always", "shop_only", "event_only"]),
+});
+export type Currency = z.infer<typeof Currency>;
+
+/** Kimlik önekine göre şema (derleyici bunu kullanır). */
+export const SCHEMA_BY_PREFIX = {
+  part: Item,
+  item: Item,
+  deco: Decoration,
+  bld: Building,
+  rcp: Recipe,
+  res: Resource,
+  cur: Currency,
+} as const;

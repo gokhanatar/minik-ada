@@ -1,0 +1,16 @@
+{
+  "id": "cur.soft.sikke_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "currency",
+    "soft"
+  ],
+  "nameKey": "item.cur.soft.sikke_01.name",
+  "origin": "base",
+  "role": "soft",
+  "module": "wallet",
+  "purchasable": false,
+  "hudVisible": "always"
+}

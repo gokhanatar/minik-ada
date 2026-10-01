@@ -1,0 +1,29 @@
+{
+  "id": "res.raw.fiber_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "raw",
+    "fiber"
+  ],
+  "nameKey": "item.res.raw.fiber_01.name",
+  "origin": "base",
+  "class": "raw",
+  "caps": [
+    30,
+    60,
+    100,
+    160,
+    250,
+    400
+  ],
+  "sellCoin": 2,
+  "nodes": [
+    "reed",
+    "garden_bed"
+  ],
+  "geo": {
+    "recipe": "res.raw.fiber"
+  }
+}

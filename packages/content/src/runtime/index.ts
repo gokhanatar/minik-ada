@@ -1,0 +1,57 @@
+/**
+ * Çalışma zamanı içerik veritabanı (docs/46 §3.1 `ContentDb`). Derlenmiş paketleri yükler;
+ * IO yapmaz (paket baytlarını çağıran verir). Remap tablosu yüklemede uygulanır.
+ */
+
+export interface ContentPack {
+  contentVersion: string;
+  defs: Array<{ id: string; tags?: string[]; deprecated?: boolean; remapTo?: { id: string } } & Record<string, unknown>>;
+}
+
+export class ContentDb {
+  private readonly byId = new Map<string, ContentPack["defs"][number]>();
+  private readonly byTag = new Map<string, string[]>();
+  readonly contentVersion: string;
+
+  constructor(packs: readonly ContentPack[]) {
+    this.contentVersion = packs[0]?.contentVersion ?? "0.0.0";
+    for (const p of packs) {
+      for (const d of p.defs) {
+        this.byId.set(d.id, d);
+        for (const t of d.tags ?? []) {
+          const list = this.byTag.get(t) ?? [];
+          list.push(d.id);
+          this.byTag.set(t, list);
+        }
+      }
+    }
+  }
+
+  get<T = Record<string, unknown>>(id: string): T | undefined {
+    return this.byId.get(id) as T | undefined;
+  }
+
+  /** Kaldırılmış kimliği canlı karşılığına çözer (en çok 4 adım); bulunamazsa undefined. */
+  resolve(id: string): string | undefined {
+    let cur = id;
+    for (let i = 0; i < 5; i++) {
+      const d = this.byId.get(cur);
+      if (!d) return undefined;
+      if (!d.deprecated || !d.remapTo) return cur;
+      cur = d.remapTo.id;
+    }
+    return undefined;
+  }
+
+  withPrefix(prefix: string): string[] {
+    return [...this.byId.keys()].filter((id) => id.startsWith(`${prefix}.`)).sort();
+  }
+
+  withTag(tag: string): string[] {
+    return [...(this.byTag.get(tag) ?? [])].sort();
+  }
+
+  get size(): number {
+    return this.byId.size;
+  }
+}

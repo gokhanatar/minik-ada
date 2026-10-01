@@ -17,3 +17,4 @@ export {
   UndoEntry,
   Wallet,
 } from "./save-root";
+export * from "./content";

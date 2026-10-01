@@ -1,0 +1,19 @@
+{
+  "id": "cur.unlock.ilham_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "currency",
+    "unlock"
+  ],
+  "nameKey": "item.cur.unlock.ilham_01.name",
+  "origin": "base",
+  "role": "unlock",
+  "module": "wallet",
+  "purchasable": false,
+  "hudVisible": "always",
+  "cap": {
+    "base": 100
+  }
+}

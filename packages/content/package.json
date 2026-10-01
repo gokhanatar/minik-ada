@@ -1,0 +1,12 @@
+{
+  "name": "@minik/content",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/runtime/index.ts", "./compiler": "./src/compiler/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "build": "tsx src/compiler/cli.ts"
+  },
+  "dependencies": { "@minik/schema": "workspace:*", "zod": "4.6.5" }
+}

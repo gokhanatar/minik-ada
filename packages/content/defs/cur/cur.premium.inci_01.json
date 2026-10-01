@@ -1,0 +1,16 @@
+{
+  "id": "cur.premium.inci_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "currency",
+    "premium"
+  ],
+  "nameKey": "item.cur.premium.inci_01.name",
+  "origin": "base",
+  "role": "premium",
+  "module": "wallet",
+  "purchasable": false,
+  "hudVisible": "shop_only"
+}
