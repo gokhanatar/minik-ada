@@ -1,0 +1,219 @@
+{
+  "id": "part.post.base_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "post",
+    "base",
+    "plinth",
+    "pedestal",
+    "architecture"
+  ],
+  "nameKey": "item.part.post.base_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "post",
+  "family": "post",
+  "geo": {
+    "recipe": "part.post.base_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    45,
+    44
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 4,
+      "max": 96,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 4,
+      "max": 96,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 2,
+      "max": 32,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "id": "round",
+      "kind": "round",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          4,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        4,
+        16
+      ]
+    },
+    "height": 4,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "hole",
+        "type": "hole",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "e",
+        "type": "flat",
+        "pos": [
+          8,
+          1,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "flat",
+        "pos": [
+          -8,
+          1,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "s",
+        "type": "flat",
+        "pos": [
+          0,
+          1,
+          8
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "n",
+        "type": "flat",
+        "pos": [
+          0,
+          1,
+          -8
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

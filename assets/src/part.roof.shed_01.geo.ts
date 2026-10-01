@@ -29,8 +29,8 @@ export default defineRecipe({
     const back = -Wb / 2 + um(2), front = -Wb / 2 + W - um(2);
     const socks: PartSocket[] = [
       ...zs.flatMap((z, i): PartSocket[] => [
-        { id: `wall_back${i}`, type: "edge", pos: [back, 0, z], normal: "-y" },
-        { id: `wall_front${i}`, type: "edge", pos: [front, 0, z], normal: "-y" },
+        { id: `wall_back${i}`, type: "eave", pos: [back, 0, z], normal: "-y" },
+        { id: `wall_front${i}`, type: "eave", pos: [front, 0, z], normal: "-y" },
         { id: `back${i}`, type: "flat", pos: [-Wb / 2, hb / 2, z], normal: "-x" },
       ]),
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },

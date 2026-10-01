@@ -47,7 +47,7 @@ export default defineRecipe({
     const rc = full ? 0 : (r + ri) / 2;
     const cx = rc * Math.cos(a), cz = -rc * Math.sin(a);
     const socks: PartSocket[] = [
-      { id: "top", type: hole > 0 && full ? "hole" : rTop > 0 ? "flat" : "post", pos: [cx, h, cz], normal: "+y" },
+      { id: "top", type: hole > 0 && full ? "hole" : rTop > 0 ? "flat" : "peg", pos: [cx, h, cz], normal: "+y" },
       { id: "bottom", type: hole > 0 && full ? "hole" : "flat", pos: [cx, 0, cz], normal: "-y" },
     ];
     if (full && taper === 0) {

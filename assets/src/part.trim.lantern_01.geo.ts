@@ -23,7 +23,7 @@ export default defineRecipe({
     let m = g.merge(base, glass, ...posts, cap, ring);
     m = g.markLight(m, "light", [0, u(3.5), 0]);
     const socks: PartSocket[] = [
-      { id: "hang", type: "hang", pos: [0, top, 0], normal: "+y" },
+      { id: "hook", type: "hook", pos: [0, top, 0], normal: "+y" },
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
     ];
     return withHullSockets(m, socks);

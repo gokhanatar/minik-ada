@@ -23,7 +23,7 @@ export default defineRecipe({
     const parts: Mesh[] = [frame];
     for (let i = 0; i < n; i++) parts.push(g.at(slat, [0, b + (inner * (i + 0.5)) / n, 0], [-25, 0, 0]));
     const socks: PartSocket[] = [
-      { id: "insert", type: "post", pos: [0, H / 2, -fd / 2], normal: "-z" },
+      { id: "insert", type: "insert", pos: [0, H / 2, -fd / 2], normal: "-z" },
       { id: "hinge_w", type: "hinge", pos: [-W / 2, H / 2, 0], normal: "-x" },
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
     ];

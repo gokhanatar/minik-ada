@@ -6,7 +6,7 @@ export default defineRecipe({
   id: "part.post.square_01",
   kitVer: 1,
   sizeClass: "small",
-  tags: ["post", "column", "square", "architecture"],
+  tags: ["peg", "column", "square", "architecture"],
   params: {
     hgt: { min: 8, max: 96, step: 4, default: 32 },
     thick: { min: 4, max: 12, step: 2, default: 6 },
@@ -31,7 +31,7 @@ export default defineRecipe({
     }
     parts.push(g.stand(g.paint(g.roundedBox([t, y1 - y0, t], g.P1), stone), [0, y0, 0]));
     const socks: PartSocket[] = [
-      { id: "bottom", type: "post", pos: [0, 0, 0], normal: "-y" },
+      { id: "bottom", type: "peg", pos: [0, 0, 0], normal: "-y" },
       { id: "top", type: "flat", pos: [0, H, 0], normal: "+y" },
       ...boxGridSockets(t, H, t, { "+y": null, "-y": null }),
     ];

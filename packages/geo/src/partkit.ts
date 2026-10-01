@@ -35,15 +35,15 @@ export function openingPath(kind: number, x0: number, x1: number, y0: number, y1
 }
 
 /**
- * Duvar biçimli parçanın soketleri (boy x boyunca, kalınlık z, taban y = 0): üstte `edge`
+ * Duvar biçimli parçanın soketleri (boy x boyunca, kalınlık z, taban y = 0): üstte `ridge`
  * (çatı/duvar oturur), altta `flat`, uçlarda `rail`, iki yüzde `flat`; açıklık varsa ön yüzde
- * açıklık merkezinde `hole` (pencere/kapı takılır) ve açıklığa düşen alt/yüz soketleri atlanır.
+ * açıklık merkezinde `frame` (pencere/kapı `insert` soketiyle takılır) ve açıklığa düşen alt/yüz soketleri atlanır.
  */
 export function wallSockets(L: number, H: number, T: number, opening?: Opening): PartSocket[] {
   const out: PartSocket[] = [];
   const inOpen = (x: number, y: number) => !!opening && x > opening.x0 - um(2) && x < opening.x1 + um(2) && y > opening.y0 - um(2) && y < opening.y1 + um(2);
   const tops = cellCenters(L, 4);
-  tops.forEach((x, i) => out.push({ id: i ? `top${i}` : "top", type: "edge", pos: [x, H, 0], normal: "+y" }));
+  tops.forEach((x, i) => out.push({ id: i ? `top${i}` : "top", type: "ridge", pos: [x, H, 0], normal: "+y" }));
   tops.filter((x) => !inOpen(x, 0)).forEach((x, i) => out.push({ id: i ? `bottom${i}` : "bottom", type: "flat", pos: [x, 0, 0], normal: "-y" }));
   out.push({ id: "end_e", type: "rail", pos: [L / 2, H / 2, 0], normal: "+x" }, { id: "end_w", type: "rail", pos: [-L / 2, H / 2, 0], normal: "-x" });
   cellCenters(L, 2)
@@ -51,7 +51,7 @@ export function wallSockets(L: number, H: number, T: number, opening?: Opening):
     .forEach((x, i) => {
       out.push({ id: i ? `s${i}` : "s", type: "flat", pos: [x, H / 2, T / 2], normal: "+z" }, { id: i ? `n${i}` : "n", type: "flat", pos: [x, H / 2, -T / 2], normal: "-z" });
     });
-  if (opening) out.push({ id: "opening", type: "hole", pos: [(opening.x0 + opening.x1) / 2, (opening.y0 + opening.y1) / 2, T / 2], normal: "+z" });
+  if (opening) out.push({ id: "opening", type: "frame", pos: [(opening.x0 + opening.x1) / 2, (opening.y0 + opening.y1) / 2, T / 2], normal: "+z" });
   return out;
 }
 
@@ -117,7 +117,7 @@ export function doorLeaves(g: BuildCtx, W: number, n: 1 | 2, style: number): [Me
   }
   const m = g.merge(...parts);
   const socks: PartSocket[] = [
-    { id: "insert", type: "post", pos: [0, H / 2, -fd / 2], normal: "-z" },
+    { id: "insert", type: "insert", pos: [0, H / 2, -fd / 2], normal: "-z" },
     { id: "hinge_w", type: "hinge", pos: [-W / 2 - b, H / 2, 0], normal: "-x" },
     { id: "bottom", type: "flat", pos: [0, 0, zl], normal: "-y" },
   ];

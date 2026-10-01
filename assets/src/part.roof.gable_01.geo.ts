@@ -37,8 +37,8 @@ export default defineRecipe({
     const wx = W / 2 - um(2);
     const socks: PartSocket[] = [
       ...zs.flatMap((z, i): PartSocket[] => [
-        { id: `eave_e${i}`, type: "edge", pos: [wx, 0, z], normal: "-y" },
-        { id: `eave_w${i}`, type: "edge", pos: [-wx, 0, z], normal: "-y" },
+        { id: `eave_e${i}`, type: "eave", pos: [wx, 0, z], normal: "-y" },
+        { id: `eave_w${i}`, type: "eave", pos: [-wx, 0, z], normal: "-y" },
         { id: `ridge${i}`, type: "edge", pos: [0, top, z], normal: "+y" },
       ]),
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },

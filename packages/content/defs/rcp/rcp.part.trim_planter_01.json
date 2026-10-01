@@ -1,0 +1,38 @@
+{
+  "id": "rcp.part.trim_planter_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "part",
+    "trim"
+  ],
+  "nameKey": "item.rcp.part.trim_planter_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 2,
+  "inputs": [
+    {
+      "id": "res.proc.plank_01",
+      "n": 2
+    },
+    {
+      "id": "res.raw.clay_01",
+      "n": 1
+    }
+  ],
+  "coin": 4,
+  "output": {
+    "kind": "placeable",
+    "id": "part.trim.planter_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

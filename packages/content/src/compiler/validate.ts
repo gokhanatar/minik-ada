@@ -131,6 +131,27 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
       if (it.defaultColors.length !== it.colorChannels) issues.push({ rule: "V-P04", file, id, message: "defaultColors uzunluğu colorChannels'a eşit olmalı" });
       if (it.spatial?.interactionPoints?.length && it.spatial.scaleClass !== "FIXED") issues.push({ rule: "V-P06", file, id, message: "etkileşim noktalı nesne FIXED olmalı" });
       if (it.free && it.kind === "decoration") issues.push({ rule: "V-P07", file, id, message: "dekor bedelsiz olamaz; bedelsiz olan temel yapı parçalarıdır" });
+      if (it.kind === "part") {
+        // Yapı parçası kuralları (docs/14 §3.6, §3.22; docs/15 §3.1, §3.12).
+        if (!it.family || !it.geo?.recipe) issues.push({ rule: "V-P08", file, id, message: "parça aile ve geometri reçetesi ister" });
+        const seen = new Set<string>();
+        for (const h of it.handles ?? []) {
+          if (seen.has(h.id)) issues.push({ rule: "V-P09", file, id, message: `tutamaç kimliği iki kez: ${h.id}` });
+          seen.add(h.id);
+          if (!(h.min <= h.default && h.default <= h.max) || (h.default - h.min) % h.step !== 0 || (h.max - h.min) % h.step !== 0) {
+            issues.push({ rule: "V-P09", file, id, message: `tutamaç ${h.id}: min <= varsayılan <= max ve tamsayı adım olmalı` });
+          }
+        }
+        const sp = it.spatial;
+        if (sp && sp.placementRule !== "free") issues.push({ rule: "V-P10", file, id, message: "yapı parçası serbest yerleşir (placementRule: free)" });
+        if (sp && sp.scaleClass !== "FIXED") {
+          const coords = sp.collision.flatMap((b) => ("min" in b ? [...b.min, ...b.size] : [...b.c, ...b.half]));
+          if (coords.some((x) => x % 4 !== 0)) issues.push({ rule: "V-P11", file, id, message: "FREE/LIMITED parçada çarpışma 4 U katı olmalı (ölçek sonrası tamsayı)" });
+        }
+        const hasResearch = JSON.stringify(it.unlock ?? {}).includes('"type":"research"');
+        if (it.origin === "research" && !hasResearch) issues.push({ rule: "V-P12", file, id, message: "araştırma kökenli parça araştırma koşuluyla açılmalı" });
+        if (it.free && hasResearch && it.origin !== "research") issues.push({ rule: "V-P12", file, id, message: "araştırmayla açılan parçanın kökeni research olmalı" });
+      }
     }
 
     if (prefix === "rcp") {

@@ -26,12 +26,12 @@ export default defineRecipe({
       ...boxGridSockets(lx, T, wz, { "+y": null, "-y": null }, ).map((s) => ({ ...s, id: `side_${s.id}` })),
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
       ...cellCenters(L, 2).flatMap((x, i): PartSocket[] => [
-        { id: `wall_s${i}`, type: "edge", pos: [x, 0, wzz], normal: "-y" },
-        { id: `wall_n${i}`, type: "edge", pos: [x, 0, -wzz], normal: "-y" },
+        { id: `wall_s${i}`, type: "eave", pos: [x, 0, wzz], normal: "-y" },
+        { id: `wall_n${i}`, type: "eave", pos: [x, 0, -wzz], normal: "-y" },
       ]),
       ...cellCenters(W, 2).flatMap((z, i): PartSocket[] => [
-        { id: `wall_e${i}`, type: "edge", pos: [wx, 0, z], normal: "-y" },
-        { id: `wall_w${i}`, type: "edge", pos: [-wx, 0, z], normal: "-y" },
+        { id: `wall_e${i}`, type: "eave", pos: [wx, 0, z], normal: "-y" },
+        { id: `wall_w${i}`, type: "eave", pos: [-wx, 0, z], normal: "-y" },
       ]),
     ];
     return withHullSockets(g.merge(slab, top), socks.slice(0, 24));

@@ -29,8 +29,8 @@ export default defineRecipe({
       parts.push(g.at(spoke, [-Math.sin(rad) * d, R + Math.cos(rad) * d, 0], [0, 0, a]));
     }
     const socks: PartSocket[] = [
-      { id: "axle_s", type: "hole", pos: [0, R, hubL / 2], normal: "+z" },
-      { id: "axle_n", type: "hole", pos: [0, R, -hubL / 2], normal: "-z" },
+      { id: "axle_s", type: "hub", pos: [0, R, hubL / 2], normal: "+z" },
+      { id: "axle_n", type: "hub", pos: [0, R, -hubL / 2], normal: "-z" },
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
     ];
     return withHullSockets(g.merge(...parts), socks);

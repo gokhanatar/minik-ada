@@ -27,7 +27,7 @@ export default defineRecipe({
     const sill = g.stand(g.paint(g.roundedBox([W + um(4), um(1.5), um(4)], g.P1), g.color("pebble", 3)), [0, 0, -fd / 2 + um(2)]);
     parts.push(sill);
     const socks: PartSocket[] = [
-      { id: "insert", type: "post", pos: [0, b + OH / 2, -fd / 2], normal: "-z" },
+      { id: "insert", type: "insert", pos: [0, b + OH / 2, -fd / 2], normal: "-z" },
       { id: "hinge_w", type: "hinge", pos: [-W / 2 - um(2), b + OH / 2, 0], normal: "-x" },
       { id: "sill", type: "flat", pos: [0, um(1.5), fd / 2 + um(0.5)], normal: "+y" },
     ];

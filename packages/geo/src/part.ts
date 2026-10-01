@@ -12,8 +12,8 @@ import { BEVEL_FAMILY, BEVEL_MIN, U_PER_M } from "./quality";
 export type HandleKind = "length" | "width" | "height" | "bend" | "taper" | "round" | "pitch" | "span" | "steps";
 export const HANDLE_KINDS: readonly HandleKind[] = ["length", "width", "height", "bend", "taper", "round", "pitch", "span", "steps"];
 
-/** İçerik şemasının bildiği soket tipleri (docs/47 `SocketType`). */
-export const PART_SOCKET_TYPES = ["flat", "edge", "post", "hole", "hinge", "rail", "hang"] as const;
+/** Parça soket tipleri: docs/15 §3.7.2 (uyum tablosu `content/rules/socket-compat.json`) + menteşe. */
+export const PART_SOCKET_TYPES = ["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic", "hinge"] as const;
 export type PartSocketType = (typeof PART_SOCKET_TYPES)[number];
 
 /** U -> m. */

@@ -1,0 +1,151 @@
+{
+  "id": "part.fence.gate_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "fence",
+    "gate",
+    "wood"
+  ],
+  "nameKey": "item.part.fence.gate_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "fence",
+  "family": "fence",
+  "geo": {
+    "recipe": "part.fence.gate_01"
+  },
+  "recipe": "rcp.part.fence_gate_01",
+  "colorChannels": 2,
+  "defaultColors": [
+    42,
+    41
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 48,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 8,
+      "max": 16,
+      "step": 1,
+      "default": 10
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01",
+    "beh.motion.toggle_01"
+  ],
+  "material": "wood",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -2
+        ],
+        "size": [
+          16,
+          10,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -2
+      ],
+      "size": [
+        16,
+        10,
+        4
+      ]
+    },
+    "height": 10,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "hinge_w",
+        "type": "hinge",
+        "pos": [
+          -8,
+          5,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "latch_e",
+        "type": "rail",
+        "pos": [
+          8,
+          5,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          -7,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

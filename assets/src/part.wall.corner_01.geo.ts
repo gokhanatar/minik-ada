@@ -29,11 +29,11 @@ export default defineRecipe({
     const zb = -W / 2 + T / 2, xl = -L / 2 + T / 2;
     const socks: PartSocket[] = [];
     cellCenters(L, 2).forEach((x, i) => {
-      socks.push({ id: `top_x${i}`, type: "edge", pos: [x, H, zb], normal: "+y" }, { id: `bottom_x${i}`, type: "flat", pos: [x, 0, zb], normal: "-y" });
+      socks.push({ id: `top_x${i}`, type: "ridge", pos: [x, H, zb], normal: "+y" }, { id: `bottom_x${i}`, type: "flat", pos: [x, 0, zb], normal: "-y" });
       socks.push({ id: `n${i}`, type: "flat", pos: [x, H / 2, -W / 2], normal: "-z" });
     });
     cellCenters(W, 2).forEach((z, i) => {
-      socks.push({ id: `top_z${i}`, type: "edge", pos: [xl, H, z], normal: "+y" }, { id: `bottom_z${i}`, type: "flat", pos: [xl, 0, z], normal: "-y" });
+      socks.push({ id: `top_z${i}`, type: "ridge", pos: [xl, H, z], normal: "+y" }, { id: `bottom_z${i}`, type: "flat", pos: [xl, 0, z], normal: "-y" });
       socks.push({ id: `w${i}`, type: "flat", pos: [-L / 2, H / 2, z], normal: "-x" });
     });
     socks.push({ id: "end_e", type: "rail", pos: [L / 2, H / 2, zb], normal: "+x" }, { id: "end_s", type: "rail", pos: [xl, H / 2, W / 2], normal: "+z" });

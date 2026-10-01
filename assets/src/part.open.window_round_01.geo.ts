@@ -21,7 +21,7 @@ export default defineRecipe({
     const angles = p.bars === 1 ? [0, 90] : p.bars === 2 ? [0, 45, 90, 135] : [];
     for (const a of angles) parts.push(g.at(bar, [0, cy, -r + um(1)], [0, 0, a]));
     const socks: PartSocket[] = [
-      { id: "insert", type: "post", pos: [0, cy, -r], normal: "-z" },
+      { id: "insert", type: "insert", pos: [0, cy, -r], normal: "-z" },
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
       { id: "top", type: "flat", pos: [0, 2 * cy, 0], normal: "+y" },
     ];

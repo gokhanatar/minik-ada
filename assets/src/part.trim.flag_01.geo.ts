@@ -30,8 +30,8 @@ export default defineRecipe({
     const flag = g.paint(waved, g.color("coral", 2));
     const top = H - um(0.5) + 2 * fr;
     const socks: PartSocket[] = [
-      { id: "bottom", type: "post", pos: [0, 0, 0], normal: "-y" },
-      { id: "top", type: "post", pos: [0, top, 0], normal: "+y" },
+      { id: "bottom", type: "peg", pos: [0, 0, 0], normal: "-y" },
+      { id: "top", type: "peg", pos: [0, top, 0], normal: "+y" },
     ];
     return withHullSockets(g.merge(pole, finial, flag), socks);
   },

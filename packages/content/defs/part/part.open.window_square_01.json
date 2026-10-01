@@ -1,0 +1,143 @@
+{
+  "id": "part.open.window_square_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "open",
+    "window",
+    "opening",
+    "glass"
+  ],
+  "nameKey": "item.part.open.window_square_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "opening",
+  "family": "open",
+  "geo": {
+    "recipe": "part.open.window_square_01"
+  },
+  "recipe": "rcp.part.open_window_square_01",
+  "colorChannels": 3,
+  "defaultColors": [
+    44,
+    24,
+    46
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 16,
+      "max": 32,
+      "step": 16,
+      "default": 16
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01",
+    "beh.motion.toggle_01"
+  ],
+  "material": "glass",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -10,
+          0,
+          -2
+        ],
+        "size": [
+          20,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -10,
+          5,
+          -2
+        ],
+        "size": [
+          20,
+          9,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -2
+      ],
+      "size": [
+        20,
+        14,
+        4
+      ]
+    },
+    "height": 14,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "insert",
+        "type": "insert",
+        "pos": [
+          0,
+          7,
+          -2
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "hinge_w",
+        "type": "hinge",
+        "pos": [
+          -10,
+          7,
+          -1
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "id": "part.roof.ridge_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "roof",
+    "ridge",
+    "ornament",
+    "architecture"
+  ],
+  "nameKey": "item.part.roof.ridge_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "roof",
+  "family": "roof",
+  "geo": {
+    "recipe": "part.roof.ridge_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    3,
+    9
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 8,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -17,
+          0,
+          -2
+        ],
+        "size": [
+          2,
+          6,
+          4
+        ]
+      },
+      {
+        "min": [
+          -13,
+          0,
+          -2
+        ],
+        "size": [
+          2,
+          6,
+          4
+        ]
+      },
+      {
+        "min": [
+          -9,
+          0,
+          -2
+        ],
+        "size": [
+          20,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          13,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          6,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -17,
+        0,
+        -2
+      ],
+      "size": [
+        34,
+        6,
+        4
+      ]
+    },
+    "height": 6,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "edge",
+        "pos": [
+          -8,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "bottom1",
+        "type": "edge",
+        "pos": [
+          8,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "end_e",
+        "type": "rail",
+        "pos": [
+          16,
+          2,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_w",
+        "type": "rail",
+        "pos": [
+          -16,
+          2,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

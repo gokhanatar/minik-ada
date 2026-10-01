@@ -1,0 +1,140 @@
+{
+  "id": "part.magic.balloon_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "magic",
+    "balloon",
+    "float"
+  ],
+  "nameKey": "item.part.magic.balloon_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "magic",
+  "family": "magic",
+  "geo": {
+    "recipe": "part.magic.balloon_01"
+  },
+  "free": true,
+  "colorChannels": 3,
+  "defaultColors": [
+    1,
+    45,
+    2
+  ],
+  "patternSlots": 1,
+  "handles": [],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -4
+        ],
+        "size": [
+          8,
+          12,
+          8
+        ]
+      },
+      {
+        "min": [
+          -8,
+          8,
+          -8
+        ],
+        "size": [
+          16,
+          8,
+          16
+        ]
+      },
+      {
+        "min": [
+          -8,
+          12,
+          -8
+        ],
+        "size": [
+          16,
+          16,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        28,
+        16
+      ]
+    },
+    "height": 28,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "structure",
+    "selfSupported": true,
+    "sockets": [
+      {
+        "id": "hang",
+        "type": "hang",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          27,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

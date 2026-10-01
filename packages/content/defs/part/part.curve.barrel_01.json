@@ -1,0 +1,184 @@
+{
+  "id": "part.curve.barrel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "curve",
+    "barrel",
+    "curved",
+    "drum"
+  ],
+  "nameKey": "item.part.curve.barrel_01.name",
+  "origin": "research",
+  "unlock": {
+    "type": "research",
+    "id": "research.yapi.kavisli_01"
+  },
+  "kind": "part",
+  "category": "curved",
+  "family": "curve",
+  "geo": {
+    "recipe": "part.curve.barrel_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    41,
+    43
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "bulge",
+      "kind": "taper",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 2
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          16,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ]
+    },
+    "height": 16,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw+tilt"
+    },
+    "scaleClass": "FREE",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          16,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "e",
+        "type": "flat",
+        "pos": [
+          8,
+          8,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "flat",
+        "pos": [
+          -8,
+          8,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "s",
+        "type": "flat",
+        "pos": [
+          0,
+          8,
+          8
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "n",
+        "type": "flat",
+        "pos": [
+          0,
+          8,
+          -8
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

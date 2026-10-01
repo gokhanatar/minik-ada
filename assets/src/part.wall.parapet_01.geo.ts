@@ -26,7 +26,7 @@ export default defineRecipe({
     const posts = Array.from({ length: n }, (_, i) => g.stand(post, [-span / 2 + (span * i) / (n - 1), base - um(0.5), 0]));
     const socks: PartSocket[] = [
       ...cellCenters(L, 4).flatMap((x, i): PartSocket[] => [
-        { id: i ? `top${i}` : "top", type: "edge", pos: [x, H, 0], normal: "+y" },
+        { id: i ? `top${i}` : "top", type: "ridge", pos: [x, H, 0], normal: "+y" },
         { id: i ? `bottom${i}` : "bottom", type: "flat", pos: [x, 0, 0], normal: "-y" },
       ]),
       { id: "end_e", type: "rail", pos: [L / 2, base / 2, 0], normal: "+x" },

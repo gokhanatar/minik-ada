@@ -21,7 +21,7 @@ export default defineRecipe({
     const m = g.taper(box, ratio, "y", g.P2);
     const socks: PartSocket[] = [
       ...boxGridSockets(w, h, d, { "+y": null, "+x": null, "-x": null, "+z": null, "-z": null }),
-      { id: "top", type: p.taper >= 4 ? "post" : "flat", pos: [0, h, 0], normal: "+y" },
+      { id: "top", type: p.taper >= 4 ? "peg" : "flat", pos: [0, h, 0], normal: "+y" },
     ];
     if (p.taper === 0) socks.push(...boxSides(w, h, d));
     return withHullSockets(m, socks);

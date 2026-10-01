@@ -6,7 +6,7 @@ export default defineRecipe({
   id: "part.post.round_01",
   kitVer: 1,
   sizeClass: "small",
-  tags: ["post", "column", "architecture"],
+  tags: ["peg", "column", "architecture"],
   params: {
     hgt: { min: 8, max: 96, step: 4, default: 32 },
     thick: { min: 2, max: 8, step: 1, default: 4 },
@@ -23,8 +23,8 @@ export default defineRecipe({
     else if (p.cap === 2) capM = g.stand(g.paint(g.roundedBox([2 * r + um(2), capH, 2 * r + um(2)], g.P1), dark), [0, H - capH, 0]);
     const m = g.merge(shaft, capM);
     const socks: PartSocket[] = [
-      { id: "bottom", type: "post", pos: [0, 0, 0], normal: "-y" },
-      { id: "top", type: p.cap === 0 ? "post" : "flat", pos: [0, H, 0], normal: "+y" },
+      { id: "bottom", type: "peg", pos: [0, 0, 0], normal: "-y" },
+      { id: "top", type: p.cap === 0 ? "peg" : "flat", pos: [0, H, 0], normal: "+y" },
     ];
     if (p.cap === 0) socks.push(...faceCenterSockets(m, { "+x": "flat", "-x": "flat", "+z": "flat", "-z": "flat" }));
     return withHullSockets(m, socks);

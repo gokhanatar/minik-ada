@@ -20,7 +20,7 @@ export default defineRecipe({
     const bv = Math.min(familyBevel(Math.min(2 * r, h)), g.P2);
     const m = g.paint(g.stand(g.cylinder(rTop, r, h, bv), [0, 0, 0]), g.color("apricot", 2));
     const socks: PartSocket[] = [
-      { id: "top", type: rTop > 0 ? "flat" : "post", pos: [0, h, 0], normal: "+y" },
+      { id: "top", type: rTop > 0 ? "flat" : "peg", pos: [0, h, 0], normal: "+y" },
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
     ];
     const out = withHullSockets(m, socks);

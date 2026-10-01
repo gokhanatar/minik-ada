@@ -1,7 +1,7 @@
 import { defineRecipe, LIMITED_Q, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
 // Mıknatıs taşı (sihirli destek): tombul yuvarlak küp, altı yüzünde parlak düğme; her düğüm her
-// parçayı tutar (docs/15 "magic" evrensel soketi şemada düz soket olarak). Kendinden destekli.
+// parçayı tutar (docs/15 "magic" evrensel soketi). Kendinden destekli.
 export default defineRecipe({
   id: "part.magic.magnet_01",
   kitVer: 1,
@@ -26,12 +26,12 @@ export default defineRecipe({
     const m = g.stand(g.merge(body, ...studs), [0, 0, 0]);
     const c = d + sh;
     const socks: PartSocket[] = [
-      { id: "top", type: "flat", pos: [0, 2 * c, 0], normal: "+y" },
-      { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
-      { id: "e", type: "flat", pos: [c, c, 0], normal: "+x" },
-      { id: "w", type: "flat", pos: [-c, c, 0], normal: "-x" },
-      { id: "s", type: "flat", pos: [0, c, c], normal: "+z" },
-      { id: "n", type: "flat", pos: [0, c, -c], normal: "-z" },
+      { id: "top", type: "magic", pos: [0, 2 * c, 0], normal: "+y" },
+      { id: "bottom", type: "magic", pos: [0, 0, 0], normal: "-y" },
+      { id: "e", type: "magic", pos: [c, c, 0], normal: "+x" },
+      { id: "w", type: "magic", pos: [-c, c, 0], normal: "-x" },
+      { id: "s", type: "magic", pos: [0, c, c], normal: "+z" },
+      { id: "n", type: "magic", pos: [0, c, -c], normal: "-z" },
     ];
     return withHullSockets(m, socks);
   },

@@ -26,7 +26,7 @@ export default defineRecipe({
     const ring = g.at(g.paint(g.torus(ringR, ringr), g.color("clay", 3)), [0, knotR + L + ringR - um(0.3), 0], [90, 0, 0]);
     const top = knotR + L + 2 * ringR + ringr - um(0.3);
     const socks: PartSocket[] = [
-      { id: "hook", type: "hang", pos: [0, top, 0], normal: "+y" },
+      { id: "hook", type: "hook", pos: [0, top, 0], normal: "+y" },
       { id: "hang", type: "hang", pos: [0, 0, 0], normal: "-y" },
     ];
     return withHullSockets(g.merge(rope, knot, ring), socks);

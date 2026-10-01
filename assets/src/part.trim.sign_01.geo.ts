@@ -26,7 +26,7 @@ export default defineRecipe({
     const socks: PartSocket[] = [
       { id: "back", type: "flat", pos: [0, y0 + W / 2, -um(1)], normal: "-z" },
       { id: "top", type: "flat", pos: [0, H, -um(0.5)], normal: "+y" },
-      ...(xs.length ? xs : [0]).map((x, i): PartSocket => ({ id: i ? `bottom${i}` : "bottom", type: xs.length ? "post" : "flat", pos: [x, 0, xs.length ? -um(1.5) : -um(0.5)], normal: "-y" })),
+      ...(xs.length ? xs : [0]).map((x, i): PartSocket => ({ id: i ? `bottom${i}` : "bottom", type: xs.length ? "peg" : "flat", pos: [x, 0, xs.length ? -um(1.5) : -um(0.5)], normal: "-y" })),
     ];
     return withHullSockets(g.merge(...parts), socks);
   },

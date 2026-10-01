@@ -27,11 +27,11 @@ export default defineRecipe({
     const wr = R - um(2);
     const socks: PartSocket[] = [
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },
-      { id: "eave_e", type: "edge", pos: [wr, 0, 0], normal: "-y" },
-      { id: "eave_w", type: "edge", pos: [-wr, 0, 0], normal: "-y" },
-      { id: "eave_s", type: "edge", pos: [0, 0, wr], normal: "-y" },
-      { id: "eave_n", type: "edge", pos: [0, 0, -wr], normal: "-y" },
-      { id: "top", type: "post", pos: [0, top, 0], normal: "+y" },
+      { id: "eave_e", type: "eave", pos: [wr, 0, 0], normal: "-y" },
+      { id: "eave_w", type: "eave", pos: [-wr, 0, 0], normal: "-y" },
+      { id: "eave_s", type: "eave", pos: [0, 0, wr], normal: "-y" },
+      { id: "eave_n", type: "eave", pos: [0, 0, -wr], normal: "-y" },
+      { id: "top", type: "peg", pos: [0, top, 0], normal: "+y" },
     ];
     return withHullSockets(g.merge(ring, cone, finial), socks);
   },

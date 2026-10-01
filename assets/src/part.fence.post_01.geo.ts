@@ -6,7 +6,7 @@ export default defineRecipe({
   id: "part.fence.post_01",
   kitVer: 1,
   sizeClass: "small",
-  tags: ["fence", "post", "wood"],
+  tags: ["fence", "peg", "wood"],
   params: {
     hgt: { min: 8, max: 24, step: 2, default: 12 },
     cap: { min: 0, max: 2, step: 1, default: 1 },
@@ -21,8 +21,8 @@ export default defineRecipe({
     else if (p.cap === 2) parts.push(g.stand(g.paint(g.sphere(t / 2), dark), [0, H - t, 0]));
     const ym = (H - capH) / 2;
     const socks: PartSocket[] = [
-      { id: "bottom", type: "post", pos: [0, 0, 0], normal: "-y" },
-      { id: "top", type: p.cap === 0 ? "flat" : "post", pos: [0, H, 0], normal: "+y" },
+      { id: "bottom", type: "peg", pos: [0, 0, 0], normal: "-y" },
+      { id: "top", type: p.cap === 0 ? "flat" : "peg", pos: [0, H, 0], normal: "+y" },
       { id: "e", type: "rail", pos: [t / 2, ym, 0], normal: "+x" },
       { id: "w", type: "rail", pos: [-t / 2, ym, 0], normal: "-x" },
       { id: "s", type: "rail", pos: [0, ym, t / 2], normal: "+z" },
