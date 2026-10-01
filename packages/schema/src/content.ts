@@ -266,6 +266,43 @@ export const Currency = ContentBase.extend({
 });
 export type Currency = z.infer<typeof Currency>;
 
+/** Olay sayan hedef (docs/47 §3.4). Seri ("üst üste gün") dilde bilinçli olarak yoktur. */
+export const ObjectiveType = z.enum([
+  "place", "remove_to_storage", "craft", "gather", "build", "upgrade", "unlock_parcel", "research", "creation_finish",
+  "creation_place", "blueprint_save", "blueprint_build", "photo_take", "share_card", "outfit_change", "activity_do",
+  "npc_request_done", "pet_interact", "discovery_find", "paint_terrain", "zone_label", "drawing_make", "behavior_attach",
+  "visit_island", "sell", "spend", "earn",
+]);
+export const OBJECTIVE_MAX_COUNT = 50;
+export const Objective = z.object({
+  type: ObjectiveType,
+  count: int().min(1).max(OBJECTIVE_MAX_COUNT),
+  mode: z.enum(["event", "state"]).default("event"),
+  id: ContentId.optional(),
+  tag: Tag.optional(),
+  where: Condition.optional(),
+  distinct: z.boolean().optional(),
+});
+export type Objective = z.infer<typeof Objective>;
+
+export const Quest = ContentBase.extend({
+  kind: z.enum(["tutorial", "story", "building", "collection", "explore", "craft", "social", "creative", "season", "daily"]),
+  giver: ContentId.optional(),
+  steps: z
+    .array(z.object({ id: z.string().min(1), objectives: z.array(Objective).min(1).max(4), rewards: z.array(Reward).optional(), hint: z.object({ camTarget: z.string().optional(), ghostKey: z.string().optional() }).optional() }))
+    .min(1)
+    .max(5),
+  onStart: z.array(Reward).optional(),
+  rewards: z.array(Reward),
+  repeat: z.enum(["once", "pool"]),
+  optional: z.literal(true),
+  /** Öğretici: atlanabilir, atlanınca ödül yine verilir (docs/27 §3.8). */
+  skippable: z.boolean().optional(),
+  priority: int().min(0).max(100),
+  picture: z.object({ target: z.string(), rewardIcon: z.string() }),
+});
+export type Quest = z.infer<typeof Quest>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -275,4 +312,5 @@ export const SCHEMA_BY_PREFIX = {
   rcp: Recipe,
   res: Resource,
   cur: Currency,
+  qst: Quest,
 } as const;
