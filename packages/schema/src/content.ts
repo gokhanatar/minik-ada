@@ -444,6 +444,39 @@ export const Achievement = ContentBase.extend({
 });
 export type Achievement = z.infer<typeof Achievement>;
 
+/**
+ * Mağaza ürünü (docs/47 §4.1.15, docs/25 §3.3, §4). 1.0'da yalnızca tüketilmeyen ürün; ürün
+ * kimliği iki mağazada aynıdır ve tanım kimliğine eşittir. Sikke/malzeme/İlham/CP/İnci veren
+ * ödül türü şemada yoktur (para ilerleme satın almaz, docs/25 §1). Fiyat koda/içeriğe gömülmez:
+ * yalnızca kademe; ekranda mağazanın yerel fiyatı gösterilir.
+ */
+export const PRICE_TIERS = ["K1", "K2", "K3", "K4", "K5", "K6", "K7"] as const;
+export const PurchaseGrant = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("recipe"), id: ContentId }),
+  z.object({ kind: z.literal("item"), id: ContentId }),
+  z.object({ kind: z.literal("cpart"), id: ContentId }),
+  z.object({ kind: z.literal("emblem"), id: ContentId }),
+  z.object({ kind: z.literal("card"), id: ContentId }),
+  z.object({ kind: z.literal("skin"), id: ContentId }),
+]);
+export type PurchaseGrant = z.infer<typeof PurchaseGrant>;
+export const Purchase = ContentBase.extend({
+  productId: ContentId,
+  type: z.literal("non_consumable"),
+  section: z.enum(["cosmetic", "decor", "outfit", "skin", "creator", "bundle"]),
+  /** Tam içerik listesi; mağaza sayfasında aynen gösterilir. İçerik üretildikçe dolar. */
+  grants: z.array(PurchaseGrant).max(40),
+  /** Dekor/parça paketlerinde nesne başına hediye kopya (docs/25 §3.3-3). */
+  giftCopies: int().min(0).max(2),
+  oneTime: z.boolean().optional(),
+  priceTier: z.enum(PRICE_TIERS),
+  parentGate: z.literal(true),
+  familyShareable: z.boolean(),
+  /** İade: yerleştirilmiş/giyilmiş olan yerinde kalır, yeni kopya üretilemez (docs/25 §3.8). */
+  refundPolicy: z.literal("keep_placed"),
+});
+export type Purchase = z.infer<typeof Purchase>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -458,4 +491,5 @@ export const SCHEMA_BY_PREFIX = {
   research: Research,
   col: Collection,
   ach: Achievement,
+  iap: Purchase,
 } as const;

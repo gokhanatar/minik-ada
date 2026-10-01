@@ -1,0 +1,41 @@
+{
+  "id": "qst.tutorial.house_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "tutorial"
+  ],
+  "nameKey": "qst.tutorial.house_01.name",
+  "origin": "base",
+  "kind": "tutorial",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "build",
+          "mode": "state",
+          "id": "bld.home.house_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 60
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "skippable": true,
+  "priority": 100,
+  "picture": {
+    "target": "bld.home.house_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

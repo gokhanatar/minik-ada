@@ -144,13 +144,24 @@ interface LevelLike {
   capacity?: Record<string, number>;
 }
 
-/** Kurulu binaların açtıkları (bina sistemine bağımlı olmadan gevşek okuma). */
+/**
+ * Kurulu binaların açtıkları (bina sistemine bağımlı olmadan gevşek okuma). Binanın bir uzmanlığıyla
+ * önekli anahtar (`uzmanlık.eylem`) yalnızca bina o uzmanlıktaysa sayılır (Gözlemevi L4, docs/11).
+ */
 function builtLevels(root: SaveRoot, content: ContentLookup): LevelLike[] {
   const out: LevelLike[] = [];
   for (const b of root.buildings) {
     const id = root.idTable[b.defIx];
-    const def = id ? content.get<{ levels?: LevelLike[] }>(id) : undefined;
-    out.push(...(def?.levels?.slice(0, b.level) ?? []));
+    const def = id ? content.get<{ levels?: LevelLike[]; specializations?: { key: string }[] }>(id) : undefined;
+    const specs = new Set((def?.specializations ?? []).map((s) => s.key));
+    for (const lv of def?.levels?.slice(0, b.level) ?? []) {
+      const unlocks = lv.unlocks?.filter((u) => {
+        const key = u.key ?? "";
+        const prefix = key.slice(0, Math.max(0, key.indexOf(".")));
+        return !specs.has(prefix) || prefix === b.spec;
+      });
+      out.push({ ...lv, ...(unlocks ? { unlocks } : {}) });
+    }
   }
   return out;
 }
@@ -163,18 +174,23 @@ export interface SkyDialAccess {
 
 /**
  * Gök Kadranı erişimi (docs/08 §3.12): Gözlemevi L1 evre seçimini (`sky_dial_phase`), L2 hava ön
- * ayarlarını (`sky_dial_weather`, `weather.presets` adet) açar. İçerikten okunur; bina kimliği gömülü değil.
+ * ayarlarını (`sky_dial_weather`, `weather.presets` adet) açar; L4 Hava İstasyonu "hava olayı"
+ * (`weather_station.weather_event`, docs/11: kar dahil) bütün havaları açar (docs/63: her koşul erişilebilir).
+ * İçerikten okunur; bina kimliği gömülü değil.
  */
 export function skyDialAccess(root: SaveRoot, content: ContentLookup): SkyDialAccess {
   let phase = false;
   let weatherOn = false;
+  let allWeather = false;
   let presets = 0;
   for (const lv of builtLevels(root, content)) {
     for (const u of lv.unlocks ?? []) {
       if (u.kind === "action" && u.key === "sky_dial_phase") phase = true;
       if (u.kind === "action" && u.key === "sky_dial_weather") weatherOn = true;
+      if (u.kind === "action" && u.key === "weather_station.weather_event") allWeather = true;
     }
     presets = Math.max(presets, lv.capacity?.["weather.presets"] ?? 0);
   }
-  return { phase, weathers: weatherOn ? WEATHERS.slice(0, presets > 0 ? presets : WEATHERS.length) : [] };
+  if (!weatherOn) return { phase, weathers: [] };
+  return { phase, weathers: allWeather ? [...WEATHERS] : WEATHERS.slice(0, presets > 0 ? presets : WEATHERS.length) };
 }

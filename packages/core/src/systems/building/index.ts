@@ -148,14 +148,8 @@ export function createBuildingHandlers(placement: PlacementPort): CommandHandler
         ...root,
         buildings: root.buildings.map((b) => (b === st ? { ...b, level, ...(lv.needsSpec && p.spec ? { spec: p.spec } : {}) } : b)),
       };
-      // progression'da serbest CP komutu yok: tür kurulumda işaretli olduğundan unmark(0) + mark(n) net +n CP verir.
-      const cp: Command[] =
-        lv.cpValue > 0
-          ? [
-              { type: "progression.unmarkUnique", payload: { defIx: st.defIx, cp: 0, island: isl } },
-              { type: "progression.markUnique", payload: { defIx: st.defIx, cp: lv.cpValue, island: isl } },
-            ]
-          : [];
+      // Yükseltme CP'si benzersizlikten bağımsızdır (tür kurulumda işaretlendi).
+      const cp: Command[] = lv.cpValue > 0 ? [{ type: "progression.grantCp", payload: { n: lv.cpValue, island: isl, reason: "upgrade" } }] : [];
       return {
         root: r,
         events: [{ type: "building.upgraded", data: { id: p.id, level, spec: lv.needsSpec ? p.spec : st.spec } }],

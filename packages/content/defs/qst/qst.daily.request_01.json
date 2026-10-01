@@ -1,0 +1,47 @@
+{
+  "id": "qst.daily.request_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "daily"
+  ],
+  "nameKey": "qst.daily.request_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.community.cafe_01"
+  },
+  "kind": "daily",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "npc_request_done",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 15
+    },
+    {
+      "kind": "currency",
+      "id": "cur.unlock.ilham_01",
+      "n": 5
+    }
+  ],
+  "repeat": "pool",
+  "optional": true,
+  "priority": 10,
+  "picture": {
+    "target": "bld.community.cafe_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}
