@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AffinityId } from "./content";
+import { AffinityId, Spatial } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -187,6 +187,150 @@ export type UndoEntry = z.infer<typeof UndoEntry>;
 
 export const TrashEntry = z.looseObject({ uid: Uid, at: GameMs, kind: z.string(), data: z.unknown() });
 
+// --- Yaratım, plan, çizim (docs/47 §4.2.8–4.2.10, docs/14 §3.18, docs/15 §3.8) ---
+
+/** Parça içi kalıcı kimlik (pid): yaratım başına artan, yeniden kullanılmaz; ters komutlar buna bakar. */
+const Pid = int().min(1).max(65535);
+const ParamKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,15}$/);
+const ParamMap = z.record(ParamKey, int());
+const Visibility = z.enum(["private", "friends", "public"]);
+const Publish = z.looseObject({ pubId: z.string(), at: WallMs }).nullable();
+
+/**
+ * Sıkı parça kaydı: [pid, ref, x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, group, flags].
+ * ref >= 0 idTable (parça tanımı), ref < 0 -(creationId) modül örneği.
+ * flags: bit0 kilitli, bit1 gizli, bit2 hareketli, bit3 miras, bit4 yer tutucu.
+ */
+export const CreationPartTuple = z.tuple([Pid, int(), U, U, U, Deg, Tilt, ScaleQ, ScaleQ, ScaleQ, ColorIx, ColorIx, ColorIx, int().min(0).max(65535), int().min(0).max(255)]);
+export type CreationPartTuple = z.infer<typeof CreationPartTuple>;
+
+/** Canlandır davranışı (docs/14 §3.9): defIx = `beh.*` idTable indeksi. */
+export const PartBehavior = z.looseObject({ defIx: int().min(0), trigger: z.enum(["always", "tap"]), params: ParamMap });
+export const PartExtra = z.looseObject({
+  handles: ParamMap.optional(),
+  behaviors: z.array(PartBehavior).min(1).max(2).optional(),
+  drawingId: Uid.optional(),
+});
+export type PartExtra = z.infer<typeof PartExtra>;
+
+/** Soket kenarı (oyuncu niyeti, açıkça saklanır): [pidA, soketA, pidB, soketB], pidA < pidB. */
+export const SocketEdge = z.tuple([Pid, int().min(0).max(31), Pid, int().min(0).max(31)]);
+export type SocketEdge = z.infer<typeof SocketEdge>;
+
+export const Creation = z.looseObject({
+  id: Uid,
+  rev: count(),
+  name: z.string().min(1).max(96).optional(),
+  emblem: Emblem.optional(),
+  emblemPaint: Uid.optional(),
+  nameStatus: NameStatus,
+  visibility: Visibility,
+  publish: Publish,
+  state: z.enum(["draft", "finished"]),
+  tier: z.enum(["easy", "free", "master"]),
+  /** Parça (düğüm) bütçesi: Atölye seviyesi (40/80/80/120/150); açılmış parça bütçesi 4 katı. */
+  maxParts: int().min(1).max(300),
+  /** Boyut kutusu U (8x8x12 hücre = 128x192x128; Usta İşi 2.0'da büyür). */
+  box: z.tuple([int().min(16).max(256), int().min(16).max(320), int().min(16).max(256)]),
+  nextPid: int().min(1).max(65536),
+  parts: z.array(CreationPartTuple).max(300),
+  partExtra: z.record(z.string().regex(/^[1-9][0-9]*$/), PartExtra),
+  edges: z.array(SocketEdge),
+  /** Türetilmiş destek özeti (yüklemede yeniden hesaplananla karşılaştırılır): pid listeleri, artan. */
+  grounded: z.array(Pid),
+  unsupported: z.array(Pid),
+  floating: z.array(Pid),
+  /** Bitirilmiş yaratımın ada uzay tanımı (pişirme girdisinden türetilir; adadaki kopyalar bunu kullanır). */
+  space: Spatial.optional(),
+  bakedHash: z.string().optional(),
+  fromAsset: int().min(0).optional(),
+  createdAtPlayMs: GameMs,
+});
+export type Creation = z.infer<typeof Creation>;
+
+/** Plan gövdesi parça satırı: [varlık | -(modül+1), x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, grup, bayrak, ek?]. */
+export const PlanPartExtra = z.tuple([
+  z.array(z.tuple([ParamKey, int()])).max(6),
+  z.array(z.tuple([int().min(0), int().min(0).max(1), z.array(z.tuple([ParamKey, int()])).max(8)])).max(2),
+  int().min(-1).max(7),
+]);
+export const PlanPartRow = z.tuple([
+  int().min(-64).max(511),
+  U,
+  U,
+  U,
+  Deg,
+  Tilt,
+  ScaleQ,
+  ScaleQ,
+  ScaleQ,
+  ColorIx,
+  ColorIx,
+  ColorIx,
+  int().min(0).max(65535),
+  int().min(0).max(255),
+  PlanPartExtra.optional(),
+]);
+export type PlanPartRow = z.infer<typeof PlanPartRow>;
+/** [parçaA, soketA, parçaB, soketB] (gövdedeki parça sırası). */
+export const PlanEdge = z.tuple([int().min(0).max(299), int().min(0).max(31), int().min(0).max(299), int().min(0).max(31)]);
+export const PlanModule = z.tuple([z.array(PlanPartRow).max(300), z.array(PlanEdge).max(1200)]);
+
+/**
+ * Taşınabilir plan gövdesi (docs/14 §3.18.2): alan adsız konumlu dizi; kodlama kanoniktir
+ * (aynı yaratım -> aynı bayt). Kimlikler metindir; plan kendi kendine yeter.
+ * [formatVer, contentVer, ad, amblem, varlıklar, parçalar, modüller, kenarlar, çizimler, türediği].
+ * Modül i yalnızca kendisinden küçük indeksli modüllere başvurabilir (döngü yapısal olarak imkânsız).
+ */
+export const PlanBody = z.tuple([
+  int().min(1).max(255),
+  z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/),
+  z.string().min(1).max(96).nullable(),
+  z.tuple([ContentId, ContentId, ContentId]).nullable(),
+  z.array(z.tuple([ContentId, int().min(1).max(65535)])).max(512),
+  z.array(PlanPartRow).max(300),
+  z.array(PlanModule).max(64),
+  z.array(PlanEdge).max(1200),
+  z.array(z.array(z.string().max(256)).max(16)).max(8),
+  ContentId.nullable(),
+]);
+export type PlanBody = z.infer<typeof PlanBody>;
+
+export const Blueprint = z.looseObject({
+  id: Uid,
+  /** İçerik özeti (varlık + parça + modül + kenar + çizim), SHA-256 ilk 16 bayt, hex. */
+  hash: z.string().regex(/^[0-9a-f]{32}$/),
+  origin: z.discriminatedUnion("kind", [
+    z.looseObject({ kind: z.literal("self"), creation: Uid }),
+    z.looseObject({ kind: z.literal("import"), importedAtPlayMs: GameMs }),
+    z.looseObject({ kind: z.literal("builtin"), id: ContentId }),
+  ]),
+  nameStatus: NameStatus,
+  visibility: Visibility,
+  publish: Publish,
+  /** Desteksiz parça içeriyor mu (yalnızca kendi kaydında bilinir; içe aktarılanda kurulunca anlaşılır). */
+  draft: z.boolean().optional(),
+  /** Miras mesh veya yer tutucuya düşen parça sayısı (sessiz silme yok). */
+  legacy: count(),
+  body: PlanBody,
+  favorite: z.boolean().optional(),
+  shelf: int().min(0).max(29).optional(),
+  savedAtPlayMs: GameMs,
+});
+export type Blueprint = z.infer<typeof Blueprint>;
+
+/** Resim Tahtası çizimi (docs/14 §3.8): 64x64 palet indeksli, RLE + deflate + base64. */
+export const Drawing = z.looseObject({
+  id: Uid,
+  w: z.literal(64),
+  h: z.literal(64),
+  data: z.string().max(4096).regex(/^[A-Za-z0-9+/_=-]*$/),
+  usedBy: count(),
+  createdAtPlayMs: GameMs,
+  status: NameStatus,
+});
+export type Drawing = z.infer<typeof Drawing>;
+
 export const QuarantineEntry = z.looseObject({
   kind: z.string(),
   reason: z.string(),
@@ -229,9 +373,9 @@ export const SaveRoot = z.looseObject({
   inventory: Inventory,
   wallet: Wallet,
   islands: z.array(Island).min(1),
-  creations: Pending,
-  blueprints: Pending,
-  drawings: Pending,
+  creations: z.array(Creation).max(1000),
+  blueprints: z.array(Blueprint).max(200),
+  drawings: z.array(Drawing).max(200),
   palettes: Pending,
   buildings: z.array(BuildingState),
   world: z.looseObject({}),

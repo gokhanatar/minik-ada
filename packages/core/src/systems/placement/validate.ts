@@ -66,8 +66,9 @@ interface OverlapRule {
   matrix: Record<string, Record<string, MatrixCell>>;
 }
 
-/** Tanımın uzay bloğu: dekor/parça `spatial`, bina `levels[0].spatial`. */
-export function spatialOf(content: ContentLookup, ref: string, level = 1): Spatial | undefined {
+/** Tanımın uzay bloğu: dekor/parça `spatial`, bina `levels[0].spatial`; yaratım (`-<id>`, ada `ref < 0`) bitmiş kaydın `space`i. */
+export function spatialOf(content: ContentLookup, ref: string, level = 1, root?: SaveRoot): Spatial | undefined {
+  if (/^-[1-9][0-9]*$/.test(ref)) return root?.creations.find((c) => c.id === -Number(ref))?.space;
   const def = content.get<{ spatial?: Spatial; levels?: { spatial: Spatial }[] }>(ref);
   if (!def) return undefined;
   return def.spatial ?? def.levels?.[level - 1]?.spatial;
@@ -87,9 +88,9 @@ export function islandIndex(root: SaveRoot, content: ContentLookup, islandIx = 0
   if (cached) return cached;
   const idx: IslandIndex = { shapes: new Map(), byCell: new Map() };
   for (const o of objects) {
-    const ref = o[1] >= 0 ? root.idTable[o[1]] : undefined;
+    const ref = o[1] >= 0 ? root.idTable[o[1]] : String(o[1]);
     if (!ref) continue;
-    const sp = spatialOf(content, ref);
+    const sp = spatialOf(content, ref, 1, root);
     if (!sp) continue;
     const shape = worldShape(sp, { pos: [o[2], o[3], o[4]], yaw: o[5], scale: [o[7], o[8], o[9]] });
     idx.shapes.set(o[0], { tuple: o, sp, shape, ref });
@@ -141,7 +142,7 @@ export function validatePlacement(root: SaveRoot, content: ContentLookup, cand: 
 
 function evaluate(root: SaveRoot, content: ContentLookup, cand: Candidate, opts: ValidateOptions): ValidationResult {
   const reasons: Reason[] = [];
-  const sp = spatialOf(content, cand.ref);
+  const sp = spatialOf(content, cand.ref, 1, root);
   if (!sp) return { status: "INTERSECTING", reasons: [{ code: "UNKNOWN_REF", status: "INTERSECTING" }], fixes: [] };
   const t = cand.transform;
 

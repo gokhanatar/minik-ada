@@ -1,5 +1,7 @@
 import { CommandRegistry } from "../commands/registry";
 import type { CommandHandler } from "../commands/types";
+import { blueprintHandlers } from "./blueprint";
+import { creationHandlers } from "./creation";
 import { economyHandlers } from "./economy";
 import { npcHandlers } from "./npc";
 import { placementHandlers } from "./placement";
@@ -21,6 +23,8 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   walletHandlers as readonly CommandHandler[],
   placementHandlers as readonly CommandHandler[],
   progressionHandlers as readonly CommandHandler[],
+  creationHandlers,
+  blueprintHandlers,
   npcHandlers as readonly CommandHandler[],
   createBuildingHandlers({ validate: placeValidator, confirmable: PLACE_OK }),
   researchHandlers as readonly CommandHandler[],
