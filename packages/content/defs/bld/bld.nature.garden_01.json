@@ -24,21 +24,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
-              -31
+              -29,
+              1,
+              -19
             ],
             "size": [
-              62,
-              12,
-              62
+              16,
+              8,
+              10
+            ]
+          },
+          {
+            "min": [
+              -3,
+              1,
+              -19
+            ],
+            "size": [
+              16,
+              8,
+              10
+            ]
+          },
+          {
+            "min": [
+              -27,
+              1,
+              23
+            ],
+            "size": [
+              2,
+              6,
+              1
+            ]
+          },
+          {
+            "min": [
+              -29,
+              9,
+              23
+            ],
+            "size": [
+              6,
+              5,
+              1
             ]
           }
         ],
@@ -50,35 +98,35 @@
           ],
           "size": [
             64,
-            16,
+            15,
             64
           ]
         },
-        "height": 16,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 15,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
+              -18,
+              2,
               24
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "garden",
             "for": [
               "player"
             ]
           }
         ],
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
         "cost": 8
       },
       "cost": {},
@@ -119,21 +167,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
               -31,
-              0,
+              1,
               -31
             ],
             "size": [
-              62,
-              12,
-              62
+              61,
+              8,
+              32
+            ]
+          },
+          {
+            "min": [
+              -31,
+              1,
+              3
+            ],
+            "size": [
+              56,
+              14,
+              6
+            ]
+          },
+          {
+            "min": [
+              -29,
+              1,
+              11
+            ],
+            "size": [
+              6,
+              14,
+              13
+            ]
+          },
+          {
+            "min": [
+              15,
+              17,
+              1
+            ],
+            "size": [
+              14,
+              11,
+              8
             ]
           }
         ],
@@ -145,36 +241,36 @@
           ],
           "size": [
             64,
-            16,
+            29,
             64
           ]
         },
-        "height": 16,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 29,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
+              -18,
+              2,
               24
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "garden",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 17
       },
       "cost": {
         "currencies": [
@@ -240,21 +336,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
               -31,
-              0,
+              1,
               -31
             ],
             "size": [
               62,
+              6,
+              58
+            ]
+          },
+          {
+            "min": [
+              -29,
+              9,
+              -29
+            ],
+            "size": [
+              60,
+              6,
+              56
+            ]
+          },
+          {
+            "min": [
+              13,
+              17,
+              -29
+            ],
+            "size": [
+              18,
+              25,
+              18
+            ]
+          },
+          {
+            "min": [
+              15,
+              17,
+              1
+            ],
+            "size": [
+              16,
               12,
-              62
+              28
             ]
           }
         ],
@@ -266,29 +410,21 @@
           ],
           "size": [
             64,
-            16,
+            43,
             64
           ]
         },
-        "height": 16,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 43,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
+              -18,
+              2,
               24
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "garden",
             "for": [
               "player"
@@ -298,9 +434,9 @@
             "id": "p1",
             "kind": "sit",
             "pos": [
-              -8,
-              0,
-              24
+              23,
+              7,
+              -24
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -309,7 +445,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 30
       },
       "cost": {
         "currencies": [
@@ -409,21 +553,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
               -31,
-              0,
+              1,
               -31
             ],
             "size": [
               62,
-              12,
-              62
+              6,
+              58
+            ]
+          },
+          {
+            "min": [
+              -29,
+              9,
+              -29
+            ],
+            "size": [
+              60,
+              6,
+              56
+            ]
+          },
+          {
+            "min": [
+              -17,
+              17,
+              17
+            ],
+            "size": [
+              26,
+              20,
+              8
+            ]
+          },
+          {
+            "min": [
+              13,
+              17,
+              -29
+            ],
+            "size": [
+              18,
+              25,
+              58
             ]
           }
         ],
@@ -435,29 +627,21 @@
           ],
           "size": [
             64,
-            16,
+            43,
             64
           ]
         },
-        "height": 16,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 43,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
+              -18,
+              2,
               24
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "garden",
             "for": [
               "player"
@@ -467,9 +651,9 @@
             "id": "p1",
             "kind": "sit",
             "pos": [
-              -8,
-              0,
-              24
+              23,
+              7,
+              -24
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -481,18 +665,26 @@
             "id": "p2",
             "kind": "use",
             "pos": [
-              8,
-              0,
-              24
+              5,
+              2,
+              13
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "garden",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 37
       },
       "cost": {
         "currencies": [
@@ -559,21 +751,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
               -31,
-              0,
+              1,
               -31
             ],
             "size": [
               62,
+              6,
+              56
+            ]
+          },
+          {
+            "min": [
+              -29,
+              9,
+              -29
+            ],
+            "size": [
+              60,
+              28,
+              54
+            ]
+          },
+          {
+            "min": [
+              19,
+              1,
+              27
+            ],
+            "size": [
+              8,
+              24,
+              2
+            ]
+          },
+          {
+            "min": [
+              -31,
+              39,
+              -29
+            ],
+            "size": [
+              62,
               12,
-              62
+              18
             ]
           }
         ],
@@ -585,29 +825,21 @@
           ],
           "size": [
             64,
-            16,
+            53,
             64
           ]
         },
-        "height": 16,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 53,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
+              -18,
+              2,
               24
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "garden",
             "for": [
               "player"
@@ -617,9 +849,9 @@
             "id": "p1",
             "kind": "sit",
             "pos": [
-              -8,
-              0,
-              24
+              23,
+              7,
+              -24
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -631,11 +863,11 @@
             "id": "p2",
             "kind": "use",
             "pos": [
-              8,
-              0,
-              24
+              5,
+              2,
+              13
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "garden",
             "for": [
               "player"
@@ -645,18 +877,26 @@
             "id": "p3",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              24
+              22,
+              2,
+              13
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "garden",
             "for": [
               "npc"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 41
       },
       "cost": {
         "currencies": [

@@ -53,6 +53,19 @@ function deck(g: BuildCtx, x0: number, x1: number, z0: number, z1: number, plank
   return g.merge(...parts);
 }
 
+/** Kütük sal: z boyunca yatık kütükler, üstte iki çapraz tahta. Taban y = 0 (su yüzeyi). */
+function raft(g: BuildCtx, cx: number, cz: number, w: number, len: number, log: C, band: C): Mesh {
+  const n = Math.max(2, Math.round(w / 0.27));
+  const r = 0.12;
+  const out: Mesh[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = cx - w / 2 + r + ((w - 2 * r) * i) / (n - 1);
+    out.push(rod(g, [x, r, cz - len / 2 + r], [x, r, cz + len / 2 - r], r, log));
+  }
+  for (const s of [-1, 1]) out.push(box(g, [w + 0.04, 0.06, 0.16], band, [cx, 0.2, cz + s * (len / 2 - 0.28)], g.P1 / 2 + 0.02));
+  return g.merge(...out);
+}
+
 /** Baba (halat bağlama): göbekli demir döküm; taban pos.y'de. */
 function bollard(g: BuildCtx, c: C, pos: Vec3): Mesh {
   return turn(g, [[0, 0], [0.12, 0], { p: [0.09, 0.12], smooth: true }, [0.1, 0.2], { p: [0.14, 0.24], smooth: true }, [0.12, 0.3], [0, 0.31]], 8, c, pos);
@@ -101,8 +114,8 @@ function boat(g: BuildCtx, hull: C, rim: C, seat: C, pos: Vec3): Mesh {
 }
 
 // İskele (docs/11 §3.7): L1 kısa tahta iskele, bir baba -> L2 ucunda küçük kulübe -> L3 uzun iskele,
-// direk feneri -> L4 A kayıklı, ağ kurutmalı barınak / B dalış platformu, merdiven -> L5 akvaryum
-// havuzlu büyük iskele. Arsa 2x5: ön sıra (z 1.5..2.5) kara, arkası su.
+// direk feneri -> L4 A kayıklı barınak, ağ kurutma / B dalış kulesi, merdiven -> L5 akvaryum havuzlu,
+// iki katlı kulübeli büyük iskele. Arsa 2x5: ön sıra (z 1.5..2.5) kara, arkası su (y = 0).
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -115,7 +128,6 @@ export default defineRecipe({
     const sand = g.color("clay", 1);
     const plank = g.color("clay", 2);
     const beam = g.color("clay", 3);
-    const dark = g.color("clay", 4);
     const stoneLt = g.color("pebble", 1);
     const stone = g.color("pebble", 2);
     const iron = g.color("pebble", 3);
@@ -125,6 +137,7 @@ export default defineRecipe({
     const wall = g.color("sky", 1);
     const glass = g.color("sky", 2);
     const sea = g.color("sky", 3);
+    const glow = g.emit("warm");
     const fine = g.lod(1);
     const DX = -0.5;
     const XC = -0.3;
@@ -134,107 +147,133 @@ export default defineRecipe({
     const dive = S === 2;
     const big = L >= 5;
 
-    // --- kara ucu: taş ayak, basamak; L1-L2'de kasa ve kova
+    // --- kara ucu: taş ayak, basamak, kasa ve kova; uzak su köşelerinde eski bağlama kazıkları
     parts.push(
       box(g, [1.3, DY, 0.42], stone, [XC, 0, 1.68], g.P1),
       box(g, [0.7, DY - 0.1, 0.24], stoneLt, [DX, 0, 2.0], g.P1),
+      piling(g, 0.1, 0.62, beam, -0.88, -2.39),
+      piling(g, 0.1, 0.48, beam, 0.88, -2.39),
+      g.lod(0) && turn(g, [[0, 0], [0.09, 0], [0.09, 0.05], [0, 0.05]], 8, sand, [-0.88, 0.6, -2.39]),
+    );
+    parts.push(
       crate(g, 0.36, plank, beam, [0.55, Y0, 2.05], 12),
       turn(g, [{ p: [0, 0], c: iron }, [0.13, 0], [0.16, 0.26], { p: [0.14, 0.26], c: sea }, [0, 0.22]], 10, null, [0.55, Y0 + 0.36, 2.05]),
-      // uzak su köşelerinde eski bağlama kazıkları (sınır kutusu arsa merkezinde kalsın)
-      piling(g, 0.1, 0.62, beam, -0.88, -2.38),
-      piling(g, 0.1, 0.48, beam, 0.88, -2.38),
-      g.lod(0) && turn(g, [[0, 0], [0.12, 0], [0.12, 0.06], [0, 0.06]], 8, sand, [-0.88, 0.42, -2.38]),
     );
 
-    // --- güverte: L1 kısa, L2 kulübeye kadar, L3+ uzun ve uçta platform
-    const end = L === 1 ? 0.1 : L === 2 ? -1.45 : -2.35;
+    // --- güverte: L1 kısa, L2 kulübeye kadar, L3+ uzun ve sağda uç platform; L1-L2 uzak suda bağlı sal
+    const end = L === 1 ? -0.6 : L === 2 ? -1.45 : -2.35;
+    if (L <= 2) {
+      const rz0 = L === 1 ? -1.0 : -1.62, rz1 = -2.3;
+      parts.push(raft(g, 0, (rz0 + rz1) / 2, 1.4, rz0 - rz1, beam, plank), rod(g, [XC + 0.45, DY - 0.05, end + 0.12], [0.3, 0.24, rz0 + 0.1], 0.025, sand));
+    }
     parts.push(deck(g, XC - 0.55, XC + 0.55, 1.62, end, plank, beam));
     if (L >= 3) parts.push(deck(g, XC + 0.55, 0.85, -1.6, -2.35, plank, beam));
     if (L === 1) {
-      parts.push(bollard(g, iron, [XC + 0.38, DY, 0.25]), g.lod(0) && rod(g, [XC + 0.38, DY + 0.2, 0.25], [XC + 0.5, DY + 0.05, 0.05], 0.03, sand));
-      pts.push(pt("work_1", "work", [XC, DY, 0.3], 180));
+      parts.push(
+        bollard(g, iron, [XC + 0.38, DY, -0.1]),
+        // olta: tahtaya dikili kamış, ucunda şamandıra
+        rod(g, [XC - 0.4, DY, -0.2], [XC - 0.3, DY + 1.3, -0.75], 0.025, beam),
+        buoy(g, 0.07, red, stoneLt, [XC - 0.25, 0, -0.85]),
+      );
+      pts.push(pt("work_1", "work", [XC - 0.1, DY, -0.3], 180));
     } else {
-      parts.push(bollard(g, iron, [XC + 0.4, DY, 0.6]));
-      pts.push(pt("work_1", "work", [XC + 0.3, DY, 0.15], 90));
+      parts.push(bollard(g, iron, [0.1, DY, 1.3]), bench(g, big ? 0.95 : 0.62, plank, beam, [-0.65, DY, big ? 0.2 : 0], 90));
+      pts.push(pt("work_1", "work", [0.0, DY, 0.15], 90));
+      if (big) pts.push(pt("sit_1", "sit", [-0.67, DY + 0.35, -0.05], 90), pt("sit_2", "sit", [-0.67, DY + 0.35, 0.45], 90));
+      else pts.push(pt("sit_1", "sit", [-0.67, DY + 0.35, 0], 90));
     }
 
-    // --- L2+: uçta kulübe (alın karaya bakar), yanında bank
-    const hutW = big ? 1.3 : 1.0, hutD = 1.0, hutH = big ? 2.6 : 1.6;
-    const hx = big ? -0.35 : XC - 0.05, hz = -0.95;
+    // --- L2+: uçta kulübe (alın karaya bakar); L3 yükselir, L5 iki kat ve çatı köşkü
     if (L >= 2) {
+      const hutW = big ? 1.2 : 1.0, hutD = big ? 1.1 : 1.0;
+      const hutH = big ? 3.0 : L >= 3 ? 2.1 : 1.6;
+      const hx = -0.33, hz = -0.95;
       const fz = hz + hutD / 2;
+      const top = DY + hutH;
+      const rise = big ? 0.8 : 0.7;
       parts.push(
         box(g, [hutW, hutH, hutD], wall, [hx, DY, hz], g.P2),
         box(g, [hutW + 0.06, 0.1, hutD + 0.06], stoneLt, [hx, DY + 1.0, hz], g.P1),
-        gableRoof(g, hutD + 0.3, hutW + 0.3, 0.7, red, [hx, DY + hutH - 0.06, hz], "z"),
+        gableRoof(g, hutD + 0.24, hutW + 0.06, rise, red, [hx, top - 0.06, hz], "z"),
         arched(g, 0.62, 1.3, beam, [hx - 0.12, DY, fz]),
         roundWindow(g, 0.16, glass, [hx + hutW / 2, DY + 1.25, hz], 90, stoneLt),
-        bench(g, 0.62, plank, beam, [XC + 0.28, DY, -0.18], 270),
       );
-      pts.push(pt("sit_1", "sit", [XC + 0.3, DY + 0.35, -0.18], 270));
-      if (big) parts.push(windowPane(g, 0.5, 0.6, glass, [hx + 0.3, DY + 1.6, fz]), windowPane(g, 0.42, 0.5, glass, [hx + hutW / 2, DY + 1.85, hz + 0.2], 90));
+      if (L >= 3) parts.push(windowPane(g, 0.36, 0.4, glass, [hx + 0.3, DY + 1.35, fz], 0, stoneLt));
+      if (big) {
+        // ikinci kat: kat kuşağı, ışıklı pencereler, mahyada köşk ve bayrak
+        parts.push(
+          box(g, [hutW + 0.06, 0.1, hutD + 0.06], stoneLt, [hx, DY + 2.0, hz], g.P1),
+          windowPane(g, 0.4, 0.5, glow, [hx - 0.25, DY + 2.25, fz]),
+          windowPane(g, 0.4, 0.5, glow, [hx + 0.28, DY + 2.25, fz]),
+          box(g, [0.46, 0.5, 0.46], wall, [hx, top + 0.4, hz], g.P1),
+          hipRoof(g, 0.6, 0.6, 0.34, redDk, [hx, top + 0.88, hz], stoneLt),
+          rod(g, [hx + 0.2, top + 0.9, hz - 0.2], [hx + 0.2, top + 1.7, hz - 0.2], 0.03, beam),
+          box(g, [0.42, 0.28, 0.05], red, [hx + 0.42, top + 1.36, hz - 0.2], g.P1 / 2 + 0.02),
+        );
+      }
     }
 
-    // --- L3+: uç platformda direk feneri, sudaki şamandıralar
+    // --- L3+: sol uçta direk feneri, sudaki şamandıralar
     if (L >= 3) {
-      parts.push(lanternPost(g, big ? 3.4 : 3.0, beam, redDk, g.emit("warm"), [0.62, DY, -2.1], "lamp_end"), buoy(g, 0.13, red, stoneLt, [0.62, 0, 1.0]), fine && buoy(g, 0.11, red, stoneLt, [-0.85, 0, -1.7]));
-      pts.push(pt("look_1", "look", [XC + 0.2, DY, -2.05], 180));
+      parts.push(lanternPost(g, big ? 3.6 : 3.1, beam, redDk, glow, [-0.68, DY, -2.12], "lamp_end"), buoy(g, 0.13, red, stoneLt, [0.62, 0, -1.2]), fine && buoy(g, 0.11, red, stoneLt, [0.7, 0, 1.0]));
+      pts.push(pt("look_1", "look", [-0.3, DY, -2.05], 180));
     }
 
-    // --- L4-A: kayık ve ağ kurutma iskelesi (karada)
+    // --- L4-A: kayık barınağı (arka duvar, yan perde, beşik çatı), uç platformda ağ kurutma
     if (boatSpec) {
+      const bx = 0.64, bz0 = -1.25, bz1 = 0.3, bh = 2.1;
+      const bmid = (bz0 + bz1) / 2;
       parts.push(
-        boat(g, red, stoneLt, plank, [0.6, 0, -0.35]),
-        rod(g, [0.36, DY, -0.35], [0.5, DY - 0.05, -0.35], 0.03, sand),
+        ...[0.38, 0.9].map((x) => box(g, [0.12, bh, 0.12], beam, [x, 0, bz1 - 0.06], g.P1)),
+        box(g, [0.64, bh - 0.05, 0.12], plank, [bx, 0, bz0 + 0.06], g.P1),
+        box(g, [0.08, 1.4, bz1 - bz0 - 0.1], plank, [0.9, 0.7, bmid], g.P1),
+        gableRoof(g, bz1 - bz0 + 0.1, 0.66, 0.42, red, [bx, bh - 0.04, bmid], "z"),
+        boat(g, red, stoneLt, plank, [bx, 0, -0.45]),
+        g.lod(0) && rod(g, [0.36, DY, -0.1], [0.5, DY - 0.05, -0.2], 0.03, sand),
         // ağ kurutma: iki direk, üst kiriş, sarkan ağ ve yüzdürücüler
-        box(g, [0.1, 1.75, 0.1], beam, [-0.88, Y0, 2.25], g.P1),
-        box(g, [0.1, 1.75, 0.1], beam, [0.88, Y0, 2.25], g.P1),
-        box(g, [1.86, 0.1, 0.12], beam, [0, Y0 + 1.72, 2.25], g.P1),
-        box(g, [1.6, 0.85, 0.08], stoneLt, [0, Y0 + 0.86, 2.25], g.P1),
-        ...[-0.55, 0, 0.55].map((x) => buoy(g, 0.08, red, pink, [x, Y0 + 1.58, 2.31])),
+        box(g, [0.1, 1.6, 0.1], beam, [0.35, DY, -2.2], g.P1),
+        box(g, [0.1, 1.6, 0.1], beam, [0.88, DY, -2.2], g.P1),
+        box(g, [0.66, 0.1, 0.12], beam, [0.615, DY + 1.57, -2.2], g.P1),
+        box(g, [0.46, 0.8, 0.06], stoneLt, [0.615, DY + 0.72, -2.2], g.P1),
+        ...[0.5, 0.73].map((x) => buoy(g, 0.07, red, pink, [x, DY + 1.42, -2.15])),
       );
-      pts.push(pt("work_2", "work", [0.6, Y0, 1.75], 0));
+      pts.push(pt("work_2", "work", [0.08, DY, -0.2], 90));
     }
 
-    // --- L4-B: dalış kulesi (uçta), suya inen merdiven
+    // --- L4-B: uç platformda dalış kulesi (tırmanma merdiveni, atlama tahtası), suya inen merdiven
     if (dive) {
-      const tx = XC - 0.12, tz = -2.0, H = big ? 3.4 : 2.8;
+      const tx = 0.6, tz = -2.0, H = big ? 3.3 : 2.8;
       parts.push(
         box(g, [0.5, H, 0.5], plank, [tx, DY, tz], g.P2),
-        box(g, [0.92, 0.12, 0.92], beam, [tx, DY + H, tz], g.P1),
-        box(g, [0.92, 0.5, 0.08], red, [tx, DY + H + 0.1, tz - 0.42], g.P1),
-        box(g, [0.08, 0.5, 0.84], stoneLt, [tx - 0.42, DY + H + 0.1, tz], g.P1),
-        box(g, [0.3, 0.07, 0.8], stoneLt, [tx, DY + H - 0.02, tz + 0.75], g.P1),
-        // tırmanma merdiveni (kulenin sağı), suya inen merdiven (güverte kenarı)
-        rod(g, [tx + 0.32, DY, tz - 0.12], [tx + 0.32, DY + H, tz - 0.12], 0.03, iron),
-        rod(g, [tx + 0.32, DY, tz + 0.12], [tx + 0.32, DY + H, tz + 0.12], 0.03, iron),
-        ...[0.5, 1.1, 1.7, 2.3].filter((v) => v < H).map((v) => box(g, [0.06, 0.06, 0.3], iron, [tx + 0.32, DY + v, tz], g.P1 / 2 + 0.02)),
-        rod(g, [XC + 0.6, DY + 0.5, -1.2], [XC + 0.6, 0.06, -1.2], 0.03, iron),
-        rod(g, [XC + 0.6, DY + 0.5, -0.9], [XC + 0.6, 0.06, -0.9], 0.03, iron),
+        box(g, [0.7, 0.12, 0.7], beam, [tx, DY + H, tz], g.P1),
+        box(g, [0.7, 0.5, 0.08], red, [tx, DY + H + 0.1, tz - 0.31], g.P1),
+        box(g, [0.08, 0.5, 0.62], stoneLt, [tx + 0.31, DY + H + 0.1, tz], g.P1),
+        box(g, [0.26, 0.07, 0.75], stoneLt, [tx, DY + H - 0.02, tz + 0.65], g.P1),
+        rod(g, [tx - 0.3, DY, tz - 0.12], [tx - 0.3, DY + H, tz - 0.12], 0.03, iron),
+        rod(g, [tx - 0.3, DY, tz + 0.12], [tx - 0.3, DY + H, tz + 0.12], 0.03, iron),
+        ...[0.5, 1.1, 1.7, 2.3, 2.9].filter((v) => v < H).map((v) => box(g, [0.06, 0.06, 0.3], iron, [tx - 0.3, DY + v, tz], g.P1 / 2 + 0.02)),
+        rod(g, [0.25, DY + 0.5, -1.2], [0.25, 0.06, -1.2], 0.03, iron),
+        rod(g, [0.25, DY + 0.5, -0.9], [0.25, 0.06, -0.9], 0.03, iron),
       );
-      pts.push(pt("work_2", "work", [tx, DY + H + 0.12, tz + 0.1], 0));
+      pts.push(pt("work_2", "work", [tx, DY + H + 0.12, tz], 0));
     }
 
-    // --- L5: akvaryum havuzu (cam duvarlı, içinde balıklar), bayrak
+    // --- L5: sağ suda akvaryum havuzu (cam duvar, taş kenar, içinde balıklar)
     if (big) {
-      const ax = XC, az = 0.55, aw = 1.05, ad = 0.9, ah = 0.75;
+      const ax = 0.62, az = 0.92;
       parts.push(
-        box(g, [aw + 0.14, 0.12, ad + 0.14], stone, [ax, DY, az], g.P1),
-        box(g, [aw, ah, ad], glass, [ax, DY + 0.12, az], g.P1),
-        box(g, [aw + 0.1, 0.1, ad + 0.1], stoneLt, [ax, DY + 0.12 + ah, az], g.P1),
-        box(g, [aw - 0.12, 0.06, ad - 0.12], sea, [ax, DY + 0.14 + ah, az], g.P1 / 2 + 0.02),
-        fish(g, 1.2, red, [ax - 0.2, DY + 0.5, az + ad / 2 + 0.03], 90),
-        fish(g, 1.0, pink, [ax + 0.25, DY + 0.35, az + ad / 2 + 0.03], 270),
-        g.lod(0) && fish(g, 0.9, redDk, [ax + aw / 2 + 0.03, DY + 0.55, az - 0.1], 0),
-        rod(g, [hx - hutW / 2 + 0.15, DY + hutH + 0.3, hz], [hx - hutW / 2 + 0.15, DY + hutH + 1.4, hz], 0.035, beam),
-        box(g, [0.5, 0.32, 0.06], red, [hx - hutW / 2 + 0.42, DY + hutH + 1.0, hz], g.P1 / 2 + 0.02),
+        box(g, [0.6, 0.62, 1.0], glass, [ax, 0, az], g.P1),
+        box(g, [0.66, 0.1, 1.06], stoneLt, [ax, 0.62, az], g.P1),
+        box(g, [0.5, 0.05, 0.9], sea, [ax, 0.66, az], g.P1 / 2 + 0.02),
+        fish(g, 1.2, red, [ax - 0.08, 0.38, az + 0.53], 90),
+        fish(g, 1.0, pink, [ax - 0.33, 0.3, az + 0.15], 0),
+        g.lod(0) && fish(g, 0.9, redDk, [ax - 0.33, 0.45, az - 0.25], 180),
       );
-      pts.push(pt("look_2", "look", [ax + 0.1, DY, az + ad / 2 + 0.55], 180), pt("resident_1", "resident", [XC - 0.2, DY, -0.25], 180));
+      pts.push(pt("resident_1", "resident", [0.05, DY, 0.85], 90));
     }
 
-    // kara döşemesi yalnızca kara hücrelerinde; basamak taşları kapıdan iskeleye
-    const yard = g.merge(g.stand(g.paint(g.roundedBox([1.96, Y0, 0.98], g.P1), sand), [0, 0, 2.0 - 0.01]), pathStones(g, stoneLt, DX, 2.35, 2.35, 1));
-    if ((globalThis as any).__DBG) (globalThis as any).__DBG(parts);
+    // kara döşemesi yalnızca kara hücrelerinde; basamak taşı kapıdan iskeleye
+    const yard = g.merge(g.stand(g.paint(g.roundedBox([1.96, Y0, 0.98], g.P1), sand), [0, 0, 1.99]), pathStones(g, stoneLt, DX, 2.22, 2.22, 1));
     return finish(g, ID, p, yard, parts, pts);
   },
 });

@@ -28,21 +28,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
+              -15,
               0,
-              -23
+              -15
             ],
             "size": [
-              46,
-              40,
-              46
+              26,
+              9,
+              12
+            ]
+          },
+          {
+            "min": [
+              -21,
+              0,
+              3
+            ],
+            "size": [
+              42,
+              9,
+              18
+            ]
+          },
+          {
+            "min": [
+              -15,
+              11,
+              -15
+            ],
+            "size": [
+              26,
+              16,
+              20
+            ]
+          },
+          {
+            "min": [
+              -17,
+              29,
+              -17
+            ],
+            "size": [
+              28,
+              7,
+              24
             ]
           }
         ],
@@ -54,19 +102,27 @@
           ],
           "size": [
             48,
-            44,
+            37,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 37,
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "stand",
+            "pos": [
+              -2,
+              2,
+              2
+            ],
+            "yaw": 180,
+            "animKey": "build",
+            "for": [
+              "npc"
+            ]
+          }
+        ],
         "door": {
           "pos": [
             0,
@@ -75,23 +131,7 @@
           ],
           "yaw": 0
         },
-        "interactionPoints": [
-          {
-            "id": "p0",
-            "kind": "stand",
-            "pos": [
-              -16,
-              0,
-              16
-            ],
-            "yaw": 0,
-            "animKey": "build",
-            "for": [
-              "npc"
-            ]
-          }
-        ],
-        "cost": 8
+        "cost": 15
       },
       "cost": {
         "currencies": [
@@ -135,21 +175,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
-              -23
+              -21,
+              1,
+              -22
             ],
             "size": [
-              46,
-              40,
-              46
+              24,
+              34,
+              21
+            ]
+          },
+          {
+            "min": [
+              7,
+              1,
+              -11
+            ],
+            "size": [
+              13,
+              10,
+              6
+            ]
+          },
+          {
+            "min": [
+              7,
+              13,
+              -13
+            ],
+            "size": [
+              13,
+              4,
+              10
+            ]
+          },
+          {
+            "min": [
+              -21,
+              1,
+              7
+            ],
+            "size": [
+              10,
+              8,
+              16
             ]
           }
         ],
@@ -161,37 +249,21 @@
           ],
           "size": [
             48,
-            44,
+            36,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 36,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "stand",
             "pos": [
-              -16,
-              0,
-              16
+              -10,
+              2,
+              6
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "npc"
@@ -201,18 +273,26 @@
             "id": "p1",
             "kind": "use",
             "pos": [
-              0,
-              0,
-              16
+              14,
+              2,
+              2
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 16
       },
       "cost": {
         "currencies": [
@@ -265,21 +345,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
+              -22,
               0,
-              -23
+              -21
             ],
             "size": [
-              46,
-              40,
-              46
+              44,
+              17,
+              36
+            ]
+          },
+          {
+            "min": [
+              -22,
+              0,
+              17
+            ],
+            "size": [
+              17,
+              9,
+              5
+            ]
+          },
+          {
+            "min": [
+              -22,
+              19,
+              -22
+            ],
+            "size": [
+              29,
+              24,
+              29
+            ]
+          },
+          {
+            "min": [
+              9,
+              19,
+              -22
+            ],
+            "size": [
+              10,
+              12,
+              21
             ]
           }
         ],
@@ -296,32 +424,16 @@
           ]
         },
         "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "stand",
             "pos": [
-              -16,
-              0,
-              16
+              -15,
+              2,
+              11
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "npc"
@@ -331,18 +443,26 @@
             "id": "p1",
             "kind": "use",
             "pos": [
-              0,
-              0,
-              16
+              15,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 20
       },
       "cost": {
         "currencies": [
@@ -436,21 +556,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
+              -21,
               0,
-              -23
+              -22
             ],
             "size": [
-              46,
-              40,
-              46
+              38,
+              45,
+              21
+            ]
+          },
+          {
+            "min": [
+              -22,
+              0,
+              1
+            ],
+            "size": [
+              44,
+              45,
+              6
+            ]
+          },
+          {
+            "min": [
+              5,
+              47,
+              -21
+            ],
+            "size": [
+              14,
+              11,
+              18
+            ]
+          },
+          {
+            "min": [
+              -15,
+              0,
+              9
+            ],
+            "size": [
+              37,
+              25,
+              14
             ]
           }
         ],
@@ -462,37 +630,21 @@
           ],
           "size": [
             48,
-            44,
+            59,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 59,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "stand",
             "pos": [
-              -16,
-              0,
-              16
+              -15,
+              2,
+              11
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "npc"
@@ -502,9 +654,9 @@
             "id": "p1",
             "kind": "use",
             "pos": [
-              0,
-              0,
-              16
+              -12,
+              2,
+              14
             ],
             "yaw": 0,
             "animKey": "build",
@@ -513,7 +665,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 22
       },
       "cost": {
         "currencies": [
@@ -574,21 +734,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
+              -21,
               0,
-              -23
+              -22
             ],
             "size": [
-              46,
               40,
-              46
+              61,
+              19
+            ]
+          },
+          {
+            "min": [
+              -22,
+              0,
+              -1
+            ],
+            "size": [
+              44,
+              53,
+              8
+            ]
+          },
+          {
+            "min": [
+              -15,
+              0,
+              9
+            ],
+            "size": [
+              37,
+              25,
+              14
+            ]
+          },
+          {
+            "min": [
+              -21,
+              63,
+              -22
+            ],
+            "size": [
+              14,
+              37,
+              13
             ]
           }
         ],
@@ -600,37 +808,21 @@
           ],
           "size": [
             48,
-            44,
+            101,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 101,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "stand",
             "pos": [
-              -16,
-              0,
-              16
+              -15,
+              2,
+              11
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "npc"
@@ -640,9 +832,9 @@
             "id": "p1",
             "kind": "use",
             "pos": [
-              0,
-              0,
-              16
+              -12,
+              2,
+              14
             ],
             "yaw": 0,
             "animKey": "build",
@@ -654,18 +846,26 @@
             "id": "p2",
             "kind": "use",
             "pos": [
-              16,
-              0,
-              16
+              19,
+              2,
+              12
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "build",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 26
       },
       "cost": {
         "currencies": [

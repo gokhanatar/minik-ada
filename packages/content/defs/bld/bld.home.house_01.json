@@ -23,21 +23,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
-              -31
+              -29,
+              1,
+              5
             ],
             "size": [
-              62,
-              48,
-              62
+              8,
+              8,
+              10
+            ]
+          },
+          {
+            "min": [
+              -19,
+              1,
+              -21
+            ],
+            "size": [
+              30,
+              8,
+              32
+            ]
+          },
+          {
+            "min": [
+              13,
+              1,
+              -25
+            ],
+            "size": [
+              15,
+              6,
+              38
+            ]
+          },
+          {
+            "min": [
+              -23,
+              11,
+              -23
+            ],
+            "size": [
+              38,
+              24,
+              32
             ]
           }
         ],
@@ -49,35 +97,19 @@
           ],
           "size": [
             64,
-            52,
+            36,
             64
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            32
-          ],
-          "yaw": 0
-        },
+        "height": 36,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              24
+              20,
+              7,
+              10
             ],
             "yaw": 0,
             "animKey": "dress",
@@ -114,7 +146,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 11
       },
       "cost": {},
       "unlocks": [
@@ -161,21 +201,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
-              -31
+              -30,
+              1,
+              -25
             ],
             "size": [
-              62,
-              48,
-              62
+              59,
+              8,
+              53
+            ]
+          },
+          {
+            "min": [
+              -23,
+              11,
+              -23
+            ],
+            "size": [
+              40,
+              16,
+              44
+            ]
+          },
+          {
+            "min": [
+              -25,
+              29,
+              -26
+            ],
+            "size": [
+              44,
+              10,
+              47
+            ]
+          },
+          {
+            "min": [
+              -17,
+              41,
+              -26
+            ],
+            "size": [
+              28,
+              12,
+              37
             ]
           }
         ],
@@ -187,35 +275,19 @@
           ],
           "size": [
             64,
-            52,
+            54,
             64
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            32
-          ],
-          "yaw": 0
-        },
+        "height": 54,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              24
+              4,
+              9,
+              14
             ],
             "yaw": 0,
             "animKey": "dress",
@@ -227,9 +299,9 @@
             "id": "p1",
             "kind": "sleep",
             "pos": [
-              -8,
-              0,
-              24
+              10,
+              9,
+              14
             ],
             "yaw": 0,
             "animKey": "sleep",
@@ -266,7 +338,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 16
       },
       "cost": {
         "currencies": [
@@ -318,21 +398,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
               -31,
-              0,
+              1,
+              -29
+            ],
+            "size": [
+              60,
+              8,
+              52
+            ]
+          },
+          {
+            "min": [
+              -23,
+              11,
+              -29
+            ],
+            "size": [
+              42,
+              44,
+              44
+            ]
+          },
+          {
+            "min": [
+              -25,
+              57,
               -31
             ],
             "size": [
-              62,
               48,
-              62
+              10,
+              40
+            ]
+          },
+          {
+            "min": [
+              -17,
+              69,
+              -31
+            ],
+            "size": [
+              26,
+              10,
+              38
             ]
           }
         ],
@@ -344,35 +472,19 @@
           ],
           "size": [
             64,
-            52,
+            80,
             64
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            32
-          ],
-          "yaw": 0
-        },
+        "height": 80,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              24
+              -6,
+              35,
+              10
             ],
             "yaw": 0,
             "animKey": "dress",
@@ -384,9 +496,9 @@
             "id": "p1",
             "kind": "sleep",
             "pos": [
-              -8,
-              0,
-              24
+              18,
+              7,
+              20
             ],
             "yaw": 0,
             "animKey": "sleep",
@@ -398,9 +510,9 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              24
+              24,
+              7,
+              20
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -451,7 +563,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 20
       },
       "cost": {
         "currencies": [
@@ -546,21 +666,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
+              -30,
+              1,
+              -29
+            ],
+            "size": [
+              3,
+              6,
+              8
+            ]
+          },
+          {
+            "min": [
+              -25,
+              1,
+              -29
+            ],
+            "size": [
+              54,
+              30,
+              48
+            ]
+          },
+          {
+            "min": [
+              -25,
+              33,
+              -29
+            ],
+            "size": [
+              56,
+              10,
+              49
+            ]
+          },
+          {
+            "min": [
+              -27,
+              45,
               -31
             ],
             "size": [
-              62,
-              48,
-              62
+              58,
+              34,
+              40
             ]
           }
         ],
@@ -572,37 +740,21 @@
           ],
           "size": [
             64,
-            52,
+            100,
             64
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            32
-          ],
-          "yaw": 0
-        },
+        "height": 100,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              24
+              -22,
+              9,
+              15
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "dress",
             "for": [
               "player"
@@ -612,9 +764,9 @@
             "id": "p1",
             "kind": "sleep",
             "pos": [
-              -8,
-              0,
-              24
+              24,
+              5,
+              10
             ],
             "yaw": 0,
             "animKey": "sleep",
@@ -626,9 +778,9 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              24
+              12,
+              11,
+              14
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -640,9 +792,9 @@
             "id": "p3",
             "kind": "sit",
             "pos": [
-              24,
-              0,
-              24
+              18,
+              11,
+              14
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -654,9 +806,9 @@
             "id": "p4",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              8
+              -6,
+              35,
+              15
             ],
             "yaw": 0,
             "animKey": "host",
@@ -693,7 +845,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 29
       },
       "cost": {
         "currencies": [
@@ -755,21 +915,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -32,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
+              -25,
+              1,
+              -29
+            ],
+            "size": [
+              56,
+              76,
+              38
+            ]
+          },
+          {
+            "min": [
+              -27,
+              79,
               -31
             ],
             "size": [
-              62,
-              48,
-              62
+              58,
+              21,
+              40
+            ]
+          },
+          {
+            "min": [
+              -30,
+              1,
+              11
+            ],
+            "size": [
+              61,
+              26,
+              20
+            ]
+          },
+          {
+            "min": [
+              -25,
+              29,
+              11
+            ],
+            "size": [
+              56,
+              14,
+              10
             ]
           }
         ],
@@ -781,37 +989,21 @@
           ],
           "size": [
             64,
-            52,
+            109,
             64
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            32
-          ],
-          "yaw": 0
-        },
+        "height": 109,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              24
+              -22,
+              9,
+              15
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "dress",
             "for": [
               "player"
@@ -821,9 +1013,9 @@
             "id": "p1",
             "kind": "sleep",
             "pos": [
-              -8,
-              0,
-              24
+              24,
+              5,
+              10
             ],
             "yaw": 0,
             "animKey": "sleep",
@@ -835,9 +1027,9 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              24
+              12,
+              11,
+              14
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -849,9 +1041,9 @@
             "id": "p3",
             "kind": "sit",
             "pos": [
-              24,
-              0,
-              24
+              18,
+              11,
+              14
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -863,11 +1055,11 @@
             "id": "p4",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              8
+              -14,
+              9,
+              14
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "host",
             "for": [
               "player"
@@ -877,9 +1069,9 @@
             "id": "p5",
             "kind": "look",
             "pos": [
-              -8,
-              0,
-              8
+              -6,
+              35,
+              15
             ],
             "yaw": 0,
             "animKey": "rest",
@@ -916,7 +1108,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 40
       },
       "cost": {
         "currencies": [

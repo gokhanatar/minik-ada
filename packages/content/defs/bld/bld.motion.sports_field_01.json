@@ -28,21 +28,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 6,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -48,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
               -47,
               0,
-              -31
+              -9
             ],
             "size": [
-              94,
-              16,
-              62
+              10,
+              19,
+              27
+            ]
+          },
+          {
+            "min": [
+              -25,
+              0,
+              9
+            ],
+            "size": [
+              2,
+              5,
+              4
+            ]
+          },
+          {
+            "min": [
+              3,
+              0,
+              -28
+            ],
+            "size": [
+              32,
+              11,
+              7
+            ]
+          },
+          {
+            "min": [
+              13,
+              0,
+              -9
+            ],
+            "size": [
+              22,
+              7,
+              2
             ]
           }
         ],
@@ -59,24 +107,16 @@
           ]
         },
         "height": 20,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "play",
             "pos": [
-              -40,
-              0,
-              24
+              -33,
+              2,
+              5
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "ball",
             "for": [
               "player"
@@ -86,18 +126,26 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              -24,
-              0,
-              24
+              -18,
+              2,
+              5
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "exercise",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 13
       },
       "cost": {
         "currencies": [
@@ -141,21 +189,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 6,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -48,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -47,
+              -29,
               0,
               -31
             ],
             "size": [
-              94,
-              16,
-              62
+              52,
+              13,
+              12
+            ]
+          },
+          {
+            "min": [
+              -47,
+              0,
+              -9
+            ],
+            "size": [
+              10,
+              19,
+              27
+            ]
+          },
+          {
+            "min": [
+              -25,
+              0,
+              9
+            ],
+            "size": [
+              2,
+              5,
+              4
+            ]
+          },
+          {
+            "min": [
+              37,
+              0,
+              -9
+            ],
+            "size": [
+              10,
+              19,
+              27
             ]
           }
         ],
@@ -172,24 +268,16 @@
           ]
         },
         "height": 20,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "play",
             "pos": [
-              -40,
-              0,
-              24
+              -33,
+              2,
+              5
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "ball",
             "for": [
               "player"
@@ -199,11 +287,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              -24,
-              0,
-              24
+              -18,
+              2,
+              5
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "exercise",
             "for": [
               "player"
@@ -213,9 +301,9 @@
             "id": "p2",
             "kind": "play",
             "pos": [
-              -8,
-              0,
-              24
+              -13,
+              8,
+              -22
             ],
             "yaw": 0,
             "animKey": "exercise",
@@ -224,7 +312,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 15
       },
       "cost": {
         "currencies": [
@@ -273,21 +369,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 6,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -48,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -47,
+              -45,
               0,
               -31
             ],
             "size": [
-              94,
-              16,
-              62
+              90,
+              83,
+              6
+            ]
+          },
+          {
+            "min": [
+              -29,
+              0,
+              -23
+            ],
+            "size": [
+              52,
+              7,
+              4
+            ]
+          },
+          {
+            "min": [
+              -47,
+              0,
+              -9
+            ],
+            "size": [
+              24,
+              19,
+              27
+            ]
+          },
+          {
+            "min": [
+              37,
+              0,
+              -9
+            ],
+            "size": [
+              10,
+              19,
+              27
             ]
           }
         ],
@@ -299,29 +443,21 @@
           ],
           "size": [
             96,
-            20,
+            84,
             64
           ]
         },
-        "height": 20,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 84,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "play",
             "pos": [
-              -40,
-              0,
-              24
+              -33,
+              2,
+              5
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "ball",
             "for": [
               "player"
@@ -331,11 +467,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              -24,
-              0,
-              24
+              -18,
+              2,
+              5
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "exercise",
             "for": [
               "player"
@@ -345,11 +481,11 @@
             "id": "p2",
             "kind": "play",
             "pos": [
-              -8,
-              0,
-              24
+              25,
+              2,
+              19
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "exercise",
             "for": [
               "player"
@@ -359,9 +495,9 @@
             "id": "p3",
             "kind": "sit",
             "pos": [
+              6,
               8,
-              0,
-              24
+              -22
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -373,9 +509,9 @@
             "id": "p4",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              24
+              -13,
+              8,
+              -22
             ],
             "yaw": 0,
             "animKey": "exercise",
@@ -384,7 +520,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 26
       },
       "cost": {
         "currencies": [
@@ -471,21 +615,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 6,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -48,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -47,
+              -41,
               0,
               -31
             ],
             "size": [
-              94,
-              16,
-              62
+              82,
+              19,
+              48
+            ]
+          },
+          {
+            "min": [
+              11,
+              0,
+              25
+            ],
+            "size": [
+              28,
+              13,
+              4
+            ]
+          },
+          {
+            "min": [
+              -45,
+              21,
+              -31
+            ],
+            "size": [
+              90,
+              62,
+              6
+            ]
+          },
+          {
+            "min": [
+              -35,
+              21,
+              -23
+            ],
+            "size": [
+              70,
+              36,
+              14
             ]
           }
         ],
@@ -497,29 +689,21 @@
           ],
           "size": [
             96,
-            20,
+            84,
             64
           ]
         },
-        "height": 20,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 84,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "play",
             "pos": [
-              -40,
-              0,
-              24
+              -32,
+              2,
+              27
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "ball",
             "for": [
               "player"
@@ -529,11 +713,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              -24,
-              0,
-              24
+              -29,
+              2,
+              6
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "exercise",
             "for": [
               "player"
@@ -543,11 +727,11 @@
             "id": "p2",
             "kind": "play",
             "pos": [
-              -8,
-              0,
-              24
+              -14,
+              2,
+              6
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "exercise",
             "for": [
               "player"
@@ -557,9 +741,9 @@
             "id": "p3",
             "kind": "sit",
             "pos": [
+              14,
               8,
-              0,
-              24
+              -14
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -571,11 +755,11 @@
             "id": "p4",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              24
+              25,
+              2,
+              19
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "exercise",
             "for": [
               "npc"
@@ -585,9 +769,9 @@
             "id": "p5",
             "kind": "look",
             "pos": [
-              40,
-              0,
-              24
+              -16,
+              8,
+              -14
             ],
             "yaw": 0,
             "animKey": "rest",
@@ -596,7 +780,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 35
       },
       "cost": {
         "currencies": [
@@ -653,21 +845,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 6,
-          "d": 4
+          "d": 4,
+          "origin": [
+            -48,
+            -32
+          ]
         },
         "collision": [
           {
             "min": [
-              -47,
+              -41,
               0,
               -31
             ],
             "size": [
-              94,
-              16,
-              62
+              82,
+              19,
+              48
+            ]
+          },
+          {
+            "min": [
+              11,
+              0,
+              25
+            ],
+            "size": [
+              10,
+              13,
+              4
+            ]
+          },
+          {
+            "min": [
+              -45,
+              21,
+              -31
+            ],
+            "size": [
+              90,
+              84,
+              6
+            ]
+          },
+          {
+            "min": [
+              -35,
+              21,
+              -23
+            ],
+            "size": [
+              70,
+              60,
+              14
             ]
           }
         ],
@@ -679,29 +919,21 @@
           ],
           "size": [
             96,
-            20,
+            106,
             64
           ]
         },
-        "height": 20,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 106,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "play",
             "pos": [
-              -40,
-              0,
-              24
+              -37,
+              2,
+              23
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "ball",
             "for": [
               "player"
@@ -711,11 +943,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              -24,
-              0,
-              24
+              -32,
+              2,
+              27
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "exercise",
             "for": [
               "player"
@@ -725,11 +957,11 @@
             "id": "p2",
             "kind": "play",
             "pos": [
-              -8,
-              0,
-              24
+              -14,
+              2,
+              6
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "exercise",
             "for": [
               "player"
@@ -739,9 +971,9 @@
             "id": "p3",
             "kind": "sit",
             "pos": [
+              14,
               8,
-              0,
-              24
+              -14
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -753,11 +985,11 @@
             "id": "p4",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              24
+              25,
+              2,
+              19
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "exercise",
             "for": [
               "npc"
@@ -767,9 +999,9 @@
             "id": "p5",
             "kind": "look",
             "pos": [
-              40,
-              0,
-              24
+              -16,
+              8,
+              -14
             ],
             "yaw": 0,
             "animKey": "rest",
@@ -778,7 +1010,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            32
+          ],
+          "yaw": 0
+        },
+        "cost": 39
       },
       "cost": {
         "currencies": [

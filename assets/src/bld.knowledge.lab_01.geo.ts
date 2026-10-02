@@ -94,6 +94,8 @@ function roundFlask(g: BuildCtx, r: number, glass: C, liquid: C, pos: Vec3, segs
 
 /** Dişli çark: dişler düz düğümlerle (yuvarlatmasız, ucuz), göbek ayrı. Merkez pos, cepheye dik. */
 function gear(g: BuildCtx, R: number, teeth: number, c: C, hub: C, pos: Vec3, face: Face = 0, spin = 0): Mesh {
+  // uzak görünümde dişsiz disk yeter
+  if (!g.lod(0)) return g.at(drum(g, R - 0.06, 0.12, c, [0, -0.06, 0], 6), pos, [90, face, 0]);
   const out: PNode[] = [];
   const t = 0.13;
   for (let i = 0; i < teeth; i++) {
@@ -258,7 +260,7 @@ export default defineRecipe({
       if (L >= 4) pts.push(pt("resident_1", "resident", [-0.05, Y0, 0.5], 0));
       if (S >= 1) {
         // sağ kanat (her iki uzmanlık): taş taban, nane duvar
-        const ax = 1.45, aw = 0.96, az = -0.6, ad = 1.7, ah = S === 2 ? 2.7 : 2.3;
+        const ax = 1.45, aw = 0.96, az = -0.6, ad = 1.7, ah = S === 2 ? 3.3 : 2.1;
         const afz = az + ad / 2;
         parts.push(
           box(g, [aw, ah, ad], S === 1 ? wall2 : wall, [ax, Y0, az], g.P3),
@@ -293,7 +295,7 @@ export default defineRecipe({
             roundFlask(g, 0.36, glass, pink, [ax, Y0 + ah + 0.2, az + 0.25], 10),
             stack(g, 0.14, 1.5, stoneDk, [ax + 0.25, Y0 + ah, az - 0.5]),
           );
-          pts.push(pt("look_1", "look", [0.65, Y0, 0.95], 90));
+          pts.push(pt("look_1", "look", [1.4, Y0, 1.45], 180));
         } else {
           // mekanik atölye: düz çatı, cephede iki dişli, çatıda kollu anten, önde dişli pres
           parts.push(
@@ -312,7 +314,7 @@ export default defineRecipe({
             gear(g, 0.26, 5, copper, iron, [ax - 0.05, Y0 + 0.95, 0.85], 0, 0),
             rod(g, [ax + 0.25, Y0 + 0.7, 0.85], [ax + 0.45, Y0 + 1.1, 0.85], 0.04, iron),
           );
-          pts.push(pt("look_1", "look", [0.65, Y0, 0.95], 90));
+          pts.push(pt("look_1", "look", [1.4, Y0, 1.45], 180));
         }
       }
       if (L >= 5) {
