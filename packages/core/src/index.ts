@@ -66,3 +66,4 @@ export * as collection from "./systems/collection";
 export * as expansion from "./systems/expansion";
 export * as world from "./systems/world";
 export { hasEntitlement, ownedProducts, purchaseRecord, reconcileEntitlements, type ReconcileOptions, type ReconcileResult, type StoreSnapshot, type StoreTx } from "./systems/wallet/entitlements";
+export * as pet from "./systems/pet";

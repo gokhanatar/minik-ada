@@ -1,0 +1,84 @@
+{
+  "id": "pet.dog.pup_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "pet",
+    "dog",
+    "four_legged"
+  ],
+  "nameKey": "pet.dog.pup_01.name",
+  "origin": "quest",
+  "unlock": {
+    "type": "building",
+    "id": "bld.nature.pet_corner_01"
+  },
+  "species": "dog",
+  "proxy": "dog_v1",
+  "friendship": {
+    "steps": [
+      {
+        "picture": "deco.seat.bench_01",
+        "objectives": [
+          {
+            "type": "place",
+            "mode": "state",
+            "id": "deco.seat.bench_01",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "picture": "pet.dog.pup_01",
+        "objectives": [
+          {
+            "type": "pet_interact",
+            "mode": "event",
+            "id": "pet.dog.pup_01",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "picture": "pet.dog.pup_01",
+        "objectives": [
+          {
+            "type": "pet_interact",
+            "mode": "event",
+            "id": "pet.dog.pup_01",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  "move": {
+    "mode": "walk",
+    "speed": 18
+  },
+  "interests": [
+    "play",
+    "stump",
+    "water",
+    "pet_sleep"
+  ],
+  "behaviors": [
+    "follow",
+    "sleep",
+    "play",
+    "sit",
+    "explore"
+  ],
+  "accessorySlots": [
+    "neck",
+    "head",
+    "back"
+  ],
+  "colorChannels": 3,
+  "defaultColors": [
+    22,
+    3,
+    12
+  ]
+}

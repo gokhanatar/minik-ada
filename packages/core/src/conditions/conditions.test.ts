@@ -161,7 +161,7 @@ describe("koşul dili: durum tipleri", () => {
       collections: { found: [], pagesClaimed: [col] },
       character: { affinities: { curious: { level: 3, xp: 70 } } },
       creations: [{ id: 1, state: "finished", parts: [[], [], []] }, { id: 2, state: "draft", parts: [[], [], [], []] }] as unknown as SaveRoot["creations"],
-      pets: [{ defIx: pet, owned: true }],
+      pets: [{ defIx: pet, owned: true, friendship: { step: 3, progress: [] }, bond: 0, accessories: {}, colors: [] }],
       events: [{ defIx: evt, converted: false }],
     };
     for (const c of cs) expect(ev(r, c)).toBe(true);

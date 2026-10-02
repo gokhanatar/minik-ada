@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
 import { z } from "zod";
 
 /**
@@ -167,6 +167,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   checkQuests(defs, issues);
   checkCollections(defs, issues, ref);
   checkPurchases(defs, issues, ref);
+  checkPets(defs, issues);
   return { defs, issues };
 }
 
@@ -372,9 +373,9 @@ const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
 };
 /** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
 const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain"]);
-/** Görevde izinli ödül türleri: hayvan ve Eğilim XP sahipleri gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
-const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card"]);
-const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"] };
+/** Görevde izinli ödül türleri: Eğilim XP sahibi gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
+const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card", "pet"]);
+const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"], pet: ["pet"] };
 
 interface QuestLike {
   id: string;
@@ -463,6 +464,7 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
         if (!QUEST_REWARD_KINDS.has(r.kind)) push("V-Q04", id, `${where}: görevde izinsiz ödül türü ${r.kind}`);
         if (r.id && !prefixOk(r.id, QUEST_REWARD_PREFIX[r.kind])) push("V-Q04", id, `${where}: ödül kimliği çözülmüyor ya da türü yanlış: ${r.id}`);
         if (r.id?.startsWith("cur.premium.") && !(final && (q.kind === "story" || q.kind === "season"))) push("V-Q04", id, `${where}: İnci yalnızca hikaye zinciri sonu ve mevsim görevi ödülü`);
+        if (r.kind === "pet" && r.id && (defs.get(r.id)?.def as { paid?: string } | undefined)?.paid) push("V-Q04", id, `${where}: ücretli hayvan ödül olamaz: ${r.id}`);
       }
     };
     checkRewards(q.onStart, "onStart", false);
@@ -743,4 +745,48 @@ function checkPurchases(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): 
     }
   }
   if (count10 > PRODUCTS_MAX_1_0) issues.push({ rule: "V-M07", file: "iap", message: `1.0 ürün sayısı ${count10} > ${PRODUCTS_MAX_1_0}` });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Evcil hayvan kuralları (docs/21 §3.3 "yol tasarım kuralları", docs/47 §4.1.11).
+
+/** Yolda izinli hedef tipleri (core `PATH_EVENT_MAP` ile aynı) ve durum kipinde ölçülebilenler. */
+const PET_PATH_TYPES = new Set(["place", "pet_interact", "craft", "gather", "build", "activity_do"]);
+const PET_PATH_STATE_TYPES = new Set(["place", "build"]);
+/** Tür başına toplam armağan (yol etkileşimi) üst sınırı (docs/21 §3.3 kural 2). */
+const PET_GIFT_MAX = 10;
+
+function checkPets(defs: ValidatedSet["defs"], issues: Issue[]): void {
+  const tags = new Set<string>();
+  for (const { def } of defs.values()) for (const t of (def["tags"] as string[] | undefined) ?? []) tags.add(t);
+  const push = (rule: string, id: string, message: string) => issues.push({ rule, file: `${id}.json`, id, message });
+  for (const [id, { prefix, def }] of defs) {
+    if (prefix !== "pet") continue;
+    const p = def as unknown as Pet;
+    if (p.nameKey !== `${id}.name`) push("V-H01", id, `nameKey "${id}.name" olmalı`);
+    if (id.split(".")[1] !== p.species) push("V-H01", id, `kimliğin ikinci parçası tür olmalı (${p.species})`);
+    if (p.paid) {
+      if (defs.get(p.paid)?.prefix !== "iap") push("V-H04", id, `paid bir mağaza ürünü olmalı: ${p.paid}`);
+      if (p.origin !== "paid") push("V-H04", id, 'ücretli hayvanın origin değeri "paid" olmalı');
+    } else if (p.origin === "paid") push("V-H04", id, "paid ürünü olmayan hayvan ücretli olamaz");
+    let gifts = 0;
+    p.friendship.steps.forEach((s, si) => {
+      if (!defs.has(s.picture)) push("V-H02", id, `adım ${si + 1}: resim çözülmüyor: ${s.picture}`);
+      for (const o of s.objectives) {
+        const at = `adım ${si + 1} ${o.type}`;
+        if (!PET_PATH_TYPES.has(o.type)) push("V-H02", id, `${at}: yolda izinsiz hedef tipi`);
+        if (o.mode === "state" && !PET_PATH_STATE_TYPES.has(o.type)) push("V-H02", id, `${at}: durum kipinde ölçülemez`);
+        if (o.type === "pet_interact") {
+          if (o.id !== id) push("V-H02", id, `${at}: hayvan etkileşimi kendi kimliğini taşımalı`);
+          gifts += o.count;
+        }
+        if (o.id && !defs.has(o.id)) push("V-H02", id, `${at}: hedef kimliği çözülmüyor: ${o.id}`);
+        if (o.tag && o.type !== "activity_do" && !tags.has(o.tag)) push("V-H02", id, `${at}: etiket hiçbir tanımda yok: ${o.tag}`);
+      }
+    });
+    if (gifts > PET_GIFT_MAX) push("V-H03", id, `toplam armağan ${gifts} > ${PET_GIFT_MAX}`);
+    // İlk aşama (İz) bir yerleştirmedir: hayvan ancak oyuncunun koyduğu nesneyle görünür.
+    const first = p.friendship.steps[0];
+    if (first && !first.objectives.some((o) => o.type === "place")) push("V-H02", id, "ilk aşama (İz) bir yerleştirme hedefi içermeli");
+  }
 }

@@ -1,0 +1,83 @@
+{
+  "id": "pet.cat.tabby_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "pet",
+    "cat",
+    "four_legged"
+  ],
+  "nameKey": "pet.cat.tabby_01.name",
+  "origin": "quest",
+  "unlock": {
+    "type": "building",
+    "id": "bld.nature.pet_corner_01"
+  },
+  "species": "cat",
+  "proxy": "cat_v1",
+  "friendship": {
+    "steps": [
+      {
+        "picture": "deco.prop.crate_01",
+        "objectives": [
+          {
+            "type": "place",
+            "mode": "state",
+            "id": "deco.prop.crate_01",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "picture": "pet.cat.tabby_01",
+        "objectives": [
+          {
+            "type": "pet_interact",
+            "mode": "event",
+            "id": "pet.cat.tabby_01",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "picture": "pet.cat.tabby_01",
+        "objectives": [
+          {
+            "type": "pet_interact",
+            "mode": "event",
+            "id": "pet.cat.tabby_01",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  "move": {
+    "mode": "walk",
+    "speed": 14
+  },
+  "interests": [
+    "box",
+    "shade",
+    "seat",
+    "pet_sleep"
+  ],
+  "behaviors": [
+    "follow",
+    "sleep",
+    "play",
+    "sit"
+  ],
+  "accessorySlots": [
+    "neck",
+    "head",
+    "back"
+  ],
+  "colorChannels": 3,
+  "defaultColors": [
+    30,
+    2,
+    14
+  ]
+}
