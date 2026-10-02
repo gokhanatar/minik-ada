@@ -19,6 +19,7 @@ import { questHandlers, questReactions } from "./quest";
 import { collectionHandlers, collectionReaction } from "./collection";
 import { expansionHandlers } from "./expansion";
 import { worldHandlers } from "./world";
+import { drawingHandlers } from "./drawing";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -43,6 +44,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   collectionHandlers as readonly CommandHandler[],
   expansionHandlers as readonly CommandHandler[],
   worldHandlers as readonly CommandHandler[],
+  drawingHandlers as readonly CommandHandler[],
 ];
 
 /** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
