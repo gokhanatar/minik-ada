@@ -21,6 +21,8 @@ import { expansionHandlers } from "./expansion";
 import { worldHandlers } from "./world";
 import { drawingHandlers } from "./drawing";
 import { petHandlers, petReactions } from "./pet";
+import { marketHandlers } from "./market";
+import { settingsHandlers } from "./settings";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -47,6 +49,8 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   worldHandlers as readonly CommandHandler[],
   drawingHandlers as readonly CommandHandler[],
   petHandlers as readonly CommandHandler[],
+  marketHandlers as readonly CommandHandler[],
+  settingsHandlers as readonly CommandHandler[],
 ];
 
 /** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */

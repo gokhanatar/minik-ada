@@ -153,7 +153,9 @@ export function testStore(content: ContentLookup = fakeContent()): Store {
     appBuild: 1,
     manifestHash: "test",
   });
-  return new Store(createRegistry(), root, { dev: true, content });
+  // Editör testleri yetişkin cihazında: serbest metin ad gevşetmesi açık (Çocuk Modu testleri testkit'te).
+  const adult = { ...root, player: { ...root.player, settings: { ...root.player.settings, relaxations: ["freeTextNames" as const] } } };
+  return new Store(createRegistry(), adult, { dev: true, content });
 }
 
 export const BLOCK = "part.prim.block_01";
