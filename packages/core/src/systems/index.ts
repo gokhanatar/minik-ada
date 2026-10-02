@@ -23,6 +23,7 @@ import { drawingHandlers } from "./drawing";
 import { petHandlers, petReactions } from "./pet";
 import { marketHandlers } from "./market";
 import { settingsHandlers } from "./settings";
+import { eventHandlers, eventReaction } from "./event";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -51,6 +52,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   petHandlers as readonly CommandHandler[],
   marketHandlers as readonly CommandHandler[],
   settingsHandlers as readonly CommandHandler[],
+  eventHandlers as readonly CommandHandler[],
 ];
 
 /** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
@@ -61,6 +63,7 @@ export function createRegistry(): CommandRegistry {
   for (const list of SYSTEMS) for (const h of list) r.register(h);
   for (const fn of REACTIONS) r.addReaction(fn);
   r.addReaction(collectionReaction);
+  r.addReaction(eventReaction);
   return r;
 }
 

@@ -73,3 +73,4 @@ export * as settings from "./systems/settings";
 export * as nameFilter from "./shared/name-filter";
 export * as wordPicker from "./shared/word-picker";
 export * as childMode from "./shared/child-mode";
+export * as event from "./systems/event";

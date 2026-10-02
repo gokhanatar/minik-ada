@@ -1,0 +1,117 @@
+{
+  "id": "deco.event.leafpile_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "leafpile",
+    "harvest",
+    "autumn",
+    "leaf"
+  ],
+  "nameKey": "item.deco.event.leafpile_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.leafpile_01"
+  },
+  "recipe": "rcp.deco.leafpile_01",
+  "cpValue": 2,
+  "gather": {
+    "res": "cur.event.harvest_01",
+    "yield": 1,
+    "max": 3,
+    "regen": 10
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -3
+        ],
+        "size": [
+          1,
+          2,
+          6
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -4
+        ],
+        "size": [
+          4,
+          2,
+          1
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          5,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          3
+        ],
+        "size": [
+          4,
+          2,
+          1
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -5
+      ],
+      "size": [
+        10,
+        3,
+        10
+      ]
+    },
+    "height": 3,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 2
+  }
+}

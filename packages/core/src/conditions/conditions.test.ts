@@ -162,9 +162,13 @@ describe("koşul dili: durum tipleri", () => {
       character: { affinities: { curious: { level: 3, xp: 70 } } },
       creations: [{ id: 1, state: "finished", parts: [[], [], []] }, { id: 2, state: "draft", parts: [[], [], [], []] }] as unknown as SaveRoot["creations"],
       pets: [{ defIx: pet, owned: true, friendship: { step: 3, progress: [] }, bond: 0, accessories: {}, colors: [] }],
-      events: [{ defIx: evt, converted: false }],
+      events: { instances: [{ defIx: evt, year: 2027, state: "active", shop: [], converted: false }] },
     };
     for (const c of cs) expect(ev(r, c)).toBe(true);
+    // ANI örneği: yalnızca `memory: true` ile açık sayılır (anı zinciri).
+    r = { ...r, events: { instances: [{ defIx: evt, year: 2027, state: "memory", shop: [], converted: true }] } };
+    expect(ev(r, { type: "event_active", id: "evt.spring.bloom_01" })).toBe(false);
+    expect(ev(r, { type: "event_active", id: "evt.spring.bloom_01", memory: true })).toBe(true);
     expect(ev(r, { type: "creations_gte", value: 2 })).toBe(false);
     expect(ev(r, { type: "affinity_gte", affinity: "curious", value: 4 })).toBe(false);
   });

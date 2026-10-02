@@ -1,0 +1,110 @@
+{
+  "id": "deco.event.scarecrow_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "scarecrow",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "item.deco.event.scarecrow_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.scarecrow_01"
+  },
+  "recipe": "rcp.deco.scarecrow_01",
+  "cpValue": 4,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          11,
+          2
+        ]
+      },
+      {
+        "min": [
+          -6,
+          13,
+          -1
+        ],
+        "size": [
+          12,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          17,
+          -1
+        ],
+        "size": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -3,
+          21,
+          -3
+        ],
+        "size": [
+          6,
+          2,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -4
+      ],
+      "size": [
+        14,
+        24,
+        8
+      ]
+    },
+    "height": 24,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}
