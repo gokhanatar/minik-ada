@@ -66,3 +66,8 @@ export * as collection from "./systems/collection";
 export * as expansion from "./systems/expansion";
 export * as world from "./systems/world";
 export { hasEntitlement, ownedProducts, purchaseRecord, reconcileEntitlements, type ReconcileOptions, type ReconcileResult, type StoreSnapshot, type StoreTx } from "./systems/wallet/entitlements";
+export * as market from "./systems/market";
+export * as settings from "./systems/settings";
+export * as nameFilter from "./shared/name-filter";
+export * as wordPicker from "./shared/word-picker";
+export * as childMode from "./shared/child-mode";

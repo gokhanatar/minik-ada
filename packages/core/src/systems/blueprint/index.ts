@@ -2,6 +2,7 @@ import { Blueprint, int, Uid, type Creation, type SaveRoot } from "@minik/schema
 import { z } from "zod";
 import { reject, type Applied, type Command, type CommandHandler, type Ctx, type DomainEvent, type Reject } from "../../commands/types";
 import type { ContentLookup } from "../../ports";
+import { checkNameText } from "../../shared/name-filter";
 import { allRows, bodyHash as bodyHashOf, creationToBody } from "./body";
 import { encodePlanCode, encodePlanFile, PLAN_TEXT_MAX } from "./codec";
 import { ABS_PARTS, importPlan, missingRecipes, PLAN_SLOTS } from "./import";
@@ -33,31 +34,10 @@ function insertBlueprint(root: SaveRoot, b: Blueprint): SaveRoot {
   return { ...root, blueprints: list };
 }
 
-// Yerel ad süzgeci (docs/33): yaratım sistemindeki kuralın aynısı (sistemler birbirini içe aktarmaz).
-const MARK = /\p{M}/u;
-function graphemes(s: string): number {
-  let n = 0;
-  let join = false;
-  for (const ch of s) {
-    if (ch === "‍") {
-      join = true;
-      continue;
-    }
-    if (join || MARK.test(ch)) {
-      join = false;
-      continue;
-    }
-    n++;
-  }
-  return n;
-}
+// Yerel ad süzgeci (docs/32 §3.5): yaratım sistemiyle aynı ortak saf modül.
 export function filterPlanName(raw: string, content: ContentLookup): string | null {
-  if (/[\p{Cc}\p{Cf}]/u.test(raw.replace(/‍/gu, ""))) return null;
-  const name = raw.normalize("NFC").replace(/\s+/gu, " ").trim();
-  if (name.length === 0 || graphemes(name) > 24) return null;
-  const low = name.toLocaleLowerCase("tr");
-  for (const w of content.rule<{ blocked?: string[] }>("name-filter")?.blocked ?? []) if (w && low.includes(w.toLocaleLowerCase("tr"))) return null;
-  return name;
+  const r = checkNameText(raw, content, 24);
+  return r.ok ? r.text : null;
 }
 
 function handler<P extends object>(spec: { type: string; schema: z.ZodType<P>; labelKey: string; undoable?: boolean; plan: (root: SaveRoot, p: P, ctx: Ctx) => Applied | Reject }): CommandHandler<P> {

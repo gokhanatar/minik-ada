@@ -1,0 +1,37 @@
+{
+  "id": "market",
+  "ver": 1,
+  "building": "bld.community.market_01",
+  "cycleEp": 150,
+  "sell": {
+    "num": 1,
+    "den": 4
+  },
+  "buy": {
+    "num": 2,
+    "den": 1
+  },
+  "shelf": {
+    "common": 20,
+    "rare": 6,
+    "processed": 10
+  },
+  "rare": [
+    "res.raw.metal_01",
+    "res.raw.crystal_01"
+  ],
+  "trader": {
+    "base": 80,
+    "num": 5,
+    "den": 2,
+    "pool": [
+      "rcp.workshop.bench_01",
+      "rcp.workshop.fence_01",
+      "rcp.workshop.lantern_01",
+      "rcp.workshop.mailbox_01",
+      "rcp.workshop.pot_01",
+      "rcp.workshop.table_01",
+      "rcp.workshop.well_01"
+    ]
+  }
+}
