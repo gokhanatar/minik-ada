@@ -1,0 +1,90 @@
+{
+  "id": "deco.event.haybale_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "haybale",
+    "harvest",
+    "autumn",
+    "seat"
+  ],
+  "nameKey": "item.deco.event.haybale_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.haybale_01"
+  },
+  "recipe": "rcp.deco.haybale_01",
+  "cpValue": 2,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -4
+        ],
+        "size": [
+          10,
+          6,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -5
+      ],
+      "size": [
+        12,
+        7,
+        10
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

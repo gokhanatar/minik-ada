@@ -1,0 +1,21 @@
+{
+  "id": "rcp.deco.stall_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "craft",
+    "stall"
+  ],
+  "nameKey": "item.rcp.deco.stall_01.name",
+  "origin": "event",
+  "station": "none",
+  "inputs": [],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.event.stall_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

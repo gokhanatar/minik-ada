@@ -1,0 +1,57 @@
+{
+  "id": "qst.season.harvest_08",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "quest",
+    "season",
+    "harvest"
+  ],
+  "nameKey": "qst.season.harvest_08.name",
+  "origin": "event",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.season.harvest_07"
+  },
+  "kind": "season",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "tag": "harvest",
+          "count": 6,
+          "distinct": true
+        },
+        {
+          "type": "place",
+          "mode": "state",
+          "tag": "table",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.event.harvest_01",
+      "n": 35
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 15
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 60,
+  "picture": {
+    "target": "deco.event.harvesttable_01",
+    "rewardIcon": "cur.premium.inci_01"
+  }
+}

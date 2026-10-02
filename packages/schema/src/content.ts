@@ -46,7 +46,7 @@ export type Condition =
   | { type: "day_phase"; phase: "sunrise" | "day" | "sunset" | "night" }
   | { type: "weather"; kind: "clear" | "rain" | "snow" | "fog" }
   | { type: "season"; season: "spring" | "summer" | "autumn" | "winter" }
-  | { type: "event_active"; id: string };
+  | { type: "event_active"; id: string; memory?: boolean };
 
 export const Condition: z.ZodType<Condition> = z.lazy(() =>
   z.discriminatedUnion("type", [
@@ -69,7 +69,8 @@ export const Condition: z.ZodType<Condition> = z.lazy(() =>
     z.object({ type: z.literal("day_phase"), phase: z.enum(["sunrise", "day", "sunset", "night"]) }),
     z.object({ type: z.literal("weather"), kind: z.enum(["clear", "rain", "snow", "fog"]) }),
     z.object({ type: z.literal("season"), season: z.enum(["spring", "summer", "autumn", "winter"]) }),
-    z.object({ type: z.literal("event_active"), id: ContentId }),
+    /** `memory: true`: etkinlik ETKİN ya da ANI (bitmiş) durumda; anı zinciri böyle açılır (docs/28 §3.3-4). */
+    z.object({ type: z.literal("event_active"), id: ContentId, memory: z.boolean().optional() }),
   ]),
 ) as z.ZodType<Condition>;
 
@@ -514,6 +515,103 @@ export const Purchase = ContentBase.extend({
 });
 export type Purchase = z.infer<typeof Purchase>;
 
+/**
+ * Evcil hayvan türü (docs/47 §4.1.11, docs/21). Kumar yok: her hayvan baştan sona görünen
+ * dostluk yoluyla gelir; adımlar toplam sayaçlı hedeflerdir ("üst üste" ifade edilemez, K15).
+ * `paid` varsa hayvan doğrudan fiyatlıdır ve yolu yoktur (satın alınınca dost gelir).
+ * Bakım/açlık/mutluluk alanı bilinçli olarak yoktur.
+ */
+export const PET_SLOTS = ["neck", "head", "back"] as const;
+export const PetSlot = z.enum(PET_SLOTS);
+export type PetSlot = z.infer<typeof PetSlot>;
+/** Yol aşaması sayısı (İz, Yakınlaşma, Dost; docs/21 §3.2). */
+export const PET_PATH_STEPS = 3;
+
+export const Pet = ContentBase.extend({
+  species: Tag,
+  /** Tür beden vekili ve çerçeve seti (docs/21 §3.6); render karakter sistemindedir. */
+  proxy: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  friendship: z.object({
+    steps: z.array(z.object({ objectives: z.array(Objective).min(1).max(3), picture: ContentId })).max(PET_PATH_STEPS),
+  }),
+  paid: ContentId.optional(),
+  /** Hareket: hız onda bir hücre/sn (kedi 14 = 1,4 hücre/sn). */
+  move: z.object({ mode: z.enum(["walk", "fly", "swim"]), speed: int().min(1).max(40) }),
+  /** İlgi noktası etiketleri (dekor etiketi ya da `pet` etkileşim noktası türü). */
+  interests: z.array(Tag).min(1).max(8),
+  behaviors: z.array(z.enum(["follow", "sleep", "play", "sit", "explore"])).min(1).max(5),
+  accessorySlots: z.array(PetSlot).max(PET_SLOTS.length),
+  colorChannels: int().min(1).max(3),
+  defaultColors: z.array(ColorIx).min(1).max(3),
+}).superRefine((p, ctx) => {
+  const steps = p.friendship.steps.length;
+  if (p.paid && steps > 0) ctx.addIssue({ code: "custom", message: "ücretli hayvanın dostluk yolu olmaz" });
+  if (!p.paid && steps !== PET_PATH_STEPS) ctx.addIssue({ code: "custom", message: `dostluk yolu ${PET_PATH_STEPS} aşamalıdır` });
+  if (new Set(p.accessorySlots).size !== p.accessorySlots.length) ctx.addIssue({ code: "custom", message: "kozmetik yuvası iki kez" });
+});
+export type Pet = z.infer<typeof Pet>;
+
+/**
+ * Etkinlik paketi (docs/47 §4.1.10, docs/28 §3.2). Kod etkinlik adı bilmez; her şey bu kayıttan
+ * okunur. Pencere cihazın yerel takvim tarihidir (tek gerçek-saat alanı, K15 istisnası): başlangıç
+ * ay/gün + gün sayısı, iki uç dahil, yıl geçişini kapsayabilir. Süre/geri sayım/seri alanı yoktur.
+ * `creative_week` (haftalık yaratıcı tema) paket değil gömülü listedir: yalnızca `weeklyThemes`.
+ * Jeton -> Sikke kuru jetonun `Currency.convertOnExpire` alanındadır (`r5(oran * g(AS))`).
+ */
+export const EVENT_TEMPLATES = ["season", "festival", "creative_week"] as const;
+const AssetKey = z.string().regex(/^[a-z][a-z0-9_.]*$/);
+const Rate = z.object({ rateNum: int().min(1).max(100), rateDen: int().min(1).max(100) });
+export const EventWindow = z.object({
+  startMonth: int().min(1).max(12),
+  startDay: int().min(1).max(31),
+  days: int().min(1).max(366),
+  repeatYearly: z.literal(true),
+  /** Güney yarımkürede pencere 6 ay kayar (docs/47 §8 madde 10). */
+  hemisphereFlip: z.boolean().optional(),
+});
+export type EventWindow = z.infer<typeof EventWindow>;
+
+export const EventDef = ContentBase.extend({
+  template: z.enum(EVENT_TEMPLATES),
+  window: EventWindow.optional(),
+  /** Etkinliğin açılması için en düşük AS (öğreticiyi bölmemek için >= 5). */
+  minAs: int().min(1).max(40).optional(),
+  /** İlk yayın yılı: daha önceki pencereler yok sayılır (Anı Dükkânı'na düşmez). */
+  firstYear: int().min(2020).max(2200).optional(),
+  theme: z.object({ look: z.enum(["spring", "summer", "autumn", "winter"]).optional(), music: AssetKey.optional(), particles: AssetKey.optional() }).optional(),
+  token: z.object({ currency: ContentId }).optional(),
+  /** Adada beliren geçici jeton noktaları (EP ile yenilenen `gather` dekoru); bitişte kalkar. */
+  tokenNodes: z.array(z.object({ id: ContentId, count: int().min(1).max(6) })).max(2).optional(),
+  questChain: z.array(ContentId).max(8).default([]),
+  photoQuest: ContentId.optional(),
+  /** Etkinlik tezgahı: dükkânın ve zincirin kapısı; bitişte "anı" dekoru olarak kalır. */
+  stall: ContentId.optional(),
+  /** Jeton fiyatlı dükkân: ürün = tarif + hediye kopya (docs/28 §3.5). */
+  shop: z.array(z.object({ id: ContentId, price: count().min(1).max(200), giftCopies: int().min(0).max(2) })).max(16).default([]),
+  /** Pencere dışında kendiliğinden kalkan ada süsleri (oyuncunun koyduğu nesnelere dokunmaz). */
+  tempDecor: z.array(z.object({ id: ContentId, count: int().min(1).max(6) })).max(4).optional(),
+  collectionPage: ContentId.optional(),
+  /** Anı Dükkânı Sikke fiyatı: jeton fiyatı x `r5(oran * g(AS))` (docs/28 §3.8). */
+  memoryShop: Rate.optional(),
+  weeklyThemes: z.array(z.object({ key: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/), picture: AssetKey })).max(64).optional(),
+  /** Haftalık tema ödülü: `r5(coinK * g(AS))` Sikke + CP (docs/28 §3.7). */
+  weeklyReward: z.object({ coinK: int().min(1).max(100), cp: int().min(0).max(100) }).optional(),
+}).superRefine((e, ctx) => {
+  const need = (ok: boolean, message: string) => {
+    if (!ok) ctx.addIssue({ code: "custom", message });
+  };
+  if (e.template === "creative_week") {
+    need((e.weeklyThemes?.length ?? 0) > 0 && !!e.weeklyReward, "creative_week weeklyThemes + weeklyReward ister");
+    need(!e.window && !e.token && e.shop.length === 0 && e.questChain.length === 0, "creative_week pencere, jeton, dükkân ve zincir taşımaz");
+    return;
+  }
+  need(!!e.window && e.minAs !== undefined && e.firstYear !== undefined, "mevsim/festival window + minAs + firstYear ister");
+  need(!!e.token && !!e.stall && !!e.collectionPage && !!e.memoryShop, "mevsim/festival token + stall + collectionPage + memoryShop ister");
+  need(e.questChain.length > 0 && e.shop.length > 0, "mevsim/festival zincir ve dükkân ister");
+  need(!e.weeklyThemes && !e.weeklyReward, "haftalık tema yalnızca creative_week");
+});
+export type EventDef = z.infer<typeof EventDef>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -530,4 +628,6 @@ export const SCHEMA_BY_PREFIX = {
   col: Collection,
   ach: Achievement,
   iap: Purchase,
+  pet: Pet,
+  evt: EventDef,
 } as const;

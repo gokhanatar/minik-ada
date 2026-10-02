@@ -8,6 +8,8 @@ import { internId } from "../../shared/id-table";
  * amblem, kart. Envanterin mevcut sıralı defIx dizilerine yazar (amblem ve kart kendi dizileri
  * gelene kadar `items` içinde tekil açılım olarak durur). Görev ve NPC ödülleri bu komutları
  * türetilmiş olarak üretir; ters komut yalnızca bu işlemin eklediğini geri alır.
+ * Hayvan ödülü (`pet`) envantere yazılmaz: hayvan sisteminin `pet.adopt` komutu türetilir
+ * (dost olma tek yönlüdür, geri alınmaz; ikinci teslim etkisizdir).
  */
 
 export const UNIQUE_REWARD_KINDS = ["recipe", "item", "cpart", "emblem", "card"] as const;
@@ -16,7 +18,7 @@ type ListKey = "recipes" | "items" | "cparts";
 
 const LIST: Record<Kind, ListKey> = { recipe: "recipes", item: "items", cpart: "cparts", emblem: "items", card: "items" };
 
-const Grant = z.object({ kind: z.enum(UNIQUE_REWARD_KINDS), id: ContentId });
+const Grant = z.object({ kind: z.enum([...UNIQUE_REWARD_KINDS, "pet"]), id: ContentId });
 type Grant = z.infer<typeof Grant>;
 const RecipeOnly = z.object({ id: ContentId });
 type RecipeOnly = z.infer<typeof RecipeOnly>;
@@ -40,6 +42,7 @@ export const rewardGrant: CommandHandler<Grant> = {
   important: false,
   validate: () => null,
   apply(root, p) {
+    if (p.kind === "pet") return { root, events: [], inverse: [], derived: [{ type: "pet.adopt", payload: { pet: p.id, source: "reward" } }] };
     // Zaten sahip olunan açılım: etkisiz (idempotent), ters komut da yok.
     const r = add(root, LIST[p.kind], p.id);
     if (!r) return { root, events: [], inverse: [] };
@@ -55,6 +58,7 @@ export const rewardRevoke: CommandHandler<Grant> = {
   important: false,
   validate: () => null,
   apply(root, p) {
+    if (p.kind === "pet") return { root, events: [], inverse: [] };
     const r = remove(root, LIST[p.kind], p.id);
     if (!r) return { root, events: [], inverse: [] };
     return { root: r, events: [], inverse: [{ type: "reward.grant", payload: p }] };

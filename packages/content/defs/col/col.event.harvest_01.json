@@ -1,0 +1,67 @@
+{
+  "id": "col.event.harvest_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "collection",
+    "event",
+    "harvest"
+  ],
+  "nameKey": "col.event.harvest_01.name",
+  "origin": "event",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.event.stall_01"
+    },
+    {
+      "ref": "deco.event.pumpkin_01"
+    },
+    {
+      "ref": "deco.event.haybale_01"
+    },
+    {
+      "ref": "deco.event.leafpile_01"
+    },
+    {
+      "ref": "deco.event.applebasket_01"
+    },
+    {
+      "ref": "deco.event.mushroomstool_01"
+    },
+    {
+      "ref": "deco.event.scarecrow_01"
+    },
+    {
+      "ref": "deco.event.lanternpumpkin_01"
+    },
+    {
+      "ref": "deco.event.cornsheaf_01"
+    },
+    {
+      "ref": "deco.event.autumntree_01"
+    },
+    {
+      "ref": "deco.event.harvesttable_01"
+    },
+    {
+      "ref": "deco.event.harvestcart_01"
+    },
+    {
+      "ref": "deco.event.leafrug_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 5
+    }
+  ],
+  "frozen": true
+}

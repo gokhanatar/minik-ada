@@ -13,6 +13,9 @@ export {
   NpcRequestState,
   NpcState,
   Parcel,
+  PET_ACTIVE_MAX,
+  PetPathState,
+  PetState,
   Player,
   PurchaseRecord,
   QuarantineEntry,
@@ -27,3 +30,4 @@ export {
 } from "./save-root";
 export { Blueprint, Creation, CreationPartTuple, Drawing, PartBehavior, PartExtra, PlanBody, PlanEdge, PlanModule, PlanPartExtra, PlanPartRow, SocketEdge } from "./save-root";
 export * from "./content";
+export { EventInstance, EventsState } from "./save-root";

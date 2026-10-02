@@ -1,0 +1,116 @@
+{
+  "id": "evt.season.harvest_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "season",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "evt.season.harvest_01.name",
+  "origin": "event",
+  "template": "season",
+  "window": {
+    "startMonth": 9,
+    "startDay": 20,
+    "days": 42,
+    "repeatYearly": true
+  },
+  "minAs": 5,
+  "firstYear": 2027,
+  "theme": {
+    "look": "autumn",
+    "music": "music.layer.harvest",
+    "particles": "vfx.leaves.fall"
+  },
+  "token": {
+    "currency": "cur.event.harvest_01"
+  },
+  "tokenNodes": [
+    {
+      "id": "deco.event.leafpile_01",
+      "count": 3
+    }
+  ],
+  "questChain": [
+    "qst.season.harvest_01",
+    "qst.season.harvest_02",
+    "qst.season.harvest_03",
+    "qst.season.harvest_04",
+    "qst.season.harvest_05",
+    "qst.season.harvest_06",
+    "qst.season.harvest_07",
+    "qst.season.harvest_08"
+  ],
+  "photoQuest": "qst.season.harvest_05",
+  "stall": "deco.event.stall_01",
+  "shop": [
+    {
+      "id": "deco.event.pumpkin_01",
+      "price": 10,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.haybale_01",
+      "price": 10,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.leafpile_01",
+      "price": 15,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.applebasket_01",
+      "price": 15,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.mushroomstool_01",
+      "price": 20,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.scarecrow_01",
+      "price": 25,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.lanternpumpkin_01",
+      "price": 25,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.cornsheaf_01",
+      "price": 25,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.autumntree_01",
+      "price": 30,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.harvesttable_01",
+      "price": 30,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.harvestcart_01",
+      "price": 40,
+      "giftCopies": 1
+    },
+    {
+      "id": "deco.event.leafrug_01",
+      "price": 55,
+      "giftCopies": 1
+    }
+  ],
+  "collectionPage": "col.event.harvest_01",
+  "memoryShop": {
+    "rateNum": 8,
+    "rateDen": 1
+  }
+}

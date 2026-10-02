@@ -16,8 +16,12 @@ const assetsDir = join(root, "assets", "src");
 const decoDir = join(root, "packages", "content", "defs", "deco");
 const rcpDir = join(root, "packages", "content", "defs", "rcp");
 
-type Overlap = "solid" | "linear" | "deco" | "small" | "plant";
+type Overlap = "solid" | "linear" | "deco" | "small" | "plant" | "flat";
 interface Game {
+  /** Etkinlik dekoru (docs/28): tanım ve tarif `origin: "event"`, paket etkinliğin paketi. */
+  event?: string;
+  /** Kaynak noktası (docs/23 §3.3); etkinlik jeton noktası da budur (docs/28 §3.5). */
+  gather?: { res: string; yield: number; max: number; regen: number };
   category: string;
   overlap: Overlap;
   material: "wood" | "stone" | "metal" | "fabric" | "glass" | "clay" | "plant" | "paper";
@@ -52,6 +56,23 @@ const GAME: Record<string, Game> = {
   "deco.sign.signpost_01": { category: "sign", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 3, colors: [1] },
   "deco.table.table_01": { category: "table", overlap: "solid", material: "wood", step: 15, cp: 4, inputs: [["res.raw.wood_01", 4]], coin: 10, colors: [1], theme: ["cozy"] },
   "deco.water.well_01": { category: "water", overlap: "solid", material: "stone", step: 90, cp: 6, inputs: [["res.raw.stone_01", 6], ["res.raw.wood_01", 2]], coin: 25, colors: [1] },
+  // Hasat Şenliği (docs/28 §3.5): tarif = sonraki kopyaların malzemesi (Sikke yok); tezgah bedelsiz.
+  "deco.event.stall_01": { event: "harvest", category: "stall", overlap: "solid", material: "wood", step: 90, cp: 3, inputs: [], coin: 0, colors: [1] },
+  "deco.event.pumpkin_01": { event: "harvest", category: "harvest", overlap: "small", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 2]], coin: 0, colors: [1] },
+  "deco.event.haybale_01": { event: "harvest", category: "harvest", overlap: "deco", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 3]], coin: 0, colors: [1] },
+  "deco.event.leafpile_01": {
+    event: "harvest", category: "harvest", overlap: "small", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 2]], coin: 0, colors: [1],
+    gather: { res: "cur.event.harvest_01", yield: 1, max: 3, regen: 10 },
+  },
+  "deco.event.applebasket_01": { event: "harvest", category: "harvest", overlap: "small", material: "wood", step: 15, cp: 3, inputs: [["res.proc.plank_01", 1], ["res.raw.fiber_01", 1]], coin: 0, colors: [1] },
+  "deco.event.mushroomstool_01": { event: "harvest", category: "harvest", overlap: "deco", material: "plant", step: 15, cp: 3, inputs: [["res.proc.plank_01", 2]], coin: 0, colors: [1] },
+  "deco.event.scarecrow_01": { event: "harvest", category: "harvest", overlap: "deco", material: "fabric", step: 15, cp: 4, inputs: [["res.proc.plank_01", 2], ["res.proc.cloth_01", 1]], coin: 0, colors: [1] },
+  "deco.event.lanternpumpkin_01": { event: "harvest", category: "harvest", overlap: "small", material: "plant", step: 15, cp: 4, inputs: [["res.raw.fiber_01", 2], ["res.raw.metal_01", 1]], coin: 0, colors: [1] },
+  "deco.event.cornsheaf_01": { event: "harvest", category: "harvest", overlap: "plant", material: "plant", step: 15, cp: 3, inputs: [["res.raw.fiber_01", 3]], coin: 0, colors: [1] },
+  "deco.event.autumntree_01": { event: "harvest", category: "harvest", overlap: "plant", material: "plant", step: 15, cp: 4, inputs: [["res.raw.wood_01", 3]], coin: 0, colors: [1] },
+  "deco.event.harvesttable_01": { event: "harvest", category: "harvest", overlap: "solid", material: "wood", step: 15, cp: 4, inputs: [["res.proc.plank_01", 3]], coin: 0, colors: [1] },
+  "deco.event.harvestcart_01": { event: "harvest", category: "harvest", overlap: "solid", material: "wood", step: 15, cp: 6, inputs: [["res.proc.plank_01", 4], ["res.raw.metal_01", 1]], coin: 0, colors: [1] },
+  "deco.event.leafrug_01": { event: "harvest", category: "harvest", overlap: "flat", material: "plant", step: 15, cp: 5, inputs: [["res.raw.fiber_01", 3]], coin: 0, colors: [1] },
 };
 
 const NORMAL: Record<string, [number, number, number]> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1] };
@@ -104,15 +125,16 @@ async function main(): Promise<void> {
       id: recipe.id,
       ver: 1,
       since: "1.0.0",
-      pack: "core",
+      pack: game.event ? `evt_${game.event}` : "core",
       tags: [...new Set([cat, ...recipe.tags])].slice(0, 16),
       nameKey: `item.${recipe.id}.name`,
-      origin: "base",
+      origin: game.event ? "event" : "base",
       kind: "decoration",
       category: game.category,
       geo: { recipe: recipe.id },
       recipe: rcpId,
       cpValue: game.cp,
+      ...(game.gather ? { gather: game.gather } : {}),
       ...(game.theme ? { theme: game.theme } : {}),
       ...(game.linear ? { linear: { kind: game.linear, autoCorner: true, pieceLenU: spatial.visualBounds.size[0] } } : {}),
       colorChannels: game.colors.length,
@@ -127,13 +149,13 @@ async function main(): Promise<void> {
       id: rcpId,
       ver: 1,
       since: "1.0.0",
-      pack: "core",
+      pack: game.event ? `evt_${game.event}` : "core",
       tags: ["craft", game.category],
       nameKey: `item.${rcpId}.name`,
-      origin: "base",
+      origin: game.event ? "event" : "base",
       station: "none",
       inputs: game.inputs.map(([id, k]) => ({ id, n: k })),
-      coin: game.coin,
+      ...(game.coin ? { coin: game.coin } : {}),
       output: { kind: "placeable", id: recipe.id, n: 1 },
       consume: "per_copy",
       refund: 100,

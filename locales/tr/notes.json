@@ -1519,5 +1519,125 @@
   "qst.story.zehra_05.name": {
     "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
     "maxLen": 32
+  },
+  "cpart.bag.belt_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.bag.cross_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.bottom.capri_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.bottom.pants_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.bottom.shorts_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.bottom.skirt_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.bottom.wide_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.glasses.round_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.glasses.square_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.glasses.sun_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hair.bob_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hair.bun_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hair.crop_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hair.curly_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hair.long_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hair.ponytail_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hat.band_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hat.beanie_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hat.cap_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.hat.straw_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.shoes.boot_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.shoes.rainboot_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.shoes.sandal_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.shoes.sneaker_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.top.dress_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.top.shirt_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.top.stripe_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.top.sweater_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.top.tank_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "cpart.top.tee_01.name": {
+    "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
+    "maxLen": 20
   }
 }

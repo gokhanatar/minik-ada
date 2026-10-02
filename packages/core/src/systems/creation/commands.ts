@@ -1,7 +1,9 @@
 import { ColorIx, ContentId, Creation, CreationPartTuple, Deg, int, NameStatus, PartExtra, ScaleQ, SocketEdge, Spatial, Tilt, U, Uid, type SaveRoot } from "@minik/schema";
 import { z } from "zod";
 import { reject, type Applied, type Command, type Ctx, type DomainEvent, type Reject, type UndoStack } from "../../commands/types";
+import { freeTextAllowed } from "../../shared/child-mode";
 import { internId } from "../../shared/id-table";
+import { isPickerPair, parsePickerText, pickerPool, pickerText } from "../../shared/word-picker";
 import { creationIndex, defOfRef, FLAG, moduleDef, partDef, type PartDef } from "./defs";
 import { canonEdge, runEdit, sortEdges } from "./edit";
 import { partGeom } from "./geom";
@@ -758,6 +760,10 @@ const Rename = z.object({
   name: z.string().max(200).nullable().optional(),
   /** Uygulamanın yerel filtresinin (ModerationService) sonucu; ad yalnızca local_ok ile yazılır. */
   nameStatus: NameStatus.optional(),
+  /** Kelime seçici (Çocuk Modu, docs/32 §3.4): sıfat + isim kimliği; ad olarak kimlik çifti saklanır. */
+  picker: z.tuple([ContentId, ContentId]).optional(),
+  /** Yalnızca ters komut: önceki adı geri yükler (Çocuk Modu klavye kilidi geri almayı engellemez). */
+  restore: z.literal(1).optional(),
   emblem: z.tuple([ContentId, ContentId, ContentId]).nullable().optional(),
   emblemPaint: Uid.nullable().optional(),
 });
@@ -771,14 +777,24 @@ export const creationRename = makeHandler({
     const f = findCreation(root, p.creation);
     if (!f) return reject("unknown_creation");
     const { c, ix } = f;
-    if (p.name === undefined && p.emblem === undefined && p.emblemPaint === undefined && p.nameStatus === undefined) return reject("bad_payload", "empty");
+    if (p.name === undefined && p.picker === undefined && p.emblem === undefined && p.emblemPaint === undefined && p.nameStatus === undefined) return reject("bad_payload", "empty");
+    if (p.picker !== undefined && p.name !== undefined) return reject("bad_payload", "name_and_picker");
     const next: Record<string, unknown> = { ...c };
     let r = root;
-    if (p.name !== undefined) {
+    // Geri yüklenen kelime seçici adı yeniden seçici yolundan doğrulanır.
+    const restoredPicker = p.restore === 1 && p.nameStatus === "picker_ok" && typeof p.name === "string" ? parsePickerText(p.name) : null;
+    const picker = p.picker ?? restoredPicker;
+    if (picker) {
+      if (!isPickerPair(pickerPool(ctx.content), picker[0], picker[1])) return reject("bad_picker");
+      next["name"] = pickerText(picker[0], picker[1]);
+      next["nameStatus"] = "picker_ok";
+    } else if (p.name !== undefined) {
       if (p.name === null) {
         next["name"] = undefined;
         if (p.nameStatus) next["nameStatus"] = p.nameStatus;
       } else {
+        // Çocuk Modu (K14): klavyeyle ad yalnızca ebeveyn gevşetmesiyle (arayüz atlansa bile).
+        if (p.restore !== 1 && !freeTextAllowed(root)) return reject("free_text_locked");
         if ((p.nameStatus ?? "local_ok") !== "local_ok") return reject("name_blocked");
         const chk = checkName(p.name, ctx.content);
         if (!chk.ok) return reject(chk.code);
@@ -809,7 +825,7 @@ export const creationRename = makeHandler({
     return ok(
       putCreation(r, ix, nc),
       [ev("creation.renamed", { creation: c.id })],
-      [cmd("creation.rename", { creation: c.id, name: c.name ?? null, nameStatus: c.nameStatus, emblem: oldEmblem, emblemPaint: c.emblemPaint ?? null })],
+      [cmd("creation.rename", { creation: c.id, name: c.name ?? null, nameStatus: c.nameStatus, restore: 1, emblem: oldEmblem, emblemPaint: c.emblemPaint ?? null })],
     );
   },
 });

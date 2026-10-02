@@ -1,0 +1,61 @@
+{
+  "id": "qst.season.harvest_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "quest",
+    "season",
+    "harvest"
+  ],
+  "nameKey": "qst.season.harvest_01.name",
+  "origin": "event",
+  "unlock": {
+    "type": "all",
+    "of": [
+      {
+        "type": "event_active",
+        "id": "evt.season.harvest_01",
+        "memory": true
+      },
+      {
+        "type": "as_gte",
+        "value": 5
+      }
+    ]
+  },
+  "kind": "season",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "state",
+          "id": "deco.event.stall_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "kind": "recipe",
+      "id": "rcp.deco.stall_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.event.harvest_01",
+      "n": 10
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 60,
+  "picture": {
+    "target": "deco.event.stall_01",
+    "rewardIcon": "cur.event.harvest_01"
+  }
+}

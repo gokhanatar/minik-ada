@@ -1,0 +1,110 @@
+{
+  "id": "deco.event.harvestcart_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "cart",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "item.deco.event.harvestcart_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.harvestcart_01"
+  },
+  "recipe": "rcp.deco.harvestcart_01",
+  "cpValue": 6,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -13,
+          5,
+          -5
+        ],
+        "size": [
+          2,
+          6,
+          10
+        ]
+      },
+      {
+        "min": [
+          -9,
+          0,
+          -7
+        ],
+        "size": [
+          10,
+          9,
+          14
+        ]
+      },
+      {
+        "min": [
+          -9,
+          11,
+          -5
+        ],
+        "size": [
+          10,
+          2,
+          8
+        ]
+      },
+      {
+        "min": [
+          3,
+          5,
+          -5
+        ],
+        "size": [
+          10,
+          4,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -14,
+        0,
+        -8
+      ],
+      "size": [
+        28,
+        14,
+        16
+      ]
+    },
+    "height": 14,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "cost": 4
+  }
+}

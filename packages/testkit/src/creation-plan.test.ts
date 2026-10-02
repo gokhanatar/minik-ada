@@ -114,6 +114,7 @@ describe("plan: kaydet -> kod -> içe aktar -> kur", () => {
     const a = store();
     const id = buildCastle(a);
     expect(last(a).parts).toHaveLength(150);
+    must(a.dispatch({ type: "settings.set", payload: { set: { relaxations: ["freeTextNames"] }, gate: "settings" } }));
     must(a.dispatch({ type: "creation.rename", payload: { creation: id, name: "Kale", emblem: ["emb.nature.sea_01", "emb.build.tower_01", "emb.sky.star_01"] } }));
     must(a.dispatch({ type: "creation.finish", payload: { creation: id } }));
     must(a.dispatch({ type: "blueprint.save", payload: { creation: id } }));

@@ -106,7 +106,7 @@ export function createProfile(p: NewProfileInput): SaveRoot {
     research: { done: [] },
     pets: [],
     npcs: [],
-    events: [],
+    events: {},
     social: { friends: [], visits: [], reactions: [], blocked: [] },
     purchases: [],
     trash: [],

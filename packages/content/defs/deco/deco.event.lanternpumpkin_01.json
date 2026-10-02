@@ -1,0 +1,76 @@
+{
+  "id": "deco.event.lanternpumpkin_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "pumpkin",
+    "lantern",
+    "light",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "item.deco.event.lanternpumpkin_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.lanternpumpkin_01"
+  },
+  "recipe": "rcp.deco.lanternpumpkin_01",
+  "cpValue": 4,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          4,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -3
+      ],
+      "size": [
+        6,
+        5,
+        6
+      ]
+    },
+    "height": 5,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 1
+  }
+}
