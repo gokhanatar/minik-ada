@@ -202,8 +202,8 @@ function segDist(p: RV3, a: RV3, b: RV3): number {
 
 /** Saç yaması için ince kafa ızgarası (saç çizgisi ve kâkül dalgaları için). */
 export function hairGrid(detail: 0 | 1): { rows: number[]; cols: number } {
-  const R = detail ? 14 : 26;
-  return { rows: Array.from({ length: R + 1 }, (_, i) => i / R), cols: detail ? 18 : 36 };
+  const R = detail ? 12 : 21;
+  return { rows: Array.from({ length: R + 1 }, (_, i) => i / R), cols: detail ? 16 : 30 };
 }
 
 export interface HairBuildOpts {
@@ -327,8 +327,8 @@ function darkerHair(ix: number): number {
 /** Uzun saç perdesi: kafanın arkasından sırta iner; üst satırlar kafaya, alt satırlar göğse ağırlıklı. */
 function buildFlap(model: HairModel, st: HairStyle, o: HairBuildOpts, acc: MeshAcc): void {
   const f = o.field;
-  const cols = o.detail ? 8 : 14;
-  const rowsN = o.detail ? 5 : 9;
+  const cols = o.detail ? 6 : 10;
+  const rowsN = o.detail ? 4 : 7;
   const thick = 5;
   const gap = 3.5;
   const yBot = BODY.y.headBase - st.flap;

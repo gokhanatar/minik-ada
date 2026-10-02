@@ -102,7 +102,7 @@ const torsoRows = (() => {
   const ts: number[] = [];
   for (let i = 0; i <= TK; i++) {
     ts.push(i);
-    if (i >= 3 && i <= 7) ts.push(i + 0.5);
+    if (i === 3 || i === 5) ts.push(i + 0.5);
   }
   return ts.map((t) => t / TK);
 })();
@@ -135,7 +135,7 @@ const torso: SegDef = {
   id: "torso",
   kind: "torso",
   side: 0,
-  cols: 20,
+  cols: 16,
   rows: torsoRows,
   poleStart: true,
   poleEnd: true,
@@ -162,8 +162,8 @@ const neck: SegDef = {
   id: "neck",
   kind: "neck",
   side: 0,
-  cols: 12,
-  rows: [168, 172, 176, 179, 182, 185, 189, 196].map((y) => (y - NECK_Y0) / (NECK_Y1 - NECK_Y0)),
+  cols: 10,
+  rows: [168, 174, 179, 182, 186, 196].map((y) => (y - NECK_Y0) / (NECK_Y1 - NECK_Y0)),
   poleStart: false,
   poleEnd: false,
   length: 0,
@@ -223,8 +223,8 @@ const head: SegDef = {
   id: "head",
   kind: "head",
   side: 0,
-  cols: 24,
-  rows: Array.from({ length: 17 }, (_, i) => i / 16),
+  cols: 22,
+  rows: Array.from({ length: 15 }, (_, i) => i / 14),
   poleStart: true,
   poleEnd: true,
   length: 0,
@@ -251,7 +251,7 @@ interface LimbSpec {
   weight: (a: number) => Weight2;
 }
 
-const CAP_ANGLES = [0, 35, 65, 90];
+const CAP_ANGLES = [0, 45, 90];
 
 function limbParam(len: number, r0: number, r1: number) {
   const c0 = (r0 * Math.PI) / 2, c1 = (r1 * Math.PI) / 2;
@@ -290,7 +290,7 @@ function makeLimb(s: LimbSpec): SegDef {
     id: s.id,
     kind: "limb",
     side: s.side,
-    cols: 12,
+    cols: 10,
     rows: P.rows,
     poleStart: true,
     poleEnd: true,
@@ -387,7 +387,7 @@ function makeHand(side: 1 | -1): SegDef {
     id: side === 1 ? "hand_S" : "hand_D",
     kind: "hand",
     side,
-    cols: 12,
+    cols: 8,
     rows,
     poleStart: true,
     poleEnd: true,
@@ -441,7 +441,7 @@ function makeFoot(side: 1 | -1): SegDef {
     id: side === 1 ? "foot_S" : "foot_D",
     kind: "foot",
     side,
-    cols: 12,
+    cols: 8,
     rows,
     poleStart: true,
     poleEnd: true,

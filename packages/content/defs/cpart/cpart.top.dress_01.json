@@ -1,0 +1,42 @@
+{
+  "id": "cpart.top.dress_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "dress"
+  ],
+  "nameKey": "cpart.top.dress_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 556544,
+  "needs": 0,
+  "hidesSlots": [
+    "bottom"
+  ],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 2,
+      "neckDepth": 3,
+      "sleeve": 8,
+      "sleeveEase": 2,
+      "skirt": 1,
+      "skirtLen": 19,
+      "skirtFlare": 10,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    25,
+    9
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

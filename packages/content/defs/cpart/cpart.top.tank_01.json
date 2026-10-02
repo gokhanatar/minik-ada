@@ -1,0 +1,36 @@
+{
+  "id": "cpart.top.tank_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "tank"
+  ],
+  "nameKey": "cpart.top.tank_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 15360,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 5,
+      "neckDepth": 14,
+      "sleeve": 0,
+      "hemY": 92,
+      "hemEase": 1
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    18
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

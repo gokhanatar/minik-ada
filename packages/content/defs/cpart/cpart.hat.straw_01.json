@@ -1,0 +1,48 @@
+{
+  "id": "cpart.hat.straw_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hat",
+    "summer"
+  ],
+  "nameKey": "cpart.hat.straw_01.name",
+  "origin": "base",
+  "slot": "hat",
+  "layer": 6,
+  "covers": 13,
+  "needs": 0,
+  "occupies": 5,
+  "hidesSlots": [],
+  "compressSlots": [
+    "hair"
+  ],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "headTop",
+      "forehead"
+    ],
+    "contact": "seat",
+    "params": {
+      "cls": 3,
+      "depth": 40,
+      "tilt": 4,
+      "crownH": 34,
+      "brimW": 24,
+      "brimDroop": 3
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    18,
+    32
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

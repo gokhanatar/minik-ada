@@ -1,0 +1,47 @@
+{
+  "id": "cpart.hat.band_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hat",
+    "band"
+  ],
+  "nameKey": "cpart.hat.band_01.name",
+  "origin": "base",
+  "slot": "hat",
+  "layer": 6,
+  "covers": 0,
+  "needs": 0,
+  "hidesSlots": [],
+  "compressSlots": [
+    "hair"
+  ],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "headTop",
+      "ear_l",
+      "ear_r"
+    ],
+    "contact": "seat",
+    "params": {
+      "cls": 0,
+      "depth": 20,
+      "bandTilt": -18,
+      "bandHalf": 4,
+      "bow": 1
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    16,
+    32
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

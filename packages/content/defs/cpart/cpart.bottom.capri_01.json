@@ -1,0 +1,36 @@
+{
+  "id": "cpart.bottom.capri_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bottom",
+    "pants"
+  ],
+  "nameKey": "cpart.bottom.capri_01.name",
+  "origin": "base",
+  "slot": "bottom",
+  "layer": 2,
+  "covers": 1601536,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "waistY": 108,
+      "legLen": 54,
+      "legEase": 2,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    26,
+    10
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

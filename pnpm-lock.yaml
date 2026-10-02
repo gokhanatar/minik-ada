@@ -116,6 +116,12 @@ importers:
         specifier: 8.3.1
         version: 8.3.1(@types/node@26.6.3)(esbuild@0.28.2)(tsx@4.23.15)
 
+  packages/character:
+    dependencies:
+      '@minik/geo':
+        specifier: workspace:*
+        version: link:../geo
+
   packages/content:
     dependencies:
       '@minik/schema':
@@ -161,6 +167,9 @@ importers:
       '@babylonjs/core':
         specifier: 9.28.0
         version: 9.28.0
+      '@minik/character':
+        specifier: workspace:*
+        version: link:../character
       '@minik/content':
         specifier: workspace:*
         version: link:../content
@@ -197,6 +206,9 @@ importers:
 
   tools/content-gen:
     dependencies:
+      '@minik/character':
+        specifier: workspace:*
+        version: link:../../packages/character
       '@minik/geo':
         specifier: workspace:*
         version: link:../../packages/geo
@@ -209,9 +221,15 @@ importers:
       '@babylonjs/core':
         specifier: 9.28.0
         version: 9.28.0
+      '@minik/character':
+        specifier: workspace:*
+        version: link:../../packages/character
       '@minik/geo':
         specifier: workspace:*
         version: link:../../packages/geo
+      '@minik/render':
+        specifier: workspace:*
+        version: link:../../packages/render
     devDependencies:
       vite:
         specifier: 8.3.1

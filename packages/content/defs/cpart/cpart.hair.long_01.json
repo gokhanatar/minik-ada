@@ -1,0 +1,42 @@
+{
+  "id": "cpart.hair.long_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "long"
+  ],
+  "nameKey": "cpart.hair.long_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 2207,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.long",
+    "params": {
+      "top": 7,
+      "side": 8,
+      "back": 8,
+      "edge": 4,
+      "front": 262,
+      "sideY": 202,
+      "backY": 196,
+      "coverEars": 1,
+      "part": 3,
+      "flap": 40
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    60
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

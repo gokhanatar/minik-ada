@@ -75,7 +75,7 @@ function buildThumbs(opt: SkinOptions, acc: MeshAcc): void {
     const ax = vec.norm(vec.add(vec.scale(d, 0.85), vec.scale(front, 0.5)));
     const side2 = vec.norm(vec.cross(ax, front));
     const up = vec.norm(vec.cross(side2, ax));
-    ellipsoid(acc, c, [up, ax, side2], [4.6, 6.6, 4.2], opt.skin, rigid(side === 1 ? B.hand_S : B.hand_D), opt.detail ? 4 : 6, opt.detail ? 6 : 8);
+    ellipsoid(acc, c, [up, ax, side2], [4.6, 6.6, 4.2], opt.skin, rigid(side === 1 ? B.hand_S : B.hand_D), opt.detail ? 3 : 4, opt.detail ? 5 : 6);
   }
 }
 
@@ -90,7 +90,7 @@ function buildEars(opt: SkinOptions, acc: MeshAcc): void {
     const back = vec.norm(vec.cross(f.n, f.up));
     // hafif geriye yatık yarım disk
     const up = vec.norm(vec.add(f.up, vec.scale(back, side * 0.18)));
-    ellipsoid(acc, c, [f.n, up, vec.norm(vec.cross(f.n, up))], [H.earT * 0.8, H.earR * 0.95, H.earR * 0.68], opt.skin, rigid(B.head), opt.detail ? 4 : 6, opt.detail ? 6 : 10);
+    ellipsoid(acc, c, [f.n, up, vec.norm(vec.cross(f.n, up))], [H.earT * 0.8, H.earR * 0.95, H.earR * 0.68], opt.skin, rigid(B.head), opt.detail ? 3 : 4, opt.detail ? 5 : 7);
   }
 }
 
@@ -102,20 +102,20 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
     // göz: koyu, dikey oval; üstte küçük parıltı
     const e = headFront(side * H.eyeX, H.eyeY);
     const f = frameAt(e.n);
-    ellipsoid(acc, vec.madd(e.p, f.n, 0.15), [f.side, f.up, f.n], [4.9, 6.3, 1.7], FIXED.eye, w, lo ? 4 : 6, lo ? 6 : 10);
+    ellipsoid(acc, vec.madd(e.p, f.n, 0.15), [f.side, f.up, f.n], [4.9, 6.3, 1.7], FIXED.eye, w, lo ? 3 : 4, lo ? 6 : 8);
     if (!lo) {
       const hp = vec.add(vec.add(vec.madd(e.p, f.n, 1.75), vec.scale(f.up, 2.3)), vec.scale(f.side, side * 1.5));
-      ellipsoid(acc, hp, [f.side, f.up, f.n], [1.5, 1.6, 0.5], FIXED.eyeShine, w, 4, 6);
+      ellipsoid(acc, hp, [f.side, f.up, f.n], [1.5, 1.6, 0.5], FIXED.eyeShine, w, 3, 5);
     }
     // allık
     const ck = headFront(side * 35, 225);
     const fc = frameAt(ck.n);
     const blush = skinOrder(opt.skin) >= 4 ? FIXED.blushDark : FIXED.blushLight;
-    ellipsoid(acc, vec.madd(ck.p, fc.n, -0.35), [fc.side, fc.up, fc.n], [5.6, 3.6, 0.9], blush, w, lo ? 3 : 4, lo ? 6 : 10);
+    ellipsoid(acc, vec.madd(ck.p, fc.n, -0.35), [fc.side, fc.up, fc.n], [5.6, 3.6, 0.9], blush, w, 2, lo ? 6 : 9);
   }
   // gülümseme: kafa önüne oturan ince yay
   const pts: V3[] = [];
-  const N = lo ? 4 : 8;
+  const N = lo ? 4 : 6;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     const x = -5.5 + 11 * t;
@@ -123,7 +123,7 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
     const q = headFront(x, y);
     pts.push(vec.madd(q.p, q.n, 0.35));
   }
-  tube(acc, pts, (i) => (i === 0 || i === N ? 0.9 : 1.15), () => FIXED.mouth, () => w, { segs: lo ? 4 : 6, caps: true });
+  tube(acc, pts, (i) => (i === 0 || i === N ? 0.9 : 1.15), () => FIXED.mouth, () => w, { segs: lo ? 4 : 5, caps: true });
 }
 
 /** Kafa yüzeyinde (u, v) adresli normal ofset noktası. */

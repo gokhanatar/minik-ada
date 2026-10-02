@@ -1,0 +1,43 @@
+{
+  "id": "cpart.hair.curly_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "curly"
+  ],
+  "nameKey": "cpart.hair.curly_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 143,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.curly",
+    "params": {
+      "top": 12,
+      "side": 10,
+      "back": 11,
+      "edge": 5,
+      "front": 264,
+      "bangScallop": 3,
+      "bangCount": 6,
+      "sideY": 216,
+      "backY": 200,
+      "coverEars": 1,
+      "curl": 4
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    45
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

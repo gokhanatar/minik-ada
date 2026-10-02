@@ -1,0 +1,37 @@
+{
+  "id": "cpart.bottom.pants_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bottom",
+    "pants"
+  ],
+  "nameKey": "cpart.bottom.pants_01.name",
+  "origin": "base",
+  "slot": "bottom",
+  "layer": 2,
+  "covers": 3698688,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "waistY": 108,
+      "legLen": 68,
+      "legEase": 2,
+      "belt": 1
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    39,
+    55,
+    58
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

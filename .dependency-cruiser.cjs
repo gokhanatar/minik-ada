@@ -23,6 +23,7 @@ module.exports = {
     ...forbidden("core", except("core", "schema"), "core yalnızca schema'ya bağımlıdır"),
     ...forbidden("content", except("content", "schema"), ""),
     ...forbidden("geo", except("geo"), "geo hiçbir şeye bağımlı değildir"),
+    { name: "layers/character-only-geo", comment: "character yalnızca geo'ya bağımlıdır (içerik JSON'u yalnızca testlerde okunur)", severity: "error", from: { path: "^packages/character/" }, to: { path: "^packages/(schema|core|content|i18n|platform|services|render|input|ui|testkit)/", pathNot: "^packages/content/defs/" } },
     ...forbidden("i18n", except("i18n", "schema"), ""),
     ...forbidden("platform", except("platform", "schema", "core"), ""),
     ...forbidden("services", except("services", "schema", "core", "platform"), ""),

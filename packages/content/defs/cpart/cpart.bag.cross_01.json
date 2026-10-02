@@ -1,0 +1,41 @@
+{
+  "id": "cpart.bag.cross_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bag",
+    "cross"
+  ],
+  "nameKey": "cpart.bag.cross_01.name",
+  "origin": "base",
+  "slot": "bag",
+  "layer": 6,
+  "covers": 0,
+  "needs": 0,
+  "occupies": 16896,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "shoulder_r",
+      "waist"
+    ],
+    "contact": "geodesic",
+    "params": {
+      "kind": 0,
+      "strapW": 6
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    34,
+    58,
+    18
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

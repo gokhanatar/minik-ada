@@ -3,6 +3,7 @@ export * from "./units";
 export {
   AffinityState,
   BuildingState,
+  Character, OUTFIT_SLOTS_MAX, Outfit,
   CommandTuple,
   Inventory,
   Island,

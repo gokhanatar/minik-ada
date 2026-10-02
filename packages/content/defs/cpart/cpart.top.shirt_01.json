@@ -1,0 +1,42 @@
+{
+  "id": "cpart.top.shirt_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "shirt"
+  ],
+  "nameKey": "cpart.top.shirt_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 48640,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 4,
+      "neckDepth": 8,
+      "sleeve": 34,
+      "sleeveEase": 2,
+      "hemY": 90,
+      "hemEase": 1,
+      "hemShape": 1,
+      "placket": 1,
+      "pocket": 1
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    21,
+    5,
+    42
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

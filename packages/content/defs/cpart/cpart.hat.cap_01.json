@@ -1,0 +1,46 @@
+{
+  "id": "cpart.hat.cap_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hat",
+    "cap"
+  ],
+  "nameKey": "cpart.hat.cap_01.name",
+  "origin": "base",
+  "slot": "hat",
+  "layer": 6,
+  "covers": 9,
+  "needs": 0,
+  "occupies": 1,
+  "hidesSlots": [],
+  "compressSlots": [
+    "hair"
+  ],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "headTop",
+      "forehead"
+    ],
+    "contact": "seat",
+    "params": {
+      "cls": 1,
+      "depth": 32,
+      "tilt": 8,
+      "visor": 24
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    23,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

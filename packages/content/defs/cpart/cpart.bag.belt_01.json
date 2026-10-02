@@ -1,0 +1,41 @@
+{
+  "id": "cpart.bag.belt_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bag",
+    "belt"
+  ],
+  "nameKey": "cpart.bag.belt_01.name",
+  "origin": "base",
+  "slot": "bag",
+  "layer": 6,
+  "covers": 0,
+  "needs": 0,
+  "occupies": 16384,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "waist"
+    ],
+    "contact": "ring",
+    "params": {
+      "kind": 1,
+      "beltY": 100,
+      "strapW": 6
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    37,
+    53,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

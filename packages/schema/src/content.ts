@@ -407,6 +407,44 @@ export const Research = ContentBase.extend({
 });
 export type Research = z.infer<typeof Research>;
 
+/** Karakter parçası yuvası (docs/47 §4.1.4; 19 yuva). */
+export const Slot = z.enum(["hair", "beard", "brow", "eyes", "face", "skin", "top", "jacket", "bottom", "shoes", "hat", "glasses", "earring", "necklace", "wrist", "bag", "mask", "back", "effect"]);
+export type Slot = z.infer<typeof Slot>;
+export const AnchorFrame = z.enum(["headTop", "forehead", "noseBridge", "ear_l", "ear_r", "neck", "shoulder_l", "shoulder_r", "back", "waist", "wrist_l", "wrist_r", "hand_l", "hand_r", "foot_l", "foot_r"]);
+const CPartParams = z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9]*$/), int());
+const SLOT_LAYER: Record<Slot, number> = { skin: 0, eyes: 0, brow: 0, face: 0, beard: 1, top: 2, bottom: 2, shoes: 2, jacket: 4, hair: 6, hat: 6, glasses: 6, earring: 6, necklace: 6, wrist: 6, bag: 6, mask: 6, back: 6, effect: 6 };
+const SLOT_FIT: Partial<Record<Slot, "shell" | "anchor" | "volume">> = { top: "shell", bottom: "shell", shoes: "shell", jacket: "shell", hair: "volume", beard: "volume", hat: "anchor", glasses: "anchor", earring: "anchor", necklace: "anchor", wrist: "anchor", bag: "anchor", mask: "anchor", back: "anchor", effect: "anchor" };
+/** Karakter parçası (docs/47 §4.1.4, docs/13 §4). Ölçü tablosuna göre üretilen reçete parametreleri. */
+export const CharacterPart = ContentBase.extend({
+  slot: Slot,
+  layer: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4), z.literal(6)]),
+  covers: int().min(0).max(2 ** 32 - 1),
+  needs: int().min(0).max(2 ** 32 - 1),
+  occupies: int().min(0).max(2 ** 32 - 1).optional(),
+  hidesSlots: z.array(Slot).max(8),
+  compressSlots: z.array(Slot).max(8).optional(),
+  fit: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("shell"), cut: CPartParams }),
+    z.object({ kind: z.literal("anchor"), frames: z.array(AnchorFrame).min(1).max(4), contact: z.string().regex(/^[a-z_]+$/), params: CPartParams.optional() }),
+    z.object({ kind: z.literal("volume"), recipe: z.string().regex(/^[a-z][a-z0-9_.]*$/), params: CPartParams.optional() }),
+  ]),
+  rigid: z.boolean().optional(),
+  colorChannels: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  defaultColors: z.array(int().min(0).max(63)).min(1).max(3),
+  printSlot: z.boolean().optional(),
+  rigVersion: int().min(1),
+  for: z.array(z.enum(["player", "npc"])).min(1),
+  recipe: ContentId.optional(),
+}).superRefine((d, ctx) => {
+  if (d.defaultColors.length !== d.colorChannels) ctx.addIssue({ code: "custom", message: "defaultColors uzunluğu colorChannels'a eşit olmalı" });
+  if (SLOT_LAYER[d.slot] !== d.layer) ctx.addIssue({ code: "custom", message: `katman yuvaya uymuyor (${d.slot} -> ${SLOT_LAYER[d.slot]})` });
+  const fit = SLOT_FIT[d.slot];
+  if (fit && fit !== d.fit.kind) ctx.addIssue({ code: "custom", message: `fit.kind yuvaya uymuyor (${d.slot} -> ${fit})` });
+  if (d.hidesSlots.includes(d.slot)) ctx.addIssue({ code: "custom", message: "parça kendi yuvasını gizleyemez" });
+  if (!d.id.startsWith(`cpart.${d.slot}.`)) ctx.addIssue({ code: "custom", message: "kimlik cpart.<yuva>.<ad>_nn biçiminde olmalı" });
+});
+export type CharacterPart = z.infer<typeof CharacterPart>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -419,4 +457,5 @@ export const SCHEMA_BY_PREFIX = {
   qst: Quest,
   npc: Npc,
   research: Research,
+  cpart: CharacterPart,
 } as const;

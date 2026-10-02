@@ -1,0 +1,163 @@
+import { BODY } from "./body-table";
+import { headFront } from "./body";
+import { MeshAcc, slab, tube } from "./builder";
+import { clamp, vec, type RV3, type V3 } from "./math";
+import type { Corridor } from "./hair";
+import { HEAD_CENTER, headRadius } from "./segments";
+import { B, rigid } from "./skeleton";
+import { channelsOf, num, type PartDef } from "./types";
+
+/**
+ * Gözlük (docs/13 §3.5): üç nokta oturması. Köprü burun köprüsü çerçevesine yaslanır, saplar
+ * şakakta etkin yüzeyin 1 ab dışından geçerek kulak üst noktasına ulaşır; cam merkezleri göz
+ * merkezlerine hizalı, cam düzlemi yüzeyden 6 ab önde. Kafaya rijit bağlı.
+ */
+
+export const LENS_GAP = 6;
+export const ARM_R = 0.9;
+
+export interface GlassesPlan {
+  readonly lensR: number;
+  readonly shape: number;
+  readonly rim: number;
+  readonly centers: [V3, V3];
+  readonly bridge: V3[];
+  readonly arms: [V3[], V3[]];
+  /** Temas örnekleri: köprü ve iki kulak noktası (nokta, hedef yüzey noktası). */
+  readonly contacts: { p: V3; surface: V3 }[];
+}
+
+function outline(shape: number, R: number, k: number, N: number): [number, number] {
+  const a = (2 * Math.PI * k) / N;
+  const c = Math.cos(a), s = Math.sin(a);
+  if (shape === 1) {
+    const e = 0.42;
+    return [R * 1.08 * Math.sign(c) * Math.pow(Math.abs(c), e), R * 0.86 * Math.sign(s) * Math.pow(Math.abs(s), e)];
+  }
+  if (shape === 2) {
+    // güneş (damla): üst geniş, alt yuvarlak
+    const y = s > 0 ? R * 0.84 * s : R * 1.02 * s;
+    return [R * 1.12 * Math.sign(c) * Math.pow(Math.abs(c), 0.7), y];
+  }
+  return [R * c, R * s];
+}
+
+export function planGlasses(part: PartDef): GlassesPlan {
+  const p = part.fit.kind === "anchor" ? (part.fit.params ?? {}) : {};
+  const H = BODY.head;
+  const lensR = clamp(num(p, "lensR", 10), 8, 12);
+  const shape = clamp(num(p, "shape", 0), 0, 2);
+  const rim = clamp(num(p, "rim", 12), 8, 22) / 10;
+  const centers: V3[] = [];
+  for (const side of [1, -1]) {
+    const e = headFront(side * H.eyeX, H.eyeY);
+    centers.push([side * H.eyeX, H.eyeY, e.p[2] + LENS_GAP]);
+  }
+  // köprü: iki camın iç kenarından burun köprüsü noktasına inen yay
+  const nb = headFront(0, H.eyeY + 1);
+  const bridgeLow: V3 = [0, H.eyeY + 1.5, nb.p[2] + ARM_R + 0.4];
+  const inS: V3 = vec.add(centers[0]!, [-lensR * (shape === 1 ? 1.08 : 1) - rim * 0.3, 1.5, 0]);
+  const inD: V3 = vec.add(centers[1]!, [lensR * (shape === 1 ? 1.08 : 1) + rim * 0.3, 1.5, 0]);
+  const bridge: V3[] = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    const x = inS[0] + (inD[0] - inS[0]) * t;
+    const lift = 2.5 * Math.sin(Math.PI * t);
+    const z = inS[2] + (bridgeLow[2] - inS[2]) * Math.sin(Math.PI * t);
+    bridge.push([x, inS[1] + lift, z]);
+  }
+  // saplar: menteşeden kulak üstüne, kafa yüzeyinin ARM_R + 1 dışından
+  const arms: V3[][] = [];
+  const contacts: { p: V3; surface: V3 }[] = [];
+  for (const [i, side] of [
+    [0, 1],
+    [1, -1],
+  ] as const) {
+    const hinge: V3 = vec.add(centers[i]!, [side * (lensR * (shape === 2 ? 1.12 : shape === 1 ? 1.08 : 1) + rim * 0.4), 1.5, -0.8]);
+    const earTop: V3 = [side * H.ax, H.earY + H.earR + ARM_R + 1.3, H.earZ - 2];
+    const dirOf = (q: RV3) => vec.norm(vec.sub(q, HEAD_CENTER));
+    const d0 = dirOf(hinge), d1 = dirOf(earTop);
+    const pts: V3[] = [hinge];
+    const M = 6;
+    for (let k = 1; k <= M; k++) {
+      const t = k / M;
+      const d = vec.norm(vec.lerp(d0, d1, t));
+      const y = hinge[1] + (earTop[1] - hinge[1]) * t;
+      // yatay yönde kafa yüzeyine izdüşür, sonra 1 + ARM_R dışarı
+      const horiz = vec.norm([d[0], 0, d[2]]);
+      const dirH = vec.norm([horiz[0], (y - HEAD_CENTER[1]) / 60, horiz[2]]);
+      void dirH;
+      const pr = surfaceAtHeight(horiz, y);
+      const q = vec.madd(pr.p, pr.n, 1 + ARM_R);
+      // menteşe yakınında yüzeyden uzak (cam önde), sona doğru yüzeye yaslanır
+      pts.push(t < 0.35 ? vec.lerp(vec.lerp(hinge, q, t / 0.35), q, t / 0.35) : q);
+    }
+    // kulak arkası kancası
+    const last = pts[pts.length - 1]!;
+    const hook1: V3 = [last[0] - side * 0.6, last[1] - 3.5, last[2] - 4.5];
+    const h1 = surfaceAtHeight(vec.norm([hook1[0], 0, hook1[2]]), hook1[1]);
+    pts.push(vec.madd(h1.p, h1.n, 1 + ARM_R));
+    const hook2: V3 = [last[0] - side * 1.4, last[1] - 9, last[2] - 6];
+    const h2 = surfaceAtHeight(vec.norm([hook2[0], 0, hook2[2]]), hook2[1]);
+    pts.push(vec.madd(h2.p, h2.n, 1 + ARM_R));
+    arms.push(pts);
+    const ear = pts[M]!;
+    contacts.push({ p: ear, surface: surfaceAtHeight(vec.norm([ear[0], 0, ear[2]]), ear[1]).p });
+  }
+  contacts.push({ p: bridge[3]!, surface: headFront(0, bridge[3]![1]).p });
+  return { lensR, shape, rim, centers: [centers[0]!, centers[1]!], bridge, arms: [arms[0]!, arms[1]!], contacts };
+}
+
+/** Yatay yön + yükseklikte kafa yüzeyi (y sabit düzlemde süperelips). */
+export function surfaceAtHeight(horiz: RV3, y: number): { p: V3; n: V3 } {
+  let lo = 0, hi = 80;
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    const q: V3 = [horiz[0] * m, y - HEAD_CENTER[1], horiz[2] * m];
+    if (vec.len(q) < headRadius(vec.norm(q))) lo = m;
+    else hi = m;
+  }
+  const r = (lo + hi) / 2;
+  const p: V3 = [horiz[0] * r, y, horiz[2] * r];
+  const H = BODY.head;
+  const n = 2.4;
+  const yy = y - HEAD_CENTER[1];
+  const g: V3 = [
+    (Math.sign(p[0]) * Math.pow(Math.abs(p[0]) / H.ax, n - 1)) / H.ax,
+    (Math.sign(yy) * Math.pow(Math.abs(yy) / H.ay, n - 1)) / H.ay,
+    (Math.sign(p[2]) * Math.pow(Math.abs(p[2]) / H.az, n - 1)) / H.az,
+  ];
+  return { p, n: vec.norm(g) };
+}
+
+/** Sap koridorları (saç itme; docs/13 §3.6 SA x GZ "I"). */
+export function glassesCorridors(plan: GlassesPlan): Corridor[] {
+  return plan.arms.map((path) => ({ path: path.slice(2), clear: 1 + 2 * ARM_R + 1.2, half: 3 }));
+}
+
+export function buildGlasses(part: PartDef, colors: readonly number[] | undefined, plan: GlassesPlan, detail: 0 | 1, acc: MeshAcc): void {
+  const ch = channelsOf(part, colors);
+  const w = rigid(B.head);
+  const start = acc.count;
+  const N = detail ? 10 : 14;
+  const segs = 4;
+  plan.centers.forEach((c, i) => {
+    const side = i === 0 ? 1 : -1;
+    // cam düzlemi hafif sarar (dış kenar geriye)
+    const nrm = vec.norm([side * 0.12, 0, 1]);
+    const ex = vec.norm(vec.cross([0, 1, 0], nrm));
+    const ring: V3[] = [];
+    for (let k = 0; k < N; k++) {
+      const [x, y] = outline(plan.shape, plan.lensR, k, N);
+      ring.push(vec.add(vec.add(c, vec.scale(ex, x)), [0, y, 0]));
+    }
+    tube(acc, [...ring, ring[0]!, ring[1]!], () => plan.rim / 2, () => ch.A, () => w, { segs, caps: false });
+    if (plan.shape === 2) {
+      const inner = ring.map((p) => vec.lerp(p, c, 0.06));
+      slab(acc, inner, nrm, 0.6, ch.B, w);
+    }
+  });
+  tube(acc, plan.bridge, () => plan.rim / 2, () => ch.A, () => w, { segs, caps: false });
+  for (const arm of plan.arms) tube(acc, arm, (i) => (i === 0 ? plan.rim / 2 : ARM_R), () => ch.A, () => w, { segs, caps: true });
+  acc.smoothNormals(start);
+}

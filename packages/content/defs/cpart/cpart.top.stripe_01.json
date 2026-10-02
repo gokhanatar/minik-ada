@@ -1,0 +1,40 @@
+{
+  "id": "cpart.top.stripe_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "tee",
+    "long"
+  ],
+  "nameKey": "cpart.top.stripe_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 245248,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 0,
+      "neckDepth": 3,
+      "sleeve": 64,
+      "sleeveEase": 1,
+      "hemY": 92,
+      "hemEase": 1,
+      "stripes": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    23,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

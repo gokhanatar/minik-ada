@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AffinityId } from "./content";
+import { AffinityId, Slot } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -221,11 +221,43 @@ export const NpcState = z.looseObject({
 });
 export type NpcState = z.infer<typeof NpcState>;
 
+/** Karakter renk dizini: boyanabilir palet hücresi 0..63 (docs/13 §3.9). */
+const CharColor = int().min(0).max(63);
+/** Kıyafet (docs/47 §4.2.3): parçalar idTable indeksi (defIx), renkler yuva başına 1..3 kanal. */
+export const Outfit = z.looseObject({
+  name: z.string().max(24).optional(),
+  emblem: Emblem.optional(),
+  parts: z.partialRecord(Slot, int().min(0)),
+  colors: z.partialRecord(Slot, z.array(CharColor).min(1).max(3)),
+  print: z.looseObject({ slot: Slot, drawingId: Uid }).optional(),
+});
+export type Outfit = z.infer<typeof Outfit>;
+/** Kıyafet yuvası tavanı (Ev L5 10 + Ada Kulübü 3; docs/12 §3.3). */
+export const OUTFIT_SLOTS_MAX = 13;
+
+/**
+ * Karakter dalı (docs/47 §4.2.3). Alanlar isteğe bağlıdır: ilk profilde boş nesne gelir, eksik
+ * alan varsayılanıyla okunur (beden: varsayılan ten; kıyafet: boş -> derleyici zorunlu yuvaları
+ * varsayılan parçayla doldurur). `affinities` yaşam sistemiyle ortaktır: Record<AffinityId, {level, xp}>.
+ */
+export const Character = z.looseObject({
+  body: z.looseObject({ skin: CharColor, proportions: z.literal(0) }).optional(),
+  current: Outfit.optional(),
+  outfits: z.array(Outfit).max(OUTFIT_SLOTS_MAX).optional(),
+  affinities: z.partialRecord(AffinityId, AffinityState).optional(),
+  idleSet: z.string().max(32).optional(),
+  walkSet: z.string().max(32).optional(),
+  emotes: z.array(int().min(0)).optional(),
+  pos: z.tuple([U, U, U]).optional(),
+  yaw: Deg.optional(),
+});
+export type Character = z.infer<typeof Character>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
   player: Player,
-  character: z.looseObject({ affinities: z.partialRecord(AffinityId, AffinityState).optional() }),
+  character: Character,
   inventory: Inventory,
   wallet: Wallet,
   islands: z.array(Island).min(1),

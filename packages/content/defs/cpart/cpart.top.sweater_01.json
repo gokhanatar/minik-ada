@@ -1,0 +1,39 @@
+{
+  "id": "cpart.top.sweater_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "knit"
+  ],
+  "nameKey": "cpart.top.sweater_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 245504,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 3,
+      "sleeve": 64,
+      "sleeveEase": 2,
+      "hemY": 94,
+      "hemEase": 2,
+      "ease": 1,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    24,
+    40
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "cpart.shoes.sandal_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "shoes",
+    "sandal"
+  ],
+  "nameKey": "cpart.shoes.sandal_01.name",
+  "origin": "base",
+  "slot": "shoes",
+  "layer": 2,
+  "covers": 2097152,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "shaftY": 16,
+      "soleT": 2,
+      "ease": 1,
+      "sandal": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    34,
+    42
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -1,5 +1,5 @@
 import { LAYER } from "./body-table";
-import { vec, type RV3, type V3 } from "./math";
+import { lerp, smoothstep, vec, type RV3, type V3 } from "./math";
 import { SEGMENTS, segGrid, type SegDef, type SegId } from "./segments";
 
 /**
@@ -14,7 +14,7 @@ import { SEGMENTS, segGrid, type SegDef, type SegId } from "./segments";
  * köşesinin çift doğrusal ofseti en az alt katmanın ofseti + kalınlıktır (M1 >= 0 yapı gereği).
  */
 
-export type FieldFn = (s: SegDef, u: number, v: number, p: V3) => number;
+export type FieldFn = (s: SegDef, u: number, v: number, p: RV3) => number;
 
 export interface ShellLayer {
   /** Parça kimliği ya da "underwear". */
@@ -226,7 +226,7 @@ function dilate(src: Float64Array, R: number, cols: number, s: SegDef): Float64A
 
 export function bilinear(arr: Float64Array, rows: readonly number[], cols: number, u: number, v: number): number {
   const R = rows.length;
-  let r = 0;
+  let r: number;
   if (u >= rows[R - 1]!) r = R - 2;
   else {
     let lo = 0, hi = R - 1;
@@ -262,11 +262,12 @@ function bendAndInnerLimit(s: SegDef, u: number, p: RV3, below: number, thick: n
     const inner = isArm ? p[2] > 2 : p[2] < -2;
     if (inner) ease = 0;
   }
-  if (s.id.startsWith("thigh")) {
+  if (s.id.startsWith("thigh") || s.id.startsWith("shin")) {
     const toward: V3 = [-s.side, 0, 0];
     const axisP = s.axisPoint(u);
     const dir = vec.norm(vec.sub(p, axisP));
-    if (vec.dot(dir, toward) > 0.75) ease = Math.min(ease, Math.max(0, LAYER.innerThighMax - below - thick));
+    const k = smoothstep(0.2, 0.75, vec.dot(dir, toward));
+    if (k > 0) ease = lerp(ease, Math.min(ease, Math.max(0, LAYER.innerThighMax - below - thick)), k);
   }
   return ease;
 }

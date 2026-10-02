@@ -172,8 +172,8 @@ export function topGarment(part: PartDef, colors: readonly number[] | undefined,
       });
     }
     if (stripes) {
-      if (s.kind === "torso") out.push({ field: (_s, _u, _v, p) => bandField(p[1], 12, 5, hemY + 2), color: ch.B });
-      if (isUpper(s) || isFore(s)) out.push({ field: (ss, u) => bandField(armA(ss, u), 12, 5, 4), color: ch.B });
+      if (s.kind === "torso") out.push({ field: (_s, _u, _v, p) => bandField(p[1], 18, 8, hemY + 4), color: ch.B });
+      if (isUpper(s) || isFore(s)) out.push({ field: (ss, u) => bandField(armA(ss, u), 18, 8, 7), color: ch.B });
     }
     out.push({ field: null, color: ch.A });
     return out;
@@ -409,16 +409,18 @@ export function skirtRing(f: OffsetField, order: number, y: number, len: number,
 
 /** Etek köşesi ağırlığı: orta hatta kalça, yanlara doğru o yanın uyluğu; alt kısım `hem` kemiğine. */
 export function skirtWeight(p: RV3): Weight2 {
-  const leg = p[0] >= 0 ? B.thigh_S : B.thigh_D;
-  const share = Math.pow(clamp(Math.abs(p[0]) / 22, 0, 1), 0.8) * smoothstep(SKIRT_TOP_Y, 64, p[1]) * 0.85;
-  const other = p[1] < 72 ? B.hem : B.hips;
-  return blend(other, leg, share);
+  const s = smoothstep(-12, 12, p[0]);
+  if (p[1] <= 79.5) return blend(B.thigh_D, B.thigh_S, s);
+  const t = smoothstep(84, 79.5, p[1]);
+  const dom = s >= 0.5 ? B.thigh_S : B.thigh_D;
+  const dominance = Math.abs(2 * s - 1) * 0.5 + 0.5;
+  return blend(p[1] < 78 ? B.hem : B.hips, dom, t * dominance);
 }
 
 function buildSkirt(ctx: ExtraCtx, acc: MeshAcc, o: SkirtOpts): void {
   const f = ctx.field;
   const yHem = BODY.y.hip - o.len;
-  const cols = ctx.detail ? 12 : 24;
+  const cols = ctx.detail ? 12 : 20;
   const nRows = ctx.detail ? 4 : 7;
   const n = 2.25;
   const ys: number[] = [];
@@ -465,7 +467,7 @@ function buildSkirt(ctx: ExtraCtx, acc: MeshAcc, o: SkirtOpts): void {
 function buildSole(ctx: ExtraCtx, acc: MeshAcc, side: 1 | -1, soleT: number, color: number, tag: string): void {
   const s = seg(side === 1 ? "foot_S" : "foot_D");
   const f = ctx.field;
-  const N = ctx.detail ? 10 : 18;
+  const N = ctx.detail ? 10 : 12;
   // ayak dış hattı: kabuğun alt kenarının (y ~ 1) dışı
   const outline: V3[] = [];
   for (let k = 0; k < N; k++) {
@@ -519,7 +521,7 @@ function footUAtZ(z: number): number {
 function buildLaces(ctx: ExtraCtx, acc: MeshAcc, side: 1 | -1, color: number, _tag: string): void {
   const s = seg(side === 1 ? "foot_S" : "foot_D");
   const f = ctx.field;
-  for (const z of [7, 11.5, 16]) {
+  for (const z of [8, 14]) {
     const u = footUAtZ(z);
     const pts: V3[] = [];
     for (const v of [0.9, 0.95, 0, 0.05, 0.1]) {
@@ -527,7 +529,7 @@ function buildLaces(ctx: ExtraCtx, acc: MeshAcc, side: 1 | -1, color: number, _t
       pts.push(vec.madd(p, n, f.top(s.id, u, v) + 0.7));
     }
     const w = s.weight(u, 0, pts[2]!);
-    tube(acc, pts, () => 0.9, () => color, () => w, { segs: ctx.detail ? 4 : 6 });
+    tube(acc, pts, () => 0.9, () => color, () => w, { segs: 4 });
   }
 }
 

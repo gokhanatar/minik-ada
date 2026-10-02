@@ -4,5 +4,5 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": { "gen": "tsx src/gen-decor.ts", "typecheck": "tsc --noEmit -p ." },
-  "dependencies": { "@minik/geo": "workspace:*", "@minik/schema": "workspace:*" }
+  "dependencies": { "@minik/character": "workspace:*", "@minik/geo": "workspace:*", "@minik/schema": "workspace:*" }
 }
