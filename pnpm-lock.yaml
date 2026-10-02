@@ -213,6 +213,15 @@ importers:
         specifier: 4.6.5
         version: 4.6.5
 
+  packages/services:
+    dependencies:
+      '@minik/core':
+        specifier: workspace:*
+        version: link:../core
+      '@minik/schema':
+        specifier: workspace:*
+        version: link:../schema
+
   packages/testkit:
     dependencies:
       '@minik/content':
@@ -224,6 +233,9 @@ importers:
       '@minik/schema':
         specifier: workspace:*
         version: link:../schema
+      '@minik/services':
+        specifier: workspace:*
+        version: link:../services
       fast-check:
         specifier: 4.10.2
         version: 4.10.2

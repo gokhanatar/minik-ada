@@ -1,0 +1,39 @@
+{
+  "id": "qst.story.selin_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "story"
+  ],
+  "nameKey": "qst.story.selin_05.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.story.selin_04"
+  },
+  "kind": "story",
+  "giver": "npc.resident.librarian_01",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "upgrade",
+          "mode": "state",
+          "id": "bld.knowledge.library_01",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "rewards": [],
+  "repeat": "once",
+  "optional": true,
+  "priority": 70,
+  "picture": {
+    "target": "bld.knowledge.library_01",
+    "rewardIcon": "cur.premium.inci_01"
+  }
+}

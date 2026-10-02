@@ -1331,5 +1331,193 @@
   "col.recipe.handcraft_01.name": {
     "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
     "maxLen": 20
+  },
+  "item.iap.deco.evening_lights_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.deco.garden_party_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.deco.seaside_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.outfit.explorer_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.outfit.gardener_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.outfit.starry_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.pack.founder_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.parts.arches_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.skin.pastel_town_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.iap.skin.wood_cabin_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.build.cafe_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.build.grove_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.build.level2_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.build.library_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.build.storage_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.craft.glass_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.craft.plank_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.craft.refine_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.craft.ten_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.craft.three_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.daily.activity_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.daily.craft_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.daily.gather_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.daily.place_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.daily.request_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.craft_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.decor_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.garden_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.gather_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.house_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.upgrade_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.tutorial.workshop_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.story.lale_01.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.lale_02.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.lale_03.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.lale_04.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.lale_05.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.selin_01.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.selin_02.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.selin_03.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.selin_04.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.selin_05.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.zehra_01.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.zehra_02.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.zehra_03.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.zehra_04.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
+  },
+  "qst.story.zehra_05.name": {
+    "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
+    "maxLen": 32
   }
 }

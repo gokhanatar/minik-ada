@@ -1,0 +1,22 @@
+{
+  "id": "iap.deco.evening_lights_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "iap",
+    "decor"
+  ],
+  "nameKey": "item.iap.deco.evening_lights_01.name",
+  "descKey": "item.iap.deco.evening_lights_01.desc",
+  "origin": "paid",
+  "productId": "iap.deco.evening_lights_01",
+  "type": "non_consumable",
+  "section": "decor",
+  "grants": [],
+  "giftCopies": 2,
+  "priceTier": "K4",
+  "parentGate": true,
+  "familyShareable": true,
+  "refundPolicy": "keep_placed"
+}

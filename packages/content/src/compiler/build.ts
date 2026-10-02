@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { OverlapClass } from "@minik/schema";
+import { loadIslandSources, validateIslands } from "./islands";
 import { validateDefs, validateParcelRules, type Issue, type SourceDef, type ValidatedSet } from "./validate";
 
 /**
@@ -77,9 +78,10 @@ export function loadRules(rulesDir: string, issues: Issue[], defs?: ValidatedSet
   return out;
 }
 
-export function buildContent(defsDir: string, contentVersion: string, rulesDir = join(defsDir, "..", "rules")): BuildResult {
+export function buildContent(defsDir: string, contentVersion: string, rulesDir = join(defsDir, "..", "rules"), islandsDir = join(defsDir, "..", "islands")): BuildResult {
   const { defs, issues } = validateDefs(loadSources(defsDir));
   const rules = loadRules(rulesDir, issues, defs);
+  issues.push(...validateIslands(loadIslandSources(islandsDir), defs));
   if (issues.length > 0) return { ok: false, issues, output: null };
   const byPack = new Map<string, Record<string, unknown>[]>();
   for (const id of [...defs.keys()].sort()) {

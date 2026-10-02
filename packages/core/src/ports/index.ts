@@ -50,6 +50,8 @@ export interface WallClock {
 export interface ContentLookup {
   get<T = Record<string, unknown>>(id: string): T | undefined;
   rule<T = unknown>(name: string): T | undefined;
+  /** Önekli kimlikler, sıralı (ContentDb verir; görev tepkisi tüm `qst.*` tanımlarını tarar). */
+  withPrefix?(prefix: string): string[];
 }
 
 export const emptyContent: ContentLookup = { get: () => undefined, rule: () => undefined };

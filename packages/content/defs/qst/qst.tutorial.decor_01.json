@@ -1,0 +1,44 @@
+{
+  "id": "qst.tutorial.decor_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "tutorial"
+  ],
+  "nameKey": "qst.tutorial.decor_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.tutorial.garden_01"
+  },
+  "kind": "tutorial",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "place",
+          "count": 3,
+          "distinct": true
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 80
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "skippable": true,
+  "priority": 100,
+  "picture": {
+    "target": "deco.plant.flower_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

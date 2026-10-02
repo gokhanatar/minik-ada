@@ -1,0 +1,22 @@
+{
+  "id": "iap.outfit.gardener_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "iap",
+    "outfit"
+  ],
+  "nameKey": "item.iap.outfit.gardener_01.name",
+  "descKey": "item.iap.outfit.gardener_01.desc",
+  "origin": "paid",
+  "productId": "iap.outfit.gardener_01",
+  "type": "non_consumable",
+  "section": "outfit",
+  "grants": [],
+  "giftCopies": 0,
+  "priceTier": "K2",
+  "parentGate": true,
+  "familyShareable": true,
+  "refundPolicy": "keep_placed"
+}

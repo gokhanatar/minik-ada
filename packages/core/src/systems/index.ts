@@ -14,6 +14,8 @@ import { researchHandlers } from "./research";
 import { craftingHandlers } from "./crafting";
 import { gatherHandlers } from "./gather";
 import { lifeHandlers } from "./life";
+import { rewardHandlers } from "./reward";
+import { questHandlers, questReactions } from "./quest";
 import { collectionHandlers, collectionReaction } from "./collection";
 import { expansionHandlers } from "./expansion";
 import { worldHandlers } from "./world";
@@ -35,15 +37,21 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   craftingHandlers as readonly CommandHandler[],
   gatherHandlers as readonly CommandHandler[],
   lifeHandlers as readonly CommandHandler[],
+  rewardHandlers as readonly CommandHandler[],
+  questHandlers as readonly CommandHandler[],
   terrainHandlers as readonly CommandHandler[],
   collectionHandlers as readonly CommandHandler[],
   expansionHandlers as readonly CommandHandler[],
   worldHandlers as readonly CommandHandler[],
 ];
 
+/** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
+const REACTIONS = [...questReactions];
+
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
   for (const list of SYSTEMS) for (const h of list) r.register(h);
+  for (const fn of REACTIONS) r.addReaction(fn);
   r.addReaction(collectionReaction);
   return r;
 }
