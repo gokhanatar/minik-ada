@@ -22,9 +22,16 @@ export { clampBox, RING, ringLayout, type RingLayout } from "./ring-layout";
 export { ICONS, iconEntry, resolveIconId, statusIcon, statusLabelKey, type IconEntry } from "./icons/lexicon";
 export { hasIcon, iconSvg, parseSprite, renderIcon, type IconRender } from "./icons/render";
 export { PALETTE_TONES, TONES } from "./icons/shapes";
+export { createControllerCore, type ControllerCore, type ControllerCoreDeps } from "./controller-core";
+export { HudSlots, type HudArea, type HudSlot } from "./hud-slots";
+export { getPanel, hasPanel, panelLayer, registerPanel, type PanelArgs, type PanelDef, type PanelLayer, type PanelProps } from "./panels/registry";
+export { PanelStack, type OpenPanel } from "./panels/stack";
 export {
   NO_PLACEMENT,
   type AppController,
+  type AppEvent,
+  type DispatchResult,
+  type UiCommand,
   type CatalogCategory,
   type CatalogItem,
   type CostLine,

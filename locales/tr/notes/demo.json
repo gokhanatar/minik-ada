@@ -1,0 +1,6 @@
+{
+  "ui.demo.fragment": {
+    "context": "Parçalı dil dosyası örneği (locales/<kod>/ui/*.json). Oyunda görünmez; yükleyici testi doğrular.",
+    "maxLen": 24
+  }
+}

@@ -3,7 +3,7 @@ import type { ContentDb } from "@minik/content";
 import type { Log, Store } from "@minik/core";
 import type { I18n } from "@minik/i18n";
 import { mountUi, type UiHandle } from "@minik/ui";
-import { createAppController, type PlacementPort } from "./app-controller";
+import { createAppController, type GameController, type PlacementPort } from "./app-controller";
 import { buildCatalog } from "./catalog";
 import { loadIconSprite } from "./icons";
 import { createI18n } from "./locales";
@@ -12,6 +12,7 @@ export interface GameUi {
   ui: UiHandle;
   i18n: I18n;
   placement: PlacementPort;
+  controller: GameController;
 }
 
 export interface GameUiDeps {
@@ -44,5 +45,5 @@ export async function mountGameUi(d: GameUiDeps): Promise<GameUi> {
     thumbnails: null,
     log: (sys, ev, data) => d.log.event(sys, ev, data),
   });
-  return { ui, i18n, placement };
+  return { ui, i18n, placement, controller };
 }

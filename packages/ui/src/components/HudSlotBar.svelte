@@ -1,0 +1,35 @@
+<script lang="ts">
+  import { useModel } from "../context";
+  import type { HudArea } from "../hud-slots";
+  import IconButton from "./IconButton.svelte";
+
+  interface Props {
+    area: HudArea;
+  }
+  let { area }: Props = $props();
+  const m = useModel();
+  const slots = $derived(m.hudSlots.filter((s) => s.area === area));
+</script>
+
+{#if slots.length}
+  <div class="hud-slots {area}">
+    {#each slots as s (s.id)}
+      <IconButton icon={s.icon} size={56} label={m.t(s.labelKey)} attention={s.attention ?? false} onpress={() => s.press()} />
+    {/each}
+  </div>
+{/if}
+
+<style>
+  .hud-slots {
+    display: flex;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .hud-slots.side {
+    position: fixed;
+    inset-inline-end: var(--edge-inline);
+    inset-block-start: 50%;
+    flex-direction: column;
+    transform: translateY(-50%);
+  }
+</style>
