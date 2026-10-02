@@ -2,7 +2,6 @@ import { defineRecipe, type BuildCtx, type Mesh, type Vec3 } from "../../package
 import {
   BLD_PARAMS,
   Y0,
-  ball,
   box,
   crate,
   chimney,
@@ -93,7 +92,7 @@ export default defineRecipe({
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
 
     if (L === 1) {
       // açık tezgâh, dört direkli eğik tente, yanında kalas ve kütük tabure

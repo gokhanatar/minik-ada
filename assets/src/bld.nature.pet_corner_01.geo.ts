@@ -197,7 +197,6 @@ export default defineRecipe({
     const sand = g.color("clay", 1);
     const red = g.color("coral", 2);
     const pink = g.color("coral", 1);
-    const fine = g.lod(1);
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
@@ -295,7 +294,6 @@ export default defineRecipe({
     }
 
     const path = pathStones(g, sand, DX, 1.7, 0.95, 2);
-    if ((globalThis as any).__DBG) (globalThis as any).__DBG(parts);
     return finish(g, ID, p, g.merge(yardSlab(g, LOTS[ID], lawn), path), parts, pts);
   },
 });

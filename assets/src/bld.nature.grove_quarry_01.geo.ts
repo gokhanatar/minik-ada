@@ -416,7 +416,6 @@ export default defineRecipe({
 
     // avlu: kapıdan açıklığa basamak taşları
     const path = pathStones(g, stoneLt, 0, 1.7, 1.0, 2);
-    if ((globalThis as any).__DBG) (globalThis as any).__DBG(parts);
     return finish(g, ID, p, g.merge(yardSlab(g, LOTS[ID], lawn), path, ground), parts, pts);
   },
 });

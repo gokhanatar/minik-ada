@@ -127,7 +127,7 @@ export default defineRecipe({
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
 
     if (L === 1) {
       // tek tezgâh: çizgili tente, tezgâhta terazi, önde kasalar ve çuvallar

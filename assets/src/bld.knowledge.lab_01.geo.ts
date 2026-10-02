@@ -169,7 +169,7 @@ export default defineRecipe({
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
     // deney tezgâhı (tezgâh 0.65 m): dolap gövde, tabla, üstünde şişeler
     const workbench = (x: number, z: number, len: number) => {
       parts.push(

@@ -114,7 +114,7 @@ export default defineRecipe({
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
     // masa + iki tabure; oturma noktaları taburelerde, masaya bakar
     const table = (id: string, x: number, z: number, along: "x" | "z" = "x") => {
       const a: Vec3 = along === "x" ? [x - 0.4, Y0, z] : [x, Y0, z - 0.4];

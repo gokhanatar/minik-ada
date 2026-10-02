@@ -141,7 +141,7 @@ export default defineRecipe({
     const pts: Pt[] = [];
     // ana yapı merkezi (sol arka)
     const mx = -0.5, mz = -0.55;
-    let path: Part = null;
+    let path: Part;
 
     if (L === 1) {
       // taş platform, ön basamak, ortada taş ayaklı büyük teleskop; yanda harita sehpası

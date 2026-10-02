@@ -173,7 +173,7 @@ export default defineRecipe({
     const fine = g.lod(1);
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
 
     if (L === 1) {
       // açık sahne: tahta kürsü, kemerli fon perdesi, davul seti, hoparlör, mikrofon

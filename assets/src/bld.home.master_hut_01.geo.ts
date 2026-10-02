@@ -113,7 +113,7 @@ export default defineRecipe({
     const DX = 0;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
 
     if (L === 1) {
       // dört direkli çadır tente, altında çizim masası ve tabure; önde el arabası, kalas ve taş

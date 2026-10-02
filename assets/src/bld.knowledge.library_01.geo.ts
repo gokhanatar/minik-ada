@@ -175,7 +175,7 @@ export default defineRecipe({
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    let path: Part = null;
+    let path: Part;
     let rug: Part = null;
 
     if (L === 1) {

@@ -18,6 +18,7 @@ import {
   SILHOUETTES,
   silhouette,
   type BuildingId,
+  type LotInfo,
 } from "./bld-lib";
 
 const recipes = await loadBuildingRecipes();
@@ -52,7 +53,7 @@ describe("bina reçeteleri", () => {
   });
 
   for (const [id, recipe] of recipes) {
-    const lot = LOTS[id as BuildingId];
+    const lot: LotInfo = LOTS[id as BuildingId];
     const source = readFileSync(join(ASSETS_DIR, `${id}.geo.ts`), "utf8");
     describe(id, () => {
       it(

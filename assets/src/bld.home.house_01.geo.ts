@@ -60,7 +60,7 @@ export default defineRecipe({
     const parts: Part[] = [];
     const pts: Pt[] = [];
     // kapı yolu avlunun parçasıdır (üstünde yürünür, çarpışmaya girmez)
-    let path: Part = null;
+    let path: Part;
 
     if (L === 1) {
       // tek göz kulübe: tombul gövde, kalın düz çatı başlığı, tek pencere
