@@ -477,6 +477,42 @@ export const Purchase = ContentBase.extend({
 });
 export type Purchase = z.infer<typeof Purchase>;
 
+/**
+ * Evcil hayvan türü (docs/47 §4.1.11, docs/21). Kumar yok: her hayvan baştan sona görünen
+ * dostluk yoluyla gelir; adımlar toplam sayaçlı hedeflerdir ("üst üste" ifade edilemez, K15).
+ * `paid` varsa hayvan doğrudan fiyatlıdır ve yolu yoktur (satın alınınca dost gelir).
+ * Bakım/açlık/mutluluk alanı bilinçli olarak yoktur.
+ */
+export const PET_SLOTS = ["neck", "head", "back"] as const;
+export const PetSlot = z.enum(PET_SLOTS);
+export type PetSlot = z.infer<typeof PetSlot>;
+/** Yol aşaması sayısı (İz, Yakınlaşma, Dost; docs/21 §3.2). */
+export const PET_PATH_STEPS = 3;
+
+export const Pet = ContentBase.extend({
+  species: Tag,
+  /** Tür beden vekili ve çerçeve seti (docs/21 §3.6); render karakter sistemindedir. */
+  proxy: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  friendship: z.object({
+    steps: z.array(z.object({ objectives: z.array(Objective).min(1).max(3), picture: ContentId })).max(PET_PATH_STEPS),
+  }),
+  paid: ContentId.optional(),
+  /** Hareket: hız onda bir hücre/sn (kedi 14 = 1,4 hücre/sn). */
+  move: z.object({ mode: z.enum(["walk", "fly", "swim"]), speed: int().min(1).max(40) }),
+  /** İlgi noktası etiketleri (dekor etiketi ya da `pet` etkileşim noktası türü). */
+  interests: z.array(Tag).min(1).max(8),
+  behaviors: z.array(z.enum(["follow", "sleep", "play", "sit", "explore"])).min(1).max(5),
+  accessorySlots: z.array(PetSlot).max(PET_SLOTS.length),
+  colorChannels: int().min(1).max(3),
+  defaultColors: z.array(ColorIx).min(1).max(3),
+}).superRefine((p, ctx) => {
+  const steps = p.friendship.steps.length;
+  if (p.paid && steps > 0) ctx.addIssue({ code: "custom", message: "ücretli hayvanın dostluk yolu olmaz" });
+  if (!p.paid && steps !== PET_PATH_STEPS) ctx.addIssue({ code: "custom", message: `dostluk yolu ${PET_PATH_STEPS} aşamalıdır` });
+  if (new Set(p.accessorySlots).size !== p.accessorySlots.length) ctx.addIssue({ code: "custom", message: "kozmetik yuvası iki kez" });
+});
+export type Pet = z.infer<typeof Pet>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -492,4 +528,5 @@ export const SCHEMA_BY_PREFIX = {
   col: Collection,
   ach: Achievement,
   iap: Purchase,
+  pet: Pet,
 } as const;

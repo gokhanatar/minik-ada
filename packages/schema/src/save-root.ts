@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AffinityId, OBJECTIVE_MAX_COUNT, Spatial } from "./content";
+import { AffinityId, OBJECTIVE_MAX_COUNT, PET_PATH_STEPS, PetSlot, Spatial } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -448,6 +448,36 @@ export const CollectionState = z.looseObject({
 });
 export type CollectionState = z.infer<typeof CollectionState>;
 
+/**
+ * Evcil hayvan durumu (docs/47 §4.2.12, docs/21 §4). Tür tanımı başına bir kayıt: dost
+ * olunmadan önce yol sayaçlarını, sonra hayvanı taşır. Sayaçlar yalnız artar (küsme/kaçma
+ * yok); açlık/mutluluk alanı yoktur. Konum ve anlık davranış kaydedilmez (kipten hesaplanır).
+ * `pathSeq`/`bondSeq`: son sayılan etkileşimin eylem sayacı (saat değil, K15).
+ */
+export const PET_ACTIVE_MAX = 3;
+export const PetPathState = z.looseObject({
+  step: int().min(0).max(PET_PATH_STEPS),
+  progress: z.array(count().max(OBJECTIVE_MAX_COUNT)).max(3),
+  seen: z.array(z.array(z.string().min(1).max(64)).max(OBJECTIVE_MAX_COUNT)).max(3).optional(),
+});
+export type PetPathState = z.infer<typeof PetPathState>;
+
+export const PetState = z.looseObject({
+  defIx: int().min(0),
+  owned: z.boolean(),
+  friendship: PetPathState,
+  uid: Uid.optional(),
+  source: z.enum(["path", "paid", "reward"]).optional(),
+  mode: z.enum(["follow", "roam"]).optional(),
+  bond: count(),
+  pathSeq: count().optional(),
+  bondSeq: count().optional(),
+  name: z.looseObject({ text: z.string().optional(), emblem: Emblem, status: NameStatus }).optional(),
+  accessories: z.partialRecord(PetSlot, int().min(0)),
+  colors: z.array(ColorIx).max(3),
+});
+export type PetState = z.infer<typeof PetState>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
@@ -471,7 +501,7 @@ export const SaveRoot = z.looseObject({
   quests: QuestState,
   collections: CollectionState,
   research: z.looseObject({ done: z.array(int().min(0)) }),
-  pets: Pending,
+  pets: z.array(PetState).max(64),
   npcs: z.array(NpcState).max(64),
   events: Pending,
   social: z.looseObject({ friends: Pending, visits: Pending, reactions: Pending, blocked: z.array(z.string()) }),

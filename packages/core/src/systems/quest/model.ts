@@ -129,6 +129,7 @@ export function rewardCommands(rewards: readonly Reward[] | undefined, reason: s
       case "cpart":
       case "emblem":
       case "card":
+      case "pet":
         out.push({ type: "reward.grant", payload: { kind: r.kind, id: r.id } });
         break;
       default:

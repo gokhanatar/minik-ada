@@ -7,7 +7,7 @@ import { idIndex } from "../shared/id-table";
  * Sistemler birbirini içe aktarmadığı için ortak okuma burada durur; görev, bina, NPC ve
  * mağaza aynı anlamı paylaşır.
  *
- * Henüz sistemi yazılmamış dallar (koleksiyon, hayvan, yaratım, dünya, etkinlik...) docs/47
+ * Henüz sistemi yazılmamış dallar (koleksiyon, yaratım, dünya, etkinlik...) docs/47
  * şekline göre gevşek okunur: dal ya da alan yoksa koşul `false` (çökme yok). Bilinmeyen tip
  * ve derinlik sınırını aşan düğüm de `false` döner (docs/47 §5 "condition_unknown_type").
  */
@@ -156,7 +156,8 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
     }
     case "pet_owned": {
       const ix = idIndex(root, c.id);
-      return ix >= 0 && arr(root.pets).some((p) => isObj(p) && p["defIx"] === ix && p["owned"] === true);
+      // docs/47 PetState: tür başına bir kayıt; dost olunca `owned`.
+      return ix >= 0 && root.pets.some((p) => p.defIx === ix && p.owned);
     }
     case "entitlement": {
       const ix = idIndex(root, c.id);
