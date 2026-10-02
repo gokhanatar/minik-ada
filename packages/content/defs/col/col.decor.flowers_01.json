@@ -1,0 +1,26 @@
+{
+  "id": "col.decor.flowers_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.flowers_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.plant.flower_01"
+    },
+    {
+      "ref": "deco.plant.pot_01"
+    },
+    {
+      "ref": "deco.nature.mushroom_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

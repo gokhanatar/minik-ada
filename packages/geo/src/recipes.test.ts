@@ -5,9 +5,8 @@ const mods = import.meta.glob<Recipe>("../../../assets/src/*.geo.ts", { eager: t
 const sources = import.meta.glob<string>("../../../assets/src/*.geo.ts", { eager: true, import: "default", query: "?raw" });
 
 const entries = Object.entries(mods)
+  .filter(([path]) => path.split("/").pop()!.startsWith("deco."))
   .map(([path, recipe]) => ({ path, recipe, file: path.split("/").pop()!.replace(/\.geo\.ts$/, ""), source: sources[path] ?? "" }))
-  // bina reçeteleri (bld.*) kendi testlerinde: tools/content-gen/src/buildings.test.ts
-  .filter((e) => e.file.startsWith("deco."))
   .sort((a, b) => a.file.localeCompare(b.file));
 
 const EXPECTED = [

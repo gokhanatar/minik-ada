@@ -1,0 +1,20 @@
+{
+  "id": "col.decor.fences_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.fences_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.fence.picket_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

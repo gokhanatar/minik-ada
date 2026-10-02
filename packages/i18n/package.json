@@ -1,0 +1,17 @@
+{
+  "name": "@minik/i18n",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "pseudo": "tsx scripts/pseudo.ts",
+    "check": "tsx scripts/check.ts"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.20",
+    "intl-messageformat": "12.1.2",
+    "zod": "4.6.5"
+  }
+}

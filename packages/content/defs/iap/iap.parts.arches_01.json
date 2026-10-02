@@ -1,0 +1,22 @@
+{
+  "id": "iap.parts.arches_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "iap",
+    "creator"
+  ],
+  "nameKey": "item.iap.parts.arches_01.name",
+  "descKey": "item.iap.parts.arches_01.desc",
+  "origin": "paid",
+  "productId": "iap.parts.arches_01",
+  "type": "non_consumable",
+  "section": "creator",
+  "grants": [],
+  "giftCopies": 2,
+  "priceTier": "K3",
+  "parentGate": true,
+  "familyShareable": true,
+  "refundPolicy": "keep_placed"
+}

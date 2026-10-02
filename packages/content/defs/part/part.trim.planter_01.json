@@ -1,0 +1,187 @@
+{
+  "id": "part.trim.planter_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "trim",
+    "planter",
+    "garden"
+  ],
+  "nameKey": "item.part.trim.planter_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "trim",
+  "family": "trim",
+  "geo": {
+    "recipe": "part.trim.planter_01"
+  },
+  "recipe": "rcp.part.trim_planter_01",
+  "colorChannels": 3,
+  "defaultColors": [
+    42,
+    17,
+    43
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 64,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 8,
+      "max": 32,
+      "step": 4,
+      "default": 8
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 4,
+      "max": 16,
+      "step": 2,
+      "default": 6
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -4
+        ],
+        "size": [
+          16,
+          12,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -4
+      ],
+      "size": [
+        16,
+        12,
+        8
+      ]
+    },
+    "height": 12,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "back",
+        "type": "flat",
+        "pos": [
+          0,
+          3,
+          -4
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "front",
+        "type": "flat",
+        "pos": [
+          0,
+          3,
+          4
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "e",
+        "type": "flat",
+        "pos": [
+          8,
+          3,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "flat",
+        "pos": [
+          -8,
+          3,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

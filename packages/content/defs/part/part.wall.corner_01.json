@@ -1,0 +1,338 @@
+{
+  "id": "part.wall.corner_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "wall",
+    "corner",
+    "architecture"
+  ],
+  "nameKey": "item.part.wall.corner_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "wall",
+  "family": "wall",
+  "geo": {
+    "recipe": "part.wall.corner_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    44
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 8,
+      "max": 64,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 8,
+      "max": 64,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 8,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "thick",
+      "kind": "width",
+      "min": 2,
+      "max": 8,
+      "step": 2,
+      "default": 4
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          0,
+          -16
+        ],
+        "size": [
+          3,
+          32,
+          32
+        ]
+      },
+      {
+        "min": [
+          -11,
+          0,
+          -16
+        ],
+        "size": [
+          2,
+          32,
+          5
+        ]
+      },
+      {
+        "min": [
+          -7,
+          0,
+          -16
+        ],
+        "size": [
+          23,
+          32,
+          3
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -16
+      ],
+      "size": [
+        32,
+        32,
+        32
+      ]
+    },
+    "height": 32,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top_x0",
+        "type": "ridge",
+        "pos": [
+          -8,
+          32,
+          -14
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom_x0",
+        "type": "flat",
+        "pos": [
+          -8,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "n0",
+        "type": "flat",
+        "pos": [
+          -8,
+          16,
+          -16
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "top_x1",
+        "type": "ridge",
+        "pos": [
+          8,
+          32,
+          -14
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom_x1",
+        "type": "flat",
+        "pos": [
+          8,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "n1",
+        "type": "flat",
+        "pos": [
+          8,
+          16,
+          -16
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "top_z0",
+        "type": "ridge",
+        "pos": [
+          -14,
+          32,
+          -8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom_z0",
+        "type": "flat",
+        "pos": [
+          -14,
+          0,
+          -8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "w0",
+        "type": "flat",
+        "pos": [
+          -16,
+          16,
+          -8
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "top_z1",
+        "type": "ridge",
+        "pos": [
+          -14,
+          32,
+          8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom_z1",
+        "type": "flat",
+        "pos": [
+          -14,
+          0,
+          8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "w1",
+        "type": "flat",
+        "pos": [
+          -16,
+          16,
+          8
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_e",
+        "type": "rail",
+        "pos": [
+          16,
+          16,
+          -14
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_s",
+        "type": "rail",
+        "pos": [
+          -14,
+          16,
+          16
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "iap.pack.founder_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "iap",
+    "bundle"
+  ],
+  "nameKey": "item.iap.pack.founder_01.name",
+  "descKey": "item.iap.pack.founder_01.desc",
+  "origin": "paid",
+  "productId": "iap.pack.founder_01",
+  "type": "non_consumable",
+  "section": "bundle",
+  "grants": [],
+  "giftCopies": 2,
+  "oneTime": true,
+  "priceTier": "K6",
+  "parentGate": true,
+  "familyShareable": true,
+  "refundPolicy": "keep_placed"
+}

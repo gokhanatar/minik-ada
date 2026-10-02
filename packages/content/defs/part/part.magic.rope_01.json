@@ -1,0 +1,123 @@
+{
+  "id": "part.magic.rope_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "magic",
+    "rope",
+    "hang"
+  ],
+  "nameKey": "item.part.magic.rope_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "magic",
+  "family": "magic",
+  "geo": {
+    "recipe": "part.magic.rope_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    41,
+    42
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 8,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "fabric",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          37,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -2,
+        0,
+        -2
+      ],
+      "size": [
+        4,
+        37,
+        4
+      ]
+    },
+    "height": 37,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "hook",
+        "type": "hook",
+        "pos": [
+          0,
+          36,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "hang",
+        "type": "hang",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

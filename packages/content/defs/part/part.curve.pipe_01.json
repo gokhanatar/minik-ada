@@ -1,0 +1,180 @@
+{
+  "id": "part.curve.pipe_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "curve",
+    "pipe",
+    "curved",
+    "tube"
+  ],
+  "nameKey": "item.part.curve.pipe_01.name",
+  "origin": "research",
+  "unlock": {
+    "type": "research",
+    "id": "research.yapi.kavisli_01"
+  },
+  "kind": "part",
+  "category": "curved",
+  "family": "curve",
+  "geo": {
+    "recipe": "part.curve.pipe_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    30,
+    31
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "arc",
+      "kind": "bend",
+      "min": 15,
+      "max": 360,
+      "step": 15,
+      "default": 90
+    },
+    {
+      "id": "radius",
+      "kind": "width",
+      "min": 8,
+      "max": 64,
+      "step": 8,
+      "default": 16
+    },
+    {
+      "id": "thick",
+      "kind": "width",
+      "min": 4,
+      "max": 16,
+      "step": 4,
+      "default": 8
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -12,
+          0,
+          0
+        ],
+        "size": [
+          4,
+          12,
+          12
+        ]
+      },
+      {
+        "min": [
+          -8,
+          0,
+          -4
+        ],
+        "size": [
+          8,
+          12,
+          16
+        ]
+      },
+      {
+        "min": [
+          -4,
+          0,
+          -12
+        ],
+        "size": [
+          12,
+          12,
+          20
+        ]
+      },
+      {
+        "min": [
+          4,
+          0,
+          -12
+        ],
+        "size": [
+          8,
+          12,
+          12
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -12
+      ],
+      "size": [
+        24,
+        12,
+        24
+      ]
+    },
+    "height": 12,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw+tilt"
+    },
+    "scaleClass": "FREE",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "start",
+        "type": "rail",
+        "pos": [
+          -10,
+          5,
+          6
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end",
+        "type": "rail",
+        "pos": [
+          6,
+          5,
+          -10
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

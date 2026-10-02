@@ -1,0 +1,835 @@
+{
+  "$comment": "Genişleme kuralları (docs/09 §3.3-3.8, docs/24 §3.5). sikke = P(n) = 200 * 1.35^n, n = total - 5; yuvarlama ham değere göre: <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü -> 5.000 (yarım yukarı). Derleyici formülle karşılaştırır.",
+  "version": 1,
+  "formula": {
+    "base": 200,
+    "growthNum": 27,
+    "growthDen": 20,
+    "round": [
+      {
+        "below": 1000,
+        "step": 10
+      },
+      {
+        "below": 10000,
+        "step": 50
+      },
+      {
+        "below": 100000,
+        "step": 500
+      },
+      {
+        "step": 5000
+      }
+    ]
+  },
+  "field": {
+    "min": -3,
+    "max": 2
+  },
+  "start": [
+    [
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      -1,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "cap": 36,
+  "rows": [
+    {
+      "total": 5,
+      "as": 4,
+      "sikke": 200,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 6
+        },
+        {
+          "id": "res.raw.stone_01",
+          "n": 4
+        }
+      ]
+    },
+    {
+      "total": 6,
+      "as": 6,
+      "sikke": 270,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 8
+        },
+        {
+          "id": "res.raw.stone_01",
+          "n": 6
+        }
+      ]
+    },
+    {
+      "total": 7,
+      "as": 8,
+      "sikke": 360,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 10
+        },
+        {
+          "id": "res.raw.stone_01",
+          "n": 8
+        }
+      ]
+    },
+    {
+      "total": 8,
+      "as": 9,
+      "sikke": 490,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 12
+        },
+        {
+          "id": "res.raw.fiber_01",
+          "n": 8
+        }
+      ]
+    },
+    {
+      "total": 9,
+      "as": 11,
+      "sikke": 660,
+      "milestone": "kt1"
+    },
+    {
+      "total": 10,
+      "as": 12,
+      "sikke": 900,
+      "materials": [
+        {
+          "id": "res.raw.stone_01",
+          "n": 14
+        },
+        {
+          "id": "res.proc.plank_01",
+          "n": 4
+        }
+      ]
+    },
+    {
+      "total": 11,
+      "as": 13,
+      "sikke": 1200,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 16
+        },
+        {
+          "id": "res.raw.clay_01",
+          "n": 8
+        }
+      ]
+    },
+    {
+      "total": 12,
+      "as": 14,
+      "sikke": 1650,
+      "materials": [
+        {
+          "id": "res.raw.stone_01",
+          "n": 18
+        },
+        {
+          "id": "res.proc.plank_01",
+          "n": 6
+        }
+      ]
+    },
+    {
+      "total": 13,
+      "as": 15,
+      "sikke": 2200,
+      "materials": [
+        {
+          "id": "res.raw.metal_01",
+          "n": 8
+        },
+        {
+          "id": "res.proc.plank_01",
+          "n": 8
+        }
+      ]
+    },
+    {
+      "total": 14,
+      "as": 16,
+      "sikke": 3000,
+      "milestone": "kt2"
+    },
+    {
+      "total": 15,
+      "as": 18,
+      "sikke": 4000,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 24
+        },
+        {
+          "id": "res.proc.brick_01",
+          "n": 6
+        }
+      ]
+    },
+    {
+      "total": 16,
+      "as": 19,
+      "sikke": 5450,
+      "materials": [
+        {
+          "id": "res.raw.stone_01",
+          "n": 24
+        },
+        {
+          "id": "res.raw.metal_01",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "total": 17,
+      "as": 20,
+      "sikke": 7350,
+      "materials": [
+        {
+          "id": "res.raw.fiber_01",
+          "n": 24
+        },
+        {
+          "id": "res.proc.cloth_01",
+          "n": 6
+        }
+      ]
+    },
+    {
+      "total": 18,
+      "as": 21,
+      "sikke": 9900,
+      "materials": [
+        {
+          "id": "res.raw.metal_01",
+          "n": 14
+        },
+        {
+          "id": "res.proc.brick_01",
+          "n": 8
+        }
+      ]
+    },
+    {
+      "total": 19,
+      "as": 22,
+      "sikke": 13500,
+      "milestone": "kt3"
+    },
+    {
+      "total": 20,
+      "as": 23,
+      "sikke": 18000,
+      "materials": [
+        {
+          "id": "res.raw.crystal_01",
+          "n": 6
+        },
+        {
+          "id": "res.proc.plank_01",
+          "n": 12
+        }
+      ]
+    },
+    {
+      "total": 21,
+      "as": 24,
+      "sikke": 24500,
+      "materials": [
+        {
+          "id": "res.raw.stone_01",
+          "n": 36
+        },
+        {
+          "id": "res.proc.brick_01",
+          "n": 12
+        }
+      ]
+    },
+    {
+      "total": 22,
+      "as": 25,
+      "sikke": 33000,
+      "materials": [
+        {
+          "id": "res.raw.metal_01",
+          "n": 20
+        },
+        {
+          "id": "res.proc.cloth_01",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "total": 23,
+      "as": 26,
+      "sikke": 44500,
+      "materials": [
+        {
+          "id": "res.raw.crystal_01",
+          "n": 8
+        },
+        {
+          "id": "res.proc.glass_01",
+          "n": 6
+        }
+      ]
+    },
+    {
+      "total": 24,
+      "as": 27,
+      "sikke": 60000,
+      "milestone": "kt4"
+    },
+    {
+      "total": 25,
+      "as": 27,
+      "sikke": 81000,
+      "materials": [
+        {
+          "id": "res.raw.wood_01",
+          "n": 48
+        },
+        {
+          "id": "res.proc.brick_01",
+          "n": 16
+        }
+      ]
+    },
+    {
+      "total": 26,
+      "as": 28,
+      "sikke": 110000,
+      "materials": [
+        {
+          "id": "res.raw.stone_01",
+          "n": 48
+        },
+        {
+          "id": "res.proc.glass_01",
+          "n": 8
+        }
+      ]
+    },
+    {
+      "total": 27,
+      "as": 30,
+      "sikke": 145000,
+      "materials": [
+        {
+          "id": "res.raw.metal_01",
+          "n": 28
+        },
+        {
+          "id": "res.proc.cloth_01",
+          "n": 14
+        }
+      ]
+    },
+    {
+      "total": 28,
+      "as": 31,
+      "sikke": 200000,
+      "materials": [
+        {
+          "id": "res.raw.crystal_01",
+          "n": 12
+        },
+        {
+          "id": "res.proc.plank_01",
+          "n": 24
+        }
+      ]
+    },
+    {
+      "total": 29,
+      "as": 31,
+      "sikke": 270000,
+      "milestone": "kt5"
+    },
+    {
+      "total": 30,
+      "as": 32,
+      "sikke": 365000,
+      "materials": [
+        {
+          "id": "res.raw.clay_01",
+          "n": 40
+        },
+        {
+          "id": "res.proc.glass_01",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "total": 31,
+      "as": 33,
+      "sikke": 490000,
+      "materials": [
+        {
+          "id": "res.raw.metal_01",
+          "n": 36
+        },
+        {
+          "id": "res.proc.brick_01",
+          "n": 20
+        }
+      ]
+    },
+    {
+      "total": 32,
+      "as": 34,
+      "sikke": 660000,
+      "materials": [
+        {
+          "id": "res.raw.crystal_01",
+          "n": 16
+        },
+        {
+          "id": "res.proc.cloth_01",
+          "n": 18
+        }
+      ]
+    },
+    {
+      "total": 33,
+      "as": 35,
+      "sikke": 890000,
+      "materials": [
+        {
+          "id": "res.proc.plank_01",
+          "n": 40
+        },
+        {
+          "id": "res.proc.glass_01",
+          "n": 12
+        }
+      ]
+    },
+    {
+      "total": 34,
+      "as": 37,
+      "sikke": 1205000,
+      "milestone": "kt6"
+    },
+    {
+      "total": 35,
+      "as": 38,
+      "sikke": 1625000,
+      "materials": [
+        {
+          "id": "res.proc.brick_01",
+          "n": 30
+        },
+        {
+          "id": "res.raw.crystal_01",
+          "n": 18
+        }
+      ]
+    },
+    {
+      "total": 36,
+      "as": 40,
+      "sikke": 2195000,
+      "materials": [
+        {
+          "id": "res.proc.glass_01",
+          "n": 16
+        },
+        {
+          "id": "res.raw.crystal_01",
+          "n": 20
+        }
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "key": "kt1",
+      "total": 9,
+      "steps": [
+        {
+          "kind": "deliver",
+          "materials": [
+            {
+              "id": "res.raw.wood_01",
+              "n": 20
+            },
+            {
+              "id": "res.raw.stone_01",
+              "n": 16
+            },
+            {
+              "id": "res.proc.plank_01",
+              "n": 6
+            }
+          ]
+        },
+        {
+          "kind": "component",
+          "station": "bld.home.workshop_01",
+          "materials": [
+            {
+              "id": "res.proc.plank_01",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "kind": "assemble"
+        }
+      ]
+    },
+    {
+      "key": "kt2",
+      "total": 14,
+      "steps": [
+        {
+          "kind": "deliver",
+          "materials": [
+            {
+              "id": "res.raw.stone_01",
+              "n": 30
+            },
+            {
+              "id": "res.raw.metal_01",
+              "n": 12
+            },
+            {
+              "id": "res.proc.brick_01",
+              "n": 10
+            }
+          ]
+        },
+        {
+          "kind": "component",
+          "station": "bld.home.workshop_01",
+          "materials": [
+            {
+              "id": "res.raw.metal_01",
+              "n": 6
+            }
+          ]
+        },
+        {
+          "kind": "assemble"
+        }
+      ]
+    },
+    {
+      "key": "kt3",
+      "total": 19,
+      "steps": [
+        {
+          "kind": "deliver",
+          "materials": [
+            {
+              "id": "res.raw.metal_01",
+              "n": 24
+            },
+            {
+              "id": "res.proc.glass_01",
+              "n": 8
+            },
+            {
+              "id": "res.proc.plank_01",
+              "n": 20
+            }
+          ]
+        },
+        {
+          "kind": "component",
+          "station": "bld.home.workshop_01",
+          "materials": [
+            {
+              "id": "res.proc.glass_01",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "kind": "assemble"
+        }
+      ]
+    },
+    {
+      "key": "kt4",
+      "total": 24,
+      "steps": [
+        {
+          "kind": "deliver",
+          "materials": [
+            {
+              "id": "res.proc.plank_01",
+              "n": 36
+            },
+            {
+              "id": "res.proc.cloth_01",
+              "n": 20
+            },
+            {
+              "id": "res.raw.metal_01",
+              "n": 24
+            }
+          ]
+        },
+        {
+          "kind": "component",
+          "station": "bld.home.workshop_01",
+          "materials": [
+            {
+              "id": "res.raw.metal_01",
+              "n": 8
+            }
+          ]
+        },
+        {
+          "kind": "assemble"
+        }
+      ]
+    },
+    {
+      "key": "kt5",
+      "total": 29,
+      "steps": [
+        {
+          "kind": "deliver",
+          "materials": [
+            {
+              "id": "res.raw.stone_01",
+              "n": 60
+            },
+            {
+              "id": "res.proc.brick_01",
+              "n": 30
+            },
+            {
+              "id": "res.raw.crystal_01",
+              "n": 14
+            }
+          ]
+        },
+        {
+          "kind": "component",
+          "station": "bld.home.workshop_01",
+          "materials": [
+            {
+              "id": "res.raw.crystal_01",
+              "n": 6
+            }
+          ]
+        },
+        {
+          "kind": "assemble"
+        }
+      ]
+    },
+    {
+      "key": "kt6",
+      "total": 34,
+      "steps": [
+        {
+          "kind": "deliver",
+          "materials": [
+            {
+              "id": "res.proc.plank_01",
+              "n": 50
+            },
+            {
+              "id": "res.raw.metal_01",
+              "n": 40
+            },
+            {
+              "id": "res.proc.glass_01",
+              "n": 20
+            },
+            {
+              "id": "res.raw.crystal_01",
+              "n": 16
+            }
+          ]
+        },
+        {
+          "kind": "component",
+          "station": "bld.home.workshop_01",
+          "materials": [
+            {
+              "id": "res.proc.glass_01",
+              "n": 8
+            }
+          ]
+        },
+        {
+          "kind": "assemble"
+        }
+      ]
+    }
+  ],
+  "discovery": {
+    "cp": 30,
+    "sikkeByAs": {
+      "base": 60,
+      "growthNum": 6,
+      "growthDen": 5,
+      "round": 5,
+      "table": [
+        60,
+        70,
+        85,
+        105,
+        125,
+        150,
+        180,
+        215,
+        260,
+        310,
+        370,
+        445,
+        535,
+        640,
+        770,
+        925,
+        1110,
+        1330,
+        1595,
+        1915,
+        2300,
+        2760,
+        3310,
+        3975,
+        4770,
+        5725,
+        6870,
+        8240,
+        9890,
+        11870,
+        14245,
+        17090,
+        20510,
+        24610,
+        29535,
+        35440,
+        42530,
+        51035,
+        61240,
+        73490
+      ]
+    },
+    "rings": {
+      "innerEdge": 2,
+      "innerCorner": 1,
+      "outer": 7
+    },
+    "kinds": [
+      {
+        "key": "wreck",
+        "count": 4,
+        "rewards": [
+          [
+            {
+              "id": "res.proc.plank_01",
+              "n": 6
+            }
+          ],
+          [
+            {
+              "id": "res.raw.fiber_01",
+              "n": 10
+            }
+          ],
+          [
+            {
+              "id": "res.proc.glass_01",
+              "n": 4
+            }
+          ],
+          [
+            {
+              "id": "res.proc.cloth_01",
+              "n": 6
+            }
+          ]
+        ]
+      },
+      {
+        "key": "rocks",
+        "count": 3,
+        "rewards": [
+          [
+            {
+              "id": "res.raw.metal_01",
+              "n": 8
+            }
+          ],
+          [
+            {
+              "id": "res.raw.crystal_01",
+              "n": 4
+            }
+          ],
+          [
+            {
+              "id": "res.raw.crystal_01",
+              "n": 8
+            }
+          ]
+        ]
+      },
+      {
+        "key": "ancient",
+        "count": 3,
+        "rewards": [
+          [
+            {
+              "id": "res.raw.stone_01",
+              "n": 12
+            }
+          ],
+          [
+            {
+              "id": "res.proc.brick_01",
+              "n": 8
+            }
+          ],
+          [
+            {
+              "id": "res.raw.crystal_01",
+              "n": 6
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

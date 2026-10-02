@@ -1,0 +1,20 @@
+{
+  "name": "@minik/ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --threshold error --fail-on-warnings"
+  },
+  "dependencies": {
+    "@minik/core": "workspace:*",
+    "@minik/i18n": "workspace:*",
+    "@minik/schema": "workspace:*",
+    "svelte": "5.57.1"
+  },
+  "devDependencies": {
+    "svelte-check": "4.7.6",
+    "typescript": "6.0.3"
+  }
+}

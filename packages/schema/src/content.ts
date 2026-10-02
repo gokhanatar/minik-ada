@@ -106,7 +106,8 @@ export const Reward = z.discriminatedUnion("kind", [
 ]);
 export type Reward = z.infer<typeof Reward>;
 
-export const SocketType = z.enum(["flat", "edge", "post", "hole", "hinge", "rail", "hang"]);
+/** docs/15 §3.7.2 tipleri; `post` (= peg) ve `hinge` (Canlandır aç/kapa menteşesi) eski adlar olarak kalır. */
+export const SocketType = z.enum(["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic", "post", "hinge"]);
 const Unit3 = z.tuple([int().min(-1).max(1), int().min(-1).max(1), int().min(-1).max(1)]);
 export const Socket = z.object({ id: z.string().min(1), type: SocketType, pos: Vec3U, normal: Unit3, gender: z.enum(["plug", "hole", "flat"]).optional() });
 export const InteractionPoint = z.object({
@@ -407,6 +408,75 @@ export const Research = ContentBase.extend({
 });
 export type Research = z.infer<typeof Research>;
 
+/**
+ * Ada Defteri sayfası (docs/26 §3.4, §4). docs/47 §4.1.13 bir tanımda çok sayfa öngörür; burada
+ * docs/26'daki gibi tanım = sayfa (`col.<kategori>.<isim>_nn`): yeni içerik var olan sayfaya
+ * eklenmez, yeni kimlikle yeni sayfa açar (§3.8). `frozen` olmayan sayfa taslaktır: girdileri
+ * değişebileceği için ödül taşıyamaz ve alınamaz (doğrulayıcı V-K04).
+ */
+export const CollectionKind = z.enum([
+  "furniture", "decor", "clothing", "hair", "pet", "building", "material", "theme",
+  "music", "discovery", "sea", "seed", "recipe", "card", "creation", "pack",
+]);
+export type CollectionKind = z.infer<typeof CollectionKind>;
+/** Sayfa başına en çok çıkartma (docs/26 §3.1). */
+export const COLLECTION_PAGE_MAX = 24;
+
+export const Collection = ContentBase.extend({
+  kind: CollectionKind,
+  entries: z
+    .array(z.object({ ref: ContentId, hint: z.object({ icons: z.array(z.string().regex(/^[a-z][a-z0-9_.]*$/)).min(1).max(3) }).optional() }))
+    .max(COLLECTION_PAGE_MAX),
+  rewards: z.array(Reward).max(4),
+  frozen: z.boolean(),
+  /** Yaratımlar portfolyosu: girdiler oyuncu durumundan gelir, ödülsüzdür (docs/26 §3.5). */
+  dynamic: z.literal("player_creations").optional(),
+});
+export type Collection = z.infer<typeof Collection>;
+
+/** Başarım sayaç eşiği tavanı (docs/26 §3.6 tablosundaki en yüksek eşik; gündelik 30 gün, A11). */
+export const ACHIEVEMENT_AT_MAX = 60;
+
+/** Başarım ailesi (docs/26 §3.6): 3 kademe, yalnızca İnci; sayaç bir hedef türüdür (docs/47 §3.4). */
+export const Achievement = ContentBase.extend({
+  counter: z.object({ type: ObjectiveType, distinct: z.boolean(), tag: Tag.optional() }),
+  tiers: z.array(z.object({ at: int().min(1).max(ACHIEVEMENT_AT_MAX), inci: count().min(1).max(5) })).length(3),
+});
+export type Achievement = z.infer<typeof Achievement>;
+
+/**
+ * Mağaza ürünü (docs/47 §4.1.15, docs/25 §3.3, §4). 1.0'da yalnızca tüketilmeyen ürün; ürün
+ * kimliği iki mağazada aynıdır ve tanım kimliğine eşittir. Sikke/malzeme/İlham/CP/İnci veren
+ * ödül türü şemada yoktur (para ilerleme satın almaz, docs/25 §1). Fiyat koda/içeriğe gömülmez:
+ * yalnızca kademe; ekranda mağazanın yerel fiyatı gösterilir.
+ */
+export const PRICE_TIERS = ["K1", "K2", "K3", "K4", "K5", "K6", "K7"] as const;
+export const PurchaseGrant = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("recipe"), id: ContentId }),
+  z.object({ kind: z.literal("item"), id: ContentId }),
+  z.object({ kind: z.literal("cpart"), id: ContentId }),
+  z.object({ kind: z.literal("emblem"), id: ContentId }),
+  z.object({ kind: z.literal("card"), id: ContentId }),
+  z.object({ kind: z.literal("skin"), id: ContentId }),
+]);
+export type PurchaseGrant = z.infer<typeof PurchaseGrant>;
+export const Purchase = ContentBase.extend({
+  productId: ContentId,
+  type: z.literal("non_consumable"),
+  section: z.enum(["cosmetic", "decor", "outfit", "skin", "creator", "bundle"]),
+  /** Tam içerik listesi; mağaza sayfasında aynen gösterilir. İçerik üretildikçe dolar. */
+  grants: z.array(PurchaseGrant).max(40),
+  /** Dekor/parça paketlerinde nesne başına hediye kopya (docs/25 §3.3-3). */
+  giftCopies: int().min(0).max(2),
+  oneTime: z.boolean().optional(),
+  priceTier: z.enum(PRICE_TIERS),
+  parentGate: z.literal(true),
+  familyShareable: z.boolean(),
+  /** İade: yerleştirilmiş/giyilmiş olan yerinde kalır, yeni kopya üretilemez (docs/25 §3.8). */
+  refundPolicy: z.literal("keep_placed"),
+});
+export type Purchase = z.infer<typeof Purchase>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -419,4 +489,7 @@ export const SCHEMA_BY_PREFIX = {
   qst: Quest,
   npc: Npc,
   research: Research,
+  col: Collection,
+  ach: Achievement,
+  iap: Purchase,
 } as const;

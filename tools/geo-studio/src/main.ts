@@ -9,6 +9,7 @@ import {
   type StyleIssue,
 } from "@minik/geo";
 import { composeSheet, ThumbRenderer, type SheetTile } from "./contact";
+import { buildPartsSheet } from "./parts";
 import { findRecipe, RECIPES, type RecipeEntry } from "./recipes";
 import { Viewer, type OverlayFlags } from "./viewer";
 
@@ -378,8 +379,59 @@ $("sheet-save").onclick = async () => {
 };
 Object.assign(window, { geoStudioSave: saveToDisk });
 
+// Yapı parçaları sayfası: sekme ve görünüm kodla eklenir (60 parça + birleşik yapılar, tek PNG).
+const partsTab = document.createElement("button");
+partsTab.className = "tab";
+partsTab.textContent = "Parçalar";
+document.querySelector(".tabs")?.append(partsTab);
+const partsView = document.createElement("main");
+partsView.className = "view sheet-view";
+partsView.hidden = true;
+const partsBar = document.createElement("div");
+partsBar.className = "sheet-bar";
+const partsInfo = document.createElement("span");
+partsInfo.className = "muted";
+const partsSave = document.createElement("button");
+partsSave.textContent = "Diske kaydet (parca-temas.png)";
+partsBar.append(partsInfo, partsSave);
+const partsImg = new Image();
+partsImg.style.maxWidth = "100%";
+partsView.append(partsBar, partsImg);
+document.body.append(partsView);
+let partsUrl = "";
+let largeThumbs: ThumbRenderer | null = null;
+async function renderParts(): Promise<string> {
+  thumbs ??= new ThumbRenderer(384);
+  largeThumbs ??= new ThumbRenderer(768);
+  partsUrl = await buildPartsSheet(thumbs, largeThumbs, (d, t) => (partsInfo.textContent = `${d} / ${t}`));
+  partsImg.src = partsUrl;
+  partsInfo.textContent = "hazır";
+  return partsUrl;
+}
+partsSave.onclick = async () => {
+  try {
+    partsInfo.textContent = `kaydedildi: ${await saveToDisk("parca-temas.png", partsUrl || (await renderParts()))}`;
+  } catch (e) {
+    partsInfo.textContent = (e as Error).message;
+  }
+};
+partsTab.onclick = () => {
+  $("view-preview").hidden = true;
+  $("view-sheet").hidden = true;
+  partsView.hidden = false;
+  for (const t of document.querySelectorAll<HTMLButtonElement>(".tab")) t.setAttribute("aria-selected", String(t === partsTab));
+  if (!partsUrl) void renderParts();
+};
+// otomasyon: sayfayı üret ve tools/geo-studio/out/parca-temas.png olarak yaz
+const geoStudioParts = async (): Promise<string> => saveToDisk("parca-temas.png", await renderParts());
+Object.assign(window, { geoStudioParts });
+if (new URLSearchParams(location.hash.slice(1)).get("auto") === "parts") {
+  void geoStudioParts().then((path) => (document.title = `kaydedildi ${path}`), (e: Error) => (document.title = `hata ${e.message}`));
+}
+
 function setView(v: State["view"]): void {
   state.view = v;
+  partsView.hidden = true;
   $("view-preview").hidden = v !== "preview";
   $("view-sheet").hidden = v !== "sheet";
   for (const t of document.querySelectorAll<HTMLButtonElement>(".tab")) t.setAttribute("aria-selected", String(t.dataset["view"] === v));

@@ -1,0 +1,149 @@
+{
+  "id": "part.open.awning_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "open",
+    "awning",
+    "canopy",
+    "opening",
+    "fabric"
+  ],
+  "nameKey": "item.part.open.awning_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "opening",
+  "family": "open",
+  "geo": {
+    "recipe": "part.open.awning_01"
+  },
+  "recipe": "rcp.part.open_awning_01",
+  "colorChannels": 3,
+  "defaultColors": [
+    44,
+    1,
+    2
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "pitch",
+      "kind": "pitch",
+      "min": 15,
+      "max": 60,
+      "step": 15,
+      "default": 30
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "fabric",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          3,
+          -1
+        ],
+        "size": [
+          32,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -16,
+          0,
+          3
+        ],
+        "size": [
+          32,
+          5,
+          3
+        ]
+      },
+      {
+        "min": [
+          -16,
+          7,
+          -6
+        ],
+        "size": [
+          32,
+          2,
+          5
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -6
+      ],
+      "size": [
+        32,
+        9,
+        12
+      ]
+    },
+    "height": 9,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "back",
+        "type": "rail",
+        "pos": [
+          0,
+          7,
+          -6
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

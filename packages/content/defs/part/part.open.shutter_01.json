@@ -1,0 +1,144 @@
+{
+  "id": "part.open.shutter_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "open",
+    "shutter",
+    "opening",
+    "wood"
+  ],
+  "nameKey": "item.part.open.shutter_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "opening",
+  "family": "open",
+  "geo": {
+    "recipe": "part.open.shutter_01"
+  },
+  "recipe": "rcp.part.open_shutter_01",
+  "colorChannels": 2,
+  "defaultColors": [
+    21,
+    22
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 16,
+      "max": 32,
+      "step": 16,
+      "default": 16
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01",
+    "beh.motion.toggle_01"
+  ],
+  "material": "wood",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -1
+        ],
+        "size": [
+          18,
+          14,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -9,
+        0,
+        -1
+      ],
+      "size": [
+        18,
+        14,
+        2
+      ]
+    },
+    "height": 14,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "insert",
+        "type": "insert",
+        "pos": [
+          0,
+          7,
+          -1
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "hinge_w",
+        "type": "hinge",
+        "pos": [
+          -9,
+          7,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

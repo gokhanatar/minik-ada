@@ -1,0 +1,44 @@
+{
+  "id": "qst.build.grove_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "building"
+  ],
+  "nameKey": "qst.build.grove_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 7
+  },
+  "kind": "building",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "build",
+          "mode": "state",
+          "id": "bld.nature.grove_quarry_01",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 215
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 50,
+  "picture": {
+    "target": "bld.nature.grove_quarry_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

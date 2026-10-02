@@ -1,0 +1,184 @@
+{
+  "id": "part.fence.post_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "fence",
+    "peg",
+    "wood"
+  ],
+  "nameKey": "item.part.fence.post_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "fence",
+  "family": "fence",
+  "geo": {
+    "recipe": "part.fence.post_01"
+  },
+  "recipe": "rcp.part.fence_post_01",
+  "colorChannels": 2,
+  "defaultColors": [
+    41,
+    42
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 8,
+      "max": 24,
+      "step": 2,
+      "default": 12
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          12,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -2,
+        0,
+        -2
+      ],
+      "size": [
+        4,
+        12,
+        4
+      ]
+    },
+    "height": 12,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "peg",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "top",
+        "type": "peg",
+        "pos": [
+          0,
+          12,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "e",
+        "type": "rail",
+        "pos": [
+          2,
+          5,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "rail",
+        "pos": [
+          -1,
+          5,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "s",
+        "type": "rail",
+        "pos": [
+          0,
+          5,
+          2
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "n",
+        "type": "rail",
+        "pos": [
+          0,
+          5,
+          -1
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}
