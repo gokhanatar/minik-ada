@@ -1,0 +1,87 @@
+{
+  "id": "pet.bird.sparrow_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "pet",
+    "bird",
+    "winged"
+  ],
+  "nameKey": "pet.bird.sparrow_01.name",
+  "origin": "quest",
+  "unlock": {
+    "type": "building",
+    "id": "bld.nature.pet_corner_01"
+  },
+  "species": "bird",
+  "proxy": "bird_v1",
+  "friendship": {
+    "steps": [
+      {
+        "picture": "deco.plant.round_tree_01",
+        "objectives": [
+          {
+            "type": "place",
+            "mode": "state",
+            "tag": "tree",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "picture": "pet.bird.sparrow_01",
+        "objectives": [
+          {
+            "type": "pet_interact",
+            "mode": "event",
+            "id": "pet.bird.sparrow_01",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "picture": "deco.plant.bush_01",
+        "objectives": [
+          {
+            "type": "pet_interact",
+            "mode": "event",
+            "id": "pet.bird.sparrow_01",
+            "count": 4
+          },
+          {
+            "type": "place",
+            "mode": "state",
+            "tag": "plant",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  "move": {
+    "mode": "fly",
+    "speed": 24
+  },
+  "interests": [
+    "tree",
+    "fence",
+    "sign",
+    "bush"
+  ],
+  "behaviors": [
+    "follow",
+    "sleep",
+    "play"
+  ],
+  "accessorySlots": [
+    "neck",
+    "head"
+  ],
+  "colorChannels": 3,
+  "defaultColors": [
+    18,
+    40,
+    8
+  ]
+}

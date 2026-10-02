@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
 import { z } from "zod";
 
 /**
@@ -188,7 +188,69 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   checkQuests(defs, issues);
   checkCollections(defs, issues, ref);
   checkPurchases(defs, issues, ref);
+  checkPets(defs, issues);
+  checkEvents(defs, issues);
   return { defs, issues };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Etkinlik kuralları (docs/28 §3.2 doğrulayıcı kuralları, §3.4 takvim).
+
+/** Tamsayı gün sırası (yıl içi karşılaştırma için 2027 = artık olmayan yıl). */
+function eventDayOfYear(m: number, d: number): number {
+  const cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  return cum[m - 1]! + d - 1;
+}
+
+function checkEvents(defs: ValidatedSet["defs"], issues: Issue[]): void {
+  const push = (rule: string, id: string, message: string) => issues.push({ rule, file: `${id}.json`, id, message });
+  const spans: { id: string; template: string; start: number; end: number }[] = [];
+  for (const [id, { prefix, def }] of defs) {
+    if (prefix !== "evt") continue;
+    const e = def as unknown as EventDef;
+    if (e.template === "creative_week") continue;
+    if ((e.minAs ?? 0) < 5) push("V-V01", id, "etkinlik en düşük AS 5 olmalı (öğretici bölünmez)");
+    if (e.window) {
+      if (e.window.days < 14) push("V-V02", id, "pencere en az 14 gün");
+      const start = eventDayOfYear(e.window.startMonth, e.window.startDay);
+      spans.push({ id, template: e.template, start, end: start + e.window.days - 1 });
+    }
+    const tok = e.token ? defs.get(e.token.currency) : undefined;
+    const td = tok?.def as { role?: string; expiresWithEvent?: string; convertOnExpire?: unknown } | undefined;
+    if (!tok || tok.prefix !== "cur" || td?.role !== "event" || td.expiresWithEvent !== id || !td.convertOnExpire) {
+      push("V-V03", id, "jeton: role event, expiresWithEvent bu etkinlik ve convertOnExpire taşıyan para birimi olmalı");
+    }
+    for (const q of e.questChain) {
+      const qd = defs.get(q);
+      if (!qd || qd.prefix !== "qst" || (qd.def as { kind?: string }).kind !== "season") push("V-V04", id, `zincir görevi season türünde görev olmalı: ${q}`);
+    }
+    if (e.photoQuest && !e.questChain.includes(e.photoQuest)) push("V-V04", id, `foto görevi zincirde değil: ${e.photoQuest}`);
+    const page = e.collectionPage ? defs.get(e.collectionPage) : undefined;
+    const entries = new Set(((page?.def as { entries?: { ref: string }[] } | undefined)?.entries ?? []).map((x) => x.ref));
+    if (!page || page.prefix !== "col") push("V-V05", id, "collectionPage bir col sayfası olmalı");
+    for (const item of [...e.shop.map((s) => s.id), ...(e.stall ? [e.stall] : [])]) {
+      const it = defs.get(item);
+      const d = it?.def as { recipe?: string; origin?: string } | undefined;
+      if (!it || !d?.recipe) push("V-V05", id, `dükkân/tezgah ürünü tarifli yerleştirilebilir olmalı: ${item}`);
+      if (d?.origin === "paid") push("V-V05", id, `etkinlik ürünü ücretli olamaz: ${item}`);
+      if (!entries.has(item)) push("V-V05", id, `ürün etkinlik sayfasının girdisi değil: ${item}`);
+    }
+    for (const n of e.tokenNodes ?? []) {
+      const g = (defs.get(n.id)?.def as { gather?: { res: string } } | undefined)?.gather;
+      if (g?.res !== e.token?.currency) push("V-V06", id, `jeton noktası etkinlik jetonu vermeli: ${n.id}`);
+    }
+  }
+  // Takvim (docs/28 §3.1): aynı anda en çok 1 mevsim + 1 festival; yıl geçişi iki parça sayılır.
+  const parts = (s: { start: number; end: number }): [number, number][] => (s.end < 365 ? [[s.start, s.end]] : [[s.start, 364], [0, s.end - 365]]);
+  for (let i = 0; i < spans.length; i++) {
+    for (let j = i + 1; j < spans.length; j++) {
+      const a = spans[i]!;
+      const b = spans[j]!;
+      if (a.template !== b.template) continue;
+      const hit = parts(a).some(([s1, e1]) => parts(b).some(([s2, e2]) => s1 <= e2 && s2 <= e1));
+      if (hit) push("V-V07", b.id, `takvim çakışması: ${a.id}`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -351,7 +413,11 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     const file = `${id}.json`;
     if (prefix === "deco") {
       const gd = (def as Decoration).gather;
-      if (gd) {
+      // Etkinlik jeton noktası (docs/28 §3.5): etkinliğe özel EP havuzu; ham malzeme yakınsamasına girmez.
+      const token = gd ? defs.get(gd.res) : undefined;
+      if (gd && token?.prefix === "cur" && (token.def as { role?: string }).role === "event") {
+        if ((def as Decoration).origin !== "event") issues.push({ rule: "V-G01", file, id, message: `jeton noktası yalnızca etkinlik dekoru olabilir: ${gd.res}` });
+      } else if (gd) {
         ref(file, id, gd.res, "res");
         addGather(file, id, gd.res, gd.regen);
       }
@@ -393,9 +459,9 @@ const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
 };
 /** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
 const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain"]);
-/** Görevde izinli ödül türleri: hayvan ve Eğilim XP sahipleri gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
-const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card"]);
-const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"] };
+/** Görevde izinli ödül türleri: Eğilim XP sahibi gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
+const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card", "pet"]);
+const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"], pet: ["pet"] };
 
 interface QuestLike {
   id: string;
@@ -484,6 +550,7 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
         if (!QUEST_REWARD_KINDS.has(r.kind)) push("V-Q04", id, `${where}: görevde izinsiz ödül türü ${r.kind}`);
         if (r.id && !prefixOk(r.id, QUEST_REWARD_PREFIX[r.kind])) push("V-Q04", id, `${where}: ödül kimliği çözülmüyor ya da türü yanlış: ${r.id}`);
         if (r.id?.startsWith("cur.premium.") && !(final && (q.kind === "story" || q.kind === "season"))) push("V-Q04", id, `${where}: İnci yalnızca hikaye zinciri sonu ve mevsim görevi ödülü`);
+        if (r.kind === "pet" && r.id && (defs.get(r.id)?.def as { paid?: string } | undefined)?.paid) push("V-Q04", id, `${where}: ücretli hayvan ödül olamaz: ${r.id}`);
       }
     };
     checkRewards(q.onStart, "onStart", false);
@@ -764,4 +831,48 @@ function checkPurchases(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): 
     }
   }
   if (count10 > PRODUCTS_MAX_1_0) issues.push({ rule: "V-M07", file: "iap", message: `1.0 ürün sayısı ${count10} > ${PRODUCTS_MAX_1_0}` });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Evcil hayvan kuralları (docs/21 §3.3 "yol tasarım kuralları", docs/47 §4.1.11).
+
+/** Yolda izinli hedef tipleri (core `PATH_EVENT_MAP` ile aynı) ve durum kipinde ölçülebilenler. */
+const PET_PATH_TYPES = new Set(["place", "pet_interact", "craft", "gather", "build", "activity_do"]);
+const PET_PATH_STATE_TYPES = new Set(["place", "build"]);
+/** Tür başına toplam armağan (yol etkileşimi) üst sınırı (docs/21 §3.3 kural 2). */
+const PET_GIFT_MAX = 10;
+
+function checkPets(defs: ValidatedSet["defs"], issues: Issue[]): void {
+  const tags = new Set<string>();
+  for (const { def } of defs.values()) for (const t of (def["tags"] as string[] | undefined) ?? []) tags.add(t);
+  const push = (rule: string, id: string, message: string) => issues.push({ rule, file: `${id}.json`, id, message });
+  for (const [id, { prefix, def }] of defs) {
+    if (prefix !== "pet") continue;
+    const p = def as unknown as Pet;
+    if (p.nameKey !== `${id}.name`) push("V-H01", id, `nameKey "${id}.name" olmalı`);
+    if (id.split(".")[1] !== p.species) push("V-H01", id, `kimliğin ikinci parçası tür olmalı (${p.species})`);
+    if (p.paid) {
+      if (defs.get(p.paid)?.prefix !== "iap") push("V-H04", id, `paid bir mağaza ürünü olmalı: ${p.paid}`);
+      if (p.origin !== "paid") push("V-H04", id, 'ücretli hayvanın origin değeri "paid" olmalı');
+    } else if (p.origin === "paid") push("V-H04", id, "paid ürünü olmayan hayvan ücretli olamaz");
+    let gifts = 0;
+    p.friendship.steps.forEach((s, si) => {
+      if (!defs.has(s.picture)) push("V-H02", id, `adım ${si + 1}: resim çözülmüyor: ${s.picture}`);
+      for (const o of s.objectives) {
+        const at = `adım ${si + 1} ${o.type}`;
+        if (!PET_PATH_TYPES.has(o.type)) push("V-H02", id, `${at}: yolda izinsiz hedef tipi`);
+        if (o.mode === "state" && !PET_PATH_STATE_TYPES.has(o.type)) push("V-H02", id, `${at}: durum kipinde ölçülemez`);
+        if (o.type === "pet_interact") {
+          if (o.id !== id) push("V-H02", id, `${at}: hayvan etkileşimi kendi kimliğini taşımalı`);
+          gifts += o.count;
+        }
+        if (o.id && !defs.has(o.id)) push("V-H02", id, `${at}: hedef kimliği çözülmüyor: ${o.id}`);
+        if (o.tag && o.type !== "activity_do" && !tags.has(o.tag)) push("V-H02", id, `${at}: etiket hiçbir tanımda yok: ${o.tag}`);
+      }
+    });
+    if (gifts > PET_GIFT_MAX) push("V-H03", id, `toplam armağan ${gifts} > ${PET_GIFT_MAX}`);
+    // İlk aşama (İz) bir yerleştirmedir: hayvan ancak oyuncunun koyduğu nesneyle görünür.
+    const first = p.friendship.steps[0];
+    if (first && !first.objectives.some((o) => o.type === "place")) push("V-H02", id, "ilk aşama (İz) bir yerleştirme hedefi içermeli");
+  }
 }

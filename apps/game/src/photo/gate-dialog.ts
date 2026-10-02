@@ -1,0 +1,80 @@
+import type { GateQuestion, GateScope, GateToken, ParentGate } from "@minik/platform";
+import cancelIcon from "../../../../assets/icons/svg/act-cancel.svg?url";
+import confirmIcon from "../../../../assets/icons/svg/act-confirm.svg?url";
+import undoIcon from "../../../../assets/icons/svg/act-undo.svg?url";
+import { label, t } from "./strings";
+
+/**
+ * Ebeveyn kapısı penceresi (docs/42 §3.3): soru sayı sözcükleriyle yazılır (rakam gösterilmez),
+ * yanıt rakam tuş takımından girilir. Mantık `@minik/platform` ParentGate'tedir; burada yalnızca
+ * gösterim. Kapanınca (iptal / bekleme) null döner.
+ */
+export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateScope): Promise<GateToken | null> {
+  return new Promise((resolve) => {
+    const first = gate.ask(scope);
+    if (!first) {
+      resolve(null);
+      return;
+    }
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:fixed;inset:0;z-index:30;pointer-events:auto;display:grid;place-items:center;background:rgba(74,63,58,.55)";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#FBF5EA;color:#4A3F3A;border-radius:20px;padding:16px;width:min(320px,calc(100vw - 32px));font:600 16px system-ui,sans-serif;text-align:center";
+    const title = document.createElement("div");
+    title.textContent = t("parent_gate.title");
+    title.style.cssText = "font-size:13px;color:#8C7F77;margin-bottom:6px";
+    const q = document.createElement("div");
+    q.style.cssText = "min-height:44px;margin-bottom:10px";
+    const shown = document.createElement("div");
+    shown.style.cssText = "height:40px;border-radius:10px;background:#FFFDF8;border:2px solid #E9DFCF;font:700 22px system-ui;line-height:36px;margin-bottom:10px;letter-spacing:4px";
+    const pad = document.createElement("div");
+    pad.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:8px";
+    box.append(title, q, shown, pad);
+    wrap.appendChild(box);
+    host.appendChild(wrap);
+
+    let input = "";
+    const setQuestion = (qq: GateQuestion) => {
+      q.textContent = t(qq.messageKey, { a: t(`number.${qq.a}`) ?? "", b: t(`number.${qq.b}`) ?? "" });
+      input = "";
+      shown.textContent = "";
+    };
+    const done = (tok: GateToken | null) => {
+      wrap.remove();
+      resolve(tok);
+    };
+    const key = (content: string | { icon: string; aria: string }, fn: () => void) => {
+      const b = document.createElement("button");
+      b.style.cssText = "height:52px;border:0;border-radius:12px;background:#FFFDF8;color:#4A3F3A;font:700 20px system-ui;display:grid;place-items:center";
+      if (typeof content === "string") b.textContent = content;
+      else {
+        b.setAttribute("aria-label", content.aria);
+        const img = document.createElement("img");
+        img.src = content.icon;
+        img.style.cssText = "width:32px;height:32px";
+        b.appendChild(img);
+      }
+      b.onclick = fn;
+      pad.appendChild(b);
+    };
+    for (const d of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) key(d, () => input.length < 3 && (shown.textContent = input += d));
+    key({ icon: undoIcon, aria: label("photo.ui.erase") }, () => (shown.textContent = input = input.slice(0, -1)));
+    key("0", () => input.length < 3 && (shown.textContent = input += "0"));
+    key({ icon: confirmIcon, aria: label("photo.ui.ok") }, () => {
+      const r = gate.answer(input);
+      if (r.kind === "pass") done(r.token);
+      else if (r.kind === "retry") setQuestion(r.question);
+      else done(null);
+    });
+    const close = document.createElement("button");
+    close.setAttribute("aria-label", label("photo.ui.exit"));
+    close.style.cssText = "margin-top:10px;height:44px;width:44px;border:0;border-radius:22px;background:transparent";
+    const ci = document.createElement("img");
+    ci.src = cancelIcon;
+    ci.style.cssText = "width:32px;height:32px";
+    close.appendChild(ci);
+    close.onclick = () => done(null);
+    box.appendChild(close);
+    setQuestion(first);
+  });
+}

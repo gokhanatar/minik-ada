@@ -1,0 +1,45 @@
+{
+  "id": "qst.season.harvest_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "quest",
+    "season",
+    "harvest"
+  ],
+  "nameKey": "qst.season.harvest_02.name",
+  "origin": "event",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.season.harvest_01"
+  },
+  "kind": "season",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "earn",
+          "mode": "event",
+          "id": "cur.event.harvest_01",
+          "count": 10
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.event.harvest_01",
+      "n": 15
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 60,
+  "picture": {
+    "target": "deco.event.leafpile_01",
+    "rewardIcon": "cur.event.harvest_01"
+  }
+}

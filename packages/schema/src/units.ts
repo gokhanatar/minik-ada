@@ -28,7 +28,7 @@ export type Vec3U = z.infer<typeof Vec3U>;
 /** UUID v4 metni (playerId, deviceId). */
 export const UuidText = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
-export const NameStatus = z.enum(["local_ok", "local_blocked", "pending", "approved", "rejected", "hidden"]);
+export const NameStatus = z.enum(["local_ok", "local_blocked", "pending", "approved", "rejected", "hidden", "picker_ok"]);
 export type NameStatus = z.infer<typeof NameStatus>;
 
 /** Amblem: üç `emb.*` piktogramının idTable indeksi (adın yerine geçebilir, docs/14). */

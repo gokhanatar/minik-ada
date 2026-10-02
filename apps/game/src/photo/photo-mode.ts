@@ -1,0 +1,498 @@
+import { Color3, Color4, Scene, Vector3, type AbstractEngine, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
+import { world, type Store } from "@minik/core";
+import { neutralFileName, type ParentGate, type ShareGateway } from "@minik/platform";
+import {
+  applyPost,
+  CARD_TEMPLATES,
+  cameraPosition,
+  capturePhoto,
+  cardLayout,
+  drawCard,
+  filterDef,
+  frameDef,
+  frameRect,
+  PHASE_DAY_POS,
+  PHOTO_FILTERS,
+  PHOTO_FRAMES,
+  PHOTO_PRESETS,
+  PHOTO_RATIO_LIST,
+  PhotoCamera,
+  PhotoPostFx,
+  PhotoRig,
+  photoLight,
+  pickCaptureSize,
+  ratioValue,
+  TILT_DEFAULT,
+  type Bounds,
+  type CameraRig,
+  type LightPhase,
+  type NameInfo,
+  type PhotoRatio,
+  type PhotoWeather,
+  type PostSettings,
+  type RawImage,
+  type Rect,
+  type Vec3,
+} from "@minik/render";
+import type { Intent } from "@minik/input";
+import cancelIcon from "../../../../assets/icons/svg/act-cancel.svg?url";
+import undoIcon from "../../../../assets/icons/svg/act-undo.svg?url";
+import photoIcon from "../../../../assets/icons/svg/hud-photo.svg?url";
+import markIcon from "../../../../assets/icons/svg/nav-island-home.svg?url";
+import { askParentGate } from "./gate-dialog";
+import { label, t } from "./strings";
+
+/**
+ * Foto modu (docs/31) + paylaşım kartı (docs/30): oyun kamerasına ve durumuna dokunmaz; ayrı foto
+ * kamerası, foto süresince geçerli ışık/hava seçimi (K16), ekran dışı çekim, CPU post hattı,
+ * 2B kart birleştirme. Durum yazımı yalnızca `photo.record` / `sharecard.record` (sayaç/görev).
+ * Dışarı çıkış tek kapıdan: ebeveyn kapısı -> ShareGateway (K14).
+ */
+
+export interface PhotoModeDeps {
+  host: HTMLElement;
+  canvas: HTMLCanvasElement;
+  engine: AbstractEngine;
+  scene: Scene;
+  store: Store;
+  gameRig: CameraRig;
+  bounds: () => Bounds;
+  terrainHeight: (x: number, z: number) => number;
+  sun: DirectionalLight;
+  hemi: HemisphericLight;
+  gate: ParentGate;
+  share: ShareGateway;
+  /** Foto moduna girerken/çıkarken (yerleştirme seçimini bırakmak vb.). */
+  onToggle?: (active: boolean) => void;
+}
+
+export interface PhotoMode {
+  readonly active: boolean;
+  toggle(): void;
+  /** Foto modu açıkken jestleri tüketir. */
+  handleIntent(i: Intent): boolean;
+  /** Fare tekerleği (masaüstü geliştirme). */
+  wheel(deltaY: number): void;
+  /** Kare başı: foto kamerasını günceller, nesne LOD'u için kamera konumunu yazar. */
+  frame(dt: number, outCamPos: Vec3): void;
+}
+
+const PHASES: readonly LightPhase[] = ["sunrise", "day", "sunset", "night"];
+const PHASE_SWATCH: Readonly<Record<LightPhase, [string, string]>> = {
+  sunrise: ["#F4D8C6", "#F2A877"],
+  day: ["#D3E6FB", "#FFF1C2"],
+  sunset: ["#F2A88E", "#F59A6B"],
+  night: ["#27304F", "#CFEBFF"],
+};
+const FILTER_SWATCH: Readonly<Record<string, string>> = {
+  "photo.filter.none_01": "#CFC8BD",
+  "photo.filter.warm_01": "#FFBE85",
+  "photo.filter.cool_01": "#93C2F2",
+  "photo.filter.pastel_01": "#F6D9EF",
+  "photo.filter.night_glow_01": "#574C96",
+};
+
+/** Kâğıt uçak piktogramı (paylaş): assets/icons'ta yok, geometriyle çizilir. */
+const SHARE_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M6 23L42 8L33 41L23 30L6 23Z" fill="#93C2F2"/><path d="M23 30L42 8L19 27Z" fill="#5B95D6"/><path d="M19 27L21 38L23 30Z" fill="#3B659C"/></svg>`;
+/** Kart piktogramı: bantlı küçük kart. */
+const CARD_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><rect x="10" y="5" width="28" height="38" rx="4" fill="#FFFDF8" stroke="#CFC8BD" stroke-width="2"/><rect x="13" y="9" width="22" height="20" rx="2" fill="#95D68F"/><rect x="13" y="32" width="22" height="7" rx="2" fill="#FFD978"/></svg>`;
+
+function btn(parent: HTMLElement, aria: string, inner: HTMLElement | string, fn: () => void, size = 48): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.setAttribute("aria-label", aria);
+  b.style.cssText = `width:${size}px;height:${size}px;flex:0 0 auto;border:0;border-radius:${size / 2}px;background:rgba(255,253,248,.92);display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(74,63,58,.18)`;
+  if (typeof inner === "string") b.innerHTML = inner;
+  else b.appendChild(inner);
+  b.onclick = (e) => {
+    e.stopPropagation();
+    fn();
+  };
+  parent.appendChild(b);
+  return b;
+}
+
+function icon(src: string, px = 32): HTMLImageElement {
+  const img = document.createElement("img");
+  img.src = src;
+  img.style.cssText = `width:${px}px;height:${px}px;pointer-events:none`;
+  return img;
+}
+
+function chip(css: string): HTMLDivElement {
+  const d = document.createElement("div");
+  d.style.cssText = `pointer-events:none;${css}`;
+  return d;
+}
+
+export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
+  const rig = new PhotoRig(d.bounds(), d.terrainHeight);
+  const cam = new PhotoCamera(d.scene, rig);
+  let fx: PhotoPostFx | null = null;
+  let active = false;
+  let busy = false;
+  let uiHidden = false;
+  let presetIx = 0;
+  const mark = new Image();
+  mark.src = markIcon;
+
+  // Foto ayarları (docs/31 §4 PhotoSettings); kalıcı ayara yazımı ayarlar ekranının işidir.
+  const s = {
+    ratio: "9:16" as PhotoRatio,
+    filterId: "photo.filter.none_01" as string,
+    filterStrength: 70,
+    tilt: { ...TILT_DEFAULT },
+    vignette: 20,
+    frameId: null as string | null,
+    watermark: true,
+    phase: "day" as LightPhase,
+    dayPos: PHASE_DAY_POS.day,
+    sunYaw: 210,
+    weather: "clear" as PhotoWeather,
+  };
+  const post = (): PostSettings => ({
+    filter: filterDef(s.filterId),
+    filterStrength: s.filterStrength,
+    vignette: s.vignette,
+    tilt: s.tilt,
+    reducedEffects: d.store.getRoot().player.settings.reducedEffects,
+  });
+
+  // ---- ışık: foto süresince; çıkışta özgün değerler döner ----
+  let saved: null | { dir: Vector3; pos: Vector3; sunC: Color3; sunI: number; hemiC: Color3; hemiG: Color3; hemiI: number; clear: Color4; fogMode: number; fogD: number; fogC: Color3 } = null;
+  const applyLight = () => {
+    const l = photoLight(s.dayPos, s.sunYaw, s.weather);
+    d.sun.direction.set(l.sunDir.x, l.sunDir.y, l.sunDir.z);
+    const c = rig.current;
+    d.sun.position.set(c.tx - l.sunDir.x * 50, c.ty - l.sunDir.y * 50, c.tz - l.sunDir.z * 50);
+    d.sun.diffuse = new Color3(...l.sunColor);
+    d.sun.intensity = l.sunIntensity;
+    d.hemi.diffuse = new Color3(...l.hemiSky);
+    d.hemi.groundColor = new Color3(...l.hemiGround);
+    d.hemi.intensity = l.hemiIntensity;
+    d.scene.clearColor = new Color4(...l.clearColor, 1);
+    d.scene.fogMode = l.fogDensity > 0 ? Scene.FOGMODE_EXP2 : Scene.FOGMODE_NONE;
+    d.scene.fogDensity = l.fogDensity;
+    d.scene.fogColor = new Color3(...l.fogColor);
+  };
+  const saveLight = () => {
+    saved = {
+      dir: d.sun.direction.clone(),
+      pos: d.sun.position.clone(),
+      sunC: d.sun.diffuse.clone(),
+      sunI: d.sun.intensity,
+      hemiC: d.hemi.diffuse.clone(),
+      hemiG: d.hemi.groundColor.clone(),
+      hemiI: d.hemi.intensity,
+      clear: d.scene.clearColor.clone(),
+      fogMode: d.scene.fogMode,
+      fogD: d.scene.fogDensity,
+      fogC: d.scene.fogColor.clone(),
+    };
+  };
+  const restoreLight = () => {
+    if (!saved) return;
+    d.sun.direction.copyFrom(saved.dir);
+    d.sun.position.copyFrom(saved.pos);
+    d.sun.diffuse = saved.sunC;
+    d.sun.intensity = saved.sunI;
+    d.hemi.diffuse = saved.hemiC;
+    d.hemi.groundColor = saved.hemiG;
+    d.hemi.intensity = saved.hemiI;
+    d.scene.clearColor = saved.clear;
+    d.scene.fogMode = saved.fogMode;
+    d.scene.fogDensity = saved.fogD;
+    d.scene.fogColor = saved.fogC;
+    saved = null;
+  };
+
+  // ---- DOM ----
+  const root = document.createElement("div");
+  root.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:20";
+  root.hidden = true;
+  const mask = chip("position:absolute;box-shadow:0 0 0 200vmax rgba(0,0,0,.6);border-radius:2px");
+  const band = document.createElement("div");
+  band.style.cssText = "position:absolute;left:0;right:0;background:rgba(255,253,248,.22);border-top:2px dashed rgba(255,253,248,.8);border-bottom:2px dashed rgba(255,253,248,.8);pointer-events:auto;touch-action:none";
+  mask.appendChild(band);
+  const top = chip("position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;pointer-events:auto");
+  const panel = chip("position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto");
+  const rowA = chip("display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:2px 10px;pointer-events:auto");
+  const rowB = chip(rowA.style.cssText);
+  const shutterRow = chip("display:flex;gap:16px;align-items:center;pointer-events:auto");
+  panel.append(rowA, rowB, shutterRow);
+  root.append(mask, top, panel);
+  d.host.appendChild(root);
+
+  btn(top, label("photo.ui.exit"), icon(cancelIcon), () => toggle());
+
+  const sel = new Map<string, HTMLButtonElement>();
+  const mark3 = (group: string, chosen: string) => {
+    for (const [k, b] of sel) if (k.startsWith(`${group}:`)) b.style.outline = k === `${group}:${chosen}` ? "3px solid #E2705F" : "none";
+  };
+  for (const r of PHOTO_RATIO_LIST) {
+    const k = ratioValue(r);
+    const w = k >= 1 ? 30 : Math.round(30 * k);
+    const h = k >= 1 ? Math.round(30 / k) : 30;
+    const b = btn(rowA, `${label("photo.ui.ratio")} ${r}`, chip(`width:${w}px;height:${h}px;border:3px solid #4A3F3A;border-radius:3px`), () => {
+      s.ratio = r;
+      mark3("ratio", r);
+      layoutMask();
+    });
+    sel.set(`ratio:${r}`, b);
+  }
+  for (const ph of PHASES) {
+    const [sky, sunC] = PHASE_SWATCH[ph];
+    const disc = chip(`width:34px;height:34px;border-radius:17px;background:${sky};position:relative;overflow:hidden`);
+    const sunDot = chip(`position:absolute;width:14px;height:14px;border-radius:7px;background:${sunC};left:10px;top:${ph === "day" ? 4 : ph === "night" ? 6 : 18}px`);
+    disc.appendChild(sunDot);
+    const b = btn(rowA, label(`photo.ui.phase.${ph}`), disc, () => {
+      s.phase = ph;
+      s.dayPos = PHASE_DAY_POS[ph];
+      mark3("phase", ph);
+      applyLight();
+    });
+    sel.set(`phase:${ph}`, b);
+  }
+  for (const f of PHOTO_FILTERS) {
+    const b = btn(rowB, label("photo.ui.filter"), chip(`width:30px;height:30px;border-radius:8px;background:${FILTER_SWATCH[f.id] ?? "#CFC8BD"}`), () => {
+      s.filterId = f.id;
+      s.vignette = f.vignette;
+      mark3("filter", f.id);
+    });
+    sel.set(`filter:${f.id}`, b);
+  }
+  const tiltBtn = btn(rowB, label("photo.ui.tilt"), chip("width:30px;height:30px;border-radius:6px;background:linear-gradient(#93C2F2 0 30%,#FFFDF8 30% 70%,#95D68F 70%)"), () => {
+    s.tilt = { ...s.tilt, on: !s.tilt.on };
+    tiltBtn.style.outline = s.tilt.on ? "3px solid #E2705F" : "none";
+    layoutMask();
+  });
+  const frameBtn = btn(rowB, label("photo.ui.frame"), chip("width:26px;height:30px;border:4px solid #FFD978;border-bottom-width:9px;border-radius:3px;background:#95D68F"), () => {
+    const ids = [null, ...PHOTO_FRAMES.map((f) => f.id)];
+    s.frameId = ids[(ids.indexOf(s.frameId) + 1) % ids.length] ?? null;
+    frameBtn.style.outline = s.frameId ? "3px solid #E2705F" : "none";
+  });
+  const wmBtn = btn(rowB, label("photo.ui.watermark"), icon(markIcon, 30), () => {
+    s.watermark = !s.watermark;
+    wmBtn.style.opacity = s.watermark ? "1" : "0.45";
+  });
+  btn(rowB, label("photo.ui.preset"), chip("width:28px;height:28px;border:3px dashed #4A3F3A;border-radius:6px"), () => {
+    presetIx = (presetIx + 1) % PHOTO_PRESETS.length;
+    rig.preset(PHOTO_PRESETS[presetIx]!);
+  });
+  const shutter = btn(shutterRow, label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
+  // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir.
+  const entry = chip("position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:19;pointer-events:auto");
+  btn(entry, label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
+  d.host.appendChild(entry);
+  window.addEventListener("resize", () => active && layoutMask());
+
+  // Odak bandı sürükleme (docs/31 §3.7): kadraj içinde dikey konum.
+  let bandDrag: { y0: number; c0: number } | null = null;
+  band.onpointerdown = (e) => {
+    e.stopPropagation();
+    band.setPointerCapture(e.pointerId);
+    bandDrag = { y0: e.clientY, c0: s.tilt.center };
+  };
+  band.onpointermove = (e) => {
+    if (!bandDrag) return;
+    const fr = currentFrame();
+    s.tilt = { ...s.tilt, center: Math.min(90, Math.max(10, Math.round(bandDrag.c0 + ((e.clientY - bandDrag.y0) / fr.h) * 100))) };
+    layoutMask();
+  };
+  band.onpointerup = () => (bandDrag = null);
+
+  const currentFrame = (): Rect => frameRect(d.canvas.clientWidth, d.canvas.clientHeight, s.ratio, 0);
+  const layoutMask = () => {
+    const f = currentFrame();
+    Object.assign(mask.style, { left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px` });
+    const on = s.tilt.on && !d.store.getRoot().player.settings.reducedEffects;
+    band.hidden = !on || uiHidden;
+    band.style.top = `${((s.tilt.center - s.tilt.width / 2) / 100) * f.h}px`;
+    band.style.height = `${(s.tilt.width / 100) * f.h}px`;
+  };
+  const setUiHidden = (h: boolean) => {
+    uiHidden = h;
+    top.hidden = h;
+    rowA.hidden = h;
+    rowB.hidden = h;
+    shutter.style.opacity = h ? "0.3" : "1";
+    shutter.style.transform = h ? "scale(.6)" : "none";
+    layoutMask();
+  };
+
+  // ---- çekim ----
+  const names = (): { islandName?: NameInfo } => {
+    const n = d.store.getRoot().islands[0]?.name;
+    return n ? { islandName: { ...(n.text ? { text: n.text } : {}), status: n.status, emblem: n.emblem } } : {};
+  };
+  const islandEmblem = (): NameInfo["emblem"] => d.store.getRoot().islands[0]?.name.emblem ?? [0, 1, 2];
+  const childMode = () => !d.store.getRoot().player.settings.relaxations.includes("freeTextNames");
+  let shots = 0;
+
+  const toCanvas = (img: RawImage): HTMLCanvasElement => {
+    const c = document.createElement("canvas");
+    c.width = img.w;
+    c.height = img.h;
+    c.getContext("2d")!.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.w, img.h), 0, 0);
+    return c;
+  };
+  const compose = (photo: HTMLCanvasElement, templateId: string | null): HTMLCanvasElement => {
+    const out = document.createElement("canvas");
+    out.width = photo.width;
+    out.height = photo.height;
+    const layout = cardLayout({
+      template: templateId ? CARD_TEMPLATES.find((x) => x.id === templateId) ?? null : null,
+      ratio: s.ratio,
+      size: { w: out.width, h: out.height },
+      names: names(),
+      childMode: childMode(),
+      watermark: s.watermark,
+      frame: templateId ? null : frameDef(s.frameId),
+      emblem: islandEmblem(),
+    });
+    drawCard(out.getContext("2d")!, layout, { photo, photoW: photo.width, photoH: photo.height, t, mark: mark.complete && mark.naturalWidth > 0 ? mark : null });
+    return out;
+  };
+  const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.92));
+
+  async function capture(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    const printing = chip("position:absolute;inset:0;display:grid;place-items:center;background:rgba(251,245,234,.5)");
+    const card = chip("width:96px;height:128px;border-radius:12px;background:#FFFDF8;box-shadow:0 6px 18px rgba(74,63,58,.25)");
+    if (!d.store.getRoot().player.settings.reducedMotion) card.animate([{ transform: "translateY(12px) rotate(-3deg)" }, { transform: "translateY(-12px) rotate(3deg)" }], { duration: 700, iterations: Infinity, direction: "alternate" });
+    printing.appendChild(card);
+    root.appendChild(printing);
+    try {
+      const pose = rig.settle();
+      cam.apply(pose, pose.fov);
+      const fr = currentFrame();
+      const size = pickCaptureSize(s.ratio, "standard", "mid", d.engine.getCaps().maxTextureSize);
+      if (!size) throw new Error("no_size");
+      const raw = await capturePhoto(d.engine, cam, fx, pose, size, d.canvas.clientHeight, fr.h);
+      applyPost(raw.data, raw.w, raw.h, post());
+      const photo = toCanvas(raw);
+      d.store.dispatch({ type: "photo.record", payload: { kind: "island", ratio: s.ratio, subjects: [] } });
+      shots++;
+      review(photo);
+    } catch (e) {
+      console.info("[photo] capture_failed", String(e));
+    } finally {
+      printing.remove();
+      busy = false;
+    }
+  }
+
+  function review(photo: HTMLCanvasElement): void {
+    const madeCards = new Set<string>();
+    const templates = CARD_TEMPLATES.filter((x) => x.ratios.includes(s.ratio) && x.id !== "share.card.creation_made_01" && x.id !== "share.card.milestone_01");
+    let tIx = -1;
+    let current = compose(photo, null);
+    const wrap = chip("position:absolute;inset:0;background:rgba(74,63,58,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:auto");
+    const view = document.createElement("img");
+    view.style.cssText = "max-width:calc(100vw - 32px);max-height:calc(100vh - 160px);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+    const show = () => (view.src = current.toDataURL("image/jpeg", 0.85));
+    show();
+    const row = chip("display:flex;gap:16px;pointer-events:auto");
+    wrap.append(view, row);
+    root.appendChild(wrap);
+    btn(row, label("photo.ui.retake"), icon(undoIcon), () => wrap.remove(), 60);
+    btn(row, label("photo.ui.card"), CARD_SVG, () => {
+      if (templates.length === 0) return;
+      tIx = (tIx + 1) % templates.length;
+      const id = templates[tIx]!.id;
+      current = compose(photo, id);
+      show();
+      if (!madeCards.has(id)) {
+        madeCards.add(id);
+        d.store.dispatch({ type: "sharecard.record", payload: { template: id, ratio: s.ratio } });
+      }
+    }, 60);
+    btn(row, label("photo.ui.share"), SHARE_SVG, () => void shareCurrent(), 60);
+    async function shareCurrent(): Promise<void> {
+      if (d.share.needsGate()) {
+        const tok = await askParentGate(d.host, d.gate, "share");
+        if (!tok) return;
+        d.share.grant(tok);
+      }
+      const blob = await toBlob(current);
+      if (!blob) return;
+      const r = await d.share.shareImage({ data: blob, mime: "image/jpeg", fileName: neutralFileName(tIx >= 0 ? "kart" : "foto", shots, "image/jpeg") });
+      console.info("[photo] share", r.ok ? r.value : r.code);
+    }
+  }
+
+  // ---- giriş/çıkış ----
+  function toggle(): void {
+    if (busy) return;
+    active = !active;
+    root.hidden = !active;
+    entry.hidden = active;
+    if (active) {
+      rig.bounds = d.bounds();
+      rig.reducedMotion = d.store.getRoot().player.settings.reducedMotion;
+      rig.aspect = d.canvas.clientWidth / Math.max(1, d.canvas.clientHeight);
+      rig.enter(d.gameRig.current);
+      // Varsayılan ışık: oyunun o anki gök durumu (K16: seçim yalnızca foto süresince geçerli).
+      const root0 = d.store.getRoot();
+      const sky = world.skyState(root0, (root0.world as { anchorMs?: number }).anchorMs ?? 0);
+      s.phase = sky.phase;
+      s.dayPos = PHASE_DAY_POS[sky.phase];
+      s.weather = sky.weather;
+      saveLight();
+      applyLight();
+      cam.activate();
+      fx ??= new PhotoPostFx(cam.camera, d.engine);
+      mark3("ratio", s.ratio);
+      mark3("phase", s.phase);
+      mark3("filter", s.filterId);
+      setUiHidden(false);
+    } else {
+      cam.deactivate();
+      restoreLight();
+    }
+    d.onToggle?.(active);
+  }
+
+  return {
+    get active() {
+      return active;
+    },
+    toggle,
+    handleIntent(i: Intent): boolean {
+      if (!active) return false;
+      if (busy) return true;
+      switch (i.type) {
+        case "cam.pan":
+          rig.pan(i.dx, i.dy);
+          break;
+        case "cam.zoom":
+          rig.zoom(i.scale);
+          break;
+        case "cam.yaw":
+          rig.yaw(i.radians);
+          break;
+        case "cam.tilt":
+          rig.tilt(i.dy);
+          break;
+        case "tap":
+          // Boş alana dokunuş: UI gizle / geri getir (docs/31 §3.5).
+          setUiHidden(!uiHidden);
+          break;
+        default:
+          break;
+      }
+      return true;
+    },
+    wheel(deltaY: number): void {
+      if (active && !busy) rig.zoom(deltaY < 0 ? 1.1 : 1 / 1.1);
+    },
+    frame(dt: number, outCamPos: Vec3): void {
+      const w = d.canvas.clientWidth;
+      const h = d.canvas.clientHeight;
+      rig.aspect = w / Math.max(1, h);
+      const p = cam.update(dt, w, h);
+      fx?.set(post(), currentFrame(), w, h);
+      cameraPosition(p, outCamPos);
+    },
+  };
+}

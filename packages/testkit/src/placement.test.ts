@@ -12,6 +12,10 @@ const place = (s: Store, ref: string, x: number, z: number, yaw = 0, y = 0) =>
   s.dispatch({ type: "island.placeObject", payload: { ref, pos: [x, y, z], yaw } });
 
 const decos = () => content.withPrefix("deco");
+/** İşlenmiş malzeme (etkinlik dekorlarının kopya tarifleri tahta/kumaş ister, docs/28 §3.5). */
+const fundProcessed = (s: Store) => {
+  for (const id of ["res.proc.plank_01", "res.proc.cloth_01"]) s.dispatch({ type: "economy.grant", payload: { id, n: 50, reason: "test" } }, "system");
+};
 
 describe("yerleştirme", () => {
   it("geçerli yerleştirme tarifi uygular, ilk kopyada CP verir; kaldırma %100 iade eder", () => {
@@ -127,6 +131,7 @@ describe("QA botu (G4): her nesne x her izinli dönüş", () => {
       for (let yaw = 0; yaw < 360; yaw += sp.rotation.step) {
         const s = newGameStore(content);
         fundStore(s);
+        fundProcessed(s);
         const before = JSON.stringify(s.getRoot().wallet.currencies) + JSON.stringify(s.getRoot().inventory.materials);
         const r = place(s, id, 0, 0, yaw);
         if (!r.ok) {
@@ -146,6 +151,7 @@ describe("QA botu (G4): her nesne x her izinli dönüş", () => {
     for (const id of decos()) {
       const s = newGameStore(content);
       fundStore(s);
+      fundProcessed(s);
       place(s, id, 0, 0);
       const v = validatePlacement(s.getRoot(), content, { ref: id, transform: { pos: [0, 0, 0], yaw: 0, scale: [4, 4, 4] } });
       expect(["INTERSECTING", "OVERLAPPING", "WARNING", "VALID"]).toContain(v.status);

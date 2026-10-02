@@ -1,0 +1,125 @@
+{
+  "id": "deco.event.stall_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "stall",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "item.deco.event.stall_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "stall",
+  "geo": {
+    "recipe": "deco.event.stall_01"
+  },
+  "recipe": "rcp.deco.stall_01",
+  "cpValue": 3,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -5
+        ],
+        "size": [
+          22,
+          3,
+          12
+        ]
+      },
+      {
+        "min": [
+          -11,
+          5,
+          -5
+        ],
+        "size": [
+          22,
+          2,
+          12
+        ]
+      },
+      {
+        "min": [
+          -11,
+          9,
+          -5
+        ],
+        "size": [
+          22,
+          10,
+          12
+        ]
+      },
+      {
+        "min": [
+          -11,
+          21,
+          -7
+        ],
+        "size": [
+          22,
+          2,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -8
+      ],
+      "size": [
+        24,
+        24,
+        16
+      ]
+    },
+    "height": 24,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          10,
+          2
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

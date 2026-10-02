@@ -1,0 +1,230 @@
+{
+  "id": "evt.weekly.themes_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "event",
+    "weekly",
+    "creative"
+  ],
+  "nameKey": "evt.weekly.themes_01.name",
+  "origin": "base",
+  "template": "creative_week",
+  "questChain": [],
+  "shop": [],
+  "weeklyThemes": [
+    {
+      "key": "cafe",
+      "picture": "theme.weekly.cafe"
+    },
+    {
+      "key": "tower",
+      "picture": "theme.weekly.tower"
+    },
+    {
+      "key": "bridge",
+      "picture": "theme.weekly.bridge"
+    },
+    {
+      "key": "treehouse",
+      "picture": "theme.weekly.treehouse"
+    },
+    {
+      "key": "lighthouse",
+      "picture": "theme.weekly.lighthouse"
+    },
+    {
+      "key": "picnic",
+      "picture": "theme.weekly.picnic"
+    },
+    {
+      "key": "animal_corner",
+      "picture": "theme.weekly.animal_corner"
+    },
+    {
+      "key": "colorful_street",
+      "picture": "theme.weekly.colorful_street"
+    },
+    {
+      "key": "harbor",
+      "picture": "theme.weekly.harbor"
+    },
+    {
+      "key": "statue",
+      "picture": "theme.weekly.statue"
+    },
+    {
+      "key": "beach_party",
+      "picture": "theme.weekly.beach_party"
+    },
+    {
+      "key": "night_garden",
+      "picture": "theme.weekly.night_garden"
+    },
+    {
+      "key": "door_window",
+      "picture": "theme.weekly.door_window"
+    },
+    {
+      "key": "playground",
+      "picture": "theme.weekly.playground"
+    },
+    {
+      "key": "flower_garden",
+      "picture": "theme.weekly.flower_garden"
+    },
+    {
+      "key": "pirate_cove",
+      "picture": "theme.weekly.pirate_cove"
+    },
+    {
+      "key": "space_base",
+      "picture": "theme.weekly.space_base"
+    },
+    {
+      "key": "market",
+      "picture": "theme.weekly.market"
+    },
+    {
+      "key": "secret_garden",
+      "picture": "theme.weekly.secret_garden"
+    },
+    {
+      "key": "campfire",
+      "picture": "theme.weekly.campfire"
+    },
+    {
+      "key": "robot_friend",
+      "picture": "theme.weekly.robot_friend"
+    },
+    {
+      "key": "tea_garden",
+      "picture": "theme.weekly.tea_garden"
+    },
+    {
+      "key": "one_color",
+      "picture": "theme.weekly.one_color"
+    },
+    {
+      "key": "future_house",
+      "picture": "theme.weekly.future_house"
+    },
+    {
+      "key": "old_village",
+      "picture": "theme.weekly.old_village"
+    },
+    {
+      "key": "above_clouds",
+      "picture": "theme.weekly.above_clouds"
+    },
+    {
+      "key": "fisher_hut",
+      "picture": "theme.weekly.fisher_hut"
+    },
+    {
+      "key": "train_station",
+      "picture": "theme.weekly.train_station"
+    },
+    {
+      "key": "windmill",
+      "picture": "theme.weekly.windmill"
+    },
+    {
+      "key": "book_nook",
+      "picture": "theme.weekly.book_nook"
+    },
+    {
+      "key": "music_stage",
+      "picture": "theme.weekly.music_stage"
+    },
+    {
+      "key": "sports_day",
+      "picture": "theme.weekly.sports_day"
+    },
+    {
+      "key": "science_fair",
+      "picture": "theme.weekly.science_fair"
+    },
+    {
+      "key": "fairy_house",
+      "picture": "theme.weekly.fairy_house"
+    },
+    {
+      "key": "balloon_fest",
+      "picture": "theme.weekly.balloon_fest"
+    },
+    {
+      "key": "stone_garden",
+      "picture": "theme.weekly.stone_garden"
+    },
+    {
+      "key": "farm",
+      "picture": "theme.weekly.farm"
+    },
+    {
+      "key": "candy_island",
+      "picture": "theme.weekly.candy_island"
+    },
+    {
+      "key": "under_sea",
+      "picture": "theme.weekly.under_sea"
+    },
+    {
+      "key": "snowless_winter",
+      "picture": "theme.weekly.snowless_winter"
+    },
+    {
+      "key": "light_street",
+      "picture": "theme.weekly.light_street"
+    },
+    {
+      "key": "animal_hotel",
+      "picture": "theme.weekly.animal_hotel"
+    },
+    {
+      "key": "water_park",
+      "picture": "theme.weekly.water_park"
+    },
+    {
+      "key": "castle_gate",
+      "picture": "theme.weekly.castle_gate"
+    },
+    {
+      "key": "ice_cream_cart",
+      "picture": "theme.weekly.ice_cream_cart"
+    },
+    {
+      "key": "quiet_corner",
+      "picture": "theme.weekly.quiet_corner"
+    },
+    {
+      "key": "something_giant",
+      "picture": "theme.weekly.something_giant"
+    },
+    {
+      "key": "something_tiny",
+      "picture": "theme.weekly.something_tiny"
+    },
+    {
+      "key": "something_spinning",
+      "picture": "theme.weekly.something_spinning"
+    },
+    {
+      "key": "own_flag",
+      "picture": "theme.weekly.own_flag"
+    },
+    {
+      "key": "gift_for_friend",
+      "picture": "theme.weekly.gift_for_friend"
+    },
+    {
+      "key": "island_heart",
+      "picture": "theme.weekly.island_heart"
+    }
+  ],
+  "weeklyReward": {
+    "coinK": 30,
+    "cp": 25
+  }
+}

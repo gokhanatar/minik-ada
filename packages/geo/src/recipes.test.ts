@@ -10,6 +10,20 @@ const entries = Object.entries(mods)
   .sort((a, b) => a.file.localeCompare(b.file));
 
 const EXPECTED = [
+  // Hasat Şenliği (docs/28 §3.5): tezgah + 12 dükkân ürünü.
+  "deco.event.applebasket_01",
+  "deco.event.autumntree_01",
+  "deco.event.cornsheaf_01",
+  "deco.event.harvestcart_01",
+  "deco.event.harvesttable_01",
+  "deco.event.haybale_01",
+  "deco.event.lanternpumpkin_01",
+  "deco.event.leafpile_01",
+  "deco.event.leafrug_01",
+  "deco.event.mushroomstool_01",
+  "deco.event.pumpkin_01",
+  "deco.event.scarecrow_01",
+  "deco.event.stall_01",
   "deco.fence.picket_01",
   "deco.light.lantern_01",
   "deco.light.street_lamp_01",
@@ -32,8 +46,8 @@ const EXPECTED = [
   "deco.water.well_01",
 ];
 
-describe("ilk 20 reçete", () => {
-  it("20 reçete bulunur, kimlik = dosya adı", () => {
+describe("dekor reçeteleri", () => {
+  it("beklenen reçeteler bulunur, kimlik = dosya adı", () => {
     expect(entries.map((e) => e.file)).toEqual(EXPECTED);
     for (const e of entries) {
       expect(e.recipe.id).toBe(e.file);

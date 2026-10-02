@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AffinityId, OBJECTIVE_MAX_COUNT, Spatial } from "./content";
+import { AffinityId, OBJECTIVE_MAX_COUNT, PET_PATH_STEPS, PetSlot, Spatial } from "./content";
 import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
@@ -448,6 +448,66 @@ export const CollectionState = z.looseObject({
 });
 export type CollectionState = z.infer<typeof CollectionState>;
 
+/**
+ * Evcil hayvan durumu (docs/47 §4.2.12, docs/21 §4). Tür tanımı başına bir kayıt: dost
+ * olunmadan önce yol sayaçlarını, sonra hayvanı taşır. Sayaçlar yalnız artar (küsme/kaçma
+ * yok); açlık/mutluluk alanı yoktur. Konum ve anlık davranış kaydedilmez (kipten hesaplanır).
+ * `pathSeq`/`bondSeq`: son sayılan etkileşimin eylem sayacı (saat değil, K15).
+ */
+export const PET_ACTIVE_MAX = 3;
+export const PetPathState = z.looseObject({
+  step: int().min(0).max(PET_PATH_STEPS),
+  progress: z.array(count().max(OBJECTIVE_MAX_COUNT)).max(3),
+  seen: z.array(z.array(z.string().min(1).max(64)).max(OBJECTIVE_MAX_COUNT)).max(3).optional(),
+});
+export type PetPathState = z.infer<typeof PetPathState>;
+
+export const PetState = z.looseObject({
+  defIx: int().min(0),
+  owned: z.boolean(),
+  friendship: PetPathState,
+  uid: Uid.optional(),
+  source: z.enum(["path", "paid", "reward"]).optional(),
+  mode: z.enum(["follow", "roam"]).optional(),
+  bond: count(),
+  pathSeq: count().optional(),
+  bondSeq: count().optional(),
+  name: z.looseObject({ text: z.string().optional(), emblem: Emblem, status: NameStatus }).optional(),
+  accessories: z.partialRecord(PetSlot, int().min(0)),
+  colors: z.array(ColorIx).max(3),
+});
+export type PetState = z.infer<typeof PetState>;
+
+/**
+ * Etkinlik durumu (docs/47 §4.2.11 EventState, docs/28 §4). Örnek anahtarı `etkinlik@yıl`
+ * (pencerenin başladığı yıl); ANI'ya geçen örnek mandallıdır, saat geri alınsa da yeniden ETKİN
+ * olmaz ve jeton çevrimi bir kez yapılır. Jeton bakiyesi `wallet.currencies`'tedir (plan §7.3);
+ * zincir ilerlemesi görev dalındadır. Alanlar isteğe bağlıdır: boş dal `{}` geçerli yeni oyundur.
+ */
+export const EventInstance = z.looseObject({
+  defIx: int().min(0),
+  year: int().min(2000).max(2200),
+  state: z.enum(["active", "memory"]),
+  /** Bu örnekte jetonla alınan dükkân ürünleri (idTable, sıralı). */
+  shop: z.array(int().min(0)).max(32),
+  /** Etkinliğin adaya koyduğu geçici nesneler (jeton noktası, geçici süs); bitişte kalkar. */
+  placed: z.array(Uid).max(16).optional(),
+  converted: z.boolean(),
+  /** Bitişte Sikke'ye çevrilen jeton (özet kartı için). */
+  tokensConverted: count().optional(),
+  hidden: z.boolean().optional(),
+});
+export type EventInstance = z.infer<typeof EventInstance>;
+
+export const EventsState = z.looseObject({
+  instances: z.array(EventInstance).max(64).optional(),
+  /** Anı Dükkânı'ndan alınan ürünler (idTable, sıralı). */
+  memory: z.array(int().min(0)).max(256).optional(),
+  /** Haftalık yaratıcı tema: işaretlenen tema anahtarları (tema başına bir ödül). */
+  weekly: z.looseObject({ done: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,31}$/)).max(64) }).optional(),
+});
+export type EventsState = z.infer<typeof EventsState>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
@@ -471,9 +531,9 @@ export const SaveRoot = z.looseObject({
   quests: QuestState,
   collections: CollectionState,
   research: z.looseObject({ done: z.array(int().min(0)) }),
-  pets: Pending,
+  pets: z.array(PetState).max(64),
   npcs: z.array(NpcState).max(64),
-  events: Pending,
+  events: EventsState,
   social: z.looseObject({ friends: Pending, visits: Pending, reactions: Pending, blocked: z.array(z.string()) }),
   purchases: z.array(PurchaseRecord),
   trash: z.array(TrashEntry).max(200),
