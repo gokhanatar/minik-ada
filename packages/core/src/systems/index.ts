@@ -1,9 +1,12 @@
 import { CommandRegistry } from "../commands/registry";
 import type { CommandHandler } from "../commands/types";
+import { blueprintHandlers } from "./blueprint";
+import { creationHandlers } from "./creation";
 import { economyHandlers } from "./economy";
 import { npcHandlers } from "./npc";
 import { placementHandlers } from "./placement";
 import { progressionHandlers } from "./progression";
+import { terrainHandlers } from "./terrain";
 import { walletHandlers } from "./wallet";
 import { createBuildingHandlers } from "./building";
 import { CONFIRMABLE as PLACE_OK, validatePlacement as placeValidator } from "./placement";
@@ -12,6 +15,12 @@ import { craftingHandlers } from "./crafting";
 import { gatherHandlers } from "./gather";
 import { lifeHandlers } from "./life";
 import { characterHandlers } from "./character";
+import { rewardHandlers } from "./reward";
+import { questHandlers, questReactions } from "./quest";
+import { collectionHandlers, collectionReaction } from "./collection";
+import { expansionHandlers } from "./expansion";
+import { worldHandlers } from "./world";
+import { drawingHandlers } from "./drawing";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -22,6 +31,8 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   walletHandlers as readonly CommandHandler[],
   placementHandlers as readonly CommandHandler[],
   progressionHandlers as readonly CommandHandler[],
+  creationHandlers,
+  blueprintHandlers,
   npcHandlers as readonly CommandHandler[],
   createBuildingHandlers({ validate: placeValidator, confirmable: PLACE_OK }),
   researchHandlers as readonly CommandHandler[],
@@ -29,11 +40,23 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   gatherHandlers as readonly CommandHandler[],
   lifeHandlers as readonly CommandHandler[],
   characterHandlers as readonly CommandHandler[],
+  rewardHandlers as readonly CommandHandler[],
+  questHandlers as readonly CommandHandler[],
+  terrainHandlers as readonly CommandHandler[],
+  collectionHandlers as readonly CommandHandler[],
+  expansionHandlers as readonly CommandHandler[],
+  worldHandlers as readonly CommandHandler[],
+  drawingHandlers as readonly CommandHandler[],
 ];
+
+/** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
+const REACTIONS = [...questReactions];
 
 export function createRegistry(): CommandRegistry {
   const r = new CommandRegistry();
   for (const list of SYSTEMS) for (const h of list) r.register(h);
+  for (const fn of REACTIONS) r.addReaction(fn);
+  r.addReaction(collectionReaction);
   return r;
 }
 

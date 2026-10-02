@@ -31,6 +31,7 @@ module.exports = {
     ...forbidden("input", except("input", "core"), ""),
     ...forbidden("ui", except("ui", "schema", "core", "i18n"), ""),
     ...forbidden("testkit", ["render", "input", "ui"], ""),
+    ...forbidden("audio", except("core"), "audio yalnızca core tiplerine/olaylarına bağımlıdır (docs/34 §3.1)"),
     {
       name: "core/system-isolation",
       comment: "core/systems/a, core/systems/b'yi içe aktaramaz",

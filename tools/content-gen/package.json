@@ -3,6 +3,6 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": { "gen": "tsx src/gen-decor.ts", "typecheck": "tsc --noEmit -p ." },
+  "scripts": { "gen": "tsx src/gen-decor.ts", "gen:parts": "tsx src/gen-parts.ts", "typecheck": "tsc --noEmit -p ." },
   "dependencies": { "@minik/character": "workspace:*", "@minik/geo": "workspace:*", "@minik/schema": "workspace:*" }
 }

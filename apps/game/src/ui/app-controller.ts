@@ -1,0 +1,92 @@
+import type { Log, PlacementStatus, Store } from "@minik/core";
+import { NO_PLACEMENT, type AppController, type FixKind, type NavTarget, type PlacementView } from "@minik/ui";
+
+/**
+ * `AppController` uygulaması (docs/46 §3.2): UI eylemleri yerleştirme denetleyicisine ve
+ * depoya gider. Denetleyici yapısal tiple alınır; geçici taslak da gerçeği de uyar.
+ */
+export interface PlacementPort {
+  beginPlace(ref: string): void;
+  confirm(): void;
+  cancel(): void;
+  applyFix(i: number): void;
+  rotate(dir: 1 | -1): void;
+  duplicate(): void;
+  raise(dy: number): void;
+  remove(mode: "store" | "trash"): void;
+  select(uid: number | null): void;
+  onStatus(cb: (status: unknown) => void): unknown;
+}
+
+const STATUSES: ReadonlySet<string> = new Set(["VALID", "WARNING", "OVERLAPPING", "UNSUPPORTED", "FLOATING", "BLOCKED", "INTERSECTING", "OCCUPIED", "RESERVED", "OUTSIDE_ISLAND"]);
+const FIX_KINDS: ReadonlySet<string> = new Set(["nudgeToValid", "dropToGround", "rotate90"]);
+
+type Rec = Record<string, unknown>;
+const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null;
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/**
+ * Denetleyicinin durum olayını UI görünümüne çevirir. Olay biçimi denetleyiciye aittir;
+ * burada savunmacı okunur: düz durum dizgisi, `{ status, fixes, mode, ref, uid, screen }`
+ * ya da doğrulayıcı sonucu (`ValidationResult`) kabul edilir.
+ */
+export function toPlacementView(raw: unknown): PlacementView {
+  if (raw === null || raw === undefined) return NO_PLACEMENT;
+  if (typeof raw === "string") return STATUSES.has(raw) ? { ...NO_PLACEMENT, mode: "ghost", status: raw as PlacementStatus } : NO_PLACEMENT;
+  if (!isRec(raw)) return NO_PLACEMENT;
+  const status = typeof raw["status"] === "string" && STATUSES.has(raw["status"]) ? (raw["status"] as PlacementStatus) : null;
+  const fixesRaw = Array.isArray(raw["fixes"]) ? raw["fixes"] : [];
+  const fixes = fixesRaw
+    .map((f) => (typeof f === "string" ? f : isRec(f) && typeof f["kind"] === "string" ? f["kind"] : ""))
+    .filter((k): k is FixKind => FIX_KINDS.has(k));
+  const m = raw["mode"];
+  const uid = num(raw["uid"]) ?? num(raw["selected"]);
+  const ref = typeof raw["ref"] === "string" ? raw["ref"] : typeof raw["placing"] === "string" ? raw["placing"] : null;
+  // Gerçek denetleyici (scene/placement-controller): status "NONE" + selected = seçili nesne;
+  // hayalet varken status doğrulayıcı durumudur (yeni nesne ya da taşıma).
+  if (m === undefined && "selected" in raw) {
+    if (status) return { mode: "ghost", status, fixes, ref, uid, anchor: null };
+    return uid !== null ? { mode: "selected", status: null, fixes: [], ref: null, uid, anchor: null } : NO_PLACEMENT;
+  }
+  const mode: PlacementView["mode"] =
+    m === "ghost" || m === "placing" || m === "place" ? "ghost" : m === "selected" || m === "select" || m === "move" ? "selected" : m === "idle" || m === "none" ? "none" : status ? (uid !== null ? "selected" : "ghost") : "none";
+  const scr = isRec(raw["screen"]) ? raw["screen"] : isRec(raw["anchor"]) ? raw["anchor"] : null;
+  const ax = scr ? num(scr["x"]) : null;
+  const ay = scr ? num(scr["y"]) : null;
+  if (mode === "none") return NO_PLACEMENT;
+  return { mode, status, fixes, ref, uid, anchor: ax !== null && ay !== null ? { x: ax, y: ay } : null };
+}
+
+export interface ControllerDeps {
+  store: Store;
+  placement: PlacementPort;
+  log: Log;
+}
+
+export function createAppController({ store, placement, log }: ControllerDeps): AppController {
+  const history = (type: "history.undo" | "history.redo") => {
+    const r = store.dispatch({ type, payload: { stack: "island" } });
+    if (!r.ok) log.event("ui", "history_rejected", { type, code: r.code });
+  };
+  return {
+    beginPlace: (ref) => placement.beginPlace(ref),
+    confirm: () => placement.confirm(),
+    cancel: () => placement.cancel(),
+    applyFix: (i) => placement.applyFix(i),
+    rotate: (dir) => placement.rotate(dir),
+    duplicate: () => placement.duplicate(),
+    raise: (dy) => placement.raise(dy),
+    // Yeniden renklendirme komutu ve denetleyici API'si henüz yok: tanılamaya yazılır.
+    recolor: (tone) => log.event("ui", "recolor_unwired", { tone }),
+    remove: (mode) => placement.remove(mode),
+    select: (uid) => placement.select(uid),
+    undo: () => history("history.undo"),
+    redo: () => history("history.redo"),
+    // Ben / Defter / Dünya panelleri sonraki fazlarda; şimdilik tanılama.
+    open: (target: NavTarget) => log.event("ui", "open_unwired", { target }),
+    onPlacement(cb) {
+      const off = placement.onStatus((raw) => cb(toPlacementView(raw)));
+      return typeof off === "function" ? (off as () => void) : () => {};
+    },
+  };
+}

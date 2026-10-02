@@ -5,6 +5,7 @@ const mods = import.meta.glob<Recipe>("../../../assets/src/*.geo.ts", { eager: t
 const sources = import.meta.glob<string>("../../../assets/src/*.geo.ts", { eager: true, import: "default", query: "?raw" });
 
 const entries = Object.entries(mods)
+  .filter(([path]) => path.split("/").pop()!.startsWith("deco."))
   .map(([path, recipe]) => ({ path, recipe, file: path.split("/").pop()!.replace(/\.geo\.ts$/, ""), source: sources[path] ?? "" }))
   .sort((a, b) => a.file.localeCompare(b.file));
 

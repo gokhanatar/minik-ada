@@ -1,0 +1,135 @@
+{
+  "id": "part.prim.pyramid_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "prim",
+    "pyramid",
+    "basic",
+    "primitive"
+  ],
+  "nameKey": "item.part.prim.pyramid_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "basic",
+  "family": "prim",
+  "geo": {
+    "recipe": "part.prim.pyramid_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    13
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "taper",
+      "kind": "taper",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 4
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          12,
+          16
+        ]
+      },
+      {
+        "min": [
+          -4,
+          8,
+          -4
+        ],
+        "size": [
+          8,
+          8,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ]
+    },
+    "height": 16,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw+tilt"
+    },
+    "scaleClass": "FREE",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "top",
+        "type": "peg",
+        "pos": [
+          0,
+          16,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

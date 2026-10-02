@@ -1,4 +1,4 @@
-import { cellIx, cellXZ, diagCost, DIAG_U, DIRS, MIN_COST, STEP_U, type Cell, type NavGrid } from "./grid";
+import { cellIx, cellXZ, diagCost, DIAG_U, DIRS, heightStep, MIN_COST, STEP_U, type Cell, type NavGrid } from "./grid";
 
 /**
  * A* (docs/20 §3.4): 8 yön, çapraz adım x 1,414, köşe kesme yok, sezgisel oktil uzaklık x 12.
@@ -171,6 +171,7 @@ export function findPath(grid: NavGrid, from: Cell, to: Cell): Path | null {
         if (cost[cz * W + nx] === 0 || cost[nz * W + cx] === 0) continue;
         step = diagCost(c);
       }
+      if (!heightStep(grid, cur, n, dir[0], dir[1])) continue;
       const gN = gCur + step;
       if (s.stamp[n] === run && s.g[n]! <= gN) continue;
       s.stamp[n] = run;
@@ -221,6 +222,8 @@ export function lineOfSight(grid: NavGrid, a: Cell, b: Cell): boolean {
   if (!ok(x, z)) return false;
   for (let ix = 0, iz = 0; ix < nx || iz < nz; ) {
     const decision = (1 + 2 * ix) * nz - (1 + 2 * iz) * nx;
+    const px = x;
+    const pz = z;
     if (decision === 0) {
       if (!ok(x + sx, z) || !ok(x, z + sz)) return false;
       x += sx;
@@ -235,6 +238,8 @@ export function lineOfSight(grid: NavGrid, a: Cell, b: Cell): boolean {
       iz++;
     }
     if (!ok(x, z)) return false;
+    // Arazi: uçurumdan geçen doğru görüş hattı sayılmaz (yükseklik kancası).
+    if (!heightStep(grid, cellIx(grid, px, pz), cellIx(grid, x, z), x - px, z - pz)) return false;
   }
   return true;
 }

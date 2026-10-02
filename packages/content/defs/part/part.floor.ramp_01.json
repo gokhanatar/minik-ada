@@ -1,0 +1,179 @@
+{
+  "id": "part.floor.ramp_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "floor",
+    "ramp",
+    "slope",
+    "architecture"
+  ],
+  "nameKey": "item.part.floor.ramp_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "floor",
+  "family": "floor",
+  "geo": {
+    "recipe": "part.floor.ramp_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    41
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 8,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 8,
+      "max": 64,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 4,
+      "max": 48,
+      "step": 4,
+      "default": 16
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 2,
+      "origin": [
+        -8,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -16
+        ],
+        "size": [
+          16,
+          16,
+          19
+        ]
+      },
+      {
+        "min": [
+          -8,
+          0,
+          5
+        ],
+        "size": [
+          16,
+          7,
+          11
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -16
+      ],
+      "size": [
+        16,
+        16,
+        32
+      ]
+    },
+    "height": 16,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "back",
+        "type": "flat",
+        "pos": [
+          0,
+          8,
+          -16
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "top",
+        "type": "edge",
+        "pos": [
+          0,
+          16,
+          -15
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "front",
+        "type": "edge",
+        "pos": [
+          0,
+          1,
+          16
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

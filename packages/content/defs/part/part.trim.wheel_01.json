@@ -1,0 +1,192 @@
+{
+  "id": "part.trim.wheel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "trim",
+    "wheel",
+    "mechanic"
+  ],
+  "nameKey": "item.part.trim.wheel_01.name",
+  "origin": "research",
+  "unlock": {
+    "type": "all",
+    "of": [
+      {
+        "type": "building",
+        "id": "bld.home.workshop_01",
+        "level": 2
+      },
+      {
+        "type": "research",
+        "id": "research.yapi.mekanik_01"
+      }
+    ]
+  },
+  "kind": "part",
+  "category": "trim",
+  "family": "trim",
+  "geo": {
+    "recipe": "part.trim.wheel_01"
+  },
+  "recipe": "rcp.part.trim_wheel_01",
+  "colorChannels": 3,
+  "defaultColors": [
+    47,
+    42,
+    10
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "radius",
+      "kind": "width",
+      "min": 8,
+      "max": 32,
+      "step": 4,
+      "default": 12
+    },
+    {
+      "id": "spokes",
+      "kind": "steps",
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "id": "thick",
+      "kind": "width",
+      "min": 2,
+      "max": 8,
+      "step": 2,
+      "default": 4
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -12,
+          3,
+          -3
+        ],
+        "size": [
+          5,
+          18,
+          6
+        ]
+      },
+      {
+        "min": [
+          -5,
+          0,
+          -3
+        ],
+        "size": [
+          10,
+          24,
+          6
+        ]
+      },
+      {
+        "min": [
+          7,
+          3,
+          -3
+        ],
+        "size": [
+          5,
+          18,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -3
+      ],
+      "size": [
+        24,
+        24,
+        6
+      ]
+    },
+    "height": 24,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "axle_s",
+        "type": "hub",
+        "pos": [
+          0,
+          12,
+          3
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "axle_n",
+        "type": "hub",
+        "pos": [
+          0,
+          12,
+          -3
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

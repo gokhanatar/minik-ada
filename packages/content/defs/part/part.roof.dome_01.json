@@ -1,0 +1,217 @@
+{
+  "id": "part.roof.dome_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "roof",
+    "dome",
+    "tower",
+    "architecture"
+  ],
+  "nameKey": "item.part.roof.dome_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "roof",
+  "family": "roof",
+  "geo": {
+    "recipe": "part.roof.dome_01"
+  },
+  "free": true,
+  "colorChannels": 3,
+  "defaultColors": [
+    26,
+    44,
+    9
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "radius",
+      "kind": "width",
+      "min": 8,
+      "max": 48,
+      "step": 8,
+      "default": 16
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          0,
+          -16
+        ],
+        "size": [
+          32,
+          9,
+          32
+        ]
+      },
+      {
+        "min": [
+          -13,
+          11,
+          -13
+        ],
+        "size": [
+          26,
+          2,
+          26
+        ]
+      },
+      {
+        "min": [
+          -9,
+          15,
+          -9
+        ],
+        "size": [
+          6,
+          2,
+          18
+        ]
+      },
+      {
+        "min": [
+          -1,
+          15,
+          -9
+        ],
+        "size": [
+          10,
+          5,
+          18
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -16
+      ],
+      "size": [
+        32,
+        20,
+        32
+      ]
+    },
+    "height": 20,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "eave_e",
+        "type": "eave",
+        "pos": [
+          14,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "eave_w",
+        "type": "eave",
+        "pos": [
+          -14,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "eave_s",
+        "type": "eave",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "eave_n",
+        "type": "eave",
+        "pos": [
+          0,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "top",
+        "type": "peg",
+        "pos": [
+          0,
+          20,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

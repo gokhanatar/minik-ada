@@ -1,0 +1,52 @@
+{
+  "id": "qst.craft.three_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "craft"
+  ],
+  "nameKey": "qst.craft.three_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "all",
+    "of": [
+      {
+        "type": "as_gte",
+        "value": 5
+      },
+      {
+        "type": "building",
+        "id": "bld.home.workshop_01"
+      }
+    ]
+  },
+  "kind": "craft",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "craft",
+          "count": 3,
+          "distinct": true
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 125
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "deco.seat.bench_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

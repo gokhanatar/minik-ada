@@ -1,0 +1,16 @@
+export * from "./buses";
+export * from "./theory";
+export { hashParts, hashStr, seeded, type Rand } from "./rng";
+export * from "./synth/recipe";
+export { instrumentLayers, INSTRUMENTS, type InstrumentId } from "./synth/instruments";
+export { asMaterial, asSize, materialLayers, MATERIALS, SIZE_SEMITONES, type MaterialAction, type SizeClass, type SoundMaterial } from "./synth/materials";
+export { buildCue, CUE_IDS, CUES, isCueId, ladderLayers, PRIORITY, type CueDef, type CueGroup, type CueId, type CueParams } from "./synth/cues";
+export { noiseBuffer, renderRecipe, type RenderedVoice, type RenderOptions } from "./synth/render";
+export { DEFAULT_POOL, RateLimiter, VoicePool, type ActiveVoice, type Admit, type PoolOptions, type VoiceMeta } from "./engine/voice-pool";
+export { AudioEngine, type EngineOptions, type EngineStatus, type PlayOptions } from "./engine/engine";
+export * from "./music/patterns";
+export { MusicConductor, type LayerPick, type MusicContext, type Phrase } from "./music/conductor";
+export { barNotes, layerKey, type BarPick, type ScheduledNote } from "./music/schedule";
+export { MusicPlayer, type MusicPlayerOptions } from "./music/player";
+export * from "./voice/murmur";
+export * from "./director/director";

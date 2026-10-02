@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { OverlapClass } from "@minik/schema";
-import { validateDefs, type Issue, type SourceDef } from "./validate";
+import { loadIslandSources, validateIslands } from "./islands";
+import { validateDefs, validateParcelRules, type Issue, type SourceDef, type ValidatedSet } from "./validate";
 
 /**
  * `pnpm content:build` (docs/48): tanımları topla -> doğrula -> paket + manifest.
@@ -49,7 +50,7 @@ function stable(v: unknown): unknown {
 }
 
 /** Kural dosyaları (çakışma matrisi vb.): şekil ve simetri denetimi. */
-export function loadRules(rulesDir: string, issues: Issue[]): Record<string, unknown> {
+export function loadRules(rulesDir: string, issues: Issue[], defs?: ValidatedSet["defs"]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   let names: string[];
   try {
@@ -71,14 +72,16 @@ export function loadRules(rulesDir: string, issues: Issue[]): Record<string, unk
         }
       }
     }
+    if (name === "parcels" && defs) issues.push(...validateParcelRules(data, n, defs));
     out[name] = data;
   }
   return out;
 }
 
-export function buildContent(defsDir: string, contentVersion: string, rulesDir = join(defsDir, "..", "rules")): BuildResult {
+export function buildContent(defsDir: string, contentVersion: string, rulesDir = join(defsDir, "..", "rules"), islandsDir = join(defsDir, "..", "islands")): BuildResult {
   const { defs, issues } = validateDefs(loadSources(defsDir));
-  const rules = loadRules(rulesDir, issues);
+  const rules = loadRules(rulesDir, issues, defs);
+  issues.push(...validateIslands(loadIslandSources(islandsDir), defs));
   if (issues.length > 0) return { ok: false, issues, output: null };
   const byPack = new Map<string, Record<string, unknown>[]>();
   for (const id of [...defs.keys()].sort()) {

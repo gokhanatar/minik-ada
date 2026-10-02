@@ -1,4 +1,4 @@
-import { cellIx, DIRS, type Cell, type NavGrid } from "./grid";
+import { cellIx, DIRS, heightStep, type Cell, type NavGrid } from "./grid";
 
 /**
  * Erişilebilirlik sorguları (docs/20 §3.4 "ulaşılamaz hedef", docs/15 BLOCKED kuralı).
@@ -31,6 +31,7 @@ function flood(grid: NavGrid, seed: number, label: Int32Array, id: number, extra
       const n = nz * W + nx;
       if (label[n] !== -1 || !open(n)) continue;
       if (d >= 4 && (!open(cz * W + nx) || !open(nz * W + cx))) continue;
+      if (!heightStep(grid, cur, n, dir[0], dir[1])) continue;
       label[n] = id;
       stack.push(n);
     }

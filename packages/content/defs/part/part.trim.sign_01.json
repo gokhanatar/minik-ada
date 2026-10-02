@@ -1,0 +1,144 @@
+{
+  "id": "part.trim.sign_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "trim",
+    "sign",
+    "board"
+  ],
+  "nameKey": "item.part.trim.sign_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "trim",
+  "family": "trim",
+  "geo": {
+    "recipe": "part.trim.sign_01"
+  },
+  "recipe": "rcp.part.trim_sign_01",
+  "colorChannels": 3,
+  "defaultColors": [
+    42,
+    8,
+    43
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 12,
+      "max": 48,
+      "step": 4,
+      "default": 20
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 8,
+      "max": 32,
+      "step": 4,
+      "default": 12
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -2
+        ],
+        "size": [
+          2,
+          11,
+          4
+        ]
+      },
+      {
+        "min": [
+          -11,
+          13,
+          -2
+        ],
+        "size": [
+          22,
+          12,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -11,
+        0,
+        -2
+      ],
+      "size": [
+        22,
+        25,
+        4
+      ]
+    },
+    "height": 25,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          25,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "peg",
+        "pos": [
+          0,
+          0,
+          -1
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

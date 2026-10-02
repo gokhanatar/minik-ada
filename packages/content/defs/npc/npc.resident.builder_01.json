@@ -208,6 +208,7 @@
   "recipePool": [],
   "story": [
     {
+      "quest": "qst.story.zehra_01",
       "gate": {},
       "picture": "npc.resident.builder_01",
       "pictogram": "npc",
@@ -221,6 +222,7 @@
       "labelKey": "npc.resident.builder_01.story.s1"
     },
     {
+      "quest": "qst.story.zehra_02",
       "gate": {},
       "give": [
         {
@@ -244,6 +246,7 @@
       "labelKey": "npc.resident.builder_01.story.s2"
     },
     {
+      "quest": "qst.story.zehra_03",
       "gate": {
         "friendship": 4,
         "homeLevel": 2
@@ -260,6 +263,7 @@
       "labelKey": "npc.resident.builder_01.story.s3"
     },
     {
+      "quest": "qst.story.zehra_04",
       "gate": {
         "friendship": 9
       },
@@ -275,6 +279,7 @@
       "labelKey": "npc.resident.builder_01.story.s4"
     },
     {
+      "quest": "qst.story.zehra_05",
       "gate": {
         "friendship": 15,
         "homeLevel": 3

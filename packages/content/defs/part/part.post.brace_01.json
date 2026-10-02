@@ -1,0 +1,168 @@
+{
+  "id": "part.post.brace_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "post",
+    "brace",
+    "strut",
+    "architecture"
+  ],
+  "nameKey": "item.part.post.brace_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "post",
+  "family": "post",
+  "geo": {
+    "recipe": "part.post.brace_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    42,
+    43
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 8,
+      "max": 64,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "pitch",
+      "kind": "pitch",
+      "min": 15,
+      "max": 60,
+      "step": 15,
+      "default": 45
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -2
+        ],
+        "size": [
+          5,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -5,
+          5,
+          -2
+        ],
+        "size": [
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "min": [
+          1,
+          7,
+          -2
+        ],
+        "size": [
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "min": [
+          3,
+          13,
+          -2
+        ],
+        "size": [
+          5,
+          3,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -2
+      ],
+      "size": [
+        16,
+        16,
+        4
+      ]
+    },
+    "height": 16,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          -6,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          6,
+          16,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "qst.story.lale_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "story"
+  ],
+  "nameKey": "qst.story.lale_04.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.story.lale_03"
+  },
+  "kind": "story",
+  "giver": "npc.resident.cook_01",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "npc_request_done",
+          "id": "npc.resident.cook_01",
+          "count": 4
+        }
+      ]
+    }
+  ],
+  "rewards": [],
+  "repeat": "once",
+  "optional": true,
+  "priority": 70,
+  "picture": {
+    "target": "npc.resident.cook_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

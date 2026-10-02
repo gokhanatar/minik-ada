@@ -1,0 +1,166 @@
+{
+  "id": "part.fence.chain_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "fence",
+    "chain",
+    "rope"
+  ],
+  "nameKey": "item.part.fence.chain_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "kind": "part",
+  "category": "fence",
+  "family": "fence",
+  "geo": {
+    "recipe": "part.fence.chain_01"
+  },
+  "recipe": "rcp.part.fence_chain_01",
+  "colorChannels": 2,
+  "defaultColors": [
+    42,
+    46
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "metal",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          3,
+          -1
+        ],
+        "size": [
+          3,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -11,
+          0,
+          -1
+        ],
+        "size": [
+          22,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          13,
+          3,
+          -1
+        ],
+        "size": [
+          3,
+          2,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -1
+      ],
+      "size": [
+        32,
+        7,
+        2
+      ]
+    },
+    "height": 7,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "end_e",
+        "type": "hang",
+        "pos": [
+          16,
+          4,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_w",
+        "type": "hang",
+        "pos": [
+          -16,
+          4,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

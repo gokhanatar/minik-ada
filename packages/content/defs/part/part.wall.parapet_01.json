@@ -1,0 +1,196 @@
+{
+  "id": "part.wall.parapet_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "wall",
+    "parapet",
+    "railing",
+    "architecture"
+  ],
+  "nameKey": "item.part.wall.parapet_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "wall",
+  "family": "wall",
+  "geo": {
+    "recipe": "part.wall.parapet_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    46,
+    44
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 8,
+      "max": 24,
+      "step": 2,
+      "default": 12
+    },
+    {
+      "id": "count",
+      "kind": "steps",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "stone",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          0,
+          -2
+        ],
+        "size": [
+          32,
+          12,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -2
+      ],
+      "size": [
+        32,
+        12,
+        4
+      ]
+    },
+    "height": 12,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "ridge",
+        "pos": [
+          -8,
+          12,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          -8,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "top1",
+        "type": "ridge",
+        "pos": [
+          8,
+          12,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom1",
+        "type": "flat",
+        "pos": [
+          8,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "end_e",
+        "type": "rail",
+        "pos": [
+          16,
+          2,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_w",
+        "type": "rail",
+        "pos": [
+          -16,
+          2,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}
