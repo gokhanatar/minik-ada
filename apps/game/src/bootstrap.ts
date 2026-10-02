@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
-import { FakeIap, fakeCatalog, IdbStorage, NativeIap, NativeStorage, StoreEntitlements, storeHost } from "@minik/platform";
+import { FakeIap, fakeCatalog, FakeShare, IdbStorage, NativeIap, NativeShare, NativeStorage, ParentGate, ShareGateway, StoreEntitlements, storeHost, WebShare } from "@minik/platform";
 import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
@@ -14,6 +14,7 @@ import { PlacementController } from "./scene/placement-controller";
 import { recipeSource } from "./scene/recipes";
 import { mountGameUi } from "./ui/mount-ui";
 import { createVisitMode } from "./visit/visit-mode";
+import { createPhotoMode } from "./photo/photo-mode";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
@@ -162,11 +163,30 @@ async function main(): Promise<void> {
       rig.bounds = island.bounds;
     },
   });
+  // Foto modu (docs/31) + paylaşım (docs/30): ayrı kamera; dışarı çıkış ebeveyn kapısı -> sistem paylaşım sayfası.
+  const nativeShare = new NativeShare();
+  const webShare = new WebShare();
+  const photo = createPhotoMode({
+    host: document.getElementById("ui")!,
+    canvas,
+    engine,
+    scene,
+    store,
+    gameRig: rig,
+    bounds: () => island.bounds,
+    terrainHeight: (x, z) => island.heightAt(x, z),
+    sun,
+    hemi,
+    gate: new ParentGate({ now: () => Date.now(), random: Math.random }),
+    share: new ShareGateway(nativeShare.canShare("image") ? nativeShare : webShare.canShare("image") ? webShare : new FakeShare()),
+    onToggle: () => placement.select(null),
+  });
   let bench: ReturnType<typeof benchRoot> | null = null;
-  const input = new PointerAdapter(canvas, machine, { classify: (p) => (bench || visit.active ? "ground" : placement.classify(p)) });
+  const input = new PointerAdapter(canvas, machine, { classify: (p) => (bench || visit.active || photo.active ? "ground" : placement.classify(p)) });
   let lastFinger: { x: number; y: number } | null = null;
   let twoMid: { x: number; y: number } = { x: 0, y: 0 };
   const applyIntent = (i: Intent) => {
+    if (photo.handleIntent(i)) return;
     if (!bench && !visit.active && placement.handleIntent(i)) return;
     switch (i.type) {
       case "cam.pan.begin":
@@ -202,7 +222,7 @@ async function main(): Promise<void> {
         break;
     }
   };
-  canvas.addEventListener("wheel", (e) => rig.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.offsetX, e.offsetY), { passive: true });
+  canvas.addEventListener("wheel", (e) => (photo.active ? photo.wheel(e.deltaY) : rig.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.offsetX, e.offsetY)), { passive: true });
 
   // Bağlam kaybı: Babylon tamponları geri kurar; chunk mesh'leri yine de baştan kurulur (docs/18 §3.10).
   engine.onContextRestoredObservable.add(() => objects.rebuildAll());
@@ -216,8 +236,11 @@ async function main(): Promise<void> {
     last = now;
     fps = fps * 0.95 + (1 / Math.max(1e-3, dt)) * 0.05;
     for (const i of input.flush()) applyIntent(i);
-    cam.update(dt, canvas.clientWidth, canvas.clientHeight);
-    cameraPosition(rig.current, camPos);
+    if (photo.active) photo.frame(dt, camPos);
+    else {
+      cam.update(dt, canvas.clientWidth, canvas.clientHeight);
+      cameraPosition(rig.current, camPos);
+    }
     objects.update(camPos.x, camPos.y, camPos.z, rig.mode === "overview");
     placement.update(Math.min(dt, 0.05));
     scene.render();
@@ -254,7 +277,7 @@ async function main(): Promise<void> {
         fps: () => fps,
         drawCalls: () => instr.drawCallsCounter.current,
         backend,
-        actions: [{ label: "Örnek ada", run: () => visit.toggle() }],
+        actions: [{ label: "Örnek ada", run: () => visit.toggle() }, { label: "Foto modu", run: () => photo.toggle() }],
         focusCell: () => [Math.floor(rig.desired.tx), Math.floor(rig.desired.tz)],
         extra: () => {
           const s = objects.stats();
@@ -280,7 +303,7 @@ async function main(): Promise<void> {
   // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
   const audio = mountAudio({ store, content, log });
   (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, i18n: gameUi.i18n, ui: gameUi.ui };
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, i18n: gameUi.i18n, ui: gameUi.ui, photo };
 }
 
 main().catch((e) => {

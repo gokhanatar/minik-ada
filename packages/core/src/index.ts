@@ -74,3 +74,4 @@ export * as nameFilter from "./shared/name-filter";
 export * as wordPicker from "./shared/word-picker";
 export * as childMode from "./shared/child-mode";
 export * as event from "./systems/event";
+export { PHOTO_RATIOS, PHOTO_SOURCES, photoHandlers, type PhotoRatioKey } from "./systems/photo";
