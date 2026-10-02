@@ -40,7 +40,7 @@ import undoIcon from "../../../../assets/icons/svg/act-undo.svg?url";
 import photoIcon from "../../../../assets/icons/svg/hud-photo.svg?url";
 import markIcon from "../../../../assets/icons/svg/nav-island-home.svg?url";
 import { askParentGate } from "./gate-dialog";
-import { label, t } from "./strings";
+import { label, onLangChange, t } from "./strings";
 
 /**
  * Foto modu (docs/31) + paylaşım kartı (docs/30): oyun kamerasına ve durumuna dokunmaz; ayrı foto
@@ -97,9 +97,15 @@ const SHARE_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="
 /** Kart piktogramı: bantlı küçük kart. */
 const CARD_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><rect x="10" y="5" width="28" height="38" rx="4" fill="#FFFDF8" stroke="#CFC8BD" stroke-width="2"/><rect x="13" y="9" width="22" height="20" rx="2" fill="#95D68F"/><rect x="13" y="32" width="22" height="7" rx="2" fill="#FFD978"/></svg>`;
 
-function btn(parent: HTMLElement, aria: string, inner: HTMLElement | string, fn: () => void, size = 48): HTMLButtonElement {
+function btn(parent: HTMLElement, aria: string | (() => string), inner: HTMLElement | string, fn: () => void, size = 48): HTMLButtonElement {
   const b = document.createElement("button");
-  b.setAttribute("aria-label", aria);
+  if (typeof aria === "string") b.setAttribute("aria-label", aria);
+  else {
+    // Kalıcı düğmeler dil paketi bağlanınca / dil değişince yeniden etiketlenir.
+    const set = () => b.setAttribute("aria-label", aria());
+    set();
+    onLangChange(set);
+  }
   b.style.cssText = `width:${size}px;height:${size}px;flex:0 0 auto;border:0;border-radius:${size / 2}px;background:rgba(255,253,248,.92);display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(74,63,58,.18)`;
   if (typeof inner === "string") b.innerHTML = inner;
   else b.appendChild(inner);
@@ -222,7 +228,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   root.append(mask, top, panel);
   d.host.appendChild(root);
 
-  btn(top, label("photo.ui.exit"), icon(cancelIcon), () => toggle());
+  btn(top, () => label("photo.ui.exit"), icon(cancelIcon), () => toggle());
 
   const sel = new Map<string, HTMLButtonElement>();
   const mark3 = (group: string, chosen: string) => {
@@ -232,7 +238,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     const k = ratioValue(r);
     const w = k >= 1 ? 30 : Math.round(30 * k);
     const h = k >= 1 ? Math.round(30 / k) : 30;
-    const b = btn(rowA, `${label("photo.ui.ratio")} ${r}`, chip(`width:${w}px;height:${h}px;border:3px solid #4A3F3A;border-radius:3px`), () => {
+    const b = btn(rowA, () => `${label("photo.ui.ratio")} ${r}`, chip(`width:${w}px;height:${h}px;border:3px solid #4A3F3A;border-radius:3px`), () => {
       s.ratio = r;
       mark3("ratio", r);
       layoutMask();
@@ -244,7 +250,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     const disc = chip(`width:34px;height:34px;border-radius:17px;background:${sky};position:relative;overflow:hidden`);
     const sunDot = chip(`position:absolute;width:14px;height:14px;border-radius:7px;background:${sunC};left:10px;top:${ph === "day" ? 4 : ph === "night" ? 6 : 18}px`);
     disc.appendChild(sunDot);
-    const b = btn(rowA, label(`photo.ui.phase.${ph}`), disc, () => {
+    const b = btn(rowA, () => label(`photo.ui.phase.${ph}`), disc, () => {
       s.phase = ph;
       s.dayPos = PHASE_DAY_POS[ph];
       mark3("phase", ph);
@@ -253,35 +259,35 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     sel.set(`phase:${ph}`, b);
   }
   for (const f of PHOTO_FILTERS) {
-    const b = btn(rowB, label("photo.ui.filter"), chip(`width:30px;height:30px;border-radius:8px;background:${FILTER_SWATCH[f.id] ?? "#CFC8BD"}`), () => {
+    const b = btn(rowB, () => label("photo.ui.filter"), chip(`width:30px;height:30px;border-radius:8px;background:${FILTER_SWATCH[f.id] ?? "#CFC8BD"}`), () => {
       s.filterId = f.id;
       s.vignette = f.vignette;
       mark3("filter", f.id);
     });
     sel.set(`filter:${f.id}`, b);
   }
-  const tiltBtn = btn(rowB, label("photo.ui.tilt"), chip("width:30px;height:30px;border-radius:6px;background:linear-gradient(#93C2F2 0 30%,#FFFDF8 30% 70%,#95D68F 70%)"), () => {
+  const tiltBtn = btn(rowB, () => label("photo.ui.tilt"), chip("width:30px;height:30px;border-radius:6px;background:linear-gradient(#93C2F2 0 30%,#FFFDF8 30% 70%,#95D68F 70%)"), () => {
     s.tilt = { ...s.tilt, on: !s.tilt.on };
     tiltBtn.style.outline = s.tilt.on ? "3px solid #E2705F" : "none";
     layoutMask();
   });
-  const frameBtn = btn(rowB, label("photo.ui.frame"), chip("width:26px;height:30px;border:4px solid #FFD978;border-bottom-width:9px;border-radius:3px;background:#95D68F"), () => {
+  const frameBtn = btn(rowB, () => label("photo.ui.frame"), chip("width:26px;height:30px;border:4px solid #FFD978;border-bottom-width:9px;border-radius:3px;background:#95D68F"), () => {
     const ids = [null, ...PHOTO_FRAMES.map((f) => f.id)];
     s.frameId = ids[(ids.indexOf(s.frameId) + 1) % ids.length] ?? null;
     frameBtn.style.outline = s.frameId ? "3px solid #E2705F" : "none";
   });
-  const wmBtn = btn(rowB, label("photo.ui.watermark"), icon(markIcon, 30), () => {
+  const wmBtn = btn(rowB, () => label("photo.ui.watermark"), icon(markIcon, 30), () => {
     s.watermark = !s.watermark;
     wmBtn.style.opacity = s.watermark ? "1" : "0.45";
   });
-  btn(rowB, label("photo.ui.preset"), chip("width:28px;height:28px;border:3px dashed #4A3F3A;border-radius:6px"), () => {
+  btn(rowB, () => label("photo.ui.preset"), chip("width:28px;height:28px;border:3px dashed #4A3F3A;border-radius:6px"), () => {
     presetIx = (presetIx + 1) % PHOTO_PRESETS.length;
     rig.preset(PHOTO_PRESETS[presetIx]!);
   });
-  const shutter = btn(shutterRow, label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
+  const shutter = btn(shutterRow, () => label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
   // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir.
   const entry = chip("position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:19;pointer-events:auto");
-  btn(entry, label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
+  btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
   d.host.appendChild(entry);
   window.addEventListener("resize", () => active && layoutMask());
 
