@@ -448,6 +448,36 @@ export const CollectionState = z.looseObject({
 });
 export type CollectionState = z.infer<typeof CollectionState>;
 
+/**
+ * Etkinlik durumu (docs/47 §4.2.11 EventState, docs/28 §4). Örnek anahtarı `etkinlik@yıl`
+ * (pencerenin başladığı yıl); ANI'ya geçen örnek mandallıdır, saat geri alınsa da yeniden ETKİN
+ * olmaz ve jeton çevrimi bir kez yapılır. Jeton bakiyesi `wallet.currencies`'tedir (plan §7.3);
+ * zincir ilerlemesi görev dalındadır. Alanlar isteğe bağlıdır: boş dal `{}` geçerli yeni oyundur.
+ */
+export const EventInstance = z.looseObject({
+  defIx: int().min(0),
+  year: int().min(2000).max(2200),
+  state: z.enum(["active", "memory"]),
+  /** Bu örnekte jetonla alınan dükkân ürünleri (idTable, sıralı). */
+  shop: z.array(int().min(0)).max(32),
+  /** Etkinliğin adaya koyduğu geçici nesneler (jeton noktası, geçici süs); bitişte kalkar. */
+  placed: z.array(Uid).max(16).optional(),
+  converted: z.boolean(),
+  /** Bitişte Sikke'ye çevrilen jeton (özet kartı için). */
+  tokensConverted: count().optional(),
+  hidden: z.boolean().optional(),
+});
+export type EventInstance = z.infer<typeof EventInstance>;
+
+export const EventsState = z.looseObject({
+  instances: z.array(EventInstance).max(64).optional(),
+  /** Anı Dükkânı'ndan alınan ürünler (idTable, sıralı). */
+  memory: z.array(int().min(0)).max(256).optional(),
+  /** Haftalık yaratıcı tema: işaretlenen tema anahtarları (tema başına bir ödül). */
+  weekly: z.looseObject({ done: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,31}$/)).max(64) }).optional(),
+});
+export type EventsState = z.infer<typeof EventsState>;
+
 export const SaveRoot = z.looseObject({
   meta: Meta,
   idTable: z.array(ContentId),
@@ -473,7 +503,7 @@ export const SaveRoot = z.looseObject({
   research: z.looseObject({ done: z.array(int().min(0)) }),
   pets: Pending,
   npcs: z.array(NpcState).max(64),
-  events: Pending,
+  events: EventsState,
   social: z.looseObject({ friends: Pending, visits: Pending, reactions: Pending, blocked: z.array(z.string()) }),
   purchases: z.array(PurchaseRecord),
   trash: z.array(TrashEntry).max(200),

@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.harvestcart_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "craft",
+    "harvest"
+  ],
+  "nameKey": "item.rcp.deco.harvestcart_01.name",
+  "origin": "event",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.proc.plank_01",
+      "n": 4
+    },
+    {
+      "id": "res.raw.metal_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.event.harvestcart_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

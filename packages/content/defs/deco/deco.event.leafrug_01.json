@@ -1,0 +1,76 @@
+{
+  "id": "deco.event.leafrug_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "rug",
+    "leaf",
+    "ground",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "item.deco.event.leafrug_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.leafrug_01"
+  },
+  "recipe": "rcp.deco.leafrug_01",
+  "cpValue": 5,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          1,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        1,
+        16
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 1
+  }
+}

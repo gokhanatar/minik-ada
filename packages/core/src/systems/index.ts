@@ -19,6 +19,7 @@ import { questHandlers, questReactions } from "./quest";
 import { collectionHandlers, collectionReaction } from "./collection";
 import { expansionHandlers } from "./expansion";
 import { worldHandlers } from "./world";
+import { eventHandlers, eventReaction } from "./event";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -43,6 +44,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   collectionHandlers as readonly CommandHandler[],
   expansionHandlers as readonly CommandHandler[],
   worldHandlers as readonly CommandHandler[],
+  eventHandlers as readonly CommandHandler[],
 ];
 
 /** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
@@ -53,6 +55,7 @@ export function createRegistry(): CommandRegistry {
   for (const list of SYSTEMS) for (const h of list) r.register(h);
   for (const fn of REACTIONS) r.addReaction(fn);
   r.addReaction(collectionReaction);
+  r.addReaction(eventReaction);
   return r;
 }
 

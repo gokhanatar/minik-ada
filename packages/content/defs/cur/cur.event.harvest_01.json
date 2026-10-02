@@ -1,0 +1,23 @@
+{
+  "id": "cur.event.harvest_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "currency",
+    "event",
+    "harvest"
+  ],
+  "nameKey": "cur.event.harvest_01.name",
+  "origin": "event",
+  "role": "event",
+  "module": "wallet",
+  "purchasable": false,
+  "expiresWithEvent": "evt.season.harvest_01",
+  "convertOnExpire": {
+    "to": "cur.soft.sikke_01",
+    "rateNum": 5,
+    "rateDen": 1
+  },
+  "hudVisible": "event_only"
+}

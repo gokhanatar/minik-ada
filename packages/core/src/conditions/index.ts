@@ -175,9 +175,10 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
       return typeof s === "string" && s === c.season;
     }
     case "event_active": {
-      // docs/47 EventState: kayıtta duran ve dönüştürülmemiş etkinlik açıktır.
+      // EventsState (systems/event): ETKİN örnek; `memory` ile ANI örnek de sayılır (anı zinciri).
       const ix = idIndex(root, c.id);
-      return ix >= 0 && arr(root.events).some((e) => isObj(e) && e["defIx"] === ix && e["converted"] !== true);
+      const list = isObj(root.events) ? arr(root.events["instances"]) : [];
+      return ix >= 0 && list.some((e) => isObj(e) && e["defIx"] === ix && (e["state"] === "active" || (c.memory === true && e["state"] === "memory")));
     }
     default:
       return false;

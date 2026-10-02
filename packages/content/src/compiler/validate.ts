@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Purchase, type Recipe, type Research } from "@minik/schema";
 import { z } from "zod";
 
 /**
@@ -167,7 +167,68 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   checkQuests(defs, issues);
   checkCollections(defs, issues, ref);
   checkPurchases(defs, issues, ref);
+  checkEvents(defs, issues);
   return { defs, issues };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Etkinlik kuralları (docs/28 §3.2 doğrulayıcı kuralları, §3.4 takvim).
+
+/** Tamsayı gün sırası (yıl içi karşılaştırma için 2027 = artık olmayan yıl). */
+function eventDayOfYear(m: number, d: number): number {
+  const cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  return cum[m - 1]! + d - 1;
+}
+
+function checkEvents(defs: ValidatedSet["defs"], issues: Issue[]): void {
+  const push = (rule: string, id: string, message: string) => issues.push({ rule, file: `${id}.json`, id, message });
+  const spans: { id: string; template: string; start: number; end: number }[] = [];
+  for (const [id, { prefix, def }] of defs) {
+    if (prefix !== "evt") continue;
+    const e = def as unknown as EventDef;
+    if (e.template === "creative_week") continue;
+    if ((e.minAs ?? 0) < 5) push("V-V01", id, "etkinlik en düşük AS 5 olmalı (öğretici bölünmez)");
+    if (e.window) {
+      if (e.window.days < 14) push("V-V02", id, "pencere en az 14 gün");
+      const start = eventDayOfYear(e.window.startMonth, e.window.startDay);
+      spans.push({ id, template: e.template, start, end: start + e.window.days - 1 });
+    }
+    const tok = e.token ? defs.get(e.token.currency) : undefined;
+    const td = tok?.def as { role?: string; expiresWithEvent?: string; convertOnExpire?: unknown } | undefined;
+    if (!tok || tok.prefix !== "cur" || td?.role !== "event" || td.expiresWithEvent !== id || !td.convertOnExpire) {
+      push("V-V03", id, "jeton: role event, expiresWithEvent bu etkinlik ve convertOnExpire taşıyan para birimi olmalı");
+    }
+    for (const q of e.questChain) {
+      const qd = defs.get(q);
+      if (!qd || qd.prefix !== "qst" || (qd.def as { kind?: string }).kind !== "season") push("V-V04", id, `zincir görevi season türünde görev olmalı: ${q}`);
+    }
+    if (e.photoQuest && !e.questChain.includes(e.photoQuest)) push("V-V04", id, `foto görevi zincirde değil: ${e.photoQuest}`);
+    const page = e.collectionPage ? defs.get(e.collectionPage) : undefined;
+    const entries = new Set(((page?.def as { entries?: { ref: string }[] } | undefined)?.entries ?? []).map((x) => x.ref));
+    if (!page || page.prefix !== "col") push("V-V05", id, "collectionPage bir col sayfası olmalı");
+    for (const item of [...e.shop.map((s) => s.id), ...(e.stall ? [e.stall] : [])]) {
+      const it = defs.get(item);
+      const d = it?.def as { recipe?: string; origin?: string } | undefined;
+      if (!it || !d?.recipe) push("V-V05", id, `dükkân/tezgah ürünü tarifli yerleştirilebilir olmalı: ${item}`);
+      if (d?.origin === "paid") push("V-V05", id, `etkinlik ürünü ücretli olamaz: ${item}`);
+      if (!entries.has(item)) push("V-V05", id, `ürün etkinlik sayfasının girdisi değil: ${item}`);
+    }
+    for (const n of e.tokenNodes ?? []) {
+      const g = (defs.get(n.id)?.def as { gather?: { res: string } } | undefined)?.gather;
+      if (g?.res !== e.token?.currency) push("V-V06", id, `jeton noktası etkinlik jetonu vermeli: ${n.id}`);
+    }
+  }
+  // Takvim (docs/28 §3.1): aynı anda en çok 1 mevsim + 1 festival; yıl geçişi iki parça sayılır.
+  const parts = (s: { start: number; end: number }): [number, number][] => (s.end < 365 ? [[s.start, s.end]] : [[s.start, 364], [0, s.end - 365]]);
+  for (let i = 0; i < spans.length; i++) {
+    for (let j = i + 1; j < spans.length; j++) {
+      const a = spans[i]!;
+      const b = spans[j]!;
+      if (a.template !== b.template) continue;
+      const hit = parts(a).some(([s1, e1]) => parts(b).some(([s2, e2]) => s1 <= e2 && s2 <= e1));
+      if (hit) push("V-V07", b.id, `takvim çakışması: ${a.id}`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -330,7 +391,11 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     const file = `${id}.json`;
     if (prefix === "deco") {
       const gd = (def as Decoration).gather;
-      if (gd) {
+      // Etkinlik jeton noktası (docs/28 §3.5): etkinliğe özel EP havuzu; ham malzeme yakınsamasına girmez.
+      const token = gd ? defs.get(gd.res) : undefined;
+      if (gd && token?.prefix === "cur" && (token.def as { role?: string }).role === "event") {
+        if ((def as Decoration).origin !== "event") issues.push({ rule: "V-G01", file, id, message: `jeton noktası yalnızca etkinlik dekoru olabilir: ${gd.res}` });
+      } else if (gd) {
         ref(file, id, gd.res, "res");
         addGather(file, id, gd.res, gd.regen);
       }

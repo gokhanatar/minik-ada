@@ -1,0 +1,26 @@
+{
+  "id": "rcp.deco.autumntree_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "craft",
+    "harvest"
+  ],
+  "nameKey": "item.rcp.deco.autumntree_01.name",
+  "origin": "event",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 3
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.event.autumntree_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

@@ -1,0 +1,111 @@
+{
+  "id": "deco.event.autumntree_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "evt_harvest",
+  "tags": [
+    "event",
+    "tree",
+    "plant",
+    "harvest",
+    "autumn"
+  ],
+  "nameKey": "item.deco.event.autumntree_01.name",
+  "origin": "event",
+  "kind": "decoration",
+  "category": "harvest",
+  "geo": {
+    "recipe": "deco.event.autumntree_01"
+  },
+  "recipe": "rcp.deco.autumntree_01",
+  "cpValue": 4,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -1
+        ],
+        "size": [
+          4,
+          11,
+          4
+        ]
+      },
+      {
+        "min": [
+          -9,
+          15,
+          -9
+        ],
+        "size": [
+          18,
+          14,
+          6
+        ]
+      },
+      {
+        "min": [
+          -10,
+          13,
+          -1
+        ],
+        "size": [
+          20,
+          16,
+          6
+        ]
+      },
+      {
+        "min": [
+          -7,
+          15,
+          7
+        ],
+        "size": [
+          16,
+          14,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -11,
+        0,
+        -10
+      ],
+      "size": [
+        22,
+        30,
+        20
+      ]
+    },
+    "height": 30,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}
