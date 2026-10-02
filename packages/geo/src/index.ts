@@ -78,9 +78,11 @@ export {
   familyBevel,
   type Detail,
 } from "./quality";
-export { arcNodes, makeProfile, ngonOutline, path, polygonArea, rectOutline, triangulate, type PNode, type PPoint, type Profile } from "./profile";
+export { arcNodes, arcPath, makeProfile, ngonOutline, path, polygonArea, rectOutline, triangulate, triangulateHoles, type PNode, type PPoint, type Profile } from "./profile";
 export {
   GeoError,
+  arch,
+  archLegMin,
   capsule,
   cylinder,
   extrude,
@@ -92,11 +94,37 @@ export {
   superellipsoid,
   sweep,
   torus,
+  wedge,
+  type ArchKind,
+  type ArchOpts,
   type ExtrudeOpts,
   type LatheOpts,
   type Q,
   type SweepOpts,
+  type WedgeOpts,
 } from "./primitives";
+export { DeformError, bend, clip, compact, deform, slice, taper, twist, type Axis, type BendOpts, type ClipBox, type ClipPlane, type TwistOpts } from "./deform";
+export { cullInterior, type CullOpts } from "./cull";
+export { bentTube, doorLeaves, openingPath, wallSockets, type Opening } from "./partkit";
+export {
+  FREE_Q,
+  HANDLE_KINDS,
+  LIMITED_Q,
+  PART_SOCKET_TYPES,
+  boxGridSockets,
+  boxSockets,
+  cellCenters,
+  faceCenterSockets,
+  keepHullSockets,
+  roundRadius,
+  socketOnHull,
+  um,
+  withHullSockets,
+  withSockets,
+  type HandleKind,
+  type PartSocket,
+  type PartSocketType,
+} from "./part";
 export {
   deriveCollision,
   deriveFlatSockets,

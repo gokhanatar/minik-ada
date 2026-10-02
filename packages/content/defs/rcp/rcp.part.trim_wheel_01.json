@@ -1,0 +1,47 @@
+{
+  "id": "rcp.part.trim_wheel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "part",
+    "trim"
+  ],
+  "nameKey": "item.rcp.part.trim_wheel_01.name",
+  "origin": "research",
+  "unlock": {
+    "type": "all",
+    "of": [
+      {
+        "type": "building",
+        "id": "bld.home.workshop_01",
+        "level": 2
+      },
+      {
+        "type": "research",
+        "id": "research.yapi.mekanik_01"
+      }
+    ]
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 2,
+  "inputs": [
+    {
+      "id": "res.proc.plank_01",
+      "n": 2
+    },
+    {
+      "id": "res.raw.metal_01",
+      "n": 1
+    }
+  ],
+  "coin": 9,
+  "output": {
+    "kind": "placeable",
+    "id": "part.trim.wheel_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

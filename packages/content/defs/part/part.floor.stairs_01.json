@@ -1,0 +1,207 @@
+{
+  "id": "part.floor.stairs_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "floor",
+    "stairs",
+    "steps",
+    "architecture"
+  ],
+  "nameKey": "item.part.floor.stairs_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "floor",
+  "family": "floor",
+  "geo": {
+    "recipe": "part.floor.stairs_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    41
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 8,
+      "max": 64,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "hgt",
+      "kind": "height",
+      "min": 8,
+      "max": 64,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "steps",
+      "kind": "steps",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          9,
+          16
+        ]
+      },
+      {
+        "min": [
+          -8,
+          11,
+          -8
+        ],
+        "size": [
+          16,
+          5,
+          7
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ]
+    },
+    "height": 16,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "back",
+        "type": "flat",
+        "pos": [
+          0,
+          8,
+          -8
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          16,
+          -6
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "front",
+        "type": "edge",
+        "pos": [
+          0,
+          2,
+          8
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "e",
+        "type": "flat",
+        "pos": [
+          8,
+          5,
+          -3
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "flat",
+        "pos": [
+          -8,
+          5,
+          -3
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

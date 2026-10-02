@@ -106,7 +106,8 @@ export const Reward = z.discriminatedUnion("kind", [
 ]);
 export type Reward = z.infer<typeof Reward>;
 
-export const SocketType = z.enum(["flat", "edge", "post", "hole", "hinge", "rail", "hang"]);
+/** docs/15 §3.7.2 tipleri; `post` (= peg) ve `hinge` (Canlandır aç/kapa menteşesi) eski adlar olarak kalır. */
+export const SocketType = z.enum(["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic", "post", "hinge"]);
 const Unit3 = z.tuple([int().min(-1).max(1), int().min(-1).max(1), int().min(-1).max(1)]);
 export const Socket = z.object({ id: z.string().min(1), type: SocketType, pos: Vec3U, normal: Unit3, gender: z.enum(["plug", "hole", "flat"]).optional() });
 export const InteractionPoint = z.object({

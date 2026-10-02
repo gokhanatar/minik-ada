@@ -1,0 +1,187 @@
+{
+  "id": "part.floor.step_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "floor",
+    "step",
+    "stone",
+    "path"
+  ],
+  "nameKey": "item.part.floor.step_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "floor",
+  "family": "floor",
+  "geo": {
+    "recipe": "part.floor.step_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    45
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "radius",
+      "kind": "width",
+      "min": 4,
+      "max": 16,
+      "step": 2,
+      "default": 8
+    },
+    {
+      "id": "thick",
+      "kind": "height",
+      "min": 2,
+      "max": 8,
+      "step": 2,
+      "default": 2
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          2,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        2,
+        16
+      ]
+    },
+    "height": 2,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "e",
+        "type": "edge",
+        "pos": [
+          8,
+          1,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "edge",
+        "pos": [
+          -8,
+          1,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "s",
+        "type": "edge",
+        "pos": [
+          0,
+          1,
+          8
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "n",
+        "type": "edge",
+        "pos": [
+          0,
+          1,
+          -8
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "rcp.part.open_window_square_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "part",
+    "open"
+  ],
+  "nameKey": "item.rcp.part.open_window_square_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 2,
+  "inputs": [
+    {
+      "id": "res.proc.plank_01",
+      "n": 1
+    },
+    {
+      "id": "res.proc.glass_01",
+      "n": 1
+    }
+  ],
+  "coin": 6,
+  "output": {
+    "kind": "placeable",
+    "id": "part.open.window_square_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

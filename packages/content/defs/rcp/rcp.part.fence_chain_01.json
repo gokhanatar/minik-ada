@@ -1,0 +1,38 @@
+{
+  "id": "rcp.part.fence_chain_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "part",
+    "fence"
+  ],
+  "nameKey": "item.rcp.part.fence_chain_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.home.workshop_01",
+    "level": 2
+  },
+  "station": "bld.home.workshop_01",
+  "stationLevel": 2,
+  "inputs": [
+    {
+      "id": "res.raw.fiber_01",
+      "n": 2
+    },
+    {
+      "id": "res.raw.metal_01",
+      "n": 1
+    }
+  ],
+  "coin": 3,
+  "output": {
+    "kind": "placeable",
+    "id": "part.fence.chain_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

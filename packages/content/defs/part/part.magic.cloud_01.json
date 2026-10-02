@@ -1,0 +1,118 @@
+{
+  "id": "part.magic.cloud_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "magic",
+    "cloud",
+    "float"
+  ],
+  "nameKey": "item.part.magic.cloud_01.name",
+  "origin": "research",
+  "unlock": {
+    "type": "research",
+    "id": "research.yapi.sihirli_01"
+  },
+  "kind": "part",
+  "category": "magic",
+  "family": "magic",
+  "geo": {
+    "recipe": "part.magic.cloud_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    44
+  ],
+  "patternSlots": 1,
+  "handles": [],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "paper",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 3,
+      "d": 2,
+      "origin": [
+        -24,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -20,
+          0,
+          -12
+        ],
+        "size": [
+          40,
+          12,
+          24
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -20,
+        0,
+        -12
+      ],
+      "size": [
+        40,
+        12,
+        24
+      ]
+    },
+    "height": 12,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "structure",
+    "selfSupported": true,
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "hang",
+        "type": "hang",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

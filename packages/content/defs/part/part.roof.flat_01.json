@@ -1,0 +1,414 @@
+{
+  "id": "part.roof.flat_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "roof",
+    "flat",
+    "eave",
+    "architecture"
+  ],
+  "nameKey": "item.part.roof.flat_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "roof",
+  "family": "roof",
+  "geo": {
+    "recipe": "part.roof.flat_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    45,
+    46
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "thick",
+      "kind": "height",
+      "min": 2,
+      "max": 8,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "id": "over",
+      "kind": "length",
+      "min": 0,
+      "max": 8,
+      "step": 2,
+      "default": 4
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "clay",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 3,
+      "d": 3,
+      "origin": [
+        -24,
+        -24
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -20,
+          0,
+          -20
+        ],
+        "size": [
+          40,
+          5,
+          40
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -20,
+        0,
+        -20
+      ],
+      "size": [
+        40,
+        5,
+        40
+      ]
+    },
+    "height": 5,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          -8,
+          5,
+          -8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top1",
+        "type": "flat",
+        "pos": [
+          -8,
+          5,
+          8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top2",
+        "type": "flat",
+        "pos": [
+          8,
+          5,
+          -8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top3",
+        "type": "flat",
+        "pos": [
+          8,
+          5,
+          8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "side_e",
+        "type": "flat",
+        "pos": [
+          20,
+          2,
+          -8
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "side_e1",
+        "type": "flat",
+        "pos": [
+          20,
+          2,
+          8
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "side_w",
+        "type": "flat",
+        "pos": [
+          -20,
+          2,
+          -8
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "side_w1",
+        "type": "flat",
+        "pos": [
+          -20,
+          2,
+          8
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "side_s",
+        "type": "flat",
+        "pos": [
+          -8,
+          2,
+          20
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "side_s1",
+        "type": "flat",
+        "pos": [
+          8,
+          2,
+          20
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "side_n",
+        "type": "flat",
+        "pos": [
+          -8,
+          2,
+          -20
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "side_n1",
+        "type": "flat",
+        "pos": [
+          8,
+          2,
+          -20
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_s0",
+        "type": "eave",
+        "pos": [
+          -8,
+          0,
+          14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_n0",
+        "type": "eave",
+        "pos": [
+          -8,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_s1",
+        "type": "eave",
+        "pos": [
+          8,
+          0,
+          14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_n1",
+        "type": "eave",
+        "pos": [
+          8,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_e0",
+        "type": "eave",
+        "pos": [
+          14,
+          0,
+          -8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_w0",
+        "type": "eave",
+        "pos": [
+          -14,
+          0,
+          -8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_e1",
+        "type": "eave",
+        "pos": [
+          14,
+          0,
+          8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "wall_w1",
+        "type": "eave",
+        "pos": [
+          -14,
+          0,
+          8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

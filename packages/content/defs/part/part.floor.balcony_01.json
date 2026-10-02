@@ -1,0 +1,228 @@
+{
+  "id": "part.floor.balcony_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "floor",
+    "balcony",
+    "ledge",
+    "architecture"
+  ],
+  "nameKey": "item.part.floor.balcony_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "floor",
+  "family": "floor",
+  "geo": {
+    "recipe": "part.floor.balcony_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    41,
+    42
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 8,
+      "max": 32,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "id": "thick",
+      "kind": "height",
+      "min": 2,
+      "max": 8,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "id": "count",
+      "kind": "steps",
+      "min": 2,
+      "max": 8,
+      "step": 1,
+      "default": 2
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          0,
+          -8
+        ],
+        "size": [
+          3,
+          5,
+          9
+        ]
+      },
+      {
+        "min": [
+          13,
+          0,
+          -8
+        ],
+        "size": [
+          3,
+          5,
+          9
+        ]
+      },
+      {
+        "min": [
+          -16,
+          7,
+          -8
+        ],
+        "size": [
+          32,
+          7,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -8
+      ],
+      "size": [
+        32,
+        14,
+        16
+      ]
+    },
+    "height": 14,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          -8,
+          14,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top1",
+        "type": "flat",
+        "pos": [
+          8,
+          14,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "back",
+        "type": "rail",
+        "pos": [
+          0,
+          12,
+          -8
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "front",
+        "type": "edge",
+        "pos": [
+          0,
+          12,
+          8
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "end_e",
+        "type": "edge",
+        "pos": [
+          16,
+          12,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_w",
+        "type": "edge",
+        "pos": [
+          -16,
+          12,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

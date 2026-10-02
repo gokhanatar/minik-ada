@@ -1,0 +1,211 @@
+{
+  "id": "part.magic.magnet_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "magic",
+    "magnet",
+    "float"
+  ],
+  "nameKey": "item.part.magic.magnet_01.name",
+  "origin": "research",
+  "unlock": {
+    "type": "research",
+    "id": "research.yapi.sihirli_01"
+  },
+  "kind": "part",
+  "category": "magic",
+  "family": "magic",
+  "geo": {
+    "recipe": "part.magic.magnet_01"
+  },
+  "free": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    37,
+    36
+  ],
+  "patternSlots": 1,
+  "handles": [],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "stone",
+  "sizeClass": "large",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          4,
+          16
+        ]
+      },
+      {
+        "min": [
+          -8,
+          4,
+          -8
+        ],
+        "size": [
+          8,
+          8,
+          16
+        ]
+      },
+      {
+        "min": [
+          -4,
+          4,
+          -8
+        ],
+        "size": [
+          12,
+          8,
+          16
+        ]
+      },
+      {
+        "min": [
+          -8,
+          8,
+          -8
+        ],
+        "size": [
+          16,
+          8,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        16,
+        16
+      ]
+    },
+    "height": 16,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "structure",
+    "selfSupported": true,
+    "sockets": [
+      {
+        "id": "top",
+        "type": "magic",
+        "pos": [
+          0,
+          14,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "magic",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "e",
+        "type": "magic",
+        "pos": [
+          7,
+          7,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "magic",
+        "pos": [
+          -7,
+          7,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "s",
+        "type": "magic",
+        "pos": [
+          0,
+          7,
+          7
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "n",
+        "type": "magic",
+        "pos": [
+          0,
+          7,
+          -7
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    ],
+    "cost": 4
+  }
+}

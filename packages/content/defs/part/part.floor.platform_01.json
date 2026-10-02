@@ -1,0 +1,398 @@
+{
+  "id": "part.floor.platform_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "part",
+    "floor",
+    "platform",
+    "architecture"
+  ],
+  "nameKey": "item.part.floor.platform_01.name",
+  "origin": "base",
+  "kind": "part",
+  "category": "floor",
+  "family": "floor",
+  "geo": {
+    "recipe": "part.floor.platform_01"
+  },
+  "free": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    41
+  ],
+  "patternSlots": 1,
+  "handles": [
+    {
+      "id": "len",
+      "kind": "length",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "wid",
+      "kind": "width",
+      "min": 16,
+      "max": 96,
+      "step": 4,
+      "default": 32
+    },
+    {
+      "id": "thick",
+      "kind": "height",
+      "min": 2,
+      "max": 8,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "id": "round",
+      "kind": "round",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "behaviors": [
+    "beh.motion.spin_01",
+    "beh.motion.sway_01",
+    "beh.motion.bounce_01",
+    "beh.light.blink_01",
+    "beh.sound.play_01",
+    "beh.fx.emit_01"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -16,
+          0,
+          -16
+        ],
+        "size": [
+          32,
+          4,
+          32
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -16
+      ],
+      "size": [
+        32,
+        4,
+        32
+      ]
+    },
+    "height": 4,
+    "placementRule": "free",
+    "layer": 2,
+    "rotation": {
+      "step": 1,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "structure",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          -8,
+          4,
+          -8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top1",
+        "type": "flat",
+        "pos": [
+          -8,
+          4,
+          8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top2",
+        "type": "flat",
+        "pos": [
+          8,
+          4,
+          -8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top3",
+        "type": "flat",
+        "pos": [
+          8,
+          4,
+          8
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "flat",
+        "pos": [
+          -8,
+          0,
+          -8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "bottom1",
+        "type": "flat",
+        "pos": [
+          -8,
+          0,
+          8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "bottom2",
+        "type": "flat",
+        "pos": [
+          8,
+          0,
+          -8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "bottom3",
+        "type": "flat",
+        "pos": [
+          8,
+          0,
+          8
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "e",
+        "type": "edge",
+        "pos": [
+          16,
+          2,
+          -8
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "e1",
+        "type": "edge",
+        "pos": [
+          16,
+          2,
+          8
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w",
+        "type": "edge",
+        "pos": [
+          -16,
+          2,
+          -8
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "w1",
+        "type": "edge",
+        "pos": [
+          -16,
+          2,
+          8
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "s",
+        "type": "edge",
+        "pos": [
+          -8,
+          2,
+          16
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "s1",
+        "type": "edge",
+        "pos": [
+          8,
+          2,
+          16
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "n",
+        "type": "edge",
+        "pos": [
+          -8,
+          2,
+          -16
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "n1",
+        "type": "edge",
+        "pos": [
+          8,
+          2,
+          -16
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "hole_ne",
+        "type": "hole",
+        "pos": [
+          14,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "hole_nw",
+        "type": "hole",
+        "pos": [
+          -14,
+          0,
+          -14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "hole_se",
+        "type": "hole",
+        "pos": [
+          14,
+          0,
+          14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "hole_sw",
+        "type": "hole",
+        "pos": [
+          -14,
+          0,
+          14
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}
