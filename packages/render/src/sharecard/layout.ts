@@ -6,7 +6,7 @@ import type { CardTemplate, NameSource, TitleSpec } from "./templates";
  * içinde 2B tuvalde yapılır; bu dosya yalnızca katman dikdörtgenlerini ve yazı/amblem kararını üretir.
  */
 
-export type NameStatus = "local_ok" | "local_blocked" | "pending" | "approved" | "rejected" | "hidden";
+export type NameStatus = "local_ok" | "local_blocked" | "pending" | "approved" | "rejected" | "hidden" | "picker_ok";
 
 export interface NameInfo {
   text?: string;
