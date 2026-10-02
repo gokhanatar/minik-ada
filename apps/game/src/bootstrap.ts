@@ -15,6 +15,7 @@ import { recipeSource } from "./scene/recipes";
 import { mountGameUi } from "./ui/mount-ui";
 import { createVisitMode } from "./visit/visit-mode";
 import { createPhotoMode } from "./photo/photo-mode";
+import { bindPhotoI18n } from "./photo/strings";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
@@ -268,6 +269,7 @@ async function main(): Promise<void> {
 
   // 7) UI: Svelte kabuğu (HUD, Kur, bağlamsal halka) + geliştirici menüsü.
   const gameUi = await mountGameUi({ target: document.getElementById("ui")!, store, content, log, dev: DEV, params, placement });
+  bindPhotoI18n(gameUi.i18n);
   if (DEV || params.get("debug") === "1") {
     mountDebugMenu(
       document.getElementById("ui")!,

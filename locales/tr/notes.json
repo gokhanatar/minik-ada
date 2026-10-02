@@ -1520,6 +1520,962 @@
     "context": "Sakin öyküsü adımının ikincil etiketi; adım resimle anlatılır (docs/20).",
     "maxLen": 32
   },
+  "item.part.curve.barrel_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.curve.corner_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.curve.elbow_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.curve.halfpipe_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.curve.panel_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.curve.pipe_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.fence.chain_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.fence.gate_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.fence.panel_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.fence.post_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.floor.balcony_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.floor.platform_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.floor.ramp_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.floor.stairs_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.floor.step_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.magic.balloon_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.magic.cloud_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.magic.magnet_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.magic.rope_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.open.awning_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.open.door_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.open.door_double_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.open.shutter_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.open.window_round_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.open.window_square_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.post.arch_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.post.base_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.post.beam_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.post.brace_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.post.round_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.post.square_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.block_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.capsule_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.cone_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.cylinder_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.dome_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.panel_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.pyramid_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.ring_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.sphere_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.prim.wedge_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.cone_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.dome_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.flat_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.gable_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.hip_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.ridge_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.roof.shed_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.trim.chimney_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.trim.flag_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.trim.lantern_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.trim.planter_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.trim.sign_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.trim.wheel_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.wall.corner_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.wall.door_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.wall.half_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.wall.parapet_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.wall.plain_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.part.wall.window_01.name": {
+    "context": "Yapı parçası adı (yaratıcı editör parça rafı): karo altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.fence_chain_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.fence_gate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.fence_panel_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.fence_post_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.open_awning_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.open_door_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.open_door_double_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.open_shutter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.open_window_round_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.open_window_square_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.trim_chimney_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.trim_flag_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.trim_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.trim_planter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.trim_sign_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.part.trim_wheel_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.deco.event.applebasket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.applebasket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.autumntree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.autumntree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.cornsheaf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.cornsheaf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.harvestcart_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.harvestcart_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.harvesttable_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.harvesttable_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.haybale_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.haybale_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.lanternpumpkin_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.lanternpumpkin_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.leafpile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.leafpile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.leafrug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.leafrug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.mushroomstool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.mushroomstool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.pumpkin_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.pumpkin_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.scarecrow_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.scarecrow_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "item.deco.event.stall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsü.",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süsünün tarifi.",
+    "maxLen": 20
+  },
+  "col.event.harvest_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği süslerinin koleksiyonu.",
+    "maxLen": 20
+  },
+  "cur.event.harvest_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği jetonu; yalnız şenlikte görünür, bitince Sikkeye döner.",
+    "maxLen": 20
+  },
+  "evt.season.harvest_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Sonbahar mevsim etkinliğinin adı (özel ad, kelimeler büyük harfle).",
+    "maxLen": 20
+  },
+  "evt.weekly.themes_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Her hafta değişen resimli yaratıcı tema; kural ya da yarış yok.",
+    "maxLen": 20
+  },
+  "pet.bird.sparrow_01.name": {
+    "context": "Evcil hayvan türünün adı (oyuncu kendi adını verebilir); kartta ve ekran okuyucuda.",
+    "maxLen": 20
+  },
+  "pet.cat.tabby_01.name": {
+    "context": "Evcil hayvan türünün adı (oyuncu kendi adını verebilir); kartta ve ekran okuyucuda.",
+    "maxLen": 20
+  },
+  "pet.dog.pup_01.name": {
+    "context": "Evcil hayvan türünün adı (oyuncu kendi adını verebilir); kartta ve ekran okuyucuda.",
+    "maxLen": 20
+  },
+  "qst.season.harvest_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_02.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_03.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_04.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_05.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_06.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_07.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "qst.season.harvest_08.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Hasat Şenliği görevi; görev resimle anlatılır, ad ikincildir (kısa emir ya da isim).",
+    "maxLen": 20
+  },
+  "nick.adj.parlak_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.neseli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.minik_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.kocaman_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.sevimli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.renkli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.yumusak_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.hizli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.sakin_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.cesur_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.merakli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.uykulu_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.tatli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.gizemli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.sihirli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.yildizli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.gunesli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.bulutlu_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.ruzgarli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.denizci_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.altin_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.gumus_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.mavi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.yesil_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.pembe_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.mor_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.turuncu_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.kirmizi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.beyaz_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.cizgili_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.benekli_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.adj.komik_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) sıfatı: bir isimle yan yana ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; çeviride tek sözcük ve olumlu anlam.",
+    "maxLen": 12
+  },
+  "nick.noun.kedi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kopek_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.tavsan_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kirpi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.sincap_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kaplumbaga_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.balina_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.yunus_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ahtapot_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.penguen_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.baykus_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.serce_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kelebek_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ari_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ugur_bocegi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.fil_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.zurafa_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ayi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.tilki_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.geyik_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kule_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kale_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ev_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.fener_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.gemi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.balon_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ucurtma_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.deniz_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ada_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.dag_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.orman_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.cicek_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.yildiz_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.ay_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.gunes_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.bulut_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.yagmur_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.gokkusagi_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.elma_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.cilek_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.kurabiye_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "nick.noun.pasta_01.name": {
+    "context": "Kelime seçici (Çocuk Modu) ismi: bir sıfatın arkasında ad olur (ui.name.picker). Büyük harfle başlar, ek almaz; somut, resmi çizilebilir şey.",
+    "maxLen": 12
+  },
+  "ui.name.picker": {
+    "context": "Kelime seçiciyle kurulan ad kalıbı: {adj} sıfat, {noun} isim. Dil gerektiriyorsa sıra değiştirilebilir; ek eklenmez.",
+    "maxLen": 25
+  },
+  "undo.event.buy": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.market.sell": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.market.buy": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.pet_active": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "undo.pet_cosmetic": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "share.card.name": {
+    "context": "Paylaşım kartındaki ada ya da yaratım adı; yalnız yer tutucu, ek eklenmez.",
+    "maxLen": 32
+  },
+  "share.card.island_welcome_01.subtitle": {
+    "context": "Paylaşım kartı şablonunun başlık satırı (görselin üstünde, iri yazı).",
+    "maxLen": 20
+  },
+  "share.card.creation_made_01.title": {
+    "context": "Paylaşım kartı şablonunun başlık satırı (görselin üstünde, iri yazı).",
+    "maxLen": 20
+  },
+  "share.card.zone_01.title": {
+    "context": "Paylaşım kartı şablonunun başlık satırı (görselin üstünde, iri yazı).",
+    "maxLen": 20
+  },
+  "share.card.milestone_01.title": {
+    "context": "Paylaşım kartı şablonunun başlık satırı (görselin üstünde, iri yazı).",
+    "maxLen": 20
+  },
+  "share.watermark.name": {
+    "context": "Paylaşım görselinin köşesindeki oyun adı filigranı (marka adı).",
+    "maxLen": 16
+  },
+  "parent_gate.question.multiply": {
+    "context": "Ebeveyn kapısı sorusu: {a} ve {b} yazıyla sayıdır (number.*); yetişkin çözer.",
+    "maxLen": 40
+  },
+  "parent_gate.title": {
+    "context": "Ebeveyn kapısı penceresinin başlığı (yetişkin okur).",
+    "maxLen": 24
+  },
+  "number.3": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.4": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.5": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.6": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.7": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.8": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.9": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.11": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.12": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.13": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.14": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.15": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.16": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.17": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.18": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "number.19": {
+    "context": "Ebeveyn kapısı sorusundaki sayı, yazıyla (okuma bilmeyen çocuk çözemesin diye rakam yok).",
+    "maxLen": 12
+  },
+  "photo.ui.enter": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.exit": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.shutter": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.retake": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.card": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.share": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.ratio": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.phase.sunrise": {
+    "context": "Foto modu ışık düğmesinin ekran okuyucu etiketi (günün saati).",
+    "maxLen": 24
+  },
+  "photo.ui.phase.day": {
+    "context": "Foto modu ışık düğmesinin ekran okuyucu etiketi (günün saati).",
+    "maxLen": 24
+  },
+  "photo.ui.phase.sunset": {
+    "context": "Foto modu ışık düğmesinin ekran okuyucu etiketi (günün saati).",
+    "maxLen": 24
+  },
+  "photo.ui.phase.night": {
+    "context": "Foto modu ışık düğmesinin ekran okuyucu etiketi (günün saati).",
+    "maxLen": 24
+  },
+  "photo.ui.filter": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.tilt": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.frame": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.watermark": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.preset": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.ok": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
+  "photo.ui.erase": {
+    "context": "Foto modu düğmesinin ekran okuyucu etiketi (aria-label); ekranda ikonla gösterilir.",
+    "maxLen": 24
+  },
   "cpart.bag.belt_01.name": {
     "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
     "maxLen": 20

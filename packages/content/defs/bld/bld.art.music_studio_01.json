@@ -28,21 +28,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
-              -23
+              -20,
+              1,
+              -20
             ],
             "size": [
-              46,
-              48,
-              46
+              41,
+              6,
+              37
+            ]
+          },
+          {
+            "min": [
+              -15,
+              9,
+              -20
+            ],
+            "size": [
+              34,
+              18,
+              11
+            ]
+          },
+          {
+            "min": [
+              -11,
+              29,
+              -20
+            ],
+            "size": [
+              20,
+              5,
+              3
+            ]
+          },
+          {
+            "min": [
+              5,
+              9,
+              -3
+            ],
+            "size": [
+              2,
+              20,
+              4
             ]
           }
         ],
@@ -54,35 +102,19 @@
           ],
           "size": [
             48,
-            52,
+            35,
             48
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 35,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -16,
-              0,
-              16
+              -6,
+              7,
+              -17
             ],
             "yaw": 0,
             "animKey": "play_music",
@@ -94,18 +126,26 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              0,
-              0,
+              -10,
+              2,
               16
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "rhythm",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 23
       },
       "cost": {
         "currencies": [
@@ -153,21 +193,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
+              -19,
+              1,
               -23
             ],
             "size": [
-              46,
-              48,
-              46
+              42,
+              22,
+              34
+            ]
+          },
+          {
+            "min": [
+              7,
+              1,
+              13
+            ],
+            "size": [
+              16,
+              12,
+              4
+            ]
+          },
+          {
+            "min": [
+              -21,
+              25,
+              -23
+            ],
+            "size": [
+              44,
+              14,
+              26
+            ]
+          },
+          {
+            "min": [
+              -3,
+              41,
+              -11
+            ],
+            "size": [
+              14,
+              17,
+              2
             ]
           }
         ],
@@ -179,37 +267,21 @@
           ],
           "size": [
             48,
-            52,
+            59,
             48
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 59,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -16,
-              0,
-              16
+              15,
+              2,
+              21
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "play_music",
             "for": [
               "player"
@@ -219,9 +291,9 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              0,
-              0,
-              16
+              8,
+              2,
+              8
             ],
             "yaw": 0,
             "animKey": "rhythm",
@@ -230,7 +302,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 22
       },
       "cost": {
         "currencies": [
@@ -279,21 +359,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
+              -22,
+              1,
               -23
             ],
             "size": [
-              46,
+              43,
               48,
-              46
+              28
+            ]
+          },
+          {
+            "min": [
+              -19,
+              1,
+              7
+            ],
+            "size": [
+              8,
+              22,
+              6
+            ]
+          },
+          {
+            "min": [
+              7,
+              1,
+              13
+            ],
+            "size": [
+              15,
+              12,
+              5
+            ]
+          },
+          {
+            "min": [
+              -17,
+              51,
+              -17
+            ],
+            "size": [
+              32,
+              28,
+              10
             ]
           }
         ],
@@ -305,37 +433,21 @@
           ],
           "size": [
             48,
-            52,
+            80,
             48
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 80,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -16,
-              0,
-              16
+              15,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "play_music",
             "for": [
               "player"
@@ -345,11 +457,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              0,
-              0,
-              16
+              4,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "rhythm",
             "for": [
               "player"
@@ -359,11 +471,11 @@
             "id": "p2",
             "kind": "look",
             "pos": [
-              16,
-              0,
-              16
+              -6,
+              2,
+              21
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "rest",
             "for": [
               "player"
@@ -373,9 +485,9 @@
             "id": "p3",
             "kind": "use",
             "pos": [
-              -16,
-              0,
-              0
+              8,
+              2,
+              8
             ],
             "yaw": 0,
             "animKey": "play_music",
@@ -398,7 +510,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 20
       },
       "cost": {
         "currencies": [
@@ -493,21 +613,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
+              -21,
+              1,
               -23
             ],
             "size": [
+              44,
+              22,
+              41
+            ]
+          },
+          {
+            "min": [
+              -23,
+              25,
+              -23
+            ],
+            "size": [
+              44,
+              26,
+              28
+            ]
+          },
+          {
+            "min": [
+              -19,
+              53,
+              -19
+            ],
+            "size": [
+              38,
+              18,
+              22
+            ]
+          },
+          {
+            "min": [
+              -23,
+              73,
+              -1
+            ],
+            "size": [
               46,
-              48,
-              46
+              12,
+              6
             ]
           }
         ],
@@ -519,35 +687,19 @@
           ],
           "size": [
             48,
-            52,
+            86,
             48
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 86,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -16,
               0,
-              16
+              51,
+              -8
             ],
             "yaw": 0,
             "animKey": "play_music",
@@ -559,11 +711,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              0,
-              0,
-              16
+              4,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "rhythm",
             "for": [
               "player"
@@ -573,11 +725,11 @@
             "id": "p2",
             "kind": "look",
             "pos": [
-              16,
-              0,
-              16
+              -6,
+              2,
+              21
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "rest",
             "for": [
               "player"
@@ -587,11 +739,11 @@
             "id": "p3",
             "kind": "use",
             "pos": [
-              -16,
-              0,
-              0
+              15,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "play_music",
             "for": [
               "player"
@@ -601,9 +753,9 @@
             "id": "p4",
             "kind": "stand",
             "pos": [
-              0,
-              0,
-              0
+              8,
+              2,
+              8
             ],
             "yaw": 0,
             "animKey": "play_music",
@@ -612,7 +764,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 28
       },
       "cost": {
         "currencies": [
@@ -674,21 +834,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
+              -21,
+              1,
               -23
             ],
             "size": [
+              40,
+              56,
+              34
+            ]
+          },
+          {
+            "min": [
+              -19,
+              1,
+              13
+            ],
+            "size": [
+              42,
+              18,
+              5
+            ]
+          },
+          {
+            "min": [
+              -23,
+              59,
+              -23
+            ],
+            "size": [
+              44,
+              36,
+              28
+            ]
+          },
+          {
+            "min": [
+              -23,
+              97,
+              -1
+            ],
+            "size": [
               46,
-              48,
-              46
+              12,
+              6
             ]
           }
         ],
@@ -700,35 +908,19 @@
           ],
           "size": [
             48,
-            52,
+            110,
             48
           ]
         },
-        "height": 52,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 110,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "use",
             "pos": [
-              -16,
               0,
-              16
+              75,
+              -8
             ],
             "yaw": 0,
             "animKey": "play_music",
@@ -740,11 +932,11 @@
             "id": "p1",
             "kind": "play",
             "pos": [
-              0,
-              0,
-              16
+              4,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "rhythm",
             "for": [
               "player"
@@ -754,9 +946,9 @@
             "id": "p2",
             "kind": "look",
             "pos": [
-              16,
-              0,
-              16
+              2,
+              49,
+              6
             ],
             "yaw": 0,
             "animKey": "rest",
@@ -768,11 +960,11 @@
             "id": "p3",
             "kind": "use",
             "pos": [
-              -16,
-              0,
-              0
+              15,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "play_music",
             "for": [
               "player"
@@ -782,9 +974,9 @@
             "id": "p4",
             "kind": "stand",
             "pos": [
-              0,
-              0,
-              0
+              8,
+              2,
+              8
             ],
             "yaw": 0,
             "animKey": "play_music",
@@ -793,7 +985,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 37
       },
       "cost": {
         "currencies": [

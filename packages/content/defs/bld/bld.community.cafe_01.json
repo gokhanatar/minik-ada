@@ -28,21 +28,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -32,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
-              -23
+              -27,
+              1,
+              5
             ],
             "size": [
-              62,
-              40,
-              46
+              18,
+              10,
+              7
+            ]
+          },
+          {
+            "min": [
+              -5,
+              1,
+              -11
+            ],
+            "size": [
+              22,
+              10,
+              12
+            ]
+          },
+          {
+            "min": [
+              -5,
+              13,
+              -11
+            ],
+            "size": [
+              22,
+              22,
+              12
+            ]
+          },
+          {
+            "min": [
+              -11,
+              37,
+              -22
+            ],
+            "size": [
+              32,
+              5,
+              31
             ]
           }
         ],
@@ -54,37 +102,21 @@
           ],
           "size": [
             64,
-            44,
+            43,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 43,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "eat",
             "pos": [
-              -24,
-              0,
-              16
+              -25,
+              7,
+              9
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "eat",
             "for": [
               "player"
@@ -94,18 +126,26 @@
             "id": "p1",
             "kind": "eat",
             "pos": [
-              -8,
-              0,
-              16
+              -12,
+              7,
+              9
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "eat",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 13
       },
       "cost": {
         "currencies": [
@@ -151,21 +191,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -32,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
-              -23
+              -30,
+              1,
+              -22
             ],
             "size": [
-              62,
-              40,
-              46
+              53,
+              10,
+              19
+            ]
+          },
+          {
+            "min": [
+              13,
+              1,
+              11
+            ],
+            "size": [
+              17,
+              10,
+              7
+            ]
+          },
+          {
+            "min": [
+              -7,
+              13,
+              -22
+            ],
+            "size": [
+              32,
+              26,
+              29
+            ]
+          },
+          {
+            "min": [
+              -1,
+              41,
+              -15
+            ],
+            "size": [
+              24,
+              7,
+              6
             ]
           }
         ],
@@ -177,37 +265,21 @@
           ],
           "size": [
             64,
-            44,
+            49,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 49,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "eat",
             "pos": [
-              -24,
-              0,
-              16
+              -28,
+              7,
+              -6
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "eat",
             "for": [
               "player"
@@ -217,11 +289,11 @@
             "id": "p1",
             "kind": "eat",
             "pos": [
-              -8,
-              0,
-              16
+              2,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 160,
             "animKey": "eat",
             "for": [
               "player"
@@ -231,18 +303,26 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              16
+              15,
+              7,
+              15
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "sit",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 20
       },
       "cost": {
         "currencies": [
@@ -296,21 +376,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -32,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
+              -29,
+              1,
               -23
             ],
             "size": [
-              62,
-              40,
-              46
+              60,
+              10,
+              45
+            ]
+          },
+          {
+            "min": [
+              -27,
+              13,
+              -21
+            ],
+            "size": [
+              36,
+              18,
+              32
+            ]
+          },
+          {
+            "min": [
+              -30,
+              33,
+              -23
+            ],
+            "size": [
+              41,
+              16,
+              26
+            ]
+          },
+          {
+            "min": [
+              -17,
+              51,
+              -15
+            ],
+            "size": [
+              10,
+              10,
+              8
             ]
           }
         ],
@@ -322,37 +450,21 @@
           ],
           "size": [
             64,
-            44,
+            62,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 62,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "eat",
             "pos": [
-              -24,
-              0,
-              16
+              -20,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "eat",
             "for": [
               "player"
@@ -362,11 +474,11 @@
             "id": "p1",
             "kind": "eat",
             "pos": [
-              -8,
-              0,
-              16
+              -20,
+              2,
+              10
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "eat",
             "for": [
               "player"
@@ -376,11 +488,11 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              16
+              6,
+              7,
+              20
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "sit",
             "for": [
               "player"
@@ -390,18 +502,26 @@
             "id": "p3",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              16
+              28,
+              7,
+              14
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "cook",
             "for": [
               "npc"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 23
       },
       "cost": {
         "currencies": [
@@ -493,21 +613,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -32,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -31,
-              0,
+              -29,
+              1,
               -23
             ],
             "size": [
-              62,
-              40,
-              46
+              60,
+              30,
+              34
+            ]
+          },
+          {
+            "min": [
+              1,
+              1,
+              13
+            ],
+            "size": [
+              30,
+              10,
+              9
+            ]
+          },
+          {
+            "min": [
+              -30,
+              33,
+              -23
+            ],
+            "size": [
+              61,
+              10,
+              26
+            ]
+          },
+          {
+            "min": [
+              -30,
+              45,
+              -19
+            ],
+            "size": [
+              59,
+              20,
+              14
             ]
           }
         ],
@@ -519,37 +687,21 @@
           ],
           "size": [
             64,
-            44,
+            66,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 66,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "eat",
             "pos": [
-              -24,
-              0,
-              16
+              -20,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "eat",
             "for": [
               "player"
@@ -559,11 +711,11 @@
             "id": "p1",
             "kind": "eat",
             "pos": [
-              -8,
-              0,
-              16
+              -20,
+              2,
+              10
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "eat",
             "for": [
               "player"
@@ -573,11 +725,11 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              16
+              6,
+              7,
+              20
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "sit",
             "for": [
               "player"
@@ -587,18 +739,26 @@
             "id": "p3",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              16
+              28,
+              7,
+              14
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "cook",
             "for": [
               "npc"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 30
       },
       "cost": {
         "currencies": [
@@ -657,21 +817,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 4,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -32,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
               -31,
-              0,
+              1,
               -23
             ],
             "size": [
-              62,
-              40,
+              38,
+              36,
               46
+            ]
+          },
+          {
+            "min": [
+              9,
+              1,
+              -23
+            ],
+            "size": [
+              22,
+              36,
+              40
+            ]
+          },
+          {
+            "min": [
+              -29,
+              39,
+              -23
+            ],
+            "size": [
+              56,
+              6,
+              32
+            ]
+          },
+          {
+            "min": [
+              -31,
+              47,
+              -23
+            ],
+            "size": [
+              60,
+              39,
+              26
             ]
           }
         ],
@@ -683,37 +891,21 @@
           ],
           "size": [
             64,
-            44,
+            92,
             48
           ]
         },
-        "height": 44,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 92,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "eat",
             "pos": [
-              -24,
-              0,
-              16
+              -20,
+              2,
+              18
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "eat",
             "for": [
               "player"
@@ -723,11 +915,11 @@
             "id": "p1",
             "kind": "eat",
             "pos": [
-              -8,
-              0,
-              16
+              -20,
+              2,
+              10
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "eat",
             "for": [
               "player"
@@ -737,11 +929,11 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              8,
-              0,
-              16
+              6,
+              7,
+              20
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "sit",
             "for": [
               "player"
@@ -751,11 +943,11 @@
             "id": "p3",
             "kind": "stand",
             "pos": [
-              24,
-              0,
-              16
+              28,
+              7,
+              14
             ],
-            "yaw": 0,
+            "yaw": 270,
             "animKey": "cook",
             "for": [
               "npc"
@@ -765,18 +957,26 @@
             "id": "p4",
             "kind": "use",
             "pos": [
-              -24,
-              0,
-              0
+              12,
+              2,
+              -1
             ],
-            "yaw": 0,
+            "yaw": 90,
             "animKey": "cook",
             "for": [
               "player"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            -8,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 41
       },
       "cost": {
         "currencies": [

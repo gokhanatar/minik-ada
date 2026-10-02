@@ -1,15 +1,27 @@
-import tr from "./i18n-tr.json";
+import type { I18n } from "@minik/i18n";
 
 /**
- * Foto modu ve paylaşım kartı metinleri (K17): yalnızca anahtar -> dil paketi. Ortak i18n paketi
- * gelene dek yerel Türkçe tablo; değişkenler yalın `{ad}` yer tutucusudur (cümle birleştirme yok).
+ * Foto modu ve paylaşım kartı metinleri (K17): anahtarlar ortak dil paketindedir (`locales/<kod>/ui.json`).
+ * Foto modu kabuk UI'dan önce kurulur; dil paketi bağlanınca ve dil değişince etiketler yenilenir.
  */
-const TABLE: Readonly<Record<string, string>> = tr;
+let i18n: I18n | null = null;
+const listeners = new Set<() => void>();
+const fire = () => listeners.forEach((fn) => fn());
+
+export function bindPhotoI18n(x: I18n): void {
+  i18n = x;
+  x.onChange(fire);
+  fire();
+}
+
+/** Dil bağlandığında / değiştiğinde çağrılır. */
+export function onLangChange(fn: () => void): void {
+  listeners.add(fn);
+}
 
 export function t(key: string, vars?: Record<string, string>): string | null {
-  const s = TABLE[key];
-  if (s === undefined) return null;
-  return s.replace(/\{(\w+)\}/g, (_, k: string) => vars?.[k] ?? "");
+  if (!i18n || !i18n.has(key)) return null;
+  return i18n.t(key, vars);
 }
 
 /** Erişilebilirlik etiketi: eksik anahtar boş kalır. */

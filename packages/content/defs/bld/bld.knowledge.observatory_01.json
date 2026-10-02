@@ -28,21 +28,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
-              -23,
-              0,
+              -21,
+              1,
               -23
             ],
             "size": [
-              46,
-              64,
-              46
+              26,
+              6,
+              10
+            ]
+          },
+          {
+            "min": [
+              -22,
+              1,
+              -11
+            ],
+            "size": [
+              44,
+              6,
+              32
+            ]
+          },
+          {
+            "min": [
+              -17,
+              9,
+              -19
+            ],
+            "size": [
+              38,
+              6,
+              20
+            ]
+          },
+          {
+            "min": [
+              -11,
+              17,
+              -19
+            ],
+            "size": [
+              8,
+              21,
+              18
             ]
           }
         ],
@@ -54,19 +102,27 @@
           ],
           "size": [
             48,
-            68,
+            39,
             48
           ]
         },
-        "height": 68,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
+        "height": 39,
+        "interactionPoints": [
+          {
+            "id": "p0",
+            "kind": "look",
+            "pos": [
+              -8,
+              7,
+              0
+            ],
+            "yaw": 180,
+            "animKey": "stargaze",
+            "for": [
+              "player"
+            ]
+          }
+        ],
         "door": {
           "pos": [
             0,
@@ -75,23 +131,7 @@
           ],
           "yaw": 0
         },
-        "interactionPoints": [
-          {
-            "id": "p0",
-            "kind": "look",
-            "pos": [
-              -16,
-              0,
-              16
-            ],
-            "yaw": 0,
-            "animKey": "stargaze",
-            "for": [
-              "player"
-            ]
-          }
-        ],
-        "cost": 8
+        "cost": 15
       },
       "cost": {
         "currencies": [
@@ -135,21 +175,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
               -23,
-              0,
+              1,
               -23
             ],
             "size": [
-              46,
-              64,
-              46
+              45,
+              6,
+              45
+            ]
+          },
+          {
+            "min": [
+              -21,
+              9,
+              -19
+            ],
+            "size": [
+              42,
+              8,
+              40
+            ]
+          },
+          {
+            "min": [
+              -21,
+              19,
+              -21
+            ],
+            "size": [
+              26,
+              25,
+              24
+            ]
+          },
+          {
+            "min": [
+              -19,
+              19,
+              7
+            ],
+            "size": [
+              4,
+              8,
+              10
             ]
           }
         ],
@@ -161,37 +249,21 @@
           ],
           "size": [
             48,
-            68,
+            45,
             48
           ]
         },
-        "height": 68,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 45,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "look",
             "pos": [
-              -16,
-              0,
-              16
+              -17,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "stargaze",
             "for": [
               "player"
@@ -201,9 +273,9 @@
             "id": "p1",
             "kind": "look",
             "pos": [
-              0,
-              0,
-              16
+              12,
+              7,
+              20
             ],
             "yaw": 0,
             "animKey": "stargaze",
@@ -212,7 +284,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 18
       },
       "cost": {
         "currencies": [
@@ -260,21 +340,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
               -23,
-              0,
+              1,
               -23
             ],
             "size": [
-              46,
-              64,
-              46
+              45,
+              14,
+              45
+            ]
+          },
+          {
+            "min": [
+              -21,
+              17,
+              -21
+            ],
+            "size": [
+              26,
+              4,
+              42
+            ]
+          },
+          {
+            "min": [
+              -21,
+              23,
+              -21
+            ],
+            "size": [
+              26,
+              16,
+              34
+            ]
+          },
+          {
+            "min": [
+              -23,
+              41,
+              -23
+            ],
+            "size": [
+              30,
+              16,
+              30
             ]
           }
         ],
@@ -286,37 +414,21 @@
           ],
           "size": [
             48,
-            68,
+            58,
             48
           ]
         },
-        "height": 68,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 58,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "look",
             "pos": [
-              -16,
-              0,
-              16
+              -17,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "stargaze",
             "for": [
               "player"
@@ -326,9 +438,9 @@
             "id": "p1",
             "kind": "look",
             "pos": [
-              0,
-              0,
-              16
+              12,
+              7,
+              20
             ],
             "yaw": 0,
             "animKey": "stargaze",
@@ -340,11 +452,11 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              16,
-              0,
-              16
+              15,
+              2,
+              4
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "sit",
             "for": [
               "player"
@@ -365,7 +477,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 22
       },
       "cost": {
         "currencies": [
@@ -451,21 +571,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
               -23,
-              0,
+              1,
               -23
             ],
             "size": [
               46,
-              64,
-              46
+              36,
+              28
+            ]
+          },
+          {
+            "min": [
+              -23,
+              1,
+              7
+            ],
+            "size": [
+              22,
+              26,
+              14
+            ]
+          },
+          {
+            "min": [
+              5,
+              1,
+              7
+            ],
+            "size": [
+              14,
+              22,
+              15
+            ]
+          },
+          {
+            "min": [
+              -23,
+              39,
+              -23
+            ],
+            "size": [
+              30,
+              18,
+              30
             ]
           }
         ],
@@ -477,37 +645,21 @@
           ],
           "size": [
             48,
-            68,
+            61,
             48
           ]
         },
-        "height": 68,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 61,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "look",
             "pos": [
-              -16,
-              0,
-              16
+              -17,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "stargaze",
             "for": [
               "player"
@@ -517,9 +669,9 @@
             "id": "p1",
             "kind": "look",
             "pos": [
-              0,
-              0,
-              16
+              -7,
+              2,
+              12
             ],
             "yaw": 0,
             "animKey": "stargaze",
@@ -531,9 +683,9 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              16,
-              0,
-              16
+              12,
+              7,
+              20
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -545,18 +697,26 @@
             "id": "p3",
             "kind": "stand",
             "pos": [
-              -16,
-              0,
-              0
+              13,
+              2,
+              14
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "stargaze",
             "for": [
               "npc"
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 26
       },
       "cost": {
         "currencies": [
@@ -613,21 +773,69 @@
         }
       },
       "spatial": {
+        "placementRule": "ground",
+        "layer": 2,
+        "rotation": {
+          "step": 90,
+          "axes": "yaw"
+        },
+        "scaleClass": "FIXED",
+        "overlapClass": "building",
         "footprint": {
           "w": 3,
-          "d": 3
+          "d": 3,
+          "origin": [
+            -24,
+            -24
+          ]
         },
         "collision": [
           {
             "min": [
               -23,
-              0,
+              1,
               -23
             ],
             "size": [
-              46,
+              38,
               64,
-              46
+              30
+            ]
+          },
+          {
+            "min": [
+              17,
+              1,
+              -13
+            ],
+            "size": [
+              6,
+              34,
+              20
+            ]
+          },
+          {
+            "min": [
+              -23,
+              1,
+              9
+            ],
+            "size": [
+              42,
+              26,
+              13
+            ]
+          },
+          {
+            "min": [
+              -11,
+              67,
+              -9
+            ],
+            "size": [
+              14,
+              32,
+              16
             ]
           }
         ],
@@ -639,37 +847,21 @@
           ],
           "size": [
             48,
-            68,
+            100,
             48
           ]
         },
-        "height": 68,
-        "placementRule": "ground",
-        "layer": 2,
-        "rotation": {
-          "step": 90,
-          "axes": "yaw"
-        },
-        "scaleClass": "FIXED",
-        "overlapClass": "building",
-        "door": {
-          "pos": [
-            0,
-            0,
-            24
-          ],
-          "yaw": 0
-        },
+        "height": 100,
         "interactionPoints": [
           {
             "id": "p0",
             "kind": "look",
             "pos": [
-              -16,
-              0,
-              16
+              -17,
+              2,
+              22
             ],
-            "yaw": 0,
+            "yaw": 180,
             "animKey": "stargaze",
             "for": [
               "player"
@@ -679,9 +871,9 @@
             "id": "p1",
             "kind": "look",
             "pos": [
-              0,
-              0,
-              16
+              -2,
+              2,
+              15
             ],
             "yaw": 0,
             "animKey": "stargaze",
@@ -693,9 +885,9 @@
             "id": "p2",
             "kind": "sit",
             "pos": [
-              16,
-              0,
-              16
+              12,
+              7,
+              20
             ],
             "yaw": 0,
             "animKey": "sit",
@@ -707,9 +899,9 @@
             "id": "p3",
             "kind": "stand",
             "pos": [
-              -16,
-              0,
-              0
+              -7,
+              2,
+              12
             ],
             "yaw": 0,
             "animKey": "stargaze",
@@ -718,7 +910,15 @@
             ]
           }
         ],
-        "cost": 8
+        "door": {
+          "pos": [
+            0,
+            0,
+            24
+          ],
+          "yaw": 0
+        },
+        "cost": 32
       },
       "cost": {
         "currencies": [
