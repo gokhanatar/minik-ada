@@ -69,12 +69,27 @@ interface OverlapRule {
   matrix: Record<string, Record<string, MatrixCell>>;
 }
 
-/** Tanımın uzay bloğu: dekor/parça `spatial`, bina `levels[0].spatial`; yaratım (`-<id>`, ada `ref < 0`) bitmiş kaydın `space`i. */
-export function spatialOf(content: ContentLookup, ref: string, level = 1, root?: SaveRoot): Spatial | undefined {
-  if (/^-[1-9][0-9]*$/.test(ref)) return root?.creations.find((c) => c.id === -Number(ref))?.space;
+/** Yaratım referansı (`-<id>`; ada nesnesinde `ref < 0`). */
+export const CREATION_REF = /^-[1-9][0-9]*$/;
+
+/**
+ * Tanımın uzay bloğu: dekor/parça `spatial`, bina `levels[seviye-1].spatial`; yaratım bitmiş
+ * kaydın `space`i. `level` verilmez ve kök varsa bina kendi gerçek seviyesiyle okunur.
+ */
+export function spatialOf(content: ContentLookup, ref: string, level?: number, root?: SaveRoot): Spatial | undefined {
+  if (CREATION_REF.test(ref)) return root?.creations.find((c) => c.id === -Number(ref))?.space;
   const def = content.get<{ spatial?: Spatial; levels?: { spatial: Spatial }[] }>(ref);
   if (!def) return undefined;
-  return def.spatial ?? def.levels?.[level - 1]?.spatial;
+  if (def.spatial) return def.spatial;
+  const lv = level ?? (root ? buildingLevel(root, ref) : 1);
+  return def.levels?.[lv - 1]?.spatial ?? def.levels?.[0]?.spatial;
+}
+
+/** Binanın kayıttaki seviyesi (bina tanımı başına tek durum); kurulmamışsa 1. */
+export function buildingLevel(root: SaveRoot, ref: string): number {
+  const ix = root.idTable.indexOf(ref);
+  if (ix < 0) return 1;
+  return root.buildings.find((b) => b.defIx === ix)?.level ?? 1;
 }
 
 export interface IslandIndex {
@@ -82,18 +97,22 @@ export interface IslandIndex {
   byCell: Map<number, number[]>;
 }
 
-const indexCache = new WeakMap<readonly IslandObjectTuple[], IslandIndex>();
+const indexCache = new WeakMap<readonly IslandObjectTuple[], { idx: IslandIndex; buildings: SaveRoot["buildings"]; creations: SaveRoot["creations"] }>();
 
-/** Türetilmiş indeks (kaydedilmez, docs/46 §3.6): hücre -> nesneler. Nesne dizisi kimliğiyle önbellekli. */
+/**
+ * Türetilmiş indeks (kaydedilmez, docs/46 §3.6): hücre -> nesneler. Nesne dizisi kimliğiyle
+ * önbellekli; bina seviyesi (uzayı değişebilir) ve yaratım uzayı değişince yeniden kurulur.
+ */
 export function islandIndex(root: SaveRoot, content: ContentLookup, islandIx = 0): IslandIndex {
   const objects = root.islands[islandIx]!.objects;
   const cached = indexCache.get(objects);
-  if (cached) return cached;
+  if (cached && cached.buildings === root.buildings && cached.creations === root.creations) return cached.idx;
+  const levels = new Map(root.buildings.map((b) => [b.objectUid, b.level]));
   const idx: IslandIndex = { shapes: new Map(), byCell: new Map() };
   for (const o of objects) {
     const ref = o[1] >= 0 ? root.idTable[o[1]] : String(o[1]);
     if (!ref) continue;
-    const sp = spatialOf(content, ref, 1, root);
+    const sp = spatialOf(content, ref, levels.get(o[0]) ?? 1, root);
     if (!sp) continue;
     const shape = worldShape(sp, { pos: [o[2], o[3], o[4]], yaw: o[5], scale: [o[7], o[8], o[9]] });
     idx.shapes.set(o[0], { tuple: o, sp, shape, ref });
@@ -103,7 +122,7 @@ export function islandIndex(root: SaveRoot, content: ContentLookup, islandIx = 0
       else idx.byCell.set(c, [o[0]]);
     }
   }
-  indexCache.set(objects, idx);
+  indexCache.set(objects, { idx, buildings: root.buildings, creations: root.creations });
   return idx;
 }
 
@@ -145,7 +164,7 @@ export function validatePlacement(root: SaveRoot, content: ContentLookup, cand: 
 
 function evaluate(root: SaveRoot, content: ContentLookup, cand: Candidate, opts: ValidateOptions, ter?: TerrainRead): ValidationResult {
   const reasons: Reason[] = [];
-  const sp = spatialOf(content, cand.ref, 1, root);
+  const sp = spatialOf(content, cand.ref, undefined, root);
   if (!sp) return { status: "INTERSECTING", reasons: [{ code: "UNKNOWN_REF", status: "INTERSECTING" }], fixes: [] };
   const t = cand.transform;
 
@@ -276,7 +295,7 @@ interface TerrainFixEnv {
 }
 
 function terrainFixEnv(root: SaveRoot, content: ContentLookup, cand: Candidate, islandIx: number): TerrainFixEnv {
-  const sp = spatialOf(content, cand.ref);
+  const sp = spatialOf(content, cand.ref, undefined, root);
   return {
     rule: sp?.placementRule,
     ter: terrainOf(root.islands[islandIx]!),
