@@ -4,7 +4,7 @@ import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
 import { FakeIap, fakeCatalog, IdbStorage, NativeIap, NativeStorage, StoreEntitlements, storeHost } from "@minik/platform";
-import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
+import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, LineGhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
 import { mountAudio } from "./audio/audio-binding";
@@ -132,18 +132,29 @@ async function main(): Promise<void> {
   ghost.reducedMotion = reduced;
   const selection = new SelectionView(scene, material.diffuseTexture, casters);
   selection.reducedMotion = reduced;
+  const lineGhost = new LineGhostView(scene, material.diffuseTexture);
+  lineGhost.reducedMotion = reduced;
 
   // Girdi: jest makinesi -> niyet -> yerleştirme denetleyicisi, kalanlar kamera.
   const easy = store.getRoot().player.tier === "easy";
-  const machine = new GestureMachine({ lassoTool: false, carryMode: easy, longPressPickup: true }, easy ? THRESHOLDS_EASY : undefined);
+  const machine = new GestureMachine({ lassoTool: false, carryMode: easy, longPressPickup: true, objectTwist: true }, easy ? THRESHOLDS_EASY : undefined);
+  let lastHaptic = 0;
   const placement = new PlacementController({
     store,
     content,
     rig,
     objects,
     ghost,
+    lineGhost,
     selection,
     machine,
+    // Titreşim (docs/19 §3.2 tık hızı en çok 12/sn); desteklenmeyen tarayıcıda sessiz.
+    haptic: (k) => {
+      const t = performance.now();
+      if (k === "tick" && t - lastHaptic < 84) return;
+      lastHaptic = t;
+      navigator.vibrate?.(k === "tick" ? 6 : k === "place" ? 14 : 10);
+    },
     easy,
     viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
   });

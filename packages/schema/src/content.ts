@@ -197,6 +197,8 @@ export const Decoration = ContentBase.extend({
   cpValue: int().min(0).max(100),
   theme: z.array(Tag).optional(),
   linear: z.object({ kind: z.enum(["fence", "wall", "path", "hedge"]), autoCorner: z.boolean(), pieceLenU: U.min(1) }).optional(),
+  /** Dizi kipi (çizgi-sürükle) için doğrusal olmayan dizilebilir dekor: çiçek sırası, aralıklı lamba. */
+  line: z.object({ spacingU: U.min(1).max(256) }).optional(),
   brush: z.object({ density: int().min(1), jitterU: U.min(0) }).optional(),
   seasonal: z.array(z.enum(["spring", "summer", "autumn", "winter"])).optional(),
   ambient: z.object({ animKey: z.string(), soundKey: z.string().optional() }).optional(),

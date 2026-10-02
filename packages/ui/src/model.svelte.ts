@@ -12,7 +12,7 @@ import {
   type SettingsView,
   type ShelvesView,
 } from "./selectors";
-import { NO_PLACEMENT, type CatalogItem, type PlacementView, type UiDeps } from "./types";
+import { NO_PLACEMENT, type CatalogItem, type PlacementView, type RotateAnchor, type UiDeps } from "./types";
 
 export type SheetState = "closed" | "half" | "full";
 
@@ -31,6 +31,8 @@ export class UiModel {
   balances = $state.raw<Record<string, number>>({});
   shelves = $state.raw<ShelvesView>({ favorites: [], recent: [] });
   placement = $state.raw<PlacementView>(NO_PLACEMENT);
+  /** Döndürme halkasının çapası (nesnenin ekran izdüşümü); kamera oynadıkça güncellenir. */
+  rotateAnchor = $state.raw<RotateAnchor | null>(null);
   localeRev = $state(0);
   thumbRev = $state(0);
   systemReducedMotion = $state(false);
@@ -75,6 +77,7 @@ export class UiModel {
         else if (v.ref) this.placingRef = v.ref;
       }),
     ];
+    if (controller.onAnchor) offs.push(controller.onAnchor((a) => (this.rotateAnchor = a)));
     if (thumbnails?.onChange) offs.push(thumbnails.onChange(() => this.thumbRev++));
     if (typeof matchMedia === "function") {
       const mq = matchMedia("(prefers-reduced-motion: reduce)");

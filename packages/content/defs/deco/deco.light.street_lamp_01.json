@@ -17,6 +17,9 @@
   },
   "recipe": "rcp.deco.street_lamp_01",
   "cpValue": 5,
+  "line": {
+    "spacingU": 64
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

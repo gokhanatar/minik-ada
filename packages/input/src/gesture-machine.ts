@@ -18,6 +18,7 @@ export type GestureState =
   | "TWO_PENDING"
   | "TWO_FREE"
   | "TWO_TILT"
+  | "TWO_OBJ"
   | "CARRY"
   | "PAINT";
 
@@ -38,6 +39,8 @@ export type Intent =
   | { type: "object.drag"; at: Point }
   | { type: "object.drop"; at: Point }
   | { type: "object.drag.cancel" }
+  | { type: "object.rotate.begin" | "object.rotate.end" | "object.rotate.cancel" }
+  | { type: "object.rotate"; radians: number }
   | { type: "handle.begin" | "handle.drag" | "handle.end"; at: Point }
   | { type: "handle.cancel" }
   | { type: "lasso.begin" | "lasso.extend" | "lasso.end"; at: Point }
@@ -85,6 +88,8 @@ export interface GestureContext {
   carryMode: boolean;
   /** Uzun basışın nesne üstünde al-taşı anlamı var mı (ada gezintisinde yok). */
   longPressPickup: boolean;
+  /** Seçili nesne/hayalet üstünde başlayan iki parmak burma nesneyi döndürür (plan §5.2 kural 3 ile tutarlı: aksi halde kamera). */
+  objectTwist?: boolean;
 }
 
 interface Finger {
@@ -104,7 +109,7 @@ export class GestureMachine {
   state: GestureState = "IDLE";
   private fingers: Finger[] = [];
   private lastTap: { at: Point; t: number } | null = null;
-  private two: { span0: number; ang0: number; mid0: Point; spanPrev: number; angPrev: number; midPrev: Point; yawOpen: boolean; y0: [number, number] } | null = null;
+  private two: { span0: number; ang0: number; mid0: Point; spanPrev: number; angPrev: number; midPrev: Point; yawOpen: boolean; y0: [number, number]; obj: boolean } | null = null;
   private carrying = false;
 
   constructor(
@@ -191,7 +196,9 @@ export class GestureMachine {
     const span = Math.max(this.th.pinchMinSpan, dist(a.pos, b.pos));
     const ang = angle(a.pos, b.pos);
     const m = mid(a.pos, b.pos);
-    this.two = { span0: span, ang0: ang, mid0: m, spanPrev: span, angPrev: ang, midPrev: m, yawOpen: false, y0: [a.pos.y, b.pos.y] };
+    // Nesne burması adayı: parmaklardan biri seçili nesnede/hayalette indi (aktif sürükleme yine iptal edildi).
+    const obj = this.ctx.objectTwist === true && (a.target === "selected" || b.target === "selected");
+    this.two = { span0: span, ang0: ang, mid0: m, spanPrev: span, angPrev: ang, midPrev: m, yawOpen: false, y0: [a.pos.y, b.pos.y], obj };
     this.state = "TWO_PENDING";
     return out;
   }
@@ -271,7 +278,11 @@ export class GestureMachine {
       const dyA = a.pos.y - two.y0[0];
       const dyB = b.pos.y - two.y0[1];
       const sameDir = Math.sign(dyA) === Math.sign(dyB) && Math.abs(dyA) >= this.th.tiltStart && Math.abs(dyB) >= this.th.tiltStart;
-      if (sameDir && dSpan < 6 && dAng < this.th.twistStartRad) {
+      if (two.obj && dAng >= this.th.twistStartRad && dSpan < this.th.pinchStart) {
+        // Seçili nesne + burma = nesne döndür; çimdik önce gelirse kamera (aşağıdaki dal).
+        this.state = "TWO_OBJ";
+        out.push({ type: "object.rotate.begin" }, { type: "object.rotate", radians: normAngle(ang - two.ang0) });
+      } else if (sameDir && dSpan < 6 && dAng < this.th.twistStartRad) {
         this.state = "TWO_TILT";
         out.push({ type: "cam.tilt.begin" });
       } else if (dSpan >= this.th.pinchStart || dAng >= this.th.twistStartRad || dMid >= 10) {
@@ -300,6 +311,9 @@ export class GestureMachine {
     } else if (this.state === "TWO_TILT") {
       const dy = m.y - two.midPrev.y;
       if (dy !== 0) out.push({ type: "cam.tilt", dy });
+    } else if (this.state === "TWO_OBJ") {
+      const dA = normAngle(ang - two.angPrev);
+      if (dA !== 0) out.push({ type: "object.rotate", radians: dA });
     }
     two.spanPrev = span;
     two.angPrev = ang;
@@ -313,7 +327,8 @@ export class GestureMachine {
     const f = this.fingers[idx]!;
     this.fingers.splice(idx, 1);
 
-    if (this.state === "TWO_PENDING" || this.state === "TWO_FREE" || this.state === "TWO_TILT") {
+    if (this.state === "TWO_PENDING" || this.state === "TWO_FREE" || this.state === "TWO_TILT" || this.state === "TWO_OBJ") {
+      const end: Intent = this.state === "TWO_OBJ" ? { type: "object.rotate.end" } : { type: "cam.two.end" };
       if (this.fingers.length === 1) {
         // Kalan parmak kaydırmaya devam eder; nesne jestine dönülmez (satır 32).
         const rest = this.fingers[0]!;
@@ -321,10 +336,10 @@ export class GestureMachine {
         rest.moved = this.th.dragSlopCam;
         const wasTwo = this.state !== "TWO_PENDING";
         this.state = "CAM_PAN";
-        return wasTwo ? [{ type: "cam.two.end" }, { type: "cam.pan.begin" }] : [{ type: "cam.pan.begin" }];
+        return wasTwo ? [end, { type: "cam.pan.begin" }] : [{ type: "cam.pan.begin" }];
       }
       this.state = this.carrying ? "CARRY" : "IDLE";
-      return [{ type: "cam.two.end" }];
+      return [end];
     }
 
     const tooShort = t - f.t0 < this.th.minContactMs;
@@ -406,6 +421,9 @@ export class GestureMachine {
       case "TWO_FREE":
       case "TWO_TILT":
         out.push({ type: "cam.two.end" });
+        break;
+      case "TWO_OBJ":
+        out.push({ type: "object.rotate.cancel" });
         break;
       case "PAINT":
         out.push({ type: "paint.end", at: this.fingers[0]?.pos ?? { x: 0, y: 0 } });

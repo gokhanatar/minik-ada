@@ -1,5 +1,5 @@
 import type { Log, PlacementStatus, Store } from "@minik/core";
-import { NO_PLACEMENT, type AppController, type FixKind, type NavTarget, type PlacementView } from "@minik/ui";
+import { NO_PLACEMENT, type AppController, type FixKind, type NavTarget, type PlacementView, type PlaceTools, type RotateAnchor } from "@minik/ui";
 
 /**
  * `AppController` uygulaması (docs/46 §3.2): UI eylemleri yerleştirme denetleyicisine ve
@@ -16,6 +16,14 @@ export interface PlacementPort {
   remove(mode: "store" | "trash"): void;
   select(uid: number | null): void;
   onStatus(cb: (status: unknown) => void): unknown;
+  rotateBegin?(): unknown;
+  rotateBy?(deltaDeg: number): void;
+  rotateEnd?(): void;
+  rotateHold?(dir: 1 | -1, active: boolean): void;
+  setLineMode?(on: boolean): void;
+  setRepeat?(on: boolean): void;
+  setFaceDir?(on: boolean): void;
+  onAnchor?(cb: (a: RotateAnchor | null) => void): () => void;
 }
 
 const STATUSES: ReadonlySet<string> = new Set(["VALID", "WARNING", "OVERLAPPING", "UNSUPPORTED", "FLOATING", "BLOCKED", "INTERSECTING", "OCCUPIED", "RESERVED", "OUTSIDE_ISLAND"]);
@@ -45,8 +53,9 @@ export function toPlacementView(raw: unknown): PlacementView {
   // Gerçek denetleyici (scene/placement-controller): status "NONE" + selected = seçili nesne;
   // hayalet varken status doğrulayıcı durumudur (yeni nesne ya da taşıma).
   if (m === undefined && "selected" in raw) {
-    if (status) return { mode: "ghost", status, fixes, ref, uid, anchor: null };
-    return uid !== null ? { mode: "selected", status: null, fixes: [], ref: null, uid, anchor: null } : NO_PLACEMENT;
+    const tools = toolsOf(raw);
+    if (status) return { mode: "ghost", status, fixes, ref, uid, anchor: null, tools };
+    return uid !== null ? { mode: "selected", status: null, fixes: [], ref: null, uid, anchor: null, tools } : NO_PLACEMENT;
   }
   const mode: PlacementView["mode"] =
     m === "ghost" || m === "placing" || m === "place" ? "ghost" : m === "selected" || m === "select" || m === "move" ? "selected" : m === "idle" || m === "none" ? "none" : status ? (uid !== null ? "selected" : "ghost") : "none";
@@ -55,6 +64,20 @@ export function toPlacementView(raw: unknown): PlacementView {
   const ay = scr ? num(scr["y"]) : null;
   if (mode === "none") return NO_PLACEMENT;
   return { mode, status, fixes, ref, uid, anchor: ax !== null && ay !== null ? { x: ax, y: ay } : null };
+}
+
+/** Hızlı kurma araçlarının durumu (dizi kipi, art arda koy, yöne bak, çizilen dizinin sayısı). */
+function toolsOf(raw: Rec): PlaceTools {
+  const l = isRec(raw["line"]) ? raw["line"] : null;
+  const count = l ? num(l["count"]) : null;
+  const total = l ? num(l["total"]) : null;
+  return {
+    lineable: raw["lineable"] === true,
+    lineMode: raw["lineMode"] === true,
+    repeat: raw["repeat"] === true,
+    faceDir: raw["faceDir"] === true,
+    line: count !== null && total !== null ? { count, total } : null,
+  };
 }
 
 export interface ControllerDeps {
@@ -88,5 +111,13 @@ export function createAppController({ store, placement, log }: ControllerDeps): 
       const off = placement.onStatus((raw) => cb(toPlacementView(raw)));
       return typeof off === "function" ? (off as () => void) : () => {};
     },
+    rotateBegin: () => void placement.rotateBegin?.(),
+    rotateBy: (d) => placement.rotateBy?.(d),
+    rotateEnd: () => placement.rotateEnd?.(),
+    rotateHold: (dir, active) => placement.rotateHold?.(dir, active),
+    setLineMode: (on) => placement.setLineMode?.(on),
+    setRepeat: (on) => placement.setRepeat?.(on),
+    setFaceDir: (on) => placement.setFaceDir?.(on),
+    onAnchor: (cb) => placement.onAnchor?.(cb) ?? (() => {}),
   };
 }
