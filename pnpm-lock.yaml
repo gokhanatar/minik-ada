@@ -271,6 +271,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/schema
 
+  tools/econ-sim:
+    dependencies:
+      '@minik/content':
+        specifier: workspace:*
+        version: link:../../packages/content
+      '@minik/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
   tools/geo-studio:
     dependencies:
       '@babylonjs/core':
