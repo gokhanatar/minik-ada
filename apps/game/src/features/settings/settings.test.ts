@@ -1,5 +1,6 @@
 import { createProfile, createRegistry, internId, Store } from "@minik/core";
-import { ParentGate } from "@minik/platform";
+import { FakeHaptics, HapticsPlayer, ParentGate } from "@minik/platform";
+import { hapticLevel, playHaptic } from "./haptics";
 import { createControllerCore } from "../../../../../packages/ui/src/controller-core";
 import { HudSlots } from "../../../../../packages/ui/src/hud-slots";
 import { describe, expect, it } from "vitest";
@@ -178,5 +179,18 @@ describe("profil düğmesi (K14: çocuğun HUD'unda mağaza/dış bağlantı yok
     expect(rig.yawSnap).toBe(store.getRoot().player.tier === "easy");
     store.dispatch({ type: "settings.set", payload: { set: { reducedMotion: true }, tier: "free" } });
     expect(rig).toEqual({ reducedMotion: true, yawSnap: false });
+  });
+});
+
+describe("titreşim ayarı -> haptics portu", () => {
+  it("0 kapalı, 1 yalnızca temel olaylar, 2 hepsi", async () => {
+    const backend = new FakeHaptics();
+    const h = new HapticsPlayer(backend, () => 0);
+    expect(await playHaptic("place", 0, h)).toBe(false);
+    expect(await playHaptic("tick", 1, h)).toBe(false);
+    expect(await playHaptic("place", 1, h)).toBe(true);
+    expect(await playHaptic("tick", 2, h)).toBe(true);
+    expect(backend.played).toEqual([["medium"], ["select"]]);
+    expect([0, 1, 2].map(hapticLevel)).toEqual(["off", "light", "full"]);
   });
 });

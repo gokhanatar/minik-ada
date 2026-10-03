@@ -20,6 +20,7 @@ import { recipeSource } from "./scene/recipes";
 import { mountGameUi } from "./ui/mount-ui";
 import { createVisitMode } from "./visit/visit-mode";
 import { createPhotoMode } from "./photo/photo-mode";
+import { playHaptic } from "./features/settings/haptics";
 import { bindPhotoI18n } from "./photo/strings";
 
 /**
@@ -150,7 +151,6 @@ async function main(): Promise<void> {
   // Girdi: jest makinesi -> niyet -> yerleştirme denetleyicisi, kalanlar kamera.
   const easy = store.getRoot().player.tier === "easy";
   const machine = new GestureMachine({ lassoTool: false, carryMode: easy, longPressPickup: true, objectTwist: true }, easy ? THRESHOLDS_EASY : undefined);
-  let lastHaptic = 0;
   const placement = new PlacementController({
     store,
     content,
@@ -160,14 +160,8 @@ async function main(): Promise<void> {
     lineGhost,
     selection,
     machine,
-    // Titreşim (docs/19 §3.2 tık hızı en çok 12/sn); desteklenmeyen tarayıcıda sessiz.
-    haptic: (k) => {
-      if (store.getRoot().player.settings.haptics === 0) return;
-      const t = performance.now();
-      if (k === "tick" && t - lastHaptic < 84) return;
-      lastHaptic = t;
-      navigator.vibrate?.(k === "tick" ? 6 : k === "place" ? 14 : 10);
-    },
+    // Titreşim (docs/19 §3.10): platform haptics portu, ayar düzeyi ve hız sınırı features/settings/haptics.
+    haptic: (k) => void playHaptic(k, store.getRoot().player.settings.haptics),
     easy,
     viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
   });
