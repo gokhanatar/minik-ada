@@ -45,7 +45,7 @@ registerFeature({
 
     // Küçük resim mesh'leri ada görünümünden bağımsız kütüphaneden (önbellekler karışmasın).
     const visuals = new VisualLibrary(ctx.content, { recipe: recipeSource.recipe, creations: lib });
-    const resolver = new ThumbResolver({ content: ctx.content, lib: visuals, creationKey: (ref) => lib.keyOfRef(ref, ctx.store.getRoot()) });
+    const resolver = new ThumbResolver({ content: ctx.content, lib: visuals, creationKey: (ref) => lib.keyOfRef(ref, ctx.store.getRoot()), creationMesh: (ref) => lib.creationMesh(ref, 0) });
     service = new ThumbnailService({ resolver, renderer: () => ThumbRenderer.tryCreate(), perPump: 2 });
     const svc = service;
 

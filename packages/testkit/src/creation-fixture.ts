@@ -28,6 +28,8 @@ export function creationFixture(opts: { copies?: number; content?: ContentDb } =
   const content = opts.content ?? loadRepoContent();
   const store = newGameStore(content);
   fundStore(store, 500);
+  // Bayrak tarifi işlenmiş malzeme de ister.
+  must(store.dispatch({ type: "economy.grant", payload: { id: "res.proc.cloth_01", n: 100, reason: "test" } }, "system"));
   must(store.dispatch({ type: "creation.create", payload: { maxParts: 40 } }));
   const root0 = store.getRoot();
   const creation = root0.creations[root0.creations.length - 1]!.id;
