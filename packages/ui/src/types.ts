@@ -1,5 +1,7 @@
 import type { PlacementStatus, State } from "@minik/core";
 import type { I18n } from "@minik/i18n";
+import type { HudSlots } from "./hud-slots";
+import type { PanelArgs } from "./panels/registry";
 
 /**
  * UI sözleşmeleri (docs/46 §3.1–3.2): ui yalnızca seçici okur, eylemi `AppController`'a verir.
@@ -51,8 +53,35 @@ export interface RotateAnchor {
 
 export type NavTarget = "me" | "book" | "world";
 
+/** Genel oyun komutu (core `Command` yapısal olarak uyar); panel eylemleri bununla gider. */
+export interface UiCommand {
+  type: string;
+  payload: unknown;
+}
+
+export type DispatchResult = { ok: true } | { ok: false; code: string };
+
+/**
+ * Denetleyici olayları (`onEvent`). Panel olayları kabuğun yığın aynasını sürer; `command`
+ * her `dispatch` sonucudur; `custom` oyun özelliklerinin serbest bildirimidir.
+ */
+export type AppEvent =
+  | { type: "panel.opened"; id: string; args: PanelArgs }
+  | { type: "panel.closed"; id: string }
+  | { type: "command"; cmd: string; ok: boolean; code: string | null }
+  | { type: "custom"; name: string; data: Readonly<Record<string, unknown>> };
+
 /** UI'nın tek eylem kapısı; uygulama (apps/game) yerleştirme denetleyicisi ve depo üzerinden kurar. */
 export interface AppController {
+  /** Genel komut kapısı: depoya gönderir, sonucu `command` olayı olarak yayar. */
+  dispatch(cmd: UiCommand): DispatchResult;
+  /** Kayıtlı paneli açar (`panels/registry`); kayıtsız kimlik tanılamaya yazılır. */
+  open(panelId: string, args?: PanelArgs): void;
+  /** Kimliksiz: en üstteki panel. */
+  close(panelId?: string): void;
+  onEvent(fn: (e: AppEvent) => void): () => void;
+  /** Özelliklerin eklediği HUD düğmeleri. */
+  readonly hudSlots: HudSlots;
   beginPlace(ref: string): void;
   confirm(): void;
   cancel(): void;
@@ -67,7 +96,6 @@ export interface AppController {
   select(uid: number | null): void;
   undo(): void;
   redo(): void;
-  open(target: NavTarget): void;
   onPlacement(cb: (v: PlacementView) => void): () => void;
   /** Döndürme halkası: oturum aç, başlangıçtan bu yana açı (derece, saat yönü +), bitir (tek geri al). */
   rotateBegin?(): void;

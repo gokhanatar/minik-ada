@@ -12,6 +12,8 @@ import {
   type SettingsView,
   type ShelvesView,
 } from "./selectors";
+import type { HudSlot } from "./hud-slots";
+import { PanelStack, type OpenPanel } from "./panels/stack";
 import { NO_PLACEMENT, type CatalogItem, type PlacementView, type RotateAnchor, type UiDeps } from "./types";
 
 export type SheetState = "closed" | "half" | "full";
@@ -40,6 +42,10 @@ export class UiModel {
   category = $state<string | null>(null);
   /** Son başlatılan yerleştirmenin tanımı (onay düğmesinin uyuma hali için). */
   placingRef = $state<string | null>(null);
+  /** Açık paneller (denetleyicinin panel olaylarından tutulan ayna; en üstteki son). */
+  panels = $state.raw<readonly OpenPanel[]>([]);
+  hudSlots = $state.raw<readonly HudSlot[]>([]);
+  private readonly panelMirror = new PanelStack();
 
   readonly itemsByRef: ReadonlyMap<string, CatalogItem>;
 
@@ -76,6 +82,12 @@ export class UiModel {
         if (v.mode === "none") this.placingRef = null;
         else if (v.ref) this.placingRef = v.ref;
       }),
+      controller.onEvent((e) => {
+        if (e.type === "panel.opened") this.panelMirror.open(e.id, e.args);
+        else if (e.type === "panel.closed") this.panelMirror.close(e.id);
+      }),
+      this.panelMirror.subscribe((list) => (this.panels = list)),
+      controller.hudSlots.subscribe((list) => (this.hudSlots = list)),
     ];
     if (controller.onAnchor) offs.push(controller.onAnchor((a) => (this.rotateAnchor = a)));
     if (thumbnails?.onChange) offs.push(thumbnails.onChange(() => this.thumbRev++));

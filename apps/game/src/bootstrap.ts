@@ -7,6 +7,11 @@ import { FakeIap, fakeCatalog, FakeShare, IdbStorage, NativeIap, NativeShare, Na
 import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, LineGhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
+import type { GameContext } from "./app/context";
+import { mountFeatures } from "./app/features";
+import { Interactions } from "./app/interactions";
+import { GameLoop } from "./app/loop";
+import { createObjectPicker } from "./app/object-picker";
 import { mountAudio } from "./audio/audio-binding";
 import { mountDebugMenu } from "./debug/debug-menu";
 import { addRealObjects, benchRoot, grantPlenty } from "./scene/bench";
@@ -19,7 +24,8 @@ import { bindPhotoI18n } from "./photo/strings";
 
 /**
  * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
- * 4 kayıt -> 5 depo -> 6 render -> 7 ui -> 8 servisler. Tekiller yalnızca burada.
+ * 4 kayıt -> 5 depo -> 6 render -> 7 ui -> 8 servisler -> 9 özellikler. Tekiller yalnızca burada;
+ * yeni oyun özellikleri buraya değil `features/<ad>/` + `app/features.ts`'e eklenir (docs/66 İP-00).
  */
 
 const APP_BUILD = 1;
@@ -64,22 +70,26 @@ async function main(): Promise<void> {
   const storage = pickStorage();
   const content = new ContentDb([corePack as unknown as ContentPack]);
 
-  // 4) Kayıt yükle (kurtarma ağacı), 5) depo.
+  // 4) Kayıt yükle (kurtarma ağacı), 5) depo. Oyun saati döngüden gelir (oynama süresi).
+  const loop = new GameLoop((where, e) => log.event("app", "hook_error", { where, err: String((e as Error)?.stack ?? e) }));
+  const gameClock = () => loop.playMs;
   const registry = createRegistry();
-  const outcome = await loadProfile({ storage, registry, log, storeOptions: { dev: DEV, content } });
+  const outcome = await loadProfile({ storage, registry, log, storeOptions: { dev: DEV, content, gameClock } });
   let store: Store;
   if (outcome.kind === "loaded") {
     store = outcome.store;
   } else if (outcome.kind === "fresh") {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const root = createProfile({ playerId: uuid(), deviceId: uuid(), createdAt: Date.now(), seed, contentVersion: content.contentVersion, appBuild: APP_BUILD, manifestHash: manifest.packs.map((p) => p.sha256).join("").slice(0, 16) });
-    store = new Store(registry, root, { dev: DEV, content });
+    store = new Store(registry, root, { dev: DEV, content, gameClock });
     await storage.write("device/id", new TextEncoder().encode(root.meta.deviceId), true);
   } else {
     // Daha yeni sürüm veya kurtarma: ekranlar Faz 10'da; şimdilik yüklemeyi durdur.
     document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui">${outcome.kind}</div>`);
     return;
   }
+  // Son bilinen oyun saati: saat eşitlemesinin çapası (world-clock dakikada bir yazar).
+  loop.resumePlayAt(Math.max(store.getRoot().meta.playTimeMs, (store.getRoot().world as { anchorMs?: number }).anchorMs ?? 0));
   const save = new SaveManager({ storage, store, wallClock: { nowMs: () => Date.now() }, log, appBuild: APP_BUILD });
   await save.start();
   document.addEventListener("visibilitychange", () => {
@@ -194,12 +204,20 @@ async function main(): Promise<void> {
     onToggle: () => placement.select(null),
   });
   let bench: ReturnType<typeof benchRoot> | null = null;
+  // Nesne dokunuşu yönlendirici: denetleyiciye dokunmadan, hayalet yokken önce özelliklere sorar.
+  let ghostActive = false;
+  placement.onStatus((s) => (ghostActive = s.status !== "NONE"));
+  const interactions = new Interactions({
+    pick: createObjectPicker({ store, content, rig, easy, viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }) }),
+    tagsOf: (ref) => content.get<{ tags?: string[] }>(ref)?.tags ?? [],
+    blocked: () => ghostActive || !!bench || visit.active || photo.active,
+  });
   const input = new PointerAdapter(canvas, machine, { classify: (p) => (bench || visit.active || photo.active ? "ground" : placement.classify(p)) });
   let lastFinger: { x: number; y: number } | null = null;
   let twoMid: { x: number; y: number } = { x: 0, y: 0 };
   const applyIntent = (i: Intent) => {
     if (photo.handleIntent(i)) return;
-    if (!bench && !visit.active && placement.handleIntent(i)) return;
+    if (!bench && !visit.active && (interactions.handleIntent(i) || placement.handleIntent(i))) return;
     switch (i.type) {
       case "cam.pan.begin":
       case "cam.two.begin":
@@ -255,6 +273,7 @@ async function main(): Promise<void> {
     }
     objects.update(camPos.x, camPos.y, camPos.z, rig.mode === "overview");
     placement.update(Math.min(dt, 0.05));
+    loop.frame(dt, now);
     scene.render();
   });
   window.addEventListener("resize", () => engine.resize());
@@ -315,8 +334,33 @@ async function main(): Promise<void> {
   }
   // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
   const audio = mountAudio({ store, content, log });
+
+  // 9) Oyun özellikleri (app/features.ts listesi) tek bağlamla kurulur.
+  const ctx: GameContext = {
+    dev: DEV,
+    params,
+    log,
+    store,
+    content,
+    engine,
+    scene,
+    canvas,
+    uiHost: document.getElementById("ui")!,
+    rig,
+    island,
+    objects,
+    placement,
+    audio,
+    i18n: gameUi.i18n,
+    ui: gameUi.controller,
+    uiHandle: gameUi.ui,
+    services: { save, entitlements, visit, photo },
+    loop,
+    interactions,
+  };
+  await mountFeatures(ctx);
   (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, i18n: gameUi.i18n, ui: gameUi.ui, photo };
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, i18n: gameUi.i18n, ui: gameUi.ui, photo, ctx };
 }
 
 main().catch((e) => {

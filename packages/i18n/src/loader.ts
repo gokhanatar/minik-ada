@@ -1,6 +1,6 @@
 import { compareSemver, configConsistency, isTestLocale, LocaleConfigSchema, TEST_LOCALES, type LocaleConfig } from "./config";
 import type { FontsManifest } from "./fonts";
-import { isMessages, type LocalePack } from "./pack";
+import { isMessages, mergeParts, type LocalePack } from "./pack";
 import { makePseudoPack } from "./pseudo";
 
 /**
@@ -8,30 +8,38 @@ import { makePseudoPack } from "./pseudo";
  * IO yapmaz: dosyaları çağıranın verdiği `PackSource` okur (Vite glob, Node fs, bellek).
  */
 
-export type PackFile = "locale.config" | "ui" | "content" | "fonts";
+/** `ui`, `content`, `notes`: eski tek dosya + `<dosya>/*.json` parçaları birleşik okunur. */
+export type PackFile = "locale.config" | "ui" | "content" | "notes" | "fonts";
+
+/** Parçalanabilen dosyalar: `locales/<kod>/<dosya>.json` ve `locales/<kod>/<dosya>/<parça>.json`. */
+export const SPLIT_FILES = ["ui", "content", "notes"] as const;
 
 export interface PackSource {
   /** Kaynakta bulunan paket klasörleri. */
   codes(): string[];
+  /** Parçalı dosyalarda birleşik sözlük döner (eski tek dosya önce, parçalar ada göre). */
   read(code: string, file: PackFile): Promise<unknown>;
   /** Paket içi varlığın (yazı tipi dosyası) URL'si; yoksa null. */
   assetUrl?(code: string, path: string): string | null;
 }
 
-const FILE_RE = /locales\/([^/]+)\/(locale\.config|ui|content|fonts\/fonts)\.json$/;
+const FILE_RE = /locales\/([^/]+)\/(?:(locale\.config|ui|content|notes|fonts\/fonts)|(ui|content|notes)\/([^/]+))\.json$/;
 
 /**
  * Vite `import.meta.glob("<kök>/locales/**\/*.json")` sonucundan kaynak. Anahtarlar yol,
  * değerler tembel yükleyici (modül varsayılan dışa aktarımı JSON'dur).
  */
 export function globSource(modules: Record<string, () => Promise<unknown>>, assets: Record<string, string> = {}): PackSource {
-  const files = new Map<string, () => Promise<unknown>>();
+  const files = new Map<string, Array<{ order: string; load: () => Promise<unknown> }>>();
   const codes = new Set<string>();
   for (const [path, load] of Object.entries(modules)) {
     const m = FILE_RE.exec(path.replace(/\\/g, "/"));
     if (!m) continue;
-    const file = m[2] === "fonts/fonts" ? "fonts" : m[2]!;
-    files.set(`${m[1]}/${file}`, load);
+    const file = m[2] ? (m[2] === "fonts/fonts" ? "fonts" : m[2]) : m[3]!;
+    // Eski tek dosya ("") parçalardan önce sıralanır.
+    const order = m[2] ? "" : `/${m[4]!}`;
+    const key = `${m[1]}/${file}`;
+    files.set(key, [...(files.get(key) ?? []), { order, load }].sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0)));
     if (file === "locale.config") codes.add(m[1]!);
   }
   const assetByKey = new Map<string, string>();
@@ -42,10 +50,10 @@ export function globSource(modules: Record<string, () => Promise<unknown>>, asse
   return {
     codes: () => [...codes].sort(),
     async read(code, file) {
-      const load = files.get(`${code}/${file}`);
-      if (!load) return undefined;
-      const mod = await load();
-      return mod && typeof mod === "object" && "default" in mod ? (mod as { default: unknown }).default : mod;
+      const list = files.get(`${code}/${file}`);
+      if (!list) return undefined;
+      const mods = await Promise.all(list.map((f) => f.load()));
+      return mergeParts(mods.map((mod) => (mod && typeof mod === "object" && "default" in mod ? (mod as { default: unknown }).default : mod)));
     },
     assetUrl: (code, path) => assetByKey.get(`${code}/${path}`) ?? null,
   };

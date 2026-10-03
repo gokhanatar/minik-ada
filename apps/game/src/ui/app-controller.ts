@@ -1,5 +1,5 @@
 import type { Log, PlacementStatus, Store } from "@minik/core";
-import { NO_PLACEMENT, type AppController, type FixKind, type NavTarget, type PlacementView, type PlaceTools, type RotateAnchor } from "@minik/ui";
+import { createControllerCore, NO_PLACEMENT, type AppController, type ControllerCore, type FixKind, type PlacementView, type PlaceTools, type RotateAnchor } from "@minik/ui";
 
 /**
  * `AppController` uygulaması (docs/46 §3.2): UI eylemleri yerleştirme denetleyicisine ve
@@ -86,12 +86,17 @@ export interface ControllerDeps {
   log: Log;
 }
 
-export function createAppController({ store, placement, log }: ControllerDeps): AppController {
+/** Oyun tarafı denetleyici: UI sözleşmesi + panel yığını ve özellik olayı (`emit`). */
+export type GameController = AppController & Pick<ControllerCore, "panels" | "emit">;
+
+export function createAppController({ store, placement, log }: ControllerDeps): GameController {
   const history = (type: "history.undo" | "history.redo") => {
     const r = store.dispatch({ type, payload: { stack: "island" } });
     if (!r.ok) log.event("ui", "history_rejected", { type, code: r.code });
   };
+  const core = createControllerCore({ dispatch: (cmd) => store.dispatch(cmd), log: (sys, ev, data) => log.event(sys, ev, data) });
   return {
+    ...core,
     beginPlace: (ref) => placement.beginPlace(ref),
     confirm: () => placement.confirm(),
     cancel: () => placement.cancel(),
@@ -105,8 +110,6 @@ export function createAppController({ store, placement, log }: ControllerDeps): 
     select: (uid) => placement.select(uid),
     undo: () => history("history.undo"),
     redo: () => history("history.redo"),
-    // Ben / Defter / Dünya panelleri sonraki fazlarda; şimdilik tanılama.
-    open: (target: NavTarget) => log.event("ui", "open_unwired", { target }),
     onPlacement(cb) {
       const off = placement.onStatus((raw) => cb(toPlacementView(raw)));
       return typeof off === "function" ? (off as () => void) : () => {};
