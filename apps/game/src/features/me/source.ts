@@ -40,9 +40,10 @@ export function createMeSource(d: MeSourceDeps): MeSourceImpl {
   return {
     view: () => (off && cur ? cur : refresh()),
     subscribe(fn) {
+      const v = refresh();
       listeners.add(fn);
       if (!off) off = d.subscribe(() => void refresh());
-      fn(refresh());
+      fn(v);
       return () => {
         listeners.delete(fn);
         if (listeners.size === 0 && off) {

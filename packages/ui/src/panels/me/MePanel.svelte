@@ -310,8 +310,12 @@
     box-shadow: 0 0 0 3px var(--accent), var(--shadow);
   }
   .tab img {
+    inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    object-position: 50% 8%;
+    transform: scale(2.2);
+    transform-origin: 50% 0;
   }
   .mirror {
     display: grid;

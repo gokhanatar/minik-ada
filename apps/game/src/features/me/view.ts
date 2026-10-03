@@ -78,7 +78,7 @@ const CLOTH_SW = swatches(CLOTH_IXS);
 /** Eğilim rengi: ton sırası eğilim sırasıyla döner (D2 ana değer). */
 const AFF_TINT = (i: number): string => TONE_HEX[TONES[i % TONES.length]!][2];
 
-type PartDefLike = PartDef & { origin?: string; unlock?: unknown; for?: string[] };
+type PartDefLike = PartDef & { origin?: string; unlock?: unknown; for?: string[]; nameKey?: string };
 
 export function partIds(content: ContentLike): string[] {
   return content.withPrefix("cpart").filter((id) => {

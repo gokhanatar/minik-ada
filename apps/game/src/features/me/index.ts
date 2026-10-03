@@ -67,6 +67,8 @@ function mount(ctx: GameContext): void {
   offs.push(
     ctx.loop.onFrame(() => b.pump()),
     ctx.ui.onEvent((e) => {
+      // Gardırop kapanınca seçimler hemen diske (kıyafet komutları "önemli" değildir, tampon beklemesin).
+      if (e.type === "panel.closed" && e.id === "me") void ctx.services.save.flush();
       if (e.type !== "panel.opened" || e.id !== "me" || e.args["source"]) return;
       // Hiç kıyafet kaydı yoksa başlangıç görünümü kayda yazılır: ilk seçimde saç/ayakkabı kaybolmasın.
       if (!ctx.store.getRoot().character.current) {
