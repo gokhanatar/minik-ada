@@ -11,7 +11,7 @@ export interface NpcAppearance {
   readonly appearanceSeed: number;
   readonly palette: readonly number[];
   /** Yüzde ölçek (50..120); çocuk tipleri küçük. */
-  readonly scale?: number;
+  readonly scale?: number | undefined;
 }
 
 export interface NpcLook {

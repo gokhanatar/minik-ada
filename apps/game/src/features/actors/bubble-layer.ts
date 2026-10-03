@@ -88,7 +88,11 @@ export class BubbleLayer {
     el.appendChild(cap);
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      el.setPointerCapture?.(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // Yakalama desteklenmiyorsa basış yine izlenir.
+      }
       this.press = { key, t: performance.now(), x: e.clientX, y: e.clientY, done: false, id: e.pointerId };
     });
     const end = (e: PointerEvent, cancel: boolean) => {
