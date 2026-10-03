@@ -43,7 +43,7 @@ export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortH
     const status: Partial<Record<string, DiagStatus>> = {
       save: "ok",
       store: rejected > 50 ? "degraded" : "ok",
-      render: ctx.engine.isLost ? "failed" : "ok",
+      render: (ctx.engine as { isLost?: boolean }).isLost ? "failed" : "ok",
       i18n: "ok",
       content: "ok",
       input: "ok",
