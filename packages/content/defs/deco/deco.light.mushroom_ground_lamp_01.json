@@ -1,0 +1,94 @@
+{
+  "id": "deco.light.mushroom_ground_lamp_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "lamp",
+    "mushroom",
+    "garden"
+  ],
+  "nameKey": "item.deco.light.mushroom_ground_lamp_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.mushroom_ground_lamp_01"
+  },
+  "recipe": "rcp.deco.mushroom_ground_lamp_01",
+  "cpValue": 15,
+  "theme": [
+    "forest"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "clay",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -2,
+          5,
+          -2
+        ],
+        "size": [
+          4,
+          1,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -3
+      ],
+      "size": [
+        6,
+        7,
+        6
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2,
+    "light": {
+      "color": 0,
+      "radiusU": 48,
+      "nightOnly": true
+    }
+  }
+}

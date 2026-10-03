@@ -1,0 +1,27 @@
+{
+  "id": "rcp.deco.marble_path_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "path",
+    "line"
+  ],
+  "nameKey": "item.rcp.deco.marble_path_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.stone_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.path.marble_path_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

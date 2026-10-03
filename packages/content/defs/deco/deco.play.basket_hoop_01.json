@@ -1,0 +1,128 @@
+{
+  "id": "deco.play.basket_hoop_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "basketball",
+    "hoop",
+    "sport"
+  ],
+  "nameKey": "item.deco.play.basket_hoop_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.basket_hoop_01"
+  },
+  "recipe": "rcp.deco.basket_hoop_01",
+  "cpValue": 15,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "metal",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -5
+        ],
+        "size": [
+          6,
+          3,
+          8
+        ]
+      },
+      {
+        "min": [
+          -1,
+          5,
+          -3
+        ],
+        "size": [
+          2,
+          18,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          25,
+          -3
+        ],
+        "size": [
+          2,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          -4,
+          25,
+          1
+        ],
+        "size": [
+          8,
+          8,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -6
+      ],
+      "size": [
+        10,
+        34,
+        12
+      ]
+    },
+    "height": 34,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "cost": 2,
+    "interactionPoints": [
+      {
+        "id": "shoot",
+        "kind": "play",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "yaw": 180,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ]
+  }
+}

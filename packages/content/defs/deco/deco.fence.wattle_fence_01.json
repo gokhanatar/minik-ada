@@ -1,0 +1,151 @@
+{
+  "id": "deco.fence.wattle_fence_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "wattle",
+    "branch",
+    "forest",
+    "line",
+    "edge",
+    "fence_wattle"
+  ],
+  "nameKey": "item.deco.fence.wattle_fence_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.wattle_fence_01"
+  },
+  "recipe": "rcp.deco.wattle_fence_01",
+  "cpValue": 15,
+  "theme": [
+    "forest"
+  ],
+  "family": "fence_wattle",
+  "linear": {
+    "kind": "fence",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -1
+        ],
+        "size": [
+          4,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -7,
+          5,
+          -1
+        ],
+        "size": [
+          4,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          8,
+          2
+        ]
+      },
+      {
+        "min": [
+          3,
+          0,
+          -1
+        ],
+        "size": [
+          4,
+          7,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -2
+      ],
+      "size": [
+        16,
+        9,
+        4
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "end_l",
+        "type": "rail",
+        "pos": [
+          -8,
+          5,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_r",
+        "type": "rail",
+        "pos": [
+          8,
+          5,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

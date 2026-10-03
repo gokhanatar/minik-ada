@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.soccer_goal_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "play"
+  ],
+  "nameKey": "item.rcp.deco.soccer_goal_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.metal_01",
+      "n": 3
+    },
+    {
+      "id": "res.raw.fiber_01",
+      "n": 3
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.play.soccer_goal_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

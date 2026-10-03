@@ -1,0 +1,73 @@
+{
+  "id": "deco.rug.fringe_kilim_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "kilim",
+    "fringe"
+  ],
+  "nameKey": "item.deco.rug.fringe_kilim_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.fringe_kilim_01"
+  },
+  "recipe": "rcp.deco.fringe_kilim_01",
+  "cpValue": 20,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -10,
+          0,
+          -5
+        ],
+        "size": [
+          20,
+          1,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -11,
+        0,
+        -6
+      ],
+      "size": [
+        22,
+        1,
+        12
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 2
+  }
+}

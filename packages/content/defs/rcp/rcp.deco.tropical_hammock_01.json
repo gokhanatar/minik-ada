@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.tropical_hammock_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "seat"
+  ],
+  "nameKey": "item.rcp.deco.tropical_hammock_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 4
+    },
+    {
+      "id": "res.raw.fiber_01",
+      "n": 4
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.seat.tropical_hammock_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

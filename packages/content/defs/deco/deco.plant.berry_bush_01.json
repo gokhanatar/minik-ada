@@ -1,0 +1,110 @@
+{
+  "id": "deco.plant.berry_bush_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "bush",
+    "berry",
+    "fruit"
+  ],
+  "nameKey": "item.deco.plant.berry_bush_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.berry_bush_01"
+  },
+  "recipe": "rcp.deco.berry_bush_01",
+  "cpValue": 15,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -5
+        ],
+        "size": [
+          8,
+          5,
+          10
+        ]
+      },
+      {
+        "min": [
+          5,
+          0,
+          -1
+        ],
+        "size": [
+          1,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -5,
+          7,
+          -5
+        ],
+        "size": [
+          8,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -6,
+          7,
+          3
+        ],
+        "size": [
+          9,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -6
+      ],
+      "size": [
+        14,
+        13,
+        12
+      ]
+    },
+    "height": 13,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "id": "deco.sign.flower_arch_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "arch",
+    "flower",
+    "garden"
+  ],
+  "nameKey": "item.deco.sign.flower_arch_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.flower_arch_01"
+  },
+  "recipe": "rcp.deco.flower_arch_01",
+  "cpValue": 20,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -15,
+          0,
+          -5
+        ],
+        "size": [
+          30,
+          5,
+          10
+        ]
+      },
+      {
+        "min": [
+          -11,
+          7,
+          -3
+        ],
+        "size": [
+          4,
+          18,
+          6
+        ]
+      },
+      {
+        "min": [
+          7,
+          7,
+          -3
+        ],
+        "size": [
+          4,
+          18,
+          6
+        ]
+      },
+      {
+        "min": [
+          -9,
+          27,
+          -3
+        ],
+        "size": [
+          18,
+          4,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -6
+      ],
+      "size": [
+        32,
+        32,
+        12
+      ]
+    },
+    "height": 32,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 4
+  }
+}
