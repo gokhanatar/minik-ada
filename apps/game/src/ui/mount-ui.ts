@@ -30,6 +30,8 @@ export async function mountGameUi(d: GameUiDeps): Promise<GameUi> {
   const i18n = await createI18n({ saved: d.store.getRoot().player.settings.locale, dev: d.dev, override: d.params.get("lang"), log: d.log });
   const syncRoot = () => {
     document.documentElement.lang = i18n.lang;
+    // Kabuk dışı katmanlar (foto modu giriş düğmesi) mantıksal konumu kökten alır.
+    document.documentElement.dir = i18n.dir;
   };
   syncRoot();
   i18n.onChange(syncRoot);
