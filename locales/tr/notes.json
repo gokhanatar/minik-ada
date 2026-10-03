@@ -3771,5 +3771,33 @@
   "item.rcp.deco.water_stone_01.name": {
     "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Su taşı\" nesnesini üreten tarif.",
     "maxLen": 20
+  },
+  "col.furniture.seating_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.furniture.tables_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.furniture.play_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.statues_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.beach_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.paths_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.rugs_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
   }
 }

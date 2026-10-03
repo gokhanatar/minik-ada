@@ -22,8 +22,42 @@
     },
     {
       "ref": "deco.nature.stump_01"
+    },
+    {
+      "ref": "deco.plant.apple_tree_01"
+    },
+    {
+      "ref": "deco.plant.birch_tree_01"
+    },
+    {
+      "ref": "deco.plant.cherry_tree_01"
+    },
+    {
+      "ref": "deco.plant.lemon_tree_01"
+    },
+    {
+      "ref": "deco.plant.oak_tree_01"
+    },
+    {
+      "ref": "deco.plant.palm_tree_01"
+    },
+    {
+      "ref": "deco.plant.spruce_tree_01"
+    },
+    {
+      "ref": "deco.plant.willow_tree_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

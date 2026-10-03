@@ -18,9 +18,46 @@
       "ref": "deco.plant.pot_01"
     },
     {
-      "ref": "deco.nature.mushroom_01"
+      "ref": "deco.plant.bluebell_bed_01"
+    },
+    {
+      "ref": "deco.plant.daisy_bed_01"
+    },
+    {
+      "ref": "deco.plant.hibiscus_bed_01"
+    },
+    {
+      "ref": "deco.plant.hyacinth_bed_01"
+    },
+    {
+      "ref": "deco.plant.hydrangea_bed_01"
+    },
+    {
+      "ref": "deco.plant.poppy_bed_01"
+    },
+    {
+      "ref": "deco.plant.sunflower_bed_01"
+    },
+    {
+      "ref": "deco.plant.tulip_bed_01"
+    },
+    {
+      "ref": "deco.plant.wildflower_bed_01"
+    },
+    {
+      "ref": "deco.plant.cactus_pot_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

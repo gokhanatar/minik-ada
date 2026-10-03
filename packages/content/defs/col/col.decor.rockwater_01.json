@@ -12,12 +12,52 @@
   "kind": "decor",
   "entries": [
     {
+      "ref": "deco.nature.mushroom_01"
+    },
+    {
       "ref": "deco.nature.rock_01"
     },
     {
       "ref": "deco.water.well_01"
+    },
+    {
+      "ref": "deco.nature.crystal_rock_01"
+    },
+    {
+      "ref": "deco.nature.flat_boulder_01"
+    },
+    {
+      "ref": "deco.nature.mossy_rock_01"
+    },
+    {
+      "ref": "deco.nature.gravel_pile_01"
+    },
+    {
+      "ref": "deco.water.stone_fountain_01"
+    },
+    {
+      "ref": "deco.water.tap_fountain_01"
+    },
+    {
+      "ref": "deco.water.bird_bath_01"
+    },
+    {
+      "ref": "deco.water.water_lily_01"
+    },
+    {
+      "ref": "deco.water.water_stone_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

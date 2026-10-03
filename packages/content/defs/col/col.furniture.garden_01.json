@@ -22,8 +22,42 @@
     },
     {
       "ref": "deco.prop.umbrella_01"
+    },
+    {
+      "ref": "deco.table.picnic_long_table_01"
+    },
+    {
+      "ref": "deco.seat.long_picnic_bench_01"
+    },
+    {
+      "ref": "deco.seat.garden_swing_seat_01"
+    },
+    {
+      "ref": "deco.table.garden_shelf_01"
+    },
+    {
+      "ref": "deco.plant.clay_planter_01"
+    },
+    {
+      "ref": "deco.plant.wood_planter_01"
+    },
+    {
+      "ref": "deco.plant.herb_crate_01"
+    },
+    {
+      "ref": "deco.prop.flower_cart_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

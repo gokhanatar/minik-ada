@@ -16,8 +16,48 @@
     },
     {
       "ref": "deco.light.street_lamp_01"
+    },
+    {
+      "ref": "deco.light.garden_stone_lamp_01"
+    },
+    {
+      "ref": "deco.light.twin_street_lamp_01"
+    },
+    {
+      "ref": "deco.light.mushroom_ground_lamp_01"
+    },
+    {
+      "ref": "deco.light.paper_lantern_01"
+    },
+    {
+      "ref": "deco.light.ship_lantern_01"
+    },
+    {
+      "ref": "deco.light.string_lights_01"
+    },
+    {
+      "ref": "deco.light.hanging_lantern_post_01"
+    },
+    {
+      "ref": "deco.light.hook_paper_lantern_01"
+    },
+    {
+      "ref": "deco.light.candle_cluster_01"
+    },
+    {
+      "ref": "deco.light.oil_lamp_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

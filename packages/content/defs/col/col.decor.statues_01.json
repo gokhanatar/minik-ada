@@ -1,0 +1,63 @@
+{
+  "id": "col.decor.statues_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.statues_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.statue.bunny_statue_01"
+    },
+    {
+      "ref": "deco.statue.owl_statue_01"
+    },
+    {
+      "ref": "deco.statue.snowman_statue_01"
+    },
+    {
+      "ref": "deco.statue.whale_statue_01"
+    },
+    {
+      "ref": "deco.plant.topiary_bush_01"
+    },
+    {
+      "ref": "deco.plant.rose_bush_01"
+    },
+    {
+      "ref": "deco.plant.lavender_bush_01"
+    },
+    {
+      "ref": "deco.plant.box_bush_01"
+    },
+    {
+      "ref": "deco.plant.berry_bush_01"
+    },
+    {
+      "ref": "deco.plant.fern_bush_01"
+    },
+    {
+      "ref": "deco.plant.papyrus_bush_01"
+    },
+    {
+      "ref": "deco.fence.flower_hedge_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

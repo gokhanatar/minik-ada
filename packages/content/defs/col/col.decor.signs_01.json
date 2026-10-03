@@ -15,9 +15,49 @@
       "ref": "deco.sign.signpost_01"
     },
     {
+      "ref": "deco.sign.chalk_board_01"
+    },
+    {
+      "ref": "deco.sign.flag_pole_01"
+    },
+    {
+      "ref": "deco.sign.name_board_01"
+    },
+    {
+      "ref": "deco.sign.pennant_pole_01"
+    },
+    {
+      "ref": "deco.sign.shop_sign_01"
+    },
+    {
+      "ref": "deco.sign.windsock_pole_01"
+    },
+    {
+      "ref": "deco.sign.entry_arch_01"
+    },
+    {
+      "ref": "deco.sign.flower_arch_01"
+    },
+    {
+      "ref": "deco.play.kite_pole_01"
+    },
+    {
+      "ref": "deco.play.wind_chime_01"
+    },
+    {
       "ref": "deco.play.mailbox_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

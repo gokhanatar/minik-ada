@@ -16,8 +16,48 @@
     },
     {
       "ref": "deco.prop.crate_01"
+    },
+    {
+      "ref": "deco.prop.watering_can_01"
+    },
+    {
+      "ref": "deco.prop.snow_sled_01"
+    },
+    {
+      "ref": "deco.bridge.wood_bridge_01"
+    },
+    {
+      "ref": "deco.bridge.stone_bridge_01"
+    },
+    {
+      "ref": "deco.path.floral_tile_01"
+    },
+    {
+      "ref": "deco.path.star_tile_01"
+    },
+    {
+      "ref": "deco.nature.fallen_log_01"
+    },
+    {
+      "ref": "deco.nature.mushroom_cluster_01"
+    },
+    {
+      "ref": "deco.prop.book_stack_01"
+    },
+    {
+      "ref": "deco.prop.wicker_basket_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }
