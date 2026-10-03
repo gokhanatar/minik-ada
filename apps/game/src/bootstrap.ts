@@ -162,6 +162,7 @@ async function main(): Promise<void> {
     machine,
     // Titreşim (docs/19 §3.2 tık hızı en çok 12/sn); desteklenmeyen tarayıcıda sessiz.
     haptic: (k) => {
+      if (store.getRoot().player.settings.haptics === 0) return;
       const t = performance.now();
       if (k === "tick" && t - lastHaptic < 84) return;
       lastHaptic = t;

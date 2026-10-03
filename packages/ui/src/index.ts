@@ -52,3 +52,4 @@ export {
   type UiDeps,
   type UiLog,
 } from "./types";
+export { selectSettingsData, SPEND_DEFAULT, type GateAnswerView, type GateQuestionView, type LocaleOption, type SettingsData, type SettingsPort, type SupportInfo, type SupportLine } from "./panels/settings/model";
