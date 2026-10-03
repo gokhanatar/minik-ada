@@ -63,3 +63,19 @@ export function clampBox(x: number, y: number, w: number, h: number, vw: number,
   const cy = Math.min(Math.max(y, margin), Math.max(margin, vh - margin - h));
   return { x: cx, y: cy };
 }
+
+/** Döndürme halkası (plan §4.5): ekran açısı (derece; y aşağı, saat yönü pozitif = yaw yönü). */
+export function dialAngle(cx: number, cy: number, x: number, y: number): number {
+  return (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+}
+
+/** İki ekran açısı arası en kısa fark (-180..180]: halkayı tam tur çevirmek sarmaz, birikir. */
+export function dialStep(from: number, to: number): number {
+  let d = (to - from) % 360;
+  if (d <= -180) d += 360;
+  if (d > 180) d -= 360;
+  return d;
+}
+
+/** Halka tutamacının durgun açısı: el düzenine göre üst köşe (sağ elde sağ üst). */
+export const dialRest = (handed: "left" | "right"): number => (handed === "left" ? -135 : -45);

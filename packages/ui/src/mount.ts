@@ -1,6 +1,8 @@
 import { mount, unmount } from "svelte";
 import App from "./App.svelte";
 import { UiModel } from "./model.svelte";
+// Yerleşik panellerin kaydı (yan etki): kabuk kurulmadan önce.
+import "./panels/index";
 import type { UiDeps } from "./types";
 
 export interface UiHandle {

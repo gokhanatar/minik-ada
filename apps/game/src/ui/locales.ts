@@ -5,7 +5,14 @@ import { browserFontHost, FontManager, globSource, I18n, matchLocale, PackLoader
  * Dil paketleri `locales/<kod>/` klasörlerinden keşfedilir (docs/45 §3.1): yeni klasör =
  * yeni dil, kod değişmez. Paketler tembel yüklenir; yazı tipi dosyaları URL olarak gelir.
  */
-const packs = import.meta.glob(["../../../../locales/*/locale.config.json", "../../../../locales/*/ui.json", "../../../../locales/*/content.json", "../../../../locales/*/fonts/fonts.json"]);
+const packs = import.meta.glob([
+  "../../../../locales/*/locale.config.json",
+  "../../../../locales/*/ui.json",
+  "../../../../locales/*/ui/*.json",
+  "../../../../locales/*/content.json",
+  "../../../../locales/*/content/*.json",
+  "../../../../locales/*/fonts/fonts.json",
+]);
 const fontUrls = import.meta.glob("../../../../locales/*/fonts/*.woff2", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
 export const APP_VERSION = "1.0.0";

@@ -2,8 +2,9 @@ import { Mesh, VertexBuffer, type Material, type Scene } from "@babylonjs/core";
 import type { ContentLookup, DomainEvent } from "@minik/core";
 import type { Detail, Mesh as GeoMesh } from "@minik/geo";
 import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
+import { JoinGrid, type JoinPiece } from "./autojoin";
 import { ChunkIndex } from "./chunk-index";
-import { chunkCenter, tupleTransform, xformOf } from "./coords";
+import { chunkCenter, chunkOfU, M_PER_U, tupleTransform, xformOf, type TransformU } from "./coords";
 import { chooseLod, DEFAULT_LOD, type LodOptions } from "./lod";
 import { maskRanges, mergeItems, type MergeItem } from "./merge";
 import type { ShadowCasters } from "./shadow-casters";
@@ -79,6 +80,9 @@ export class ObjectsView {
   private readonly islandIx: number;
   private readonly casters: ShadowCasters | null;
   private readonly timing = { last: 0, max: 0, count: 0 };
+  private readonly content: ContentLookup;
+  private readonly linearOf = new Map<string, { family: string; halfM: number } | null>();
+  private join: { objects: readonly IslandObjectTuple[]; grid: JoinGrid } | null = null;
   enabled = true;
 
   constructor(
@@ -87,6 +91,7 @@ export class ObjectsView {
     opts: ObjectsViewOptions,
   ) {
     this.lib = new VisualLibrary(opts.content, opts.recipes);
+    this.content = opts.content;
     this.perFrame = Math.max(1, opts.rebuildPerFrame ?? 2);
     this.lodOpts = opts.lod ?? DEFAULT_LOD;
     this.islandIx = opts.islandIx ?? 0;
@@ -124,12 +129,65 @@ export class ObjectsView {
     const uids = d.uids ?? (d.uid !== undefined ? [d.uid] : []);
     const objects = this.objects();
     // Eski chunk'larında hemen gizle (taşınan/kaldırılan), sonra farkı kirlet.
+    const joinTouched: IslandObjectTuple[] = [];
     for (const uid of uids) {
       const old = this.index.recs.get(uid);
-      if (old) this.maskInChunk(old.chunk, uid);
+      if (old) {
+        this.maskInChunk(old.chunk, uid);
+        joinTouched.push(old.tuple);
+      }
     }
     this.markDirty(this.index.syncUids(objects, uids));
+    for (const uid of uids) {
+      const rec = this.index.recs.get(uid);
+      if (rec) joinTouched.push(rec.tuple);
+    }
+    // Birleşen parça değişince komşu hücrelerin chunk'ı da yeniden çizilir (köşe/uç değişir).
+    this.markDirty(this.joinNeighbourChunks(joinTouched, this.source()));
     this.lastObjects = objects;
+  }
+
+  /** Tanımın birleşim ailesi (`linear.autoCorner`) ve yarım parça boyu (m); birleşmeyen null. */
+  private linear(ref: string): { family: string; halfM: number } | null {
+    let v = this.linearOf.get(ref);
+    if (v === undefined) {
+      const lin = this.content.get<{ linear?: { kind: string; autoCorner: boolean; pieceLenU: number } }>(ref)?.linear;
+      v = lin?.autoCorner && this.lib.hasParam(ref, "join") ? { family: lin.kind, halfM: (lin.pieceLenU / 2) * M_PER_U } : null;
+      this.linearOf.set(ref, v);
+    }
+    return v;
+  }
+
+  private joinPiece(t: IslandObjectTuple, root: SaveRoot): (JoinPiece & { halfM: number }) | null {
+    const ref = root.idTable[t[1]];
+    const lin = ref ? this.linear(ref) : null;
+    return lin ? { family: lin.family, halfM: lin.halfM, x: t[2], y: t[3], z: t[4], yaw: t[5] } : null;
+  }
+
+  private joinGrid(root: SaveRoot): JoinGrid {
+    const objects = root.islands[this.islandIx]?.objects ?? [];
+    if (this.join?.objects !== objects) {
+      const grid = new JoinGrid();
+      for (const t of objects) {
+        const p = this.joinPiece(t, root);
+        if (p) grid.add(p);
+      }
+      this.join = { objects, grid };
+    }
+    return this.join.grid;
+  }
+
+  private joinNeighbourChunks(tuples: readonly IslandObjectTuple[], root: SaveRoot | null): number[] {
+    if (!root) return [];
+    const out = new Set<number>();
+    for (const t of tuples) {
+      if (!this.joinPiece(t, root)) continue;
+      for (const [dx, dz] of [[16, 0], [-16, 0], [0, 16], [0, -16]] as const) {
+        const k = chunkOfU(t[2] + dx, t[4] + dz);
+        if (this.index.members.has(k)) out.add(k);
+      }
+    }
+    return [...out];
   }
 
   /** Tam kurulum: yükleme sonrası, bağlam kaybı sonrası, kaynak değişince. */
@@ -189,6 +247,40 @@ export class ObjectsView {
   /** Tekil mesh için LOD0 (ghost, seçim, çakışma vurgusu). */
   meshFor(ref: string, detail: Detail = 0): GeoMesh {
     return this.lib.mesh(ref, detail);
+  }
+
+  /** Yerleşik nesnenin birleşim dahil tekil görünümü (seçim vurgusu köşe parçayı düzleştirmesin). */
+  visualOf(tuple: IslandObjectTuple): { geo: GeoMesh; t: TransformU } {
+    const root = this.source();
+    const ref = root?.idTable[tuple[1]];
+    const t = tupleTransform(tuple);
+    const jp = root ? this.joinPiece(tuple, root) : null;
+    if (!root || !ref) return { geo: this.lib.mesh(ref ?? "", 0), t };
+    if (!jp) return { geo: this.lib.mesh(ref, 0), t };
+    const j = this.joinGrid(root).resolve(jp);
+    return { geo: this.lib.joinMesh(ref, 0, j.shape, jp.halfM), t: { ...t, yaw: j.yaw } };
+  }
+
+  /**
+   * Dizi hayaletlerinin görünümü: birleşen ailede parçalar birbirine ve adadaki komşulara göre
+   * köşe/uç şeklini alır (kayıt yazılmadan önizleme).
+   */
+  lineVisuals(ref: string, pieces: ReadonlyArray<TransformU>): Array<{ geo: GeoMesh; t: TransformU }> {
+    const lin = this.linear(ref);
+    const root = this.source();
+    if (!lin || !root) return pieces.map((t) => ({ geo: this.lib.mesh(ref, 0), t }));
+    const base = root.islands[this.islandIx]?.objects ?? [];
+    const grid = new JoinGrid();
+    for (const o of base) {
+      const p = this.joinPiece(o, root);
+      if (p) grid.add(p);
+    }
+    const jps = pieces.map((t) => ({ family: lin.family, x: t.pos[0], y: t.pos[1], z: t.pos[2], yaw: t.yaw }));
+    for (const p of jps) grid.add(p);
+    return pieces.map((t, i) => {
+      const j = grid.resolve(jps[i]!);
+      return { geo: this.lib.joinMesh(ref, 0, j.shape, lin.halfM), t: { ...t, yaw: j.yaw } };
+    });
   }
 
   /** Kare güncellemesi: olaysız değişimi yakala, LOD seç, bütçe kadar yeniden birleştir. */
@@ -259,11 +351,17 @@ export class ObjectsView {
     const items: MergeItem[] = [];
     const members = this.index.members.get(c.key);
     if (members) {
+      const grid = this.joinGrid(root);
       for (const uid of members) {
         const rec = this.index.recs.get(uid);
         const ref = rec ? root.idTable[rec.tuple[1]] : undefined;
         if (!rec || !ref) continue;
-        items.push({ uid, mesh: this.lib.mesh(ref, lod), xf: xformOf(tupleTransform(rec.tuple)) });
+        const t = tupleTransform(rec.tuple);
+        const jp = this.joinPiece(rec.tuple, root);
+        if (jp) {
+          const j = grid.resolve(jp);
+          items.push({ uid, mesh: this.lib.joinMesh(ref, lod, j.shape, jp.halfM), xf: xformOf({ ...t, yaw: j.yaw }) });
+        } else items.push({ uid, mesh: this.lib.mesh(ref, lod), xf: xformOf(t) });
       }
     }
     const merged = mergeItems(items);

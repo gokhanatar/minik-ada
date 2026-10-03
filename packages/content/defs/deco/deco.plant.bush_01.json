@@ -16,6 +16,9 @@
   },
   "recipe": "rcp.deco.bush_01",
   "cpValue": 2,
+  "line": {
+    "spacingU": 16
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

@@ -125,7 +125,9 @@ function applyMany(registry: CommandRegistry, root: SaveRoot, cmds: Command[], c
   let labelKey: string | undefined;
   const budget = { count: 0 };
   for (const c of cmds) {
-    const res = applyOne(registry, r, c, ctx, 0, budget);
+    // Türetme bütçesi kök komut başınadır: dizi kipindeki 64 yerleştirmenin her biri kendi
+    // harcamasını türetir; bütçe tek komuttaki kaçak türetmeyi sınırlar, toplu işin boyunu değil.
+    const res = applyOne(registry, r, c, ctx, 0, { count: 0 });
     if (!res.ok) return res;
     r = res.root;
     events.push(...res.events);

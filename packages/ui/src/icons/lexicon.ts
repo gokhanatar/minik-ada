@@ -145,6 +145,24 @@ const ENTRIES: IconEntry[] = [
     { k: "wedge", x: 7, y: 24, w: 10, h: 7, rot: -90, tone: "accent", flat: true },
     { k: "wedge", x: 41, y: 24, w: 10, h: 7, rot: 90, tone: "accent", flat: true },
   ]),
+  // Hızlı kurma (docs/16 §3.5–3.7): dizi kipi, art arda koy, yöne bak.
+  e("icon.edit.line", "slideR", [
+    blk(10, 21, 11, "clay"),
+    blk(24, 21, 11, "clay", { v: 1 }),
+    blk(38, 21, 11, "clay", { cls: "p-a" }),
+    accentArrow(5, 37, 43, 37),
+  ]),
+  e("icon.edit.repeat", "pop", [
+    blk(14, 31, 15, "clay"),
+    blk(34, 31, 15, "clay", { dash: true, cls: "p-a" }),
+    { k: "arc", x: 24, y: 22, r: 11, a0: 200, a1: 340, t: 4, tone: "accent", flat: true },
+    { k: "wedge", x: 34, y: 18, w: 9, h: 8, rot: 150, tone: "accent", flat: true },
+  ], { mirror: true }),
+  e("icon.edit.face_dir", "slideR", [
+    blk(19, 22, 18, "clay", { cls: "p-a" }),
+    { k: "wedge", x: 34, y: 22, w: 11, h: 9, rot: 90, tone: "clay", v: 3, cls: "p-a" },
+    accentArrow(6, 40, 42, 40),
+  ], { mirror: true }),
   e("icon.fix.drop", "drop", [blk(24, 12, 16, "clay", { cls: "p-a" }), accentArrow(24, 24, 24, 37), ground(41, 9, 30)]),
   e("icon.fix.nearest", "pop", [
     blk(12, 31, 14, "clay", { dash: true }),
@@ -271,6 +289,10 @@ const ALIASES: Record<string, string> = {
   favorite: "icon.act.favorite",
   recent: "icon.act.recent",
   rotate: "icon.edit.rotate",
+  rotate_handle: "icon.edit.rotate",
+  line: "icon.edit.line",
+  repeat: "icon.edit.repeat",
+  face_dir: "icon.edit.face_dir",
   duplicate: "icon.edit.duplicate",
   move: "icon.edit.move",
   raise: "icon.edit.height",

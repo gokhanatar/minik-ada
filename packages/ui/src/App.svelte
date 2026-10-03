@@ -3,6 +3,8 @@
   import BuildSheet from "./components/BuildSheet.svelte";
   import HistoryButtons from "./components/HistoryButtons.svelte";
   import Hud from "./components/Hud.svelte";
+  import HudSlotBar from "./components/HudSlotBar.svelte";
+  import PanelHost from "./components/PanelHost.svelte";
   import PlaceDock from "./components/PlaceDock.svelte";
   import { provideModel } from "./context";
   import type { UiModel } from "./model.svelte";
@@ -35,8 +37,10 @@
 >
   <div class="top">
     <Hud />
+    <HudSlotBar area="top" />
     <HistoryButtons />
   </div>
+  <HudSlotBar area="side" />
   <div class="dock">
     {#if m.placement.mode === "none"}
       <BuildSheet />
@@ -45,6 +49,8 @@
       <PlaceDock />
     {/if}
   </div>
+  <!-- Panel + kaplama katmanları (docs/66 İP-00): panels/registry'deki bileşenler. -->
+  <PanelHost />
 </div>
 
 <style>
