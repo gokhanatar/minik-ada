@@ -21,7 +21,16 @@ public class MinikStoragePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "freeSpace", returnType: CAPPluginReturnPromise),
     ]
 
-    private static let excludedFromBackup: Set<String> = ["cache", "diag", "device", "slot0/corrupt", "slot0/safety"]
+    /// docs/41 §3.8 iOS listesi; kayıt (slot0/ geri kalanı, meta.json) yedeğe girer.
+    private static let excludedFromBackup: Set<String> = ["cache", "diag", "device", "tmp", "media/album", "slot0/corrupt", "slot0/safety"]
+
+    /// Öz nitelik dizin yeniden oluşturulunca kaybolur; her açılışta var olan dizinler için yeniden yazılır.
+    override public func load() {
+        for rel in MinikStoragePlugin.excludedFromBackup {
+            let dir = root.appendingPathComponent(rel, isDirectory: true)
+            if FileManager.default.fileExists(atPath: dir.path) { markBackupExclusion(dir) }
+        }
+    }
 
     private lazy var root: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
