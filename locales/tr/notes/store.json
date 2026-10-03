@@ -1,0 +1,186 @@
+{
+  "ui.store.title": {
+    "context": "Mağaza ekranının başlığı (ebeveyn alanından açılır).",
+    "maxLen": 24
+  },
+  "ui.store.restore": {
+    "context": "Önceki satın alımları mağaza hesabından geri getiren düğme.",
+    "maxLen": 24
+  },
+  "ui.store.loading": {
+    "context": "Ürünler mağazadan sorulurken gösterilen sakin durum.",
+    "maxLen": 30
+  },
+  "ui.store.offline": {
+    "context": "Mağazaya ulaşılamadığında sakin durum başlığı; hata dili kullanma.",
+    "maxLen": 24
+  },
+  "ui.store.offline_hint": {
+    "context": "Bağlantı yok durumunda açıklama; oyunun etkilenmediğini söyler.",
+    "maxLen": 116
+  },
+  "ui.store.retry": {
+    "context": "Bağlantı yokken ürünleri yeniden sorma düğmesi.",
+    "maxLen": 24
+  },
+  "ui.store.unavailable": {
+    "context": "Cihaz mağazayı desteklemediğinde gösterilir.",
+    "maxLen": 42
+  },
+  "ui.store.empty": {
+    "context": "Mağaza hiçbir ürün döndürmediğinde gösterilir.",
+    "maxLen": 28
+  },
+  "ui.store.card.contents": {
+    "context": "Ürün kartındaki resimli içerik listesinin ekran okuyucu etiketi.",
+    "maxLen": 38
+  },
+  "ui.store.card.buy": {
+    "context": "Ürün kartındaki satın alma düğmesi; önce ebeveyn kapısı açılır.",
+    "maxLen": 24
+  },
+  "ui.store.card.owned": {
+    "context": "Sahip olunan ürün kartının durum etiketi.",
+    "maxLen": 24
+  },
+  "ui.store.card.pending": {
+    "context": "Ebeveyn onayı veya gecikmeli ödeme bekleyen ürün kartının etiketi.",
+    "maxLen": 30
+  },
+  "a11y.store.buy": {
+    "context": "Satın al düğmesinin ekran okuyucu etiketi; price mağazanın fiyat dizgisidir.",
+    "maxLen": 48
+  },
+  "ui.store.done.title": {
+    "context": "Satın alma sonrası ekran başlığı; ölçülü kutlama, daha fazla satış önerisi yok.",
+    "maxLen": 36
+  },
+  "ui.store.done.where_build": {
+    "context": "Satın alınan dekor/parçanın nerede bulunduğu.",
+    "maxLen": 56
+  },
+  "ui.store.done.where_wardrobe": {
+    "context": "Satın alınan kıyafetin nerede bulunduğu.",
+    "maxLen": 58
+  },
+  "ui.store.done.receipt": {
+    "context": "Satın alma sonrası bilgi: makbuz uygulama mağazası hesabına gider.",
+    "maxLen": 66
+  },
+  "ui.store.pending.title": {
+    "context": "Bekleyen satın alma (ebeveyn onayı / gecikmeli ödeme) başlığı.",
+    "maxLen": 24
+  },
+  "ui.store.pending.body": {
+    "context": "Bekleyen satın alma açıklaması; aciliyet dili yok.",
+    "maxLen": 130
+  },
+  "ui.store.failed.title": {
+    "context": "Ödeme reddi veya hata; sakin, suçlamayan ton.",
+    "maxLen": 24
+  },
+  "ui.store.failed.body": {
+    "context": "Başarısız satın almada para çekilmediği bilgisi.",
+    "maxLen": 96
+  },
+  "ui.store.limit.title": {
+    "context": "Aylık harcama sınırı dolduğunda satın al düğmesi uyur; bu başlık açıklar.",
+    "maxLen": 56
+  },
+  "ui.store.limit.body": {
+    "context": "Sınırı değiştirme yolunu gösterir (kapı arkasında).",
+    "maxLen": 86
+  },
+  "ui.store.limit.open_parent": {
+    "context": "Harcama sınırı ayarına giden düğme.",
+    "maxLen": 26
+  },
+  "ui.store.gate.locked": {
+    "context": "Ebeveyn kapısı 3 yanlıştan sonra kısa süre kapalıyken gösterilir.",
+    "maxLen": 48
+  },
+  "ui.store.gate.erase": {
+    "context": "Ebeveyn kapısı tuş takımında son rakamı silen düğmenin etiketi.",
+    "maxLen": 24
+  },
+  "ui.store.gate.cancel": {
+    "context": "Ebeveyn kapısını kapatan düğme.",
+    "maxLen": 24
+  },
+  "ui.store.restored.title": {
+    "context": "Geri yükleme sonucu başlığı; altında resimli ürün listesi.",
+    "maxLen": 54
+  },
+  "ui.store.restored.none": {
+    "context": "Geri yüklemede hiç ürün yoksa.",
+    "maxLen": 64
+  },
+  "ui.store.restored.failed": {
+    "context": "Geri yükleme başarısız olduğunda sakin mesaj.",
+    "maxLen": 38
+  },
+  "ui.store.ok": {
+    "context": "Bildirimi kapatan / kapı yanıtını onaylayan düğme.",
+    "maxLen": 24
+  },
+  "ui.store.dev.title": {
+    "context": "Yalnızca geliştirici derlemesindeki hata enjeksiyonu bölümü.",
+    "maxLen": 50
+  },
+  "ui.store.dev.next_success": {
+    "context": "Geliştirici: sıradaki satın alma başarılı olsun.",
+    "maxLen": 34
+  },
+  "ui.store.dev.next_cancel": {
+    "context": "Geliştirici: sıradaki satın alma iptal edilsin.",
+    "maxLen": 28
+  },
+  "ui.store.dev.next_pending": {
+    "context": "Geliştirici: sıradaki satın alma beklemede kalsın.",
+    "maxLen": 34
+  },
+  "ui.store.dev.next_fail": {
+    "context": "Geliştirici: sıradaki satın alma reddedilsin.",
+    "maxLen": 24
+  },
+  "ui.store.dev.next_unverified": {
+    "context": "Geliştirici: sıradaki satın alma doğrulanmamış dönsün.",
+    "maxLen": 44
+  },
+  "ui.store.dev.queue": {
+    "context": "Geliştirici: kuyruktaki senaryo sayısı.",
+    "maxLen": 70
+  },
+  "ui.store.dev.go_offline": {
+    "context": "Geliştirici: sahte mağazayı çevrimdışı yap.",
+    "maxLen": 28
+  },
+  "ui.store.dev.go_online": {
+    "context": "Geliştirici: sahte mağazayı çevrim içi yap.",
+    "maxLen": 26
+  },
+  "ui.store.dev.fail_finish": {
+    "context": "Geliştirici: sıradaki finish/acknowledge başarısız olsun.",
+    "maxLen": 24
+  },
+  "ui.store.dev.unhide": {
+    "context": "Geliştirici: gizlenen ürünleri geri getir.",
+    "maxLen": 32
+  },
+  "ui.store.dev.approve": {
+    "context": "Geliştirici: bekleyen satın almayı onayla.",
+    "maxLen": 24
+  },
+  "ui.store.dev.decline": {
+    "context": "Geliştirici: bekleyen satın almayı reddet.",
+    "maxLen": 24
+  },
+  "ui.store.dev.refund": {
+    "context": "Geliştirici: ürünü iade et.",
+    "maxLen": 24
+  },
+  "ui.store.dev.hide": {
+    "context": "Geliştirici: ürün mağazada bulunamıyormuş gibi gizle.",
+    "maxLen": 24
+  }
+}

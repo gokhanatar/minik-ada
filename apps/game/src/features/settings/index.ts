@@ -86,8 +86,10 @@ export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortH
 
   const removeSlot = ctx.ui.hudSlots.add({ id: PROFILE_SLOT, area: "top", icon: "icon.nav.settings", labelKey: "settings.hud.profile", order: 1000, press: () => ctx.ui.open("settings", { port }) });
   // Ebeveyn alanından çıkış ya da arka plana geçiş: belirteç düşer (docs/42 §3.3).
+  // Başka özellik (ör. mağaza "sınırı değiştir") ebeveyn alanını portsuz açarsa port eklenir.
   const offPanels = ctx.ui.onEvent((e) => {
     if (e.type === "panel.closed" && e.id === "parent") port.closeGate();
+    else if (e.type === "panel.opened" && (e.id === "parent" || e.id === "settings") && e.args["port"] !== port) ctx.ui.open(e.id, { ...e.args, port });
   });
   const onHidden = () => document.hidden && port.closeGate();
   document.addEventListener("visibilitychange", onHidden);

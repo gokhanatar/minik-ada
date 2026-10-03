@@ -6,6 +6,7 @@ import { registeredFeatures, type GameContext } from "./context";
  */
 import "../features/world-clock";
 import "../features/settings";
+import "../features/store";
 
 /** Kayıtlı özellikleri sırayla kurar; biri hata verirse diğerleri yine kurulur. Dönen fonksiyon hepsini söker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

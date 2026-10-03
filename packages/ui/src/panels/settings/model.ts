@@ -28,7 +28,7 @@ export const HAPTIC_LEVELS = [0, 1, 2] as const;
 export const PARENT_ENTRIES = [
   { id: "parent.backup", labelKey: "settings.parent.entry.backup" },
   { id: "parent.wipe", labelKey: "settings.parent.entry.wipe" },
-  { id: "shop", labelKey: "settings.parent.entry.shop" },
+  { id: "store", labelKey: "settings.parent.entry.shop" },
 ] as const;
 
 export interface SettingsData {

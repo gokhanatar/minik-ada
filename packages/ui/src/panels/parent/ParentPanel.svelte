@@ -37,6 +37,11 @@
     if (!untrack(() => open)) untrack(ask);
   });
 
+  // Mağazadan "sınırı değiştir" ile gelindiyse kapı geçince harcama sınırı bölümüne gidilir.
+  $effect(() => {
+    if (open && args["focus"] === "spend_limit") document.getElementById("p-spend")?.scrollIntoView({ block: "center" });
+  });
+
   const word = (n: number) => (m.has(`number.${n}`) ? m.t(`number.${n}`) : m.number(n));
   const questionText = $derived(question ? m.t("parent_gate.question.multiply", { a: word(question.a), b: word(question.b) }) : "");
 
