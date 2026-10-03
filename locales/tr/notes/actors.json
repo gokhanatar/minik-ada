@@ -1,0 +1,10 @@
+{
+  "ui.actors.bubble.give": {
+    "context": "NPC'nin başındaki resimli istek balonunun erişilebilirlik etiketi (ekranda görünmez, ekran okuyucu okur). Dokununca istenen verilir/tamamlanır; basılı tutunca istek nazikçe reddedilir.",
+    "maxLen": 60
+  },
+  "ui.actors.bubble.story": {
+    "context": "Sakinin başındaki parıltılı öykü balonunun erişilebilirlik etiketi. Dokununca sakinin öyküsünün sıradaki adımı ilerler.",
+    "maxLen": 32
+  }
+}

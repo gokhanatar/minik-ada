@@ -20,3 +20,4 @@ export * from "./compile";
 export * from "./anim";
 export * from "./clips";
 export * from "./fit";
+export * from "./pet-body";

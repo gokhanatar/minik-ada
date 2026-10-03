@@ -28,3 +28,4 @@ export * from "./sharecard/layout";
 export * from "./sharecard/draw";
 export * from "./objects/autojoin";
 export * from "./ghost/line-ghost-view";
+export * from "./actors";
