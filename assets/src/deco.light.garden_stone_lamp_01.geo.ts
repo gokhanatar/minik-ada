@@ -25,7 +25,7 @@ export default defineRecipe({
       g.lathe([{ p: [0, 0], c: stone }, { p: [0.24, 0], r: g.P1 }, { p: [0.22, 0.05], r: g.P1 }, { p: [0.05, 0.15], r: g.P1 }, [0, 0.16]], { segments: 4, startDeg: 45 }),
       [0, y2, 0],
     );
-    const knob = p.knob && g.lod(1) && g.stand(g.paint(g.sphere(0.045), dark), [0, y2 + 0.14, 0]);
+    const knob = !!p.knob && g.lod(1) && g.stand(g.paint(g.sphere(0.045), dark), [0, y2 + 0.14, 0]);
     let m = g.merge(base, col, deck, core, roof, knob);
     m = g.markLight(m, "lamp", [0, y1 + 0.14, 0]);
     return m;

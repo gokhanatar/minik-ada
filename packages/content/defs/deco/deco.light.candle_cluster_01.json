@@ -17,6 +17,9 @@
   },
   "recipe": "rcp.deco.candle_cluster_01",
   "cpValue": 15,
+  "line": {
+    "spacingU": 16
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

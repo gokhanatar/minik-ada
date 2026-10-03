@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/icon-forge/src/app-icon.ts üretir -->
+<resources>
+    <color name="ic_launcher_background">#FBF5EA</color>
+    <color name="splash_background">#FBF5EA</color>
+</resources>

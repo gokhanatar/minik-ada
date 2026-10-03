@@ -17,6 +17,9 @@
   },
   "recipe": "rcp.deco.paper_lantern_01",
   "cpValue": 15,
+  "line": {
+    "spacingU": 32
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

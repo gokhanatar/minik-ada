@@ -31,7 +31,7 @@ export default defineRecipe({
     );
     const seat = g.stand(g.rotate(log, [0, 0, 90]), [L / 2, 0.2, 0]);
     const tufts =
-      p.moss &&
+      !!p.moss &&
       g.lod(0) &&
       g.merge(
         g.at(g.paint(g.scale(g.sphere(0.06), [1.4, 0.6, 1]), mossC), [-L / 3, 0.38, -0.06]),

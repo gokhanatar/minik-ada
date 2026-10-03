@@ -2,16 +2,16 @@ import type { DecorSpec } from "./types";
 
 // Mobilya ve aydınlatma: lambalar, oturaklar, masa/tezgah/raf/sehpa.
 export const DECOR: Record<string, DecorSpec> = {
-  "deco.light.garden_stone_lamp_01": { category: "light", overlap: "deco", material: "stone", step: 45, inputs: [["res.raw.stone_01", 3]], tr: "Taş bahçe lambası", trRecipe: "Taş lamba tarifi" },
-  "deco.light.twin_street_lamp_01": { category: "light", overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.glass_01", 1]], tr: "Çift sokak lambası", trRecipe: "Sokak lambası tarifi" },
-  "deco.light.mushroom_ground_lamp_01": { category: "light", overlap: "deco", material: "clay", step: 45, inputs: [["res.raw.clay_01", 2], ["res.proc.glass_01", 1]], theme: ["forest"], tr: "Mantar lamba", trRecipe: "Mantar lamba tarifi" },
-  "deco.light.bamboo_torch_01": { category: "light", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.fiber_01", 1]], theme: ["tropical"], tr: "Bambu meşale", trRecipe: "Bambu meşale tarifi" },
-  "deco.light.paper_lantern_01": { category: "light", overlap: "deco", material: "paper", step: 45, inputs: [["res.raw.fiber_01", 2], ["res.raw.wood_01", 1]], tr: "Kağıt fener", trRecipe: "Kağıt fener tarifi" },
+  "deco.light.garden_stone_lamp_01": { category: "light", line: 48, overlap: "deco", material: "stone", step: 45, inputs: [["res.raw.stone_01", 3]], tr: "Taş bahçe lambası", trRecipe: "Taş lamba tarifi" },
+  "deco.light.twin_street_lamp_01": { category: "light", line: 64, overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.glass_01", 1]], tr: "Çift sokak lambası", trRecipe: "Sokak lambası tarifi" },
+  "deco.light.mushroom_ground_lamp_01": { category: "light", line: 32, overlap: "deco", material: "clay", step: 45, inputs: [["res.raw.clay_01", 2], ["res.proc.glass_01", 1]], theme: ["forest"], tr: "Mantar lamba", trRecipe: "Mantar lamba tarifi" },
+  "deco.light.bamboo_torch_01": { category: "light", line: 48, overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.fiber_01", 1]], theme: ["tropical"], tr: "Bambu meşale", trRecipe: "Bambu meşale tarifi" },
+  "deco.light.paper_lantern_01": { category: "light", line: 32, overlap: "deco", material: "paper", step: 45, inputs: [["res.raw.fiber_01", 2], ["res.raw.wood_01", 1]], tr: "Kağıt fener", trRecipe: "Kağıt fener tarifi" },
   "deco.light.ship_lantern_01": { category: "light", overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.glass_01", 1]], tr: "Gemici feneri", trRecipe: "Gemici feneri tarifi" },
   "deco.light.string_lights_01": { category: "light", overlap: "deco", material: "glass", step: 45, inputs: [["res.raw.wood_01", 3], ["res.proc.glass_01", 1]], tr: "Ampul dizisi", trRecipe: "Ampul dizisi tarifi" },
-  "deco.light.hanging_lantern_post_01": { category: "light", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.metal_01", 1]], tr: "Asılı fener direği", trRecipe: "Fener direği tarifi" },
+  "deco.light.hanging_lantern_post_01": { category: "light", line: 48, overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.metal_01", 1]], tr: "Asılı fener direği", trRecipe: "Fener direği tarifi" },
   "deco.light.hook_paper_lantern_01": { category: "light", overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 1], ["res.raw.fiber_01", 2]], tr: "Kancalı kağıt fener", trRecipe: "Kancalı fener tarifi" },
-  "deco.light.candle_cluster_01": { category: "light", overlap: "small", material: "clay", step: 45, inputs: [["res.raw.clay_01", 1], ["res.raw.fiber_01", 1]], tr: "Mum öbeği", trRecipe: "Mum öbeği tarifi" },
+  "deco.light.candle_cluster_01": { category: "light", line: 16, overlap: "small", material: "clay", step: 45, inputs: [["res.raw.clay_01", 1], ["res.raw.fiber_01", 1]], tr: "Mum öbeği", trRecipe: "Mum öbeği tarifi" },
   "deco.light.oil_lamp_01": { category: "light", overlap: "small", material: "clay", step: 45, inputs: [["res.raw.clay_01", 2]], tr: "Yağ kandili", trRecipe: "Yağ kandili tarifi" },
   "deco.light.campfire_ring_01": { category: "light", overlap: "solid", material: "stone", step: 45, inputs: [["res.raw.stone_01", 3], ["res.raw.wood_01", 1]], theme: ["forest"], tr: "Kamp ateşi", trRecipe: "Kamp ateşi tarifi" },
 

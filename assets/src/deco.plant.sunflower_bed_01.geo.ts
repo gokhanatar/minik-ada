@@ -1,4 +1,4 @@
-import { defineRecipe } from "../../packages/geo/src/index";
+import { defineRecipe, type Mesh } from "../../packages/geo/src/index";
 
 // Ayçiçeği öbeği: uzun saplar, iri sarı tablalar ve koyu tohum göbekleri, sapta yapraklar.
 export default defineRecipe({
@@ -21,7 +21,7 @@ export default defineRecipe({
       [0.14, 0.1, 0.82, 50],
       [-0.12, 0.12, 0.7, -40],
     ];
-    const parts = [];
+    const parts: Mesh[] = [];
     defs.slice(0, p.count).forEach(([x, z, k, yaw], i) => {
       const h = H * k;
       const stem = g.stand(g.paint(g.capsule(0.025, h), stemC), [0, 0, 0]);

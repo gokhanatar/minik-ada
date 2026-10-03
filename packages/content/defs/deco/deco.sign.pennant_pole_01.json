@@ -21,6 +21,9 @@
   "theme": [
     "tropical"
   ],
+  "line": {
+    "spacingU": 48
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

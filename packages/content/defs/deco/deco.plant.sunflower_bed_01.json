@@ -18,6 +18,9 @@
   },
   "recipe": "rcp.deco.sunflower_bed_01",
   "cpValue": 15,
+  "line": {
+    "spacingU": 16
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

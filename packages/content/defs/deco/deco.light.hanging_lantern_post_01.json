@@ -18,6 +18,9 @@
   },
   "recipe": "rcp.deco.hanging_lantern_post_01",
   "cpValue": 15,
+  "line": {
+    "spacingU": 48
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

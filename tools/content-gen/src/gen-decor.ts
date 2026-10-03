@@ -39,20 +39,22 @@ interface Game {
   scale?: "LIMITED" | "FIXED";
   /** İP-16 dalgası: CP ve boyut sınıfı docs/24 §3.1 ayak izi kuralından türetilir. */
   sizeRule?: boolean;
+  /** Dizi kipi aralığı (U); doğrusal olmayan dizilebilir dekor (docs/16 §3.5). */
+  line?: number;
 }
 
 // Oyun alanları (docs/16 kategorileri, docs/22 tarif bandı). Sayılar ekonomi simülatörüyle kesinleşir.
 const GAME: Record<string, Game> = {
   "deco.fence.picket_01": { category: "fence", overlap: "linear", material: "wood", step: 90, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 4, colors: [1], linear: "fence" },
-  "deco.light.lantern_01": { category: "light", overlap: "small", material: "metal", step: 15, cp: 4, inputs: [["res.raw.metal_01", 1], ["res.raw.wood_01", 1]], coin: 10, colors: [1] },
-  "deco.light.street_lamp_01": { category: "light", overlap: "deco", material: "metal", step: 15, cp: 5, inputs: [["res.raw.metal_01", 2], ["res.raw.stone_01", 1]], coin: 15, colors: [1] },
-  "deco.nature.mushroom_01": { category: "nature", overlap: "plant", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 1]], coin: 2, colors: [1], theme: ["forest"] },
+  "deco.light.lantern_01": { category: "light", overlap: "small", material: "metal", step: 15, cp: 4, inputs: [["res.raw.metal_01", 1], ["res.raw.wood_01", 1]], coin: 10, colors: [1], line: 32 },
+  "deco.light.street_lamp_01": { category: "light", overlap: "deco", material: "metal", step: 15, cp: 5, inputs: [["res.raw.metal_01", 2], ["res.raw.stone_01", 1]], coin: 15, colors: [1], line: 64 },
+  "deco.nature.mushroom_01": { category: "nature", overlap: "plant", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 1]], coin: 2, colors: [1], theme: ["forest"], line: 16 },
   "deco.nature.rock_01": { category: "nature", overlap: "solid", material: "stone", step: 15, cp: 2, inputs: [["res.raw.stone_01", 2]], coin: 2, colors: [1] },
   "deco.nature.stump_01": { category: "nature", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 2, colors: [1], theme: ["forest"] },
-  "deco.plant.bush_01": { category: "plant", overlap: "plant", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 2]], coin: 3, colors: [1] },
-  "deco.plant.flower_01": { category: "plant", overlap: "plant", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 1]], coin: 2, colors: [1] },
+  "deco.plant.bush_01": { category: "plant", overlap: "plant", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 2]], coin: 3, colors: [1], line: 16 },
+  "deco.plant.flower_01": { category: "plant", overlap: "plant", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 1]], coin: 2, colors: [1], line: 16 },
   "deco.plant.pine_tree_01": { category: "plant", overlap: "plant", material: "plant", step: 15, cp: 3, inputs: [["res.raw.wood_01", 1], ["res.raw.fiber_01", 1]], coin: 5, colors: [1], theme: ["forest"] },
-  "deco.plant.pot_01": { category: "plant", overlap: "small", material: "clay", step: 15, cp: 3, inputs: [["res.raw.clay_01", 2], ["res.raw.fiber_01", 1]], coin: 5, colors: [1] },
+  "deco.plant.pot_01": { category: "plant", overlap: "small", material: "clay", step: 15, cp: 3, inputs: [["res.raw.clay_01", 2], ["res.raw.fiber_01", 1]], coin: 5, colors: [1], line: 16 },
   "deco.plant.round_tree_01": { category: "plant", overlap: "plant", material: "plant", step: 15, cp: 3, inputs: [["res.raw.wood_01", 1], ["res.raw.fiber_01", 1]], coin: 5, colors: [1] },
   "deco.play.mailbox_01": { category: "play", overlap: "deco", material: "metal", step: 15, cp: 3, inputs: [["res.raw.metal_01", 1], ["res.raw.wood_01", 1]], coin: 8, colors: [1] },
   "deco.prop.barrel_01": { category: "prop", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 3]], coin: 4, colors: [1] },
@@ -88,7 +90,7 @@ for (const [id, d] of Object.entries(WAVE_DECOR) as [string, DecorSpec][]) {
   if (GAME[id]) throw new Error(`dekor iki kez tanımlı: ${id}`);
   GAME[id] = {
     category: d.category, overlap: d.overlap, material: d.material, step: d.step, cp: 0, inputs: d.inputs, coin: 0, colors: d.colors ?? [1],
-    ...(d.theme ? { theme: d.theme } : {}), ...(d.linear ? { linear: d.linear } : {}), ...(d.family ? { family: d.family } : {}),
+    ...(d.theme ? { theme: d.theme } : {}), ...(d.linear ? { linear: d.linear } : {}), ...(d.family ? { family: d.family } : {}), ...(d.line ? { line: d.line } : {}),
     ...(d.placement ? { placement: d.placement } : {}), ...(d.layer !== undefined ? { layer: d.layer } : {}), ...(d.scale ? { scale: d.scale } : {}),
     sizeRule: true,
   };
@@ -180,6 +182,7 @@ async function main(): Promise<void> {
       ...(game.theme ? { theme: game.theme } : {}),
       ...(game.family ? { family: game.family } : {}),
       ...(game.linear ? { linear: { kind: game.linear, autoCorner: true, pieceLenU: game.linear === "path" || game.linear === "hedge" ? 16 : spatial.visualBounds.size[0] } } : {}),
+      ...(game.line ? { line: { spacingU: game.line } } : {}),
       colorChannels: game.colors.length,
       defaultColors: game.colors,
       material: game.material,

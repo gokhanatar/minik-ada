@@ -231,7 +231,8 @@ describe("başarımlar", () => {
   it("Yerleştirici: 10 farklı dekor -> kademe 1 -> +1 İnci; eşik altı reddedilir; aynı dekorun kopyası sayılmaz", () => {
     const s = newGameStore(content);
     fundAll(s);
-    const decos = content.withPrefix("deco");
+    // Su dekoru (köprü, nilüfer) kara hücresine konmaz; yalnızca kara dekorlarıyla say.
+    const decos = content.withPrefix("deco").filter((id) => content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule !== "water");
     const spots: [number, number][] = [];
     for (let x = -104; x <= 104; x += 52) for (let z = -104; z <= 104; z += 52) spots.push([x, z]);
     const first = decos[0]!;

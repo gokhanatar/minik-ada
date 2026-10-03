@@ -20,6 +20,8 @@ export interface DecorSpec {
   linear?: "fence" | "wall" | "path" | "hedge";
   /** Birleşim grubu (`joinGroup`): aynı aile komşuları birleşir. Kapı ve köprü de aile taşır. */
   family?: string;
+  /** Dizi kipi aralığı (U): doğrusal olmayan dizilebilir dekor (lamba, çiçek, saksı; docs/16 §3.5). */
+  line?: number;
   placement?: "ground" | "surface" | "water" | "ceiling";
   layer?: 0 | 1 | 2 | 3;
   scale?: "LIMITED" | "FIXED";

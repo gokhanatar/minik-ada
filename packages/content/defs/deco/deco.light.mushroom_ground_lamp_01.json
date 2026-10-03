@@ -21,6 +21,9 @@
   "theme": [
     "forest"
   ],
+  "line": {
+    "spacingU": 32
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

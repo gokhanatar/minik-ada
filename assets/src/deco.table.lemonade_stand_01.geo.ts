@@ -32,7 +32,7 @@ export default defineRecipe({
       strips.push(g.at(s, [-(W + 0.16) / 2 + sw * (i + 0.5), H + 0.92, 0.05], [-14, 0, 0]));
     }
     const jug =
-      p.pitcher &&
+      !!p.pitcher &&
       g.lod(1) &&
       g.at(
         g.lathe([{ p: [0, 0], c: a }, { p: [0.07, 0], r: g.P1 }, { p: [0.08, 0.12], r: g.P1 }, { p: [0.05, 0.2], r: g.P1 }, [0, 0.2]]),

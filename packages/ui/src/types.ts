@@ -1,5 +1,7 @@
 import type { PlacementStatus, State } from "@minik/core";
 import type { I18n } from "@minik/i18n";
+import type { HudSlots } from "./hud-slots";
+import type { PanelArgs } from "./panels/registry";
 
 /**
  * UI sözleşmeleri (docs/46 §3.1–3.2): ui yalnızca seçici okur, eylemi `AppController`'a verir.
@@ -24,14 +26,62 @@ export interface PlacementView {
   uid: number | null;
   /** Seçili nesnenin ekran izdüşümü (CSS px); yoksa halka alt şeride yaslanır. */
   anchor: { x: number; y: number } | null;
+  /** Hızlı kurma araçları (docs/16 §3.5–3.7); yoksa kapalı sayılır. */
+  tools?: PlaceTools;
 }
+
+export interface PlaceTools {
+  /** Elde dizilebilir yeni nesne (dizi kipi düğmesi görünür). */
+  lineable: boolean;
+  lineMode: boolean;
+  repeat: boolean;
+  faceDir: boolean;
+  /** Çizilen dizi: konacak ve toplam parça (bedel toplamı = birim bedel x count). */
+  line: { count: number; total: number } | null;
+}
+
+export const NO_TOOLS: PlaceTools = { lineable: false, lineMode: false, repeat: false, faceDir: false, line: null };
 
 export const NO_PLACEMENT: PlacementView = { mode: "none", status: null, fixes: [], ref: null, uid: null, anchor: null };
 
+/** Döndürme halkasının çapası: nesnenin ekran izdüşümü ve halka yarıçapı (CSS px). */
+export interface RotateAnchor {
+  x: number;
+  y: number;
+  r: number;
+}
+
 export type NavTarget = "me" | "book" | "world";
+
+/** Genel oyun komutu (core `Command` yapısal olarak uyar); panel eylemleri bununla gider. */
+export interface UiCommand {
+  type: string;
+  payload: unknown;
+}
+
+export type DispatchResult = { ok: true } | { ok: false; code: string };
+
+/**
+ * Denetleyici olayları (`onEvent`). Panel olayları kabuğun yığın aynasını sürer; `command`
+ * her `dispatch` sonucudur; `custom` oyun özelliklerinin serbest bildirimidir.
+ */
+export type AppEvent =
+  | { type: "panel.opened"; id: string; args: PanelArgs }
+  | { type: "panel.closed"; id: string }
+  | { type: "command"; cmd: string; ok: boolean; code: string | null }
+  | { type: "custom"; name: string; data: Readonly<Record<string, unknown>> };
 
 /** UI'nın tek eylem kapısı; uygulama (apps/game) yerleştirme denetleyicisi ve depo üzerinden kurar. */
 export interface AppController {
+  /** Genel komut kapısı: depoya gönderir, sonucu `command` olayı olarak yayar. */
+  dispatch(cmd: UiCommand): DispatchResult;
+  /** Kayıtlı paneli açar (`panels/registry`); kayıtsız kimlik tanılamaya yazılır. */
+  open(panelId: string, args?: PanelArgs): void;
+  /** Kimliksiz: en üstteki panel. */
+  close(panelId?: string): void;
+  onEvent(fn: (e: AppEvent) => void): () => void;
+  /** Özelliklerin eklediği HUD düğmeleri. */
+  readonly hudSlots: HudSlots;
   beginPlace(ref: string): void;
   confirm(): void;
   cancel(): void;
@@ -46,8 +96,17 @@ export interface AppController {
   select(uid: number | null): void;
   undo(): void;
   redo(): void;
-  open(target: NavTarget): void;
   onPlacement(cb: (v: PlacementView) => void): () => void;
+  /** Döndürme halkası: oturum aç, başlangıçtan bu yana açı (derece, saat yönü +), bitir (tek geri al). */
+  rotateBegin?(): void;
+  rotateBy?(deltaDeg: number): void;
+  rotateEnd?(): void;
+  /** Döndür düğmesi basılı tutuldu / bırakıldı: sürekli döner, bırakınca tek komut. */
+  rotateHold?(dir: 1 | -1, active: boolean): void;
+  setLineMode?(on: boolean): void;
+  setRepeat?(on: boolean): void;
+  setFaceDir?(on: boolean): void;
+  onAnchor?(cb: (a: RotateAnchor | null) => void): () => void;
 }
 
 export interface CatalogCategory {

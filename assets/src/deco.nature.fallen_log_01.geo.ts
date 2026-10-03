@@ -31,7 +31,7 @@ export default defineRecipe({
     ]);
     const lying = g.at(g.rotate(log, [0, 0, 90]), [L / 2, R, 0]);
     const stub = g.lod(1) && g.at(g.paint(g.capsule(0.05, 0.2), bark), [0.1, R * 1.7, 0.02], [0, 0, -30]);
-    const moss = p.moss && g.lod(0) && g.at(g.paint(g.lumpy(g.scale(g.sphere(0.2), [1.1, 0.25, 0.7]), 0.01, 6), mossC), [-0.15, R * 1.9, 0.02]);
+    const moss = !!p.moss && g.lod(0) && g.at(g.paint(g.lumpy(g.scale(g.sphere(0.2), [1.1, 0.25, 0.7]), 0.01, 6), mossC), [-0.15, R * 1.9, 0.02]);
     return g.asym(g.merge(lying, stub, moss), 0.02);
   },
 });

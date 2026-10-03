@@ -11,10 +11,11 @@ beforeAll(() => {
 const place = (s: Store, ref: string, x: number, z: number, yaw = 0, y = 0) =>
   s.dispatch({ type: "island.placeObject", payload: { ref, pos: [x, y, z], yaw } });
 
-const decos = () => content.withPrefix("deco");
-/** İşlenmiş malzeme (etkinlik dekorlarının kopya tarifleri tahta/kumaş ister, docs/28 §3.5). */
+// Kara zeminine konan dekorlar; su dekoru (nilüfer, saz, köprü) yalnızca su hücresine konur (docs/16 §3.4).
+const decos = () => content.withPrefix("deco").filter((id) => content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule !== "water");
+/** İşlenmiş malzeme (etkinlik dekorları tahta/kumaş, tuğla yol/duvar ve camlı lambalar ister). */
 const fundProcessed = (s: Store) => {
-  for (const id of ["res.proc.plank_01", "res.proc.cloth_01"]) s.dispatch({ type: "economy.grant", payload: { id, n: 50, reason: "test" } }, "system");
+  for (const id of ["res.proc.plank_01", "res.proc.cloth_01", "res.proc.brick_01", "res.proc.glass_01"]) s.dispatch({ type: "economy.grant", payload: { id, n: 50, reason: "test" } }, "system");
 };
 
 describe("yerleştirme", () => {

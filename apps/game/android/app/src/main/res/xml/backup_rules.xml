@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 ve altı Otomatik Yedekleme; data_extraction_rules.xml ile aynı küme (docs/41 §3.8). -->
+<full-backup-content>
+    <include domain="file" path="minik/osbackup/" />
+    <include domain="file" path="minik/meta.json" />
+</full-backup-content>

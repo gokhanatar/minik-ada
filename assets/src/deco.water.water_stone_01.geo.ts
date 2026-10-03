@@ -15,7 +15,7 @@ export default defineRecipe({
     const dark = g.color("pebble", 3);
     const big = g.paint(g.flattenBase(g.asym(g.lumpy(g.scale(g.sphere(0.2), [1.3, 0.6, 1]), 0.02, 3)), -0.03), stone);
     const pup = g.lod(1) && g.paint(g.flattenBase(g.scale(g.sphere(0.1), [1.2, 0.6, 1]), -0.02), dark);
-    const moss = p.moss && g.lod(0) && g.paint(g.scale(g.sphere(0.07), [1.4, 0.35, 1.1]), g.color("grass", 3));
+    const moss = !!p.moss && g.lod(0) && g.paint(g.scale(g.sphere(0.07), [1.4, 0.35, 1.1]), g.color("grass", 3));
     return g.merge(g.stand(big, [0, 0, 0]), pup && g.stand(pup, [0.28, 0, 0.12]), moss && g.at(moss, [-0.04, 0.11, 0.02]));
   },
 });

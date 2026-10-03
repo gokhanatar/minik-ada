@@ -21,7 +21,7 @@ export default defineRecipe({
     ];
     const flame = g.lathe([{ p: [0, 0], c: glow }, { p: [0.025, 0.02] }, { p: [0.015, 0.05] }, [0, 0.07]]);
     const parts = [plate];
-    let lights: [number, number, number][] = [];
+    const lights: [number, number, number][] = [];
     for (let i = 0; i < p.candles; i++) {
       const [x, h, z] = spots[i]!;
       parts.push(g.stand(g.paint(g.cylinder(0.045, 0.05, h, g.P1), wax), [x, 0.06, z]));

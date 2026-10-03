@@ -22,7 +22,7 @@ export default defineRecipe({
       g.lathe([{ p: [0, 0], c: metal }, { p: [0.14, 0], r: g.P1 }, { p: [0.13, 0.04], r: g.P1 }, { p: [0.05, 0.11], r: g.P1 }, [0, 0.12]]),
       [0, 0.28, 0],
     );
-    const ring = p.handle && g.lod(0) && g.at(g.paint(g.torus(0.06, 0.02, 180), trim), [0, 0.39, 0], [90, 0, 0]);
+    const ring = !!p.handle && g.lod(0) && g.at(g.paint(g.torus(0.06, 0.02, 180), trim), [0, 0.39, 0], [90, 0, 0]);
     let m = g.merge(base, glass, bars, lid, ring);
     m = g.markLight(m, "lamp", [0, 0.17, 0]);
     return m;

@@ -108,6 +108,7 @@ describe("arazi + yerleştirme (gerçek içerik)", () => {
     setLevel(s, cells, 3);
     const failures: string[] = [];
     for (const id of content.withPrefix("deco")) {
+      if (content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule === "water") continue; // su hücresine konur
       const v = check(s, id, [0, 3 * TERRAIN_STEP_U, 0]);
       if (!["VALID", "WARNING"].includes(v.status)) failures.push(`${id}: ${v.status} ${v.reasons.map((r) => r.code).join(",")}`);
     }

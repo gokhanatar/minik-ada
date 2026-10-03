@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampBox, RING, ringLayout } from "./ring-layout";
+import { clampBox, dialAngle, dialRest, dialStep, RING, ringLayout } from "./ring-layout";
 
 function minGap(l: ReturnType<typeof ringLayout>, size: number): number {
   let g = Infinity;
@@ -32,5 +32,24 @@ describe("bağlamsal halka yerleşimi (docs/19 §3.9)", () => {
 
   it("kutu görünür alana kıstırılır", () => {
     expect(clampBox(-50, 900, 200, 150, 320, 568, 12)).toEqual({ x: 12, y: 568 - 12 - 150 });
+  });
+});
+
+describe("döndürme halkası açısı", () => {
+  it("ekran açısı saat yönü pozitif; tam tur çevirmek sarmadan birikir", () => {
+    expect(dialAngle(0, 0, 10, 0)).toBe(0);
+    expect(dialAngle(0, 0, 0, 10)).toBe(90);
+    expect(dialStep(170, -170)).toBe(20);
+    expect(dialStep(-170, 170)).toBe(-20);
+    let total = 0;
+    let last = 0;
+    for (let a = 10; a <= 360; a += 10) {
+      const now = dialAngle(0, 0, Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180));
+      total += dialStep(last, now);
+      last = now;
+    }
+    expect(total).toBeCloseTo(360, 6);
+    expect(dialRest("right")).toBe(-45);
+    expect(dialRest("left")).toBe(-135);
   });
 });
