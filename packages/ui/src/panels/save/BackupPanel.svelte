@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { useModel } from "../../context";
   import IconButton from "../../components/IconButton.svelte";
   import type { PanelProps } from "../registry";
@@ -26,7 +26,8 @@
     | { k: "preview"; incoming: SaveCard; current: SaveCard }
     | { k: "problem"; problem: SaveProblem };
 
-  let view = $state<View>(args["gated"] === true ? { k: "home" } : { k: "locked" });
+  // Panel her açılışta yeniden kurulur ({#key}); argüman yalnızca başlangıç görünümünü seçer.
+  let view = $state<View>(untrack(() => args["gated"]) === true ? { k: "home" } : { k: "locked" });
   let current = $state<SaveCard | null>(null);
 
   $effect(() => {
