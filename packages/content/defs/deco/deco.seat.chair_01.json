@@ -83,6 +83,23 @@
     "scaleClass": "FIXED",
     "overlapClass": "deco",
     "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "p0",
+        "kind": "sit",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "sit",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ],
     "cost": 2
   }
 }
