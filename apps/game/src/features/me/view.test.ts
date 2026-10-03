@@ -1,4 +1,4 @@
-import { createProfile, Store } from "@minik/core";
+import { createProfile, createRegistry, Store } from "@minik/core";
 import { describe, expect, it } from "vitest";
 import { createMeSource } from "./source";
 import { buildMeView, lookKey, outfitInput, outfitSlotCount, type ContentLike } from "./view";
@@ -6,13 +6,17 @@ import { buildMeView, lookKey, outfitInput, outfitSlotCount, type ContentLike } 
 // Gerçek parça ve hayvan tanımları (JSON); Babylon/Svelte yok.
 const defs = import.meta.glob<Record<string, unknown>>(["../../../../../packages/content/defs/cpart/*.json", "../../../../../packages/content/defs/pet/*.json"], { eager: true, import: "default" });
 const byId = new Map(Object.values(defs).map((d) => [d["id"] as string, d]));
-const content: ContentLike = {
+const content: ContentLike & { rule: () => undefined } = {
   get: <T,>(id: string) => byId.get(id) as T | undefined,
   withPrefix: (p: string) => [...byId.keys()].filter((k) => k.startsWith(`${p}.`)).sort(),
+  rule: () => undefined,
 };
 
+const profile = () =>
+  createProfile({ playerId: "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70", deviceId: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", createdAt: 1_790_000_000_000, seed: 11, contentVersion: "1.0.0", appBuild: 1, manifestHash: "test" });
+
 function newStore(): Store {
-  return new Store(createProfile({ uuid: "00000000-0000-4000-8000-000000000001", createdAt: 0 } as never), { content } as never);
+  return new Store(createRegistry(), profile(), { dev: true, content });
 }
 
 describe("Ben paneli görünümü", () => {
@@ -57,7 +61,7 @@ describe("Ben paneli görünümü", () => {
     v = buildMeView(s.getRoot(), content);
     expect(v.outfits[0]!.current).toBe(true);
     // "Yeniden açılış": kalıcı kökten yeni depo aynı görünümü verir.
-    const reopened = new Store(structuredClone(s.getRoot()), { content } as never);
+    const reopened = new Store(createRegistry(), structuredClone(s.getRoot()), { dev: true, content });
     expect(buildMeView(reopened.getRoot(), content)).toEqual(v);
   });
 
@@ -74,7 +78,7 @@ describe("Ben paneli görünümü", () => {
     let fire = () => {};
     let subs = 0;
     const src = createMeSource({
-      compute: () => buildMeView(createProfile({ uuid: "00000000-0000-4000-8000-000000000001", createdAt: 0 } as never), content),
+      compute: () => buildMeView(profile(), content),
       subscribe: (fn) => {
         subs++;
         fire = fn;
