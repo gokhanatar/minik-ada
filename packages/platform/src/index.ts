@@ -7,3 +7,5 @@ export { GATE_RULES, isGateTokenValid, ParentGate, redeemGateToken, type GateAns
 export { checkSpendLimit, effectiveLimit, monthKey, SPEND_LIMIT_DEFAULT, SPEND_LIMIT_OPTIONS, spentThisMonth, type SpendCheck, type SpendCheckInput } from "./parent-gate-spend";
 export { NativeShare } from "./capacitor/native-share";
 export { FakeShare, neutralFileName, ShareGateway, WebShare, type Share, type ShareErrorCode, type ShareImageInput, type ShareOutcome, type ShareResult } from "./share";
+export { NativeHaptics } from "./capacitor/native-haptics";
+export { FakeHaptics, HAPTIC_RATE_TICK, HAPTIC_RATE_TOTAL, HapticsPlayer, isValidPattern, pulsesOf, toVibration, WebVibrateHaptics, type HapticLevel, type HapticPattern, type HapticPulse, type Haptics, type HapticsBackend } from "./haptics";
