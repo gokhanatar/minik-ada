@@ -5,3 +5,5 @@
 *.mks binary
 *.mkj binary
 *.minik binary
+*.bat text eol=crlf
+*.jar binary
