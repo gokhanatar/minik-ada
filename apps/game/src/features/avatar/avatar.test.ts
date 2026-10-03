@@ -97,7 +97,9 @@ describe("avatar nav", () => {
     const cells = nav.approachCells({ x: 0.5, z: 0.5 }, [[3, 3]]);
     expect(cells.length).toBe(8);
     expect(cells.every((c) => !(c[0] === 3 && c[1] === 3) && nav.walkable(c))).toBe(true);
-    expect(Math.abs(cells[0]![0] - 3) + Math.abs(cells[0]![1] - 3)).toBe(1);
+    // En yakın (çapraz 2,2), sonra dik komşular.
+    expect(cells[0]).toEqual([2, 2]);
+    expect(cells.slice(1, 3).sort()).toEqual([[2, 3], [3, 2]]);
   });
 });
 
@@ -107,8 +109,8 @@ describe("avatar points", () => {
     const pts = playerPoints(root, content);
     expect(pts.map((p) => p.id)).toEqual(["p0"]);
     const p = pts[0]!;
-    // Pivot (2, 0.5) m; yerel (-5, 0) U, yaw 90: x' = x cos + z sin = 0, z' = z cos - x sin = 5 U.
-    expect(p.x).toBeCloseTo(2, 5);
+    // Pivot (1, 0.5) m; yerel (-5, 0) U, yaw 90: x' = x cos + z sin = 0, z' = z cos - x sin = 5 U.
+    expect(p.x).toBeCloseTo(1, 5);
     expect(p.z).toBeCloseTo(0.5 + 5 / 16, 5);
     expect(p.y).toBeCloseTo(7 / 16, 5);
     expect(p.fx).toBeCloseTo(1, 5);

@@ -77,7 +77,20 @@ export class AvatarNav {
       }
       if (best) return best;
     }
-    return null;
+    if (maxR === 0) return null;
+    // Uzak deniz dokunuşu: bileşenin bütün hücreleri arasında en yakın (48 x 48 ızgara, ucuz).
+    const g = this.nav.grid;
+    const label = pathing.components(g);
+    for (let i = 0; i < label.length; i++) {
+      if (label[i] !== k) continue;
+      const [cx, cz] = pathing.cellXZ(g, i);
+      const d = (cx - to[0]) ** 2 + (cz - to[1]) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = [cx, cz];
+      }
+    }
+    return best;
   }
 
   /**
