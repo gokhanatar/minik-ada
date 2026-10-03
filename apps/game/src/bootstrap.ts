@@ -68,7 +68,11 @@ async function main(): Promise<void> {
 
   // 2) Storage, 3) içerik.
   const storage = pickStorage();
-  const content = new ContentDb([corePack as unknown as ContentPack]);
+  // Etkinlik paketleri (evt_*) da yüklenir: takvim etkinliği açılınca tanım ve dekorları gerekir.
+  const extraPacks = Object.entries(import.meta.glob("../../../packages/content/dist/*.pack.json", { eager: true, import: "default" }))
+    .filter(([p]) => !p.endsWith("/core.pack.json"))
+    .map(([, v]) => v as unknown as ContentPack);
+  const content = new ContentDb([corePack as unknown as ContentPack, ...extraPacks]);
 
   // 4) Kayıt yükle (kurtarma ağacı), 5) depo. Oyun saati döngüden gelir (oynama süresi).
   const loop = new GameLoop((where, e) => log.event("app", "hook_error", { where, err: String((e as Error)?.stack ?? e) }));

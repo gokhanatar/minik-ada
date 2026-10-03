@@ -90,7 +90,8 @@ export function mountAudio({ store, content, log, doc = document }: AudioDeps): 
       engine.setVolume(v);
       music.refresh();
     }
-    music.setContext({ phase: phaseOf(s.root.meta.clock.phaseOverride) });
+    // Evre `world.sync`'in yazdığı anlık durumdan (doğal akış + Gök Kadranı).
+    music.setContext({ phase: phaseOf((s.root.world as { dayPhase?: string }).dayPhase ?? s.root.meta.clock.phaseOverride) });
   });
 
   return {

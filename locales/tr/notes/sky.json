@@ -1,0 +1,66 @@
+{
+  "ui.sky.hud": {
+    "context": "HUD düğmesi: Gök Kadranını açar. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Gök Kadranı paneli.",
+    "maxLen": 40
+  },
+  "ui.sky.now": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şu anki evre ve hava.",
+    "maxLen": 60,
+    "placeholders": {
+      "phase": "evre adı",
+      "weather": "hava adı"
+    }
+  },
+  "ui.sky.phase.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Evre seçenekleri grubu.",
+    "maxLen": 40
+  },
+  "ui.sky.weather.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hava seçenekleri grubu.",
+    "maxLen": 40
+  },
+  "ui.sky.phase.auto": {
+    "context": "Gök Kadranı evre seçeneği (auto). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.phase.sunrise": {
+    "context": "Gök Kadranı evre seçeneği (sunrise). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.phase.day": {
+    "context": "Gök Kadranı evre seçeneği (day). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.phase.sunset": {
+    "context": "Gök Kadranı evre seçeneği (sunset). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.phase.night": {
+    "context": "Gök Kadranı evre seçeneği (night). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.weather.auto": {
+    "context": "Gök Kadranı hava seçeneği (auto). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.weather.clear": {
+    "context": "Gök Kadranı hava seçeneği (clear). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.weather.rain": {
+    "context": "Gök Kadranı hava seçeneği (rain). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.weather.fog": {
+    "context": "Gök Kadranı hava seçeneği (fog). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.sky.weather.snow": {
+    "context": "Gök Kadranı hava seçeneği (snow). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  }
+}

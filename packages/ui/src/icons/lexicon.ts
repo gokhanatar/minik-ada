@@ -1,4 +1,5 @@
 import type { Shape, Tone } from "./shapes";
+import { WORLD_TOOL_ICONS } from "../panels/terrain/icons";
 
 /**
  * İkon sözlüğünün UI'da kullanılan dilimi (docs/35 §3.14): kavram -> sözlük kimliği, ikincil
@@ -276,7 +277,7 @@ const ENTRIES: IconEntry[] = [
   ], { label: "ui.icon.place.outside", loop: "outside" }),
 ];
 
-export const ICONS: ReadonlyMap<string, IconEntry> = new Map(ENTRIES.map((x) => [x.id, x]));
+export const ICONS: ReadonlyMap<string, IconEntry> = new Map([...ENTRIES, ...WORLD_TOOL_ICONS].map((x) => [x.id, x]));
 
 /** Görevdeki kısa kavram adları -> sözlük kimliği. Tam kimlik (`icon.*`) aynen geçer. */
 const ALIASES: Record<string, string> = {

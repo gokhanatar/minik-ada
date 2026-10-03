@@ -28,3 +28,5 @@ export * from "./sharecard/layout";
 export * from "./sharecard/draw";
 export * from "./objects/autojoin";
 export * from "./ghost/line-ghost-view";
+export * from "./sky/sky-light";
+export * from "./sky/sky-view";
