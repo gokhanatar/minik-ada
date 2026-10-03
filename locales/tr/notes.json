@@ -191,6 +191,18 @@
     "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.magnet). İkon tek başına anlatır; etiket kapatılabilir.",
     "maxLen": 14
   },
+  "ui.icon.edit.line": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.line). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.repeat": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.repeat). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.edit.face_dir": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.edit.face_dir). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
   "ui.icon.fix.support": {
     "context": "İkon düğmesinin altındaki ikincil etiket (icon.fix.support). İkon tek başına anlatır; etiket kapatılabilir.",
     "maxLen": 14
@@ -459,6 +471,18 @@
     "maxLen": 60
   },
   "a11y.ring.palette": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.ring.rotate_handle": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.place.tools": {
+    "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
+    "maxLen": 60
+  },
+  "a11y.place.line_count": {
     "context": "Ekran okuyucu etiketi (aria-label / canlı bölge); ekranda görünmez.",
     "maxLen": 60
   },

@@ -2,20 +2,24 @@
   import { CONFIRMABLE } from "@minik/core";
   import { useModel } from "../context";
   import { statusIcon, statusLabelKey } from "../icons/lexicon";
-  import { costView } from "../selectors";
-  import type { FixKind } from "../types";
+  import { costView, lineCostView } from "../selectors";
+  import { NO_TOOLS, type FixKind } from "../types";
   import ContextRing from "./ContextRing.svelte";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
+  import RotateDial from "./RotateDial.svelte";
 
   /**
    * Yerleştirme alt şeridi: durum piktogramı alanı + tek dokunuş düzeltmeler + onay/iptal
    * (docs/35 §3.10: onay okuma yönünün sonunda, iptalden büyük; aralarında >= 24 dp).
-   * Hayalette yalnızca onay, iptal ve durum görünür; seçili nesnede halka da çıkar (docs/14 §3.5).
+   * Hayalette hızlı kurma araçları (döndür, dizi kipi, art arda koy, yöne bak) ve dizi çizilirken
+   * resimli bedel toplamı; seçili nesnede halka da çıkar (docs/14 §3.5). Nesnenin etrafında
+   * döndürme tutamacı her iki halde de görünür.
    */
   const m = useModel();
   const c = m.deps.controller;
   const p = $derived(m.placement);
+  const tools = $derived(p.tools ?? NO_TOOLS);
 
   const FIX: Record<FixKind, { icon: string; label: string }> = {
     nudgeToValid: { icon: "nearest", label: "ui.icon.fix.nearest" },
@@ -23,22 +27,40 @@
     rotate90: { icon: "rotate", label: "ui.fix.rotate90" },
   };
 
+  const item = $derived(m.placingRef ? m.itemsByRef.get(m.placingRef) : undefined);
   const affordable = $derived.by(() => {
     if (p.mode !== "ghost") return true;
-    const item = m.placingRef ? m.itemsByRef.get(m.placingRef) : undefined;
     return item ? costView(item, m.balances, m.deps.catalog).affordable : true;
   });
+  const lineCost = $derived(item && tools.line ? lineCostView(item, tools.line.count, m.balances, m.deps.catalog) : null);
   const statusOk = $derived(p.status === null || CONFIRMABLE.has(p.status));
   const canConfirm = $derived(statusOk && affordable);
   const statusText = $derived(p.status ? m.t(statusLabelKey(p.status)) : "");
+  const ghostTools = $derived(p.mode === "ghost" && m.placingRef !== null && p.uid === null);
+  const toolSize = $derived(m.easy ? 64 : 56);
 </script>
 
 {#if p.mode !== "none"}
+  <RotateDial />
   <div class="place">
     {#if p.mode === "selected"}
       <ContextRing />
     {/if}
-    {#if p.status && p.status !== "VALID"}
+    {#if tools.line && lineCost}
+      <!-- Dizi çizilirken: kaç parça ve toplam bedel (resimli; yetmeyen malzeme soluk). -->
+      <div class="line-cost" aria-live="polite" aria-label={m.t("a11y.place.line_count", { count: tools.line.count, total: tools.line.total })}>
+        <span class="pieces"><Icon id="line" size={28} /><span class="n" dir="ltr">{m.number(tools.line.count)}</span></span>
+        {#each lineCost.lines as line (line.id)}
+          <span class="cl" class:missing={!line.enough}>
+            <Icon id={line.icon} size={24} mode={line.enough ? "idle" : "missing"} />
+            <span class="n" dir="ltr">{m.number(line.need)}</span>
+          </span>
+        {/each}
+        {#if tools.line.count < tools.line.total}
+          <span class="skip" aria-hidden="true"><Icon id="INTERSECTING" size={24} /><span class="n" dir="ltr">{m.number(tools.line.total - tools.line.count)}</span></span>
+        {/if}
+      </div>
+    {:else if p.status && p.status !== "VALID"}
       <div class="status">
         <span class="picto" class:bad={!statusOk}><Icon id={statusIcon(p.status)} size={40} /></span>
         <span class="status-label mi-label" class:hidden={!m.settings.labels}>{statusText}</span>
@@ -46,6 +68,18 @@
           {#each p.fixes as fix, i (i)}
             <IconButton icon={FIX[fix].icon} size={56} label={m.t(FIX[fix].label)} attention={i === 0} onpress={() => c.applyFix(i)} />
           {/each}
+        {/if}
+      </div>
+    {/if}
+    {#if ghostTools && !tools.line}
+      <div class="tools" role="toolbar" aria-label={m.t("a11y.place.tools")}>
+        <IconButton icon="rotate" size={toolSize} label={m.t("ui.icon.edit.rotate")} onpress={() => c.rotate(1)} onhold={(on) => c.rotateHold?.(1, on)} />
+        {#if tools.lineable}
+          <IconButton icon="line" size={toolSize} label={m.t("ui.icon.edit.line")} pressed={tools.lineMode} onpress={() => c.setLineMode?.(!tools.lineMode)} />
+        {/if}
+        <IconButton icon="repeat" size={toolSize} label={m.t("ui.icon.edit.repeat")} pressed={tools.repeat} onpress={() => c.setRepeat?.(!tools.repeat)} />
+        {#if !m.easy}
+          <IconButton icon="face_dir" size={toolSize} label={m.t("ui.icon.edit.face_dir")} pressed={tools.faceDir} onpress={() => c.setFaceDir?.(!tools.faceDir)} />
         {/if}
       </div>
     {/if}
@@ -65,7 +99,8 @@
     gap: 10px;
     pointer-events: none;
   }
-  .status {
+  .status,
+  .line-cost {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -75,6 +110,37 @@
     background: var(--paper);
     box-shadow: var(--shadow);
     pointer-events: auto;
+  }
+  .line-cost {
+    padding: 6px 14px;
+    gap: 12px;
+  }
+  .pieces,
+  .cl,
+  .skip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .skip {
+    opacity: 0.75;
+  }
+  .n {
+    font: 700 calc(15px * var(--ts)) / 1 var(--font-numeric);
+  }
+  .missing .n {
+    color: var(--block);
+  }
+  .tools {
+    display: flex;
+    gap: 12px;
+    padding: 6px;
+    border-radius: 40px;
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    pointer-events: auto;
+  }
+  .tools :global([aria-pressed="true"] .mi-plate) {
+    box-shadow: 0 0 0 3px var(--accent);
   }
   .picto {
     display: grid;

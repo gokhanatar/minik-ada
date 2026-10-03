@@ -1,6 +1,6 @@
 import { AS_THRESHOLDS, createProfile, createRegistry, Store } from "@minik/core";
 import { describe, expect, it } from "vitest";
-import { costView, dotCount, jarFill, selectHistory, selectHud, selectNav, selectSettings, selectShelves } from "./selectors";
+import { costView, dotCount, jarFill, lineCostView, selectHistory, selectHud, selectNav, selectSettings, selectShelves } from "./selectors";
 import type { UiCatalog } from "./types";
 
 // Kimlikler uygulamanın katalogundan gelir; testte yapay kimlikler kullanılır.
@@ -72,6 +72,15 @@ describe("seçiciler", () => {
     expect(poor.affordable).toBe(false);
     expect(poor.lines.map((l) => [l.icon, l.enough])).toEqual([["res.wood", false], ["sikke", true]]);
     expect(costView(item, { [WOOD]: 2, [SOFT]: 10 }, catalog).affordable).toBe(true);
+  });
+
+  it("dizi kipi bedel toplamı: birim bedel x konacak parça; yetmeyen satır işaretli", () => {
+    const item = catalog.items[0]!;
+    const unit = costView(item, {}, catalog).lines.map((l) => l.need);
+    const five = lineCostView(item, 5, { [WOOD]: 100, [SOFT]: 1 }, catalog);
+    expect(five.lines.map((l) => l.need)).toEqual(unit.map((n) => n * 5));
+    expect(five.lines.map((l) => l.enough)).toEqual([true, false]);
+    expect(lineCostView(item, 0, {}, catalog).affordable).toBe(true);
   });
 
   it("raflar envanterdeki idTable indekslerinden, yalnız katalogdakiler", () => {

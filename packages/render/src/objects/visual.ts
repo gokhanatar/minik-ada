@@ -1,5 +1,6 @@
 import type { ContentLookup } from "@minik/core";
-import { paint, resolveParams, roundedBox, runRecipe, stand, toneColor, type Detail, type Mesh as GeoMesh, type Recipe } from "@minik/geo";
+import { bounds, paint, resolveParams, roundedBox, runRecipe, stand, toneColor, translate, type Detail, type Mesh as GeoMesh, type Recipe } from "@minik/geo";
+import { JOIN_PARAM, JOIN_SINGLE, joinOffset, type JoinShape } from "./autojoin";
 import { M_PER_U } from "./coords";
 import { meshCacheKey, MeshCache } from "./mesh-cache";
 
@@ -66,17 +67,40 @@ export class VisualLibrary {
     return v;
   }
 
-  mesh(ref: string, detail: Detail): GeoMesh {
+  /** Reçete bu parametreyi tanıyor mu (ör. otomatik köşe birleşimi `join`). */
+  hasParam(ref: string, name: string): boolean {
+    const v = this.visual(ref);
+    const recipe = v?.recipeId ? this.recipes.recipe(v.recipeId) : undefined;
+    return !!recipe && name in recipe.params;
+  }
+
+  /** `extra`: türetilmiş görünüm parametreleri (birleşim şekli); reçetede olmayan anahtar yok sayılır. */
+  mesh(ref: string, detail: Detail, extra?: Readonly<Record<string, number>>): GeoMesh {
     const v = this.visual(ref);
     const recipe = v?.recipeId ? this.recipes.recipe(v.recipeId) : undefined;
     if (!v || !recipe) return this.cache.get(meshCacheKey(`placeholder:${ref}`, undefined, 2), () => placeholderMesh(v?.bounds ?? null));
-    const params = resolveParams(recipe, v.params);
+    let given = v.params;
+    if (extra) {
+      given = { ...v.params };
+      for (const [k, n] of Object.entries(extra)) if (k in recipe.params) given[k] = n;
+    }
+    const params = resolveParams(recipe, given);
     return this.cache.get(meshCacheKey(recipe.id, params, detail), () => {
       try {
         return runRecipe(recipe, params, detail).mesh;
       } catch {
         return placeholderMesh(v.bounds);
       }
+    });
+  }
+
+  /** Otomatik birleşim şekli (docs/16 §3.6): reçetenin `join` parametresi, kollar hücre merkezine oturtulmuş. */
+  joinMesh(ref: string, detail: Detail, shape: JoinShape, halfLenM: number): GeoMesh {
+    if (shape === JOIN_SINGLE || !this.hasParam(ref, JOIN_PARAM)) return this.mesh(ref, detail);
+    return this.cache.get(meshCacheKey(`join:${ref}`, { shape, half: Math.round(halfLenM * 1000) }, detail), () => {
+      const m = this.mesh(ref, detail, { [JOIN_PARAM]: shape });
+      const [dx, dz] = joinOffset(shape, bounds(m), halfLenM);
+      return dx === 0 && dz === 0 ? m : translate(m, [dx, 0, dz]);
     });
   }
 }

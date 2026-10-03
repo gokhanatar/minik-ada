@@ -17,6 +17,9 @@
   },
   "recipe": "rcp.deco.pot_01",
   "cpValue": 3,
+  "line": {
+    "spacingU": 16
+  },
   "colorChannels": 1,
   "defaultColors": [
     1

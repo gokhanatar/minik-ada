@@ -24,9 +24,30 @@ export interface PlacementView {
   uid: number | null;
   /** Seçili nesnenin ekran izdüşümü (CSS px); yoksa halka alt şeride yaslanır. */
   anchor: { x: number; y: number } | null;
+  /** Hızlı kurma araçları (docs/16 §3.5–3.7); yoksa kapalı sayılır. */
+  tools?: PlaceTools;
 }
 
+export interface PlaceTools {
+  /** Elde dizilebilir yeni nesne (dizi kipi düğmesi görünür). */
+  lineable: boolean;
+  lineMode: boolean;
+  repeat: boolean;
+  faceDir: boolean;
+  /** Çizilen dizi: konacak ve toplam parça (bedel toplamı = birim bedel x count). */
+  line: { count: number; total: number } | null;
+}
+
+export const NO_TOOLS: PlaceTools = { lineable: false, lineMode: false, repeat: false, faceDir: false, line: null };
+
 export const NO_PLACEMENT: PlacementView = { mode: "none", status: null, fixes: [], ref: null, uid: null, anchor: null };
+
+/** Döndürme halkasının çapası: nesnenin ekran izdüşümü ve halka yarıçapı (CSS px). */
+export interface RotateAnchor {
+  x: number;
+  y: number;
+  r: number;
+}
 
 export type NavTarget = "me" | "book" | "world";
 
@@ -48,6 +69,16 @@ export interface AppController {
   redo(): void;
   open(target: NavTarget): void;
   onPlacement(cb: (v: PlacementView) => void): () => void;
+  /** Döndürme halkası: oturum aç, başlangıçtan bu yana açı (derece, saat yönü +), bitir (tek geri al). */
+  rotateBegin?(): void;
+  rotateBy?(deltaDeg: number): void;
+  rotateEnd?(): void;
+  /** Döndür düğmesi basılı tutuldu / bırakıldı: sürekli döner, bırakınca tek komut. */
+  rotateHold?(dir: 1 | -1, active: boolean): void;
+  setLineMode?(on: boolean): void;
+  setRepeat?(on: boolean): void;
+  setFaceDir?(on: boolean): void;
+  onAnchor?(cb: (a: RotateAnchor | null) => void): () => void;
 }
 
 export interface CatalogCategory {

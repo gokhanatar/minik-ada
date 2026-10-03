@@ -144,6 +144,12 @@ export function costView(item: CatalogItem, balances: Readonly<Record<string, nu
   return { lines, affordable: lines.every((l) => l.enough) };
 }
 
+/** Dizi kipinin bedel toplamı (docs/16 §3.5 adım 5): birim bedel x konacak parça sayısı. */
+export function lineCostView(item: CatalogItem, count: number, balances: Readonly<Record<string, number>>, catalog: UiCatalog): CostView {
+  const n = Math.max(0, Math.floor(count));
+  return costView({ ...item, cost: item.cost.map((c) => ({ id: c.id, n: c.n * n })) }, balances, catalog);
+}
+
 export interface ShelvesView {
   favorites: string[];
   recent: string[];

@@ -126,3 +126,63 @@ describe("jest durum makinesi", () => {
     expect(types(e.up(1, 80))).toEqual(["tap"]);
   });
 });
+
+describe("iki parmak burma: seçili nesne döndür, aksi halde kamera (plan §5.2 kural 3)", () => {
+  const tw = { ...ctx, objectTwist: true };
+  const rot = (cx: number, cy: number, r: number, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return [P(cx - r * Math.cos(a), cy - r * Math.sin(a)), P(cx + r * Math.cos(a), cy + r * Math.sin(a))] as const;
+  };
+
+  it("parmaklardan biri seçili nesnedeyse burma nesneyi döndürür; açı farkı birikir, kalkınca tek bitiş", () => {
+    const g = new GestureMachine(tw);
+    g.down(1, P(50, 100), 0, "selected");
+    g.down(2, P(150, 100), 10, "ground");
+    expect(g.state).toBe("TWO_PENDING");
+    const [a1, b1] = rot(100, 100, 50, 12);
+    const out = g.moveMany([[1, a1], [2, b1]], 20);
+    expect(types(out)).toEqual(["object.rotate.begin", "object.rotate"]);
+    expect(g.state).toBe("TWO_OBJ");
+    const [a2, b2] = rot(100, 100, 50, 30);
+    const more = g.moveMany([[1, a2], [2, b2]], 30);
+    expect(types(more)).toEqual(["object.rotate"]);
+    const sum = [...out, ...more].reduce((s, i) => s + (i.type === "object.rotate" ? i.radians : 0), 0);
+    expect((sum * 180) / Math.PI).toBeCloseTo(30, 5);
+    // Kamera niyeti hiç çıkmaz.
+    expect([...out, ...more].some((i) => i.type.startsWith("cam."))).toBe(false);
+    expect(types(g.up(2, 40))).toEqual(["object.rotate.end", "cam.pan.begin"]);
+  });
+
+  it("seçili nesne dışında burma kameradır (yaw)", () => {
+    const g = new GestureMachine(tw);
+    g.down(1, P(50, 100), 0, "ground");
+    g.down(2, P(150, 100), 10, "ground");
+    const [a1, b1] = rot(100, 100, 50, 12);
+    expect(types(g.moveMany([[1, a1], [2, b1]], 20))).toEqual(["cam.two.begin"]);
+    expect(g.state).toBe("TWO_FREE");
+  });
+
+  it("seçili nesnede önce çimdik gelirse kamera; bayrak kapalıyken burma da kamera", () => {
+    const g = new GestureMachine(tw);
+    g.down(1, P(50, 100), 0, "selected");
+    g.down(2, P(150, 100), 10, "ground");
+    expect(types(g.moveMany([[1, P(30, 100)], [2, P(170, 100)]], 20))).toEqual(["cam.two.begin"]);
+    const off = new GestureMachine(ctx);
+    off.down(1, P(50, 100), 0, "selected");
+    off.down(2, P(150, 100), 10, "ground");
+    const [a1, b1] = rot(100, 100, 50, 12);
+    expect(types(off.moveMany([[1, a1], [2, b1]], 20))).toEqual(["cam.two.begin"]);
+  });
+
+  it("sürükleme sırasında ikinci parmak: sürükleme iptal (nesne eski yerine), ardından burma nesneyi döndürür", () => {
+    const g = new GestureMachine(tw);
+    g.down(1, P(50, 100), 0, "selected");
+    g.move(1, P(60, 100), 200);
+    expect(g.state).toBe("OBJ_DRAG");
+    expect(types(g.down(2, P(160, 100), 250, "ground"))).toEqual(["object.drag.cancel", "haptic"]);
+    const [a1, b1] = rot(110, 100, 50, 15);
+    expect(types(g.moveMany([[1, a1], [2, b1]], 260))).toEqual(["object.rotate.begin", "object.rotate"]);
+    expect(types(g.cancel())).toEqual(["object.rotate.cancel"]);
+    expect(g.state).toBe("IDLE");
+  });
+});

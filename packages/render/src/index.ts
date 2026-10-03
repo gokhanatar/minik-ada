@@ -26,3 +26,5 @@ export * from "./photo/photo-view";
 export * from "./sharecard/templates";
 export * from "./sharecard/layout";
 export * from "./sharecard/draw";
+export * from "./objects/autojoin";
+export * from "./ghost/line-ghost-view";
