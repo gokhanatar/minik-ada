@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ yedek ve cihazdan cihaza aktarım kapsamı (docs/41 §3.8, docs/39 §3.12).
+  Dahil: files/minik/osbackup/ (son anlık görüntü + profil + yetki önbelleği kopyası) ve
+  files/minik/meta.json. Geri kalan her şey (slot0/, media/, cache/, diag/, tmp/, önbellek dizini,
+  WebView verisi, device/) dahil edilmediği için yedeğe girmez.
+  backup_rules.xml (Android 11 ve altı) aynı kümeyi tanımlar.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="minik/osbackup/" />
+        <include domain="file" path="minik/meta.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="minik/osbackup/" />
+        <include domain="file" path="minik/meta.json" />
+    </device-transfer>
+</data-extraction-rules>
