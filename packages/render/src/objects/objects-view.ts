@@ -8,7 +8,9 @@ import { chunkCenter, chunkOfU, M_PER_U, tupleTransform, xformOf, type Transform
 import { chooseLod, DEFAULT_LOD, type LodOptions } from "./lod";
 import { maskRanges, mergeItems, type MergeItem } from "./merge";
 import type { ShadowCasters } from "./shadow-casters";
-import { VisualLibrary, type RecipeSource } from "./visual";
+import { VisualLibrary, tupleRef, type RecipeSource } from "./visual";
+import { CreationLayer } from "../creation/creation-layer";
+import type { CreationLibrary } from "../creation/library";
 
 /**
  * Ada nesneleri görünümü (docs/37 §3.3, ADR 0001): durumdaki nesneler parsel (8x8 hücre) =
@@ -83,6 +85,9 @@ export class ObjectsView {
   private readonly content: ContentLookup;
   private readonly linearOf = new Map<string, { family: string; halfM: number } | null>();
   private join: { objects: readonly IslandObjectTuple[]; grid: JoinGrid } | null = null;
+  /** Yaratımlar chunk birleşimine girmez: türü başına instanced katman (render/creation). */
+  private creationLayer: CreationLayer | null = null;
+  private hiddenRev = 0;
   enabled = true;
 
   constructor(
@@ -96,6 +101,23 @@ export class ObjectsView {
     this.lodOpts = opts.lod ?? DEFAULT_LOD;
     this.islandIx = opts.islandIx ?? 0;
     this.casters = opts.casters ?? null;
+  }
+
+  /** Yaratım kaynağı: `-<id>` ref'leri pişmiş mesh'e çözülür, kopyalar instanced çizilir. null kapatır. */
+  setCreations(lib: CreationLibrary | null): CreationLayer | null {
+    this.creationLayer?.dispose();
+    this.creationLayer = lib ? new CreationLayer(this.scene, this.material, lib, this.casters, this.lodOpts) : null;
+    this.lib.setCreations(lib);
+    return this.creationLayer;
+  }
+
+  get creations(): CreationLayer | null {
+    return this.creationLayer;
+  }
+
+  /** Gösterilen kök (durum, ziyaret ya da kıyas). */
+  root(): SaveRoot | null {
+    return this.source();
   }
 
   /** Store'a bağlan: olaylar etkilenen chunk'ı kirletir; olaysız değişim (yükleme) karede yakalanır. */
@@ -195,6 +217,7 @@ export class ObjectsView {
     for (const c of this.chunks.values()) for (const v of c.variants) v?.mesh?.dispose();
     this.chunks.clear();
     this.index.clear();
+    this.creationLayer?.reset();
     const objects = this.objects();
     this.markDirty(this.index.diffAll(objects));
     this.lastObjects = objects;
@@ -233,6 +256,7 @@ export class ObjectsView {
     if (hidden === this.hidden.has(uid)) return;
     if (hidden) this.hidden.add(uid);
     else this.hidden.delete(uid);
+    this.hiddenRev++;
     const rec = this.index.recs.get(uid);
     const c = rec ? this.chunks.get(rec.chunk) : undefined;
     if (!c) return;
@@ -252,7 +276,7 @@ export class ObjectsView {
   /** Yerleşik nesnenin birleşim dahil tekil görünümü (seçim vurgusu köşe parçayı düzleştirmesin). */
   visualOf(tuple: IslandObjectTuple): { geo: GeoMesh; t: TransformU } {
     const root = this.source();
-    const ref = root?.idTable[tuple[1]];
+    const ref = root ? tupleRef(root, tuple) : undefined;
     const t = tupleTransform(tuple);
     const jp = root ? this.joinPiece(tuple, root) : null;
     if (!root || !ref) return { geo: this.lib.mesh(ref ?? "", 0), t };
@@ -316,6 +340,7 @@ export class ObjectsView {
       this.build(c, lod, root);
       this.show(c);
     }
+    this.creationLayer?.update(root, objects, this.hidden, this.hiddenRev, [camX, camY, camZ], overview);
   }
 
   /** İstenen varyant tazeyse onu, değilse elde olanı (eski de olsa) göster: boş kare yok. */
@@ -354,7 +379,8 @@ export class ObjectsView {
       const grid = this.joinGrid(root);
       for (const uid of members) {
         const rec = this.index.recs.get(uid);
-        const ref = rec ? root.idTable[rec.tuple[1]] : undefined;
+        // Yaratım kopyaları (ref < 0) CreationLayer'da instanced çizilir.
+        const ref = rec && rec.tuple[1] >= 0 ? root.idTable[rec.tuple[1]] : undefined;
         if (!rec || !ref) continue;
         const t = tupleTransform(rec.tuple);
         const jp = this.joinPiece(rec.tuple, root);
@@ -432,6 +458,8 @@ export class ObjectsView {
 
   dispose(): void {
     this.detach();
+    this.creationLayer?.dispose();
+    this.creationLayer = null;
     for (const c of this.chunks.values()) for (const v of c.variants) v?.mesh?.dispose();
     this.chunks.clear();
     this.index.clear();

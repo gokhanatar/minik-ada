@@ -9,6 +9,7 @@ export class ShadowCasters {
   private readonly eligible = new Set<AbstractMesh>();
   private readonly live = new Set<AbstractMesh>();
   private readonly observed = new WeakSet<AbstractMesh>();
+  private readonly proxies = new Map<AbstractMesh, AbstractMesh>();
   private sig = -1;
   private force = true;
   private readonly obs: Observer<Scene> | null = null;
@@ -33,7 +34,18 @@ export class ShadowCasters {
     m.onDisposeObservable.addOnce(() => this.remove(m));
   }
 
+  /**
+   * Gölge vekili: görünür mesh etkinken gölge listesine onun yerine vekil girer (yaratım gölge
+   * vekili, docs/14 §3.17.2 adım 11). Vekil ana kameranın katman maskesi dışında tutulur.
+   */
+  setProxy(m: AbstractMesh, proxy: AbstractMesh | null): void {
+    if (proxy) this.proxies.set(m, proxy);
+    else this.proxies.delete(m);
+    this.force = true;
+  }
+
   remove(m: AbstractMesh): void {
+    this.proxies.delete(m);
     const a = this.eligible.delete(m);
     const b = this.live.delete(m);
     if (a || b) this.force = true;
@@ -55,7 +67,7 @@ export class ShadowCasters {
     for (let i = 0; i < active.length; i++) {
       const m = active.data[i]!;
       if (!this.eligible.has(m)) continue;
-      list.push(m);
+      list.push(this.proxies.get(m) ?? m);
       sig = (Math.imul(sig, 31) + m.uniqueId) | 0;
       if (this.live.has(m)) anyLive = true;
     }
