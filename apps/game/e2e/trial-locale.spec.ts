@@ -66,8 +66,14 @@ test.describe("deneme dil klasörü", () => {
   });
 
   test("locales/xx kopyası kod değişmeden o dilde açılır", async ({ page }, info) => {
+    test.setTimeout(900_000);
     const s = watch(page, ORIGIN);
-    await openGame(page, { lang: "xx", origin: ORIGIN });
+    // Soğuk sunucu: ilk açılışta Vite bağımlılıkları yeniden iyileştirip sayfayı tazeleyebilir; bir kez yeniden dene.
+    try {
+      await openGame(page, { lang: "xx", origin: ORIGIN, readyTimeout: 240_000 });
+    } catch {
+      await openGame(page, { lang: "xx", origin: ORIGIN, readyTimeout: 240_000 });
+    }
     const code = await page.evaluate(() => (window as unknown as { __minik: MinikHandle }).__minik.i18n.locale);
     expect(code).toBe("xx");
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("xx");

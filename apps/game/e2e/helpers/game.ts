@@ -20,6 +20,8 @@ export interface OpenOptions {
   params?: Record<string, string>;
   /** Varsayılan `baseURL` dışında bir sunucu (ör. deneme dil klasörü için ayrı geliştirme sunucusu). */
   origin?: string;
+  /** `window.__minik` bekleme süresi (ms); soğuk sunucuda ilk dönüştürme uzun sürer. */
+  readyTimeout?: number;
 }
 
 /**
@@ -46,7 +48,7 @@ export function watch(page: Page, baseURL: string | undefined): Session {
 export async function openGame(page: Page, o: OpenOptions = {}): Promise<void> {
   const q = new URLSearchParams({ engine: "webgl", ...(o.lang ? { lang: o.lang } : {}), ...o.params });
   await page.goto(`${o.origin ?? ""}/?${q.toString()}`);
-  await page.waitForFunction(() => "__minik" in window, null, { timeout: 90_000 });
+  await page.waitForFunction(() => "__minik" in window, null, { timeout: o.readyTimeout ?? 90_000 });
   await expect(page.locator(".minik-ui")).toBeVisible();
   // Geliştirici paneli oyuncu arayüzünün parçası değil; tıklamaları ve taramayı bozmasın.
   // Panel kabuktan sonra kurulur: önce belirmesini bekle.
