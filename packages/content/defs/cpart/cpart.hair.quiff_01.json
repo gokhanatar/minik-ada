@@ -1,0 +1,41 @@
+{
+  "id": "cpart.hair.quiff_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "short"
+  ],
+  "nameKey": "cpart.hair.quiff_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 15,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.short",
+    "params": {
+      "top": 11,
+      "side": 3,
+      "back": 4,
+      "edge": 3,
+      "front": 270,
+      "bangScallop": 2,
+      "bangCount": 2,
+      "sideY": 244,
+      "backY": 206
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    63
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

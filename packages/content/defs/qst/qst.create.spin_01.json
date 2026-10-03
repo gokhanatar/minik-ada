@@ -1,0 +1,43 @@
+{
+  "id": "qst.create.spin_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "creative"
+  ],
+  "nameKey": "qst.create.spin_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 9
+  },
+  "kind": "creative",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "behavior_attach",
+          "mode": "event",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 260
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 30,
+  "picture": {
+    "target": "part.trim.wheel_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

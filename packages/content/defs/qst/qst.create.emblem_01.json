@@ -1,0 +1,43 @@
+{
+  "id": "qst.create.emblem_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "creative"
+  ],
+  "nameKey": "qst.create.emblem_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 4
+  },
+  "kind": "creative",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "creation_finish",
+          "mode": "event",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 105
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 30,
+  "picture": {
+    "target": "part.prim.block_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

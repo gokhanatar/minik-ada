@@ -1,0 +1,40 @@
+{
+  "id": "cpart.top.polo_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "shirt"
+  ],
+  "nameKey": "cpart.top.polo_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 15872,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 4,
+      "neckDepth": 5,
+      "sleeve": 20,
+      "sleeveEase": 2,
+      "hemY": 90,
+      "hemEase": 1,
+      "placket": 1
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    18,
+    2,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

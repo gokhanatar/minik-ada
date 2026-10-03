@@ -1,0 +1,39 @@
+{
+  "id": "cpart.brow.arched_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "brow",
+    "brow"
+  ],
+  "nameKey": "cpart.brow.arched_01.name",
+  "origin": "base",
+  "slot": "brow",
+  "layer": 0,
+  "covers": 0,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "forehead"
+    ],
+    "contact": "decal",
+    "params": {
+      "len": 15,
+      "t": 10,
+      "arch": 4,
+      "lift": 1
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    46
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

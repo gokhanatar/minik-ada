@@ -1,0 +1,41 @@
+{
+  "id": "cpart.hair.mid_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "bob"
+  ],
+  "nameKey": "cpart.hair.mid_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 159,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.bob",
+    "params": {
+      "top": 7,
+      "side": 7,
+      "back": 9,
+      "edge": 4,
+      "front": 266,
+      "sideY": 214,
+      "backY": 196,
+      "coverEars": 1,
+      "part": 3
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    47
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}
