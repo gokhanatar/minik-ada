@@ -1,5 +1,5 @@
 import { hasErrors, PackLoader, TEST_LOCALES, validatePack, type Issue } from "../src/index";
-import { contentNameKeys, fsSource, readNotes } from "./fs-source";
+import { contentNameKeys, fragmentConflicts, fsSource, readNotes } from "./fs-source";
 
 /**
  * `pnpm i18n:check` (docs/45 §3.14): referans `tr` + klasördeki her dil + dört sahte dil.
@@ -34,7 +34,16 @@ for (const code of codes) {
   all.push(...validatePack({ code, config: res.pack.config, ui: res.pack.ui, content: res.pack.content }, reference, { release, requiredContentKeys: required }));
 }
 
+// Parçalı dosyalar (`ui/*.json`): aynı anahtar iki parçada olursa biri sessizce ezilir.
+let conflicts = 0;
+for (const code of source.codes()) {
+  for (const c of fragmentConflicts(code)) {
+    conflicts++;
+    console.error(`H PARCA [${code}] ${c.key}: birden çok dosyada (${c.names.join(", ")})`);
+  }
+}
+
 for (const i of all) console[i.level === "error" ? "error" : "warn"](`${i.level === "error" ? "H" : "U"} ${i.code} [${i.locale}]${i.key ? ` ${i.key}` : ""}: ${i.message}`);
-const errors = all.filter((i) => i.level === "error").length;
-console.log(`i18n:check: ${codes.length} paket, ${errors} hata, ${all.length - errors} uyarı`);
-if (hasErrors(all)) process.exit(1);
+const errors = all.filter((i) => i.level === "error").length + conflicts;
+console.log(`i18n:check: ${codes.length} paket, ${errors} hata, ${all.length - errors + conflicts} uyarı`);
+if (hasErrors(all) || conflicts > 0) process.exit(1);

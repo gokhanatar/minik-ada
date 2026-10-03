@@ -1,7 +1,8 @@
 {
   "name": "@minik/game",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "buildSeq": 0,
   "type": "module",
   "scripts": {
     "content": "pnpm --filter @minik/content build",
@@ -10,13 +11,17 @@
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p e2e",
     "e2e": "playwright test",
     "e2e:smoke": "playwright test --grep @duman",
-    "cap:sync": "pnpm build && cap sync"
-  },
+    "cap:sync": "pnpm build && node scripts/native-version.mjs && cap sync",
+    "android:debug": "pnpm cap:sync && node scripts/android-gradle.mjs assembleDebug && node scripts/check-android-permissions.mjs",
+    "native:assets": "node scripts/gen-storekit.mjs && pnpm --filter @minik/icon-forge app-icon"  },
   "dependencies": {
     "@babylonjs/core": "9.28.0",
     "@capacitor/android": "8.5.2",
     "@capacitor/core": "8.5.2",
+    "@capacitor/filesystem": "8.1.4",
+    "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.5.2",
+    "@capacitor/share": "8.0.3",
     "@minik/audio": "workspace:*",
     "@minik/content": "workspace:*",
     "@minik/core": "workspace:*",

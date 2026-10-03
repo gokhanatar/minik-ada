@@ -7,6 +7,7 @@
   /**
    * Bağlamsal halka (plan §5.3, docs/14 §3.5): seçili nesnenin araçları bir yay üzerinde.
    * Kolay: döndür, renk, çoğalt, sakla, sil (64 dp). Serbest: + yükseklik (56 dp).
+   * Döndür: dokunuş bir adım, basılı tutma sürekli döner (bırakınca tek geri al adımı).
    * Sil iki dokunuş ister (yıkıcı eylem onayı; yine de geri alınır, docs/19 §3.7 kural 8).
    */
   type Tool = "rotate" | "raise" | "color" | "duplicate" | "store" | "delete";
@@ -92,6 +93,7 @@
           armed={t === "delete" && armed}
           expanded={t === "raise" ? heightOpen : t === "color" ? paletteOpen : undefined}
           onpress={() => run(t)}
+          onhold={t === "rotate" ? (on: boolean) => c.rotateHold?.(1, on) : undefined}
         />
       </div>
     {/each}
