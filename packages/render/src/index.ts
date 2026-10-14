@@ -33,6 +33,7 @@ export * from "./creation/creation-layer";
 export * from "./thumbs/thumb-renderer";
 export * from "./sky/sky-light";
 export * from "./sky/sky-view";
+export * from "./actors";
 export * from "./character/avatar-outfit";
 export * from "./character/avatar-clips";
 export * from "./character/avatar-view";

@@ -1,0 +1,84 @@
+import { Bone, Matrix, Mesh, Quaternion, Skeleton, Space, TransformNode, Vector3, VertexData, type Material, type Scene } from "@babylonjs/core";
+import { AB_PER_M, petPose, petRestPose, type PetClip, type PetMesh, type PetPose } from "@minik/character";
+
+/**
+ * Hayvan görünümü (docs/21 §3.6): vekil mesh + türün küçük iskeleti, karakterle aynı palet
+ * materyali (1 çizim çağrısı). CharacterView ile aynı eksen kuralı: veri ab ve sağ el, kök 1/256
+ * ölçekle metreye iner, sol el sahnede z aynalanır.
+ */
+export class PetView {
+  readonly root: TransformNode;
+  readonly mesh: Mesh;
+  private readonly skeleton: Skeleton;
+  private readonly bones: Bone[] = [];
+  private readonly pose: PetPose;
+  private readonly q = new Quaternion();
+  private readonly v = new Vector3();
+
+  constructor(
+    scene: Scene,
+    material: Material,
+    readonly body: PetMesh,
+    name: string,
+  ) {
+    const rig = body.rig;
+    this.root = new TransformNode(`${name}_root`, scene);
+    const s = 1 / AB_PER_M;
+    this.root.scaling.set(s, s, scene.useRightHandedSystem ? s : -s);
+    this.skeleton = new Skeleton(`${name}_skel`, `${name}_skel`, scene);
+    for (let i = 0; i < rig.bones.length; i++) {
+      const o = rig.offset[i]!;
+      const p = rig.parent[i]!;
+      this.bones.push(new Bone(rig.bones[i]!, this.skeleton, p >= 0 ? this.bones[p]! : null, Matrix.Translation(o[0], o[1], o[2])));
+    }
+    const m = new Mesh(`${name}_mesh`, scene);
+    const vd = new VertexData();
+    vd.positions = body.positions;
+    vd.normals = body.normals;
+    vd.uvs = body.uvs;
+    vd.indices = body.indices;
+    const n = body.verts;
+    const mi = new Float32Array(n * 4);
+    const mw = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      mi[i * 4] = body.boneIndices[i * 2]!;
+      mi[i * 4 + 1] = body.boneIndices[i * 2 + 1]!;
+      mw[i * 4] = body.boneWeights[i * 2]!;
+      mw[i * 4 + 1] = body.boneWeights[i * 2 + 1]!;
+    }
+    vd.matricesIndices = mi;
+    vd.matricesWeights = mw;
+    vd.applyToMesh(m, false);
+    m.numBoneInfluencers = 2;
+    m.skeleton = this.skeleton;
+    m.material = material;
+    m.parent = this.root;
+    m.isPickable = false;
+    this.mesh = m;
+    this.pose = petRestPose(rig);
+  }
+
+  /** Klibi örnekleyip kemiklere yazar. */
+  animate(clip: PetClip, tMs: number, phase: number, amp: number): void {
+    const rig = this.body.rig;
+    petPose(rig, clip, tMs, phase, amp, this.pose);
+    for (let i = 0; i < rig.bones.length; i++) {
+      const r = this.pose.rot;
+      this.q.set(r[i * 4]!, r[i * 4 + 1]!, r[i * 4 + 2]!, r[i * 4 + 3]!);
+      this.bones[i]!.setRotationQuaternion(this.q, Space.LOCAL);
+    }
+    const o = rig.offset[0]!;
+    this.v.set(o[0] + this.pose.rootPos[0], o[1] + this.pose.rootPos[1], o[2] + this.pose.rootPos[2]);
+    this.bones[0]!.position = this.v;
+  }
+
+  get triangles(): number {
+    return this.body.tris;
+  }
+
+  dispose(): void {
+    this.mesh.dispose();
+    this.skeleton.dispose();
+    this.root.dispose();
+  }
+}

@@ -12,6 +12,7 @@ import "../features/thumbs";
 import "../features/terrain-tools";
 import "../features/parcels";
 import "../features/world-time";
+import "../features/actors";
 import "../features/avatar";
 import "../features/me";
 import "../features/buildings";
