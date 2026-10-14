@@ -4267,5 +4267,109 @@
   "world.sample.harbor_01.name": {
     "context": "Örnek ada adı: Dünya sekmesindeki ada kartının altında ve ekran okuyucuda; kart resmi tek başına anlatır.",
     "maxLen": 20
+  },
+  "item.deco.rug.diamond_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.diamond_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Baklava halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.target_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.target_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Halkalı halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.patchwork_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.patchwork_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yama halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.dot_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.dot_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Benekli halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.bar_stool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bar_stool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bar taburesi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.high_back_chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.high_back_chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Sırtlı sandalye\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.loveseat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.loveseat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"İkili kanepe\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.round_side_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.round_side_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yuvarlak sehpa\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.writing_desk_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.writing_desk_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yazı masası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.work_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.work_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tezgah\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.dining_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.dining_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yemek masası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.sandbox_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.sandbox_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kum havuzu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.balance_beam_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.balance_beam_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Denge kütüğü\" nesnesini üreten tarif.",
+    "maxLen": 20
   }
 }

@@ -1,0 +1,26 @@
+{
+  "id": "rcp.deco.balance_beam_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "play"
+  ],
+  "nameKey": "item.rcp.deco.balance_beam_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 5
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.play.balance_beam_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

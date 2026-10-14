@@ -34,8 +34,30 @@
     },
     {
       "ref": "deco.rug.stripe_rug_01"
+    },
+    {
+      "ref": "deco.rug.diamond_rug_01"
+    },
+    {
+      "ref": "deco.rug.target_rug_01"
+    },
+    {
+      "ref": "deco.rug.patchwork_rug_01"
+    },
+    {
+      "ref": "deco.rug.dot_rug_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

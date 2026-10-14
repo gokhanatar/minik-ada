@@ -1,0 +1,113 @@
+{
+  "id": "deco.table.dining_table_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "dining",
+    "wood",
+    "surface"
+  ],
+  "nameKey": "item.deco.table.dining_table_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.dining_table_01"
+  },
+  "recipe": "rcp.deco.dining_table_01",
+  "cpValue": 20,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -12,
+          0,
+          -5
+        ],
+        "size": [
+          1,
+          8,
+          10
+        ]
+      },
+      {
+        "min": [
+          -9,
+          7,
+          -5
+        ],
+        "size": [
+          18,
+          1,
+          10
+        ]
+      },
+      {
+        "min": [
+          11,
+          0,
+          -5
+        ],
+        "size": [
+          1,
+          8,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -13,
+        0,
+        -6
+      ],
+      "size": [
+        26,
+        9,
+        12
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

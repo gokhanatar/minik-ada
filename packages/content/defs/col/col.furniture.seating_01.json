@@ -37,8 +37,27 @@
     },
     {
       "ref": "deco.seat.knit_pouf_01"
+    },
+    {
+      "ref": "deco.seat.bar_stool_01"
+    },
+    {
+      "ref": "deco.seat.high_back_chair_01"
+    },
+    {
+      "ref": "deco.seat.loveseat_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }
