@@ -41,6 +41,8 @@ interface Game {
   sizeRule?: boolean;
   /** Dizi kipi aralığı (U); doğrusal olmayan dizilebilir dekor (docs/16 §3.5). */
   line?: number;
+  /** Etkileşim noktaları (docs/12 §3.5); oturma kökü noktaya iner. */
+  points?: Array<{ id: string; kind: "sit"; pos: [number, number, number]; yaw: number; animKey: string; for: Array<"player" | "npc"> }>;
 }
 
 // Oyun alanları (docs/16 kategorileri, docs/22 tarif bandı). Sayılar ekonomi simülatörüyle kesinleşir.
@@ -60,8 +62,8 @@ const GAME: Record<string, Game> = {
   "deco.prop.barrel_01": { category: "prop", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 3]], coin: 4, colors: [1] },
   "deco.prop.crate_01": { category: "prop", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 3, colors: [1] },
   "deco.prop.umbrella_01": { category: "prop", overlap: "deco", material: "fabric", step: 15, cp: 4, inputs: [["res.raw.fiber_01", 3], ["res.raw.wood_01", 1]], coin: 8, colors: [1], theme: ["beach"] },
-  "deco.seat.bench_01": { category: "seat", overlap: "deco", material: "wood", step: 15, cp: 4, inputs: [["res.raw.wood_01", 4]], coin: 10, colors: [1], theme: ["park", "cozy"] },
-  "deco.seat.chair_01": { category: "seat", overlap: "deco", material: "wood", step: 15, cp: 3, inputs: [["res.raw.wood_01", 3]], coin: 8, colors: [1], theme: ["cozy"] },
+  "deco.seat.bench_01": { category: "seat", overlap: "deco", material: "wood", step: 15, cp: 4, inputs: [["res.raw.wood_01", 4]], coin: 10, colors: [1], theme: ["park", "cozy"], points: [{ id: "p0", kind: "sit", pos: [-5, 7, 0], yaw: 0, animKey: "sit", for: ["player", "npc"] }, { id: "p1", kind: "sit", pos: [5, 7, 0], yaw: 0, animKey: "sit", for: ["player", "npc"] }] },
+  "deco.seat.chair_01": { category: "seat", overlap: "deco", material: "wood", step: 15, cp: 3, inputs: [["res.raw.wood_01", 3]], coin: 8, colors: [1], theme: ["cozy"], points: [{ id: "p0", kind: "sit", pos: [0, 3, 0], yaw: 0, animKey: "sit", for: ["player", "npc"] }] },
   "deco.sign.signpost_01": { category: "sign", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 3, colors: [1] },
   "deco.table.table_01": { category: "table", overlap: "solid", material: "wood", step: 15, cp: 4, inputs: [["res.raw.wood_01", 4]], coin: 10, colors: [1], theme: ["cozy"] },
   "deco.water.well_01": { category: "water", overlap: "solid", material: "stone", step: 90, cp: 6, inputs: [["res.raw.stone_01", 6], ["res.raw.wood_01", 2]], coin: 25, colors: [1] },
@@ -140,6 +142,7 @@ async function main(): Promise<void> {
       sockets: meta.sockets
         .slice(0, 24)
         .map((s) => ({ id: s.id, type: SOCKET_TYPES.has(s.type) ? s.type : "flat", pos: [s.pos[0], s.pos[1], s.pos[2]], normal: NORMAL[s.normal] ?? [0, 1, 0] })),
+      ...(game.points ? { interactionPoints: game.points } : {}),
       // Detail Puanı (plan §4.8): boyut sınıfına göre; render maliyetiyle orantılı kaba ölçü.
       cost: recipe.sizeClass === "small" ? 1 : recipe.sizeClass === "medium" ? 2 : recipe.sizeClass === "large" ? 4 : 12,
     };

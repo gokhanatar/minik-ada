@@ -1,0 +1,37 @@
+{
+  "id": "cpart.eyes.big_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "eyes",
+    "eyes"
+  ],
+  "nameKey": "cpart.eyes.big_01.name",
+  "origin": "base",
+  "slot": "eyes",
+  "layer": 0,
+  "covers": 0,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "noseBridge"
+    ],
+    "contact": "decal",
+    "params": {
+      "rx": 62,
+      "ry": 78
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    44
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

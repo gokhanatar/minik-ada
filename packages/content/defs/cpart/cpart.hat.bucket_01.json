@@ -1,0 +1,48 @@
+{
+  "id": "cpart.hat.bucket_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hat",
+    "summer"
+  ],
+  "nameKey": "cpart.hat.bucket_01.name",
+  "origin": "base",
+  "slot": "hat",
+  "layer": 6,
+  "covers": 13,
+  "needs": 0,
+  "occupies": 5,
+  "hidesSlots": [],
+  "compressSlots": [
+    "hair"
+  ],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "headTop",
+      "forehead"
+    ],
+    "contact": "seat",
+    "params": {
+      "cls": 3,
+      "depth": 42,
+      "tilt": 0,
+      "crownH": 26,
+      "brimW": 14,
+      "brimDroop": 6
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    35,
+    51
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

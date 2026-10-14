@@ -1,0 +1,39 @@
+{
+  "id": "cpart.top.ringer_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "tee"
+  ],
+  "nameKey": "cpart.top.ringer_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 15872,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 0,
+      "neckDepth": 3,
+      "sleeve": 22,
+      "sleeveEase": 2,
+      "hemY": 90,
+      "hemEase": 1,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    11,
+    32
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

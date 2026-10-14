@@ -1,0 +1,42 @@
+{
+  "id": "cpart.hair.braid_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "tied"
+  ],
+  "nameKey": "cpart.hair.braid_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 15,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.tied",
+    "params": {
+      "top": 5,
+      "side": 4,
+      "back": 4,
+      "edge": 3,
+      "front": 266,
+      "sideY": 238,
+      "backY": 202,
+      "part": 4,
+      "ponytail": 1,
+      "braid": 1
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    60
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -1,0 +1,448 @@
+{
+  "id": "sample.island.castle_01",
+  "formatVer": 1,
+  "since": "1.0.0",
+  "nameKey": "world.sample.castle_01.name",
+  "emblem": [
+    4,
+    1,
+    7
+  ],
+  "level": 12,
+  "parcels": [
+    [
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      -1,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "phase": "night",
+  "objects": [
+    {
+      "ref": "part.wall.parapet_01",
+      "pos": [
+        -80,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.parapet_01",
+      "pos": [
+        -48,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.parapet_01",
+      "pos": [
+        -16,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.parapet_01",
+      "pos": [
+        48,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.parapet_01",
+      "pos": [
+        80,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.window_01",
+      "pos": [
+        -80,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.window_01",
+      "pos": [
+        -48,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.window_01",
+      "pos": [
+        48,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.window_01",
+      "pos": [
+        80,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.post.arch_01",
+      "pos": [
+        -8,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        -104,
+        0,
+        -88
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        104,
+        0,
+        -88
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        -104,
+        0,
+        -56
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        104,
+        0,
+        -56
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        -104,
+        0,
+        -24
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        104,
+        0,
+        -24
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        -104,
+        0,
+        8
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        104,
+        0,
+        8
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        -104,
+        0,
+        40
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        104,
+        0,
+        40
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        -104,
+        0,
+        72
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.wall.half_01",
+      "pos": [
+        104,
+        0,
+        72
+      ],
+      "yaw": 90,
+      "scale": 4
+    },
+    {
+      "ref": "part.prim.cylinder_01",
+      "pos": [
+        -120,
+        0,
+        -120
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.prim.cylinder_01",
+      "pos": [
+        120,
+        0,
+        -120
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.prim.cylinder_01",
+      "pos": [
+        -120,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.prim.cylinder_01",
+      "pos": [
+        120,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.flag_01",
+      "pos": [
+        -120,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.flag_01",
+      "pos": [
+        120,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.flag_01",
+      "pos": [
+        -120,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.flag_01",
+      "pos": [
+        120,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.floor.platform_01",
+      "pos": [
+        0,
+        0,
+        -16
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.lantern_01",
+      "pos": [
+        -24,
+        0,
+        56
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.lantern_01",
+      "pos": [
+        24,
+        0,
+        56
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.prim.cone_01",
+      "pos": [
+        -56,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.prim.cone_01",
+      "pos": [
+        56,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "deco.light.lantern_01",
+      "pos": [
+        -24,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.light.lantern_01",
+      "pos": [
+        24,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.sign.signpost_01",
+      "pos": [
+        56,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.barrel_01",
+      "pos": [
+        -72,
+        0,
+        -72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.crate_01",
+      "pos": [
+        72,
+        0,
+        -72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "qst.collect.materials_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "collection"
+  ],
+  "nameKey": "qst.collect.materials_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 6
+  },
+  "kind": "collection",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "gather",
+          "mode": "event",
+          "count": 5,
+          "distinct": true
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 150
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "res.raw.wood_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

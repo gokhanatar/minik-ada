@@ -1,0 +1,39 @@
+{
+  "id": "cpart.earring.star_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "earring",
+    "earring"
+  ],
+  "nameKey": "cpart.earring.star_01.name",
+  "origin": "base",
+  "slot": "earring",
+  "layer": 6,
+  "covers": 0,
+  "needs": 128,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "ear_l",
+      "ear_r"
+    ],
+    "contact": "lobe",
+    "params": {
+      "kind": 3,
+      "size": 10
+    }
+  },
+  "rigid": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

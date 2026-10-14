@@ -1,0 +1,35 @@
+{
+  "id": "cpart.shoes.tallboot_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "shoes",
+    "boot"
+  ],
+  "nameKey": "cpart.shoes.tallboot_01.name",
+  "origin": "base",
+  "slot": "shoes",
+  "layer": 2,
+  "covers": 7340032,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "shaftY": 42,
+      "soleT": 3,
+      "ease": 2
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    59,
+    43
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}
