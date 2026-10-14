@@ -5,6 +5,7 @@ import { registeredFeatures, type GameContext } from "./context";
  * sırası. Her modül `registerFeature({ id, mount, dispose? })` ile kendini kaydeder.
  */
 import "../features/world-clock";
+import "../features/save";
 import "../features/store";
 import "../features/avatar";
 import "../features/me";

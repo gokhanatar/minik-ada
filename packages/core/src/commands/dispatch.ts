@@ -178,6 +178,8 @@ function finish(
     meta: {
       ...root.meta,
       seq,
+      // Oynama süresi kayda komutla girer (gameMs kayıtta; yeniden oynatmada aynı sonuç).
+      playTimeMs: Math.max(root.meta.playTimeMs, record.gameMs),
       rng: { ...root.meta.rng, counter: rngCounter },
       integrity: { ...root.meta.integrity, commandCount: root.meta.integrity.commandCount + 1 },
     },

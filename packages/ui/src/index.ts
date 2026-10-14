@@ -52,3 +52,5 @@ export {
   type UiDeps,
   type UiLog,
 } from "./types";
+export { getSaveBridge, setSaveBridge, type ExportOutcome, type ImportPick, type SaveBridge, type SaveCard, type SaveProblem, type WipeConfirm } from "./panels/save/bridge";
+export { saveArt, type SaveArtId } from "./panels/save/art";
