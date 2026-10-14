@@ -1,0 +1,41 @@
+{
+  "id": "cpart.hair.fringe_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "bob"
+  ],
+  "nameKey": "cpart.hair.fringe_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 15,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.bob",
+    "params": {
+      "top": 7,
+      "side": 6,
+      "back": 7,
+      "edge": 4,
+      "front": 253,
+      "bangScallop": 1,
+      "bangCount": 8,
+      "sideY": 222,
+      "backY": 200
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    62
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

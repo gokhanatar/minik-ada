@@ -1,0 +1,262 @@
+{
+  "settings.hud.profile": {
+    "context": "HUD'daki profil düğmesinin etiketi; Ayarlar ve ebeveyn alanını açar.",
+    "maxLen": 14
+  },
+  "settings.title": {
+    "context": "Ayarlar panelinin başlığı.",
+    "maxLen": 20
+  },
+  "settings.section.sound": {
+    "context": "Ayarlar: ses kaydırıcıları bölüm başlığı.",
+    "maxLen": 20
+  },
+  "settings.volume.master": {
+    "context": "Ayarlar: tüm seslerin kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.music": {
+    "context": "Ayarlar: müzik kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.ambient": {
+    "context": "Ayarlar: deniz, rüzgâr gibi sürekli ortam sesi kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.ui": {
+    "context": "Ayarlar: arayüz dokunma sesleri kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.build": {
+    "context": "Ayarlar: yerleştirme ve kurma sesleri kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.character": {
+    "context": "Ayarlar: karakter ve ada sakinlerinin sesleri kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.env": {
+    "context": "Ayarlar: kuş, dalga gibi noktasal çevre sesleri kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.volume.event": {
+    "context": "Ayarlar: ödül ve kutlama sesleri kaydırıcısı.",
+    "maxLen": 22
+  },
+  "settings.percent": {
+    "context": "Kaydırıcı değeri (ekran okuyucu ve görünür değer); value 0-150.",
+    "maxLen": 16
+  },
+  "settings.section.view": {
+    "context": "Ayarlar: erişilebilirlik bölüm başlığı.",
+    "maxLen": 24
+  },
+  "settings.text_scale": {
+    "context": "Ayarlar: metin ölçeği kaydırıcısı (yüzde 85-150).",
+    "maxLen": 20
+  },
+  "settings.labels": {
+    "context": "Ayarlar: düğme altı yazıları aç/kapa.",
+    "maxLen": 24
+  },
+  "settings.reduced_motion": {
+    "context": "Ayarlar: azaltılmış hareket anahtarı.",
+    "maxLen": 24
+  },
+  "settings.reduced_effects": {
+    "context": "Ayarlar: parıltı, parçacık gibi efektleri azaltma anahtarı.",
+    "maxLen": 24
+  },
+  "settings.high_contrast": {
+    "context": "Ayarlar: yüksek karşıtlık anahtarı.",
+    "maxLen": 24
+  },
+  "settings.handed": {
+    "context": "Ayarlar: sol/sağ el seçimi; araç halkası yerleşimini değiştirir.",
+    "maxLen": 22
+  },
+  "settings.handed.left": {
+    "context": "Ayarlar: sol el seçeneği.",
+    "maxLen": 10
+  },
+  "settings.handed.right": {
+    "context": "Ayarlar: sağ el seçeneği.",
+    "maxLen": 10
+  },
+  "settings.haptics": {
+    "context": "Ayarlar: dokunma titreşimi düzeyi.",
+    "maxLen": 20
+  },
+  "settings.haptics.off": {
+    "context": "Titreşim seçeneği: kapalı.",
+    "maxLen": 10
+  },
+  "settings.haptics.light": {
+    "context": "Titreşim seçeneği: hafif.",
+    "maxLen": 10
+  },
+  "settings.haptics.normal": {
+    "context": "Titreşim seçeneği: normal.",
+    "maxLen": 10
+  },
+  "settings.on": {
+    "context": "Anahtar düğmesinin açık durumu.",
+    "maxLen": 8
+  },
+  "settings.off": {
+    "context": "Anahtar düğmesinin kapalı durumu.",
+    "maxLen": 8
+  },
+  "settings.tier": {
+    "context": "Ayarlar: editör kademesi seçimi (Kolay/Serbest/Usta).",
+    "maxLen": 22
+  },
+  "settings.tier.easy": {
+    "context": "Editör kademesi: Kolay Yapı.",
+    "maxLen": 10
+  },
+  "settings.tier.free": {
+    "context": "Editör kademesi: Serbest Yapı.",
+    "maxLen": 10
+  },
+  "settings.tier.master": {
+    "context": "Editör kademesi: Usta Yapı.",
+    "maxLen": 10
+  },
+  "settings.tier.locked": {
+    "context": "Kilitli Usta seçeneğinin ekran okuyucu etiketi.",
+    "maxLen": 48
+  },
+  "settings.section.language": {
+    "context": "Ayarlar: dil seçici başlığı. Diller kendi adlarıyla listelenir.",
+    "maxLen": 20
+  },
+  "settings.locale.auto": {
+    "context": "Dil seçeneği: cihazın dilini kullan.",
+    "maxLen": 16
+  },
+  "settings.error": {
+    "context": "Ayar komutu reddedildiğinde kısa uyarı.",
+    "maxLen": 48
+  },
+  "settings.parent.open": {
+    "context": "Ayarlar altındaki ebeveyn alanı girişi.",
+    "maxLen": 22
+  },
+  "settings.parent.title": {
+    "context": "Ebeveyn alanı panel başlığı.",
+    "maxLen": 22
+  },
+  "settings.parent.gate.wrong": {
+    "context": "Kapıda yanlış yanıttan sonra; yeni soru gösterilir.",
+    "maxLen": 40
+  },
+  "settings.parent.gate.cooldown": {
+    "context": "Üç yanlıştan sonra; süre gösterilmez.",
+    "maxLen": 64
+  },
+  "settings.parent.gate.input": {
+    "context": "Kapı yanıt kutusunun ekran okuyucu etiketi.",
+    "maxLen": 12
+  },
+  "settings.parent.gate.erase": {
+    "context": "Kapı tuş takımı: silme tuşu (ekran okuyucu).",
+    "maxLen": 24
+  },
+  "settings.parent.gate.ok": {
+    "context": "Kapı tuş takımı: onay tuşu (ekran okuyucu).",
+    "maxLen": 24
+  },
+  "settings.parent.section.relax": {
+    "context": "Ebeveyn alanı: gevşetmeler bölüm başlığı.",
+    "maxLen": 28
+  },
+  "settings.parent.relax.note": {
+    "context": "Gevşetmeler açıklaması (K14).",
+    "maxLen": 96
+  },
+  "settings.parent.relax.freeTextNames": {
+    "context": "Gevşetme: yaratımlara serbest metin ad.",
+    "maxLen": 28
+  },
+  "settings.parent.relax.shareSheet": {
+    "context": "Gevşetme: sistem paylaşım sayfasına izin.",
+    "maxLen": 28
+  },
+  "settings.parent.relax.importExport": {
+    "context": "Gevşetme: plan kodu ve dosya dışa/içe aktarma.",
+    "maxLen": 28
+  },
+  "settings.parent.section.spend": {
+    "context": "Ebeveyn alanı: aylık harcama sınırı başlığı.",
+    "maxLen": 28
+  },
+  "settings.parent.spend.amount": {
+    "context": "Harcama sınırı seçeneği; amount tamsayı TL.",
+    "maxLen": 12
+  },
+  "settings.parent.spend.none": {
+    "context": "Harcama sınırı seçeneği: sınırsız.",
+    "maxLen": 12
+  },
+  "settings.parent.reset": {
+    "context": "Tek dokunuşla gevşetmeleri kapatır, harcama sınırını varsayılana indirir.",
+    "maxLen": 32
+  },
+  "settings.parent.reset.done": {
+    "context": "Sıfırlama sonrası kısa bildirim.",
+    "maxLen": 40
+  },
+  "settings.parent.section.support": {
+    "context": "Ebeveyn alanı: tanılama özeti başlığı.",
+    "maxLen": 20
+  },
+  "settings.parent.support.note": {
+    "context": "Destek kodu açıklaması.",
+    "maxLen": 80
+  },
+  "settings.parent.support.a11y": {
+    "context": "Destek kodunun ekran okuyucu etiketi; code harf harf okunur.",
+    "maxLen": 80
+  },
+  "settings.parent.support.build": {
+    "context": "Tanılama satırı; build tamsayı.",
+    "maxLen": 40
+  },
+  "settings.parent.support.content": {
+    "context": "Tanılama satırı; content sürüm dizgisi.",
+    "maxLen": 60
+  },
+  "settings.parent.support.platform": {
+    "context": "Tanılama satırı; platform web/ios/android.",
+    "maxLen": 48
+  },
+  "settings.parent.support.renderer": {
+    "context": "Tanılama satırı; backend WebGL/WebGPU.",
+    "maxLen": 48
+  },
+  "settings.parent.support.errors": {
+    "context": "Tanılama satırı; bu oturumdaki reddedilen komut sayısı.",
+    "maxLen": 48
+  },
+  "settings.parent.section.more": {
+    "context": "Ebeveyn alanı: diğer girişler başlığı.",
+    "maxLen": 16
+  },
+  "settings.parent.entry.backup": {
+    "context": "Ebeveyn alanı: yedek ekranı girişi.",
+    "maxLen": 28
+  },
+  "settings.parent.entry.wipe": {
+    "context": "Ebeveyn alanı: veri silme ekranı girişi.",
+    "maxLen": 28
+  },
+  "settings.parent.entry.shop": {
+    "context": "Ebeveyn alanı: mağaza girişi (çocuğun HUD'unda yoktur).",
+    "maxLen": 20
+  },
+  "settings.parent.entry.soon": {
+    "context": "Henüz kurulmamış bölüme dokununca.",
+    "maxLen": 40
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "cpart.top.longtee_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "tee",
+    "long"
+  ],
+  "nameKey": "cpart.top.longtee_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 114176,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 0,
+      "neckDepth": 4,
+      "sleeve": 62,
+      "sleeveEase": 1,
+      "hemY": 92,
+      "hemEase": 1,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    22,
+    38
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

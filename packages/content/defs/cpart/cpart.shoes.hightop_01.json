@@ -1,0 +1,38 @@
+{
+  "id": "cpart.shoes.hightop_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "shoes",
+    "sport"
+  ],
+  "nameKey": "cpart.shoes.hightop_01.name",
+  "origin": "base",
+  "slot": "shoes",
+  "layer": 2,
+  "covers": 6291456,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "shaftY": 24,
+      "soleT": 2,
+      "ease": 1,
+      "toeCap": 1,
+      "laces": 1
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    23,
+    11,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

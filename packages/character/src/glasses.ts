@@ -20,9 +20,9 @@ export interface GlassesPlan {
   readonly lensR: number;
   readonly shape: number;
   readonly rim: number;
-  readonly centers: [V3, V3];
+  readonly centers: V3[];
   readonly bridge: V3[];
-  readonly arms: [V3[], V3[]];
+  readonly arms: V3[][];
   /** Temas örnekleri: köprü ve iki kulak noktası (nokta, hedef yüzey noktası). */
   readonly contacts: { p: V3; surface: V3 }[];
 }
@@ -39,23 +39,34 @@ function outline(shape: number, R: number, k: number, N: number): [number, numbe
     const y = s > 0 ? R * 0.84 * s : R * 1.02 * s;
     return [R * 1.12 * Math.sign(c) * Math.pow(Math.abs(c), 0.7), y];
   }
+  if (shape === 3) {
+    // kalp: klasik kalp eğrisi, yarıçapa ölçekli; tepe çukuru yukarıda
+    const t = a + Math.PI / 2;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    return [(R * x) / 15, (R * (y + 2)) / 15];
+  }
   return [R * c, R * s];
 }
 
-export function planGlasses(part: PartDef): GlassesPlan {
+/**
+ * `push`: maske gibi yüz önü parçası varken cam düzlemi ve köprü bu kadar öne alınır (GZ x MA "Y").
+ * Şekil 4 tek camlı monokldür: yalnız sağ (D) göz, köprüsüz, tek sap.
+ */
+export function planGlasses(part: PartDef, push = 0): GlassesPlan {
   const p = part.fit.kind === "anchor" ? (part.fit.params ?? {}) : {};
   const H = BODY.head;
   const lensR = clamp(num(p, "lensR", 10), 8, 12);
-  const shape = clamp(num(p, "shape", 0), 0, 2);
+  const shape = clamp(num(p, "shape", 0), 0, 4);
   const rim = clamp(num(p, "rim", 12), 8, 22) / 10;
   const centers: V3[] = [];
   for (const side of [1, -1]) {
     const e = headFront(side * H.eyeX, H.eyeY);
-    centers.push([side * H.eyeX, H.eyeY, e.p[2] + LENS_GAP]);
+    centers.push([side * H.eyeX, H.eyeY, e.p[2] + LENS_GAP + push]);
   }
   // köprü: iki camın iç kenarından burun köprüsü noktasına inen yay
   const nb = headFront(0, H.eyeY + 1);
-  const bridgeLow: V3 = [0, H.eyeY + 1.5, nb.p[2] + ARM_R + 0.4];
+  const bridgeLow: V3 = [0, H.eyeY + 1.5, nb.p[2] + ARM_R + 0.4 + push];
   const inS: V3 = vec.add(centers[0]!, [-lensR * (shape === 1 ? 1.08 : 1) - rim * 0.3, 1.5, 0]);
   const inD: V3 = vec.add(centers[1]!, [lensR * (shape === 1 ? 1.08 : 1) + rim * 0.3, 1.5, 0]);
   const bridge: V3[] = [];
@@ -104,7 +115,13 @@ export function planGlasses(part: PartDef): GlassesPlan {
     const ear = pts[M]!;
     contacts.push({ p: ear, surface: surfaceAtHeight(vec.norm([ear[0], 0, ear[2]]), ear[1]).p });
   }
-  contacts.push({ p: bridge[3]!, surface: headFront(0, bridge[3]![1]).p });
+  // köprü teması: etkin yüzey (maske varsa maskenin ön yüzü, push kadar önde)
+  const nbS = headFront(0, bridge[3]![1]).p;
+  contacts.push({ p: bridge[3]!, surface: [nbS[0], nbS[1], nbS[2] + push] });
+  if (shape === 4) {
+    // monokl: sağ cam + o yandaki sap; köprü ve sol taraf yok (köprü teması yerine sap teması)
+    return { lensR, shape, rim, centers: [centers[1]!], bridge: [], arms: [arms[1]!], contacts: [contacts[1]!] };
+  }
   return { lensR, shape, rim, centers: [centers[0]!, centers[1]!], bridge, arms: [arms[0]!, arms[1]!], contacts };
 }
 
@@ -141,8 +158,8 @@ export function buildGlasses(part: PartDef, colors: readonly number[] | undefine
   const start = acc.count;
   const N = detail ? 10 : 14;
   const segs = 4;
-  plan.centers.forEach((c, i) => {
-    const side = i === 0 ? 1 : -1;
+  plan.centers.forEach((c) => {
+    const side = c[0] >= 0 ? 1 : -1;
     // cam düzlemi hafif sarar (dış kenar geriye)
     const nrm = vec.norm([side * 0.12, 0, 1]);
     const ex = vec.norm(vec.cross([0, 1, 0], nrm));
@@ -157,7 +174,7 @@ export function buildGlasses(part: PartDef, colors: readonly number[] | undefine
       slab(acc, inner, nrm, 0.6, ch.B, w);
     }
   });
-  tube(acc, plan.bridge, () => plan.rim / 2, () => ch.A, () => w, { segs, caps: false });
+  if (plan.bridge.length) tube(acc, plan.bridge, () => plan.rim / 2, () => ch.A, () => w, { segs, caps: false });
   for (const arm of plan.arms) tube(acc, arm, (i) => (i === 0 ? plan.rim / 2 : ARM_R), () => ch.A, () => w, { segs, caps: true });
   acc.smoothNormals(start);
 }

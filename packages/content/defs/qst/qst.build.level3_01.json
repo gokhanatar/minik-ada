@@ -1,0 +1,44 @@
+{
+  "id": "qst.build.level3_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "building"
+  ],
+  "nameKey": "qst.build.level3_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 12
+  },
+  "kind": "building",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "upgrade",
+          "mode": "state",
+          "id": "bld.home.house_01",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 445
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 50,
+  "picture": {
+    "target": "bld.home.house_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

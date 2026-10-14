@@ -1,0 +1,41 @@
+{
+  "id": "cpart.top.crewknit_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "knit"
+  ],
+  "nameKey": "cpart.top.crewknit_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 245248,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 0,
+      "neckDepth": 2,
+      "sleeve": 64,
+      "sleeveEase": 2,
+      "hemY": 94,
+      "hemEase": 2,
+      "ease": 1,
+      "cuff": 1,
+      "stripes": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    19,
+    35
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

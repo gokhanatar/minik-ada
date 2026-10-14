@@ -30,3 +30,6 @@ export * from "./objects/autojoin";
 export * from "./ghost/line-ghost-view";
 export * from "./sky/sky-light";
 export * from "./sky/sky-view";
+export * from "./character/avatar-outfit";
+export * from "./character/avatar-clips";
+export * from "./character/avatar-view";

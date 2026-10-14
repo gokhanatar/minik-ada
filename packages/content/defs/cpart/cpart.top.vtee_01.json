@@ -1,0 +1,37 @@
+{
+  "id": "cpart.top.vtee_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "tee"
+  ],
+  "nameKey": "cpart.top.vtee_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 15872,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 1,
+      "neckDepth": 12,
+      "sleeve": 18,
+      "sleeveEase": 2,
+      "hemY": 90,
+      "hemEase": 1
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    20
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}
