@@ -55,3 +55,4 @@ export {
 export { getSaveBridge, setSaveBridge, type ExportOutcome, type ImportPick, type SaveBridge, type SaveCard, type SaveProblem, type WipeConfirm } from "./panels/save/bridge";
 export { saveArt, type SaveArtId } from "./panels/save/art";
 export { selectSettingsData, SPEND_DEFAULT, type GateAnswerView, type GateQuestionView, type LocaleOption, type SettingsData, type SettingsPort, type SupportInfo, type SupportLine } from "./panels/settings/model";
+export * as buildingPanel from "./panels/building/model";

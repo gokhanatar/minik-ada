@@ -1,3 +1,4 @@
+import BuildingPanel from "./building/BuildingPanel.svelte";
 import MePanel from "./me/MePanel.svelte";
 import ParcelPanel from "./parcels/ParcelPanel.svelte";
 import { registerPanel } from "./registry";
@@ -22,3 +23,4 @@ registerPanel({ id: "store", component: StorePanel });
 registerPanel({ id: "terrain", component: TerrainPanel, layer: "overlay" });
 registerPanel({ id: "parcels", component: ParcelPanel });
 registerPanel({ id: "sky", component: SkyPanel });
+registerPanel({ id: "building", component: BuildingPanel });

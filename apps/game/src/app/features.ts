@@ -14,6 +14,7 @@ import "../features/parcels";
 import "../features/world-time";
 import "../features/avatar";
 import "../features/me";
+import "../features/buildings";
 
 /** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

@@ -1,0 +1,670 @@
+{
+  "ui.building.title": {
+    "context": "Bina panelinin ekran okuyucu adı (bina yüklenirken)",
+    "maxLen": 16
+  },
+  "ui.building.back": {
+    "context": "Alt ekrandan bina ana ekranına dönen düğmenin ekran okuyucu etiketi",
+    "maxLen": 16
+  },
+  "ui.building.level": {
+    "context": "Bina seviyesini noktalarla gösteren şeridin ekran okuyucu etiketi; n: seviye, max: en üst seviye",
+    "maxLen": 24
+  },
+  "ui.building.stored": {
+    "context": "Saklıdaki bina yükseltilemez; ekran okuyucu açıklaması",
+    "maxLen": 40
+  },
+  "ui.building.upgrade": {
+    "context": "Bina panelindeki yükselt düğmesi",
+    "maxLen": 16
+  },
+  "ui.building.upgrade.confirm": {
+    "context": "Yükseltmeyi onaylayan düğmenin ekran okuyucu etiketi",
+    "maxLen": 24
+  },
+  "ui.building.upgrade.max": {
+    "context": "Bina son seviyeye ulaştığında gösterilen işaretin etiketi",
+    "maxLen": 24
+  },
+  "ui.building.upgrade.skip": {
+    "context": "Yükseltme animasyonunu atlayan alanın ekran okuyucu etiketi",
+    "maxLen": 16
+  },
+  "ui.building.spec.choose": {
+    "context": "Dördüncü seviyede iki uzmanlıktan birini seçme grubunun etiketi",
+    "maxLen": 24
+  },
+  "ui.building.spec.switch": {
+    "context": "Mevcut uzmanlığı değiştirme grubunun etiketi",
+    "maxLen": 24
+  },
+  "ui.building.spec.apply": {
+    "context": "Seçilen uzmanlığı uygulayan düğmenin etiketi",
+    "maxLen": 24
+  },
+  "ui.building.capacity": {
+    "context": "Yükseltmede kapasite artışı çubuğunun etiketi",
+    "maxLen": 24
+  },
+  "ui.building.cost": {
+    "context": "Maliyet satırı grubunun etiketi",
+    "maxLen": 16
+  },
+  "ui.building.gates": {
+    "context": "Eksik şart grubunun etiketi",
+    "maxLen": 20
+  },
+  "ui.building.gate.as": {
+    "context": "Eksik Ada Seviyesi şartı; n: gereken seviye",
+    "maxLen": 32
+  },
+  "ui.building.gate.building": {
+    "context": "Eksik bina seviyesi şartı; name: bina adı, n: seviye",
+    "maxLen": 40
+  },
+  "ui.building.gate.research": {
+    "context": "Eksik araştırma şartı; dokununca Kütüphane açılır",
+    "maxLen": 40
+  },
+  "ui.building.gate.library": {
+    "context": "Araştırma düğümü için gereken Kütüphane seviyesi",
+    "maxLen": 40
+  },
+  "ui.building.gate.other": {
+    "context": "Tanınmayan eksik şart",
+    "maxLen": 32
+  },
+  "ui.building.actions": {
+    "context": "Binanın açık ve kilitli eylemleri listesinin etiketi",
+    "maxLen": 24
+  },
+  "ui.building.action.generic": {
+    "context": "Adı bilinmeyen bina eylemi için genel etiket",
+    "maxLen": 16
+  },
+  "ui.building.skin.title": {
+    "context": "Dış kaplama seçim ekranının etiketi",
+    "maxLen": 16
+  },
+  "ui.building.skin.default": {
+    "context": "Varsayılan dış kaplamanın adı",
+    "maxLen": 24
+  },
+  "ui.building.craft.title": {
+    "context": "Zanaat alt ekranının etiketi",
+    "maxLen": 16
+  },
+  "ui.building.craft.make": {
+    "context": "Tarifi üreten düğme",
+    "maxLen": 12
+  },
+  "ui.building.craft.place": {
+    "context": "Üretilen eşyayı adaya hayaletle yerleştirmeye başlayan düğme",
+    "maxLen": 16
+  },
+  "ui.building.craft.later": {
+    "context": "Üretilen eşyanın yerleştirmesini erteleyen düğme",
+    "maxLen": 12
+  },
+  "ui.building.craft.locked": {
+    "context": "Kilitli tarif kartının açıklaması",
+    "maxLen": 24
+  },
+  "ui.building.craft.qty": {
+    "context": "Üretim miktarı seçicisinin etiketi",
+    "maxLen": 12
+  },
+  "ui.building.craft.qty_one": {
+    "context": "Miktar seçici: 1",
+    "maxLen": 12
+  },
+  "ui.building.craft.qty_five": {
+    "context": "Miktar seçici: 5",
+    "maxLen": 12
+  },
+  "ui.building.craft.qty_max": {
+    "context": "Miktar seçici: stok ve depo sınırına göre en çok",
+    "maxLen": 12
+  },
+  "ui.building.craft.full": {
+    "context": "Çıktı için depoda yer yok uyarısı",
+    "maxLen": 16
+  },
+  "ui.building.research.title": {
+    "context": "Araştırma ağacı ekranının etiketi",
+    "maxLen": 16
+  },
+  "ui.building.research.inspire": {
+    "context": "Eldeki İlham miktarını gösteren kavanozun etiketi",
+    "maxLen": 20
+  },
+  "ui.building.research.gives": {
+    "context": "Araştırmanın açacağı şeylerin grubu",
+    "maxLen": 16
+  },
+  "ui.building.research.done": {
+    "context": "Açılmış araştırma düğümünün işareti",
+    "maxLen": 16
+  },
+  "ui.building.research.cost": {
+    "context": "Araştırma bedeli; n: İlham miktarı",
+    "maxLen": 24
+  },
+  "ui.building.research.unlock": {
+    "context": "Araştırmayı açan onay düğmesi",
+    "maxLen": 12
+  },
+  "ui.building.market.title": {
+    "context": "Pazar alt ekranının etiketi",
+    "maxLen": 12
+  },
+  "ui.building.market.sell": {
+    "context": "Pazar sekmesi: fazla malzemeyi sat",
+    "maxLen": 12
+  },
+  "ui.building.market.order": {
+    "context": "Pazar sekmesi: malzeme sipariş rafı",
+    "maxLen": 12
+  },
+  "ui.building.market.trader": {
+    "context": "Pazar sekmesi: dönen tüccarın rafı",
+    "maxLen": 12
+  },
+  "ui.building.market.purse": {
+    "context": "Eldeki Sikke miktarının etiketi",
+    "maxLen": 12
+  },
+  "ui.building.market.sell_one": {
+    "context": "Tek birim satan düğme",
+    "maxLen": 16
+  },
+  "ui.building.market.sell_all": {
+    "context": "Eldeki tüm birimleri satan düğme",
+    "maxLen": 16
+  },
+  "ui.building.market.buy_one": {
+    "context": "Bir birim satın alan düğme",
+    "maxLen": 16
+  },
+  "ui.building.market.sold": {
+    "context": "Tüccarın bu döngüde alınmış ürünü işareti",
+    "maxLen": 12
+  },
+  "ui.building.action.rhythm_game": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): rhythm_game",
+    "maxLen": 28
+  },
+  "ui.building.action.music_layers": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): music_layers",
+    "maxLen": 28
+  },
+  "ui.building.action.play_records": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): play_records",
+    "maxLen": 28
+  },
+  "ui.building.action.jam_session": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): jam_session",
+    "maxLen": 28
+  },
+  "ui.building.action.zone_music": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): zone_music",
+    "maxLen": 28
+  },
+  "ui.building.action.specialize": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): specialize",
+    "maxLen": 28
+  },
+  "ui.building.action.mini_concert": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): mini_concert",
+    "maxLen": 28
+  },
+  "ui.building.action.record_sound": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): record_sound",
+    "maxLen": 28
+  },
+  "ui.building.action.island_song": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): island_song",
+    "maxLen": 28
+  },
+  "ui.building.action.take_request": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): take_request",
+    "maxLen": 28
+  },
+  "ui.building.action.prepare_treat": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): prepare_treat",
+    "maxLen": 28
+  },
+  "ui.building.action.daily_menu": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): daily_menu",
+    "maxLen": 28
+  },
+  "ui.building.action.decorate_cake": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): decorate_cake",
+    "maxLen": 28
+  },
+  "ui.building.action.tea_service": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): tea_service",
+    "maxLen": 28
+  },
+  "ui.building.action.special_feast": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): special_feast",
+    "maxLen": 28
+  },
+  "ui.building.action.sell_surplus": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): sell_surplus",
+    "maxLen": 28
+  },
+  "ui.building.action.buy_from_trader": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): buy_from_trader",
+    "maxLen": 28
+  },
+  "ui.building.action.place_order": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): place_order",
+    "maxLen": 28
+  },
+  "ui.building.action.buy_antiques": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): buy_antiques",
+    "maxLen": 28
+  },
+  "ui.building.action.trade": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): trade",
+    "maxLen": 28
+  },
+  "ui.building.action.market_day": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): market_day",
+    "maxLen": 28
+  },
+  "ui.building.action.weekly_theme": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): weekly_theme",
+    "maxLen": 28
+  },
+  "ui.building.action.start_event": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): start_event",
+    "maxLen": 28
+  },
+  "ui.building.action.event_shop": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): event_shop",
+    "maxLen": 28
+  },
+  "ui.building.action.exhibit_creation": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): exhibit_creation",
+    "maxLen": 28
+  },
+  "ui.building.action.decorate": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): decorate",
+    "maxLen": 28
+  },
+  "ui.building.action.hang_drawing": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): hang_drawing",
+    "maxLen": 28
+  },
+  "ui.building.action.island_festival": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): island_festival",
+    "maxLen": 28
+  },
+  "ui.building.action.wardrobe": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): wardrobe",
+    "maxLen": 28
+  },
+  "ui.building.action.sleep": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): sleep",
+    "maxLen": 28
+  },
+  "ui.building.action.outfit_save": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): outfit_save",
+    "maxLen": 28
+  },
+  "ui.building.action.porch_sit": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): porch_sit",
+    "maxLen": 28
+  },
+  "ui.building.action.host_guest": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): host_guest",
+    "maxLen": 28
+  },
+  "ui.building.action.balcony_view": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): balcony_view",
+    "maxLen": 28
+  },
+  "ui.building.action.veranda_breakfast": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): veranda_breakfast",
+    "maxLen": 28
+  },
+  "ui.building.action.tower_photo": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): tower_photo",
+    "maxLen": 28
+  },
+  "ui.building.action.mannequin": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): mannequin",
+    "maxLen": 28
+  },
+  "ui.building.action.home_gathering": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): home_gathering",
+    "maxLen": 28
+  },
+  "ui.building.action.night_windows": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): night_windows",
+    "maxLen": 28
+  },
+  "ui.building.action.milestone_project": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): milestone_project",
+    "maxLen": 28
+  },
+  "ui.building.action.skin_apply": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): skin_apply",
+    "maxLen": 28
+  },
+  "ui.building.action.bulk_move": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): bulk_move",
+    "maxLen": 28
+  },
+  "ui.building.action.flatten_area": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): flatten_area",
+    "maxLen": 28
+  },
+  "ui.building.action.bridge_variants": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): bridge_variants",
+    "maxLen": 28
+  },
+  "ui.building.action.layout_slots": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): layout_slots",
+    "maxLen": 28
+  },
+  "ui.building.action.storage_view": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): storage_view",
+    "maxLen": 28
+  },
+  "ui.building.action.bulk_store": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): bulk_store",
+    "maxLen": 28
+  },
+  "ui.building.action.set_shelf": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): set_shelf",
+    "maxLen": 28
+  },
+  "ui.building.action.cafe_delivery": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): cafe_delivery",
+    "maxLen": 28
+  },
+  "ui.building.action.project_delivery": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): project_delivery",
+    "maxLen": 28
+  },
+  "ui.building.action.overflow_chest": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): overflow_chest",
+    "maxLen": 28
+  },
+  "ui.building.action.craft": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): craft",
+    "maxLen": 28
+  },
+  "ui.building.action.creation_editor": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): creation_editor",
+    "maxLen": 28
+  },
+  "ui.building.action.free_workshop": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): free_workshop",
+    "maxLen": 28
+  },
+  "ui.building.action.drawing_board": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): drawing_board",
+    "maxLen": 28
+  },
+  "ui.building.action.duplicate_mirror": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): duplicate_mirror",
+    "maxLen": 28
+  },
+  "ui.building.action.blueprint_save": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): blueprint_save",
+    "maxLen": 28
+  },
+  "ui.building.action.disassemble": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): disassemble",
+    "maxLen": 28
+  },
+  "ui.building.action.carve_parts": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): carve_parts",
+    "maxLen": 28
+  },
+  "ui.building.action.forge_parts": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): forge_parts",
+    "maxLen": 28
+  },
+  "ui.building.action.symmetry_mode": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): symmetry_mode",
+    "maxLen": 28
+  },
+  "ui.building.action.make_glass": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): make_glass",
+    "maxLen": 28
+  },
+  "ui.building.action.surface_effects": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): surface_effects",
+    "maxLen": 28
+  },
+  "ui.building.action.experiment": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): experiment",
+    "maxLen": 28
+  },
+  "ui.building.action.colored_glass": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): colored_glass",
+    "maxLen": 28
+  },
+  "ui.building.action.mechanism_parts": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): mechanism_parts",
+    "maxLen": 28
+  },
+  "ui.building.action.mirror_chrome": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): mirror_chrome",
+    "maxLen": 28
+  },
+  "ui.building.action.experiment_log": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): experiment_log",
+    "maxLen": 28
+  },
+  "ui.building.action.read": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): read",
+    "maxLen": 28
+  },
+  "ui.building.action.research": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): research",
+    "maxLen": 28
+  },
+  "ui.building.action.story_listen": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): story_listen",
+    "maxLen": 28
+  },
+  "ui.building.action.idea_card": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): idea_card",
+    "maxLen": 28
+  },
+  "ui.building.action.map_view": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): map_view",
+    "maxLen": 28
+  },
+  "ui.building.action.read_together": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): read_together",
+    "maxLen": 28
+  },
+  "ui.building.action.own_book": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): own_book",
+    "maxLen": 28
+  },
+  "ui.building.action.sky_dial_phase": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): sky_dial_phase",
+    "maxLen": 28
+  },
+  "ui.building.action.stargaze": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): stargaze",
+    "maxLen": 28
+  },
+  "ui.building.action.sky_dial_weather": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): sky_dial_weather",
+    "maxLen": 28
+  },
+  "ui.building.action.constellations": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): constellations",
+    "maxLen": 28
+  },
+  "ui.building.action.night_sky_preset": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): night_sky_preset",
+    "maxLen": 28
+  },
+  "ui.building.action.weather_event": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): weather_event",
+    "maxLen": 28
+  },
+  "ui.building.action.sky_event": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): sky_event",
+    "maxLen": 28
+  },
+  "ui.building.action.play_ball": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): play_ball",
+    "maxLen": 28
+  },
+  "ui.building.action.field_surface": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): field_surface",
+    "maxLen": 28
+  },
+  "ui.building.action.play_together": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): play_together",
+    "maxLen": 28
+  },
+  "ui.building.action.run": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): run",
+    "maxLen": 28
+  },
+  "ui.building.action.jump_balance": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): jump_balance",
+    "maxLen": 28
+  },
+  "ui.building.action.parkour": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): parkour",
+    "maxLen": 28
+  },
+  "ui.building.action.gather_fiber": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): gather_fiber",
+    "maxLen": 28
+  },
+  "ui.building.action.seed_collection": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): seed_collection",
+    "maxLen": 28
+  },
+  "ui.building.action.seed_select": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): seed_select",
+    "maxLen": 28
+  },
+  "ui.building.action.plant_brush": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): plant_brush",
+    "maxLen": 28
+  },
+  "ui.building.action.water_beds": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): water_beds",
+    "maxLen": 28
+  },
+  "ui.building.action.grow_flowers": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): grow_flowers",
+    "maxLen": 28
+  },
+  "ui.building.action.grow_vegetables": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): grow_vegetables",
+    "maxLen": 28
+  },
+  "ui.building.action.hybridize": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): hybridize",
+    "maxLen": 28
+  },
+  "ui.building.action.chop_wood": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): chop_wood",
+    "maxLen": 28
+  },
+  "ui.building.action.break_stone": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): break_stone",
+    "maxLen": 28
+  },
+  "ui.building.action.dig_metal": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): dig_metal",
+    "maxLen": 28
+  },
+  "ui.building.action.plant_sapling": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): plant_sapling",
+    "maxLen": 28
+  },
+  "ui.building.action.dig_clay": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): dig_clay",
+    "maxLen": 28
+  },
+  "ui.building.action.dig_crystal": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): dig_crystal",
+    "maxLen": 28
+  },
+  "ui.building.action.grow_rare_trees": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): grow_rare_trees",
+    "maxLen": 28
+  },
+  "ui.building.action.search_vein": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): search_vein",
+    "maxLen": 28
+  },
+  "ui.building.action.master_strike": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): master_strike",
+    "maxLen": 28
+  },
+  "ui.building.action.friendship_path": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): friendship_path",
+    "maxLen": 28
+  },
+  "ui.building.action.call_pet": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): call_pet",
+    "maxLen": 28
+  },
+  "ui.building.action.play_with_pet": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): play_with_pet",
+    "maxLen": 28
+  },
+  "ui.building.action.pet_cosmetic": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): pet_cosmetic",
+    "maxLen": 28
+  },
+  "ui.building.action.flock_flight": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): flock_flight",
+    "maxLen": 28
+  },
+  "ui.building.action.teach_trick": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): teach_trick",
+    "maxLen": 28
+  },
+  "ui.building.action.pet_walk": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): pet_walk",
+    "maxLen": 28
+  },
+  "ui.building.action.fishing": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): fishing",
+    "maxLen": 28
+  },
+  "ui.building.action.shell_collect": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): shell_collect",
+    "maxLen": 28
+  },
+  "ui.building.action.bait_select": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): bait_select",
+    "maxLen": 28
+  },
+  "ui.building.action.night_fishing": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): night_fishing",
+    "maxLen": 28
+  },
+  "ui.building.action.boat_out": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): boat_out",
+    "maxLen": 28
+  },
+  "ui.building.action.dive": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): dive",
+    "maxLen": 28
+  },
+  "ui.building.action.aquarium": {
+    "context": "Bina eyleminin adı (ikonun ekran okuyucu etiketi): aquarium",
+    "maxLen": 28
+  }
+}
