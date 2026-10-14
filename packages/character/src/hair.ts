@@ -37,6 +37,8 @@ export interface HairStyle {
   readonly curl: number;
   readonly bun: boolean;
   readonly ponytail: boolean;
+  /** At kuyruğu örgü: kesit boyunca boğumlar. */
+  readonly braid: boolean;
   /** Uzun saç perdesinin y.headBase altına inişi (0 = yok). */
   readonly flap: number;
 }
@@ -58,6 +60,7 @@ export function hairStyleOf(part: PartDef): HairStyle {
     curl: num(p, "curl", 0),
     bun: num(p, "bun", 0) === 1,
     ponytail: num(p, "ponytail", 0) === 1,
+    braid: num(p, "braid", 0) === 1,
     flap: num(p, "flap", 0),
   };
 }
@@ -268,7 +271,7 @@ export function buildHair(model: HairModel, o: HairBuildOpts, acc: MeshAcc): { r
       ellipsoid(acc, c0, [side, up, fwd], [14, 11.5, 14], o.color, rigid(B.head), o.detail ? 6 : 9, o.detail ? 8 : 14);
     }
   }
-  if (st.ponytail) relocated = buildPonytail(model, o, acc, hatCovers) || relocated;
+  if (st.ponytail) relocated = buildPonytail(model, o, acc, hatCovers, st.braid) || relocated;
   if (st.flap > 0) buildFlap(model, st, o, acc);
   return { relocated };
 }
@@ -277,7 +280,7 @@ function surfaceAt(u: number, v: number): { p: V3; n: V3 } {
   return surface(seg("head"), u, v);
 }
 
-function buildPonytail(model: HairModel, o: HairBuildOpts, acc: MeshAcc, hatCovers: (p: RV3, r: number) => boolean): boolean {
+function buildPonytail(model: HairModel, o: HairBuildOpts, acc: MeshAcc, hatCovers: (p: RV3, r: number) => boolean, braid = false): boolean {
   let u = 0.42;
   let root = surfaceAt(u, 0);
   let relocated = false;
@@ -290,7 +293,7 @@ function buildPonytail(model: HairModel, o: HairBuildOpts, acc: MeshAcc, hatCove
   const p0 = vec.madd(root.p, root.n, h + 1.5);
   const low = relocated;
   const ctrl: V3[] = [p0, vec.add(p0, [0, 1, -11]), vec.add(p0, [0, low ? -10 : -14, -19]), vec.add(p0, [0, low ? -26 : -42, -15])];
-  const N = o.detail ? 6 : 12;
+  const N = braid ? (o.detail ? 12 : 24) : o.detail ? 6 : 12;
   const pts: V3[] = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N, s1 = 1 - t;
@@ -303,6 +306,7 @@ function buildPonytail(model: HairModel, o: HairBuildOpts, acc: MeshAcc, hatCove
   }
   const radius = (i: number) => {
     const t = i / N;
+    if (braid) return (low ? 0.8 : 1) * (4.6 - 1.6 * t) * (0.78 + 0.22 * Math.abs(Math.cos(i * Math.PI * 0.5))) + 1;
     return (low ? 0.8 : 1) * (6 + 3.2 * Math.sin(Math.min(1, t * 1.6) * Math.PI) * (1 - t * 0.3) - 4.2 * smoothstep(0.6, 1, t)) + 1;
   };
   const weight = (i: number) => {

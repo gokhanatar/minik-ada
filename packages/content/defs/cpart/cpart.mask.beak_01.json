@@ -1,0 +1,40 @@
+{
+  "id": "cpart.mask.beak_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "mask",
+    "mask"
+  ],
+  "nameKey": "cpart.mask.beak_01.name",
+  "origin": "base",
+  "slot": "mask",
+  "layer": 6,
+  "covers": 32,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "noseBridge",
+      "ear_l",
+      "ear_r"
+    ],
+    "contact": "face",
+    "params": {
+      "shape": 2
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    18,
+    59
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "cpart.effect.sparkle_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "effect",
+    "effect"
+  ],
+  "nameKey": "cpart.effect.sparkle_01.name",
+  "origin": "base",
+  "slot": "effect",
+  "layer": 6,
+  "covers": 8388608,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "headTop"
+    ],
+    "contact": "aura",
+    "params": {
+      "kind": 0
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

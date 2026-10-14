@@ -29,3 +29,6 @@ export * from "./sharecard/draw";
 export * from "./objects/autojoin";
 export * from "./ghost/line-ghost-view";
 export * from "./actors";
+export * from "./character/avatar-outfit";
+export * from "./character/avatar-clips";
+export * from "./character/avatar-view";

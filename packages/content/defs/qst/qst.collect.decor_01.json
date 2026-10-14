@@ -1,0 +1,44 @@
+{
+  "id": "qst.collect.decor_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "collection"
+  ],
+  "nameKey": "qst.collect.decor_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 3
+  },
+  "kind": "collection",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "place",
+          "mode": "event",
+          "count": 10,
+          "distinct": true
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 45
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "deco.plant.pot_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

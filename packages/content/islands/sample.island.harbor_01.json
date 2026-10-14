@@ -1,0 +1,372 @@
+{
+  "id": "sample.island.harbor_01",
+  "formatVer": 1,
+  "since": "1.0.0",
+  "nameKey": "world.sample.harbor_01.name",
+  "emblem": [
+    5,
+    4,
+    4
+  ],
+  "level": 9,
+  "parcels": [
+    [
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      -1,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "phase": "sunrise",
+  "objects": [
+    {
+      "ref": "bld.nature.pier_01",
+      "pos": [
+        80,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "bld.home.storage_01",
+      "pos": [
+        -72,
+        0,
+        -72
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "deco.prop.barrel_01",
+      "pos": [
+        -24,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.barrel_01",
+      "pos": [
+        -24,
+        0,
+        -72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.barrel_01",
+      "pos": [
+        -8,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.barrel_01",
+      "pos": [
+        24,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.barrel_01",
+      "pos": [
+        40,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.prop.crate_01",
+      "pos": [
+        -40,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.prop.crate_01",
+      "pos": [
+        -24,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.prop.crate_01",
+      "pos": [
+        -40,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.prop.crate_01",
+      "pos": [
+        8,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.prop.crate_01",
+      "pos": [
+        24,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "part.magic.rope_01",
+      "pos": [
+        40,
+        0,
+        -8
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "part.trim.wheel_01",
+      "pos": [
+        -72,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "deco.prop.umbrella_01",
+      "pos": [
+        -88,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.table.table_01",
+      "pos": [
+        -72,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.seat.chair_01",
+      "pos": [
+        -56,
+        0,
+        72
+      ],
+      "yaw": 270,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.light.street_lamp_01",
+      "pos": [
+        56,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.light.street_lamp_01",
+      "pos": [
+        104,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.light.street_lamp_01",
+      "pos": [
+        56,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.light.street_lamp_01",
+      "pos": [
+        104,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.sign.signpost_01",
+      "pos": [
+        8,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.seat.bench_01",
+      "pos": [
+        -16,
+        0,
+        88
+      ],
+      "yaw": 180,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.nature.rock_01",
+      "pos": [
+        -120,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.nature.rock_01",
+      "pos": [
+        120,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.bush_01",
+      "pos": [
+        -120,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.play.mailbox_01",
+      "pos": [
+        -40,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    }
+  ]
+}

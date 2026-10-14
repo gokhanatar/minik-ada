@@ -1,0 +1,40 @@
+{
+  "id": "cpart.hair.sidepart_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "short"
+  ],
+  "nameKey": "cpart.hair.sidepart_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 15,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.short",
+    "params": {
+      "top": 8,
+      "side": 4,
+      "back": 4,
+      "edge": 3,
+      "front": 268,
+      "sideY": 240,
+      "backY": 204,
+      "part": -4
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    44
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

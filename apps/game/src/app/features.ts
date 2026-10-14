@@ -5,8 +5,12 @@ import { registeredFeatures, type GameContext } from "./context";
  * sırası. Her modül `registerFeature({ id, mount, dispose? })` ile kendini kaydeder.
  */
 import "../features/world-clock";
+import "../features/save";
+import "../features/settings";
 import "../features/store";
 import "../features/actors";
+import "../features/avatar";
+import "../features/me";
 
 /** Kayıtlı özellikleri sırayla kurar; biri hata verirse diğerleri yine kurulur. Dönen fonksiyon hepsini söker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

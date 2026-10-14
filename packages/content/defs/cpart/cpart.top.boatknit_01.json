@@ -1,0 +1,40 @@
+{
+  "id": "cpart.top.boatknit_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "knit"
+  ],
+  "nameKey": "cpart.top.boatknit_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 114176,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 2,
+      "neckDepth": 2,
+      "sleeve": 50,
+      "sleeveEase": 2,
+      "hemY": 94,
+      "hemEase": 2,
+      "ease": 1,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    17,
+    33
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "cpart.face.freckles_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "face",
+    "face"
+  ],
+  "nameKey": "cpart.face.freckles_01.name",
+  "origin": "base",
+  "slot": "face",
+  "layer": 0,
+  "covers": 0,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "noseBridge"
+    ],
+    "contact": "decal",
+    "params": {
+      "kind": 0
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    42
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

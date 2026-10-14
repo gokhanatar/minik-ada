@@ -1,0 +1,186 @@
+{
+  "ui.me.tab.wardrobe": {
+    "context": "Ben paneli sekmesi: kıyafet ve görünüm",
+    "maxLen": 16
+  },
+  "ui.me.tab.affinities": {
+    "context": "Ben paneli sekmesi: karakterin 10 eğilimi",
+    "maxLen": 16
+  },
+  "ui.me.tab.pets": {
+    "context": "Ben paneli sekmesi: evcil hayvanlar",
+    "maxLen": 16
+  },
+  "ui.me.mirror": {
+    "context": "Karakterin büyük önizlemesi (ekran okuyucu etiketi)",
+    "maxLen": 24
+  },
+  "ui.me.slots": {
+    "context": "Gardırop yuva şeridi (ekran okuyucu etiketi)",
+    "maxLen": 24
+  },
+  "ui.me.empty": {
+    "context": "Yuvayı boşaltan karo (ekran okuyucu etiketi)",
+    "maxLen": 16
+  },
+  "ui.me.outfit.group": {
+    "context": "Kayıtlı kıyafet yuvaları şeridi (ekran okuyucu)",
+    "maxLen": 24
+  },
+  "ui.me.outfit.slot": {
+    "context": "Kayıtlı kıyafet yuvası; n yuva sırası",
+    "maxLen": 20
+  },
+  "ui.me.outfit.empty": {
+    "context": "Boş kıyafet yuvası; dokununca geçerli kıyafet kaydedilir",
+    "maxLen": 24
+  },
+  "ui.me.outfit.save": {
+    "context": "Geçerli kıyafeti yuvaya kaydetme düğmesi",
+    "maxLen": 12
+  },
+  "ui.me.color.channel": {
+    "context": "Giysinin renk kanalı seçici; n kanal sırası",
+    "maxLen": 16
+  },
+  "ui.me.color.swatch": {
+    "context": "Palet dairesi (ekran okuyucu); n palet dizini",
+    "maxLen": 16
+  },
+  "ui.me.slot.skin": {
+    "context": "Gardırop yuvası: ten rengi",
+    "maxLen": 14
+  },
+  "ui.me.slot.hair": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.top": {
+    "context": "Gardırop yuvası: tişört, gömlek, elbise",
+    "maxLen": 14
+  },
+  "ui.me.slot.bottom": {
+    "context": "Gardırop yuvası: pantolon, etek",
+    "maxLen": 14
+  },
+  "ui.me.slot.shoes": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.jacket": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.hat": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.glasses": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.bag": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.necklace": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.wrist": {
+    "context": "Gardırop yuvası: saat, bilezik",
+    "maxLen": 14
+  },
+  "ui.me.slot.earring": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.beard": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.mask": {
+    "context": "Gardırop yuvası",
+    "maxLen": 14
+  },
+  "ui.me.slot.back": {
+    "context": "Gardırop yuvası: kanat, pelerin",
+    "maxLen": 14
+  },
+  "ui.me.affinity.level": {
+    "context": "Eğilim satırı (ekran okuyucu); name eğilim adı, level 1-10",
+    "maxLen": 40
+  },
+  "ui.me.affinity.curious": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.creative": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.sporty": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.musical": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.explorer": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.collector": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.builder": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.foodie": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.scientist": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.affinity.artist": {
+    "context": "Eğilim adı",
+    "maxLen": 16
+  },
+  "ui.me.pet.none": {
+    "context": "Hayvanlar sekmesi boşken (ekran okuyucu)",
+    "maxLen": 32
+  },
+  "ui.me.pet.path": {
+    "context": "Dost olunmamış hayvanın aşama noktaları (ekran okuyucu)",
+    "maxLen": 24
+  },
+  "ui.me.pet.mode.follow": {
+    "context": "Hayvan kipi: karakterin peşinde yürür",
+    "maxLen": 16
+  },
+  "ui.me.pet.mode.roam": {
+    "context": "Hayvan kipi: adada kendi gezer",
+    "maxLen": 16
+  },
+  "ui.me.pet.mode.rest": {
+    "context": "Hayvan kipi: adadan çekilir, köşede dinlenir",
+    "maxLen": 16
+  },
+  "ui.me.pet.cosmetic.neck": {
+    "context": "Hayvan kozmetik yuvası",
+    "maxLen": 12
+  },
+  "ui.me.pet.cosmetic.head": {
+    "context": "Hayvan kozmetik yuvası",
+    "maxLen": 12
+  },
+  "ui.me.pet.cosmetic.back": {
+    "context": "Hayvan kozmetik yuvası",
+    "maxLen": 12
+  }
+}

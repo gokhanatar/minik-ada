@@ -111,6 +111,38 @@
         ]
       }
     ],
+    "interactionPoints": [
+      {
+        "id": "p0",
+        "kind": "sit",
+        "pos": [
+          -5,
+          7,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "sit",
+        "for": [
+          "player",
+          "npc"
+        ]
+      },
+      {
+        "id": "p1",
+        "kind": "sit",
+        "pos": [
+          5,
+          7,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "sit",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ],
     "cost": 2
   }
 }

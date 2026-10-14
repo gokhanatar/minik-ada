@@ -1,0 +1,43 @@
+{
+  "id": "qst.explore.five_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "explore"
+  ],
+  "nameKey": "qst.explore.five_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.explore.mark_01"
+  },
+  "kind": "explore",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "discovery_find",
+          "mode": "event",
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 260
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "deco.nature.rock_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

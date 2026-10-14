@@ -1,0 +1,44 @@
+{
+  "id": "qst.collect.pet_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "collection",
+    "pet"
+  ],
+  "nameKey": "qst.collect.pet_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 12
+  },
+  "kind": "collection",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "pet_interact",
+          "mode": "event",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 445
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 45,
+  "picture": {
+    "target": "pet.cat.tabby_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}
