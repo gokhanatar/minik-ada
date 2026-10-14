@@ -1,0 +1,40 @@
+{
+  "id": "cpart.wrist.sportwatch_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "wrist",
+    "watch"
+  ],
+  "nameKey": "cpart.wrist.sportwatch_01.name",
+  "origin": "base",
+  "slot": "wrist",
+  "layer": 6,
+  "covers": 0,
+  "needs": 131072,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "wrist_r"
+    ],
+    "contact": "ring",
+    "params": {
+      "side": 1,
+      "face": 1,
+      "band": 13
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    22,
+    59
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

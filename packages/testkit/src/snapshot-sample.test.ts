@@ -43,6 +43,36 @@ describe("örnek adalar", () => {
     expect(r.issues).toEqual([]);
   });
 
+  it("6 örnek ada (docs/29 §8); kimlik, ad anahtarı ve tema benzersiz; adlar Türkçe pakette", () => {
+    expect(samples).toHaveLength(6);
+    const src = samples.map((s) => SampleIsland.parse(s.data));
+    expect(new Set(src.map((s) => s.id)).size).toBe(6);
+    expect(new Set(src.map((s) => s.nameKey)).size).toBe(6);
+    const tr = JSON.parse(readFileSync(join(here, "..", "..", "..", "locales", "tr", "content.json"), "utf8")) as Record<string, string>;
+    for (const s of src) expect(tr[s.nameKey], s.nameKey).toBeTruthy();
+    // tema: her ada en az 20 nesne ve 5 farklı tanım; iki ada aynı tanım kümesini paylaşmaz
+    const sets = src.map((s) => [...new Set(s.objects.map((o) => o.ref))].sort().join(","));
+    for (const [i, s] of src.entries()) {
+      expect(s.objects.length, s.id).toBeGreaterThanOrEqual(20);
+      expect(new Set(s.objects.map((o) => o.ref)).size, s.id).toBeGreaterThanOrEqual(5);
+      expect(sets.indexOf(sets[i]!), s.id).toBe(i);
+    }
+    // binalı ve yapı parçalı adalar da var (mevcut dekor + bina + parça vitrini)
+    expect(src.some((s) => s.objects.some((o) => o.ref.startsWith("bld.")))).toBe(true);
+    expect(src.some((s) => s.objects.some((o) => o.ref.startsWith("part.")))).toBe(true);
+  });
+
+  it.each(samples)("$file: anlık görüntü belirleyici (aynı kaynak aynı bayt) ve salt-okunur ziyarette açılır", ({ data }) => {
+    const a = sampleToMinik(data, OPT);
+    const b = sampleToMinik(data, OPT);
+    if (!a.ok || !b.ok) throw new Error("sampleToMinik");
+    expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+    const v = new VisitSession();
+    expect(v.open({ source: "sample", id: a.id }, a.bytes, { content, contentVersion: "1.0.0" }).ok).toBe(true);
+    expect(v.view!.objects.length).toBe(SampleIsland.parse(data).objects.length);
+    expect(v.command("visit.exit")).toEqual({ ok: true });
+  });
+
   it.each(samples)("$file: oyuncu dosyalarıyla aynı doğrulayıcıdan karantinasız geçer, boyut bütçesi içinde", ({ data }) => {
     const m = sampleToMinik(data, OPT);
     expect(m.ok).toBe(true);

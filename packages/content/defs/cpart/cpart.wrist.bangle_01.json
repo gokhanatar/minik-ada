@@ -1,0 +1,40 @@
+{
+  "id": "cpart.wrist.bangle_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "wrist",
+    "bracelet"
+  ],
+  "nameKey": "cpart.wrist.bangle_01.name",
+  "origin": "base",
+  "slot": "wrist",
+  "layer": 6,
+  "covers": 0,
+  "needs": 131072,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "wrist_l"
+    ],
+    "contact": "ring",
+    "params": {
+      "side": 0,
+      "face": 0,
+      "band": 14
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    18,
+    34
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -62,6 +62,9 @@ importers:
       '@minik/audio':
         specifier: workspace:*
         version: link:../../packages/audio
+      '@minik/character':
+        specifier: workspace:*
+        version: link:../../packages/character
       '@minik/content':
         specifier: workspace:*
         version: link:../../packages/content

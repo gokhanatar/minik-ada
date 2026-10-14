@@ -1,0 +1,42 @@
+{
+  "id": "cpart.wrist.beads_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "wrist",
+    "bracelet"
+  ],
+  "nameKey": "cpart.wrist.beads_01.name",
+  "origin": "base",
+  "slot": "wrist",
+  "layer": 6,
+  "covers": 0,
+  "needs": 131072,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "wrist_l",
+      "wrist_r"
+    ],
+    "contact": "ring",
+    "params": {
+      "side": 2,
+      "face": 0,
+      "band": 8,
+      "beads": 1
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    16,
+    23
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

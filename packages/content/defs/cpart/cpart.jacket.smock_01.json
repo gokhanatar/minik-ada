@@ -1,0 +1,35 @@
+{
+  "id": "cpart.jacket.smock_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "jacket",
+    "apron"
+  ],
+  "nameKey": "cpart.jacket.smock_01.name",
+  "origin": "base",
+  "slot": "jacket",
+  "layer": 4,
+  "covers": 5120,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "hemY": 90,
+      "ease": 0,
+      "apron": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    2,
+    42
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

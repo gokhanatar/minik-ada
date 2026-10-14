@@ -1,0 +1,49 @@
+{
+  "id": "qst.collect.pet_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "collection",
+    "pet"
+  ],
+  "nameKey": "qst.collect.pet_02.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.collect.pet_01"
+  },
+  "kind": "collection",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "pet_interact",
+          "mode": "event",
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 500
+    },
+    {
+      "kind": "currency",
+      "id": "cur.unlock.ilham_01",
+      "n": 10
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "pet.dog.pup_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

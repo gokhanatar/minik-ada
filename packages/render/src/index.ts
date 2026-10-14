@@ -1,4 +1,4 @@
-export * from "./camera/babylon-camera";
+﻿export * from "./camera/babylon-camera";
 export * from "./camera/rig";
 export * from "./island/island-view";
 export * from "./materials";
@@ -31,3 +31,6 @@ export * from "./ghost/line-ghost-view";
 export * from "./creation/pure";
 export * from "./creation/creation-layer";
 export * from "./thumbs/thumb-renderer";
+export * from "./character/avatar-outfit";
+export * from "./character/avatar-clips";
+export * from "./character/avatar-view";

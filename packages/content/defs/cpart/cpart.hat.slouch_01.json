@@ -1,0 +1,47 @@
+{
+  "id": "cpart.hat.slouch_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hat",
+    "beanie"
+  ],
+  "nameKey": "cpart.hat.slouch_01.name",
+  "origin": "base",
+  "slot": "hat",
+  "layer": 6,
+  "covers": 13,
+  "needs": 0,
+  "occupies": 5,
+  "hidesSlots": [],
+  "compressSlots": [
+    "hair"
+  ],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "headTop",
+      "forehead"
+    ],
+    "contact": "seat",
+    "params": {
+      "cls": 2,
+      "depth": 44,
+      "tilt": -2,
+      "cuff": 0,
+      "pom": 0
+    }
+  },
+  "rigid": true,
+  "colorChannels": 2,
+  "defaultColors": [
+    40,
+    24
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

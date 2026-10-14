@@ -1,0 +1,37 @@
+{
+  "id": "cpart.jacket.cardigan_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "jacket",
+    "jacket"
+  ],
+  "nameKey": "cpart.jacket.cardigan_01.name",
+  "origin": "base",
+  "slot": "jacket",
+  "layer": 4,
+  "covers": 114176,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "sleeve": 62,
+      "hemY": 90,
+      "ease": 0,
+      "open": 1,
+      "pocket": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    40,
+    56
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

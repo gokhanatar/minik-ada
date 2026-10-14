@@ -1,6 +1,6 @@
 import type { AbstractEngine, Scene } from "@babylonjs/core";
 import type { ContentDb } from "@minik/content";
-import type { Log, SaveManager, Store } from "@minik/core";
+import type { Log, SaveManager, Storage, Store } from "@minik/core";
 import type { I18n } from "@minik/i18n";
 import type { StoreEntitlements } from "@minik/platform";
 import type { CameraRig, ObjectsView, TerrainView } from "@minik/render";
@@ -46,6 +46,7 @@ export interface GameContext {
 
 export interface GameServices {
   save: SaveManager;
+  storage: Storage;
   entitlements: StoreEntitlements;
   visit: VisitMode;
   photo: PhotoMode;

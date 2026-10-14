@@ -1,0 +1,41 @@
+{
+  "id": "cpart.top.sundress_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "dress"
+  ],
+  "nameKey": "cpart.top.sundress_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 556032,
+  "needs": 0,
+  "hidesSlots": [
+    "bottom"
+  ],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 5,
+      "neckDepth": 8,
+      "sleeve": 0,
+      "skirt": 1,
+      "skirtLen": 17,
+      "skirtFlare": 12,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    18,
+    16
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}
