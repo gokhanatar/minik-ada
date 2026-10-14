@@ -43,7 +43,21 @@ interface BodyVolume {
   sdf(q: RV3): number;
 }
 
+/** Poza bağlı olmayan dış ofset tavanı; her poz için yeniden taranmasın diye mesh başına önbellek. */
+const OUTER_CACHE = new WeakMap<CharacterMesh, Map<string, number>>();
+
 function maxOuter(m: CharacterMesh, id: SegId, toward?: RV3): number {
+  let cache = OUTER_CACHE.get(m);
+  if (!cache) OUTER_CACHE.set(m, (cache = new Map()));
+  const key = toward ? `${id}|${toward.join(",")}` : id;
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  const v = maxOuterScan(m, id, toward);
+  cache.set(key, v);
+  return v;
+}
+
+function maxOuterScan(m: CharacterMesh, id: SegId, toward?: RV3): number {
   const g = m.field.grid(id);
   const s = seg(id);
   let mx = 0;

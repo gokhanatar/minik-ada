@@ -16,13 +16,13 @@ import { channelsOf, num, type PartDef } from "./types";
 export const STRAP_GAP = 0.4;
 export const STRAP_T = 1.4;
 
-interface UV {
+export interface UV {
   u: number;
   v: number;
 }
 
 /** Etkin gövde yüzeyi üzerinde (u, v) adresli nokta ve normal. */
-function eff(f: OffsetField, u: number, v: number, extra = 0): { p: V3; n: V3; base: V3 } {
+export function eff(f: OffsetField, u: number, v: number, extra = 0): { p: V3; n: V3; base: V3 } {
   const s = seg("torso");
   const vv = ((v % 1) + 1) % 1;
   const { p, n } = surface(s, u, vv);
@@ -30,7 +30,7 @@ function eff(f: OffsetField, u: number, v: number, extra = 0): { p: V3; n: V3; b
 }
 
 /** Izgara üzerinde Dijkstra; `allow` düğüm süzgeci. Dönen yol (u, v sarılmamış). */
-function geodesic(f: OffsetField, a: UV, b: UV, allow: (p: RV3) => boolean): UV[] {
+export function geodesic(f: OffsetField, a: UV, b: UV, allow: (p: RV3) => boolean): UV[] {
   const { rows, cols } = f.grid("torso");
   const R = rows.length;
   const pos: V3[] = [];
@@ -91,7 +91,7 @@ function geodesic(f: OffsetField, a: UV, b: UV, allow: (p: RV3) => boolean): UV[
   return path;
 }
 
-function chaikin(pts: UV[], iters: number): UV[] {
+export function chaikin(pts: UV[], iters: number): UV[] {
   let p = pts;
   for (let k = 0; k < iters; k++) {
     const out: UV[] = [p[0]!];
@@ -105,7 +105,7 @@ function chaikin(pts: UV[], iters: number): UV[] {
   return p;
 }
 
-function resample(f: OffsetField, pts: UV[], n: number): UV[] {
+export function resample(f: OffsetField, pts: UV[], n: number): UV[] {
   const P = pts.map((q) => eff(f, q.u, q.v).p);
   const acc = [0];
   for (let i = 1; i < P.length; i++) acc.push(acc[i - 1]! + vec.dist(P[i - 1]!, P[i]!));
@@ -123,7 +123,7 @@ function resample(f: OffsetField, pts: UV[], n: number): UV[] {
 }
 
 /** Şerit: merkez yolu boyunca, genişlik yüzeyde (u, v) Jakobyeniyle açılır. */
-function ribbon(f: OffsetField, path: UV[], width: number, color: number, acc: MeshAcc, samples: FitSample[], tag: string): void {
+export function ribbon(f: OffsetField, path: UV[], width: number, color: number, acc: MeshAcc, samples: FitSample[], tag: string): void {
   const s = seg("torso");
   const n = path.length;
   const rows: number[][] = [];
@@ -163,9 +163,9 @@ function ribbon(f: OffsetField, path: UV[], width: number, color: number, acc: M
   acc.smoothNormals(start);
 }
 
-const mod1 = (v: number) => ((v % 1) + 1) % 1;
+export const mod1 = (v: number) => ((v % 1) + 1) % 1;
 
-function addGeo(acc: MeshAcc, m: Mesh, origin: RV3, axes: readonly [RV3, RV3, RV3], color: number, w: Weight2): void {
+export function addGeo(acc: MeshAcc, m: Mesh, origin: RV3, axes: readonly [RV3, RV3, RV3], color: number, w: Weight2): void {
   const base = acc.count;
   for (let i = 0; i < m.positions.length; i += 3) {
     const x = m.positions[i]!, y = m.positions[i + 1]!, z = m.positions[i + 2]!;
@@ -243,7 +243,8 @@ export function buildBag(part: PartDef, colors: readonly number[] | undefined, f
     const bk = resample(f, chaikin(geodesic(f, A, { u: Bp.u, v: 0.2 }, (q) => q[2] <= 1), 3), detail ? 10 : 16);
     ribbon(f, fr, width, ch.B, acc, samples, part.id);
     ribbon(f, bk, width, ch.B, acc, samples, part.id);
-    const pc = pouch(f, { u: torsoUAtY(hipY - 8), v: 0.27 }, [16, 14, 7], ch, acc, detail);
+    const size: V3 = [clamp(num(p, "pw", 16), 12, 22), clamp(num(p, "ph", 14), 10, 18), clamp(num(p, "pd", 7), 5, 9)];
+    const pc = pouch(f, { u: torsoUAtY(hipY - 8), v: 0.27 }, size, ch, acc, detail);
     res = pc;
     contacts.push(pc.contact);
   }
@@ -251,7 +252,7 @@ export function buildBag(part: PartDef, colors: readonly number[] | undefined, f
   return { pouch: res, contacts };
 }
 
-function uAtRingA(a: number): number {
+export function uAtRingA(a: number): number {
   let lo = torsoUAtY(BODY.y.shoulder), hi = 1;
   for (let i = 0; i < 30; i++) {
     const m = (lo + hi) / 2;

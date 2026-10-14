@@ -40,7 +40,26 @@ export interface SkinOptions {
   readonly covered?: (s: SegDef, r: number, c: number) => boolean;
   /** Kulak gizli mi (saç EAR kaplıyor). */
   readonly hideEars?: boolean;
+  /** Göz yuvası parçasının biçimi (yoksa nokta göz). */
+  readonly eyes?: EyeStyle;
 }
+
+/** Göz biçimi (docs/13 §3.14 göz ailesi): yarıçaplar ab, eğim derece. */
+export interface EyeStyle {
+  readonly rx: number;
+  readonly ry: number;
+  readonly tilt: number;
+  readonly shine: boolean;
+  /** Dış üst köşede iki kirpik. */
+  readonly lash: boolean;
+  /** Uykulu: üst yarıyı örten ten rengi göz kapağı. */
+  readonly lid: boolean;
+  /** Yarım ay: oval yerine yukarı kavisli yay. */
+  readonly arc: boolean;
+  readonly color: number;
+}
+
+const DOT_EYE: EyeStyle = { rx: 4.9, ry: 6.3, tilt: 0, shine: true, lash: false, lid: false, arc: false, color: FIXED.eye };
 
 export function buildSkin(opt: SkinOptions, acc: MeshAcc): void {
   for (const s of SEGMENTS) {
@@ -98,14 +117,41 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
   const H = BODY.head;
   const w = rigid(B.head);
   const lo = opt.detail === 1;
+  const es = opt.eyes ?? DOT_EYE;
   for (const side of [1, -1] as const) {
     // göz: koyu, dikey oval; üstte küçük parıltı
     const e = headFront(side * H.eyeX, H.eyeY);
-    const f = frameAt(e.n);
-    ellipsoid(acc, vec.madd(e.p, f.n, 0.15), [f.side, f.up, f.n], [4.9, 6.3, 1.7], FIXED.eye, w, lo ? 3 : 4, lo ? 6 : 8);
-    if (!lo) {
-      const hp = vec.add(vec.add(vec.madd(e.p, f.n, 1.75), vec.scale(f.up, 2.3)), vec.scale(f.side, side * 1.5));
-      ellipsoid(acc, hp, [f.side, f.up, f.n], [1.5, 1.6, 0.5], FIXED.eyeShine, w, 3, 5);
+    const f0 = frameAt(e.n);
+    const ta = (side * es.tilt * Math.PI) / 180;
+    const f = { n: f0.n, side: vec.norm(vec.add(vec.scale(f0.side, Math.cos(ta)), vec.scale(f0.up, Math.sin(ta)))), up: vec.norm(vec.add(vec.scale(f0.up, Math.cos(ta)), vec.scale(f0.side, -Math.sin(ta)))) };
+    if (es.arc) {
+      const pts: V3[] = [];
+      const M = lo ? 4 : 6;
+      for (let i = 0; i <= M; i++) {
+        const t = i / M;
+        const x = side * H.eyeX + (t - 0.5) * 2 * es.rx;
+        const q = headFront(x, H.eyeY - es.ry * 0.3 + es.ry * 0.6 * Math.sin(Math.PI * t));
+        pts.push(vec.madd(q.p, q.n, 0.35));
+      }
+      tube(acc, pts, (i) => (i === 0 || i === M ? 0.9 : 1.25), () => es.color, () => w, { segs: lo ? 4 : 5, caps: true });
+    } else {
+      ellipsoid(acc, vec.madd(e.p, f.n, 0.15), [f.side, f.up, f.n], [es.rx, es.ry, 1.7], es.color, w, lo ? 3 : 4, lo ? 6 : 8);
+      if (!lo && es.shine && !es.lid) {
+        const hp = vec.add(vec.add(vec.madd(e.p, f.n, 1.75), vec.scale(f.up, es.ry * 0.37)), vec.scale(f.side, side * es.rx * 0.3));
+        ellipsoid(acc, hp, [f.side, f.up, f.n], [1.5, 1.6, 0.5], FIXED.eyeShine, w, 3, 5);
+      }
+      if (es.lid) {
+        // üst yarıyı örten göz kapağı: ten rengi yarım disk, alt kenarı koyu çizgi
+        const lc = vec.add(vec.madd(e.p, f.n, 0.9), vec.scale(f.up, es.ry * 0.5));
+        ellipsoid(acc, lc, [f.side, f.up, f.n], [es.rx + 0.6, es.ry * 0.62, 1.3], opt.skin, w, 3, lo ? 6 : 8);
+      }
+      if (es.lash) {
+        for (const k of [0, 1]) {
+          const a0 = vec.add(vec.add(vec.madd(e.p, f.n, 1), vec.scale(f.up, es.ry * (0.55 - 0.3 * k))), vec.scale(f.side, side * es.rx * (0.62 + 0.28 * k)));
+          const a1 = vec.add(vec.add(a0, vec.scale(f.up, 2.2 - 0.6 * k)), vec.scale(f.side, side * (2.2 + 0.4 * k)));
+          tube(acc, [a0, a1], () => 0.55, () => es.color, () => w, { segs: 4, caps: true });
+        }
+      }
     }
     // allık
     const ck = headFront(side * 35, 225);

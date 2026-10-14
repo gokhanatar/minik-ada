@@ -1,0 +1,979 @@
+{
+  "id": "sample.island.garden_01",
+  "formatVer": 1,
+  "since": "1.0.0",
+  "nameKey": "world.sample.garden_01.name",
+  "emblem": [
+    3,
+    6,
+    2
+  ],
+  "level": 7,
+  "parcels": [
+    [
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      -1,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "phase": "day",
+  "objects": [
+    {
+      "ref": "bld.nature.garden_01",
+      "pos": [
+        0,
+        0,
+        -80
+      ],
+      "yaw": 0,
+      "scale": 4
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -104,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -88,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -72,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -56,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -40,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -24,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        24,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        40,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        56,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        72,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        88,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        104,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -120
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -56
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -56
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        -8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        -8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        56
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        56
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        -120,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.fence.picket_01",
+      "pos": [
+        120,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -88,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -72,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -56,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -88,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        4
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -72,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -56,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        56,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        72,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        4
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        88,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        56,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        72,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        88,
+        0,
+        24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        4
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -88,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        -72,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        72,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.flower_01",
+      "pos": [
+        88,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        4
+      ]
+    },
+    {
+      "ref": "deco.plant.pot_01",
+      "pos": [
+        -8,
+        0,
+        56
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.pot_01",
+      "pos": [
+        8,
+        0,
+        56
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.pot_01",
+      "pos": [
+        -40,
+        0,
+        -24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.pot_01",
+      "pos": [
+        40,
+        0,
+        -24
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        3
+      ]
+    },
+    {
+      "ref": "deco.plant.bush_01",
+      "pos": [
+        -88,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.bush_01",
+      "pos": [
+        -88,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.bush_01",
+      "pos": [
+        88,
+        0,
+        -88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.bush_01",
+      "pos": [
+        88,
+        0,
+        -40
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.water.well_01",
+      "pos": [
+        56,
+        0,
+        88
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.seat.bench_01",
+      "pos": [
+        -48,
+        0,
+        88
+      ],
+      "yaw": 180,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.play.mailbox_01",
+      "pos": [
+        24,
+        0,
+        104
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        1
+      ]
+    },
+    {
+      "ref": "deco.plant.round_tree_01",
+      "pos": [
+        -40,
+        0,
+        72
+      ],
+      "yaw": 0,
+      "scale": 4,
+      "colors": [
+        2
+      ]
+    }
+  ]
+}

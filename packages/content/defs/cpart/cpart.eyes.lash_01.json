@@ -1,0 +1,38 @@
+{
+  "id": "cpart.eyes.lash_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "eyes",
+    "eyes"
+  ],
+  "nameKey": "cpart.eyes.lash_01.name",
+  "origin": "base",
+  "slot": "eyes",
+  "layer": 0,
+  "covers": 0,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "noseBridge"
+    ],
+    "contact": "decal",
+    "params": {
+      "rx": 50,
+      "ry": 62,
+      "lash": 1
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    44
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "ui.terrain.hud": {
+    "context": "HUD düğmesi: arazi araç modunu açar/kapatır. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Arazi araç çubuğu.",
+    "maxLen": 40
+  },
+  "ui.terrain.exit": {
+    "context": "Arazi araç modundan çıkış düğmesi. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.locked": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kilitli araç rozeti.",
+    "maxLen": 60,
+    "placeholders": {
+      "level": "aracı açan Ada Seviyesi"
+    }
+  },
+  "ui.terrain.tool.paint": {
+    "context": "Arazi aracı (paint). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.path": {
+    "context": "Arazi aracı (path). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.erase": {
+    "context": "Arazi aracı (erase). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.raise": {
+    "context": "Arazi aracı (raise). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.lower": {
+    "context": "Arazi aracı (lower). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.flatten": {
+    "context": "Arazi aracı (flatten). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.water": {
+    "context": "Arazi aracı (water). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.tool.land": {
+    "context": "Arazi aracı (land). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.size.1": {
+    "context": "Fırça boyutu (1x1 hücre). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.size.3": {
+    "context": "Fırça boyutu (3x3 hücre). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.size.5": {
+    "context": "Fırça boyutu (5x5 hücre). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.terrain.paint.grass": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (grass).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.drygrass": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (drygrass).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.sand": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (sand).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.soil": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (soil).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.rock": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (rock).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.gravel": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (gravel).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.moss": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (moss).",
+    "maxLen": 24
+  },
+  "ui.terrain.paint.snow": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Taban boyası rengi (snow).",
+    "maxLen": 24
+  },
+  "ui.terrain.skip.TERRAIN_OUTSIDE": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_OUTSIDE); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.TERRAIN_UNDER_BUILDING": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_UNDER_BUILDING); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.TERRAIN_SPLITS_OBJECT": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_SPLITS_OBJECT); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.TERRAIN_WATER_UNDER_OBJECT": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_WATER_UNDER_OBJECT); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.TERRAIN_RANGE": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_RANGE); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.TERRAIN_SLOPE": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_SLOPE); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.RAMP_INVALID": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (RAMP_INVALID); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.PAINT_OVER_WATER": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (PAINT_OVER_WATER); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.TERRAIN_LOCKED": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (TERRAIN_LOCKED); ekranda piktogram.",
+    "maxLen": 60
+  },
+  "ui.terrain.skip.generic": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Darbe atlandı nedeni (generic); ekranda piktogram.",
+    "maxLen": 60
+  }
+}

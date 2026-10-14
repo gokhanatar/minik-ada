@@ -21,6 +21,8 @@ const Patch = z.strictObject({ ...SettingsShape, monthlySpendLimit: count().max(
 
 const SettingsSet = z.object({
   set: Patch,
+  /** Editör kademesi oyuncu tercihidir (docs/14 §3.3, docs/46 §3.7 `player.tier`); kapı istemez. */
+  tier: z.enum(["easy", "free", "master"]).optional(),
   gate: z.literal("settings").optional(),
 });
 type SettingsSet = z.infer<typeof SettingsSet>;
@@ -45,7 +47,7 @@ export const settingsSet: CommandHandler<SettingsSet> = {
   important: true,
   validate(root, p) {
     const keys = Object.keys(p.set);
-    if (keys.length === 0) return reject("bad_payload", "empty");
+    if (keys.length === 0 && !p.tier) return reject("bad_payload", "empty");
     if (needsGate(root, p.set) && p.gate !== "settings") return reject("gate_required", "settings");
     return null;
   },
@@ -55,9 +57,12 @@ export const settingsSet: CommandHandler<SettingsSet> = {
     for (const [k, v] of Object.entries(p.set)) if (v !== undefined) next[k] = v;
     if (p.set.relaxations) next["relaxations"] = canonRelaxations(p.set.relaxations);
     const settings = next as SaveRoot["player"]["settings"];
+    const tier = p.tier ?? root.player.tier;
+    const keys = Object.keys(p.set);
+    if (p.tier) keys.push("tier");
     return {
-      root: { ...root, player: { ...root.player, settings } },
-      events: [{ type: "settings.changed", data: { keys: Object.keys(p.set).sort() } }],
+      root: { ...root, player: { ...root.player, settings, tier } },
+      events: [{ type: "settings.changed", data: { keys: keys.sort() } }],
       inverse: [],
     };
   },

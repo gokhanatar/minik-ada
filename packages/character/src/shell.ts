@@ -313,23 +313,95 @@ export function jacketGarment(part: PartDef, colors: readonly number[] | undefin
   const hemY = clamp(num(c, "hemY", 88), 84, 120);
   const ease = clamp(num(c, "ease", 2), 0, 8);
   const open = num(c, "open", 1) === 1;
+  // önlük: yalnız ön panel (göğüs + karın), boyun askısı ve bel bağı; kolsuz
+  const apron = num(c, "apron", 0) === 1;
+  // kapüşon (aşağıda): ense arkasında yuvarlak yaka rulosu
+  const hood = num(c, "hood", 0) === 1;
+  const pocket = num(c, "pocket", 0) === 1;
+  if (apron) sleeve = 0;
   const torsoF: FieldFn = (_s, _u, v, p) => {
-    const f = Math.min(p[1] - hemY, neckField(NECK.v, 26, p, v));
+    if (apron) return Math.min(p[1] - hemY, 166 - p[1], p[2] - 4, 0.17 - Math.abs(v - 0.5));
+    const f = Math.min(p[1] - hemY, neckField(NECK.v, hood ? 16 : 26, p, v));
     return open && p[2] > 0 ? Math.min(f, Math.abs(p[0]) - 4) : f;
   };
   const field = (s: SegDef): FieldFn | null => {
     if (s.kind === "torso") return torsoF;
-    if (isUpper(s)) return (ss, u) => sleeve - ss.axial(u);
+    if (sleeve > 0 && isUpper(s)) return (ss, u) => sleeve - ss.axial(u);
     if (isFore(s) && sleeve > BODY.arm.upperLen) return (ss, u) => sleeve - BODY.arm.upperLen - ss.axial(u);
     return null;
+  };
+  const regions = (s: SegDef): Region[] => {
+    const out: Region[] = [];
+    if (pocket && s.kind === "torso") out.push({ field: (_s, _u, v, p) => Math.min(6 - Math.abs(p[1] - 104), 0.07 - Math.abs(Math.abs(v - 0.5) - 0.1), p[2]), color: ch.B });
+    out.push({ field: null, color: ch.A });
+    return out;
   };
   return {
     part: part.id,
     lip: true,
     sleeveEnd: sleeve,
     layer: { key: part.id, order: ORDER.jacket, thick: LAYER.outerT, opaque: true, field, ease: () => ease },
-    regions: () => [{ field: null, color: ch.A }],
+    regions,
+    ...(hood || apron
+      ? {
+          extras: (ctx: ExtraCtx, acc: MeshAcc) => {
+            if (hood) buildHoodRoll(ctx, acc, ch.B, part.id);
+            if (apron) buildApronTies(ctx, acc, ch.B, hemY, part.id);
+          },
+        }
+      : {}),
   };
+}
+
+/** Kapüşon rulosu: boyun tabanında arkada kalın, öne doğru incelen yarım halka (etkin yüzeyde). */
+function buildHoodRoll(ctx: ExtraCtx, acc: MeshAcc, color: number, tag: string): void {
+  const f = ctx.field;
+  const s = seg("torso");
+  const N = ctx.detail ? 10 : 18;
+  const pts: V3[] = [];
+  const ws: Weight2[] = [];
+  for (let k = 0; k <= N; k++) {
+    const v = 0.62 + (0.76 * k) / N;
+    const vv = v % 1;
+    const u = torsoUAtY(BODY.y.neckBase - 2);
+    const { p, n } = surface(s, u, vv);
+    const back = Math.max(0, Math.cos(2 * Math.PI * vv));
+    const r = 2.2 + 3.3 * back;
+    const d = f.top("torso", u, vv) + r + 0.3;
+    pts.push(vec.add(vec.madd(p, n, d), [0, r * 0.6, 0]));
+    ws.push(s.weight(u, vv, p));
+    acc.samples.push({ seg: SEG_INDEX.torso, u, v: vv, d: d - r, below: f.top("torso", u, vv), tag });
+  }
+  tube(acc, pts, (i) => 2.2 + 3.3 * Math.max(0, Math.cos(2 * Math.PI * ((0.62 + (0.76 * i) / N) % 1))), () => color, (i) => ws[i]!, { segs: ctx.detail ? 5 : 8, caps: true });
+}
+
+/** Önlük askısı (boyun arkasından iki üst köşeye) ve bel bağı. */
+function buildApronTies(ctx: ExtraCtx, acc: MeshAcc, color: number, hemY: number, tag: string): void {
+  const f = ctx.field;
+  const s = seg("torso");
+  const band = (pts: [number, number][], r: number) => {
+    const path: V3[] = [];
+    const ws: Weight2[] = [];
+    for (const [y, v] of pts) {
+      const u = torsoUAtY(y);
+      const vv = ((v % 1) + 1) % 1;
+      const { p, n } = surface(s, u, vv);
+      const d = f.top("torso", u, vv) + r + 0.2;
+      path.push(vec.madd(p, n, d));
+      ws.push(s.weight(u, vv, p));
+      acc.samples.push({ seg: SEG_INDEX.torso, u, v: vv, d: d - r, below: f.top("torso", u, vv), tag });
+    }
+    tube(acc, path, () => r, () => color, (i) => ws[i]!, { segs: ctx.detail ? 4 : 5, caps: true, aspect: 0.5 });
+  };
+  const waist = Math.min(112, hemY + 16);
+  const ring: [number, number][] = [];
+  for (let k = 0; k <= 16; k++) ring.push([waist, 0.36 - (0.72 * k) / 16]);
+  band(ring, 0.9);
+  for (const side of [1, -1]) {
+    const neck: [number, number][] = [];
+    for (let k = 0; k <= 6; k++) neck.push([166 + 8 * Math.sin((Math.PI / 2) * (k / 6)), 0.5 + side * (0.15 - 0.09 * (k / 6))]);
+    band(neck, 0.8);
+  }
 }
 
 // ---------------------------------------------------------------- yamaları üret

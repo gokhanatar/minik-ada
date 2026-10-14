@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./creation-bake": "./src/creation/pure.ts" },
   "scripts": { "typecheck": "tsc --noEmit -p ." },
   "dependencies": {
     "@babylonjs/core": "9.28.0",

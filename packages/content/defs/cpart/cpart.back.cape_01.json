@@ -1,0 +1,41 @@
+{
+  "id": "cpart.back.cape_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "back",
+    "cape"
+  ],
+  "nameKey": "cpart.back.cape_01.name",
+  "origin": "base",
+  "slot": "back",
+  "layer": 6,
+  "covers": 0,
+  "needs": 0,
+  "occupies": 2048,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "back",
+      "shoulder_l",
+      "shoulder_r"
+    ],
+    "contact": "drape",
+    "params": {
+      "kind": 1,
+      "len": 84
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    41,
+    18
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

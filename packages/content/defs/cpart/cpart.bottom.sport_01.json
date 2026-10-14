@@ -1,0 +1,36 @@
+{
+  "id": "cpart.bottom.sport_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bottom",
+    "shorts"
+  ],
+  "nameKey": "cpart.bottom.sport_01.name",
+  "origin": "base",
+  "slot": "bottom",
+  "layer": 2,
+  "covers": 28672,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "waistY": 108,
+      "legLen": 20,
+      "legEase": 3,
+      "cuff": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    32,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

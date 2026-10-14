@@ -1,0 +1,39 @@
+{
+  "id": "cpart.necklace.scarf_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "necklace",
+    "scarf"
+  ],
+  "nameKey": "cpart.necklace.scarf_01.name",
+  "origin": "base",
+  "slot": "necklace",
+  "layer": 6,
+  "covers": 0,
+  "needs": 1024,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "neck"
+    ],
+    "contact": "drape",
+    "params": {
+      "drop": 10,
+      "thick": 26,
+      "tails": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    23,
+    39
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

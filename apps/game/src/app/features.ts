@@ -1,12 +1,23 @@
-import { registeredFeatures, type GameContext } from "./context";
+﻿import { registeredFeatures, type GameContext } from "./context";
 
 /**
- * Oyun özellikleri listesi (docs/66 İP-00): özellik başına TEK satır, kayıt sırası = kurulum
- * sırası. Her modül `registerFeature({ id, mount, dispose? })` ile kendini kaydeder.
+ * Oyun Ã¶zellikleri listesi (docs/66 Ä°P-00): Ã¶zellik baÅŸÄ±na TEK satÄ±r, kayÄ±t sÄ±rasÄ± = kurulum
+ * sÄ±rasÄ±. Her modÃ¼l `registerFeature({ id, mount, dispose? })` ile kendini kaydeder.
  */
 import "../features/world-clock";
+import "../features/save";
+import "../features/settings";
+import "../features/store";
+import "../features/thumbs";
+import "../features/terrain-tools";
+import "../features/parcels";
+import "../features/world-time";
+import "../features/actors";
+import "../features/avatar";
+import "../features/me";
+import "../features/buildings";
 
-/** Kayıtlı özellikleri sırayla kurar; biri hata verirse diğerleri yine kurulur. Dönen fonksiyon hepsini söker. */
+/** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {
   const mounted: Array<{ dispose?(): void }> = [];
   for (const f of registeredFeatures()) {

@@ -1,0 +1,38 @@
+{
+  "id": "cpart.effect.dust_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "effect",
+    "effect"
+  ],
+  "nameKey": "cpart.effect.dust_01.name",
+  "origin": "base",
+  "slot": "effect",
+  "layer": 6,
+  "covers": 8388608,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "foot_l",
+      "foot_r"
+    ],
+    "contact": "aura",
+    "params": {
+      "kind": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    10,
+    27
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

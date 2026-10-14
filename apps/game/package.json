@@ -23,6 +23,7 @@
     "@capacitor/ios": "8.5.2",
     "@capacitor/share": "8.0.3",
     "@minik/audio": "workspace:*",
+    "@minik/character": "workspace:*",
     "@minik/content": "workspace:*",
     "@minik/core": "workspace:*",
     "@minik/geo": "workspace:*",
@@ -37,6 +38,7 @@
   "devDependencies": {
     "@capacitor/cli": "8.5.2",
     "@playwright/test": "1.63.0",
+    "@minik/testkit": "workspace:*",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "typescript": "6.0.3",
     "vite": "8.3.1"

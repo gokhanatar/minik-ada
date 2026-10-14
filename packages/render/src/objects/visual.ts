@@ -12,6 +12,23 @@ import { meshCacheKey, MeshCache } from "./mesh-cache";
 
 export interface RecipeSource {
   recipe(id: string): Recipe | undefined;
+  /** Uzantı: yaratım ref'leri (`-<id>`) pişmiş mesh'e çözülür (render/creation). */
+  creations?: CreationSource | null;
+}
+
+/** Yaratım ref'i: ada nesne kaydında `ref = -creationId`, dizgede `-<id>`. */
+export const CREATION_REF_RE = /^-\d+$/;
+export const isCreationRef = (ref: string): boolean => CREATION_REF_RE.test(ref);
+
+/** Pişmiş yaratım kaynağı (yaratım pivotuna göre, m). Pişirme bitmemişse undefined. */
+export interface CreationSource {
+  creationMesh(ref: string, detail: Detail): GeoMesh | undefined;
+}
+
+/** Ada nesne kaydının ref dizgesi: içerik kimliği ya da `-<id>` (yaratım). */
+export function tupleRef(root: { idTable: readonly string[] }, t: readonly number[]): string | undefined {
+  const ix = t[1]!;
+  return ix < 0 ? String(ix) : root.idTable[ix];
 }
 
 interface GeoRef {
@@ -52,11 +69,18 @@ export function placeholderMesh(bounds: { min: number[]; size: number[] } | null
 export class VisualLibrary {
   readonly cache = new MeshCache<GeoMesh>(1024);
   private readonly visuals = new Map<string, Visual | null>();
+  private creations: CreationSource | null;
 
   constructor(
     private readonly content: ContentLookup,
     private readonly recipes: RecipeSource,
-  ) {}
+  ) {
+    this.creations = recipes.creations ?? null;
+  }
+
+  setCreations(src: CreationSource | null): void {
+    this.creations = src;
+  }
 
   visual(ref: string): Visual | null {
     let v = this.visuals.get(ref);
@@ -76,6 +100,7 @@ export class VisualLibrary {
 
   /** `extra`: türetilmiş görünüm parametreleri (birleşim şekli); reçetede olmayan anahtar yok sayılır. */
   mesh(ref: string, detail: Detail, extra?: Readonly<Record<string, number>>): GeoMesh {
+    if (isCreationRef(ref)) return this.creations?.creationMesh(ref, detail) ?? this.cache.get(meshCacheKey("placeholder:creation", undefined, 2), () => placeholderMesh(null));
     const v = this.visual(ref);
     const recipe = v?.recipeId ? this.recipes.recipe(v.recipeId) : undefined;
     if (!v || !recipe) return this.cache.get(meshCacheKey(`placeholder:${ref}`, undefined, 2), () => placeholderMesh(v?.bounds ?? null));

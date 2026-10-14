@@ -1,0 +1,38 @@
+{
+  "id": "cpart.top.sporttank_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "tank"
+  ],
+  "nameKey": "cpart.top.sporttank_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 15360,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 5,
+      "neckDepth": 10,
+      "sleeve": 0,
+      "hemY": 92,
+      "hemEase": 1,
+      "stripes": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    39,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

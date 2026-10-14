@@ -12,6 +12,8 @@ import { mountFeatures } from "./app/features";
 import { Interactions } from "./app/interactions";
 import { GameLoop } from "./app/loop";
 import { createObjectPicker } from "./app/object-picker";
+import { showLoadProblem } from "./features/save/boot-screens";
+import { finishPendingWipe } from "./features/save/lifecycle";
 import { mountAudio } from "./audio/audio-binding";
 import { mountDebugMenu } from "./debug/debug-menu";
 import { addRealObjects, benchRoot, grantPlenty } from "./scene/bench";
@@ -20,6 +22,7 @@ import { recipeSource } from "./scene/recipes";
 import { mountGameUi } from "./ui/mount-ui";
 import { createVisitMode } from "./visit/visit-mode";
 import { createPhotoMode } from "./photo/photo-mode";
+import { playHaptic } from "./features/settings/haptics";
 import { bindPhotoI18n } from "./photo/strings";
 
 /**
@@ -68,12 +71,17 @@ async function main(): Promise<void> {
 
   // 2) Storage, 3) içerik.
   const storage = pickStorage();
-  const content = new ContentDb([corePack as unknown as ContentPack]);
+  // Etkinlik paketleri (evt_*) da yüklenir: takvim etkinliği açılınca tanım ve dekorları gerekir.
+  const extraPacks = Object.entries(import.meta.glob("../../../packages/content/dist/*.pack.json", { eager: true, import: "default" }))
+    .filter(([p]) => !p.endsWith("/core.pack.json"))
+    .map(([, v]) => v as unknown as ContentPack);
+  const content = new ContentDb([corePack as unknown as ContentPack, ...extraPacks]);
 
   // 4) Kayıt yükle (kurtarma ağacı), 5) depo. Oyun saati döngüden gelir (oynama süresi).
   const loop = new GameLoop((where, e) => log.event("app", "hook_error", { where, err: String((e as Error)?.stack ?? e) }));
   const gameClock = () => loop.playMs;
   const registry = createRegistry();
+  await finishPendingWipe(storage, log);
   const outcome = await loadProfile({ storage, registry, log, storeOptions: { dev: DEV, content, gameClock } });
   let store: Store;
   if (outcome.kind === "loaded") {
@@ -84,17 +92,14 @@ async function main(): Promise<void> {
     store = new Store(registry, root, { dev: DEV, content, gameClock });
     await storage.write("device/id", new TextEncoder().encode(root.meta.deviceId), true);
   } else {
-    // Daha yeni sürüm veya kurtarma: ekranlar Faz 10'da; şimdilik yüklemeyi durdur.
-    document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui">${outcome.kind}</div>`);
+    // Daha yeni sürüm veya kurtarma: resimli ekranlar (features/save); oyun kurulmaz.
+    await showLoadProblem({ outcome, storage, content, log, appBuild: APP_BUILD, manifestHash: manifest.packs.map((p) => p.sha256).join("").slice(0, 16), dev: DEV, params });
     return;
   }
   // Son bilinen oyun saati: saat eşitlemesinin çapası (world-clock dakikada bir yazar).
   loop.resumePlayAt(Math.max(store.getRoot().meta.playTimeMs, (store.getRoot().world as { anchorMs?: number }).anchorMs ?? 0));
   const save = new SaveManager({ storage, store, wallClock: { nowMs: () => Date.now() }, log, appBuild: APP_BUILD });
   await save.start();
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) void save.flush().then(() => save.snapshot());
-  });
   // Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
   const iapDefs = (corePack as unknown as { defs: { id: string; priceTier?: string }[] }).defs.filter((d) => d.id.startsWith("iap."));
   const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))));
@@ -150,7 +155,6 @@ async function main(): Promise<void> {
   // Girdi: jest makinesi -> niyet -> yerleştirme denetleyicisi, kalanlar kamera.
   const easy = store.getRoot().player.tier === "easy";
   const machine = new GestureMachine({ lassoTool: false, carryMode: easy, longPressPickup: true, objectTwist: true }, easy ? THRESHOLDS_EASY : undefined);
-  let lastHaptic = 0;
   const placement = new PlacementController({
     store,
     content,
@@ -160,13 +164,8 @@ async function main(): Promise<void> {
     lineGhost,
     selection,
     machine,
-    // Titreşim (docs/19 §3.2 tık hızı en çok 12/sn); desteklenmeyen tarayıcıda sessiz.
-    haptic: (k) => {
-      const t = performance.now();
-      if (k === "tick" && t - lastHaptic < 84) return;
-      lastHaptic = t;
-      navigator.vibrate?.(k === "tick" ? 6 : k === "place" ? 14 : 10);
-    },
+    // Titreşim (docs/19 §3.10): platform haptics portu, ayar düzeyi ve hız sınırı features/settings/haptics.
+    haptic: (k) => void playHaptic(k, store.getRoot().player.settings.haptics),
     easy,
     viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
   });
@@ -354,7 +353,7 @@ async function main(): Promise<void> {
     i18n: gameUi.i18n,
     ui: gameUi.controller,
     uiHandle: gameUi.ui,
-    services: { save, entitlements, visit, photo },
+    services: { save, storage, entitlements, visit, photo },
     loop,
     interactions,
   };
