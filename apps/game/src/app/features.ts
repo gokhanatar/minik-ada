@@ -6,6 +6,7 @@ import { registeredFeatures, type GameContext } from "./context";
  */
 import "../features/world-clock";
 import "../features/save";
+import "../features/settings";
 import "../features/store";
 import "../features/avatar";
 import "../features/me";
