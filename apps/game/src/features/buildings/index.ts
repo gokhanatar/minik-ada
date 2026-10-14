@@ -1,0 +1,131 @@
+import { gatherNodes } from "@minik/core";
+import { M_PER_U } from "@minik/render";
+import type { SaveRoot } from "@minik/schema";
+import type { buildingPanel as P } from "@minik/ui";
+import { byPrefix } from "../../app/interactions";
+import { registerFeature, type GameContext } from "../../app/context";
+import { UpgradePreview } from "./preview";
+import { createBuildingSource, type BuildingSourceDeps, type BuildingSourceImpl } from "./source";
+import { buildingOfUid, buildingView, type ContentLike } from "./view";
+
+/**
+ * Bina paneli özelliği (docs/66 İP-07): binaya dokunuş paneli açar (`building`); panel yükseltme
+ * önizlemesi, uzmanlaşma, kaplama, zanaat, araştırma ve Pazar'ı tek yerde toplar. Bu özellik
+ * görünümü kayıttan hesaplayan kaynağı kurar ve dünya eylemlerini (hayalet önizleme, kamera,
+ * yerleştirme) panele verir. Komutlar panelden denetleyiciye gider; burada durum yazılmaz.
+ */
+
+const PANEL = "building";
+
+let offs: Array<() => void> = [];
+let preview: UpgradePreview | null = null;
+let sources = new Map<number, BuildingSourceImpl>();
+
+function objectPos(root: SaveRoot, uid: number): [number, number, number] | null {
+  for (const isl of root.islands) {
+    const o = isl.objects.find((x) => x[0] === uid);
+    if (o) return [o[2] * M_PER_U, (o[3] + 4) * M_PER_U, o[4] * M_PER_U];
+  }
+  return null;
+}
+
+function makeSource(ctx: GameContext, uid: number): BuildingSourceImpl {
+  const content = ctx.content as ContentLike;
+  const focus = (target: number, radius: number): boolean => {
+    const p = objectPos(ctx.store.getRoot(), target);
+    if (!p) return false;
+    ctx.rig.focus(p[0], p[1], p[2], radius);
+    return true;
+  };
+  const world: BuildingSourceDeps["world"] = {
+    previewUpgrade(spec) {
+      const b = buildingOfUid(ctx.store.getRoot(), uid);
+      if (b) preview?.show(uid, b.id, b.level + 1, spec);
+    },
+    endPreview() {
+      preview?.hide();
+    },
+    focusSource(resId) {
+      const root = ctx.store.getRoot();
+      // Ham kaynak: adadaki toplama noktası; işlenmiş malzeme: tarifini yapan istasyon.
+      const node = gatherNodes(root, content).find((n) => n.res === resId);
+      let target = node?.uid ?? null;
+      if (target === null) {
+        for (const id of content.withPrefix("rcp")) {
+          const r = content.get<{ station?: string; output?: { id: string } }>(id);
+          if (r?.output?.id !== resId || !r.station) continue;
+          const ix = root.idTable.indexOf(r.station);
+          const st = ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
+          if (st) {
+            target = st.objectUid;
+            break;
+          }
+        }
+      }
+      if (target === null || !focus(target, 5)) return false;
+      ctx.ui.close(PANEL);
+      return true;
+    },
+    place(ref) {
+      ctx.ui.close(PANEL);
+      ctx.ui.beginPlace(ref);
+    },
+    openBuilding(id, view) {
+      const root = ctx.store.getRoot();
+      const ix = root.idTable.indexOf(id);
+      const st = ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
+      if (st) open(ctx, st.objectUid, view);
+    },
+  };
+  return createBuildingSource({
+    compute: () => buildingView(ctx.store.getRoot(), content, uid),
+    subscribe: (fn) => ctx.store.subscribe(fn),
+    world,
+  });
+}
+
+function open(ctx: GameContext, uid: number, view?: P.SubView): void {
+  sources.get(uid)?.dispose();
+  const source = makeSource(ctx, uid);
+  sources.set(uid, source);
+  ctx.ui.open(PANEL, view ? { uid, source, view } : { uid, source });
+}
+
+function mount(ctx: GameContext): void {
+  preview = new UpgradePreview(ctx);
+  offs.push(
+    ctx.interactions.registerTapHandler(byPrefix("bld"), (t) => {
+      // Bina kaydı olmayan (eski/bozuk) nesne panel açmaz; sıradaki işleyiciye / seçime kalır.
+      if (!buildingOfUid(ctx.store.getRoot(), t.uid)) return false;
+      ctx.ui.open(PANEL, { uid: t.uid });
+      return true;
+    }),
+    ctx.loop.onFrame((dt) => preview?.tick(dt)),
+    ctx.ui.onEvent((e) => {
+      if (e.type === "panel.closed" && e.id === PANEL) {
+        preview?.hide();
+        for (const s of sources.values()) s.dispose();
+        sources.clear();
+        // Yükseltme/zanaat/araştırma/Pazar kritik komutlardır; panel kapanınca diske.
+        void ctx.services.save.flush();
+        return;
+      }
+      if (e.type !== "panel.opened" || e.id !== PANEL || e.args["source"]) return;
+      const uid = e.args["uid"];
+      if (typeof uid === "number") open(ctx, uid, e.args["view"] as P.SubView | undefined);
+    }),
+    () => preview?.dispose(),
+  );
+}
+
+registerFeature({
+  id: "buildings",
+  mount,
+  dispose() {
+    for (const f of offs) f();
+    offs = [];
+    for (const s of sources.values()) s.dispose();
+    sources = new Map();
+    preview = null;
+  },
+});

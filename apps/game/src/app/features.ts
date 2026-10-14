@@ -10,6 +10,7 @@ import "../features/settings";
 import "../features/store";
 import "../features/avatar";
 import "../features/me";
+import "../features/buildings";
 
 /** Kayıtlı özellikleri sırayla kurar; biri hata verirse diğerleri yine kurulur. Dönen fonksiyon hepsini söker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {
