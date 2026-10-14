@@ -1,0 +1,22 @@
+{
+  "ui.parcels.card.title": "Yeni parsel",
+  "ui.parcels.card.open": "Aç",
+  "ui.parcels.card.cancel": "Vazgeç",
+  "ui.parcels.as": "Ada Seviyesi {level, number, integer} gerekir",
+  "ui.parcels.discovery": "Burada bir keşif var",
+  "ui.parcels.milestone": "Önce büyük proje bitmeli",
+  "ui.parcels.cost.have": "{name}: {n, number, integer}, yetiyor",
+  "ui.parcels.cost.miss": "{name}: {n, number, integer}, eksik",
+  "ui.parcels.error.insufficient": "Malzeme eksik",
+  "ui.parcels.error.as_gate": "Ada Seviyesi yetmiyor",
+  "ui.parcels.error.milestone_pending": "Proje bekliyor",
+  "ui.parcels.error.count_mismatch": "Tekrar dene",
+  "ui.parcels.error.not_frontier": "Bu parsel uzak",
+  "ui.parcels.error.generic": "Şimdi açılamıyor",
+  "ui.parcels.reward.title": "Keşif ödülü",
+  "ui.parcels.reward.item": "{name}: {n, number, integer}",
+  "ui.parcels.reward.ok": "Harika",
+  "ui.parcels.balloon.ready": "Parsel açılabilir",
+  "ui.parcels.balloon.locked": "Parsel: maliyeti gör",
+  "ui.parcels.overview": "Genel bakış"
+}

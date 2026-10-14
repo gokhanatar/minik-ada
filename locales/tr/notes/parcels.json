@@ -1,0 +1,97 @@
+{
+  "ui.parcels.card.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Parsel açma kartı.",
+    "maxLen": 40
+  },
+  "ui.parcels.card.open": {
+    "context": "Parsel açma onay düğmesi. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.parcels.card.cancel": {
+    "context": "Parsel kartını kapatır. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.parcels.as": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kartın AS rozeti.",
+    "maxLen": 60,
+    "placeholders": {
+      "level": "gereken Ada Seviyesi"
+    }
+  },
+  "ui.parcels.discovery": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Keşif işareti rozeti.",
+    "maxLen": 60
+  },
+  "ui.parcels.milestone": {
+    "context": "Kartta kilometre taşı projesi bekliyor notu (ikonla birlikte).",
+    "maxLen": 40
+  },
+  "ui.parcels.cost.have": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Maliyet kalemi (elde var).",
+    "maxLen": 60,
+    "placeholders": {
+      "name": "kaynak adı",
+      "n": "gereken miktar"
+    }
+  },
+  "ui.parcels.cost.miss": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Maliyet kalemi (eksik).",
+    "maxLen": 60,
+    "placeholders": {
+      "name": "kaynak adı",
+      "n": "gereken miktar"
+    }
+  },
+  "ui.parcels.error.insufficient": {
+    "context": "Parsel açılamadı notu (insufficient); ikonla birlikte.",
+    "maxLen": 40
+  },
+  "ui.parcels.error.as_gate": {
+    "context": "Parsel açılamadı notu (as_gate); ikonla birlikte.",
+    "maxLen": 40
+  },
+  "ui.parcels.error.milestone_pending": {
+    "context": "Parsel açılamadı notu (milestone_pending); ikonla birlikte.",
+    "maxLen": 40
+  },
+  "ui.parcels.error.count_mismatch": {
+    "context": "Parsel açılamadı notu (count_mismatch); ikonla birlikte.",
+    "maxLen": 40
+  },
+  "ui.parcels.error.not_frontier": {
+    "context": "Parsel açılamadı notu (not_frontier); ikonla birlikte.",
+    "maxLen": 40
+  },
+  "ui.parcels.error.generic": {
+    "context": "Parsel açılamadı notu (generic); ikonla birlikte.",
+    "maxLen": 40
+  },
+  "ui.parcels.reward.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Keşif ödül kartı.",
+    "maxLen": 40
+  },
+  "ui.parcels.reward.item": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ödül kalemi.",
+    "maxLen": 60,
+    "placeholders": {
+      "name": "kaynak adı",
+      "n": "miktar"
+    }
+  },
+  "ui.parcels.reward.ok": {
+    "context": "Ödül kartını kapatır. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.parcels.balloon.ready": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Sis üstündeki maliyet balonu (şartlar tamam).",
+    "maxLen": 60
+  },
+  "ui.parcels.balloon.locked": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Sis üstündeki maliyet balonu.",
+    "maxLen": 60
+  },
+  "ui.parcels.overview": {
+    "context": "HUD düğmesi: kamerayı adanın üstüne alır. İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 14
+  }
+}

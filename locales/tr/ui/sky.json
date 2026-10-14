@@ -1,0 +1,17 @@
+{
+  "ui.sky.hud": "Gök",
+  "ui.sky.title": "Gök Kadranı",
+  "ui.sky.now": "Şimdi: {phase}, {weather}",
+  "ui.sky.phase.title": "Gün evresi",
+  "ui.sky.weather.title": "Hava",
+  "ui.sky.phase.auto": "Doğal",
+  "ui.sky.phase.sunrise": "Gün doğumu",
+  "ui.sky.phase.day": "Gündüz",
+  "ui.sky.phase.sunset": "Gün batımı",
+  "ui.sky.phase.night": "Gece",
+  "ui.sky.weather.auto": "Doğal",
+  "ui.sky.weather.clear": "Açık",
+  "ui.sky.weather.rain": "Yağmur",
+  "ui.sky.weather.fog": "Sis",
+  "ui.sky.weather.snow": "Kar"
+}

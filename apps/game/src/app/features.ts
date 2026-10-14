@@ -9,6 +9,9 @@ import "../features/save";
 import "../features/settings";
 import "../features/store";
 import "../features/thumbs";
+import "../features/terrain-tools";
+import "../features/parcels";
+import "../features/world-time";
 import "../features/avatar";
 import "../features/me";
 
