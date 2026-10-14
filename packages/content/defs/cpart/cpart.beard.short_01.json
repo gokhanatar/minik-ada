@@ -1,0 +1,35 @@
+{
+  "id": "cpart.beard.short_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "beard",
+    "beard"
+  ],
+  "nameKey": "cpart.beard.short_01.name",
+  "origin": "base",
+  "slot": "beard",
+  "layer": 1,
+  "covers": 96,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "beard.full",
+    "params": {
+      "t": 24,
+      "topY": 216,
+      "wrap": -6
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    46
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

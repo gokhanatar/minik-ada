@@ -1,11 +1,17 @@
+import { buildBack } from "./back";
 import { buildBag } from "./bag";
+import { buildBeard } from "./beard";
 import { buildSkin } from "./body";
+import { buildEarrings } from "./earring";
+import { buildEffect } from "./effect";
+import { buildBrows, buildFaceDetail, eyeStyleOf } from "./face";
 import { MeshAcc, type FitSample } from "./builder";
 import { buildGlasses, glassesCorridors, planGlasses } from "./glasses";
 import { buildHair, hairGrid, makeHairModel } from "./hair";
 import { buildHat, hatField, seatOf } from "./hat";
 import { LAYER } from "./body-table";
 import { buildNecklace, buildWatch } from "./jewelry";
+import { buildMask, maskLensPush } from "./mask";
 import { hashTyped, type V3 } from "./math";
 import { OffsetField } from "./offset-field";
 import { DEFAULT_HAIR, DEFAULT_SKIN, ixUv } from "./palette";
@@ -89,6 +95,8 @@ export function compileOutfit(input: OutfitInput): CharacterMesh {
   let m = compileOnce(input, { hair: detail, acc: detail });
   if (m.tris > TRI_CAP && detail === 0) m = compileOnce(input, { hair: 1, acc: 0 });
   if (m.tris > TRI_CAP && detail === 0) m = compileOnce(input, { hair: 1, acc: 1 });
+  // son kademe: bütün kabuklar LOD1 çözünürlüğünde (en kalabalık 18 yuvalı kombinasyonlar)
+  if (m.tris > TRI_CAP && detail === 0) m = compileOnce({ ...input, detail: 1 }, { hair: 1, acc: 1 });
   return m;
 }
 
@@ -114,7 +122,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
 
   // 2) şapka/gözlük planı -> saç modeli (kırpma + koridor)
   const seat = P.hat ? seatOf(P.hat) : null;
-  const gplan = P.glasses ? planGlasses(P.glasses) : null;
+  const gplan = P.glasses ? planGlasses(P.glasses, maskLensPush(P.mask)) : null;
   const hair = makeHairModel(P.hair ?? null, seat, gplan ? glassesCorridors(gplan) : []);
   const hatF = seat ? hatField(seat) : null;
 
@@ -138,6 +146,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
         skin,
         detail,
         hideEars: !!hair.style?.coverEars,
+        ...(P.eyes ? { eyes: eyeStyleOf(P.eyes) } : {}),
         covered: (s, r, c) => {
           if (field.covered(s.id, r, c, 0)) return true;
           if (s !== head) return false;
@@ -165,22 +174,31 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
     if (g.extras) piece(`${g.part}:extra`, slot, "free", () => g.extras!({ field, detail }, acc));
   }
 
-  // 5) saç, şapka, gözlük
-  if (P.hair) {
-    const hairColor = col("hair")?.[0] ?? P.hair.defaultColors[0] ?? DEFAULT_HAIR;
-    piece(P.hair.id, "hair", "shell", () => buildHair(hair, { color: hairColor, detail: dl.hair, field, underHat: hatF }, acc));
+  // 5) yüz yuvaları, sakal, saç, şapka, gözlük
+  const hairColor = col("hair")?.[0] ?? P.hair?.defaultColors[0] ?? DEFAULT_HAIR;
+  // kaş ve sakal varsayılan olarak saç rengini izler ("bağlı renk", docs/13 §3.9)
+  if (P.brow) piece(P.brow.id, "brow", "free", () => buildBrows(P.brow!, col("brow")?.[0] ?? (P.hair ? hairColor : (P.brow!.defaultColors[0] ?? DEFAULT_HAIR)), dl.acc, acc));
+  if (P.face) piece(P.face.id, "face", "free", () => buildFaceDetail(P.face!, col("face"), detail, acc));
+  if (P.beard) piece(P.beard.id, "beard", "shell", () => buildBeard(P.beard!, col("beard")?.[0] ?? (P.hair ? hairColor : (P.beard!.defaultColors[0] ?? DEFAULT_HAIR)), dl.hair, acc));
+  if (P.hair) piece(P.hair.id, "hair", "shell", () => buildHair(hair, { color: hairColor, detail: dl.hair, field, underHat: hatF }, acc));
+  let hatTop = 0;
+  if (P.hat) piece(P.hat.id, "hat", "rigid", () => (hatTop = buildHat(P.hat!, col("hat"), hair, dl.acc, acc).topY), B.head);
+  if (P.mask) piece(P.mask.id, "mask", "rigid", () => buildMask(P.mask!, col("mask"), dl.acc, acc), B.head);
+  if (P.earring) {
+    piece(P.earring.id, "earring", "rigid", () => {
+      for (const c of buildEarrings(P.earring!, col("earring"), dl.acc, acc)) contacts.push({ tag: P.earring!.id, ...c });
+    }, B.head);
   }
-  if (P.hat) piece(P.hat.id, "hat", "rigid", () => buildHat(P.hat!, col("hat"), hair, dl.acc, acc), B.head);
   if (P.glasses && gplan) {
     piece(P.glasses.id, "glasses", "rigid", () => buildGlasses(P.glasses!, col("glasses"), gplan, dl.acc, acc), B.head);
     for (const c of gplan.contacts) contacts.push({ tag: P.glasses.id, p: c.p, surface: c.surface, bone: B.head });
   }
 
   // 6) aksesuarlar (etkin yüzeye)
-  if (P.necklace) piece(P.necklace.id, "necklace", "free", () => buildNecklace(P.necklace!, col("necklace"), field, detail, acc));
+  if (P.necklace) piece(P.necklace.id, "necklace", "free", () => buildNecklace(P.necklace!, col("necklace"), field, dl.acc, acc));
   if (P.wrist) {
     piece(P.wrist.id, "wrist", "rigid", () => {
-      for (const c of buildWatch(P.wrist!, col("wrist"), field, detail, acc)) contacts.push({ tag: P.wrist!.id, ...c });
+      for (const c of buildWatch(P.wrist!, col("wrist"), field, dl.acc, acc)) contacts.push({ tag: P.wrist!.id, ...c });
     });
   }
   if (P.bag) {
@@ -190,6 +208,14 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
     pieces.push({ tag: P.bag.id, slot: "bag", kind: "rigid", start: r.pouch.start, end: r.pouch.end, triStart: r.pouch.triStart, triEnd: acc.tris, bone: r.pouch.bone });
     for (const c of r.contacts) contacts.push({ tag: P.bag.id, p: c.p, surface: c.surface, bone: r.pouch.bone });
   }
+
+  if (P.back) {
+    const r = buildBack(P.back, col("back"), field, dl.acc, acc);
+    if (r.free) pieces.push({ tag: `${P.back.id}:free`, slot: "back", kind: "free", ...r.free, triEnd: r.body ? r.body.triStart : acc.tris });
+    if (r.body) pieces.push({ tag: P.back.id, slot: "back", kind: "rigid", start: r.body.start, end: r.body.end, triStart: r.body.triStart, triEnd: acc.tris, bone: r.body.bone });
+    for (const c of r.contacts) contacts.push({ tag: P.back.id, p: c.p, surface: c.surface, bone: B.chest });
+  }
+  if (P.effect) piece(P.effect.id, "effect", "free", () => buildEffect(P.effect!, col("effect"), dl.acc, acc, hatTop));
 
   // 7) birleştir
   const n = acc.count;

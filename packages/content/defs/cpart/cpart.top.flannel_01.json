@@ -1,0 +1,43 @@
+{
+  "id": "cpart.top.flannel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "shirt",
+    "long"
+  ],
+  "nameKey": "cpart.top.flannel_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 114176,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 4,
+      "neckDepth": 8,
+      "sleeve": 62,
+      "sleeveEase": 2,
+      "hemY": 90,
+      "hemEase": 1,
+      "hemShape": 1,
+      "placket": 1,
+      "stripes": 1
+    }
+  },
+  "colorChannels": 3,
+  "defaultColors": [
+    32,
+    58,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

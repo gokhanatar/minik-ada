@@ -1,0 +1,42 @@
+{
+  "id": "cpart.glasses.lab_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "glasses",
+    "square"
+  ],
+  "nameKey": "cpart.glasses.lab_01.name",
+  "origin": "base",
+  "slot": "glasses",
+  "layer": 6,
+  "covers": 0,
+  "needs": 16,
+  "occupies": 4,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "anchor",
+    "frames": [
+      "noseBridge",
+      "ear_l",
+      "ear_r"
+    ],
+    "contact": "three_point",
+    "params": {
+      "shape": 1,
+      "lensR": 12,
+      "rim": 22
+    }
+  },
+  "rigid": true,
+  "colorChannels": 1,
+  "defaultColors": [
+    22
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

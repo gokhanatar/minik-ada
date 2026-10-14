@@ -1,0 +1,35 @@
+{
+  "id": "cpart.bottom.mini_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bottom",
+    "skirt"
+  ],
+  "nameKey": "cpart.bottom.mini_01.name",
+  "origin": "base",
+  "slot": "bottom",
+  "layer": 2,
+  "covers": 536576,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "waistY": 108,
+      "skirt": 1,
+      "skirtLen": 13,
+      "skirtFlare": 8
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    41
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

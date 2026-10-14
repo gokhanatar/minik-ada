@@ -27,7 +27,8 @@ import {
 const defs = import.meta.glob<PartDef>("../../content/defs/cpart/*.json", { eager: true, import: "default" });
 const PARTS: PartDef[] = Object.values(defs).sort((a, b) => a.id.localeCompare(b.id));
 const by = (id: string) => PARTS.find((p) => p.id === id)!;
-const SLOTS: Slot[] = ["hair", "top", "bottom", "shoes", "hat", "glasses", "bag"];
+/** Geometri yuvaları: ten dışındaki 18 yuva (docs/13 §6.1 ikili kapsama). */
+const SLOTS: Slot[] = ["hair", "beard", "brow", "eyes", "face", "top", "jacket", "bottom", "shoes", "hat", "glasses", "earring", "necklace", "wrist", "bag", "mask", "back", "effect"];
 
 /** Üretici kapsamı için içerik dışı örnek parçalar: ceket (L3), kolye ve saat (L4). */
 const FIXTURES: PartDef[] = [
@@ -47,11 +48,14 @@ const FIXTURES: PartDef[] = [
 ].map((p) => ({ ...p, ...deriveMasks(p as PartDef) }) as PartDef);
 
 describe("beden ve içerik", () => {
-  it("oran 2,5 kafa (tolerans 0,05) ve 30 parça", () => {
+  it("oran 2,5 kafa (tolerans 0,05) ve 120 parça (docs/13 §3.14 slot dağılımı)", () => {
     expect(Math.abs(headsTall() - 2.48)).toBeLessThan(0.05);
-    expect(PARTS).toHaveLength(30);
+    expect(PARTS).toHaveLength(120);
     const count = (s: Slot) => PARTS.filter((p) => p.slot === s).length;
-    expect([count("hair"), count("top"), count("bottom"), count("shoes"), count("hat"), count("glasses"), count("bag")]).toEqual([6, 6, 5, 4, 4, 3, 2]);
+    expect(Object.fromEntries(SLOTS.map((s) => [s, count(s)]))).toEqual({
+      hair: 14, beard: 5, brow: 5, eyes: 7, face: 5, top: 16, jacket: 8, bottom: 12, shoes: 8,
+      hat: 10, glasses: 6, earring: 4, necklace: 4, wrist: 4, bag: 3, mask: 3, back: 3, effect: 3,
+    });
   });
 
   it("içerikteki kapsama maskeleri geometriden türetilenle aynı", () => {
@@ -104,17 +108,25 @@ describe("derleyici", () => {
 });
 
 describe("otomatik oturma testi (CI kapısı)", () => {
-  it(
-    "ikili kombinasyon kapsaması x 20 anahtar poz: 0 hata",
-    () => {
-      const combos = pairwise(slotValues(PARTS, SLOTS));
-      expect(combos.length).toBeGreaterThanOrEqual(42);
-      const r = runFit(combos);
-      expect(r.failures.slice(0, 10)).toEqual([]);
-      expect(r.maxTris).toBeLessThanOrEqual(TRI_CAP);
-    },
-    900_000,
-  );
+  // 18 yuva x 120 parça: ~260 kombinasyon x 20 poz; süre bütçesi için üç parçaya bölünür
+  const combos = pairwise(slotValues(PARTS, SLOTS));
+  it("ikili kapsama kümesi: her yuva çiftinin her parça çifti en az bir kez (beklenen 240..340)", () => {
+    expect(combos.length).toBeGreaterThanOrEqual(240);
+    expect(combos.length).toBeLessThanOrEqual(340);
+  });
+  const CHUNKS = 3;
+  for (let k = 0; k < CHUNKS; k++) {
+    it(
+      `ikili kombinasyon kapsaması x 20 anahtar poz (${k + 1}/${CHUNKS}): 0 hata, üçgen tavanı`,
+      () => {
+        const n = Math.ceil(combos.length / CHUNKS);
+        const r = runFit(combos.slice(k * n, (k + 1) * n));
+        expect(r.failures.slice(0, 10)).toEqual([]);
+        expect(r.maxTris).toBeLessThanOrEqual(TRI_CAP);
+      },
+      900_000,
+    );
+  }
 
   it(
     "ceket, kolye ve saat üreteçleri + ikincil kemik uçları (M7): 0 hata",

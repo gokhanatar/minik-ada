@@ -1,0 +1,43 @@
+{
+  "id": "qst.market.sell_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "market"
+  ],
+  "nameKey": "qst.market.sell_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "building",
+    "id": "bld.community.market_01"
+  },
+  "kind": "craft",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "sell",
+          "mode": "event",
+          "count": 10
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 215
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 40,
+  "picture": {
+    "target": "bld.community.market_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

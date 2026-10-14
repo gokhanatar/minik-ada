@@ -1,0 +1,44 @@
+{
+  "id": "qst.build.parcel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "building",
+    "parcel"
+  ],
+  "nameKey": "qst.build.parcel_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 5
+  },
+  "kind": "building",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "unlock_parcel",
+          "mode": "state",
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 80
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 50,
+  "picture": {
+    "target": "bld.home.house_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

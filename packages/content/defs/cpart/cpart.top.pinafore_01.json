@@ -1,0 +1,42 @@
+{
+  "id": "cpart.top.pinafore_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "top",
+    "dress"
+  ],
+  "nameKey": "cpart.top.pinafore_01.name",
+  "origin": "base",
+  "slot": "top",
+  "layer": 2,
+  "covers": 556544,
+  "needs": 0,
+  "hidesSlots": [
+    "bottom"
+  ],
+  "fit": {
+    "kind": "shell",
+    "cut": {
+      "neck": 0,
+      "neckDepth": 4,
+      "sleeve": 22,
+      "sleeveEase": 2,
+      "skirt": 1,
+      "skirtLen": 20,
+      "skirtFlare": 10,
+      "pocket": 1
+    }
+  },
+  "colorChannels": 2,
+  "defaultColors": [
+    39,
+    11
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}

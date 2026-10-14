@@ -1,4 +1,6 @@
+import { beardField, beardStyleOf } from "./beard";
 import { makeHairModel } from "./hair";
+import { maskShape } from "./mask";
 import { hatField, seatOf } from "./hat";
 import { maskFromCoverage, maskOf, RB } from "./regions";
 import { bottomGarment, shoeGarment, topGarment, jacketGarment, type Garment } from "./shell";
@@ -64,6 +66,20 @@ export function deriveMasks(part: Omit<PartDef, "covers" | "needs" | "occupies">
       return { covers: 0, needs: RB.CHEST, occupies: 0 };
     case "wrist":
       return { covers: 0, needs: RB.WRIST, occupies: 0 };
+    case "beard": {
+      const f = beardField(beardStyleOf(p));
+      return { covers: maskFromCoverage((s, _u, _v, q) => s.kind === "head" && f(q) >= 0, 0.2), needs: 0, occupies: 0 };
+    }
+    case "earring":
+      return { covers: 0, needs: RB.EAR, occupies: 0 };
+    case "mask":
+      // göz maskesi deliklidir: EYES örtmez (docs/13 §3.6 GO x MA notu)
+      return { covers: maskShape(p) === 1 ? 0 : RB.NOSE_MOUTH, needs: 0, occupies: 0 };
+    case "back":
+      // pelerin ve kanat sırtı işgal eder; çanta gövdesi yalnız sırt üstü yaması (alt bel AL ile çakışmasın)
+      return { covers: 0, needs: 0, occupies: RB.BACK_UPPER };
+    case "effect":
+      return { covers: RB.AURA, needs: 0, occupies: 0 };
     default:
       return { covers: 0, needs: 0, occupies: 0 };
   }

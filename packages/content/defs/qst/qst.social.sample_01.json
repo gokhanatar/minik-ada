@@ -1,0 +1,48 @@
+{
+  "id": "qst.social.sample_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "social"
+  ],
+  "nameKey": "qst.social.sample_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 8
+  },
+  "kind": "social",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "visit_island",
+          "mode": "event",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 105
+    },
+    {
+      "kind": "currency",
+      "id": "cur.unlock.ilham_01",
+      "n": 10
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 35,
+  "picture": {
+    "target": "deco.play.mailbox_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

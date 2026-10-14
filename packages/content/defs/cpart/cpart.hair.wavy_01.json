@@ -1,0 +1,43 @@
+{
+  "id": "cpart.hair.wavy_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "hair",
+    "long"
+  ],
+  "nameKey": "cpart.hair.wavy_01.name",
+  "origin": "base",
+  "slot": "hair",
+  "layer": 6,
+  "covers": 2207,
+  "needs": 0,
+  "hidesSlots": [],
+  "fit": {
+    "kind": "volume",
+    "recipe": "hair.long",
+    "params": {
+      "top": 8,
+      "side": 9,
+      "back": 9,
+      "edge": 4,
+      "front": 264,
+      "sideY": 202,
+      "backY": 196,
+      "coverEars": 1,
+      "part": -3,
+      "curl": 2,
+      "flap": 36
+    }
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    46
+  ],
+  "rigVersion": 1,
+  "for": [
+    "player",
+    "npc"
+  ]
+}
