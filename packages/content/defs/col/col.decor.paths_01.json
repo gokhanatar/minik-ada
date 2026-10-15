@@ -1,0 +1,63 @@
+{
+  "id": "col.decor.paths_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.paths_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.path.stone_path_01"
+    },
+    {
+      "ref": "deco.path.plank_path_01"
+    },
+    {
+      "ref": "deco.path.gravel_path_01"
+    },
+    {
+      "ref": "deco.path.brick_path_01"
+    },
+    {
+      "ref": "deco.path.marble_path_01"
+    },
+    {
+      "ref": "deco.path.sand_path_01"
+    },
+    {
+      "ref": "deco.path.stepstone_path_01"
+    },
+    {
+      "ref": "deco.path.dock_path_01"
+    },
+    {
+      "ref": "deco.path.clover_tile_01"
+    },
+    {
+      "ref": "deco.path.honeycomb_tile_01"
+    },
+    {
+      "ref": "deco.path.pattern_tile_01"
+    },
+    {
+      "ref": "deco.path.deck_tile_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

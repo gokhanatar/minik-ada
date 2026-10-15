@@ -39,6 +39,13 @@ interface VisualDef {
   geo?: GeoRef;
   spatial?: { visualBounds?: { min: number[]; size: number[] } };
   levels?: { geo?: GeoRef; spatial?: { visualBounds?: { min: number[]; size: number[] } } }[];
+  specializations?: { key: string; geoParams?: Record<string, number> }[];
+}
+
+/** Binanın gerçek görünümü: seviye (1..) ve uzmanlık anahtarı; kayıttaki `BuildingState`ten gelir. */
+export interface BuildingLook {
+  level: number;
+  spec?: string | undefined;
 }
 
 export interface Visual {
@@ -48,12 +55,16 @@ export interface Visual {
   bounds: { min: number[]; size: number[] } | null;
 }
 
-export function resolveVisual(content: ContentLookup, ref: string): Visual | null {
+export function resolveVisual(content: ContentLookup, ref: string, look?: BuildingLook): Visual | null {
   const def = content.get<VisualDef>(ref);
   if (!def) return null;
-  const geo = def.geo ?? def.levels?.[0]?.geo;
-  const vb = def.spatial?.visualBounds ?? def.levels?.[0]?.spatial?.visualBounds ?? null;
-  return { recipeId: geo?.recipe ?? null, params: geo?.params ?? {}, bounds: vb };
+  const levels = def.levels;
+  // Bina: kurulu seviyenin geo'su (+ uzmanlığın geo parametreleri); seviyede geo yoksa 1. seviyeninki.
+  const lv = levels && levels.length > 0 ? levels[Math.min(Math.max(look?.level ?? 1, 1), levels.length) - 1] : undefined;
+  const geo = def.geo ?? lv?.geo ?? levels?.[0]?.geo;
+  const vb = def.spatial?.visualBounds ?? lv?.spatial?.visualBounds ?? levels?.[0]?.spatial?.visualBounds ?? null;
+  const specParams = look?.spec ? def.specializations?.find((s) => s.key === look.spec)?.geoParams : undefined;
+  return { recipeId: geo?.recipe ?? null, params: specParams ? { ...(geo?.params ?? {}), ...specParams } : (geo?.params ?? {}), bounds: vb };
 }
 
 export function placeholderMesh(bounds: { min: number[]; size: number[] } | null): GeoMesh {
@@ -82,11 +93,12 @@ export class VisualLibrary {
     this.creations = src;
   }
 
-  visual(ref: string): Visual | null {
-    let v = this.visuals.get(ref);
+  visual(ref: string, look?: BuildingLook): Visual | null {
+    const key = look ? `${ref}@${look.level}:${look.spec ?? ""}` : ref;
+    let v = this.visuals.get(key);
     if (v === undefined) {
-      v = resolveVisual(this.content, ref);
-      this.visuals.set(ref, v);
+      v = resolveVisual(this.content, ref, look);
+      this.visuals.set(key, v);
     }
     return v;
   }
@@ -99,9 +111,9 @@ export class VisualLibrary {
   }
 
   /** `extra`: türetilmiş görünüm parametreleri (birleşim şekli); reçetede olmayan anahtar yok sayılır. */
-  mesh(ref: string, detail: Detail, extra?: Readonly<Record<string, number>>): GeoMesh {
+  mesh(ref: string, detail: Detail, extra?: Readonly<Record<string, number>>, look?: BuildingLook): GeoMesh {
     if (isCreationRef(ref)) return this.creations?.creationMesh(ref, detail) ?? this.cache.get(meshCacheKey("placeholder:creation", undefined, 2), () => placeholderMesh(null));
-    const v = this.visual(ref);
+    const v = this.visual(ref, look);
     const recipe = v?.recipeId ? this.recipes.recipe(v.recipeId) : undefined;
     if (!v || !recipe) return this.cache.get(meshCacheKey(`placeholder:${ref}`, undefined, 2), () => placeholderMesh(v?.bounds ?? null));
     let given = v.params;

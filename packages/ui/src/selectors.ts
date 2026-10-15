@@ -1,6 +1,6 @@
 import { AS_MAX, AS_THRESHOLDS, economyBalance, type State, type UndoStack } from "@minik/core";
 import type { SaveRoot } from "@minik/schema";
-import type { CatalogItem, CurrencyEntry, UiCatalog } from "./types";
+import type { CatalogItem, CurrencyEntry, ItemSize, ItemStatus, UiCatalog } from "./types";
 
 /**
  * Saf seçiciler (docs/46 §3.6): UI ham durum ağacında gezinmez, yalnızca bunları okur.
@@ -174,4 +174,102 @@ export function jarFill(n: number): number {
 /** 1–5 arası miktar nokta dizisiyle gösterilir; daha büyükse null (kavanoz). */
 export function dotCount(n: number): number | null {
   return n >= 1 && n <= 5 ? n : null;
+}
+
+/** Kur filtreleri (docs/16, plan §5.3): renk dairesi, boyut silüeti, yeni, favori, sahip olunan. */
+export interface CatalogFilters {
+  color: number | null;
+  size: ItemSize | null;
+  onlyNew: boolean;
+  onlyFav: boolean;
+  onlyOwned: boolean;
+}
+
+export const NO_FILTERS: CatalogFilters = { color: null, size: null, onlyNew: false, onlyFav: false, onlyOwned: false };
+
+export const filtersActive = (f: CatalogFilters): boolean => f.color !== null || f.size !== null || f.onlyNew || f.onlyFav || f.onlyOwned;
+
+/** Katalogdaki bina kutularının aşaması (yalnızca `status` taşıyanlar). */
+export function selectStatuses(root: SaveRoot, catalog: UiCatalog): Record<string, ItemStatus> {
+  const out: Record<string, ItemStatus> = {};
+  for (const i of catalog.items) if (i.status) out[i.ref] = i.status(root);
+  return out;
+}
+
+export interface CatalogFlags {
+  statuses: Readonly<Record<string, ItemStatus>>;
+  favorites: ReadonlySet<string>;
+  /** Hazır kopyası olan dekor ya da kurulu (adada/saklıda) bina. */
+  owned: ReadonlySet<string>;
+  /** Henüz seçilip yerleştirilmemiş, kilidi açık kutular. */
+  fresh: ReadonlySet<string>;
+}
+
+export const NO_FLAGS: CatalogFlags = { statuses: {}, favorites: new Set(), owned: new Set(), fresh: new Set() };
+
+export function selectFlags(root: SaveRoot, catalog: UiCatalog): CatalogFlags {
+  const statuses = selectStatuses(root, catalog);
+  const favorites = new Set<string>();
+  for (const ix of root.inventory.favorites) {
+    const r = root.idTable[ix];
+    if (r) favorites.add(r);
+  }
+  const seen = new Set(root.inventory.seenNew);
+  const owned = new Set<string>();
+  const fresh = new Set<string>();
+  for (const i of catalog.items) {
+    const ix = root.idTable.indexOf(i.ref);
+    const st = statuses[i.ref];
+    if ((ix >= 0 && (root.inventory.copies?.[String(ix)] ?? 0) > 0) || st?.phase === "built" || st?.phase === "stored") owned.add(i.ref);
+    if ((ix < 0 || !seen.has(ix)) && st?.phase !== "locked" && st?.phase !== "built") fresh.add(i.ref);
+  }
+  return { statuses, favorites, owned, fresh };
+}
+
+/** Filtre uygular; renk ve boyutu tanımsız öğe renk/boyut süzgecinde elenir. */
+export function filterItems(items: readonly CatalogItem[], f: CatalogFilters, flags: CatalogFlags): CatalogItem[] {
+  return items.filter(
+    (i) =>
+      (f.color === null || i.tone === f.color) &&
+      (f.size === null || i.size === f.size) &&
+      (!f.onlyNew || flags.fresh.has(i.ref)) &&
+      (!f.onlyFav || flags.favorites.has(i.ref)) &&
+      (!f.onlyOwned || flags.owned.has(i.ref)),
+  );
+}
+
+export interface CreationEntry {
+  ref: string;
+  id: number;
+  name: string | null;
+  /** Amblem: üç piktogramın idTable indeksi (adın yerine geçer). */
+  emblem: readonly number[] | null;
+}
+
+/** Bitmiş ve adaya konabilir yaratımlar (yeni olan başta). */
+export function selectCreations(root: SaveRoot): CreationEntry[] {
+  return root.creations
+    .filter((c) => c.state === "finished" && c.space !== undefined)
+    .map((c) => ({ ref: String(-c.id), id: c.id, name: c.name ?? null, emblem: c.emblem ?? null }))
+    .sort((a, b) => b.id - a.id);
+}
+
+export interface PlanEntry {
+  id: number;
+  name: string | null;
+  emblem: readonly number[] | null;
+  /** Desteksiz parça içeriyor: adaya konamaz, yalnızca Atölye'de açılır. */
+  draft: boolean;
+  favorite: boolean;
+}
+
+/** Kayıtlı planlar (favoriler başta, sonra yeniden eskiye). */
+export function selectPlans(root: SaveRoot): PlanEntry[] {
+  const byId = new Map(root.creations.map((c) => [c.id, c]));
+  return root.blueprints
+    .map((b): PlanEntry => {
+      const src = b.origin.kind === "self" ? byId.get(b.origin.creation) : undefined;
+      return { id: b.id, name: src?.name ?? null, emblem: src?.emblem ?? null, draft: b.draft === true, favorite: b.favorite === true };
+    })
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.id - a.id);
 }

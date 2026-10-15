@@ -1,0 +1,131 @@
+{
+  "id": "deco.play.kite_pole_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "kite",
+    "pole",
+    "beach"
+  ],
+  "nameKey": "item.deco.play.kite_pole_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.kite_pole_01"
+  },
+  "recipe": "rcp.deco.kite_pole_01",
+  "cpValue": 15,
+  "theme": [
+    "tropical"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "fabric",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -4,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          16,
+          2
+        ]
+      },
+      {
+        "min": [
+          -3,
+          23,
+          -1
+        ],
+        "size": [
+          8,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          1,
+          31,
+          -1
+        ],
+        "size": [
+          4,
+          3,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -3
+      ],
+      "size": [
+        12,
+        35,
+        6
+      ]
+    },
+    "height": 35,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "cost": 2,
+    "interactionPoints": [
+      {
+        "id": "fly",
+        "kind": "play",
+        "pos": [
+          -3,
+          0,
+          6
+        ],
+        "yaw": 180,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ]
+  }
+}

@@ -301,7 +301,9 @@ window.addEventListener("keydown", (ev) => {
   }
 });
 
-// temas sayfası
+// temas sayfası; `#v=sheet&f=deco.` yalnızca öneki tutan reçeteleri dizer (dekor kataloğu gözden geçirmesi)
+const sheetFilter = new URLSearchParams(location.hash.slice(1)).get("f") ?? "";
+const SHEET_RECIPES = RECIPES.filter((e) => e.recipe.id.startsWith(sheetFilter));
 let thumbs: ThumbRenderer | null = null;
 let sheetBuilt = false;
 async function buildSheet(): Promise<void> {
@@ -310,7 +312,7 @@ async function buildSheet(): Promise<void> {
   grid.replaceChildren();
   const tiles: SheetTile[] = [];
   let pass = 0;
-  for (const entry of RECIPES) {
+  for (const entry of SHEET_RECIPES) {
     const ev = evaluate(entry, {});
     if (!("out" in ev)) continue;
     const e = ev as Evaluated;
@@ -357,8 +359,8 @@ async function buildSheet(): Promise<void> {
     grid.append(el);
     await new Promise((r) => setTimeout(r, 0));
   }
-  $("sheet-summary").textContent = `${pass} / ${RECIPES.length} doğrulayıcıdan geçti`;
-  ($("sheet-download") as HTMLAnchorElement).href = await composeSheet(tiles);
+  $("sheet-summary").textContent = `${pass} / ${SHEET_RECIPES.length} doğrulayıcıdan geçti`;
+  ($("sheet-download") as HTMLAnchorElement).href = await composeSheet(tiles, tiles.length > 60 ? 10 : 5);
   sheetBuilt = true;
 }
 $("sheet-render").onclick = () => void buildSheet();
@@ -425,6 +427,14 @@ partsTab.onclick = () => {
 // otomasyon: sayfayı üret ve tools/geo-studio/out/parca-temas.png olarak yaz
 const geoStudioParts = async (): Promise<string> => saveToDisk("parca-temas.png", await renderParts());
 Object.assign(window, { geoStudioParts });
+// otomasyon: `#v=sheet&f=deco.&auto=sheet` temas sayfasını üretip out/temas-<önek>.png olarak yazar
+if (new URLSearchParams(location.hash.slice(1)).get("auto") === "sheet") {
+  const name = `temas-${sheetFilter.replace(/[^a-z0-9]+/g, "") || "hepsi"}.png`;
+  void (async () => {
+    while (!sheetBuilt) await new Promise((r) => setTimeout(r, 500));
+    return saveToDisk(name, ($("sheet-download") as HTMLAnchorElement).href);
+  })().then((path) => (document.title = `kaydedildi ${path}`), (e: Error) => (document.title = `hata ${e.message}`));
+}
 if (new URLSearchParams(location.hash.slice(1)).get("auto") === "parts") {
   void geoStudioParts().then((path) => (document.title = `kaydedildi ${path}`), (e: Error) => (document.title = `hata ${e.message}`));
 }

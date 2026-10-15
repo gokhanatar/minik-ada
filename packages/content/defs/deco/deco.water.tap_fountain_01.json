@@ -1,0 +1,98 @@
+{
+  "id": "deco.water.tap_fountain_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "water",
+    "fountain",
+    "stone",
+    "tap"
+  ],
+  "nameKey": "item.deco.water.tap_fountain_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "water",
+  "geo": {
+    "recipe": "deco.water.tap_fountain_01"
+  },
+  "recipe": "rcp.deco.tap_fountain_01",
+  "cpValue": 15,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -4
+        ],
+        "size": [
+          8,
+          5,
+          8
+        ]
+      },
+      {
+        "min": [
+          -3,
+          7,
+          -4
+        ],
+        "size": [
+          6,
+          2,
+          5
+        ]
+      },
+      {
+        "min": [
+          -4,
+          11,
+          -4
+        ],
+        "size": [
+          8,
+          2,
+          3
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -5
+      ],
+      "size": [
+        10,
+        14,
+        10
+      ]
+    },
+    "height": 14,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "cost": 2
+  }
+}

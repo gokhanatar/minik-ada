@@ -94,6 +94,10 @@ export function createAppController({ store, placement, log }: ControllerDeps): 
     const r = store.dispatch({ type, payload: { stack: "island" } });
     if (!r.ok) log.event("ui", "history_rejected", { type, code: r.code });
   };
+  // Son yerleştirme görünümü: renk dairesi seçili nesnenin kimliğini buradan alır.
+  let lastView: PlacementView = NO_PLACEMENT;
+  const watch = placement.onStatus((raw) => (lastView = toPlacementView(raw)));
+  void watch;
   const core = createControllerCore({ dispatch: (cmd) => store.dispatch(cmd), log: (sys, ev, data) => log.event(sys, ev, data) });
   return {
     ...core,
@@ -104,8 +108,25 @@ export function createAppController({ store, placement, log }: ControllerDeps): 
     rotate: (dir) => placement.rotate(dir),
     duplicate: () => placement.duplicate(),
     raise: (dy) => placement.raise(dy),
-    // Yeniden renklendirme komutu ve denetleyici API'si henüz yok: tanılamaya yazılır.
-    recolor: (tone) => log.event("ui", "recolor_unwired", { tone }),
+    recolor(tone) {
+      if (lastView.mode !== "selected" || lastView.uid === null) return;
+      const r = store.dispatch({ type: "island.setColor", payload: { uid: lastView.uid, slot: 0, color: tone } });
+      if (!r.ok) log.event("ui", "recolor_rejected", { code: r.code });
+    },
+    placePlan(blueprintId) {
+      const root = store.getRoot();
+      const bp = root.blueprints.find((b) => b.id === blueprintId);
+      if (!bp) return;
+      const known = new Set(root.creations.map((c) => c.id));
+      const r = store.dispatch({ type: "blueprint.build", payload: { blueprint: blueprintId, maxParts: Math.max(1, bp.body[5].length), tier: root.player.tier, target: "island" } });
+      if (!r.ok) {
+        log.event("ui", "plan_rejected", { code: r.code });
+        return;
+      }
+      const made = store.getRoot().creations.filter((c) => !known.has(c.id) && c.state === "finished");
+      const fresh = made[made.length - 1];
+      if (fresh) placement.beginPlace(String(-fresh.id));
+    },
     remove: (mode) => placement.remove(mode),
     select: (uid) => placement.select(uid),
     undo: () => history("history.undo"),

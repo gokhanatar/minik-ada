@@ -200,7 +200,8 @@ export class PlacementController {
 
   /** Katalogdan yeni nesne: ekran ortasında hayalet; onay düğmesiyle yerleşir. */
   beginPlace(ref: string): void {
-    const sp = spatialOf(this.o.content, ref);
+    // Kök verilir: yaratım (`-<id>`) uzayı kayıttadır, bina gerçek seviyesiyle okunur.
+    const sp = spatialOf(this.o.content, ref, undefined, this.o.store.getRoot());
     if (!sp) return;
     this.endLine();
     this.dropGhost();
@@ -820,7 +821,7 @@ export class PlacementController {
     if (!g) return;
     const s = this.o.store;
     if (g.kind === "new") {
-      const res = s.dispatch({ type: "island.placeObject", payload: { ref: g.ref, pos: g.t.pos, yaw: g.t.yaw, scale: g.t.scale } });
+      const res = s.dispatch(this.placeCommand(g));
       if (!res.ok) {
         g.rejected = [res.code, ...res.reasons];
         this.refresh();
@@ -863,6 +864,19 @@ export class PlacementController {
     }
     this.o.machine.cancelCarry();
     this.refresh();
+  }
+
+  /**
+   * Yeni hayaletin onay komutu, ref önekine göre: kurulmamış bina (`bld.*`) -> `building.build`
+   * (bedel + ada nesnesi türetilir); saklı bina, dekor ve yaratım (`-<id>`) -> `island.placeObject`.
+   */
+  private placeCommand(g: Ghost): Command {
+    if (g.ref.startsWith("bld.")) {
+      const root = this.o.store.getRoot();
+      const ix = root.idTable.indexOf(g.ref);
+      if (ix < 0 || !root.buildings.some((b) => b.defIx === ix)) return { type: "building.build", payload: { id: g.ref, pos: g.t.pos, yaw: g.t.yaw } };
+    }
+    return { type: "island.placeObject", payload: { ref: g.ref, pos: g.t.pos, yaw: g.t.yaw, scale: g.t.scale } };
   }
 
   /** Hayaleti kaldır; taşınan nesne seçili değilse chunk'ta yeniden görünür. */

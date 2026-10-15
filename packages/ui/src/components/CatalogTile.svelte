@@ -12,16 +12,26 @@
 
   /** Katalog karosu 72 dp, Kolay Yapı'da 96 dp (docs/19 §3.9). */
   const tile = $derived(m.easy ? 96 : 72);
-  const cost = $derived(costView(item, m.balances, m.deps.catalog));
+  const status = $derived(m.flags.statuses[item.ref] ?? null);
+  const locked = $derived(status?.phase === "locked");
+  const placed = $derived(status?.phase === "built");
+  const stored = $derived(status?.phase === "stored");
+  const fav = $derived(m.flags.favorites.has(item.ref));
+  // Saklı bina bedelsiz yeniden konur; kilitli silüette bedel yerine şart gösterilir.
+  const cost = $derived(costView(stored ? { ...item, cost: [] } : item, m.balances, m.deps.catalog));
   const thumb = $derived(m.thumbnail(item.ref, tile * 2));
   const name = $derived(m.t(item.nameKey));
-  const aria = $derived(m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }));
+  const aria = $derived(
+    locked ? m.t("a11y.build.tile_locked", { name }) : placed ? m.t("a11y.build.tile_placed", { name }) : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
+  );
   function press() {
+    if (locked || placed) return;
     m.beginPlace(item.ref);
   }
 </script>
 
-<button type="button" class="tile" class:short={!cost.affordable} style:--tile={`${tile}px`} aria-label={aria} onclick={press}>
+<div class="wrap" style:--tile={`${tile}px`}>
+<button type="button" class="tile" class:short={!cost.affordable && !locked} class:locked class:placed aria-disabled={locked || placed} aria-label={aria} onclick={press}>
   <span class="thumb">
     {#if thumb}
       <img src={thumb} alt="" draggable="false" />
@@ -29,9 +39,20 @@
       <!-- Küçük resim yoksa palet renginde yuvarlak karo (metin/emoji yok). -->
       <span class="blob" style:background={item.tint}></span>
     {/if}
+    {#if locked}
+      <span class="badge"><Icon id="st.locked" size={24} mode="sleep" /></span>
+    {:else if placed}
+      <span class="badge ok"><Icon id="confirm" size={24} /></span>
+    {/if}
   </span>
   <span class="name mi-label" class:hidden={!m.settings.labels}>{name}</span>
   <span class="cost" aria-hidden="true">
+    {#if locked && status?.gate?.kind === "as"}
+      <!-- Kilit şartı: Ada Seviyesi ikonu + sayı (okumadan: ikon, sayı ikincil). -->
+      <span class="line"><Icon id="level" size={20} /><span class="n" dir="ltr">{m.number(status.gate.n)}</span></span>
+    {:else if locked}
+      <Icon id="st.locked" size={20} mode="sleep" />
+    {:else if !placed}
     {#each cost.lines as line (line.id)}
       <span class="line" class:missing={!line.enough}>
         <Icon id={line.icon} size={20} mode={line.enough ? "idle" : "missing"} />
@@ -42,10 +63,62 @@
         {/if}
       </span>
     {/each}
+    {/if}
   </span>
 </button>
+{#if !locked}
+  <button type="button" class="fav" class:on={fav} aria-pressed={fav} aria-label={m.t(fav ? "a11y.build.fav_remove" : "a11y.build.fav_add", { name })} onclick={() => m.toggleFavorite(item.ref)}>
+    <Icon id="favorite" size={20} mode={fav ? "idle" : "sleep"} />
+  </button>
+{/if}
+</div>
 
 <style>
+  .wrap {
+    position: relative;
+    inline-size: 100%;
+  }
+  .fav {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-end: 2px;
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .fav:focus-visible {
+    outline: 3px solid var(--accent);
+  }
+  .fav.on {
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+  }
+  .tile.locked .thumb > :global(.blob),
+  .tile.locked .thumb > :global(img) {
+    filter: brightness(0.25) saturate(0);
+    opacity: 0.45;
+  }
+  .tile.locked,
+  .tile.placed {
+    cursor: default;
+  }
+  .tile.placed {
+    opacity: 0.7;
+  }
+  .badge {
+    position: absolute;
+    inset-block-end: 4px;
+    inset-inline-end: 4px;
+  }
+  .thumb {
+    position: relative;
+  }
   .tile {
     display: flex;
     flex-direction: column;

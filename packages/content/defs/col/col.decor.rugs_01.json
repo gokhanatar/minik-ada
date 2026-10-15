@@ -1,0 +1,63 @@
+{
+  "id": "col.decor.rugs_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.rugs_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.rug.check_rug_01"
+    },
+    {
+      "ref": "deco.rug.flower_rug_01"
+    },
+    {
+      "ref": "deco.rug.fringe_kilim_01"
+    },
+    {
+      "ref": "deco.rug.geo_kilim_01"
+    },
+    {
+      "ref": "deco.rug.oval_mat_01"
+    },
+    {
+      "ref": "deco.rug.picnic_cloth_01"
+    },
+    {
+      "ref": "deco.rug.round_braid_rug_01"
+    },
+    {
+      "ref": "deco.rug.stripe_rug_01"
+    },
+    {
+      "ref": "deco.rug.diamond_rug_01"
+    },
+    {
+      "ref": "deco.rug.target_rug_01"
+    },
+    {
+      "ref": "deco.rug.patchwork_rug_01"
+    },
+    {
+      "ref": "deco.rug.dot_rug_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

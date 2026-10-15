@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.wicker_armchair_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "seat"
+  ],
+  "nameKey": "item.rcp.deco.wicker_armchair_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.fiber_01",
+      "n": 3
+    },
+    {
+      "id": "res.proc.cloth_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.seat.wicker_armchair_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

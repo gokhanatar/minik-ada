@@ -1,0 +1,63 @@
+{
+  "id": "col.furniture.seating_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "furniture"
+  ],
+  "nameKey": "col.furniture.seating_01.name",
+  "origin": "base",
+  "kind": "furniture",
+  "entries": [
+    {
+      "ref": "deco.seat.cafe_chair_01"
+    },
+    {
+      "ref": "deco.seat.park_bench_iron_01"
+    },
+    {
+      "ref": "deco.seat.log_bench_01"
+    },
+    {
+      "ref": "deco.seat.stone_bench_01"
+    },
+    {
+      "ref": "deco.seat.round_stool_01"
+    },
+    {
+      "ref": "deco.seat.wicker_armchair_01"
+    },
+    {
+      "ref": "deco.seat.floor_cushion_01"
+    },
+    {
+      "ref": "deco.seat.beanbag_pouf_01"
+    },
+    {
+      "ref": "deco.seat.knit_pouf_01"
+    },
+    {
+      "ref": "deco.seat.bar_stool_01"
+    },
+    {
+      "ref": "deco.seat.high_back_chair_01"
+    },
+    {
+      "ref": "deco.seat.loveseat_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

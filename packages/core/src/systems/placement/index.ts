@@ -477,6 +477,87 @@ export const islandSetPrint: CommandHandler<SetPrint> = {
   },
 };
 
-export const placementHandlers = [islandPlaceObject, islandRemoveObjects, islandMoveObjects, trashRestore, islandAdjustCopies, islandSetPrint];
+const SetColor = z.object({
+  uid: Uid,
+  island: int().min(0).max(7).default(0),
+  /** Renk yuvası (nesne kaydındaki üç renk alanından biri); palet düğmesi birinciyi boyar. */
+  slot: int().min(0).max(2).default(0),
+  color: ColorIx,
+});
+type SetColor = z.infer<typeof SetColor>;
+
+/** Ada nesnesini yeniden renklendirir (palet tonu, tek yuva). Ters komut eski tonu geri yazar. */
+export const islandSetColor: CommandHandler<SetColor> = {
+  type: "island.setColor",
+  schema: SetColor,
+  undoable: true,
+  important: false,
+  labelKey: "undo.recolor",
+  validate(root, p) {
+    const island = root.islands[p.island];
+    if (!island) return reject("no_island");
+    if (!island.objects.some((o) => o[0] === p.uid)) return reject("unknown_uid", String(p.uid));
+    return null;
+  },
+  apply(root, p) {
+    const island = root.islands[p.island]!;
+    const old = island.objects.find((o) => o[0] === p.uid)!;
+    const at = 10 + p.slot;
+    const prev = old[at] as number;
+    const objects = island.objects.map((o) => (o[0] === p.uid ? (o.map((v, k) => (k === at ? p.color : v)) as IslandObjectTuple) : o));
+    return {
+      root: withIsland(root, p.island, (i) => ({ ...i, objects })),
+      events: [{ type: "island.colorSet", data: { uid: p.uid, island: p.island, slot: p.slot, color: p.color } }],
+      inverse: [{ type: "island.setColor", payload: { uid: p.uid, island: p.island, slot: p.slot, color: prev } }],
+    };
+  },
+};
+
+const Ref = z.object({ ref: ContentId });
+type Ref = z.infer<typeof Ref>;
+
+const FAVORITES_MAX = 60;
+const RECENT_MAX = 12;
+
+/** Favori ekle/çıkar (envanter `favorites`, idTable indeksi). Tercih olduğu için geri alma yığınına girmez. */
+export const inventoryToggleFavorite: CommandHandler<Ref> = {
+  type: "inventory.toggleFavorite",
+  schema: Ref,
+  undoable: false,
+  important: false,
+  validate(root, p, ctx) {
+    if (!ctx.content.get(p.ref)) return reject("unknown_ref", p.ref);
+    const ix = root.idTable.indexOf(p.ref);
+    if (!(ix >= 0 && root.inventory.favorites.includes(ix)) && root.inventory.favorites.length >= FAVORITES_MAX) return reject("favorites_full");
+    return null;
+  },
+  apply(root, p) {
+    const it = internId(root, p.ref);
+    const favorites = it.root.inventory.favorites;
+    const on = favorites.includes(it.ix);
+    const next = on ? favorites.filter((x) => x !== it.ix) : [it.ix, ...favorites];
+    return { root: { ...it.root, inventory: { ...it.root.inventory, favorites: next } }, events: [{ type: "inventory.favoriteSet", data: { id: p.ref, on: !on } }], inverse: [] };
+  },
+};
+
+/** Son kullanılan rafını günceller (en yeni başta) ve nesneyi "yeni" işaretinden çıkarır (`seenNew`). */
+export const inventoryTouchRecent: CommandHandler<Ref> = {
+  type: "inventory.touchRecent",
+  schema: Ref,
+  undoable: false,
+  important: false,
+  validate(_root, p, ctx) {
+    return ctx.content.get(p.ref) ? null : reject("unknown_ref", p.ref);
+  },
+  apply(root, p) {
+    const it = internId(root, p.ref);
+    const inv = it.root.inventory;
+    const recent = [it.ix, ...inv.recent.filter((x) => x !== it.ix)].slice(0, RECENT_MAX);
+    const seenNew = inv.seenNew.includes(it.ix) ? inv.seenNew : [...inv.seenNew, it.ix];
+    return { root: { ...it.root, inventory: { ...inv, recent, seenNew } }, events: [], inverse: [] };
+  },
+};
+
+export const placementHandlers = [islandPlaceObject, islandRemoveObjects, islandMoveObjects, trashRestore, islandAdjustCopies, islandSetPrint, islandSetColor, inventoryToggleFavorite, inventoryTouchRecent];
 export { validatePlacement, spatialOf, buildingLevel, islandIndex, CONFIRMABLE, CREATION_REF, type PlacementStatus, type ValidationResult, type Candidate, type Fix, type Reason } from "./validate";
 export { worldShape, footprintCells, type Transform } from "./geometry";

@@ -1,12 +1,21 @@
 import type { MessageArgs } from "@minik/i18n";
 import {
+  NO_FILTERS,
+  NO_FLAGS,
   selectBalances,
+  selectCreations,
+  selectFlags,
   selectHistory,
   selectHud,
   selectNav,
+  selectPlans,
   selectSettings,
   selectShelves,
+  type CatalogFilters,
+  type CatalogFlags,
+  type CreationEntry,
   type HistoryView,
+  type PlanEntry,
   type HudView,
   type NavView,
   type SettingsView,
@@ -19,6 +28,7 @@ import { NO_PLACEMENT, type CatalogItem, type PlacementView, type RotateAnchor, 
 export type SheetState = "closed" | "half" | "full";
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const flagsKey = (f: CatalogFlags) => ({ s: f.statuses, f: [...f.favorites], o: [...f.owned], n: [...f.fresh] });
 
 /**
  * Svelte köprüsü (docs/46 §3.6 `fromStore`): depo değişince seçiciler yeniden hesaplanır,
@@ -32,6 +42,10 @@ export class UiModel {
   settings = $state.raw<SettingsView>({ labels: true, handed: "right", textScale: 100, reducedMotion: false, reducedEffects: false, highContrast: false, tier: "easy" });
   balances = $state.raw<Record<string, number>>({});
   shelves = $state.raw<ShelvesView>({ favorites: [], recent: [] });
+  flags = $state.raw<CatalogFlags>(NO_FLAGS);
+  creations = $state.raw<readonly CreationEntry[]>([]);
+  plans = $state.raw<readonly PlanEntry[]>([]);
+  filters = $state.raw<CatalogFilters>(NO_FILTERS);
   placement = $state.raw<PlacementView>(NO_PLACEMENT);
   /** Döndürme halkasının çapası (nesnenin ekran izdüşümü); kamera oynadıkça güncellenir. */
   rotateAnchor = $state.raw<RotateAnchor | null>(null);
@@ -48,6 +62,9 @@ export class UiModel {
   /** Defter düğmesindeki tek nokta (alınabilir sayfa/başarım); Defter özelliği yazar. */
   bookDot = $state(false);
   private readonly panelMirror = new PanelStack();
+  private lastCreations: unknown = null;
+  private lastBlueprints: unknown = null;
+  private lastCreationsForPlans: unknown = null;
 
   readonly itemsByRef: ReadonlyMap<string, CatalogItem>;
 
@@ -74,6 +91,18 @@ export class UiModel {
       if (!same(this.balances, balances)) this.balances = balances;
       const shelves = selectShelves(root, this.deps.catalog);
       if (!same(this.shelves, shelves)) this.shelves = shelves;
+      const flags = selectFlags(root, this.deps.catalog);
+      if (!same(flagsKey(this.flags), flagsKey(flags))) this.flags = flags;
+      // Yaratım ve plan dizileri kök değişmedikçe aynı kalır: yalnızca değişince yeniden hesapla.
+      if (root.creations !== this.lastCreations) {
+        this.lastCreations = root.creations;
+        this.creations = selectCreations(root);
+      }
+      if (root.blueprints !== this.lastBlueprints || root.creations !== this.lastCreationsForPlans) {
+        this.lastBlueprints = root.blueprints;
+        this.lastCreationsForPlans = root.creations;
+        this.plans = selectPlans(root);
+      }
     };
     pull();
     const offs: Array<() => void> = [
@@ -153,5 +182,21 @@ export class UiModel {
     this.placingRef = ref;
     this.sheet = "closed";
     this.deps.controller.beginPlace(ref);
+    // Son kullanılan rafı (yaratım ref'i `-<id>` envanterde tutulmaz).
+    if (!ref.startsWith("-")) this.deps.controller.dispatch({ type: "inventory.touchRecent", payload: { ref } });
+  }
+
+  /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir. */
+  placePlan(id: number): void {
+    this.sheet = "closed";
+    this.deps.controller.placePlan?.(id);
+  }
+
+  toggleFavorite(ref: string): void {
+    this.deps.controller.dispatch({ type: "inventory.toggleFavorite", payload: { ref } });
+  }
+
+  setFilters(f: Partial<CatalogFilters>): void {
+    this.filters = { ...this.filters, ...f };
   }
 }

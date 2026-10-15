@@ -13,8 +13,51 @@
   "entries": [
     {
       "ref": "deco.fence.picket_01"
+    },
+    {
+      "ref": "deco.fence.cross_fence_01"
+    },
+    {
+      "ref": "deco.fence.bamboo_fence_01"
+    },
+    {
+      "ref": "deco.fence.iron_fence_01"
+    },
+    {
+      "ref": "deco.fence.wattle_fence_01"
+    },
+    {
+      "ref": "deco.fence.stone_wall_01"
+    },
+    {
+      "ref": "deco.fence.brick_wall_01"
+    },
+    {
+      "ref": "deco.fence.adobe_wall_01"
+    },
+    {
+      "ref": "deco.fence.riverstone_wall_01"
+    },
+    {
+      "ref": "deco.fence.box_hedge_01"
+    },
+    {
+      "ref": "deco.fence.garden_gate_01"
+    },
+    {
+      "ref": "deco.fence.iron_gate_01"
     }
   ],
-  "rewards": [],
-  "frozen": false
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
 }

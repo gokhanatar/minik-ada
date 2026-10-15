@@ -1,0 +1,74 @@
+{
+  "id": "deco.prop.watering_can_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "watering",
+    "can",
+    "garden"
+  ],
+  "nameKey": "item.deco.prop.watering_can_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.watering_can_01"
+  },
+  "recipe": "rcp.deco.watering_can_01",
+  "cpValue": 15,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "metal",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -1
+        ],
+        "size": [
+          6,
+          5,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -2
+      ],
+      "size": [
+        8,
+        6,
+        4
+      ]
+    },
+    "height": 6,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 2
+  }
+}

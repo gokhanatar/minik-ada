@@ -1,0 +1,119 @@
+{
+  "id": "deco.play.bird_feeder_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "birdfeeder",
+    "bird",
+    "garden",
+    "forest"
+  ],
+  "nameKey": "item.deco.play.bird_feeder_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.bird_feeder_01"
+  },
+  "recipe": "rcp.deco.bird_feeder_01",
+  "cpValue": 15,
+  "theme": [
+    "forest"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          17,
+          2
+        ]
+      },
+      {
+        "min": [
+          -3,
+          19,
+          -3
+        ],
+        "size": [
+          6,
+          2,
+          6
+        ]
+      },
+      {
+        "min": [
+          -3,
+          23,
+          -3
+        ],
+        "size": [
+          6,
+          1,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -4
+      ],
+      "size": [
+        8,
+        25,
+        8
+      ]
+    },
+    "height": 25,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "cost": 2,
+    "interactionPoints": [
+      {
+        "id": "watch",
+        "kind": "look",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "yaw": 180,
+        "animKey": "anim.look",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ]
+  }
+}

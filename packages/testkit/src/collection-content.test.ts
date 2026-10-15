@@ -39,7 +39,7 @@ describe("koleksiyon doğrulayıcı kuralları", () => {
   it("ödül kuralları: taslak ödül taşıyamaz; dondurulmuş sayfa 60 CP + 2..5 İnci; kozmetik henüz teslim edilemez", () => {
     const cp = { kind: "cp", n: 60 };
     const pearl = (n: number) => ({ kind: "currency", id: "cur.premium.inci_01", n });
-    expect(rulesWith((by) => void (by.get("col.decor.fences_01")!["rewards"] = [cp, pearl(3)]))).toContain("V-K04");
+    expect(rulesWith((by) => void (by.get("col.recipe.handcraft_01")!["rewards"] = [cp, pearl(3)]))).toContain("V-K04");
     expect(rulesWith((by) => void (by.get("col.building.founding_01")!["rewards"] = [{ kind: "cp", n: 80 }, pearl(2)]))).toContain("V-K04");
     expect(rulesWith((by) => void (by.get("col.building.founding_01")!["rewards"] = [cp, pearl(9)]))).toContain("V-K04");
     expect(rulesWith((by) => void (by.get("col.building.founding_01")!["rewards"] = [cp, pearl(2), { kind: "item", id: "deco.seat.bench_01" }]))).toEqual(expect.arrayContaining(["V-K04", "V-K05"]));

@@ -1,0 +1,117 @@
+{
+  "id": "deco.plant.hibiscus_bed_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "flower",
+    "hibiscus",
+    "tropical",
+    "bed"
+  ],
+  "nameKey": "item.deco.plant.hibiscus_bed_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.hibiscus_bed_01"
+  },
+  "recipe": "rcp.deco.hibiscus_bed_01",
+  "cpValue": 15,
+  "theme": [
+    "tropical"
+  ],
+  "line": {
+    "spacingU": 16
+  },
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -4
+        ],
+        "size": [
+          1,
+          4,
+          5
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -4
+        ],
+        "size": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "min": [
+          -3,
+          0,
+          3
+        ],
+        "size": [
+          4,
+          4,
+          1
+        ]
+      },
+      {
+        "min": [
+          3,
+          0,
+          -3
+        ],
+        "size": [
+          1,
+          4,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -5
+      ],
+      "size": [
+        10,
+        5,
+        10
+      ]
+    },
+    "height": 5,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

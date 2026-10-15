@@ -17,3 +17,11 @@ assets/build/
 .kotlin/
 packages/content/dist/
 .claude/
+
+# Playwright çıktıları
+test-results/
+playwright-report/
+blob-report/
+apps/game/e2e-results/
+apps/game/test-results/
+apps/game/playwright-report/

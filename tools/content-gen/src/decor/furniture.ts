@@ -1,0 +1,41 @@
+import type { DecorSpec } from "./types";
+
+// Mobilya ve aydınlatma: lambalar, oturaklar, masa/tezgah/raf/sehpa.
+export const DECOR: Record<string, DecorSpec> = {
+  "deco.light.garden_stone_lamp_01": { category: "light", line: 48, overlap: "deco", material: "stone", step: 45, inputs: [["res.raw.stone_01", 3]], tr: "Taş bahçe lambası", trRecipe: "Taş lamba tarifi" },
+  "deco.light.twin_street_lamp_01": { category: "light", line: 64, overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.glass_01", 1]], tr: "Çift sokak lambası", trRecipe: "Sokak lambası tarifi" },
+  "deco.light.mushroom_ground_lamp_01": { category: "light", line: 32, overlap: "deco", material: "clay", step: 45, inputs: [["res.raw.clay_01", 2], ["res.proc.glass_01", 1]], theme: ["forest"], tr: "Mantar lamba", trRecipe: "Mantar lamba tarifi" },
+  "deco.light.bamboo_torch_01": { category: "light", line: 48, overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.fiber_01", 1]], theme: ["tropical"], tr: "Bambu meşale", trRecipe: "Bambu meşale tarifi" },
+  "deco.light.paper_lantern_01": { category: "light", line: 32, overlap: "deco", material: "paper", step: 45, inputs: [["res.raw.fiber_01", 2], ["res.raw.wood_01", 1]], tr: "Kağıt fener", trRecipe: "Kağıt fener tarifi" },
+  "deco.light.ship_lantern_01": { category: "light", overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.glass_01", 1]], tr: "Gemici feneri", trRecipe: "Gemici feneri tarifi" },
+  "deco.light.string_lights_01": { category: "light", overlap: "deco", material: "glass", step: 45, inputs: [["res.raw.wood_01", 3], ["res.proc.glass_01", 1]], tr: "Ampul dizisi", trRecipe: "Ampul dizisi tarifi" },
+  "deco.light.hanging_lantern_post_01": { category: "light", line: 48, overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.metal_01", 1]], tr: "Asılı fener direği", trRecipe: "Fener direği tarifi" },
+  "deco.light.hook_paper_lantern_01": { category: "light", overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 1], ["res.raw.fiber_01", 2]], tr: "Kancalı kağıt fener", trRecipe: "Kancalı fener tarifi" },
+  "deco.light.candle_cluster_01": { category: "light", line: 16, overlap: "small", material: "clay", step: 45, inputs: [["res.raw.clay_01", 1], ["res.raw.fiber_01", 1]], tr: "Mum öbeği", trRecipe: "Mum öbeği tarifi" },
+  "deco.light.oil_lamp_01": { category: "light", overlap: "small", material: "clay", step: 45, inputs: [["res.raw.clay_01", 2]], tr: "Yağ kandili", trRecipe: "Yağ kandili tarifi" },
+  "deco.light.campfire_ring_01": { category: "light", overlap: "solid", material: "stone", step: 45, inputs: [["res.raw.stone_01", 3], ["res.raw.wood_01", 1]], theme: ["forest"], tr: "Kamp ateşi", trRecipe: "Kamp ateşi tarifi" },
+
+  "deco.seat.park_bench_iron_01": { category: "seat", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 6], ["res.raw.metal_01", 2]], tr: "Demir ayaklı bank", trRecipe: "Park bankı tarifi" },
+  "deco.seat.log_bench_01": { category: "seat", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 4]], theme: ["forest"], tr: "Kütük bank", trRecipe: "Kütük bank tarifi" },
+  "deco.seat.stone_bench_01": { category: "seat", overlap: "deco", material: "stone", step: 45, inputs: [["res.raw.stone_01", 8]], tr: "Taş bank", trRecipe: "Taş bank tarifi" },
+  "deco.seat.long_picnic_bench_01": { category: "seat", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 4]], tr: "Uzun piknik bankı", trRecipe: "Piknik bankı tarifi" },
+  "deco.seat.round_stool_01": { category: "seat", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 3]], tr: "Tabure", trRecipe: "Tabure tarifi" },
+  "deco.seat.wicker_armchair_01": { category: "seat", overlap: "deco", material: "plant", step: 45, inputs: [["res.raw.fiber_01", 3], ["res.proc.cloth_01", 1]], tr: "Hasır koltuk", trRecipe: "Hasır koltuk tarifi" },
+  "deco.seat.cafe_chair_01": { category: "seat", overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.cloth_01", 1]], tr: "Kafe sandalyesi", trRecipe: "Kafe sandalye tarifi" },
+  "deco.seat.floor_cushion_01": { category: "seat", overlap: "deco", material: "fabric", step: 45, inputs: [["res.proc.cloth_01", 2], ["res.raw.fiber_01", 1]], tr: "Yer minderi", trRecipe: "Yer minderi tarifi" },
+  "deco.seat.beanbag_pouf_01": { category: "seat", overlap: "deco", material: "fabric", step: 45, inputs: [["res.proc.cloth_01", 2], ["res.raw.fiber_01", 2]], tr: "Armut puf", trRecipe: "Armut puf tarifi" },
+  "deco.seat.knit_pouf_01": { category: "seat", overlap: "deco", material: "fabric", step: 45, inputs: [["res.raw.fiber_01", 3]], tr: "Örgü puf", trRecipe: "Örgü puf tarifi" },
+  "deco.seat.tropical_hammock_01": { category: "seat", overlap: "deco", material: "fabric", step: 45, inputs: [["res.raw.wood_01", 4], ["res.raw.fiber_01", 4]], theme: ["tropical"], tr: "Hamak", trRecipe: "Hamak tarifi" },
+  "deco.seat.deck_lounger_01": { category: "seat", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 5], ["res.proc.cloth_01", 2]], theme: ["tropical"], tr: "Şezlong", trRecipe: "Şezlong tarifi" },
+  "deco.seat.garden_swing_seat_01": { category: "seat", overlap: "deco", material: "wood", step: 45, inputs: [["res.raw.wood_01", 8], ["res.raw.fiber_01", 2]], tr: "Bahçe salıncağı", trRecipe: "Salıncak tarifi" },
+
+  "deco.table.cafe_round_table_01": { category: "table", overlap: "solid", material: "metal", step: 45, inputs: [["res.raw.metal_01", 1], ["res.raw.stone_01", 2]], tr: "Kafe masası", trRecipe: "Kafe masası tarifi" },
+  "deco.table.picnic_long_table_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 8]], tr: "Piknik masası", trRecipe: "Piknik masası tarifi" },
+  "deco.table.log_table_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 4]], theme: ["forest"], tr: "Kütük masa", trRecipe: "Kütük masa tarifi" },
+  "deco.table.kitchen_counter_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 5], ["res.raw.stone_01", 3]], tr: "Mutfak tezgahı", trRecipe: "Tezgah tarifi" },
+  "deco.table.lemonade_stand_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 6], ["res.proc.cloth_01", 2]], tr: "Limonata standı", trRecipe: "Limonata tarifi" },
+  "deco.table.garden_shelf_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 2], ["res.raw.clay_01", 1]], tr: "Bahçe rafı", trRecipe: "Bahçe rafı tarifi" },
+  "deco.table.open_bookshelf_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 3], ["res.raw.fiber_01", 1]], tr: "Açık kitaplık", trRecipe: "Kitaplık tarifi" },
+  "deco.table.low_coffee_table_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 3]], tr: "Alçak sehpa", trRecipe: "Alçak sehpa tarifi" },
+  "deco.table.barrel_side_table_01": { category: "table", overlap: "solid", material: "wood", step: 45, inputs: [["res.raw.wood_01", 3], ["res.raw.metal_01", 1]], tr: "Fıçı sehpa", trRecipe: "Fıçı sehpa tarifi" },
+};

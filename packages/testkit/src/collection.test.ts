@@ -16,6 +16,7 @@ const SIKKE = "cur.soft.sikke_01";
 const FOUNDING = "col.building.founding_01";
 const MATERIALS = "col.material.materials_01";
 const GARDEN_FURN = "col.furniture.garden_01";
+const DRAFT = "col.recipe.handcraft_01";
 const PLACER = "ach.decor.placer_01";
 
 const pearls = (s: Store) => {
@@ -71,7 +72,7 @@ describe("Ada Defteri içeriği", () => {
     }
   });
 
-  it("bugünkü 20 dekor, 16 bina ve 10 malzeme tam bir sayfada", () => {
+  it("bugünkü bütün dekorlar, 16 bina ve 10 malzeme tam bir sayfada", () => {
     const owner = new Map<string, string[]>();
     for (const id of content.withPrefix("col")) {
       for (const e of content.get<{ entries: { ref: string }[] }>(id)!.entries) owner.set(e.ref, [...(owner.get(e.ref) ?? []), id]);
@@ -87,12 +88,16 @@ describe("işaretleme ve sayfa ödülü", () => {
     expect(found(s, "deco.seat.bench_01")).toBe(false);
     expect(place(s, "deco.seat.bench_01", 0, 0).ok).toBe(true);
     expect(found(s, "deco.seat.bench_01")).toBe(true);
-    expect(progress(s, GARDEN_FURN)).toMatchObject({ found: 1, total: 4, complete: false, claimable: false });
+    expect(progress(s, GARDEN_FURN)).toMatchObject({ found: 1, total: 12, complete: false, claimable: false });
     place(s, "deco.seat.chair_01", -64, -64);
     place(s, "deco.table.table_01", 64, -64);
     place(s, "deco.prop.umbrella_01", -64, 64);
-    expect(progress(s, GARDEN_FURN)).toMatchObject({ found: 4, complete: true, claimable: false });
-    const r = s.dispatch({ type: "collection.claimPage", payload: { page: GARDEN_FURN } });
+    expect(progress(s, GARDEN_FURN)).toMatchObject({ found: 4, complete: false, claimable: false });
+    const inc = s.dispatch({ type: "collection.claimPage", payload: { page: GARDEN_FURN } });
+    expect(inc.ok === false && inc.code).toBe("incomplete");
+    // Taslak sayfa (girdileri henüz kesinleşmemiş) ilerler ama alınamaz.
+    expect(progress(s, DRAFT)).toMatchObject({ found: 0, claimable: false });
+    const r = s.dispatch({ type: "collection.claimPage", payload: { page: DRAFT } });
     expect(r.ok === false && r.code).toBe("draft_page");
   });
 
@@ -225,7 +230,8 @@ describe("başarımlar", () => {
   it("Yerleştirici: 10 farklı dekor -> kademe 1 -> +1 İnci; eşik altı reddedilir; aynı dekorun kopyası sayılmaz", () => {
     const s = newGameStore(content);
     fundAll(s);
-    const decos = content.withPrefix("deco");
+    // Su dekoru (köprü, nilüfer) kara hücresine konmaz; yalnızca kara dekorlarıyla say.
+    const decos = content.withPrefix("deco").filter((id) => content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule !== "water");
     const spots: [number, number][] = [];
     for (let x = -104; x <= 104; x += 52) for (let z = -104; z <= 104; z += 52) spots.push([x, z]);
     const first = decos[0]!;

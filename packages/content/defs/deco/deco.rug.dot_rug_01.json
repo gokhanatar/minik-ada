@@ -1,0 +1,88 @@
+{
+  "id": "deco.rug.dot_rug_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "dots",
+    "rectangle"
+  ],
+  "nameKey": "item.deco.rug.dot_rug_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.dot_rug_01"
+  },
+  "recipe": "rcp.deco.dot_rug_01",
+  "cpValue": 20,
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -6
+        ],
+        "size": [
+          18,
+          1,
+          12
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -7
+      ],
+      "size": [
+        20,
+        1,
+        14
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

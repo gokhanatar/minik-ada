@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.loveseat_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "seat"
+  ],
+  "nameKey": "item.rcp.deco.loveseat_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.proc.cloth_01",
+      "n": 4
+    },
+    {
+      "id": "res.raw.wood_01",
+      "n": 2
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.seat.loveseat_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}
