@@ -1,0 +1,14 @@
+{
+  "online.account": false,
+  "online.sync": false,
+  "online.friends": false,
+  "online.visit": false,
+  "online.challenge": false,
+  "online.publicDiscovery": false,
+  "shop.pearlPacks": false,
+  "shop.club": false,
+  "world.map": false,
+  "video.orbitClip": false,
+  "editor.ruleBlocks": false,
+  "debug.menu": false
+}

@@ -19,7 +19,7 @@
     <IconButton icon="me" size={CORE} label={m.t("ui.icon.nav.me")} onpress={() => m.deps.controller.open("me")} />
   {/if}
   {#if m.nav.book}
-    <IconButton icon="book" size={CORE} label={m.t("ui.icon.nav.book")} onpress={() => m.deps.controller.open("book")} />
+    <IconButton icon="book" size={CORE} label={m.t("ui.icon.nav.book")} attention={m.bookDot} onpress={() => m.deps.controller.open("book")} />
   {/if}
   {#if m.nav.world}
     <IconButton icon="world" size={CORE} label={m.t("ui.icon.nav.world")} onpress={() => m.deps.controller.open("world")} />

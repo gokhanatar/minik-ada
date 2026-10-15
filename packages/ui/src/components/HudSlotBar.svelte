@@ -2,6 +2,7 @@
   import { useModel } from "../context";
   import type { HudArea } from "../hud-slots";
   import IconButton from "./IconButton.svelte";
+  import QuestBubble from "./QuestBubble.svelte";
 
   interface Props {
     area: HudArea;
@@ -14,7 +15,11 @@
 {#if slots.length}
   <div class="hud-slots {area}">
     {#each slots as s (s.id)}
-      <IconButton icon={s.icon} size={56} label={m.t(s.labelKey)} attention={s.attention ?? false} onpress={() => s.press()} />
+      {#if s.quest}
+        <QuestBubble slot={s} />
+      {:else}
+        <IconButton icon={s.icon} size={56} label={m.t(s.labelKey)} attention={s.attention ?? false} onpress={() => s.press()} />
+      {/if}
     {/each}
   </div>
 {/if}

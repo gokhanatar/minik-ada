@@ -6,6 +6,22 @@
 /** `top`: üst şerit (HUD'un yanında); `side`: satır sonu kenarında dikey sütun. */
 export type HudArea = "top" | "side";
 
+/**
+ * Görev balonu verisi (docs/27 §3.4): taşıyan yuva düğme yerine resimli balon çizer. İçerik
+ * kimliği yalnızca resim anahtarıdır (küçük resim / katalog ikonu); metin anahtarla gelir.
+ */
+export interface QuestBubbleData {
+  id: string;
+  nameKey: string;
+  kind: string;
+  status: "active" | "claimable";
+  n: number;
+  of: number;
+  target: { ref: string | null; action: string };
+  /** En değerli ödül (rozet); yoksa null. */
+  reward: { ref: string; n: number } | null;
+}
+
 export interface HudSlot {
   id: string;
   area: HudArea;
@@ -15,6 +31,8 @@ export interface HudSlot {
   /** Küçük önce; eşitse ekleme sırası. */
   order?: number;
   attention?: boolean;
+  /** Doluysa yuva görev balonu olarak çizilir (docs/27 §3.4); `icon` yedektir. */
+  quest?: QuestBubbleData;
   press(): void;
 }
 

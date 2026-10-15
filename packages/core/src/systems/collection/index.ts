@@ -258,6 +258,7 @@ export {
   categoryRings,
   DISTINCT_PREFIX,
   EVENT_COUNTERS,
+  foundIds,
   ledgerBadge,
   pageProgress,
   portfolio,
