@@ -1,0 +1,385 @@
+import { ArcRotateCamera, Color3, DirectionalLight, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Camera, type Light, type Material, type Matrix, type Scene } from "@babylonjs/core";
+import { flatPartOf, flattenCreation, type FlatPart, type PartGeom, type PartXf } from "@minik/core";
+import { geoToBabylon, CreationBaker, M_PER_U, mergePlaced, type PartRecipes } from "@minik/render";
+import type { Creation, SaveRoot } from "@minik/schema";
+import type { ContentDb } from "@minik/content";
+import type { Hit } from "./session";
+
+/**
+ * İzole editör sahnesi (docs/14 §3.2): ada sahnesiyle aynı Babylon `Scene` içinde, ama ayrı kök
+ * düğüm (uzak ofset), ayrı katman maskesi, ayrı kamera ve ayrı stüdyo ışığı. Ada nesneleri editör
+ * kamerasında görünmez, editör nesneleri ada kamerasında görünmez; ada ışıkları editör nesnelerini
+ * aydınlatmaz (Gök Kadranı etkilemez). Tabla 8x8 hücre, boyut kutusu 8x8x12 hücre.
+ *
+ * Çekirdek koordinatı U (tamsayı); sahne metresi = U / 16 (`M_PER_U`). Hareketsiz parça başına
+ * bir mesh (seçim/sürükleme için); pişmiş tek mesh yalnızca Bitir sonrası adada çizilir.
+ */
+
+export const EDITOR_LAYER = 0x10000000;
+/** Editör kökünün dünya ofseti (m): adadan uzak, kamera kırpma düzlemlerinin dışında. */
+const OFFSET = new Vector3(4096, 0, 4096);
+const DEG = Math.PI / 180;
+const BOX_U: [number, number, number] = [128, 192, 128];
+
+interface PartMesh {
+  mesh: Mesh;
+  sig: string;
+}
+
+export interface StageOptions {
+  scene: Scene;
+  content: ContentDb;
+  recipes: PartRecipes;
+  material: Material;
+}
+
+const norm = (n: number) => (Math.abs(n) < 0.5 ? 0 : Math.sign(n));
+
+export class EditorStage {
+  readonly root: TransformNode;
+  readonly camera: ArcRotateCamera;
+  private readonly scene: Scene;
+  private readonly content: ContentDb;
+  private readonly material: Material;
+  private readonly baker: CreationBaker;
+  private readonly parts = new Map<number, PartMesh>();
+  private readonly statics: Mesh[] = [];
+  private readonly lights: Light[] = [];
+  private readonly saved: Array<{ light: Light; mask: number }> = [];
+  private readonly selBox: Mesh;
+  private readonly marker: Mesh;
+  private ghost: { mesh: Mesh; sig: string } | null = null;
+  private prevCamera: Camera | null = null;
+  private shown = false;
+  private t = 0;
+  private hiddenPid: number | null = null;
+
+  constructor(o: StageOptions) {
+    this.scene = o.scene;
+    this.content = o.content;
+    this.material = o.material;
+    this.baker = new CreationBaker(o.recipes);
+    const scene = o.scene;
+    this.root = new TransformNode("editor_root", scene);
+    this.root.position.copyFrom(OFFSET);
+
+    // Çevre: sonsuz mesafede krem-mavi kubbe, zemin tablası, ızgara ve boyut kutusu çizgileri.
+    const dome = MeshBuilder.CreateSphere("editor_dome", { diameter: 300, sideOrientation: Mesh.BACKSIDE, segments: 12 }, scene);
+    const domeMat = new StandardMaterial("editor_dome_mat", scene);
+    domeMat.disableLighting = true;
+    domeMat.emissiveColor = Color3.FromHexString("#E9EEF6");
+    domeMat.backFaceCulling = false;
+    dome.material = domeMat;
+    dome.infiniteDistance = true;
+    dome.isPickable = false;
+    this.adopt(dome, false);
+
+    const table = MeshBuilder.CreateBox("editor_table", { width: 8.6, height: 0.4, depth: 8.6 }, scene);
+    const tableMat = new StandardMaterial("editor_table_mat", scene);
+    tableMat.diffuseColor = Color3.FromHexString("#FBF1DC");
+    tableMat.specularColor = Color3.Black();
+    tableMat.emissiveColor = Color3.FromHexString("#F1E4C8");
+    table.material = tableMat;
+    table.position.set(4, -0.2, 4);
+    table.isPickable = false;
+    this.adopt(table);
+
+    const grid: Vector3[][] = [];
+    for (let i = 0; i <= 8; i++) {
+      grid.push([new Vector3(i, 0.01, 0), new Vector3(i, 0.01, 8)]);
+      grid.push([new Vector3(0, 0.01, i), new Vector3(8, 0.01, i)]);
+    }
+    const gridLines = MeshBuilder.CreateLineSystem("editor_grid", { lines: grid }, scene);
+    gridLines.color = Color3.FromHexString("#D9C9A6");
+    gridLines.isPickable = false;
+    this.adopt(gridLines);
+
+    const [bw, bh, bd] = [BOX_U[0] * M_PER_U, BOX_U[1] * M_PER_U, BOX_U[2] * M_PER_U];
+    const c = [
+      [0, 0, 0], [bw, 0, 0], [bw, 0, bd], [0, 0, bd],
+      [0, bh, 0], [bw, bh, 0], [bw, bh, bd], [0, bh, bd],
+    ].map(([x, y, z]) => new Vector3(x!, y!, z!));
+    const edge = (a: number, b: number) => [c[a]!, c[b]!];
+    const frame = MeshBuilder.CreateLineSystem("editor_box", { lines: [edge(0, 4), edge(1, 5), edge(2, 6), edge(3, 7), edge(4, 5), edge(5, 6), edge(6, 7), edge(7, 4)] }, scene);
+    frame.color = Color3.FromHexString("#B7C5DA");
+    frame.alpha = 0.6;
+    frame.isPickable = false;
+    this.adopt(frame);
+
+    // Seçim kutusu (tel kafes) ve soket işareti.
+    this.selBox = MeshBuilder.CreateBox("editor_sel", { size: 1 }, scene);
+    const selMat = new StandardMaterial("editor_sel_mat", scene);
+    selMat.wireframe = true;
+    selMat.disableLighting = true;
+    selMat.emissiveColor = Color3.FromHexString("#E2705F");
+    this.selBox.material = selMat;
+    this.selBox.isPickable = false;
+    this.selBox.setEnabled(false);
+    this.adopt(this.selBox);
+    this.marker = MeshBuilder.CreateSphere("editor_marker", { diameter: 0.34, segments: 8 }, scene);
+    const markMat = new StandardMaterial("editor_marker_mat", scene);
+    markMat.disableLighting = true;
+    markMat.emissiveColor = Color3.FromHexString("#4FB86A");
+    this.marker.material = markMat;
+    this.marker.isPickable = false;
+    this.marker.setEnabled(false);
+    this.adopt(this.marker);
+
+    // Sabit stüdyo ışığı (gündüz): yalnızca editör katmanını aydınlatır.
+    const hemi = new HemisphericLight("editor_hemi", new Vector3(0, 1, 0), scene);
+    hemi.intensity = 0.8;
+    hemi.groundColor = new Color3(0.62, 0.58, 0.68);
+    hemi.includeOnlyWithLayerMask = EDITOR_LAYER;
+    const sun = new DirectionalLight("editor_sun", new Vector3(-0.4, -1, -0.5), scene);
+    sun.intensity = 0.6;
+    sun.includeOnlyWithLayerMask = EDITOR_LAYER;
+    this.lights.push(hemi, sun);
+
+    this.camera = new ArcRotateCamera("editor_cam", -Math.PI / 2 - 0.65, 1.05, 24, new Vector3(OFFSET.x + 4, 2.2, OFFSET.z + 4), scene);
+    this.camera.fov = (25 * Math.PI) / 180;
+    this.camera.minZ = 0.5;
+    this.camera.maxZ = 400;
+    this.camera.layerMask = EDITOR_LAYER;
+    // Editör eğimi 5..85 derece (docs/18 §3.7); beta dikeyden ölçülür.
+    this.camera.lowerBetaLimit = 5 * DEG;
+    this.camera.upperBetaLimit = 85 * DEG;
+    this.camera.lowerRadiusLimit = 7;
+    this.camera.upperRadiusLimit = 46;
+    this.root.setEnabled(false);
+    this.camera.detachControl();
+    this.setVisible(false);
+  }
+
+  private adopt(m: Mesh, parented = true): void {
+    m.layerMask = EDITOR_LAYER;
+    if (parented) m.parent = this.root;
+    this.statics.push(m);
+  }
+
+  private setVisible(on: boolean): void {
+    for (const m of this.statics) m.setEnabled(on);
+    this.selBox.setEnabled(false);
+    this.marker.setEnabled(false);
+    for (const l of this.lights) l.setEnabled(on);
+    for (const p of this.parts.values()) p.mesh.setEnabled(on);
+    this.ghost?.mesh.setEnabled(false);
+  }
+
+  get visible(): boolean {
+    return this.shown;
+  }
+
+  /** Editör kamerasını etkinleştirir; ada ışıkları editör nesnelerini aydınlatmaz. */
+  show(): void {
+    if (this.shown) return;
+    this.shown = true;
+    this.prevCamera = this.scene.activeCamera;
+    this.scene.activeCamera = this.camera;
+    this.saved.length = 0;
+    for (const l of this.scene.lights) {
+      if (this.lights.includes(l)) continue;
+      this.saved.push({ light: l, mask: l.excludeWithLayerMask });
+      l.excludeWithLayerMask = l.excludeWithLayerMask | EDITOR_LAYER;
+    }
+    this.root.setEnabled(true);
+    this.setVisible(true);
+  }
+
+  hide(): void {
+    if (!this.shown) return;
+    this.shown = false;
+    for (const s of this.saved) s.light.excludeWithLayerMask = s.mask;
+    this.saved.length = 0;
+    if (this.prevCamera) this.scene.activeCamera = this.prevCamera;
+    this.prevCamera = null;
+    this.setGhost(null);
+    this.setVisible(false);
+    this.root.setEnabled(false);
+  }
+
+  /** Kare başı: etkin kamerayı tut, işaret parıltısını canlandır. */
+  update(dt: number, reduced: boolean): void {
+    if (!this.shown) return;
+    if (this.scene.activeCamera !== this.camera) this.scene.activeCamera = this.camera;
+    this.t += dt;
+    if (this.marker.isEnabled()) {
+      const s = reduced ? 1 : 1 + 0.18 * Math.sin(this.t * 9);
+      this.marker.scaling.setAll(s);
+    }
+  }
+
+  // --- Kamera ---------------------------------------------------------------------
+
+  orbit(dx: number, dy: number): void {
+    this.camera.alpha -= dx * 0.008;
+    this.camera.beta = Math.min(this.camera.upperBetaLimit ?? 1.48, Math.max(this.camera.lowerBetaLimit ?? 0.09, this.camera.beta - dy * 0.006));
+  }
+
+  zoom(factor: number): void {
+    this.camera.radius = Math.min(this.camera.upperRadiusLimit ?? 46, Math.max(this.camera.lowerRadiusLimit ?? 7, this.camera.radius / factor));
+  }
+
+  /** Hedefi bir noktaya (U) kaydırır (engel odağı). */
+  focus(u: readonly [number, number, number]): void {
+    this.camera.target.set(OFFSET.x + u[0] * M_PER_U, u[1] * M_PER_U, OFFSET.z + u[2] * M_PER_U);
+  }
+
+  /** Kameranın editör koordinatındaki konumu (U). */
+  cameraPosU(): [number, number, number] {
+    const p = this.camera.position;
+    return [(p.x - OFFSET.x) / M_PER_U, p.y / M_PER_U, (p.z - OFFSET.z) / M_PER_U];
+  }
+
+  // --- Seçim ışını ----------------------------------------------------------------
+
+  private toU(p: Vector3): [number, number, number] {
+    return [(p.x - OFFSET.x) / M_PER_U, p.y / M_PER_U, (p.z - OFFSET.z) / M_PER_U];
+  }
+
+  /** Ekran noktasındaki parça (CSS px, kanvas yerel); `exclude` sürüklenen parçayı atlar. */
+  pickPart(x: number, y: number, exclude?: number): { pid: number; hit: Hit } | null {
+    const info = this.scene.pick(x, y, (m) => (m.metadata as { editorPid?: number } | null)?.editorPid !== undefined && (m.metadata as { editorPid: number }).editorPid !== exclude && m.isEnabled(), false, this.camera);
+    if (!info?.hit || !info.pickedMesh || !info.pickedPoint) return null;
+    const pid = (info.pickedMesh.metadata as { editorPid: number }).editorPid;
+    const n = info.getNormal(true, true);
+    const normal: [number, number, number] = n ? [norm(n.x), norm(n.y), norm(n.z)] : [0, 1, 0];
+    // En baskın eksen: yan yüz ile üst yüz karışmasın.
+    if (n) {
+      const ax = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+      const big = ax.indexOf(Math.max(...ax));
+      normal[0] = big === 0 ? Math.sign(n.x) : 0;
+      normal[1] = big === 1 ? Math.sign(n.y) : 0;
+      normal[2] = big === 2 ? Math.sign(n.z) : 0;
+    }
+    return { pid, hit: { point: this.toU(info.pickedPoint), normal } };
+  }
+
+  /** Işının zemin düzlemiyle (y = 0) kesişimi (U); tabla dışına çıkarsa kutuya kırpılır. */
+  pickGround(x: number, y: number): Hit | null {
+    const ray = this.scene.createPickingRay(x, y, null as unknown as Matrix, this.camera);
+    if (ray.direction.y >= -1e-4) return null;
+    const t = -ray.origin.y / ray.direction.y;
+    const p = ray.origin.add(ray.direction.scale(t));
+    const u = this.toU(p);
+    const clamp = (v: number, max: number) => Math.min(max - 1, Math.max(1, v));
+    return { point: [clamp(u[0], BOX_U[0]), 0, clamp(u[2], BOX_U[2])], normal: [0, 1, 0] };
+  }
+
+  // --- Parçalar -------------------------------------------------------------------
+
+  private flatMesh(flat: FlatPart, offset: readonly [number, number, number], bare: boolean): Mesh {
+    const defaults = this.content.get<{ defaultColors?: number[] }>(flat.recipeId)?.defaultColors;
+    const mesh = this.baker.partMesh(flat, 0, defaults);
+    const t = flat.transform;
+    const placed = mergePlaced([
+      {
+        mesh,
+        pos: bare ? [0, 0, 0] : [(t.pos[0] + offset[0]) * M_PER_U, (t.pos[1] + offset[1]) * M_PER_U, (t.pos[2] + offset[2]) * M_PER_U],
+        yaw: bare ? 0 : t.yaw,
+      },
+    ]);
+    const m = geoToBabylon("editor_part", placed, this.scene, this.material);
+    m.layerMask = EDITOR_LAYER;
+    m.parent = this.root;
+    return m;
+  }
+
+  /**
+   * Kayıttaki taslağı sahneye uygular: yalnızca değişen parçanın mesh'i yeniden kurulur. Desteksiz
+   * parçalar mor, seçili parça tel kafesle işaretlenir.
+   */
+  sync(root: SaveRoot, c: Creation, geoms: readonly PartGeom[], selected: number | null, orphans: ReadonlySet<number>): void {
+    const flat = flattenCreation(root, this.content, c);
+    const pivot = flat.pivot;
+    const seen = new Set<number>();
+    for (const fp of flat.parts) {
+      const pid = fp.path[fp.path.length - 1]!;
+      seen.add(pid);
+      const sig = `${fp.recipeId}|${JSON.stringify(fp.params)}|${fp.transform.pos.join(",")}|${fp.transform.yaw}|${fp.transform.tilt}|${fp.transform.scale.join(",")}|${fp.colors.join(",")}|${pivot[0]},${pivot[2]}`;
+      const have = this.parts.get(pid);
+      if (have?.sig === sig) continue;
+      have?.mesh.dispose();
+      const mesh = this.flatMesh(fp, pivot, false);
+      mesh.metadata = { editorPid: pid };
+      mesh.isPickable = true;
+      mesh.setEnabled(this.shown);
+      this.parts.set(pid, { mesh, sig });
+    }
+    for (const [pid, p] of this.parts) {
+      if (seen.has(pid)) continue;
+      p.mesh.dispose();
+      this.parts.delete(pid);
+    }
+    for (const [pid, p] of this.parts) {
+      const orphan = orphans.has(pid);
+      p.mesh.renderOverlay = orphan;
+      if (orphan) {
+        p.mesh.overlayColor = Color3.FromHexString("#8E63D9");
+        p.mesh.overlayAlpha = 0.55;
+      }
+      p.mesh.visibility = pid === this.hiddenPid ? 0.3 : 1;
+    }
+    const g = selected !== null ? geoms.find((x) => x.pid === selected) : undefined;
+    if (g) {
+      const [x0, y0, z0, x1, y1, z1] = g.aabb;
+      const pad = 0.04;
+      this.selBox.position.set(((x0 + x1) / 2) * M_PER_U, ((y0 + y1) / 2) * M_PER_U, ((z0 + z1) / 2) * M_PER_U);
+      this.selBox.scaling.set((x1 - x0) * M_PER_U + pad, (y1 - y0) * M_PER_U + pad, (z1 - z0) * M_PER_U + pad);
+      this.selBox.parent = this.root;
+      this.selBox.setEnabled(this.shown);
+    } else this.selBox.setEnabled(false);
+  }
+
+  /** Sürüklenen parçanın özgün mesh'ini soluklaştırır. */
+  hideOriginal(pid: number | null): void {
+    this.hiddenPid = pid;
+    for (const [id, p] of this.parts) p.mesh.visibility = id === pid ? 0.3 : 1;
+  }
+
+  /**
+   * Sürükleme hayaleti. `ref` verilirse yeni parça, mevcut parça için de aynı: hayalet `FlatPart` ile
+   * kurulur, konum/yaw düğümden gelir (her harekette yeniden kurulmaz). `socketAt` yakalanan soketin
+   * konumu (U): parlayan işaret.
+   */
+  setGhost(g: { ref: string; xf: PartXf; colors?: readonly number[]; handles?: Readonly<Record<string, number>> } | null, socketAt?: readonly [number, number, number] | null): void {
+    if (!g) {
+      this.ghost?.mesh.setEnabled(false);
+      this.marker.setEnabled(false);
+      return;
+    }
+    const flat = flatPartOf(this.content, g.ref, { pos: [0, 0, 0], yaw: 0, tilt: g.xf.tilt, scale: g.xf.scale }, g.colors, g.handles);
+    if (!flat) return;
+    const sig = `${g.ref}|${g.xf.tilt}|${g.xf.scale.join(",")}|${(g.colors ?? []).join(",")}`;
+    if (this.ghost?.sig !== sig) {
+      this.ghost?.mesh.dispose();
+      const mesh = this.flatMesh(flat, [0, 0, 0], true);
+      mesh.isPickable = false;
+      mesh.visibility = 0.7;
+      this.ghost = { mesh, sig };
+    }
+    const m = this.ghost.mesh;
+    m.setEnabled(this.shown);
+    m.position.set(g.xf.pos[0] * M_PER_U, g.xf.pos[1] * M_PER_U, g.xf.pos[2] * M_PER_U);
+    m.rotation.set(0, g.xf.yaw * DEG, 0);
+    m.renderOverlay = socketAt != null;
+    if (socketAt) {
+      m.overlayColor = Color3.FromHexString("#4FB86A");
+      m.overlayAlpha = 0.28;
+      this.marker.position.set(socketAt[0] * M_PER_U, socketAt[1] * M_PER_U, socketAt[2] * M_PER_U);
+      this.marker.parent = this.root;
+      this.marker.setEnabled(this.shown);
+    } else this.marker.setEnabled(false);
+  }
+
+  /** Gerekli temizlik: tüm Babylon nesnelerini siler. */
+  dispose(): void {
+    this.hide();
+    for (const p of this.parts.values()) p.mesh.dispose();
+    this.parts.clear();
+    this.ghost?.mesh.dispose();
+    for (const m of this.statics) m.dispose(false, true);
+    for (const l of this.lights) l.dispose();
+    this.camera.dispose();
+    this.root.dispose();
+  }
+}

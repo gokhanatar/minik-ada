@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { useModel } from "../../context";
   import Icon from "../../components/Icon.svelte";
+  import EditorGlyph from "../editor/EditorGlyph.svelte";
   import type { PanelProps } from "../registry";
   import Btn from "./Btn.svelte";
   import Glyph from "./Glyph.svelte";
@@ -98,6 +99,7 @@
         {#if view.research}<Btn aria={m.t("ui.building.research.title")} onpress={() => (sub = "research")}><Glyph kind="research" size={40} tint="var(--accent)" /></Btn>{/if}
         {#if view.market}<Btn aria={m.t("ui.building.market.title")} onpress={() => (sub = "market")}><Glyph kind="market" size={40} tint="var(--accent)" /></Btn>{/if}
         {#if view.skins.length}<Btn aria={m.t("ui.building.skin.title")} onpress={() => (sub = "skin")}><Glyph kind="skin" size={40} tint="var(--accent)" /></Btn>{/if}
+        {#if source.openEditor && view.actions.some((a) => a.open && a.key === "creation_editor")}<Btn aria={m.t("ui.editor.enter")} onpress={() => source.openEditor?.()}><EditorGlyph kind="parts" size={40} /></Btn>{/if}
       </div>
 
       <div class="actions" role="list" aria-label={m.t("ui.building.actions")}>

@@ -70,6 +70,10 @@ function makeSource(ctx: GameContext, uid: number): BuildingSourceImpl {
       ctx.ui.close(PANEL);
       ctx.ui.beginPlace(ref);
     },
+    openEditor() {
+      ctx.ui.close(PANEL);
+      ctx.ui.emit("editor.open", { uid });
+    },
     openBuilding(id, view) {
       const root = ctx.store.getRoot();
       const ix = root.idTable.indexOf(id);

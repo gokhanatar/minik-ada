@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./editor": "./src/panels/editor/model.ts" },
   "scripts": {
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --threshold error --fail-on-warnings"
   },

@@ -1,0 +1,267 @@
+{
+  "ui.editor.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Yaratım editörü kaplaması.",
+    "maxLen": 40
+  },
+  "ui.editor.enter": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Atölye panelindeki düğme: yaratım editörünü açar.",
+    "maxLen": 14
+  },
+  "ui.editor.hud": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Geliştirici HUD düğmesi: yaratım editörünü açar.",
+    "maxLen": 14
+  },
+  "ui.editor.back": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Editörden çıkar; taslak saklanır, hiçbir şey silinmez.",
+    "maxLen": 14
+  },
+  "ui.editor.undo": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Editörde son adımı geri alır.",
+    "maxLen": 14
+  },
+  "ui.editor.redo": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Editörde geri alınan adımı yineler.",
+    "maxLen": 14
+  },
+  "ui.editor.idea": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. İlham kartı çevirir.",
+    "maxLen": 14
+  },
+  "ui.editor.finish": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Yaratımı bitirme akışını başlatır.",
+    "maxLen": 14
+  },
+  "ui.editor.tool.parts": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Parça kutusunu açar.",
+    "maxLen": 14
+  },
+  "ui.editor.tool.paint": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Renk şeridini açar.",
+    "maxLen": 14
+  },
+  "ui.editor.tool.rotate": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Seçili parçayı 90 derece çevirir.",
+    "maxLen": 14
+  },
+  "ui.editor.tool.remove": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Seçili parçayı siler.",
+    "maxLen": 14
+  },
+  "ui.editor.jar": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Parça bütçesi kavanozu.",
+    "maxLen": 50,
+    "placeholders": {
+      "n": "kullanılan parça",
+      "max": "bütçe"
+    }
+  },
+  "ui.editor.jar.full": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Bütçe dolu uyarısı.",
+    "maxLen": 60
+  },
+  "ui.editor.part.longblock": {
+    "context": "Parça kutusu karosunun adı (ekran okuyucu etiketi ve isteğe bağlı alt yazı): iki hücre uzunluğunda küp.",
+    "maxLen": 16
+  },
+  "ui.editor.shelf": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Parça karoları listesi.",
+    "maxLen": 40
+  },
+  "ui.editor.palette": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Renk şeridi.",
+    "maxLen": 40
+  },
+  "ui.editor.color": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tek bir renk karosu.",
+    "maxLen": 30,
+    "placeholders": {
+      "n": "renk sırası (1-12)"
+    }
+  },
+  "ui.editor.orphan": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mor hayalet parça uyarı şeridi. Parçalar yere basmıyor.",
+    "maxLen": 50,
+    "placeholders": {
+      "n": "desteksiz parça adedi"
+    }
+  },
+  "ui.editor.fix.drop": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desteksiz parçaları yere indiren düğme.",
+    "maxLen": 40
+  },
+  "ui.editor.fix.support": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desteksiz parçanın altına direk ekleyen düğme.",
+    "maxLen": 40
+  },
+  "ui.editor.finish.empty": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Bitir düğmesi uykuda: yaratımda hiç parça yok.",
+    "maxLen": 50
+  },
+  "ui.editor.finish.orphan": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Bitir düğmesi uykuda: desteksiz parça var.",
+    "maxLen": 50
+  },
+  "ui.editor.idea.card": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Fikir kartı rozeti.",
+    "maxLen": 80,
+    "placeholders": {
+      "color": "renk adı yerine renk sırası",
+      "part": "parça adı",
+      "topic": "konu piktogramı adı"
+    }
+  },
+  "ui.editor.emblem.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem seçici ekranı.",
+    "maxLen": 40
+  },
+  "ui.editor.emblem.slot": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem yuvası; dokununca boşalır.",
+    "maxLen": 40,
+    "placeholders": {
+      "n": "yuva sırası (1-3)"
+    }
+  },
+  "ui.editor.emblem.slot_empty": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Boş amblem yuvası.",
+    "maxLen": 40,
+    "placeholders": {
+      "n": "yuva sırası (1-3)"
+    }
+  },
+  "ui.editor.emblem.confirm": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblemi onaylayan ve yaratımı bitiren düğme.",
+    "maxLen": 40
+  },
+  "ui.editor.emblem.cancel": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem seçiciyi kapatan düğme.",
+    "maxLen": 40
+  },
+  "ui.editor.emblem.category.nature": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.water": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.sky": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.build": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.animal": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.food": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.play": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.emblem.category.feel": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem kategorisi düğmesi.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.sun": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.tree": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.flower": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.wave": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.fish": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.boat": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.cloud": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.star": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.moon": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.house": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.tower": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.bridge": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.bird": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.cat": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.butterfly": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.apple": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.cake": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.carrot": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.ball": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.kite": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.drum": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.heart": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.smile": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  },
+  "ui.editor.pict.spark": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
+    "maxLen": 20
+  }
+}

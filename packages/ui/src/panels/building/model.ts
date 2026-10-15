@@ -187,6 +187,8 @@ export interface BuildingSource {
   place(ref: string): void;
   /** Başka bir binanın panelini açar (Kütüphane araştırması gibi). Kimlik: bina tanımı. */
   openBuilding(id: string, view?: SubView): void;
+  /** Atölye: yaratım editörünü açar (docs/66 İP-10); yoksa düğme görünmez. */
+  openEditor?(): void;
 }
 
 export function isBuildingSource(v: unknown): v is BuildingSource {
