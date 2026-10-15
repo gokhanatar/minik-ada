@@ -1,26 +1,23 @@
-# Devam noktası (2026-10-04)
+# Devam noktası (2026-10-15)
 
-Kullanıcı token tasarrufu için durdurdu. Plan: `docs/66-1.0-is-paketleri.md`.
+Plan: `docs/66-1.0-is-paketleri.md`.
 
-## master'da biten
-Tüm core sistemleri, ikonlar, ses, render (nesne/hayalet/seçim, arazi), karakter, bina modelleri, 60 parça, i18n + UI kabuğu, çit dizme + serbest döndürme, İP-00 bileşim dikişi, İP-15 native (iOS/Android projeleri), İP-03 mağaza ekranı.
+## master'da
+Tüm core, render, karakter, binalar, 60 parça, 193 dekor, 120 karakter parçası, 60 görev, 6 örnek ada, i18n + UI kabuğu, çit dizme/döndürme, İP-00 dikiş, İP-01 kayıt, İP-02 ayarlar/ebeveyn, İP-03 mağaza, İP-04 karakter dünyada, İP-05 Ben paneli, İP-06 NPC/hayvan, İP-07 bina paneli, İP-08 Kur kataloğu, İP-09 yaratım render/küçük resim, İP-13 arazi/parsel/gök, İP-15 native, İP-16 içerik, İP-17 QA/e2e.
 
-## Yarım kalan dallar (GitHub'da `wip/<paket>` adıyla; her biri master'dan sonra commit'li)
-| Dal | Paket | Durum |
-|---|---|---|
-| wip/ip01-kayit | İP-01 kayıt yaşam döngüsü | büyük ölçüde yazıldı, testler yeniden koşuluyordu |
-| wip/ip02-ayarlar | İP-02 ayarlar/ebeveyn alanı | büyük ölçüde bitti, test doğrulaması kaldı |
-| wip/ip04-karakter-dunyada | İP-04 karakter adada | yazıldı, test doğrulaması kaldı |
-| wip/ip05-ben-paneli | İP-05 Ben paneli | BİTTİ (ajan raporu: tarayıcıda doğrulandı) -> merge edilebilir |
-| wip/ip06-npc-hayvan | İP-06 NPC/hayvan görselleri | yarım (WIP) |
-| wip/ip09-yaratim-render | İP-09 yaratım render + küçük resim | yarım |
-| wip/ip13-ada-dunya | İP-13 arazi/parsel/gök araçları | yarım |
-| wip/ip16a-dekor | İP-16a dekor 33->180 | reçeteler yazıldı, tanım/ad/koleksiyon kısmen |
-| wip/ip16b-icerik | İP-16b 120 kpart, 60 görev, 6 ada | büyük ölçüde bitti |
-| wip/ip17-qa | İP-17 e2e/QA altyapısı | yarım |
+Son tam test: ip06 birleşmesinden sonra 1772/1772 yeşil. Sonra ip08, ip17, ip16a birleşti — TAM TEST HENÜZ KOŞMADI (ilk iş: boş makinede `pnpm install`, content:build, typecheck, test, lint, i18n:check).
 
-## Devam ederken
-1. Her `wip/*` dalını yeni worktree ajanına ver: "dalı al, `git merge master`, kalanı bitir, doğrula, commit".
-2. Aynı anda en çok 4-5 ajan çalıştır (makine yükü testleri zaman aşımına düşürüyor; token tüketimi).
-3. Sıradaki dalga: İP-07 bina paneli, İP-08 katalog, İP-10/11 yaratım editörü, İP-12 Defter/Dünya, sonra İP-14 öğretici, en son tam tarama (docs/66 sonu).
-4. Bilinen: yük altında bazı testkit testleri zaman aşımına düşüyor (tek başına geçiyor); contract-services 50 ms testi yük hassas.
+## Yarım
+- `wip/ip12-defter-dunya`: İP-12 Defter/Dünya/görev balonu (WIP; ajan bir test eşiğini ">= 3" yapıyordu).
+
+## Sıradaki
+1. Tam doğrulama (yukarıda), kırmızıları düzelt.
+2. İP-12'yi bitir ve birleştir.
+3. İP-10 yaratım editörü (Kolay Yapı), sonra İP-11 (Serbest/Usta + Resim Tahtası, plan rafı).
+4. İP-14 öğretici (ilk 60 dk).
+5. Bilinen eksikler: renk değişimi render'a yansımıyor; bazı karolarda küçük resim yok; QA taşma bulguları (docs/store/qa-raporu-ip17.md: Kur sayfası HUD örtüşmesi, %150'de kaynak sayısı kırpılması).
+6. En son tam tarama (docs/66 sonu).
+
+## Çalışma düzeni
+- Aynı anda en çok 4 ajan. pnpm install'ları ben sırayla yaparım (paralel kurulum ortak depoda takılıyor), ajanlar kurulum yapmaz, yalnız kendi alanının testlerini koşar; tam takımı ben koşarım.
+- Çakışmalar çoğunlukla kayıt satırları (features.ts, panels/index.ts, ui/render index.ts): iki tarafı tut.
