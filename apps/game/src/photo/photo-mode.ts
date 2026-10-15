@@ -285,8 +285,9 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     rig.preset(PHOTO_PRESETS[presetIx]!);
   });
   const shutter = btn(shutterRow, () => label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
-  // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir.
-  const entry = chip("position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:19;pointer-events:auto");
+  // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir. Üst köşede: alt sağ köşe
+  // yerleştirme şeridinin onay düğmesiyle çakışıyordu (e2e duman testi, 320x568 / 375x812).
+  const entry = chip("position:fixed;inset-inline-end:12px;top:max(12px,env(safe-area-inset-top));z-index:19;pointer-events:auto");
   btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
   d.host.appendChild(entry);
   window.addEventListener("resize", () => active && layoutMask());
