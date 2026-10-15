@@ -2620,6 +2620,1210 @@
     "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
     "maxLen": 20
   },
+  "item.deco.bridge.rope_bridge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (bridge).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.rope_bridge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"İp asma köprü\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.bridge.stone_bridge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (bridge).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stone_bridge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Taş kemer köprü\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.bridge.wood_bridge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (bridge).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wood_bridge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ahşap köprü\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.adobe_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.adobe_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kerpiç duvar\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.bamboo_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bamboo_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bambu çit\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.box_hedge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.box_hedge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kutu çalı çit\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.brick_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.brick_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tuğla duvar\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.cross_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.cross_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çapraz çit\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.flower_hedge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flower_hedge_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çiçekli çalı çit\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.garden_gate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.garden_gate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bahçe kapısı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.iron_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.iron_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ferforje çit\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.iron_gate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.iron_gate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kemerli demir kapı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.riverstone_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.riverstone_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Dere taşı duvar\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.rope_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.rope_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"İpli sahil çiti\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.stone_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stone_wall_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Taş duvar\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.fence.wattle_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (fence).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wattle_fence_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Örgü dal çit\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.bamboo_torch_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bamboo_torch_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bambu meşale\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.campfire_ring_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.campfire_ring_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kamp ateşi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.candle_cluster_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.candle_cluster_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Mum öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.garden_stone_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.garden_stone_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Taş bahçe lambası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.hanging_lantern_post_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.hanging_lantern_post_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Asılı fener direği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.hook_paper_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.hook_paper_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kancalı kağıt fener\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.mushroom_ground_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.mushroom_ground_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Mantar lamba\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.oil_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.oil_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yağ kandili\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.paper_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.paper_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kağıt fener\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.ship_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.ship_lantern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Gemici feneri\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.string_lights_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.string_lights_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ampul dizisi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.light.twin_street_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (light).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.twin_street_lamp_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çift sokak lambası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.crystal_rock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.crystal_rock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kristal kaya\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.driftwood_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.driftwood_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Sahil odunu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.fallen_log_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.fallen_log_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Devrik kütük\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.flat_boulder_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flat_boulder_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yassı kaya\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.gravel_pile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.gravel_pile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çakıl öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.mossy_rock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.mossy_rock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yosunlu kaya\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.mushroom_cluster_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.mushroom_cluster_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Mantar öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.seashell_pile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.seashell_pile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Deniz kabukları\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.nature.starfish_mound_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (nature).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.starfish_mound_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Deniz yıldızlı kum\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.brick_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.brick_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tuğla yol\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.clover_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.clover_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yonca karo\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.deck_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.deck_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Güverte karesi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.dock_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.dock_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"İskele tahtası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.floral_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.floral_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çiçekli karo\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.gravel_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.gravel_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çakıl yol\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.honeycomb_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.honeycomb_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Petek karo\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.marble_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.marble_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Mermer yol\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.pattern_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.pattern_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Desenli karo\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.plank_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.plank_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tahta yol\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.sand_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.sand_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kum yol\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.star_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.star_tile_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yıldız taş\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.stepstone_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stepstone_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Basamak taşı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.path.stone_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (path).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stone_path_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Taş yol\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.apple_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.apple_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Elma ağacı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.berry_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.berry_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Meyveli çalı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.birch_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.birch_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Huş ağacı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.bluebell_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bluebell_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çan çiçeği öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.box_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.box_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kutu çalı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.cactus_pot_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.cactus_pot_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kaktüs saksısı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.cherry_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.cherry_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çiçekli kiraz\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.clay_planter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.clay_planter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Büyük kil saksı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.daisy_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.daisy_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Papatya öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.fern_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.fern_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Eğrelti otu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.herb_crate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.herb_crate_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Sebze sandığı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.hibiscus_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.hibiscus_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Hibiskus\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.hyacinth_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.hyacinth_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Sümbül öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.hydrangea_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.hydrangea_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ortanca\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.lavender_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.lavender_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Lavanta çalısı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.lemon_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.lemon_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Limon ağacı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.oak_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.oak_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Meşe ağacı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.palm_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.palm_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Palmiye\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.papyrus_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.papyrus_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Papirüs\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.poppy_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.poppy_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Gelincik öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.rose_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.rose_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Gül çalısı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.spruce_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.spruce_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ladin\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.sunflower_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.sunflower_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ayçiçeği öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.topiary_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.topiary_bush_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Top çalı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.tulip_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.tulip_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Lale öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.wildflower_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wildflower_bed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kır çiçekleri\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.willow_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.willow_tree_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Söğüt ağacı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.plant.wood_planter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (plant).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wood_planter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Ahşap ekim kutusu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.basket_hoop_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.basket_hoop_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Basket potası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.bird_feeder_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bird_feeder_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kuş yemliği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.kite_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.kite_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Uçurtma direği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.music_box_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.music_box_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Müzik kutusu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.seesaw_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.seesaw_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tahterevalli\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.soccer_goal_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.soccer_goal_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Futbol kalesi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.swing_frame_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.swing_frame_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Salıncak\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.telescope_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.telescope_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Teleskop\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.wind_chime_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wind_chime_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Rüzgar çanı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.book_stack_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.book_stack_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kitap yığını\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.flower_cart_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flower_cart_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çiçek arabası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.lifebuoy_post_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.lifebuoy_post_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Can simidi direği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.sand_bucket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.sand_bucket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kova ve kürek\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.sand_castle_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.sand_castle_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kumdan kale\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.snow_sled_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.snow_sled_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kızak\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.tea_kettle_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.tea_kettle_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çaydanlık\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.teddy_bear_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.teddy_bear_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Oyuncak ayı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.toy_ball_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.toy_ball_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Renkli top\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.watering_can_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.watering_can_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Sulama kabı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.prop.wicker_basket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (prop).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wicker_basket_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Hasır sepet\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.check_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.check_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kareli halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.flower_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flower_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çiçek halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.fringe_kilim_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.fringe_kilim_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Saçaklı kilim\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.geo_kilim_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.geo_kilim_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Desenli kilim\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.oval_mat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.oval_mat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Oval paspas\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.picnic_cloth_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.picnic_cloth_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Piknik örtüsü\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.round_braid_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.round_braid_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Örgü halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.stripe_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stripe_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çizgili halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.beanbag_pouf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.beanbag_pouf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Armut puf\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.cafe_chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.cafe_chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kafe sandalyesi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.deck_lounger_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.deck_lounger_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Şezlong\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.floor_cushion_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.floor_cushion_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yer minderi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.garden_swing_seat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.garden_swing_seat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bahçe salıncağı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.knit_pouf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.knit_pouf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Örgü puf\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.log_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.log_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kütük bank\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.long_picnic_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.long_picnic_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Uzun piknik bankı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.park_bench_iron_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.park_bench_iron_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Demir ayaklı bank\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.round_stool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.round_stool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tabure\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.stone_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stone_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Taş bank\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.tropical_hammock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.tropical_hammock_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Hamak\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.wicker_armchair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.wicker_armchair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Hasır koltuk\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.chalk_board_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.chalk_board_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kara tahta tabela\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.entry_arch_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.entry_arch_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Giriş takı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.flag_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flag_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bayrak direği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.flower_arch_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.flower_arch_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Çiçekli kemer\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.name_board_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.name_board_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"İsim panosu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.pennant_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.pennant_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Flama direği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.shop_sign_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.shop_sign_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Dükkan tabelası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.sign.windsock_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (sign).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.windsock_pole_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Rüzgar çorabı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.statue.bunny_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (statue).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bunny_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tavşan heykeli\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.statue.owl_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (statue).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.owl_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Baykuş heykeli\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.statue.snowman_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (statue).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.snowman_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kardan adam\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.statue.whale_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (statue).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.whale_statue_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Balina heykeli\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.barrel_side_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.barrel_side_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Fıçı sehpa\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.cafe_round_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.cafe_round_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kafe masası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.garden_shelf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.garden_shelf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bahçe rafı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.kitchen_counter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.kitchen_counter_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Mutfak tezgahı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.lemonade_stand_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.lemonade_stand_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Limonata standı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.log_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.log_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kütük masa\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.low_coffee_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.low_coffee_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Alçak sehpa\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.open_bookshelf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.open_bookshelf_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Açık kitaplık\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.picnic_long_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.picnic_long_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Piknik masası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.water.bird_bath_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (water).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bird_bath_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kuş banyosu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.water.stone_fountain_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (water).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.stone_fountain_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Taş çeşme\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.water.tap_fountain_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (water).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.tap_fountain_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Musluk çeşmesi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.water.water_lily_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (water).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.water_lily_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Nilüfer yaprağı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.water.water_reed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (water).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.water_reed_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Saz öbeği\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.water.water_stone_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (water).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.water_stone_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Su taşı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "col.furniture.seating_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.furniture.tables_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.furniture.play_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.statues_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.beach_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.paths_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.decor.rugs_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
   "cpart.hair.buzz_01.name": {
     "context": "Karakter parçası adı: gardırop karosunun altında ve ekran okuyucuda; parça resmi tek başına anlatır.",
     "maxLen": 20
@@ -3062,6 +4266,110 @@
   },
   "world.sample.harbor_01.name": {
     "context": "Örnek ada adı: Dünya sekmesindeki ada kartının altında ve ekran okuyucuda; kart resmi tek başına anlatır.",
+    "maxLen": 20
+  },
+  "item.deco.rug.diamond_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.diamond_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Baklava halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.target_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.target_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Halkalı halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.patchwork_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.patchwork_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yama halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.rug.dot_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (rug).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.dot_rug_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Benekli halı\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.bar_stool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.bar_stool_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Bar taburesi\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.high_back_chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.high_back_chair_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Sırtlı sandalye\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.seat.loveseat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (seat).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.loveseat_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"İkili kanepe\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.round_side_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.round_side_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yuvarlak sehpa\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.writing_desk_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.writing_desk_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yazı masası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.work_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.work_bench_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Tezgah\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.table.dining_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (table).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.dining_table_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Yemek masası\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.sandbox_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.sandbox_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Kum havuzu\" nesnesini üreten tarif.",
+    "maxLen": 20
+  },
+  "item.deco.play.balance_beam_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor (play).",
+    "maxLen": 20
+  },
+  "item.rcp.deco.balance_beam_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Denge kütüğü\" nesnesini üreten tarif.",
     "maxLen": 20
   }
 }

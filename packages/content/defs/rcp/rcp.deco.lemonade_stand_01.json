@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.lemonade_stand_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "table"
+  ],
+  "nameKey": "item.rcp.deco.lemonade_stand_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 6
+    },
+    {
+      "id": "res.proc.cloth_01",
+      "n": 2
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.table.lemonade_stand_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

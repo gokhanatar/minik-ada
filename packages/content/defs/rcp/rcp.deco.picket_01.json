@@ -5,7 +5,8 @@
   "pack": "core",
   "tags": [
     "craft",
-    "fence"
+    "fence",
+    "line"
   ],
   "nameKey": "item.rcp.deco.picket_01.name",
   "origin": "base",

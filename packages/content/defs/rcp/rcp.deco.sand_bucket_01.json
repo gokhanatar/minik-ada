@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.sand_bucket_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "prop"
+  ],
+  "nameKey": "item.rcp.deco.sand_bucket_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.clay_01",
+      "n": 2
+    },
+    {
+      "id": "res.raw.wood_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.prop.sand_bucket_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

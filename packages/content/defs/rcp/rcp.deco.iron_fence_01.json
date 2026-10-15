@@ -1,0 +1,27 @@
+{
+  "id": "rcp.deco.iron_fence_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "fence",
+    "line"
+  ],
+  "nameKey": "item.rcp.deco.iron_fence_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.metal_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.fence.iron_fence_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

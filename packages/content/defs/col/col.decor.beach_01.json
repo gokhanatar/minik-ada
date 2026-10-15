@@ -1,0 +1,63 @@
+{
+  "id": "col.decor.beach_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "decor"
+  ],
+  "nameKey": "col.decor.beach_01.name",
+  "origin": "base",
+  "kind": "decor",
+  "entries": [
+    {
+      "ref": "deco.nature.driftwood_01"
+    },
+    {
+      "ref": "deco.nature.seashell_pile_01"
+    },
+    {
+      "ref": "deco.nature.starfish_mound_01"
+    },
+    {
+      "ref": "deco.prop.sand_castle_01"
+    },
+    {
+      "ref": "deco.prop.sand_bucket_01"
+    },
+    {
+      "ref": "deco.prop.lifebuoy_post_01"
+    },
+    {
+      "ref": "deco.fence.rope_fence_01"
+    },
+    {
+      "ref": "deco.bridge.rope_bridge_01"
+    },
+    {
+      "ref": "deco.light.bamboo_torch_01"
+    },
+    {
+      "ref": "deco.water.water_reed_01"
+    },
+    {
+      "ref": "deco.seat.tropical_hammock_01"
+    },
+    {
+      "ref": "deco.seat.deck_lounger_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

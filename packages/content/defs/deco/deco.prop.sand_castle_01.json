@@ -1,0 +1,89 @@
+{
+  "id": "deco.prop.sand_castle_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "sandcastle",
+    "beach",
+    "tropical"
+  ],
+  "nameKey": "item.deco.prop.sand_castle_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.sand_castle_01"
+  },
+  "recipe": "rcp.deco.sand_castle_01",
+  "cpValue": 15,
+  "theme": [
+    "tropical"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          3,
+          6
+        ]
+      },
+      {
+        "min": [
+          -1,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          3,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -4
+      ],
+      "size": [
+        8,
+        9,
+        8
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 2
+  }
+}

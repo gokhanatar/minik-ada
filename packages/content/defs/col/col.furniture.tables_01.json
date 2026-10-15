@@ -1,0 +1,63 @@
+{
+  "id": "col.furniture.tables_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "furniture"
+  ],
+  "nameKey": "col.furniture.tables_01.name",
+  "origin": "base",
+  "kind": "furniture",
+  "entries": [
+    {
+      "ref": "deco.table.cafe_round_table_01"
+    },
+    {
+      "ref": "deco.table.log_table_01"
+    },
+    {
+      "ref": "deco.table.kitchen_counter_01"
+    },
+    {
+      "ref": "deco.table.lemonade_stand_01"
+    },
+    {
+      "ref": "deco.table.open_bookshelf_01"
+    },
+    {
+      "ref": "deco.table.low_coffee_table_01"
+    },
+    {
+      "ref": "deco.table.barrel_side_table_01"
+    },
+    {
+      "ref": "deco.prop.tea_kettle_01"
+    },
+    {
+      "ref": "deco.table.round_side_table_01"
+    },
+    {
+      "ref": "deco.table.writing_desk_01"
+    },
+    {
+      "ref": "deco.table.work_bench_01"
+    },
+    {
+      "ref": "deco.table.dining_table_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

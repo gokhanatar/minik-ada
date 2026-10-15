@@ -1,0 +1,30 @@
+{
+  "id": "rcp.deco.flower_arch_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "sign"
+  ],
+  "nameKey": "item.rcp.deco.flower_arch_01.name",
+  "origin": "base",
+  "station": "none",
+  "inputs": [
+    {
+      "id": "res.raw.wood_01",
+      "n": 6
+    },
+    {
+      "id": "res.raw.fiber_01",
+      "n": 4
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.sign.flower_arch_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

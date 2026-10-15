@@ -1,0 +1,63 @@
+{
+  "id": "col.furniture.play_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "furniture"
+  ],
+  "nameKey": "col.furniture.play_01.name",
+  "origin": "base",
+  "kind": "furniture",
+  "entries": [
+    {
+      "ref": "deco.play.basket_hoop_01"
+    },
+    {
+      "ref": "deco.play.bird_feeder_01"
+    },
+    {
+      "ref": "deco.play.music_box_01"
+    },
+    {
+      "ref": "deco.play.seesaw_01"
+    },
+    {
+      "ref": "deco.play.soccer_goal_01"
+    },
+    {
+      "ref": "deco.play.swing_frame_01"
+    },
+    {
+      "ref": "deco.play.telescope_01"
+    },
+    {
+      "ref": "deco.prop.toy_ball_01"
+    },
+    {
+      "ref": "deco.prop.teddy_bear_01"
+    },
+    {
+      "ref": "deco.light.campfire_ring_01"
+    },
+    {
+      "ref": "deco.play.sandbox_01"
+    },
+    {
+      "ref": "deco.play.balance_beam_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

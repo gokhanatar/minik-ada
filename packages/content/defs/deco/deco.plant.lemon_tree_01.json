@@ -1,0 +1,114 @@
+{
+  "id": "deco.plant.lemon_tree_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "lemon",
+    "tropical",
+    "fruit"
+  ],
+  "nameKey": "item.deco.plant.lemon_tree_01.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.lemon_tree_01"
+  },
+  "recipe": "rcp.deco.lemon_tree_01",
+  "cpValue": 15,
+  "theme": [
+    "tropical"
+  ],
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          9,
+          2
+        ]
+      },
+      {
+        "min": [
+          -5,
+          11,
+          -5
+        ],
+        "size": [
+          10,
+          2,
+          10
+        ]
+      },
+      {
+        "min": [
+          -5,
+          15,
+          -7
+        ],
+        "size": [
+          10,
+          8,
+          2
+        ]
+      },
+      {
+        "min": [
+          -7,
+          15,
+          -3
+        ],
+        "size": [
+          14,
+          10,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        26,
+        16
+      ]
+    },
+    "height": 26,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}
