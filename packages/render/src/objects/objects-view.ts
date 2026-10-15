@@ -8,7 +8,7 @@ import { chunkCenter, chunkOfU, M_PER_U, tupleTransform, xformOf, type Transform
 import { chooseLod, DEFAULT_LOD, type LodOptions } from "./lod";
 import { maskRanges, mergeItems, type MergeItem } from "./merge";
 import type { ShadowCasters } from "./shadow-casters";
-import { VisualLibrary, tupleRef, type RecipeSource } from "./visual";
+import { VisualLibrary, tupleRef, type BuildingLook, type RecipeSource } from "./visual";
 import { CreationLayer } from "../creation/creation-layer";
 import type { CreationLibrary } from "../creation/library";
 
@@ -55,6 +55,8 @@ interface StoreLike {
 }
 
 const OBJECT_EVENTS = new Set(["island.objectPlaced", "island.objectsRemoved", "island.objectsMoved"]);
+/** Bina seviyesi/uzmanlığı değişince silüet değişir: ilgili chunk yeniden çizilir. */
+const LOOK_EVENTS = new Set(["building.upgraded", "building.specialized"]);
 
 export interface ObjectsStats {
   objects: number;
@@ -88,6 +90,7 @@ export class ObjectsView {
   /** Yaratımlar chunk birleşimine girmez: türü başına instanced katman (render/creation). */
   private creationLayer: CreationLayer | null = null;
   private hiddenRev = 0;
+  private looks: { src: SaveRoot["buildings"]; byUid: Map<number, BuildingLook>; byRef: Map<string, BuildingLook> } | null = null;
   enabled = true;
 
   constructor(
@@ -144,7 +147,34 @@ export class ObjectsView {
     return this.source()?.islands[this.islandIx]?.objects ?? [];
   }
 
+  /** Bina durumundan görünüm (seviye + uzmanlık); `buildings` dizisi kimliğiyle önbellekli. */
+  private lookTable(root: SaveRoot): { byUid: Map<number, BuildingLook>; byRef: Map<string, BuildingLook> } {
+    if (this.looks?.src !== root.buildings) {
+      const byUid = new Map<number, BuildingLook>();
+      const byRef = new Map<string, BuildingLook>();
+      for (const b of root.buildings) {
+        const look: BuildingLook = { level: b.level, spec: typeof b.spec === "string" ? b.spec : undefined };
+        byUid.set(b.objectUid, look);
+        const ref = root.idTable[b.defIx];
+        if (ref) byRef.set(ref, look);
+      }
+      this.looks = { src: root.buildings, byUid, byRef };
+    }
+    return this.looks;
+  }
+
+  private onLookEvent(e: DomainEvent): void {
+    const root = this.source();
+    const id = (e.data as { id?: string }).id;
+    if (!root || !id) return;
+    const ix = root.idTable.indexOf(id);
+    const st = ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
+    const rec = st ? this.index.recs.get(st.objectUid) : undefined;
+    if (rec) this.markDirty([rec.chunk]);
+  }
+
   private onEvent(e: DomainEvent): void {
+    if (LOOK_EVENTS.has(e.type)) return this.onLookEvent(e);
     if (!OBJECT_EVENTS.has(e.type)) return;
     const d = e.data as { uid?: number; uids?: number[]; island?: number };
     if ((d.island ?? 0) !== this.islandIx) return;
@@ -270,7 +300,8 @@ export class ObjectsView {
 
   /** Tekil mesh için LOD0 (ghost, seçim, çakışma vurgusu). */
   meshFor(ref: string, detail: Detail = 0): GeoMesh {
-    return this.lib.mesh(ref, detail);
+    const root = this.source();
+    return this.lib.mesh(ref, detail, undefined, root ? this.lookTable(root).byRef.get(ref) : undefined);
   }
 
   /** Yerleşik nesnenin birleşim dahil tekil görünümü (seçim vurgusu köşe parçayı düzleştirmesin). */
@@ -280,7 +311,7 @@ export class ObjectsView {
     const t = tupleTransform(tuple);
     const jp = root ? this.joinPiece(tuple, root) : null;
     if (!root || !ref) return { geo: this.lib.mesh(ref ?? "", 0), t };
-    if (!jp) return { geo: this.lib.mesh(ref, 0), t };
+    if (!jp) return { geo: this.lib.mesh(ref, 0, undefined, this.lookTable(root).byUid.get(tuple[0])), t };
     const j = this.joinGrid(root).resolve(jp);
     return { geo: this.lib.joinMesh(ref, 0, j.shape, jp.halfM), t: { ...t, yaw: j.yaw } };
   }
@@ -377,6 +408,7 @@ export class ObjectsView {
     const members = this.index.members.get(c.key);
     if (members) {
       const grid = this.joinGrid(root);
+      const looks = this.lookTable(root);
       for (const uid of members) {
         const rec = this.index.recs.get(uid);
         // Yaratım kopyaları (ref < 0) CreationLayer'da instanced çizilir.
@@ -387,7 +419,7 @@ export class ObjectsView {
         if (jp) {
           const j = grid.resolve(jp);
           items.push({ uid, mesh: this.lib.joinMesh(ref, lod, j.shape, jp.halfM), xf: xformOf({ ...t, yaw: j.yaw }) });
-        } else items.push({ uid, mesh: this.lib.mesh(ref, lod), xf: xformOf(t) });
+        } else items.push({ uid, mesh: this.lib.mesh(ref, lod, undefined, looks.byUid.get(uid)), xf: xformOf(t) });
       }
     }
     const merged = mergeItems(items);

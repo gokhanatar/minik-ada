@@ -1,0 +1,126 @@
+{
+  "ui.icon.cat.buildings": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.buildings).",
+    "maxLen": 14
+  },
+  "ui.icon.cat.creations": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.creations): oyuncunun yaptığı yaratımlar.",
+    "maxLen": 14
+  },
+  "ui.icon.cat.plans": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.cat.plans): kayıtlı yapı planları.",
+    "maxLen": 14
+  },
+  "ui.build.creation_unnamed": {
+    "context": "Adı olmayan yaratım karosunun etiketi.",
+    "maxLen": 16
+  },
+  "ui.build.plan_unnamed": {
+    "context": "Adı olmayan plan karosunun etiketi.",
+    "maxLen": 16
+  },
+  "a11y.build.tile_locked": {
+    "context": "Kilitli bina kutusunun ekran okuyucu etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.tile_placed": {
+    "context": "Zaten adada kurulu binanın ekran okuyucu etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.fav_add": {
+    "context": "Favori yıldızı düğmesinin etiketi (ekleme).",
+    "maxLen": 40
+  },
+  "a11y.build.fav_remove": {
+    "context": "Favori yıldızı düğmesinin etiketi (çıkarma).",
+    "maxLen": 40
+  },
+  "a11y.build.creation": {
+    "context": "Yaratım karosunun ekran okuyucu etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.plan": {
+    "context": "Plan karosunun ekran okuyucu etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.filters": {
+    "context": "Kur kataloğu filtre şeridinin grup etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.size_small": {
+    "context": "Boyut filtresi düğmesinin etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.size_medium": {
+    "context": "Boyut filtresi düğmesinin etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.size_large": {
+    "context": "Boyut filtresi düğmesinin etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.filter_new": {
+    "context": "Yeni filtresi düğmesinin etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.filter_fav": {
+    "context": "Favori filtresi düğmesinin etiketi.",
+    "maxLen": 40
+  },
+  "a11y.build.filter_owned": {
+    "context": "Sahip olunanlar filtresi düğmesinin etiketi.",
+    "maxLen": 40
+  },
+  "undo.recolor": {
+    "context": "Geri al / yinele düğmesine basılı tutunca balonda gösterilen eylem adı (isim biçiminde).",
+    "maxLen": 16
+  },
+  "ui.tone.coral": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.apricot": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.honey": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.sprout": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.grass": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.mint": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.lagoon": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.sky": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.lavender": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.lilac": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.clay": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  },
+  "ui.tone.pebble": {
+    "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
+    "maxLen": 12
+  }
+}

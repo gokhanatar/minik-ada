@@ -1,7 +1,10 @@
 <script lang="ts">
   import { useModel } from "../context";
-  import type { CatalogItem } from "../types";
+  import { filterItems, filtersActive } from "../selectors";
+  import type { CatalogCategory, CatalogItem } from "../types";
+  import CatalogFilters from "./CatalogFilters.svelte";
   import CatalogTile from "./CatalogTile.svelte";
+  import CreationTile from "./CreationTile.svelte";
   import IconButton from "./IconButton.svelte";
 
   /**
@@ -17,10 +20,21 @@
   let moved = false;
   let sheetEl: HTMLElement | undefined = $state();
 
-  const categories = $derived(cat.categories.filter((c) => cat.items.some((i) => i.category === c.id)));
-  const items = $derived(sortByName(cat.items.filter((i) => i.category === m.category)));
-  const favorites = $derived(m.shelves.favorites.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined));
-  const recent = $derived(m.shelves.recent.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined));
+  /** Yaratımlar ve planlar katalogda değil kayıttadır: raf, oyuncunun yaptığı bir şey olunca belirir. */
+  const CREATIONS: CatalogCategory = { id: "creations", icon: "cat.creations", labelKey: "ui.icon.cat.creations" };
+  const PLANS: CatalogCategory = { id: "plans", icon: "cat.plans", labelKey: "ui.icon.cat.plans" };
+
+  const categories = $derived([
+    ...cat.categories.filter((c) => cat.items.some((i) => i.category === c.id)),
+    ...(m.creations.length ? [CREATIONS] : []),
+    ...(m.plans.length ? [PLANS] : []),
+  ]);
+  const shelf = $derived(m.category === "creations" || m.category === "plans" ? m.category : null);
+  const active = $derived(filtersActive(m.filters));
+  const items = $derived(sortByName(filterItems(cat.items.filter((i) => i.category === m.category), m.filters, m.flags)));
+  const favorites = $derived(filterItems(m.shelves.favorites.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
+  const recent = $derived(filterItems(m.shelves.recent.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
+  const showShelves = $derived(shelf === null && !active);
 
   function sortByName(list: CatalogItem[]): CatalogItem[] {
     void m.localeRev;
@@ -88,14 +102,24 @@
         <IconButton icon="close" size={48} label={m.t("ui.icon.nav.close")} onpress={() => (m.sheet = "closed")} />
       </div>
     </div>
+    {#if shelf === null}<CatalogFilters />{/if}
     <div class="body">
-      {#if favorites.length}
+      {#if shelf === "creations"}
+        <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
+          {#each m.creations as c (c.ref)}<CreationTile kind="creation" id={c.ref} name={c.name} emblem={c.emblem} />{/each}
+        </div>
+      {:else if shelf === "plans"}
+        <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
+          {#each m.plans as p (p.id)}<CreationTile kind="plan" id={String(p.id)} name={p.name} emblem={p.emblem} disabled={p.draft} />{/each}
+        </div>
+      {:else}
+      {#if showShelves && favorites.length}
         <h3 class="shelf mi-label">{m.t("ui.build.shelf_favorites")}</h3>
         <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
           {#each favorites as item (item.ref)}<CatalogTile {item} />{/each}
         </div>
       {/if}
-      {#if recent.length}
+      {#if showShelves && recent.length}
         <h3 class="shelf mi-label">{m.t("ui.build.shelf_recent")}</h3>
         <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
           {#each recent as item (item.ref)}<CatalogTile {item} />{/each}
@@ -104,6 +128,7 @@
       <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
         {#each items as item (item.ref)}<CatalogTile {item} />{/each}
       </div>
+      {/if}
     </div>
   </section>
 {/if}

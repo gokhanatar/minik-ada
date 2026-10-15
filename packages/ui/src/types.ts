@@ -1,4 +1,5 @@
 import type { PlacementStatus, State } from "@minik/core";
+import type { SaveRoot } from "@minik/schema";
 import type { I18n } from "@minik/i18n";
 import type { HudSlots } from "./hud-slots";
 import type { PanelArgs } from "./panels/registry";
@@ -107,6 +108,8 @@ export interface AppController {
   setRepeat?(on: boolean): void;
   setFaceDir?(on: boolean): void;
   onAnchor?(cb: (a: RotateAnchor | null) => void): () => void;
+  /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir (Kur planlar rafı). */
+  placePlan?(blueprintId: number): void;
 }
 
 export interface CatalogCategory {
@@ -121,6 +124,20 @@ export interface CostLine {
   n: number;
 }
 
+export type ItemSize = "small" | "medium" | "large";
+
+/** Kilitli bina kutusunun ipucu: Ada Seviyesi (sayı) ya da başka koşul (resimli, yazısız). */
+export type ItemGate = { kind: "as"; n: number } | { kind: "other" };
+
+/**
+ * Bina kutusunun aşaması: kilitli silüet -> açık kutu (`ready`) -> adada (`built`) / saklıda (`stored`).
+ * Saklı bina bedelsiz yeniden konur; adadaki bina tekrar kurulamaz.
+ */
+export interface ItemStatus {
+  phase: "ready" | "locked" | "built" | "stored";
+  gate: ItemGate | null;
+}
+
 export interface CatalogItem {
   ref: string;
   nameKey: string;
@@ -128,6 +145,14 @@ export interface CatalogItem {
   /** Küçük resim yokken yuvarlak karonun palet rengi (CSS rengi). */
   tint: string;
   cost: readonly CostLine[];
+  /** Bina kutusu mu (varsayılan dekor). */
+  kind?: "deco" | "building";
+  /** Boyut filtresi için silüet sınıfı. */
+  size?: ItemSize;
+  /** Renk filtresi için paletteki ana ton (0..11). */
+  tone?: number;
+  /** Bina kutusu aşaması; uygulama içerikten ve kayıttan hesaplar (UI koşul dilini bilmez). */
+  status?: (root: SaveRoot) => ItemStatus;
 }
 
 export interface CurrencyEntry {

@@ -1,5 +1,7 @@
 import type { ContentDb } from "@minik/content";
-import { TONES, type CatalogCategory, type CatalogItem, type CurrencyEntry, type MaterialEntry, type UiCatalog } from "@minik/ui";
+import { conditions } from "@minik/core";
+import type { Condition, SaveRoot } from "@minik/schema";
+import { TONES, type CatalogCategory, type CatalogItem, type CurrencyEntry, type ItemSize, type ItemStatus, type MaterialEntry, type UiCatalog } from "@minik/ui";
 
 /**
  * İçerikten UI kataloğu (docs/46 §3.1: UI içerik kimliği bilmez; uygulama veriyi taşır).
@@ -12,6 +14,13 @@ interface DecoDef {
   recipe?: string;
   free?: boolean;
   material?: string;
+  sizeClass?: "small" | "medium" | "large";
+  defaultColors?: number[];
+}
+interface BuildingDef {
+  nameKey: string;
+  unlock?: Condition;
+  levels: { cost?: { currencies?: { id: string; n: number }[]; materials?: { id: string; n: number }[] }; requires?: Condition; spatial?: { footprint?: { w: number; d: number } } }[];
 }
 interface RecipeDef {
   inputs: { id: string; n: number }[];
@@ -44,7 +53,7 @@ const CATEGORY_OF: Record<string, string> = {
   season: "decor",
 };
 
-const STRIP: CatalogCategory[] = ["plants", "decor", "furniture", "lights", "paths_fences"].map((id) => ({ id, icon: `cat.${id}`, labelKey: `ui.icon.cat.${id}` }));
+const STRIP: CatalogCategory[] = ["buildings", "plants", "decor", "furniture", "lights", "paths_fences"].map((id) => ({ id, icon: `cat.${id}`, labelKey: `ui.icon.cat.${id}` }));
 
 /** Küçük resim yokken karonun palet tonu: malzemenin doğal rengi (D2). */
 const TINT_OF: Record<string, string> = {
@@ -65,6 +74,38 @@ const CURRENCY_ICON: Record<CurrencyDef["role"], string> = { soft: "sikke", unlo
 
 /** `res.raw.wood_01` -> `wood` (malzeme ikon adı). */
 const shortName = (id: string) => (id.split(".")[2] ?? id).replace(/_\d+$/, "");
+
+/** Koşul ağacındaki ilk Ada Seviyesi eşiği (kilitli silüetin ipucu); yoksa genel "başka şart". */
+function asGate(c: Condition | undefined): number | null {
+  if (!c) return null;
+  if (c.type === "as_gte") return c.value;
+  if (c.type === "all" || c.type === "any") for (const x of c.of) {
+    const n = asGate(x);
+    if (n !== null) return n;
+  }
+  return null;
+}
+
+/** Bina kutusu aşaması: kilitli silüet -> açık kutu; kurulduysa adada ya da saklıda. */
+function buildingStatus(content: ContentDb, ref: string, def: BuildingDef, root: SaveRoot): ItemStatus {
+  const ix = root.idTable.indexOf(ref);
+  const st = ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
+  if (st) {
+    const placed = root.islands.some((i) => i.objects.some((o) => o[0] === st.objectUid));
+    return { phase: placed ? "built" : "stored", gate: null };
+  }
+  const gates = [def.unlock, def.levels[0]?.requires].filter((c): c is Condition => c !== undefined);
+  const failed = gates.find((c) => !conditions.evalCondition(root, c, content));
+  if (!failed) return { phase: "ready", gate: null };
+  const n = asGate(failed);
+  return { phase: "locked", gate: n !== null ? { kind: "as", n } : { kind: "other" } };
+}
+
+const buildingSize = (def: BuildingDef): ItemSize => {
+  const f = def.levels[0]?.spatial?.footprint;
+  const area = f ? f.w * f.d : 9;
+  return area <= 6 ? "small" : area <= 12 ? "medium" : "large";
+};
 
 export function buildCatalog(content: ContentDb): UiCatalog {
   const currencies: CurrencyEntry[] = [];
@@ -90,8 +131,16 @@ export function buildCatalog(content: ContentDb): UiCatalog {
     if (!d) return [];
     const rcp = d.recipe && !d.free ? content.get<RecipeDef>(d.recipe) : undefined;
     const cost = [...(rcp?.inputs ?? []).map((i) => ({ id: i.id, n: i.n })), ...(rcp?.coin && soft ? [{ id: soft, n: rcp.coin }] : [])];
-    return [{ ref, nameKey: d.nameKey, category: CATEGORY_OF[d.category] ?? "decor", tint: TINT_OF[d.material ?? ""] ?? TONES.clay[1], cost }];
+    return [{ ref, nameKey: d.nameKey, category: CATEGORY_OF[d.category] ?? "decor", tint: TINT_OF[d.material ?? ""] ?? TONES.clay[1], cost, kind: "deco" as const, ...(d.sizeClass ? { size: d.sizeClass } : {}), tone: (d.defaultColors?.[0] ?? 0) % 12 }];
   });
 
-  return { categories: STRIP, items, currencies, materials };
+  const buildings: CatalogItem[] = content.withPrefix("bld").flatMap((ref) => {
+    const d = content.get<BuildingDef>(ref);
+    if (!d || !Array.isArray(d.levels) || d.levels.length === 0) return [];
+    const c0 = d.levels[0]!.cost;
+    const cost = [...(c0?.materials ?? []).map((i) => ({ id: i.id, n: i.n })), ...(c0?.currencies ?? []).map((i) => ({ id: i.id, n: i.n }))];
+    return [{ ref, nameKey: d.nameKey, category: "buildings", tint: TONES.apricot[1], cost, kind: "building" as const, size: buildingSize(d), status: (root: SaveRoot) => buildingStatus(content, ref, d, root) }];
+  });
+
+  return { categories: STRIP, items: [...buildings, ...items], currencies, materials };
 }
