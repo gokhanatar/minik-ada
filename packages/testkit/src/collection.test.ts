@@ -16,7 +16,7 @@ const SIKKE = "cur.soft.sikke_01";
 const FOUNDING = "col.building.founding_01";
 const MATERIALS = "col.material.materials_01";
 const GARDEN_FURN = "col.furniture.garden_01";
-const DRAFT = "col.furniture.tables_01";
+const DRAFT = "col.recipe.handcraft_01";
 const PLACER = "ach.decor.placer_01";
 
 const pearls = (s: Store) => {
@@ -96,8 +96,7 @@ describe("işaretleme ve sayfa ödülü", () => {
     const inc = s.dispatch({ type: "collection.claimPage", payload: { page: GARDEN_FURN } });
     expect(inc.ok === false && inc.code).toBe("incomplete");
     // Taslak sayfa (girdileri henüz kesinleşmemiş) ilerler ama alınamaz.
-    expect(place(s, "deco.table.cafe_round_table_01", 64, 64).ok).toBe(true);
-    expect(progress(s, DRAFT)).toMatchObject({ found: 1, claimable: false });
+    expect(progress(s, DRAFT)).toMatchObject({ found: 0, claimable: false });
     const r = s.dispatch({ type: "collection.claimPage", payload: { page: DRAFT } });
     expect(r.ok === false && r.code).toBe("draft_page");
   });

@@ -6,7 +6,6 @@ export default defineRecipe({
   kitVer: 1,
   sizeClass: "medium",
   interactive: true,
-  proportions: ["seat"],
   tags: ["stool", "seat", "bar", "metal"],
   params: {
     tone: { min: 0, max: 2, step: 1, default: 0 },

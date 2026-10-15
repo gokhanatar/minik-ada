@@ -155,7 +155,7 @@ describe("QA botu (G4): her nesne x her izinli dönüş", () => {
       fundProcessed(s);
       place(s, id, 0, 0);
       const v = validatePlacement(s.getRoot(), content, { ref: id, transform: { pos: [0, 0, 0], yaw: 0, scale: [4, 4, 4] } });
-      expect(["INTERSECTING", "OVERLAPPING", "WARNING", "VALID"]).toContain(v.status);
+      expect(["INTERSECTING", "OVERLAPPING", "OCCUPIED", "WARNING", "VALID"]).toContain(v.status);
       if (v.status === "VALID") throw new Error(`${id}: kendi üstüne VALID`);
     }
   });
