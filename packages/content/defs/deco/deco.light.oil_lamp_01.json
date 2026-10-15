@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.oil_lamp_01",
   "cpValue": 15,
+  "material": "clay",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "clay",
-  "sizeClass": "small",
   "spatial": {
     "footprint": {
       "w": 1,

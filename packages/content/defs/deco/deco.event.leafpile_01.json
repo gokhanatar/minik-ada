@@ -25,12 +25,12 @@
     "max": 3,
     "regen": 10
   },
+  "material": "plant",
+  "sizeClass": "medium",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "plant",
-  "sizeClass": "medium",
   "spatial": {
     "footprint": {
       "w": 1,

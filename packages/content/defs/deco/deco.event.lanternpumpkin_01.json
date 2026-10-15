@@ -20,12 +20,12 @@
   },
   "recipe": "rcp.deco.lanternpumpkin_01",
   "cpValue": 4,
+  "material": "plant",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "plant",
-  "sizeClass": "small",
   "spatial": {
     "footprint": {
       "w": 1,

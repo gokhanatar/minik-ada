@@ -163,3 +163,4 @@ export {
   type SocketDef,
 } from "./recipe";
 export { checkMesh, validateBuilt, validateRecipe, type IssueLevel, type StyleIssue, type ValidateInput, type Validation } from "./validate";
+export { colorSwaps, dominantTones, meshToneAreas, recolorMesh } from "./recolor";

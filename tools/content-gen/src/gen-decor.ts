@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildRecipe, type Recipe } from "@minik/geo";
+import { buildRecipe, dominantTones, type Recipe } from "@minik/geo";
 import { WAVE_DECOR, type DecorSpec } from "./decor/index";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -124,7 +124,11 @@ async function main(): Promise<void> {
       console.warn(`atlandı (oyun alanı yok): ${recipe.id}`);
       continue;
     }
-    const meta = buildRecipe(recipe).meta;
+    const built = buildRecipe(recipe);
+    const meta = built.meta;
+    // Kanal rengi reçetenin gerçek baskın tonudur (render yeniden renklendirmede bu sütunu boyar);
+    // elle verilen (varsayılan [1] dışı) renkler korunur.
+    const colors = game.colors.length === 1 && game.colors[0] === 1 ? dominantTones(built.mesh, 1) : game.colors;
     const fp = meta.footprint;
     const rows: string[] = [];
     for (let z = 0; z < fp.d; z++) rows.push(fp.mask.slice(z * fp.w, z * fp.w + fp.w).map((v) => (v ? "1" : "0")).join(""));
@@ -186,11 +190,11 @@ async function main(): Promise<void> {
       ...(game.family ? { family: game.family } : {}),
       ...(game.linear ? { linear: { kind: game.linear, autoCorner: true, pieceLenU: game.linear === "path" || game.linear === "hedge" ? 16 : spatial.visualBounds.size[0] } } : {}),
       ...(game.line ? { line: { spacingU: game.line } } : {}),
-      colorChannels: game.colors.length,
-      defaultColors: game.colors,
       material: game.material,
       sizeClass: recipe.sizeClass === "building" ? "large" : recipe.sizeClass,
       ...prev,
+      colorChannels: colors.length,
+      defaultColors: colors,
       ...(game.sizeRule ? { cpValue: sized[1], sizeClass: sized[0] } : {}),
       spatial,
     };

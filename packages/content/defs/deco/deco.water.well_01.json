@@ -17,12 +17,12 @@
   },
   "recipe": "rcp.deco.well_01",
   "cpValue": 6,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "stone",
   "sizeClass": "large",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

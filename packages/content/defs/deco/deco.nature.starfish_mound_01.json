@@ -22,12 +22,12 @@
   "theme": [
     "tropical"
   ],
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "stone",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

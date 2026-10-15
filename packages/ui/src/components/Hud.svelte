@@ -86,7 +86,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    block-size: 44px;
+    min-block-size: 44px;
     padding-inline: 6px 10px;
     border-radius: 22px;
     background: var(--paper);
@@ -99,7 +99,7 @@
     min-inline-size: 36px;
   }
   .amount .num {
-    font: 800 calc(15px * var(--ts) * var(--font-scale)) / 1 var(--font-numeric);
+    font: 800 calc(15px * var(--ts) * var(--font-scale)) / 1.3 var(--font-numeric);
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
