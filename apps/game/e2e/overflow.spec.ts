@@ -54,7 +54,7 @@ test.describe("taşma taraması", () => {
           await waitFrames(page, 4);
           await scan("kur");
           // 3) Yerleştirme şeridi (hayalet): onay/iptal + durum.
-          await page.locator(sel.tiles).first().click();
+          await page.locator(`${sel.tiles}:not(.locked):not(.placed)`).first().click();
           await expect(page.locator(sel.confirm)).toBeVisible();
           await waitFrames(page, 4);
           await scan("yerlestirme");

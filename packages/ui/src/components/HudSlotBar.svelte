@@ -8,8 +8,8 @@
   }
   let { area }: Props = $props();
   const m = useModel();
-  // Kur sayfası açıkken yan düğmeler sayfanın tutamağı/kategori/kapat öğeleriyle örtüşür: sayfa kapanana kadar gizli.
-  const slots = $derived(area === "side" && m.sheet !== "closed" ? [] : m.hudSlots.filter((s) => s.area === area));
+  // Kur sayfası açıkken yan düğmeler sayfanın tutamağı/kategori/kapat öğeleriyle örtüşür: sayfa ya da yerleştirme şeridi açıkken gizli.
+  const slots = $derived(area === "side" && (m.sheet !== "closed" || m.placement.mode !== "none") ? [] : m.hudSlots.filter((s) => s.area === area));
 </script>
 
 {#if slots.length}
