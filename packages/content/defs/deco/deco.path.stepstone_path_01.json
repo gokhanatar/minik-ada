@@ -29,12 +29,12 @@
     "autoCorner": true,
     "pieceLenU": 16
   },
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "stone",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

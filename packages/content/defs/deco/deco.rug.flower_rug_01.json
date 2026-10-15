@@ -20,12 +20,12 @@
   "theme": [
     "tropical"
   ],
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "fabric",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

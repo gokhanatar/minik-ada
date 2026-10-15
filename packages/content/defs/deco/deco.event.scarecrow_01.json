@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.scarecrow_01",
   "cpValue": 4,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "fabric",
   "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

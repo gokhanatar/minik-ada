@@ -1,6 +1,6 @@
 import { Mesh, VertexBuffer, type Material, type Scene } from "@babylonjs/core";
 import type { ContentLookup, DomainEvent } from "@minik/core";
-import type { Detail, Mesh as GeoMesh } from "@minik/geo";
+import { colorSwaps, recolorMesh, type Detail, type Mesh as GeoMesh } from "@minik/geo";
 import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
 import { JoinGrid, type JoinPiece } from "./autojoin";
 import { ChunkIndex } from "./chunk-index";
@@ -56,6 +56,8 @@ interface StoreLike {
 
 const OBJECT_EVENTS = new Set(["island.objectPlaced", "island.objectsRemoved", "island.objectsMoved"]);
 /** Bina seviyesi/uzmanlığı değişince silüet değişir: ilgili chunk yeniden çizilir. */
+/** Renk değişimi: yalnızca chunk yeniden çizilir (nesne gizlenmez, yer değişmez). */
+const COLOR_EVENT = "island.colorSet";
 const LOOK_EVENTS = new Set(["building.upgraded", "building.specialized"]);
 
 export interface ObjectsStats {
@@ -85,6 +87,7 @@ export class ObjectsView {
   private readonly casters: ShadowCasters | null;
   private readonly timing = { last: 0, max: 0, count: 0 };
   private readonly content: ContentLookup;
+  private readonly channelsOf = new Map<string, readonly number[]>();
   private readonly linearOf = new Map<string, { family: string; halfM: number } | null>();
   private join: { objects: readonly IslandObjectTuple[]; grid: JoinGrid } | null = null;
   /** Yaratımlar chunk birleşimine girmez: türü başına instanced katman (render/creation). */
@@ -173,8 +176,35 @@ export class ObjectsView {
     if (rec) this.markDirty([rec.chunk]);
   }
 
+  private onColorEvent(e: DomainEvent): void {
+    const d = e.data as { uid?: number; island?: number };
+    if ((d.island ?? 0) !== this.islandIx || d.uid === undefined) return;
+    this.markDirty(this.index.syncUids(this.objects(), [d.uid]));
+    this.lastObjects = this.objects();
+  }
+
+  /** Tanımın kanal varsayılanları (`defaultColors`); kanalsız tanım (bina, yer tutucu) boş. */
+  private defaultColors(ref: string): readonly number[] {
+    let v = this.channelsOf.get(ref);
+    if (v === undefined) {
+      const dc = this.content.get<{ defaultColors?: number[] }>(ref)?.defaultColors;
+      v = Array.isArray(dc) ? dc : [];
+      this.channelsOf.set(ref, v);
+    }
+    return v;
+  }
+
+  /** Nesnenin oyuncu renkleri uygulanmış mesh'i (kanal tonu değişmediyse özgün mesh). */
+  private tinted(ref: string, tuple: IslandObjectTuple, mesh: GeoMesh): GeoMesh {
+    const dc = this.defaultColors(ref);
+    if (dc.length === 0) return mesh;
+    const sw = colorSwaps(dc, [tuple[10]!, tuple[11]!, tuple[12]!]);
+    return sw ? recolorMesh(mesh, sw) : mesh;
+  }
+
   private onEvent(e: DomainEvent): void {
     if (LOOK_EVENTS.has(e.type)) return this.onLookEvent(e);
+    if (e.type === COLOR_EVENT) return this.onColorEvent(e);
     if (!OBJECT_EVENTS.has(e.type)) return;
     const d = e.data as { uid?: number; uids?: number[]; island?: number };
     if ((d.island ?? 0) !== this.islandIx) return;
@@ -311,9 +341,9 @@ export class ObjectsView {
     const t = tupleTransform(tuple);
     const jp = root ? this.joinPiece(tuple, root) : null;
     if (!root || !ref) return { geo: this.lib.mesh(ref ?? "", 0), t };
-    if (!jp) return { geo: this.lib.mesh(ref, 0, undefined, this.lookTable(root).byUid.get(tuple[0])), t };
+    if (!jp) return { geo: this.tinted(ref, tuple, this.lib.mesh(ref, 0, undefined, this.lookTable(root).byUid.get(tuple[0]))), t };
     const j = this.joinGrid(root).resolve(jp);
-    return { geo: this.lib.joinMesh(ref, 0, j.shape, jp.halfM), t: { ...t, yaw: j.yaw } };
+    return { geo: this.tinted(ref, tuple, this.lib.joinMesh(ref, 0, j.shape, jp.halfM)), t: { ...t, yaw: j.yaw } };
   }
 
   /**
@@ -418,8 +448,8 @@ export class ObjectsView {
         const jp = this.joinPiece(rec.tuple, root);
         if (jp) {
           const j = grid.resolve(jp);
-          items.push({ uid, mesh: this.lib.joinMesh(ref, lod, j.shape, jp.halfM), xf: xformOf({ ...t, yaw: j.yaw }) });
-        } else items.push({ uid, mesh: this.lib.mesh(ref, lod, undefined, looks.byUid.get(uid)), xf: xformOf(t) });
+          items.push({ uid, mesh: this.tinted(ref, rec.tuple, this.lib.joinMesh(ref, lod, j.shape, jp.halfM)), xf: xformOf({ ...t, yaw: j.yaw }) });
+        } else items.push({ uid, mesh: this.tinted(ref, rec.tuple, this.lib.mesh(ref, lod, undefined, looks.byUid.get(uid))), xf: xformOf(t) });
       }
     }
     const merged = mergeItems(items);

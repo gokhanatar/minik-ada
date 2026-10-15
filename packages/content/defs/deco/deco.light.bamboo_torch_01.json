@@ -24,12 +24,12 @@
   "line": {
     "spacingU": 48
   },
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    3
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

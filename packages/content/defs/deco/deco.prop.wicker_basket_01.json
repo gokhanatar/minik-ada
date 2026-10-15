@@ -20,12 +20,12 @@
   "theme": [
     "forest"
   ],
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "plant",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

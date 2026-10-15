@@ -261,6 +261,8 @@ export interface PlanEntry {
   /** Desteksiz parça içeriyor: adaya konamaz, yalnızca Atölye'de açılır. */
   draft: boolean;
   favorite: boolean;
+  /** Küçük resim ref'i: planın türetildiği yaratım (`-<id>`); içe aktarılan/yerleşik planda null. */
+  thumbRef: string | null;
 }
 
 /** Kayıtlı planlar (favoriler başta, sonra yeniden eskiye). */
@@ -269,7 +271,7 @@ export function selectPlans(root: SaveRoot): PlanEntry[] {
   return root.blueprints
     .map((b): PlanEntry => {
       const src = b.origin.kind === "self" ? byId.get(b.origin.creation) : undefined;
-      return { id: b.id, name: src?.name ?? null, emblem: src?.emblem ?? null, draft: b.draft === true, favorite: b.favorite === true };
+      return { id: b.id, name: src?.name ?? null, emblem: src?.emblem ?? null, draft: b.draft === true, favorite: b.favorite === true, thumbRef: src ? String(-src.id) : null };
     })
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.id - a.id);
 }

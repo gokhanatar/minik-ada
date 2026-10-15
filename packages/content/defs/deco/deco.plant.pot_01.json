@@ -20,12 +20,12 @@
   "line": {
     "spacingU": 16
   },
+  "material": "clay",
+  "sizeClass": "medium",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "clay",
-  "sizeClass": "medium",
   "spatial": {
     "footprint": {
       "w": 1,

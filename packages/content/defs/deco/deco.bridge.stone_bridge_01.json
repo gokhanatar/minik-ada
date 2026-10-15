@@ -21,12 +21,12 @@
   "recipe": "rcp.deco.stone_bridge_01",
   "cpValue": 15,
   "family": "bridge_stone",
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "stone",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

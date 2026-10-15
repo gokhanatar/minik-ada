@@ -19,12 +19,12 @@
   },
   "recipe": "rcp.deco.autumntree_01",
   "cpValue": 4,
+  "material": "plant",
+  "sizeClass": "medium",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "plant",
-  "sizeClass": "medium",
   "spatial": {
     "footprint": {
       "w": 1,

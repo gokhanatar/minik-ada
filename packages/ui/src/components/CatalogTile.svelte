@@ -196,7 +196,7 @@
     border-color: var(--valid);
   }
   .n {
-    font: 700 calc(11px * var(--ts)) / 1 var(--font-numeric);
+    font: 700 calc(11px * var(--ts)) / 1.3 var(--font-numeric);
     color: var(--ink-soft);
   }
   .missing .n {

@@ -19,12 +19,12 @@
   "line": {
     "spacingU": 16
   },
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "plant",
   "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

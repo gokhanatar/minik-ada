@@ -23,12 +23,12 @@
   "line": {
     "spacingU": 16
   },
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "plant",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

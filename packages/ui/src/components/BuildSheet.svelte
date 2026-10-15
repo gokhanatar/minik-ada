@@ -110,7 +110,7 @@
         </div>
       {:else if shelf === "plans"}
         <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
-          {#each m.plans as p (p.id)}<CreationTile kind="plan" id={String(p.id)} name={p.name} emblem={p.emblem} disabled={p.draft} />{/each}
+          {#each m.plans as p (p.id)}<CreationTile kind="plan" id={String(p.id)} name={p.name} emblem={p.emblem} thumbRef={p.thumbRef} disabled={p.draft} />{/each}
         </div>
       {:else}
       {#if showShelves && favorites.length}

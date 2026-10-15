@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.dining_table_01",
   "cpValue": 20,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
   "spatial": {
     "footprint": {
       "w": 2,

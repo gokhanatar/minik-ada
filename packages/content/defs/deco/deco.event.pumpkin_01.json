@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.pumpkin_01",
   "cpValue": 2,
+  "material": "plant",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "plant",
-  "sizeClass": "small",
   "spatial": {
     "footprint": {
       "w": 1,
