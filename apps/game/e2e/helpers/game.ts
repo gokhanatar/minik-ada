@@ -32,7 +32,8 @@ export function watch(page: Page, baseURL: string | undefined): Session {
   const s: Session = { errors: [], external: [], requests: 0 };
   const origin = new URL(baseURL ?? "http://127.0.0.1/").origin;
   page.on("console", (m) => {
-    if (m.type() === "error") s.errors.push(m.text());
+    // Başsız Chromium'da ses aygıtı yoktur; WebAudio çıktı aygıtı hatası oyun hatası değildir.
+    if (m.type() === "error" && !/AudioContext encountered an error from the audio device/.test(m.text())) s.errors.push(m.text());
   });
   page.on("pageerror", (e) => s.errors.push(`pageerror: ${e.message}`));
   page.context().on("request", (r: Request) => {
