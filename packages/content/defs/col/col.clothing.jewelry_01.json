@@ -1,0 +1,63 @@
+{
+  "id": "col.clothing.jewelry_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.jewelry_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.earring.drop_01"
+    },
+    {
+      "ref": "cpart.earring.hoop_01"
+    },
+    {
+      "ref": "cpart.earring.star_01"
+    },
+    {
+      "ref": "cpart.earring.stud_01"
+    },
+    {
+      "ref": "cpart.necklace.bandana_01"
+    },
+    {
+      "ref": "cpart.necklace.chain_01"
+    },
+    {
+      "ref": "cpart.necklace.locket_01"
+    },
+    {
+      "ref": "cpart.necklace.scarf_01"
+    },
+    {
+      "ref": "cpart.wrist.bangle_01"
+    },
+    {
+      "ref": "cpart.wrist.beads_01"
+    },
+    {
+      "ref": "cpart.wrist.sportwatch_01"
+    },
+    {
+      "ref": "cpart.wrist.watch_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

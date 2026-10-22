@@ -1,0 +1,486 @@
+{
+  "ach.art.painter_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.creation.architect_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.creation.partmaster_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.discovery.explorer_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.island.grower_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.motion.animator_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.photo.photographer_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.plan.planner_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ach.style.dresser_01.name": {
+    "context": "Başarım ailesi adı: Defter başarımlar listesinde; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.card.firstdeck_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.bags_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.bottoms_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.eyewear_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.hats_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.jackets_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.jewelry_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.shoes_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.clothing.tops_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.discovery.night_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.discovery.parcel_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.discovery.secret_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.discovery.weather_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.hair.faces_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.hair.hairs_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.pet.friends_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.recipe.parts_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.sea.catch_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.seed.seeds_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.theme.themes_01.name": {
+    "context": "Ada Defteri sayfa adı: kapak sekmesinde ve sayfa başlığında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.birdhouse_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.bridge_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.cart_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.castle_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.flower_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.house_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.kite_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.lighthouse_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.robot_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.ship_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.swing_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.card.tower_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.ancient_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.ancient_02.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.ancient_03.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_bats_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_fireflies_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_fullmoon_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_milkyway_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_moonhalo_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_nightbloom_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_owl_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_shootingstar_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_starcluster_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.night_stillnight_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.rocks_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.rocks_02.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.rocks_03.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_birdnest_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_gemrock_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_hiddenletter_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_lostkey_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_oldmap_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_rabbithole_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_secretdoor_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_treasure_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_whisperrock_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.secret_wishstone_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_dewdrop_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_drizzle_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_fog_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_frost_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_rainbow_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_snowflakes_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_sunrise_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_sunset_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_thunder_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.weather_windyday_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.wreck_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.wreck_02.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.wreck_03.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.disc.wreck_04.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.beedance_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.creekside_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.fireflysong_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.flowerwaltz_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.marketjoy_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.moonlullaby_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.morning_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.nightbird_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.quietlake_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.sleeptime_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.stardust_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.music.sunnyroad_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.bonito_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.clownfish_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.conch_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.coralfish_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.cowrie_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.horsemack_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.redmullet_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.sardine_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.scallop_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.seabass_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.seabream_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.sea.starshell_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.basil_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.daffodil_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.daisy_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.pumpkin_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.strawberry_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.sunflower_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.tomato_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.seed.tulip_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.coast_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.drygrass_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.gravel_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.meadow_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.moss_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.rock_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.sand_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.theme.soil_01.name": {
+    "context": "Ada Defteri girdisi adı: çıkartmanın altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  }
+}

@@ -1,0 +1,258 @@
+{
+  "ui.online.close": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.unavailable": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 36
+  },
+  "ui.online.note.done": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.note.generic": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 41
+  },
+  "ui.online.note.denied": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.note.consent_required": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 52
+  },
+  "ui.online.note.offline": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.note.timeout": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 50
+  },
+  "ui.online.note.invalid": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.note.not_found": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.note.rate_limited": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.note.cancelled": {
+    "context": "Durum bildirimi: kamerayla karekod okuma kapatıldı (yalnızca bayrak açıkken görünür). Kısa not.",
+    "maxLen": 24
+  },
+  "ui.online.note.unavailable": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 36
+  },
+  "ui.online.account.title": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.account.state.local_only": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 34
+  },
+  "ui.online.account.state.guest": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.account.state.linked": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 39
+  },
+  "ui.online.account.state.deletion_pending": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 25
+  },
+  "ui.online.account.link": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.account.signout": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.consent.none": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.consent.pending": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 27
+  },
+  "ui.online.consent.granted": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.consent.revoked": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 28
+  },
+  "ui.online.consent.ask": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 48
+  },
+  "ui.online.sync.now": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sync.state.disabled": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 32
+  },
+  "ui.online.sync.state.idle": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sync.state.pending": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sync.state.syncing": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sync.state.conflict": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 32
+  },
+  "ui.online.sync.state.error": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.conflict.title": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 32
+  },
+  "ui.online.conflict.lead": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 181
+  },
+  "ui.online.conflict.card.this": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 82
+  },
+  "ui.online.conflict.card.other": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 88
+  },
+  "ui.online.conflict.look": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.conflict.use": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.conflict.later": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 27
+  },
+  "ui.online.friends.title": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.qr": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 34
+  },
+  "ui.online.friends.parent_code": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.show_qr": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 25
+  },
+  "ui.online.friends.show_code": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 30
+  },
+  "ui.online.friends.scan": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.enter": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.add": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.pending.aria": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 30
+  },
+  "ui.online.friends.approve": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.decline": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.friend.aria": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.friends.remove": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 34
+  },
+  "ui.online.visits.title": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 27
+  },
+  "ui.online.visits.empty": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 30
+  },
+  "ui.online.visits.aria": {
+    "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 77
+  },
+  "ui.online.visits.sticker": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 25
+  },
+  "ui.online.sticker.0": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sticker.1": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sticker.2": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sticker.3": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sticker.4": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 27
+  },
+  "ui.online.sticker.5": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 25
+  },
+  "ui.online.sticker.6": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 24
+  },
+  "ui.online.sticker.7": {
+    "context": "İkon düğmesinin altındaki ikincil etiket veya durum metni; ikon tek başına anlatır, etiket kapatılabilir. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
+    "maxLen": 25
+  }
+}

@@ -1,0 +1,69 @@
+import { sErr, type ServiceResult } from "@minik/services";
+import { PortError } from "./ports";
+
+/** Çağrı zaman aşımı: oyun hiçbir an buluta ulaşmayı beklemez (docs/40 §1.1, docs/41). */
+export const DEFAULT_TIMEOUT_MS = 5_000;
+
+export function mapError(e: unknown): ServiceResult<never> {
+  const code = e instanceof PortError ? e.code : typeof (e as { code?: unknown })?.code === "string" ? (e as { code: string }).code : "internal";
+  const c = code.replace(/^(functions|auth|storage|firestore|app-check)\//, "");
+  switch (c) {
+    case "unavailable":
+    case "network-request-failed":
+    case "retry-limit-exceeded":
+      return sErr("offline", code, true);
+    case "deadline-exceeded":
+    case "timeout":
+      return sErr("timeout", code, true);
+    case "permission-denied":
+    case "unauthenticated":
+    case "unauthorized":
+    case "forbidden":
+    case "denied":
+      return sErr("denied", code);
+    case "invalid-argument":
+    case "invalid":
+    case "invalid-checksum":
+    case "out-of-range":
+      return sErr("invalid", code);
+    case "not-found":
+    case "object-not-found":
+      return sErr("not_found", code);
+    case "resource-exhausted":
+    case "quota-exceeded":
+    case "rate_limited":
+      return sErr("rate_limited", code, true);
+    case "aborted":
+    case "already-exists":
+    case "failed-precondition":
+    case "conflict":
+      return sErr("conflict", code);
+    case "consent_required":
+      return sErr("consent_required", code);
+    case "appCheck/token-error":
+    case "fetch-status-error":
+      return sErr("unavailable", code);
+    default:
+      return sErr("internal", code, true);
+  }
+}
+
+/** Sözleşme: asla fırlatmaz, asla askıda kalmaz. */
+export async function guarded<T>(fn: () => Promise<T>, ms = DEFAULT_TIMEOUT_MS): Promise<ServiceResult<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, rej) => {
+      timer = setTimeout(() => rej(new PortError("timeout")), ms);
+    });
+    const value = await Promise.race([fn(), timeout]);
+    return { ok: true, value };
+  } catch (e) {
+    return mapError(e);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+export const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+export const str = (x: unknown): string | undefined => (typeof x === "string" ? x : undefined);
+export const num = (x: unknown): number | undefined => (typeof x === "number" && Number.isFinite(x) ? x : undefined);

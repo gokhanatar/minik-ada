@@ -6,7 +6,7 @@
  * virgül = sırayla tercih), "defer" 1.1'e ertelenir (docs/adr/0007) ve panelde çizilmez.
  */
 
-export const PANEL_TARGETS = ["me", "sky", "terrain", "shop", "editor", "photo", "world.theme", "world.event", "world.map", "book.quests", "book.collection"] as const;
+export const PANEL_TARGETS = ["me", "sky", "terrain", "shop", "editor", "photo", "world.theme", "world.event", "world.map", "book.quests", "book.collection", "minigame.fish", "minigame.shell", "minigame.rhythm", "minigame.pads", "minigame.studio"] as const;
 export const VIEW_TARGETS = ["craft", "research", "market", "skin", "specialize"] as const;
 
 export type BuildingActionRoute =
@@ -17,14 +17,14 @@ export type BuildingActionRoute =
 
 export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   // Müzik Stüdyosu
-  rhythm_game: "act:rhythm",
-  music_layers: "defer",
+  rhythm_game: "panel:minigame.rhythm",
+  music_layers: "panel:minigame.studio",
   play_records: "act:play_music",
   jam_session: "act:play_music",
-  zone_music: "defer",
+  zone_music: "panel:minigame.studio",
   "concert_stage.mini_concert": "act:play_music",
-  "recording_room.record_sound": "defer",
-  island_song: "defer",
+  "recording_room.record_sound": "panel:minigame.pads",
+  island_song: "panel:minigame.studio",
   // Ortak
   specialize: "view:specialize",
   // Kafe
@@ -145,12 +145,12 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "paw_park.teach_trick": "act:pet_play",
   pet_walk: "act:pet_play,sit",
   // İskele
-  fishing: "act:fish",
-  shell_collect: "act:fish",
+  fishing: "panel:minigame.fish",
+  shell_collect: "panel:minigame.shell",
   bait_select: "act:fish",
   night_fishing: "act:fish",
   "fisher_shelter.boat_out": "act:fish",
-  "dive_pier.dive": "act:fish",
+  "dive_pier.dive": "panel:minigame.shell",
   aquarium: "panel:book.collection",
 };
 

@@ -1,0 +1,29 @@
+{
+  "id": "ach.island.grower_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.island.grower_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "unlock_parcel",
+    "distinct": false
+  },
+  "tiers": [
+    {
+      "at": 5,
+      "inci": 1
+    },
+    {
+      "at": 8,
+      "inci": 3
+    },
+    {
+      "at": 11,
+      "inci": 5
+    }
+  ]
+}

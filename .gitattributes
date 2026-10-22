@@ -7,3 +7,4 @@
 *.minik binary
 *.bat text eol=crlf
 *.jar binary
+*.sav binary

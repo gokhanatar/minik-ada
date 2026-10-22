@@ -1,0 +1,444 @@
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
+import { getBytes, ref, uploadBytes } from "firebase/storage";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+
+/**
+ * Guvenlik Kurallari testleri (docs/33 s6, docs/40 s3.9 madde 10): her yol icin en az bir "izin verilmemeli"
+ * ve bir "izin verilmeli". Firebase emulator suite ile (`pnpm --filter @minik/server test:emulator`).
+ * Kok `vitest run` bu dizini icermez.
+ */
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+let env: RulesTestEnvironment;
+
+// Kisiler: K = cocuk (under_13) + ebeveyni; F = K'nin arkadasi (cocuk); S = yabanci cocuk;
+// N = onaysiz cocuk; AD = dogrulanmis yetiskin; MOD = moderator.
+const U = { K: "uK", F: "uF", S: "uS", N: "uN", AD: "uAd", MOD: "uMod" };
+const P = { K: "pK", F: "pF", S: "pS", N: "pN", AD: "pAd" };
+const ALL = { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans: true };
+
+const asChild = (who: keyof typeof P) => env.authenticatedContext(U[who], { pid: P[who], ab: "under_13" });
+const asAdult = () => env.authenticatedContext(U.AD, { pid: P.AD, ab: "adult" });
+const asMod = () => env.authenticatedContext(U.MOD, { moderator: true });
+const anon = () => env.unauthenticatedContext();
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "minik-test",
+    firestore: { rules: readFileSync(join(root, "firestore.rules"), "utf8") },
+    storage: { rules: readFileSync(join(root, "storage.rules"), "utf8") },
+  });
+});
+afterAll(async () => {
+  await env.cleanup();
+});
+
+async function seed(): Promise<void> {
+  await env.clearFirestore();
+  await env.clearStorage();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const player = (pid: string, uid: string, ageBand: string, extra: Record<string, unknown> = {}) => setDoc(doc(db, `players/${pid}`), { ownerUid: uid, ageBand, createdAt: 1, trust: "plausible", flags: {}, visibility: "private", ...extra });
+    const consent = (uid: string, pid: string, state: string, features: Record<string, boolean>) => setDoc(doc(db, `accounts/${uid}/consents/${pid}`), { state, features, policyVersion: "1", method: "t", at: 1 });
+    await player(P.K, U.K, "under_13");
+    await player(P.F, U.F, "under_13");
+    await player(P.S, U.S, "under_13");
+    await player(P.N, U.N, "under_13");
+    await player(P.AD, U.AD, "adult", { flags: { adultVerified: true } });
+    for (const [u, p] of [[U.K, P.K], [U.F, P.F], [U.S, P.S], [U.AD, P.AD]] as const) await consent(u, p, "granted", ALL);
+    await consent(U.N, P.N, "none", {});
+    await setDoc(doc(db, `accounts/${U.K}`), { profiles: [P.K], locale: "tr", policyVersion: "1", createdAt: 1, deletion: { state: "none", requestId: null } });
+    // K <-> F aktif arkadas
+    for (const [a, b] of [[P.K, P.F], [P.F, P.K]] as const) await setDoc(doc(db, `players/${a}/friends/${b}`), { playerId: b, addedVia: "qr", status: "active", at: 1 });
+    await setDoc(doc(db, `profiles/${P.K}`), { nick: { adjId: "a", nounId: "n" }, emblem: [1, 2, 3], snapshotVer: 1, thumbPath: null });
+    await setDoc(doc(db, `islands/${P.K}`), { snapshotVer: 3, storagePath: "x", visibility: "friends", status: "approved", contentVersion: "1.0.0", publishedAt: 1 });
+    await setDoc(doc(db, `entitlements/${P.K}`), { products: {}, giftGranted: {} });
+    await setDoc(doc(db, `pearlLedger/${P.K}`), { balance: 80, updatedAt: 1 });
+    await setDoc(doc(db, `pearlLedger/${P.K}/entries/e1`), { kind: "purchase", amount: 80, txId: "t", productId: "p", at: 1 });
+    await setDoc(doc(db, `players/${P.K}/devices/d1`), { platform: "ios", lastSeq: 5, lastAckSeq: 5, syncState: "ok", lastSyncAt: 1 });
+    await setDoc(doc(db, "friendRequests/fr1"), { fromPlayerId: P.K, toPlayerId: P.S, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: 1, expiresAt: 2 });
+    await setDoc(doc(db, "reactions/rx1"), { fromPlayerId: P.F, toPlayerId: P.K, stickerId: "social.sticker.heart_01", cell: 3, state: "new", createdAt: 1 });
+    await setDoc(doc(db, "visits/v1"), { visitorId: P.F, hostId: P.K, snapshotVer: 1, at: 1 });
+    await setDoc(doc(db, "publishedBlueprints/plFriends"), { ownerId: P.K, audience: "friends", status: "approved" });
+    await setDoc(doc(db, "publishedBlueprints/plPending"), { ownerId: P.K, audience: "friends", status: "pending" });
+    await setDoc(doc(db, "publishedBlueprints/plPublic"), { ownerId: P.AD, audience: "public", status: "approved" });
+    await setDoc(doc(db, "moderationQueue/q1"), { state: "open" });
+    await setDoc(doc(db, "reports/rp1"), { reporterPid: P.F, targetType: "profile", targetId: P.K, category: "other", createdAt: 1 });
+    await setDoc(doc(db, "deletionRequests/del1"), { uid: U.K, scope: "profile", playerId: P.K, immediate: false, state: "requested", createdAt: 1 });
+    await setDoc(doc(db, "config/flags"), { "online.enabled": false });
+  });
+}
+beforeEach(seed);
+
+describe("Firestore: kimlik ve varsayilan ret", () => {
+  it("kimliksiz hicbir sey okunmaz/yazilmaz", async () => {
+    const db = anon().firestore();
+    await assertFails(getDoc(doc(db, `players/${P.K}`)));
+    await assertFails(getDoc(doc(db, "config/flags")));
+    await assertFails(setDoc(doc(db, "visits/x"), {}));
+  });
+  it("kimlikli ama eslesmeyen yollar kapali (pairings, parentCodes, idempotency, rateLimits, purchases, rastgele)", async () => {
+    const db = asChild("K").firestore();
+    for (const p of ["pairings/x", "parentCodes/x", "idempotency/x", "rateLimits/x", "purchases/x", "baska/x"]) {
+      await assertFails(getDoc(doc(db, p)));
+      await assertFails(setDoc(doc(db, p), { a: 1 }));
+    }
+  });
+  it("uzaktan yapilandirma: kimlikli okur, kimse yazmaz", async () => {
+    const db = asChild("K").firestore();
+    await assertSucceeds(getDoc(doc(db, "config/flags")));
+    await assertFails(setDoc(doc(db, "config/flags"), { "online.enabled": true }));
+  });
+  it("hesap ve onay kaydi: yalniz sahibi okur, kimse (istemci) yazmaz", async () => {
+    const db = asChild("K").firestore();
+    await assertSucceeds(getDoc(doc(db, `accounts/${U.K}`)));
+    await assertSucceeds(getDoc(doc(db, `accounts/${U.K}/consents/${P.K}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `accounts/${U.K}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `accounts/${U.K}/consents/${P.K}`)));
+    await assertFails(setDoc(doc(db, `accounts/${U.K}/consents/${P.K}`), { state: "granted", features: ALL }));
+    await assertFails(updateDoc(doc(db, `accounts/${U.K}`), { profiles: [P.K, "pX"] }));
+  });
+});
+
+describe("Firestore: players (cocuk profili kisitlari)", () => {
+  it("sahibi okur; yabanci ve baska profil talebi okuyamaz", async () => {
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), `players/${P.K}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `players/${P.K}`)));
+    // Dogru hesap, yanlis aktif profil talebi
+    await assertFails(getDoc(doc(env.authenticatedContext(U.K, { pid: P.S, ab: "under_13" }).firestore(), `players/${P.K}`)));
+    await assertFails(getDoc(doc(env.authenticatedContext(U.K, {}).firestore(), `players/${P.K}`)));
+  });
+  it("gorunurluk: friends izinli (onayla), cocuk public YAZAMAZ, onaysiz profil friends yapamaz", async () => {
+    await assertSucceeds(updateDoc(doc(asChild("K").firestore(), `players/${P.K}`), { visibility: "friends" }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), `players/${P.K}`), { visibility: "public" }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), `players/${P.K}`), { visibility: "herkes" }));
+    await assertFails(updateDoc(doc(asChild("N").firestore(), `players/${P.N}`), { visibility: "friends" }));
+    await assertSucceeds(updateDoc(doc(asChild("N").firestore(), `players/${P.N}`), { visibility: "private" }));
+  });
+  it("dogrulanmis yetiskin public yazabilir; dogrulanmamis yetiskin yazamaz", async () => {
+    await assertSucceeds(updateDoc(doc(asAdult().firestore(), `players/${P.AD}`), { visibility: "public" }));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `players/${P.AD}`), { flags: { adultVerified: false } })));
+    await assertFails(updateDoc(doc(asAdult().firestore(), `players/${P.AD}`), { visibility: "public" }));
+  });
+  it("sunucu-otoriter alanlar (ageBand, ownerUid, trust, flags) ve olusturma/silme kapali", async () => {
+    const d = doc(asChild("K").firestore(), `players/${P.K}`);
+    for (const patch of [{ ageBand: "adult" }, { ownerUid: "uX" }, { trust: "verified" }, { flags: { adultVerified: true } }, { visibility: "friends", ageBand: "adult" }]) await assertFails(updateDoc(d, patch));
+    await assertFails(setDoc(doc(asChild("K").firestore(), "players/pNew"), { ownerUid: U.K, ageBand: "adult" }));
+    await assertFails(deleteDoc(d));
+  });
+  it("silme bekleyen (deleted) profil kendi belgesini bile okuyamaz", async () => {
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `players/${P.K}`), { deleted: true })));
+    await assertFails(getDoc(doc(asChild("K").firestore(), `players/${P.K}`)));
+  });
+  it("alt koleksiyonlar: private/friends/blocks yalniz sahibi okur, kimse yazmaz", async () => {
+    const db = asChild("K").firestore();
+    await assertSucceeds(getDoc(doc(db, `players/${P.K}/friends/${P.F}`)));
+    await assertFails(getDoc(doc(asChild("F").firestore(), `players/${P.K}/friends/${P.F}`)));
+    await assertFails(setDoc(doc(db, `players/${P.K}/friends/${P.S}`), { playerId: P.S, addedVia: "qr", status: "active", at: 1 }));
+    await assertFails(setDoc(doc(db, `players/${P.K}/private/wallet`), { pearls: 9999 }));
+    await assertFails(setDoc(doc(db, `players/${P.K}/blocks/${P.S}`), { at: 1 }));
+    await assertFails(setDoc(doc(db, `players/${P.K}/hidden/x`), { at: 1 }));
+  });
+  it("cihaz belgesi: yalniz lastSeq, yalniz artarak, bulut kaydi onayiyla", async () => {
+    const d = doc(asChild("K").firestore(), `players/${P.K}/devices/d1`);
+    await assertSucceeds(updateDoc(d, { lastSeq: 6 }));
+    await assertFails(updateDoc(d, { lastSeq: 4 }));
+    await assertFails(updateDoc(d, { lastSeq: "7" }));
+    await assertFails(updateDoc(d, { lastAckSeq: 99 }));
+    await assertFails(updateDoc(d, { lastSeq: 7, syncState: "conflict" }));
+    await assertFails(setDoc(doc(asChild("K").firestore(), `players/${P.K}/devices/d2`), { lastSeq: 1 }));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `accounts/${U.K}/consents/${P.K}`), { features: { friendsVisit: true } })));
+    await assertFails(updateDoc(d, { lastSeq: 8 }));
+  });
+});
+
+describe("Firestore: profil karti ve ada (yalniz aktif arkadas + onay)", () => {
+  it("aktif arkadas okur; yabanci, onaysiz arkadas, gizlenmis kart okuyamaz", async () => {
+    await assertSucceeds(getDoc(doc(asChild("F").firestore(), `profiles/${P.K}`)));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), `profiles/${P.K}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `profiles/${P.K}`)));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `accounts/${U.F}/consents/${P.F}`), { features: { cloudSave: true } })));
+    await assertFails(getDoc(doc(asChild("F").firestore(), `profiles/${P.K}`)));
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `accounts/${U.F}/consents/${P.F}`), { features: ALL });
+      await updateDoc(doc(c.firestore(), `profiles/${P.K}`), { hidden: true });
+    });
+    await assertFails(getDoc(doc(asChild("F").firestore(), `profiles/${P.K}`)));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), `profiles/${P.K}`)));
+  });
+  it("istemci profil/ada belgesi yazamaz", async () => {
+    await assertFails(updateDoc(doc(asChild("K").firestore(), `profiles/${P.K}`), { snapshotVer: 99 }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), `islands/${P.K}`), { status: "approved" }));
+    await assertFails(setDoc(doc(asChild("S").firestore(), `islands/${P.S}`), { status: "approved" }));
+  });
+  it("ada: onayli surum arkadasa gorunur, bekleyen gorunmez", async () => {
+    await assertSucceeds(getDoc(doc(asChild("F").firestore(), `islands/${P.K}`)));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `islands/${P.K}`), { status: "pending" })));
+    await assertFails(getDoc(doc(asChild("F").firestore(), `islands/${P.K}`)));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), `islands/${P.K}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `islands/${P.K}`)));
+  });
+});
+
+describe("Firestore: arkadaslik yalnizca sunucuyla (QR / kod eslesmesi); yabancidan istek yok", () => {
+  it("istemci friendRequests yazamaz; taraflar okur, ucuncu kisi okuyamaz", async () => {
+    await assertFails(setDoc(doc(asChild("S").firestore(), "friendRequests/x"), { fromPlayerId: P.S, toPlayerId: P.K, via: "qr", state: "pending_parent" }));
+    await assertFails(setDoc(doc(asChild("K").firestore(), "friendRequests/x"), { fromPlayerId: P.K, toPlayerId: P.S, via: "qr", state: "active" }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), "friendRequests/fr1"), { state: "active" }));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), "friendRequests/fr1")));
+    await assertSucceeds(getDoc(doc(asChild("S").firestore(), "friendRequests/fr1")));
+    await assertFails(getDoc(doc(asChild("F").firestore(), "friendRequests/fr1")));
+  });
+  it("istemci friends belgesi olusturup kendini arkadas yapamaz", async () => {
+    await assertFails(setDoc(doc(asChild("S").firestore(), `players/${P.K}/friends/${P.S}`), { playerId: P.S, addedVia: "qr", status: "active", at: 1 }));
+    await assertFails(setDoc(doc(asChild("S").firestore(), `players/${P.S}/friends/${P.K}`), { playerId: P.K, addedVia: "qr", status: "active", at: 1 }));
+  });
+});
+
+describe("Firestore: tepki = hazir cikartma + hucre; serbest metin yok", () => {
+  const good = () => ({ fromPlayerId: P.F, toPlayerId: P.K, stickerId: "social.sticker.cozy_01", cell: 7, state: "new", createdAt: serverTimestamp() });
+  it("arkadas gecerli cikartma birakir", async () => {
+    await assertSucceeds(setDoc(doc(asChild("F").firestore(), "reactions/new1"), good()));
+    await assertSucceeds(setDoc(doc(asChild("F").firestore(), "reactions/new2"), { ...good(), targetUid: 12 }));
+  });
+  it("serbest alan, kapali kume disi kimlik, bozuk tur/aralik reddedilir", async () => {
+    const db = asChild("F").firestore();
+    await assertFails(setDoc(doc(db, "reactions/a"), { ...good(), text: "merhaba" }));
+    await assertFails(setDoc(doc(db, "reactions/b"), { ...good(), stickerId: "merhaba nasilsin" }));
+    await assertFails(setDoc(doc(db, "reactions/c"), { ...good(), stickerId: "social.sticker.rude_01" }));
+    await assertFails(setDoc(doc(db, "reactions/d"), { ...good(), cell: "A1" }));
+    await assertFails(setDoc(doc(db, "reactions/e"), { ...good(), cell: -1 }));
+    await assertFails(setDoc(doc(db, "reactions/f"), { ...good(), cell: 70000 }));
+    await assertFails(setDoc(doc(db, "reactions/g"), { ...good(), targetUid: "x" }));
+    await assertFails(setDoc(doc(db, "reactions/h"), { ...good(), state: "collected" }));
+    await assertFails(setDoc(doc(db, "reactions/i"), { ...good(), createdAt: 1 }));
+    const { stickerId: _s, ...noSticker } = good();
+    await assertFails(setDoc(doc(db, "reactions/j"), noSticker));
+  });
+  it("yabanci, kimlik taklidi, kendine, onaysiz gonderen reddedilir", async () => {
+    await assertFails(setDoc(doc(asChild("S").firestore(), "reactions/s1"), { ...good(), fromPlayerId: P.S }));
+    await assertFails(setDoc(doc(asChild("S").firestore(), "reactions/s2"), good())); // F adina yazmaya calisan S
+    await assertFails(setDoc(doc(asChild("F").firestore(), "reactions/s3"), { ...good(), toPlayerId: P.F }));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `accounts/${U.F}/consents/${P.F}`), { features: { cloudSave: true } })));
+    await assertFails(setDoc(doc(asChild("F").firestore(), "reactions/s4"), good()));
+  });
+  it("ev sahibi yalnizca toplar (state) ya da birakir; gonderen degistiremez; ucuncu kisi okuyamaz", async () => {
+    await assertSucceeds(updateDoc(doc(asChild("K").firestore(), "reactions/rx1"), { state: "collected" }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), "reactions/rx1"), { stickerId: "social.sticker.star_01" }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), "reactions/rx1"), { state: "new" }));
+    await assertFails(updateDoc(doc(asChild("F").firestore(), "reactions/rx1"), { state: "collected" }));
+    await assertFails(deleteDoc(doc(asChild("F").firestore(), "reactions/rx1")));
+    await assertSucceeds(getDoc(doc(asChild("F").firestore(), "reactions/rx1")));
+    await assertFails(getDoc(doc(asChild("S").firestore(), "reactions/rx1")));
+    await assertSucceeds(deleteDoc(doc(asChild("K").firestore(), "reactions/rx1")));
+  });
+});
+
+describe("Firestore: ziyaret salt-okunur; kayit yalnizca visitRecord Function'i ile; ev sahibi ziyaretciyi goremez", () => {
+  const visit = () => ({ visitorId: P.F, hostId: P.K, snapshotVer: 2, at: serverTimestamp() });
+  it("ziyaretci kendi kaydini okur; ev sahibi OKUYAMAZ", async () => {
+    await assertSucceeds(getDoc(doc(asChild("F").firestore(), "visits/v1")));
+    await assertFails(getDoc(doc(asChild("K").firestore(), "visits/v1")));
+    await assertFails(getDocs(query(collection(asChild("K").firestore(), "visits"), where("hostId", "==", P.K))));
+  });
+  it("istemci ziyaret kaydi yazamaz/degistiremez/silemez; baska ev sahibinin adasina yazma yok", async () => {
+    await assertFails(setDoc(doc(asChild("F").firestore(), "visits/n1"), visit()));
+    await assertFails(setDoc(doc(asChild("S").firestore(), "visits/n2"), { ...visit(), visitorId: P.S }));
+    await assertFails(updateDoc(doc(asChild("F").firestore(), "visits/v1"), { snapshotVer: 9 }));
+    await assertFails(deleteDoc(doc(asChild("F").firestore(), "visits/v1")));
+    await assertFails(setDoc(doc(asChild("F").firestore(), `islands/${P.K}`), { status: "approved" }));
+    await assertFails(setDoc(doc(asChild("F").firestore(), `players/${P.K}/private/save`), { seq: 99 }));
+  });
+});
+
+describe("Firestore: planlar (kitle, yas bandi)", () => {
+  it("sahip okur; arkadas yalnizca onayli arkadas planini; bekleyeni degil", async () => {
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), "publishedBlueprints/plPending")));
+    await assertSucceeds(getDoc(doc(asChild("F").firestore(), "publishedBlueprints/plFriends")));
+    await assertFails(getDoc(doc(asChild("F").firestore(), "publishedBlueprints/plPending")));
+    await assertFails(getDoc(doc(asChild("S").firestore(), "publishedBlueprints/plFriends")));
+  });
+  it("herkese acik plan yalnizca yetiskine gorunur; cocuk gormez (kesif cocuga kapali)", async () => {
+    await assertSucceeds(getDoc(doc(asAdult().firestore(), "publishedBlueprints/plPublic")));
+    await assertFails(getDoc(doc(asChild("K").firestore(), "publishedBlueprints/plPublic")));
+    await assertFails(getDoc(doc(anon().firestore(), "publishedBlueprints/plPublic")));
+  });
+  it("istemci plan belgesi yazamaz", async () => {
+    await assertFails(setDoc(doc(asChild("K").firestore(), "publishedBlueprints/new"), { ownerId: P.K, status: "approved" }));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), "publishedBlueprints/plPending"), { status: "approved" }));
+    await assertFails(deleteDoc(doc(asChild("K").firestore(), "publishedBlueprints/plFriends")));
+  });
+});
+
+describe("Firestore: sikayet ve moderasyon (yazimlar yalnizca Function)", () => {
+  const rep = () => ({ reporterPid: P.F, targetType: "island", targetId: `${P.K}:1`, category: "offensive", createdAt: serverTimestamp() });
+  it("istemci dogrudan sikayet yazamaz (report Function'i dogrular); cocuk/yetiskin fark etmez", async () => {
+    await assertFails(setDoc(doc(asChild("F").firestore(), "reports/n1"), rep()));
+    await assertFails(setDoc(doc(asAdult().firestore(), "reports/n2"), { ...rep(), reporterPid: P.AD, note: "x" }));
+    await assertFails(setDoc(doc(asChild("F").firestore(), "reports/n3"), { ...rep(), category: "serbest metin" }));
+  });
+  it("sikayetleri yalnizca moderator okur; kimse guncelleyemez/silemez", async () => {
+    await assertFails(getDoc(doc(asChild("F").firestore(), "reports/rp1")));
+    await assertSucceeds(getDoc(doc(asMod().firestore(), "reports/rp1")));
+    await assertFails(updateDoc(doc(asChild("F").firestore(), "reports/rp1"), { category: "other" }));
+    await assertFails(deleteDoc(doc(asMod().firestore(), "reports/rp1")));
+  });
+  it("inceleme kuyrugu, itirazlar, denetim gunlugu: yalnizca moderator okur; istemci (moderator dahil) yazamaz", async () => {
+    for (const p of ["moderationQueue/q1", "appeals/a1", "auditLog/l1"]) {
+      await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), p), { x: 1 })));
+      await assertSucceeds(getDoc(doc(asMod().firestore(), p)));
+      await assertFails(getDoc(doc(asChild("K").firestore(), p)));
+      await assertFails(updateDoc(doc(asMod().firestore(), p), { x: 2 }));
+      await assertFails(setDoc(doc(asChild("K").firestore(), `${p}9`), { x: 1 }));
+    }
+    await assertFails(setDoc(doc(asMod().firestore(), "moderationDecisions/d1"), { decision: "approve" }));
+  });
+});
+
+describe("Firestore: yetki ve Inci yalnizca sunucu", () => {
+  it("sahip okur, kimse (sahip dahil) yazamaz; yabanci okuyamaz", async () => {
+    const own = asChild("K").firestore();
+    await assertSucceeds(getDoc(doc(own, `entitlements/${P.K}`)));
+    await assertSucceeds(getDoc(doc(own, `pearlLedger/${P.K}`)));
+    await assertSucceeds(getDoc(doc(own, `pearlLedger/${P.K}/entries/e1`)));
+    await assertFails(setDoc(doc(own, `entitlements/${P.K}`), { products: { "iap.pack.founder_01": { state: "owned" } }, giftGranted: {} }));
+    await assertFails(updateDoc(doc(own, `pearlLedger/${P.K}`), { balance: 99999 }));
+    await assertFails(setDoc(doc(own, `pearlLedger/${P.K}/entries/e2`), { kind: "purchase", amount: 450 }));
+    await assertFails(setDoc(doc(own, "purchases/tx1"), { playerId: P.K }));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `entitlements/${P.K}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `pearlLedger/${P.K}`)));
+  });
+});
+
+describe("Firestore: silme istegi (tek dokunusla, 30 gun pencere sunucuda)", () => {
+  const req = () => ({ uid: U.K, scope: "profile", playerId: P.K, immediate: false, state: "requested", createdAt: serverTimestamp() });
+  it("sahip kendi profili/hesabi icin istek olusturur ve okur", async () => {
+    await assertSucceeds(setDoc(doc(asChild("K").firestore(), "deletionRequests/n1"), req()));
+    await assertSucceeds(setDoc(doc(asChild("K").firestore(), "deletionRequests/n2"), { ...req(), scope: "account", playerId: null }));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), "deletionRequests/del1")));
+  });
+  it("baskasi adina, hemen/kalici, hazir 'done', sahte zaman, yanlis kapsam reddedilir", async () => {
+    const db = asChild("K").firestore();
+    await assertFails(setDoc(doc(db, "deletionRequests/b1"), { ...req(), playerId: P.S }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b2"), { ...req(), uid: U.S }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b3"), { ...req(), immediate: true }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b4"), { ...req(), state: "done" }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b5"), { ...req(), createdAt: 1 }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b6"), { ...req(), scope: "account" }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b7"), { ...req(), scope: "tum" }));
+    await assertFails(setDoc(doc(db, "deletionRequests/b8"), { ...req(), executeAfter: 1 }));
+    await assertFails(setDoc(doc(anon().firestore(), "deletionRequests/b9"), req()));
+  });
+  it("baskasi okuyamaz; kimse guncelleyemez/silemez (iptal Function ile)", async () => {
+    await assertFails(getDoc(doc(asChild("S").firestore(), "deletionRequests/del1")));
+    await assertFails(updateDoc(doc(asChild("K").firestore(), "deletionRequests/del1"), { state: "cancelled" }));
+    await assertFails(deleteDoc(doc(asChild("K").firestore(), "deletionRequests/del1")));
+  });
+});
+
+// --- Storage ---------------------------------------------------------------------------------------------------
+
+const MB = 1024 * 1024;
+const bytes = (n: number): Uint8Array => new Uint8Array(n);
+const SAVE_NAME = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d-1.minik";
+const putAdmin = async (path: string, contentType = "application/octet-stream"): Promise<void> => {
+  await env.withSecurityRulesDisabled(async (c) => void (await uploadBytes(ref(c.storage(), path), bytes(8), { contentType })));
+};
+
+describe("Storage: kayit yukleme kutusu", () => {
+  it("sahip gecerli kaydi yukler; okuyamaz", async () => {
+    const st = asChild("K").storage();
+    await assertSucceeds(uploadBytes(ref(st, `saves/${P.K}/incoming/${SAVE_NAME}`), bytes(1024), { contentType: "application/x-minik-island" }));
+    await assertFails(getBytes(ref(st, `saves/${P.K}/incoming/${SAVE_NAME}`)));
+  });
+  it("tur, boyut (6 MB), dosya adi, yabanci, onaysiz, kimliksiz reddedilir", async () => {
+    const path = `saves/${P.K}/incoming/${SAVE_NAME}`;
+    await assertFails(uploadBytes(ref(asChild("K").storage(), path), bytes(1024), { contentType: "image/png" }));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), path), bytes(6 * MB + 1), { contentType: "application/x-minik-island" }));
+    await assertSucceeds(uploadBytes(ref(asChild("K").storage(), path), bytes(6 * MB), { contentType: "application/x-minik-island" }));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `saves/${P.K}/incoming/kayit.minik`), bytes(10), { contentType: "application/x-minik-island" }));
+    await assertFails(uploadBytes(ref(asChild("S").storage(), path), bytes(10), { contentType: "application/x-minik-island" }));
+    await assertFails(uploadBytes(ref(asChild("N").storage(), `saves/${P.N}/incoming/${SAVE_NAME}`), bytes(10), { contentType: "application/x-minik-island" }));
+    await assertFails(uploadBytes(ref(anon().storage(), path), bytes(10), { contentType: "application/x-minik-island" }));
+  });
+  it("terfi eden kayitlar: sahip okur, kimse yazmaz, yabanci okumaz", async () => {
+    await putAdmin(`saves/${P.K}/current.minik`);
+    await putAdmin(`saves/${P.K}/history/3.minik`);
+    await putAdmin(`saves/${P.K}/conflict/${SAVE_NAME}`);
+    for (const p of [`saves/${P.K}/current.minik`, `saves/${P.K}/history/3.minik`, `saves/${P.K}/conflict/${SAVE_NAME}`]) {
+      await assertSucceeds(getBytes(ref(asChild("K").storage(), p)));
+      await assertFails(getBytes(ref(asChild("S").storage(), p)));
+      await assertFails(getBytes(ref(asChild("F").storage(), p)));
+      await assertFails(uploadBytes(ref(asChild("K").storage(), p), bytes(4), { contentType: "application/x-minik-island" }));
+    }
+  });
+});
+
+describe("Storage: anlik goruntu (yalniz onayli surum, yalniz aktif arkadas)", () => {
+  beforeEach(async () => {
+    await putAdmin(`snapshots/${P.K}/3.minik`);
+    await putAdmin(`snapshots/${P.K}/4.minik`);
+    await putAdmin(`snapshots/${P.K}/thumb-3.webp`);
+  });
+  it("arkadas onayli surumu ve kucuk resmini okur; bekleyen/eski surumu okuyamaz", async () => {
+    const st = asChild("F").storage();
+    await assertSucceeds(getBytes(ref(st, `snapshots/${P.K}/3.minik`)));
+    await assertSucceeds(getBytes(ref(st, `snapshots/${P.K}/thumb-3.webp`)));
+    await assertFails(getBytes(ref(st, `snapshots/${P.K}/4.minik`)));
+  });
+  it("yabanci okuyamaz; sahip okur; kimse yazamaz; ada onaysizsa arkadas okuyamaz", async () => {
+    await assertFails(getBytes(ref(asChild("S").storage(), `snapshots/${P.K}/3.minik`)));
+    await assertSucceeds(getBytes(ref(asChild("K").storage(), `snapshots/${P.K}/4.minik`)));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `snapshots/${P.K}/5.minik`), bytes(4), { contentType: "application/x-minik-island" }));
+    await assertFails(uploadBytes(ref(asChild("F").storage(), `snapshots/${P.K}/3.minik`), bytes(4)));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `islands/${P.K}`), { status: "pending" })));
+    await assertFails(getBytes(ref(asChild("F").storage(), `snapshots/${P.K}/3.minik`)));
+  });
+});
+
+describe("Storage: denetim gorselleri, planlar, disa aktarma, varsayilan ret", () => {
+  it("review/: yalnizca moderator", async () => {
+    await putAdmin(`review/${P.K}/3/top.webp`);
+    await assertSucceeds(getBytes(ref(asMod().storage(), `review/${P.K}/3/top.webp`)));
+    await assertFails(getBytes(ref(asChild("K").storage(), `review/${P.K}/3/top.webp`)));
+    await assertFails(uploadBytes(ref(asMod().storage(), `review/${P.K}/3/n.webp`), bytes(4)));
+  });
+  it("plan yukleme kutusu: onayli sahip arkadas kitlesine; cocuk 'public' isteyemez; yetiskin ister", async () => {
+    const meta = (audience?: string) => ({ contentType: "application/x-minik-plan", ...(audience ? { customMetadata: { audience } } : {}) });
+    await assertSucceeds(uploadBytes(ref(asChild("K").storage(), `plans-incoming/${P.K}/plan12345.minikplan`), bytes(100), meta()));
+    await assertSucceeds(uploadBytes(ref(asChild("K").storage(), `plans-incoming/${P.K}/plan12346.minikplan`), bytes(100), meta("friends")));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `plans-incoming/${P.K}/plan12347.minikplan`), bytes(100), meta("public")));
+    await assertSucceeds(uploadBytes(ref(asAdult().storage(), `plans-incoming/${P.AD}/plan12348.minikplan`), bytes(100), meta("public")));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `plans-incoming/${P.K}/plan12349.minikplan`), bytes(64 * 1024 + 1), meta()));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `plans-incoming/${P.K}/plan12350.minikplan`), bytes(100), { contentType: "text/html" }));
+    await assertFails(uploadBytes(ref(asChild("S").storage(), `plans-incoming/${P.K}/plan12351.minikplan`), bytes(100), meta()));
+    await assertFails(uploadBytes(ref(asChild("N").storage(), `plans-incoming/${P.N}/plan12352.minikplan`), bytes(100), meta()));
+    await assertFails(getBytes(ref(asChild("K").storage(), `plans-incoming/${P.K}/plan12345.minikplan`)));
+  });
+  it("onayli plan dosyasi: kitleye gore okunur; yazilamaz", async () => {
+    await putAdmin("plans/plFriends/plan.minikplan");
+    await putAdmin("plans/plPending/plan.minikplan");
+    await putAdmin("plans/plPublic/plan.minikplan");
+    await assertSucceeds(getBytes(ref(asChild("F").storage(), "plans/plFriends/plan.minikplan")));
+    await assertSucceeds(getBytes(ref(asChild("K").storage(), "plans/plPending/plan.minikplan")));
+    await assertFails(getBytes(ref(asChild("F").storage(), "plans/plPending/plan.minikplan")));
+    await assertFails(getBytes(ref(asChild("S").storage(), "plans/plFriends/plan.minikplan")));
+    await assertSucceeds(getBytes(ref(asAdult().storage(), "plans/plPublic/plan.minikplan")));
+    await assertFails(getBytes(ref(asChild("K").storage(), "plans/plPublic/plan.minikplan")));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), "plans/plFriends/plan.minikplan"), bytes(4)));
+  });
+  it("veri indirme paketi yalnizca sahibine", async () => {
+    await putAdmin(`exports/${U.K}/r1.zip`, "application/zip");
+    await assertSucceeds(getBytes(ref(asChild("K").storage(), `exports/${U.K}/r1.zip`)));
+    await assertFails(getBytes(ref(asChild("S").storage(), `exports/${U.K}/r1.zip`)));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `exports/${U.K}/r2.zip`), bytes(4)));
+  });
+  it("eslesmeyen her yol kapali", async () => {
+    await assertFails(uploadBytes(ref(asChild("K").storage(), "rastgele/dosya.bin"), bytes(4)));
+    await assertFails(getBytes(ref(asChild("K").storage(), "rastgele/dosya.bin")));
+  });
+});

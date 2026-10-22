@@ -1,0 +1,6 @@
+lib/
+content-pack.json
+node_modules/
+.env.demo-minik
+.secret.local
+.env.local

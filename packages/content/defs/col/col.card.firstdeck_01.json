@@ -1,0 +1,63 @@
+{
+  "id": "col.card.firstdeck_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "card"
+  ],
+  "nameKey": "col.card.firstdeck_01.name",
+  "origin": "base",
+  "kind": "card",
+  "entries": [
+    {
+      "ref": "item.card.tower_01"
+    },
+    {
+      "ref": "item.card.house_01"
+    },
+    {
+      "ref": "item.card.bridge_01"
+    },
+    {
+      "ref": "item.card.cart_01"
+    },
+    {
+      "ref": "item.card.ship_01"
+    },
+    {
+      "ref": "item.card.kite_01"
+    },
+    {
+      "ref": "item.card.flower_01"
+    },
+    {
+      "ref": "item.card.robot_01"
+    },
+    {
+      "ref": "item.card.castle_01"
+    },
+    {
+      "ref": "item.card.birdhouse_01"
+    },
+    {
+      "ref": "item.card.lighthouse_01"
+    },
+    {
+      "ref": "item.card.swing_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

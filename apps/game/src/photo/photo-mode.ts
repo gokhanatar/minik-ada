@@ -70,6 +70,8 @@ export interface PhotoModeDeps {
 export interface PhotoMode {
   readonly active: boolean;
   toggle(): void;
+  /** Köşedeki giriş düğmesini gizler/gösterir (öğretici açıkken ilk karede görünmez; docs/61 §3.3). */
+  setEntryHidden(hidden: boolean): void;
   /** Foto modu açıkken jestleri tüketir. */
   handleIntent(i: Intent): boolean;
   /** Fare tekerleği (masaüstü geliştirme). */
@@ -296,7 +298,9 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   const shutter = btn(shutterRow, () => label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
   // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir. Üst köşede: alt sağ köşe
   // yerleştirme şeridinin onay düğmesiyle çakışıyordu (e2e duman testi, 320x568 / 375x812).
+  let entryLocked = false;
   const entry = chip("position:fixed;inset-inline-end:12px;top:max(12px,env(safe-area-inset-top));pointer-events:auto");
+  entry.dataset["photoEntry"] = "";
   btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
   // Arayüz kabuğunun ALTINDA kalır: panel/kaplama açıkken karartmanın arkasında, dokunulamaz.
   d.host.insertBefore(entry, d.host.firstChild);
@@ -444,7 +448,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     if (busy) return;
     active = !active;
     root.hidden = !active;
-    entry.hidden = active;
+    entry.hidden = active || entryLocked;
     // Foto sırasında oyun arayüzü (HUD, alt menü, balonlar) gizli: foto denetimleriyle çakışmasın.
     for (const el of Array.from(d.host.children)) {
       if (el !== root && el !== entry && el instanceof HTMLElement) el.style.visibility = active ? "hidden" : "";
@@ -481,6 +485,10 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       return active;
     },
     toggle,
+    setEntryHidden(hidden: boolean): void {
+      entryLocked = hidden;
+      entry.hidden = active || hidden;
+    },
     handleIntent(i: Intent): boolean {
       if (!active) return false;
       if (busy) return true;

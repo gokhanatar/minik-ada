@@ -1,0 +1,18 @@
+{
+  "qst.explore.fish_01.name": {
+    "context": "İçerik adı: görev balonunda ve Defter görev kartında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.explore.fish_02.name": {
+    "context": "İçerik adı: görev balonunda ve Defter görev kartında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.explore.rhythm_01.name": {
+    "context": "İçerik adı: görev balonunda ve Defter görev kartında; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "qst.explore.rhythm_02.name": {
+    "context": "İçerik adı: görev balonunda ve Defter görev kartında; en çok 2 satır.",
+    "maxLen": 20
+  }
+}

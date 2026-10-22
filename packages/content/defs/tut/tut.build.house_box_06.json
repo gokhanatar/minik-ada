@@ -10,6 +10,7 @@
   "block": "A",
   "targetSec": 180,
   "mode": "sequence",
+  "tier": "core",
   "startWhen": {
     "type": "any",
     "of": [
@@ -34,7 +35,8 @@
   },
   "reveals": [
     "hud.build",
-    "hud.as"
+    "hud.as",
+    "hud.coins"
   ],
   "revealNow": [],
   "hints": [

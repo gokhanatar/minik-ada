@@ -1,0 +1,29 @@
+{
+  "name": "@minik/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "build:functions": "node scripts/build-functions.mjs",
+    "emulators": "firebase emulators:start --project minik-dev",
+    "test:emulator": "node scripts/run-emulator-tests.mjs",
+    "test:contract": "node scripts/run-contract-tests.mjs"
+  },
+  "dependencies": {
+    "@minik/core": "workspace:*",
+    "@minik/schema": "workspace:*",
+    "fflate": "0.8.3",
+    "firebase-admin": "14.5.0",
+    "firebase-functions": "7.4.0",
+    "google-auth-library": "11.3.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@minik/content": "workspace:*",
+    "@minik/testkit": "workspace:*",
+    "esbuild": "0.28.2",
+    "firebase": "13.1.0",
+    "firebase-tools": "15.34.1"
+  }
+}

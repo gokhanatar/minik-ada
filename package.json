@@ -11,6 +11,7 @@
     "spike:dev": "pnpm --filter @minik/spike dev",
     "spike:build": "pnpm --filter @minik/spike build",
     "content:build": "pnpm --filter @minik/content build",
+    "security:backend": "node scripts/check-backend-security.mjs",
     "i18n:check": "pnpm --filter @minik/i18n check",
     "e2e": "pnpm --filter @minik/game e2e",
     "e2e:smoke": "pnpm --filter @minik/game e2e:smoke",

@@ -31,5 +31,6 @@
   "ui.tone.lavender": "Lavanta",
   "ui.tone.lilac": "Leylak",
   "ui.tone.clay": "Kil",
-  "ui.tone.pebble": "Çakıl"
+  "ui.tone.pebble": "Çakıl",
+  "a11y.build.open_editor": "{name}: editörde aç ve değiştir"
 }

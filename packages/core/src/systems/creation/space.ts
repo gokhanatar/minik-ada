@@ -1,10 +1,11 @@
-import type { Creation, SaveRoot, Spatial } from "@minik/schema";
+import type { Creation, PartPattern, SaveRoot, Spatial } from "@minik/schema";
 import type { ContentLookup } from "../../ports";
 import { encodePayload } from "../../save/codec";
 import { sha256, toHex } from "../../save/hash";
 import { rotY } from "../../shared/fixed";
 import { creationIndex, defOfRef, FLAG, type V3 } from "./defs";
 import { graphFor, movingCount, xfOf } from "./model";
+import { flatMotion, type FlatMotion } from "./motion";
 
 /**
  * Pişirme girdisi ve ada uzay tanımı (docs/14 §3.17.2 adım 12, docs/15 §3.1, §3.6 son not).
@@ -137,6 +138,12 @@ export interface FlatPart {
   placeholder: boolean;
   /** Üst yaratımdan yaprağa pid yolu (modül içi parçalar için birden çok). */
   path: number[];
+  /** Canlandır davranışları (çözülmüş; yalnızca hareketli parçada). */
+  motion?: FlatMotion[];
+  /** Baskı: çizimin kayıt metni (pişirme çalışanı kök görmez, veriyi taşır). */
+  drawing?: string;
+  /** Parametrik desen (parça yerel uzayında). */
+  pattern?: PartPattern;
 }
 
 export interface FlatCreation {
@@ -176,6 +183,12 @@ export function flattenCreation(root: SaveRoot, content: ContentLookup, c: Creat
       const sorted: Record<string, number> = {};
       for (const k of Object.keys(params).sort()) sorted[k] = params[k]!;
       const xf = xfOf(t);
+      const ex = cr.partExtra[String(t[0])];
+      const motion = (ex?.behaviors ?? []).flatMap((b) => {
+        const m = flatMotion(root.idTable[b.defIx] ?? "", b.trigger, b.params);
+        return m ? [m] : [];
+      });
+      const drawing = ex?.drawingId !== undefined ? root.drawings.find((d) => d.id === ex.drawingId)?.data : undefined;
       parts.push({
         recipeId: def.recipeId,
         params: sorted,
@@ -184,6 +197,9 @@ export function flattenCreation(root: SaveRoot, content: ContentLookup, c: Creat
         moving: (t[14] & FLAG.moving) !== 0,
         placeholder: def.placeholder,
         path: [...path, t[0]],
+        ...(motion.length > 0 ? { motion } : {}),
+        ...(drawing !== undefined ? { drawing } : {}),
+        ...(ex?.pattern ? { pattern: ex.pattern } : {}),
       });
     }
   };
@@ -199,5 +215,7 @@ export function bakedHashOf(root: SaveRoot, content: ContentLookup, c: Creation)
     const def = defOfRef(root, content, t[1], t[14], byId);
     return [`${root.idTable[t[1]] ?? "?"}@${def?.ver ?? 0}`, ...t.slice(2)];
   });
-  return "b1:" + toHex(sha256(encodePayload([parts, c.partExtra, c.edges]))).slice(0, 32);
+  // Baskı verisi karmaya girer: aynı çizim kimliği başka pikselle gelirse pişirme yenilenir.
+  const draws = Object.values(c.partExtra).flatMap((e) => (e.drawingId === undefined ? [] : [[e.drawingId, root.drawings.find((d) => d.id === e.drawingId)?.data ?? ""]]));
+  return "b1:" + toHex(sha256(encodePayload(draws.length > 0 ? [parts, c.partExtra, c.edges, draws] : [parts, c.partExtra, c.edges]))).slice(0, 32);
 }

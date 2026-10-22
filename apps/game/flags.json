@@ -1,8 +1,10 @@
 {
+  "online": false,
   "online.account": false,
   "online.sync": false,
   "online.friends": false,
   "online.visit": false,
+  "online.scan": false,
   "online.challenge": false,
   "online.publicDiscovery": false,
   "shop.pearlPacks": false,

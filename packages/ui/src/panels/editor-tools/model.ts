@@ -8,12 +8,12 @@
 export type Tier = "easy" | "free" | "master";
 export type Axis = "x" | "y" | "z";
 export type ScaleAxis = "all" | Axis;
-export type MotionKind = "spin" | "sway" | "bounce";
+export type MotionKind = "spin" | "sway" | "bounce" | "blink" | "toggle";
 
 /** Araç çubuğu düğmeleri; `advanced` Usta çekmecesindedir (yalnızca Usta kademesinde görünür). */
-export type ToolId = "move" | "rotate" | "scale" | "copy" | "mirror" | "group" | "color" | "shape" | "animate" | "image" | "plans" | "mine" | "sym" | "cut" | "modules";
+export type ToolId = "move" | "rotate" | "scale" | "copy" | "mirror" | "group" | "color" | "pattern" | "shape" | "animate" | "image" | "plans" | "mine" | "sym" | "cut" | "modules";
 
-export const FREE_TOOLS: readonly ToolId[] = ["move", "rotate", "scale", "copy", "mirror", "group", "color", "shape", "animate", "image", "plans", "mine"];
+export const FREE_TOOLS: readonly ToolId[] = ["move", "rotate", "scale", "copy", "mirror", "group", "color", "pattern", "shape", "animate", "image", "plans", "mine"];
 export const MASTER_TOOLS: readonly ToolId[] = ["sym", "cut", "modules"];
 
 /** Kademede görünen araçlar: Kolay hiçbirini göstermez (6 düğmelik çubuk korunur). */
@@ -47,6 +47,17 @@ export interface ListItem {
   emblem: readonly string[];
 }
 
+/** Parça deseni (docs/14 §3.7): kind 1 çizgi, 2 puan, 3 kareli, 4 dalga; size 1..4; angle x 45 derece. */
+export interface PatternView {
+  kind: number;
+  ch: number;
+  color: number;
+  size: number;
+  angle: number;
+}
+
+export const PATTERN_KINDS: readonly number[] = [1, 2, 3, 4];
+
 export interface ToolsView {
   tier: Tier;
   /** Etkin hedefteki parça sayısı (çoklu seçim, grup ya da tek parça). */
@@ -72,8 +83,14 @@ export interface ToolsView {
   handles: readonly HandleView[];
   /** Hangi hareketler takılı. */
   motions: readonly MotionKind[];
+  /** Takılı hareketin hızı ve genliği (1..3); hareket yoksa 0. */
+  motionSpeed: number;
+  motionAmp: number;
   movingCount: number;
   movingMax: number;
+  /** Seçili parçaya desen verilebilir mi ve mevcut deseni. */
+  canPattern: boolean;
+  pattern: PatternView | null;
   canPrint: boolean;
   /** Seçili parçada baskı var mı (küçük resim UI'da `print` piksel dizisiyle çizilir). */
   print: Int16Array | null;
@@ -118,6 +135,10 @@ export interface ToolsPort {
   handle(id: string, dir: 1 | -1): void;
   // Canlandır
   toggleMotion(kind: MotionKind): void;
+  setMotionParam(which: "speed" | "amp", dir: 1 | -1): void;
+  // Desen
+  setPattern(patch: Partial<PatternView> | null): void;
+  patternStep(which: "size" | "angle" | "ch", dir: 1 | -1): void;
   // Resim
   openBoard(): void;
   removePrint(): void;
@@ -194,4 +215,4 @@ export const HANDLE_KINDS: readonly string[] = ["length", "width", "height", "ro
 export const handleGlyph = (kind: string): string => (HANDLE_KINDS.includes(kind) ? kind : "length");
 
 /** Canlandır karoları (sıra). */
-export const MOTIONS_ALL: readonly MotionKind[] = ["spin", "sway", "bounce"];
+export const MOTIONS_ALL: readonly MotionKind[] = ["spin", "sway", "bounce", "blink", "toggle"];

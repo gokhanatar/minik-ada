@@ -10,18 +10,10 @@
   "block": "A",
   "targetSec": 60,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
-    "type": "any",
-    "of": [
-      {
-        "type": "flag",
-        "key": "tut.arrive.walk_02.done"
-      },
-      {
-        "type": "flag",
-        "key": "tut.arrive.walk_02.skip"
-      }
-    ]
+    "type": "flag",
+    "key": "tut.core_done"
   },
   "doneOn": [
     "tut.camera_zoomed",
@@ -42,25 +34,9 @@
       "target": "ui:cam_in"
     },
     {
-      "afterIdleSec": 6,
+      "afterIdleSec": 3,
       "kind": "ghost_finger",
       "gesture": "pinch",
-      "target": "ui:cam_in"
-    },
-    {
-      "afterIdleSec": 14,
-      "kind": "character_point",
-      "target": "ui:cam_in",
-      "voice": "voice.tut.camera_01"
-    },
-    {
-      "afterIdleSec": 25,
-      "kind": "camera_nudge",
-      "target": "ui:cam_in"
-    },
-    {
-      "afterIdleSec": 45,
-      "kind": "offer_do_it_for_me",
       "target": "ui:cam_in"
     }
   ],

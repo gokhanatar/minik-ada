@@ -1,0 +1,19 @@
+{
+  "id": "item.music.record_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "music",
+    "record"
+  ],
+  "nameKey": "item.item.music.record_04.name",
+  "origin": "base",
+  "kind": "token",
+  "category": "music",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "clay",
+  "sizeClass": "small"
+}

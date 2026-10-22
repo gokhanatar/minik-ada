@@ -29,6 +29,7 @@ export { planStructureIssue } from "./from-plan";
 export { creationHealth, type CreationHealth } from "./health";
 export { ABS_MAX_FLAT, ABS_MAX_PARTS, EDITOR_BOX, FLAT_FACTOR, MAX_MOVING, MODULE_DEPTH_MAX, NAME_MAX_GRAPHEMES } from "./model";
 export { embedIssue, moduleDepth } from "./modules";
+export { flatMotion, MOTION_ID, MOTION_KINDS, MOTION_PARAM, MOTION_TRIGGER, motionKindOf, type FlatMotion, type MotionKind } from "./motion";
 export { checkName, graphemeCount } from "./naming";
 export { MAGNET_DEFAULT, MAGNET_EASY, snapAngle, snapPart, type Magnet, type SnapInput, type SnapKind, type SnapResult } from "./snap";
 export { bakedHashOf, creationSpace, flattenCreation, mergeBoxes, type CreationSpace, type FlatCreation, type FlatPart } from "./space";

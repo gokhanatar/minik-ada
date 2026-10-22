@@ -1,0 +1,21 @@
+{
+  "name": "@minik/services-firebase",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@minik/core": "workspace:*",
+    "@minik/schema": "workspace:*",
+    "@minik/services": "workspace:*",
+    "firebase": "13.1.0"
+  },
+  "devDependencies": {
+    "@minik/testkit": "workspace:*"
+  }
+}

@@ -119,6 +119,7 @@ export function createAppController({ store, placement, log, camera }: Controlle
       const r = store.dispatch({ type: "island.setColor", payload: { uid: lastView.uid, slot: 0, color: tone } });
       if (!r.ok) log.event("ui", "recolor_rejected", { code: r.code });
     },
+    editDef: (ref) => core.emit("editor.open", { def: ref }),
     placePlan(blueprintId) {
       const root = store.getRoot();
       const bp = root.blueprints.find((b) => b.id === blueprintId);

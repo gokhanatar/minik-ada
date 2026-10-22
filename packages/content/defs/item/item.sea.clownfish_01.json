@@ -1,0 +1,18 @@
+{
+  "id": "item.sea.clownfish_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "sea"
+  ],
+  "nameKey": "item.sea.clownfish_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "sea",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "clay",
+  "sizeClass": "small"
+}

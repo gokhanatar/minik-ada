@@ -1,7 +1,7 @@
 import type { AudioEngine } from "../engine/engine";
 import { instrumentLayers } from "../synth/instruments";
 import { renderRecipe } from "../synth/render";
-import { MusicConductor, type MusicContext, type Phrase } from "./conductor";
+import { MusicConductor, type MusicContext, type MusicPrefs, type Phrase } from "./conductor";
 import { BARS } from "./patterns";
 import { barNotes, layerKey, type BarPick, type ScheduledNote } from "./schedule";
 
@@ -93,6 +93,11 @@ export class MusicPlayer {
 
   setContext(c: Partial<MusicContext>): void {
     this.conductor.setContext(c, this.engine.now());
+  }
+
+  /** Ada müziği tercihi (Müzik Stüdyosu); bir sonraki kalıp/ölçü sınırında geçerli olur. */
+  setPrefs(p: MusicPrefs): void {
+    this.conductor.setPrefs(p);
   }
 
   /** Ses yolu/bağlam değişince çağrılır: gerekiyorsa planlayıcıyı yeniden başlatır. */

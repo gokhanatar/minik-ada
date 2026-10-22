@@ -1,11 +1,12 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { minikFileName, nameFilter, settings, world } from "@minik/core";
-import { ParentGate } from "@minik/platform";
+import { diagFileName, NativeShare, ParentGate, ShareGateway, WebShare } from "@minik/platform";
 import { setSaveBridge, type SaveBridge, type SaveCard } from "@minik/ui";
 import { registerFeature, type GameContext } from "../../app/context";
 import { SIM_HZ } from "../../app/loop";
 import { askParentGate } from "../../photo/gate-dialog";
 import { APP_VERSION } from "../../ui/locales";
+import { diagText } from "../health/diag";
 import { cancelPick, pickMinikFile, saveMinikFile } from "./file-io";
 import { applyImport, buildExport, cardOf, inspectImport, runWipeOps, wipeBackupBytes, type CardData, type WipeFlow } from "./lifecycle";
 import { captureThumb } from "./thumb";
@@ -102,7 +103,33 @@ function mountSave(ctx: GameContext): void {
   };
   const reload = () => location.reload();
 
+  // Tanılama dökümü: foto modundan bağımsız kapı; yalnızca dosya paylaşımı mümkünse (Web Share / yerel) sunulur.
+  const nativeShare = new NativeShare();
+  const webShare = new WebShare();
+  const diagTarget = nativeShare.canShare("file") ? nativeShare : webShare.canShare("file") ? webShare : null;
+  const diagShare = diagTarget ? new ShareGateway(diagTarget) : null;
+  let diagN = 0;
+
   const bridge: SaveBridge = {
+    ...(diagShare
+      ? {
+          async exportDiag() {
+            try {
+              if (diagShare.needsGate()) {
+                const token = await askParentGate(ctx.uiHost, gate, "share");
+                if (!token) return "cancelled" as const;
+                diagShare.grant(token);
+              }
+              const r = await diagShare.shareTextFile({ text: diagText(), fileName: diagFileName(++diagN) });
+              log.event("save", r.ok ? "diag_export_ok" : "diag_export_fail", r.ok ? { outcome: r.value } : { code: r.code });
+              return !r.ok ? ("failed" as const) : r.value === "dismissed" ? ("cancelled" as const) : ("shared" as const);
+            } catch (e) {
+              log.event("save", "diag_export_fail", { err: String(e).slice(0, 80) });
+              return "failed" as const;
+            }
+          },
+        }
+      : {}),
     async current() {
       return card(cardOf(store.getRoot()), await captureThumb(ctx));
     },

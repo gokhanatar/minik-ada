@@ -10,6 +10,7 @@
   "block": "B",
   "targetSec": 360,
   "mode": "sequence",
+  "tier": "core",
   "startWhen": {
     "type": "any",
     "of": [
@@ -25,7 +26,9 @@
   },
   "doneWhen": {
     "type": "placed",
-    "count": 5
+    "count": 3,
+    "skipBuildings": true,
+    "skipGather": true
   },
   "reveals": [
     "hud.undo"

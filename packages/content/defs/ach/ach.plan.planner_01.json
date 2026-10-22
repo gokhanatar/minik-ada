@@ -1,0 +1,29 @@
+{
+  "id": "ach.plan.planner_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.plan.planner_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "blueprint_save",
+    "distinct": false
+  },
+  "tiers": [
+    {
+      "at": 1,
+      "inci": 1
+    },
+    {
+      "at": 3,
+      "inci": 3
+    },
+    {
+      "at": 8,
+      "inci": 5
+    }
+  ]
+}

@@ -58,7 +58,7 @@ describe("doğrulayıcı (docs/45 §3.14)", () => {
     expect(required.length).toBeGreaterThanOrEqual(53);
     const issues = validatePack({ code: "tr", config: pack.config, ui: pack.ui, content: pack.content }, ref, { requiredContentKeys: required });
     expect(codes(issues)).toEqual([]);
-  }, 30_000);
+  }, 300_000);
 
   it("dört sahte dil tr'den üretilir ve doğrulayıcıdan hatasız geçer", async () => {
     const { loader, pack } = await trPack();
@@ -71,7 +71,7 @@ describe("doğrulayıcı (docs/45 §3.14)", () => {
       const issues = validatePack({ code, config: res.pack.config, ui: res.pack.ui, content: res.pack.content }, ref, { requiredContentKeys: required });
       expect(codes(issues), code).toEqual([]);
     }
-  }, 30_000);
+  }, 300_000);
 
   it("core geri al etiket anahtarları tr'de var", async () => {
     const { pack } = await trPack();

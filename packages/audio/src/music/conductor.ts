@@ -17,6 +17,20 @@ export interface MusicContext {
   editor: boolean;
 }
 
+/**
+ * Ada müziği tercihi (Müzik Stüdyosu, `Island.audio`): null = doğal seçim. `base` seçilirse temel
+ * kalıp hep o olur; `zone` seçilirse bölge katmanı kameradan bağımsız o tınıdır; kapalı katman
+ * (`phase`, `event`) hiç istenmez. Tercih hiçbir şeyi zorlamaz: temel ve en çok 2 katman kuralı sürer.
+ */
+export interface MusicPrefs {
+  base: number | null;
+  zone: ZoneKind | null;
+  phase: boolean;
+  event: boolean;
+}
+
+export const DEFAULT_PREFS: MusicPrefs = { base: null, zone: null, phase: true, event: true };
+
 export interface LayerPick {
   slot: Exclude<MusicLayer, "base">;
   key: string;
@@ -42,6 +56,7 @@ export class MusicConductor {
   private readonly last = new Map<string, number>();
   private readonly picks = new Map<string, LayerPick>();
   private runLeft: number;
+  private prefs: MusicPrefs = DEFAULT_PREFS;
   private readonly r: Rand;
 
   constructor(seed: number, initial: MusicContext, now = 0) {
@@ -53,6 +68,10 @@ export class MusicConductor {
 
   get context(): Readonly<MusicContext> {
     return this.ctx;
+  }
+
+  setPrefs(p: MusicPrefs): void {
+    this.prefs = p;
   }
 
   setContext(c: Partial<MusicContext>, now: number): void {
@@ -98,7 +117,7 @@ export class MusicConductor {
       return { kind: "breath", seconds: long ? this.r.range(40, 80) : this.r.range(20, 40) };
     }
     this.runLeft--;
-    const ix = this.pickIx("base", PATTERN_COUNT.base);
+    const ix = this.prefs.base !== null ? Math.max(0, Math.min(PATTERN_COUNT.base - 1, this.prefs.base)) : this.pickIx("base", PATTERN_COUNT.base);
     const cue = this.cuePending;
     this.cuePending = null;
     return { kind: "music", bpm: bpmFor(this.ctx.phase), base: { ix, variant: this.r.int(3) }, cue };
@@ -107,13 +126,13 @@ export class MusicConductor {
   /** Ölçü sınırında istenen ek katmanlar (en çok 2), kalıp içinde kararlı seçimle. */
   layersAt(now: number): LayerPick[] {
     if (this.ctx.editor) return [];
-    const zone = this.zoneAt(now);
+    const zone = this.prefs.zone ?? this.zoneAt(now);
     const want: Array<{ slot: LayerPick["slot"]; key: string }> = [];
-    if (this.ctx.activity) want.push({ slot: "event", key: this.ctx.activity });
+    if (this.ctx.activity && this.prefs.event) want.push({ slot: "event", key: this.ctx.activity });
     const recent = now - this.phaseChangedAt < PHASE_PRIORITY_SEC;
-    if (recent) want.push({ slot: "phase", key: this.ctx.phase });
+    if (recent && this.prefs.phase) want.push({ slot: "phase", key: this.ctx.phase });
     want.push({ slot: "zone", key: zone });
-    if (!recent) want.push({ slot: "phase", key: this.ctx.phase });
+    if (!recent && this.prefs.phase) want.push({ slot: "phase", key: this.ctx.phase });
     return want.slice(0, MAX_EXTRA_LAYERS).map(({ slot, key }) => {
       const id = `${slot}:${key}`;
       const hit = this.picks.get(id);

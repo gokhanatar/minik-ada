@@ -18,14 +18,17 @@ import "../features/me";
 import "../features/buildings";
 import "../features/editor";
 import "../features/services";
+import "../features/online";
 import "../features/book";
 import "../features/world";
 import "../features/subject-view";
 import "../features/economy-help";
 import "../features/trash";
 import "../features/health";
+import "../features/minigames";
 // Öğretici en sona: dokunuş sarmalayıcısı en dışta olsun (avatar'dan sonra), HUD yuvaları hazır olsun.
 import "../features/tutorial";
+import "../features/creation-motion";
 
 /** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

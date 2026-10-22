@@ -1,0 +1,19 @@
+{
+  "id": "item.disc.night_moonhalo_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "disc",
+    "night"
+  ],
+  "nameKey": "item.disc.night_moonhalo_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "disc",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "stone",
+  "sizeClass": "small"
+}

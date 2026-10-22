@@ -42,6 +42,8 @@ const ACTIVITIES: Readonly<Record<string, { main?: Affinity; side?: Affinity }>>
   stargaze: { main: "explorer", side: "scientist" },
   fish: { main: "collector", side: "foodie" },
   shelve: { main: "collector" },
+  // Depo binasında rafa göz atma (storage_view eylemi, "bld_look" noktası).
+  bld_look: { main: "collector", side: "curious" },
   trade: { main: "collector" },
   craft: { main: "builder", side: "creative" },
   build: { main: "builder" },

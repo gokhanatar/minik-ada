@@ -1,0 +1,63 @@
+{
+  "id": "col.clothing.bottoms_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.bottoms_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.bottom.bermuda_01"
+    },
+    {
+      "ref": "cpart.bottom.capri_01"
+    },
+    {
+      "ref": "cpart.bottom.cargo_01"
+    },
+    {
+      "ref": "cpart.bottom.long_01"
+    },
+    {
+      "ref": "cpart.bottom.mini_01"
+    },
+    {
+      "ref": "cpart.bottom.pants_01"
+    },
+    {
+      "ref": "cpart.bottom.pleat_01"
+    },
+    {
+      "ref": "cpart.bottom.shorts_01"
+    },
+    {
+      "ref": "cpart.bottom.skirt_01"
+    },
+    {
+      "ref": "cpart.bottom.slim_01"
+    },
+    {
+      "ref": "cpart.bottom.sport_01"
+    },
+    {
+      "ref": "cpart.bottom.wide_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

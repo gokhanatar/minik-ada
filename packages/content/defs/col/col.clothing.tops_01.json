@@ -1,0 +1,75 @@
+{
+  "id": "col.clothing.tops_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.tops_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.top.boatknit_01"
+    },
+    {
+      "ref": "cpart.top.crewknit_01"
+    },
+    {
+      "ref": "cpart.top.dress_01"
+    },
+    {
+      "ref": "cpart.top.flannel_01"
+    },
+    {
+      "ref": "cpart.top.longtee_01"
+    },
+    {
+      "ref": "cpart.top.pinafore_01"
+    },
+    {
+      "ref": "cpart.top.polo_01"
+    },
+    {
+      "ref": "cpart.top.ringer_01"
+    },
+    {
+      "ref": "cpart.top.shirt_01"
+    },
+    {
+      "ref": "cpart.top.sporttank_01"
+    },
+    {
+      "ref": "cpart.top.stripe_01"
+    },
+    {
+      "ref": "cpart.top.sundress_01"
+    },
+    {
+      "ref": "cpart.top.sweater_01"
+    },
+    {
+      "ref": "cpart.top.tank_01"
+    },
+    {
+      "ref": "cpart.top.tee_01"
+    },
+    {
+      "ref": "cpart.top.vtee_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

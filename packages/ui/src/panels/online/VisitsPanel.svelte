@@ -1,0 +1,167 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { useModel } from "../../context";
+  import Icon from "../../components/Icon.svelte";
+  import IconButton from "../../components/IconButton.svelte";
+  import type { PanelProps } from "../registry";
+  import { isSource, type VisitsSource, type VisitsView } from "./model";
+
+  // Ziyaret listesi (docs/29 §3.3): arkadaşların salt-okunur ada anlık görüntüleri. Ziyaret
+  // sonrası hazır çıkartma bırakılabilir (serbest metin yok). Kart: AS rozeti + nesne sayısı.
+  let { args, close }: PanelProps = $props();
+  const m = useModel();
+  const source = untrack(() => (isSource<VisitsView>(args["source"]) ? (args["source"] as VisitsSource) : null));
+  const TARGET = 64;
+
+  let view = $state.raw<VisitsView | null>(source?.view() ?? null);
+  $effect(() => source?.subscribe(() => (view = source.view())));
+  let busy = $state(false);
+  let note = $state<string | null>(null);
+  let picked = $state<string | null>(null);
+
+  async function go(ownerId: string) {
+    if (!source || busy) return;
+    busy = true;
+    note = null;
+    const r = await source.visit(ownerId);
+    busy = false;
+    if (r.ok) close();
+    else note = r.code;
+  }
+  async function stick(ownerId: string, n: number) {
+    if (!source || busy) return;
+    busy = true;
+    const r = await source.leaveSticker(ownerId, n);
+    busy = false;
+    note = r.ok ? "done" : r.code;
+    picked = null;
+  }
+</script>
+
+<section class="visits" aria-label={m.t("ui.online.visits.title")} data-online="visits">
+  {#if !source || !view}
+    <div class="empty" role="status"><Icon id="icon.place.blocked" size={72} /></div>
+  {:else}
+    {#if view.islands.length === 0}
+      <div class="empty" role="status"><Icon id="icon.book.empty" size={72} /><span class="sr-only">{m.t("ui.online.visits.empty")}</span></div>
+    {:else}
+      <ul class="cards">
+        {#each view.islands as v (v.ownerId)}
+          <li>
+            <button type="button" class="card" aria-label={m.t("ui.online.visits.aria", { as: v.as, n: v.objectCount })} disabled={busy} onclick={() => go(v.ownerId)}>
+              <Icon id="icon.world.sample" size={64} />
+              <span class="as" aria-hidden="true"><Icon id="icon.hud.level" size={22} /><b dir="ltr">{m.number(v.as)}</b></span>
+              <span class="glyphs" aria-hidden="true">{#each v.glyphs as g}<Icon id={g} size={24} />{/each}</span>
+            </button>
+            {#if view.stickers > 0}
+              <button type="button" class="stk" aria-label={m.t("ui.online.visits.sticker")} aria-expanded={picked === v.ownerId} onclick={() => (picked = picked === v.ownerId ? null : v.ownerId)}>
+                <Icon id="icon.book.sticker" size={32} />
+              </button>
+              {#if picked === v.ownerId}
+                <div class="picker" role="group" aria-label={m.t("ui.online.visits.sticker")}>
+                  {#each Array.from({ length: view.stickers }, (_, i) => i) as n (n)}
+                    <IconButton icon="icon.book.sticker" size={48} label={m.t(`ui.online.sticker.${n}`)} sleep={busy} onpress={() => stick(v.ownerId, n)} />
+                  {/each}
+                </div>
+              {/if}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if view.received > 0}
+      <p class="note" role="status"><Icon id="icon.book.sticker" size={24} /><b dir="ltr">{m.number(view.received)}</b></p>
+    {/if}
+    {#if note}
+      <p class="note" role="status"><Icon id={note === "done" ? "icon.book.done" : "icon.place.blocked"} size={24} /> {m.has(`ui.online.note.${note}`) ? m.t(`ui.online.note.${note}`) : m.t("ui.online.note.generic")}</p>
+    {/if}
+  {/if}
+  <div class="row"><IconButton icon="icon.nav.close" size={TARGET} label={m.t("ui.online.close")} onpress={close} /></div>
+</section>
+
+<style>
+  .visits {
+    display: grid;
+    gap: 12px;
+  }
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    inline-size: 100%;
+    min-block-size: 112px;
+    padding: 10px 6px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .card:focus-visible,
+  .stk:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .as {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .as b,
+  .note b {
+    font: 800 calc(14px * var(--ts)) / 1 var(--font-numeric);
+  }
+  .glyphs {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .stk {
+    display: block;
+    margin: 4px auto 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .picker {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding-block-start: 6px;
+  }
+  .row {
+    display: flex;
+    justify-content: center;
+  }
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+  .empty {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+  }
+</style>

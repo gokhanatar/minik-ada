@@ -10,6 +10,7 @@
   "block": "E",
   "targetSec": 1860,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
     "type": "as_gte",
     "value": 5
@@ -24,6 +25,12 @@
     {
       "afterIdleSec": 0,
       "kind": "object_wiggle",
+      "target": "ui:hud.build"
+    },
+    {
+      "afterIdleSec": 3,
+      "kind": "ghost_finger",
+      "gesture": "tap",
       "target": "ui:hud.build"
     }
   ],

@@ -1,0 +1,63 @@
+{
+  "id": "col.sea.catches_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "sea"
+  ],
+  "nameKey": "col.sea.catches_01.name",
+  "origin": "base",
+  "kind": "sea",
+  "entries": [
+    {
+      "ref": "item.sea.fish_01"
+    },
+    {
+      "ref": "item.sea.fish_02"
+    },
+    {
+      "ref": "item.sea.fish_03"
+    },
+    {
+      "ref": "item.sea.fish_04"
+    },
+    {
+      "ref": "item.sea.fish_05"
+    },
+    {
+      "ref": "item.sea.fish_06"
+    },
+    {
+      "ref": "item.sea.fish_07"
+    },
+    {
+      "ref": "item.sea.fish_08"
+    },
+    {
+      "ref": "item.sea.shell_01"
+    },
+    {
+      "ref": "item.sea.shell_02"
+    },
+    {
+      "ref": "item.sea.shell_03"
+    },
+    {
+      "ref": "item.sea.shell_04"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 5
+    }
+  ],
+  "frozen": true
+}

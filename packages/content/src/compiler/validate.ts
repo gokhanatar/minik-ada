@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { PlanBody, SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
 import { z } from "zod";
 import { parseActionRoute } from "../building-actions";
 
@@ -143,6 +143,23 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         if (prefix === "deco" && (it as Decoration).cpValue !== 0) issues.push({ rule: "V-P13", file, id, message: "varyant CP vermez (cpValue 0): aile kökü bir kez sayılır" });
         if (it.bakedColors && it.bakedColors.length !== it.colorChannels) issues.push({ rule: "V-P13", file, id, message: "bakedColors uzunluğu colorChannels'a eşit olmalı" });
       } else if (it.bakedColors) issues.push({ rule: "V-P13", file, id, message: "bakedColors yalnızca varyantta olur" });
+      if (it.sourcePlan) {
+        // Aç ve değiştir (docs/14 §3.11): kaynak plan yapı parçalarından kurulu, <= 40 parça, modülsüz.
+        const pl = PlanBody.safeParse(it.sourcePlan);
+        if (!pl.success) issues.push({ rule: "V-P14", file, id, message: `sourcePlan plan gövdesi değil: ${pl.error.issues[0]?.message ?? "?"}` });
+        else {
+          const [, , , , assets, rows, mods, , drawings, from] = pl.data;
+          if (!it.openable) issues.push({ rule: "V-P14", file, id, message: "sourcePlan openable: true ister" });
+          if (rows.length === 0 || rows.length > 40) issues.push({ rule: "V-P14", file, id, message: "sourcePlan 1..40 parça içermeli (Atölye L1 bütçesi)" });
+          if (mods.length > 0 || drawings.length > 0) issues.push({ rule: "V-P14", file, id, message: "sourcePlan modül ya da çizim taşımaz" });
+          if (from !== id) issues.push({ rule: "V-P14", file, id, message: "sourcePlan derivedFrom kendi kimliği olmalı" });
+          for (const [a] of assets) {
+            if (!a.startsWith("part.")) issues.push({ rule: "V-P14", file, id, message: `sourcePlan yalnızca yapı parçası kullanır: ${a}` });
+            else ref(file, id, a, "part");
+          }
+          for (const r of rows) if (r[0] < 0 || r[0] >= assets.length) issues.push({ rule: "V-P14", file, id, message: "sourcePlan varlık indeksi aralık dışı" });
+        }
+      }
       if (it.kind === "part") {
         // Yapı parçası kuralları (docs/14 §3.6, §3.22; docs/15 §3.1, §3.12).
         if (!it.family || !it.geo?.recipe) issues.push({ rule: "V-P08", file, id, message: "parça aile ve geometri reçetesi ister" });
@@ -479,7 +496,7 @@ const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
   sell: ["res"],
 };
 /** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
-const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain"]);
+const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain", "minigame_play"]);
 /** Görevde izinli ödül türleri: Eğilim XP sahibi gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
 const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card", "pet"]);
 const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"], pet: ["pet"] };
@@ -606,14 +623,19 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
 /** Sayfa türü -> girdi önekleri (docs/26 §3.2). `pack` serbest, `creation` girdisizdir. */
 const ENTRY_PREFIX: Record<string, string[]> = {
   furniture: ["deco"], decor: ["deco"], clothing: ["cpart"], hair: ["cpart"], pet: ["pet"], building: ["bld"],
-  material: ["res"], theme: ["thm", "item"], music: ["item"], sea: ["item"], seed: ["item"], discovery: ["disc"],
-  recipe: ["rcp"], card: ["card"], creation: [],
+  material: ["res"], theme: ["item.theme"], music: ["item.music"], sea: ["item.sea"], seed: ["item.seed"], discovery: ["item.disc"],
+  recipe: ["rcp"], card: ["item.card"], creation: [],
 };
 const PAGE_CP = 60; // docs/24 §3.1 `cp.collection.page`
 const PAGE_PEARL = [2, 5] as const; // docs/26 §8
 const TIER_PEARL = [1, 3, 5]; // docs/26 §3.6
 /** Sayacı bugün üretilebilen (tür:farklı) çiftleri; core `collection.SUPPORTED_COUNTERS` ile aynı (testkit denetler). */
-const ACH_COUNTERS = new Set(["place:true", "craft:true", "build:true", "discovery_find:true", "npc_request_done:false", "creation_finish:false"]);
+const ACH_COUNTERS = new Set([
+  "place:true", "craft:true", "build:true", "discovery_find:true", "creation_finish:true", "photo_take:true", "outfit_change:true", "behavior_attach:true", "drawing_make:true",
+  "npc_request_done:false", "creation_finish:false", "blueprint_save:false", "unlock_parcel:false",
+]);
+/** 1.0 toplamları (docs/26 §3.4, §3.6, §6.1): 43 ödüllü sayfa, 136 İnci; 12 başarım ailesi x 3 kademe, 108 İnci. */
+const TOTALS = { pages: 43, pagePearls: 136, achFamilies: 12, achTiers: 36, achPearls: 108 } as const;
 
 function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
   const entryPage = new Map<string, string>();
@@ -645,7 +667,7 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
     for (const e of c.entries) {
       if (seen.has(e.ref)) issues.push({ rule: "V-K02", file, id, message: `girdi sayfada iki kez: ${e.ref}` });
       seen.add(e.ref);
-      if (allowed && !allowed.includes(e.ref.split(".")[0]!)) issues.push({ rule: "V-K01", file, id, message: `${c.kind} sayfasına uymayan girdi: ${e.ref}` });
+      if (allowed && !allowed.some((p) => e.ref.startsWith(`${p}.`))) issues.push({ rule: "V-K01", file, id, message: `${c.kind} sayfasına uymayan girdi: ${e.ref}` });
       ref(file, id, e.ref);
       if (c.kind !== "pack") {
         const other = entryPage.get(e.ref);
@@ -668,6 +690,18 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
     for (const r of c.rewards) {
       if (r.kind !== "cp" && !(r.kind === "currency" && r.id.startsWith("cur.premium."))) issues.push({ rule: "V-K04", file, id, message: `ödül türü desteklenmiyor: ${r.kind}` });
     }
+  }
+  // Toplamlar: yalnızca tam 1.0 paketinde (en az bir ödüllü sayfa ve başarım varsa) denetlenir.
+  const paid = pages.filter(({ def }) => def.frozen && !def.dynamic && def.kind !== "pack" && def.rewards.length > 0 && (def as { origin?: string }).origin === "base");
+  const achs = [...defs.entries()].flatMap(([id, d]) => (d.prefix === "ach" ? [{ id, def: d.def as Achievement }] : []));
+  if (paid.length > 0 && achs.length > 0) {
+    const pearls = paid.reduce((n, { def }) => n + def.rewards.reduce((m, r) => m + (r.kind === "currency" && r.id.startsWith("cur.premium.") ? r.n : 0), 0), 0);
+    if (paid.length !== TOTALS.pages) issues.push({ rule: "V-K09", file: "col", message: `ödüllü sayfa sayısı ${TOTALS.pages} olmalı (${paid.length})` });
+    if (pearls !== TOTALS.pagePearls) issues.push({ rule: "V-K09", file: "col", message: `sayfa İnci toplamı ${TOTALS.pagePearls} olmalı (${pearls})` });
+    const tiers = achs.reduce((n, { def }) => n + def.tiers.length, 0);
+    const achPearls = achs.reduce((n, { def }) => n + def.tiers.reduce((m, t) => m + t.inci, 0), 0);
+    if (achs.length !== TOTALS.achFamilies || tiers !== TOTALS.achTiers) issues.push({ rule: "V-A03", file: "ach", message: `${TOTALS.achFamilies} aile / ${TOTALS.achTiers} kademe olmalı (${achs.length} / ${tiers})` });
+    if (achPearls !== TOTALS.achPearls) issues.push({ rule: "V-A03", file: "ach", message: `başarım İnci toplamı ${TOTALS.achPearls} olmalı (${achPearls})` });
   }
   // Döngüsel gereksinim: sayfa ödülü hiçbir sayfanın girdisi olamaz.
   for (const { id, file, def } of pages) {

@@ -23,6 +23,20 @@ export interface CreationLibraryOptions {
   log?: (ev: string, data: Record<string, string | number | boolean>) => void;
 }
 
+/** Baskı verisinin kısa imzası: çizim pikseli değişince pişirme anahtarı değişir (bitmiş yaratımın bakedHash'i sabittir). */
+export function printStamp(c: Creation, root: SaveRoot): string {
+  let h = 5381;
+  let n = 0;
+  for (const e of Object.values(c.partExtra)) {
+    if (e.drawingId === undefined) continue;
+    const data = root.drawings.find((d) => d.id === e.drawingId)?.data ?? "";
+    for (let i = 0; i < data.length; i++) h = (Math.imul(h, 33) + data.charCodeAt(i)) | 0;
+    h = (Math.imul(h, 33) + e.drawingId) | 0;
+    n++;
+  }
+  return n === 0 ? "" : `+p${n}.${(h >>> 0).toString(16)}`;
+}
+
 export const creationIdOfRef = (ref: string): number | null => (/^-\d+$/.test(ref) ? -Number(ref) : null);
 
 export class CreationLibrary implements CreationSource {
@@ -30,7 +44,7 @@ export class CreationLibrary implements CreationSource {
   readonly baker: CreationBaker;
   private readonly inflight = new Set<string>();
   private readonly rests = new WeakMap<BakedCreation, GeoMesh>();
-  private readonly keyMemo = new WeakMap<Creation, string>();
+  private readonly keyMemo = new WeakMap<Creation, { drawings: unknown; key: string }>();
   private readonly listeners = new Set<() => void>();
   /** Yeni pişmiş sonuç geldikçe artar (görünümler kendini tazeler). */
   rev = 0;
@@ -51,12 +65,11 @@ export class CreationLibrary implements CreationSource {
 
   /** Pişirme anahtarı; kaynak her değiştiğinde (yeni kayıt nesnesi) yeniden hesaplanır. */
   keyOf(c: Creation, root: SaveRoot): string {
-    let k = this.keyMemo.get(c);
-    if (!k) {
-      k = `${c.bakedHash ?? bakedHashOf(root, this.opts.content, c)}~${BAKER_VERSION}`;
-      this.keyMemo.set(c, k);
-    }
-    return k;
+    const m = this.keyMemo.get(c);
+    if (m && m.drawings === root.drawings) return m.key;
+    const key = `${c.bakedHash ?? bakedHashOf(root, this.opts.content, c)}${printStamp(c, root)}~${BAKER_VERSION}`;
+    this.keyMemo.set(c, { drawings: root.drawings, key });
+    return key;
   }
 
   keyOfRef(ref: string, root?: SaveRoot | null): string | null {

@@ -10,6 +10,7 @@
   "block": "F",
   "targetSec": 2880,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
     "type": "building",
     "id": "bld.knowledge.library_01"
@@ -26,24 +27,9 @@
       "target": "object:bld.knowledge.library_01"
     },
     {
-      "afterIdleSec": 6,
+      "afterIdleSec": 3,
       "kind": "ghost_finger",
       "gesture": "tap",
-      "target": "object:bld.knowledge.library_01"
-    },
-    {
-      "afterIdleSec": 14,
-      "kind": "character_point",
-      "target": "object:bld.knowledge.library_01"
-    },
-    {
-      "afterIdleSec": 25,
-      "kind": "camera_nudge",
-      "target": "object:bld.knowledge.library_01"
-    },
-    {
-      "afterIdleSec": 45,
-      "kind": "offer_do_it_for_me",
       "target": "object:bld.knowledge.library_01"
     }
   ],

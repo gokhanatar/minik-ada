@@ -210,6 +210,8 @@ export const Island = z.looseObject({
   activePets: z.array(Uid).max(3),
   detail: z.looseObject({ used: count(), cap: count() }),
   uniqueSeen: z.array(int().min(0)),
+  /** Ada müziği tercihi (docs/34 §3.3 Müzik Stüdyosu): -1 = doğal seçim. base = temel kalıp 0..5, zone = bölge tınısı 0..7, phase/event = katman açık (1) ya da kapalı (0). */
+  audio: z.object({ base: int().min(-1).max(5), zone: int().min(-1).max(7), phase: int().min(0).max(1), event: int().min(0).max(1) }).optional(),
   /** Kilometre taşı projeleri (docs/09 §3.7): tamamlanan adım sayısı ve teslim edilenler (anahtar = içerik kimliği). */
   milestones: z.array(z.looseObject({ key: z.string().min(1).max(16), step: int().min(0).max(8), delivered: CountMap })).max(16).optional(),
 });
@@ -247,10 +249,23 @@ export type CreationPartTuple = z.infer<typeof CreationPartTuple>;
 
 /** Canlandır davranışı (docs/14 §3.9): defIx = `beh.*` idTable indeksi. */
 export const PartBehavior = z.looseObject({ defIx: int().min(0), trigger: z.enum(["always", "tap"]), params: ParamMap });
+/**
+ * Parametrik desen (docs/14 §3.7): kind 1 çizgi, 2 puan, 3 kareli, 4 dalga; ch uygulandığı renk kanalı;
+ * color ikinci renk (palet indeksi); size 1..4 (periyot 2/4/8/16 U); angle x 45 derece. Parça başına en çok 1.
+ */
+export const PartPattern = z.looseObject({
+  kind: int().min(1).max(4),
+  ch: int().min(0).max(2),
+  color: ColorIx,
+  size: int().min(1).max(4),
+  angle: int().min(0).max(3),
+});
+export type PartPattern = z.infer<typeof PartPattern>;
 export const PartExtra = z.looseObject({
   handles: ParamMap.optional(),
   behaviors: z.array(PartBehavior).min(1).max(2).optional(),
   drawingId: Uid.optional(),
+  pattern: PartPattern.optional(),
 });
 export type PartExtra = z.infer<typeof PartExtra>;
 
@@ -294,6 +309,8 @@ export const PlanPartExtra = z.tuple([
   z.array(z.tuple([ParamKey, int()])).max(6),
   z.array(z.tuple([int().min(0), int().min(0).max(1), z.array(z.tuple([ParamKey, int()])).max(8)])).max(2),
   int().min(-1).max(7),
+  /** Desen: [kind, ch, color, size, angle]. */
+  z.tuple([int().min(1).max(4), int().min(0).max(2), ColorIx, int().min(1).max(4), int().min(0).max(3)]).optional(),
 ]);
 export const PlanPartRow = z.tuple([
   int().min(-64).max(511),
@@ -479,6 +496,8 @@ export const CollectionState = z.looseObject({
   pagesClaimed: z.array(int().min(0)).optional(),
   achievements: z.record(z.string(), int().min(0).max(3)).optional(),
   counters: CountMap.optional(),
+  /** "Farklı" başarım kümeleri (fotoğraf konusu, kıyafet yuvası, davranış...): tür -> görülen anahtarlar (docs/26 §3.6). */
+  seen: z.record(z.string(), z.array(z.string().min(1).max(64)).max(200)).optional(),
   portfolio: z.looseObject({ uids: z.array(Uid), finished: count() }).optional(),
 });
 export type CollectionState = z.infer<typeof CollectionState>;

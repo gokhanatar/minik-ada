@@ -130,5 +130,9 @@
   "ui.tone.pebble": {
     "context": "Renk filtresi dairesinin ekran okuyucu etiketi (palet tonu adı).",
     "maxLen": 12
+  },
+  "a11y.build.open_editor": {
+    "context": "Katalog karosundaki küçük düğmenin ekran okuyucu etiketi: hazır nesneyi yaratım editöründe kopya olarak açar. {name} nesne adı.",
+    "maxLen": 48
   }
 }

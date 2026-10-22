@@ -48,6 +48,8 @@ export interface CloudBackup {
 export interface IslandSnapshotHandle {
   snapshot: IslandSnapshot;
   header: MinikHeader | null;
+  /** Ziyaret moduna verilecek ham `.minik` baytları (çevrim içi uygulamalar doldurur). */
+  bytes?: Uint8Array;
 }
 
 export interface SyncService {

@@ -4,39 +4,67 @@ import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
 import { setGeo } from "../objects/babylon-mesh";
 import { chooseLod, DEFAULT_LOD, type LodOptions } from "../objects/lod";
 import type { ShadowCasters } from "../objects/shadow-casters";
-import type { BakedCreation } from "./bake";
+import type { BakedCreation, MovingNode } from "./bake";
 import { drawPlan, groupCreations, mulMatrix, trsMatrix, tupleMatrix, type DrawPlan } from "./instances";
 import type { CreationLibrary } from "./library";
+import { easeOpen, nodeMatrix, phaseOf } from "./motion-math";
+import type { OverlaySet } from "./overlay";
+import { OverlayMaterials, overlayMesh } from "./overlay-view";
 
 /**
  * Adadaki yaratımlar (plan §4.9): yaratım türü başına tek pişmiş mesh, kopyalar thin instance
  * (1 çizim çağrısı) + hareketli düğüm başına 1. Mesafe LOD'u grup başına (en yakın kopyaya göre):
  * uzakta LOD1 (hareketliler gömülü). Gölgeyi gölge vekili düşürür: vekil ana kameranın katman
  * maskesi dışındadır, gölge haritası listesine `ShadowCasters.setProxy` ile girer.
+ *
+ * Bindirmeler (baskı atlası, desen türü başına bir mesh) LOD0'da statik kümenin örnek
+ * matrisleriyle; hareketli düğümün bindirmeleri düğümle birlikte çizilir. Canlandır: yakın
+ * (LOD0) kopyalarda her kare düğüm matrisleri oyun saatinden yeniden yazılır; uzakta animasyon durur.
  */
 
 /** Ana kamera varsayılan maskesi 0x0FFFFFFF; vekil yalnızca gölge haritasında çizilir. */
 const SHADOW_ONLY_MASK = 0x10000000;
+/** Bir yaratım türünde aynı anda canlanan en çok kopya (geri kalanı dinlenme pozunda). */
+const ANIMATED_COPIES_MAX = 96;
+
+interface NodeView {
+  node: MovingNode;
+  /** [düğüm mesh'i, ...bindirme mesh'leri]: aynı örnek tamponunu paylaşır. */
+  meshes: Mesh[];
+  buf: Float32Array | null;
+}
 
 interface Entry {
   key: string;
   lod0: Mesh | null;
   lod1: Mesh | null;
   shadow: Mesh | null;
-  moving: Mesh[];
+  overlays: Mesh[];
+  printMat: Material | null;
+  nodes: NodeView[];
   baked: BakedCreation;
   tuples: IslandObjectTuple[];
+  mats: Float32Array;
   shown: Detail | null;
+  animated: boolean;
 }
+
+const scratch = new Float32Array(32);
 
 export class CreationLayer {
   private readonly entries = new Map<number, Entry>();
   private lastObjects: readonly IslandObjectTuple[] | null = null;
   private lastCreations: unknown = null;
+  private lastDrawings: unknown = null;
   private lastHiddenRev = -1;
   private lastLibRev = -1;
   private groups = new Map<number, IslandObjectTuple[]>();
   private readonly lod: LodOptions;
+  private readonly overlayMats: OverlayMaterials;
+  /** Oyun saati (s), azaltılmış hareket ve dokunmalı davranışların durumu (kayda girmez). */
+  private clock = 0;
+  private reduced = false;
+  private readonly taps = new Map<number, { target: 0 | 1; v: number }>();
 
   constructor(
     private readonly scene: Scene,
@@ -46,10 +74,31 @@ export class CreationLayer {
     lod?: LodOptions,
   ) {
     this.lod = lod ?? DEFAULT_LOD;
+    this.overlayMats = new OverlayMaterials(scene);
   }
 
   get source(): CreationLibrary {
     return this.lib;
+  }
+
+  /** Kare saati: oyun döngüsü her karede çağırır (`dt` saniye). */
+  tick(dt: number, reducedMotion: boolean): void {
+    this.clock += dt;
+    this.reduced = reducedMotion;
+    // Dokunmalı geçişler karede bir kez ilerler (düğüm ve kopya sayısından bağımsız).
+    for (const st of this.taps.values()) st.v = easeOpen(st.v, st.target, dt, reducedMotion);
+  }
+
+  /** Bu yaratım türünde dokununca açılan/kapanan düğüm var mı. */
+  hasTap(creationId: number): boolean {
+    const e = this.entries.get(creationId);
+    return !!e && e.baked.moving.some((n) => n.motion.some((m) => m.trigger === "tap"));
+  }
+
+  /** Adadaki bir kopyanın dokunmalı davranışlarını çevirir (aç <-> kapa); durum kayda girmez. */
+  toggleAt(uid: number): void {
+    const cur = this.taps.get(uid);
+    this.taps.set(uid, { target: cur && cur.target === 1 ? 0 : 1, v: cur?.v ?? 0 });
   }
 
   private mesh(name: string, geo: GeoMesh): Mesh | null {
@@ -64,9 +113,19 @@ export class CreationLayer {
     return m;
   }
 
+  /** Bindirme kümesinin mesh'leri (baskı + desen türleri); baskı malzemesi çağıranındır. */
+  private overlayMeshes(prefix: string, set: OverlaySet, printMat: Material | null): Mesh[] {
+    const out: Mesh[] = [];
+    if (set.print && printMat) out.push(overlayMesh(this.scene, `${prefix}_print`, set.print, printMat));
+    for (const p of set.patterns) out.push(overlayMesh(this.scene, `${prefix}_pat${p.kind}`, p.geo, this.overlayMats.pattern(p.kind)));
+    for (const m of out) m.setEnabled(false);
+    return out;
+  }
+
   private disposeEntry(e: Entry): void {
     if (e.lod0) this.casters?.setProxy(e.lod0, null);
-    for (const m of [e.lod0, e.lod1, e.shadow, ...e.moving]) m?.dispose();
+    for (const m of [e.lod0, e.lod1, e.shadow, ...e.overlays, ...e.nodes.flatMap((n) => n.meshes)]) m?.dispose();
+    this.overlayMats.disposePrint(e.printMat);
   }
 
   private build(id: number, b: BakedCreation): Entry {
@@ -78,43 +137,78 @@ export class CreationLayer {
       shadow.receiveShadows = false;
       shadow.layerMask = SHADOW_ONLY_MASK;
     }
-    const moving = b.moving.map((n, i) => this.mesh(`creation_${id}_mv${i}`, n.mesh)).filter((m): m is Mesh => m !== null);
+    const printMat = b.atlas ? this.overlayMats.print(`creation_${id}_print`, b.atlas) : null;
+    const nodes: NodeView[] = [];
+    b.moving.forEach((n, i) => {
+      const m = this.mesh(`creation_${id}_mv${i}`, n.mesh);
+      if (!m) return;
+      // Hareket kutuyu aşabilir: ayıklama kutusuna güvenme.
+      m.alwaysSelectAsActiveMesh = true;
+      const ov = this.overlayMeshes(`creation_${id}_mv${i}`, n.overlay, printMat);
+      for (const o of ov) o.alwaysSelectAsActiveMesh = true;
+      nodes.push({ node: n, meshes: [m, ...ov], buf: null });
+    });
     if (lod0 && this.casters) {
       this.casters.add(lod0);
       if (shadow) this.casters.setProxy(lod0, shadow);
     }
-    return { key: b.key, lod0, lod1, shadow, moving, baked: b, tuples: [], shown: null };
+    const overlays = this.overlayMeshes(`creation_${id}`, b.overlay, printMat);
+    return { key: b.key, lod0, lod1, shadow, overlays, printMat, nodes, baked: b, tuples: [], mats: new Float32Array(0), shown: null, animated: nodes.some((n) => n.node.motion.length > 0) };
   }
 
   private setInstances(e: Entry): void {
     const n = e.tuples.length;
     const mats = new Float32Array(16 * n);
     for (let i = 0; i < n; i++) tupleMatrix(mats, i * 16, e.tuples[i]!);
-    for (const m of [e.lod0, e.lod1, e.shadow]) {
+    e.mats = mats;
+    for (const m of [e.lod0, e.lod1, e.shadow, ...e.overlays]) {
       if (!m) continue;
       m.thinInstanceSetBuffer("matrix", n > 0 ? mats.slice() : null, 16, true);
       if (n > 0) m.thinInstanceRefreshBoundingInfo(false);
     }
     const node = new Float32Array(16);
-    e.baked.moving.forEach((mv, k) => {
-      const m = e.moving[k];
-      if (!m) return;
-      trsMatrix(node, 0, mv.pos, mv.yaw);
+    for (const nv of e.nodes) {
+      trsMatrix(node, 0, nv.node.pos, nv.node.yaw);
       const buf = new Float32Array(16 * n);
       for (let i = 0; i < n; i++) mulMatrix(buf, i * 16, node, 0, mats, i * 16);
-      m.thinInstanceSetBuffer("matrix", n > 0 ? buf : null, 16, true);
-      if (n > 0) m.thinInstanceRefreshBoundingInfo(false);
-    });
+      nv.buf = n > 0 ? buf : null;
+      // Dinamik tampon: yakın kopyalarda her kare yeniden yazılır.
+      for (const m of nv.meshes) {
+        m.thinInstanceSetBuffer("matrix", nv.buf, 16, false);
+        if (n > 0) m.thinInstanceRefreshBoundingInfo(false);
+      }
+    }
     if (e.shown === 0) this.casters?.invalidate();
+  }
+
+  /** Yakın kopyalarda düğüm matrislerini oyun saatinden yeniden yazar. */
+  private animate(e: Entry): void {
+    const n = Math.min(e.tuples.length, ANIMATED_COPIES_MAX);
+    for (const nv of e.nodes) {
+      if (nv.node.motion.length === 0 || !nv.buf) continue;
+      const hasTap = nv.node.motion.some((m) => m.trigger === "tap");
+      for (let i = 0; i < n; i++) {
+        const uid = e.tuples[i]![0];
+        let open = 0;
+        if (hasTap) {
+          open = this.taps.get(uid)?.v ?? 0;
+        }
+        nodeMatrix(scratch, 0, nv.node.motion, { pos: nv.node.pos, yaw: nv.node.yaw, pivot: nv.node.pivot, hinge: nv.node.hinge }, this.clock + phaseOf(uid), open, this.reduced);
+        mulMatrix(nv.buf, i * 16, scratch, 0, e.mats, i * 16);
+      }
+      for (const m of nv.meshes) m.thinInstanceBufferUpdated("matrix");
+    }
   }
 
   /** Kare başı: kayıt/gizli/pişirme değiştiyse grupları yeniden kur, sonra LOD seç. */
   update(root: SaveRoot | null, objects: readonly IslandObjectTuple[], hidden: ReadonlySet<number>, hiddenRev: number, cam: readonly [number, number, number], overview: boolean): void {
     const creations = root?.creations ?? null;
-    if (objects !== this.lastObjects || hiddenRev !== this.lastHiddenRev || this.lib.rev !== this.lastLibRev || creations !== this.lastCreations) {
+    const drawings = root?.drawings ?? null;
+    if (objects !== this.lastObjects || hiddenRev !== this.lastHiddenRev || this.lib.rev !== this.lastLibRev || creations !== this.lastCreations || drawings !== this.lastDrawings) {
       this.lastObjects = objects;
       this.lastHiddenRev = hiddenRev;
       this.lastCreations = creations;
+      this.lastDrawings = drawings;
       this.groups = root ? groupCreations(objects, hidden) : new Map();
       for (const [id, e] of this.entries) {
         if (!this.groups.has(id)) {
@@ -154,7 +248,9 @@ export class CreationLayer {
       e.lod0?.setEnabled(near);
       e.lod1?.setEnabled(lod !== null && !near);
       e.shadow?.setEnabled(near);
-      for (const m of e.moving) m.setEnabled(near);
+      for (const m of e.overlays) m.setEnabled(near);
+      for (const nv of e.nodes) for (const m of nv.meshes) m.setEnabled(near);
+      if (near && e.animated) this.animate(e);
       if (lod !== e.shown) this.casters?.invalidate();
       e.shown = lod;
     }
@@ -162,7 +258,10 @@ export class CreationLayer {
 
   /** Görünür yaratımlar için ana geçiş çizim planı (istatistik / kabul testi). */
   plan(): DrawPlan {
-    return drawPlan(this.groups, (id) => this.entries.get(id)?.moving.length);
+    return drawPlan(this.groups, (id) => {
+      const e = this.entries.get(id);
+      return e ? e.nodes.reduce((n, nv) => n + nv.meshes.length, 0) + e.overlays.length : undefined;
+    });
   }
 
   stats(): { groups: number; instances: number; drawCalls: number; bakes: number } {
@@ -175,9 +274,11 @@ export class CreationLayer {
     this.entries.clear();
     this.lastObjects = null;
     this.lastLibRev = -1;
+    this.lastDrawings = null;
   }
 
   dispose(): void {
     this.reset();
+    this.overlayMats.dispose();
   }
 }

@@ -10,6 +10,7 @@
   "block": "F",
   "targetSec": 3180,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
     "type": "all",
     "of": [
@@ -51,24 +52,9 @@
       "target": "prop"
     },
     {
-      "afterIdleSec": 6,
+      "afterIdleSec": 3,
       "kind": "ghost_finger",
       "gesture": "tap",
-      "target": "prop"
-    },
-    {
-      "afterIdleSec": 14,
-      "kind": "character_point",
-      "target": "prop"
-    },
-    {
-      "afterIdleSec": 25,
-      "kind": "camera_nudge",
-      "target": "prop"
-    },
-    {
-      "afterIdleSec": 45,
-      "kind": "offer_do_it_for_me",
       "target": "prop"
     }
   ],
