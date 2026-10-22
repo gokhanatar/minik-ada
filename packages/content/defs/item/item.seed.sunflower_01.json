@@ -1,0 +1,18 @@
+{
+  "id": "item.seed.sunflower_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "seed"
+  ],
+  "nameKey": "item.seed.sunflower_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "seed",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "plant",
+  "sizeClass": "small"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "col.music.day_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "music"
+  ],
+  "nameKey": "col.music.day_01.name",
+  "origin": "base",
+  "kind": "music",
+  "entries": [
+    {
+      "ref": "item.music.morning_01"
+    },
+    {
+      "ref": "item.music.flowerwaltz_01"
+    },
+    {
+      "ref": "item.music.sunnyroad_01"
+    },
+    {
+      "ref": "item.music.beedance_01"
+    },
+    {
+      "ref": "item.music.creekside_01"
+    },
+    {
+      "ref": "item.music.marketjoy_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

@@ -1,0 +1,18 @@
+{
+  "id": "item.card.robot_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "card"
+  ],
+  "nameKey": "item.card.robot_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "card",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "paper",
+  "sizeClass": "small"
+}

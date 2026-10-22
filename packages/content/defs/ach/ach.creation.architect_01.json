@@ -1,0 +1,29 @@
+{
+  "id": "ach.creation.architect_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.creation.architect_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "creation_finish",
+    "distinct": false
+  },
+  "tiers": [
+    {
+      "at": 1,
+      "inci": 1
+    },
+    {
+      "at": 4,
+      "inci": 3
+    },
+    {
+      "at": 10,
+      "inci": 5
+    }
+  ]
+}

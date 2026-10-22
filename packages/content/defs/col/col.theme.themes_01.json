@@ -1,0 +1,51 @@
+{
+  "id": "col.theme.themes_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "theme"
+  ],
+  "nameKey": "col.theme.themes_01.name",
+  "origin": "base",
+  "kind": "theme",
+  "entries": [
+    {
+      "ref": "item.theme.meadow_01"
+    },
+    {
+      "ref": "item.theme.coast_01"
+    },
+    {
+      "ref": "item.theme.drygrass_01"
+    },
+    {
+      "ref": "item.theme.sand_01"
+    },
+    {
+      "ref": "item.theme.soil_01"
+    },
+    {
+      "ref": "item.theme.rock_01"
+    },
+    {
+      "ref": "item.theme.gravel_01"
+    },
+    {
+      "ref": "item.theme.moss_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 2
+    }
+  ],
+  "frozen": true
+}

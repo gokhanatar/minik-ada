@@ -1,0 +1,36 @@
+{
+  "id": "col.pet.friends_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "pet"
+  ],
+  "nameKey": "col.pet.friends_01.name",
+  "origin": "base",
+  "kind": "pet",
+  "entries": [
+    {
+      "ref": "pet.bird.sparrow_01"
+    },
+    {
+      "ref": "pet.cat.tabby_01"
+    },
+    {
+      "ref": "pet.dog.pup_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 5
+    }
+  ],
+  "frozen": true
+}

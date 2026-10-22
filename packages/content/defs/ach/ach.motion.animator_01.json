@@ -1,0 +1,29 @@
+{
+  "id": "ach.motion.animator_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.motion.animator_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "behavior_attach",
+    "distinct": true
+  },
+  "tiers": [
+    {
+      "at": 1,
+      "inci": 1
+    },
+    {
+      "at": 3,
+      "inci": 3
+    },
+    {
+      "at": 6,
+      "inci": 5
+    }
+  ]
+}

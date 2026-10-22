@@ -606,14 +606,19 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
 /** Sayfa türü -> girdi önekleri (docs/26 §3.2). `pack` serbest, `creation` girdisizdir. */
 const ENTRY_PREFIX: Record<string, string[]> = {
   furniture: ["deco"], decor: ["deco"], clothing: ["cpart"], hair: ["cpart"], pet: ["pet"], building: ["bld"],
-  material: ["res"], theme: ["thm", "item"], music: ["item"], sea: ["item"], seed: ["item"], discovery: ["disc"],
-  recipe: ["rcp"], card: ["card"], creation: [],
+  material: ["res"], theme: ["item.theme"], music: ["item.music"], sea: ["item.sea"], seed: ["item.seed"], discovery: ["item.disc"],
+  recipe: ["rcp"], card: ["item.card"], creation: [],
 };
 const PAGE_CP = 60; // docs/24 §3.1 `cp.collection.page`
 const PAGE_PEARL = [2, 5] as const; // docs/26 §8
 const TIER_PEARL = [1, 3, 5]; // docs/26 §3.6
 /** Sayacı bugün üretilebilen (tür:farklı) çiftleri; core `collection.SUPPORTED_COUNTERS` ile aynı (testkit denetler). */
-const ACH_COUNTERS = new Set(["place:true", "craft:true", "build:true", "discovery_find:true", "npc_request_done:false", "creation_finish:false"]);
+const ACH_COUNTERS = new Set([
+  "place:true", "craft:true", "build:true", "discovery_find:true", "creation_finish:true", "photo_take:true", "outfit_change:true", "behavior_attach:true", "drawing_make:true",
+  "npc_request_done:false", "creation_finish:false", "blueprint_save:false", "unlock_parcel:false",
+]);
+/** 1.0 toplamları (docs/26 §3.4, §3.6, §6.1): 43 ödüllü sayfa, 136 İnci; 12 başarım ailesi x 3 kademe, 108 İnci. */
+const TOTALS = { pages: 43, pagePearls: 136, achFamilies: 12, achTiers: 36, achPearls: 108 } as const;
 
 function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
   const entryPage = new Map<string, string>();
@@ -645,7 +650,7 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
     for (const e of c.entries) {
       if (seen.has(e.ref)) issues.push({ rule: "V-K02", file, id, message: `girdi sayfada iki kez: ${e.ref}` });
       seen.add(e.ref);
-      if (allowed && !allowed.includes(e.ref.split(".")[0]!)) issues.push({ rule: "V-K01", file, id, message: `${c.kind} sayfasına uymayan girdi: ${e.ref}` });
+      if (allowed && !allowed.some((p) => e.ref.startsWith(`${p}.`))) issues.push({ rule: "V-K01", file, id, message: `${c.kind} sayfasına uymayan girdi: ${e.ref}` });
       ref(file, id, e.ref);
       if (c.kind !== "pack") {
         const other = entryPage.get(e.ref);
@@ -668,6 +673,18 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
     for (const r of c.rewards) {
       if (r.kind !== "cp" && !(r.kind === "currency" && r.id.startsWith("cur.premium."))) issues.push({ rule: "V-K04", file, id, message: `ödül türü desteklenmiyor: ${r.kind}` });
     }
+  }
+  // Toplamlar: yalnızca tam 1.0 paketinde (en az bir ödüllü sayfa ve başarım varsa) denetlenir.
+  const paid = pages.filter(({ def }) => def.frozen && !def.dynamic && def.kind !== "pack" && def.rewards.length > 0 && (def as { origin?: string }).origin === "base");
+  const achs = [...defs.entries()].flatMap(([id, d]) => (d.prefix === "ach" ? [{ id, def: d.def as Achievement }] : []));
+  if (paid.length > 0 && achs.length > 0) {
+    const pearls = paid.reduce((n, { def }) => n + def.rewards.reduce((m, r) => m + (r.kind === "currency" && r.id.startsWith("cur.premium.") ? r.n : 0), 0), 0);
+    if (paid.length !== TOTALS.pages) issues.push({ rule: "V-K09", file: "col", message: `ödüllü sayfa sayısı ${TOTALS.pages} olmalı (${paid.length})` });
+    if (pearls !== TOTALS.pagePearls) issues.push({ rule: "V-K09", file: "col", message: `sayfa İnci toplamı ${TOTALS.pagePearls} olmalı (${pearls})` });
+    const tiers = achs.reduce((n, { def }) => n + def.tiers.length, 0);
+    const achPearls = achs.reduce((n, { def }) => n + def.tiers.reduce((m, t) => m + t.inci, 0), 0);
+    if (achs.length !== TOTALS.achFamilies || tiers !== TOTALS.achTiers) issues.push({ rule: "V-A03", file: "ach", message: `${TOTALS.achFamilies} aile / ${TOTALS.achTiers} kademe olmalı (${achs.length} / ${tiers})` });
+    if (achPearls !== TOTALS.achPearls) issues.push({ rule: "V-A03", file: "ach", message: `başarım İnci toplamı ${TOTALS.achPearls} olmalı (${achPearls})` });
   }
   // Döngüsel gereksinim: sayfa ödülü hiçbir sayfanın girdisi olamaz.
   for (const { id, file, def } of pages) {

@@ -1,0 +1,51 @@
+{
+  "id": "col.seed.seeds_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "seed"
+  ],
+  "nameKey": "col.seed.seeds_01.name",
+  "origin": "base",
+  "kind": "seed",
+  "entries": [
+    {
+      "ref": "item.seed.sunflower_01"
+    },
+    {
+      "ref": "item.seed.daffodil_01"
+    },
+    {
+      "ref": "item.seed.tulip_01"
+    },
+    {
+      "ref": "item.seed.daisy_01"
+    },
+    {
+      "ref": "item.seed.tomato_01"
+    },
+    {
+      "ref": "item.seed.strawberry_01"
+    },
+    {
+      "ref": "item.seed.pumpkin_01"
+    },
+    {
+      "ref": "item.seed.basil_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 2
+    }
+  ],
+  "frozen": true
+}

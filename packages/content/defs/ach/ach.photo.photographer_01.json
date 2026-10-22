@@ -1,0 +1,29 @@
+{
+  "id": "ach.photo.photographer_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.photo.photographer_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "photo_take",
+    "distinct": true
+  },
+  "tiers": [
+    {
+      "at": 3,
+      "inci": 1
+    },
+    {
+      "at": 8,
+      "inci": 3
+    },
+    {
+      "at": 15,
+      "inci": 5
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "ach.creation.partmaster_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.creation.partmaster_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "creation_finish",
+    "distinct": true
+  },
+  "tiers": [
+    {
+      "at": 8,
+      "inci": 1
+    },
+    {
+      "at": 20,
+      "inci": 3
+    },
+    {
+      "at": 35,
+      "inci": 5
+    }
+  ]
+}

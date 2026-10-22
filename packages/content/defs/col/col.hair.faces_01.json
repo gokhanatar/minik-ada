@@ -1,0 +1,87 @@
+{
+  "id": "col.hair.faces_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "hair"
+  ],
+  "nameKey": "col.hair.faces_01.name",
+  "origin": "base",
+  "kind": "hair",
+  "entries": [
+    {
+      "ref": "cpart.brow.arched_01"
+    },
+    {
+      "ref": "cpart.brow.short_01"
+    },
+    {
+      "ref": "cpart.brow.straight_01"
+    },
+    {
+      "ref": "cpart.brow.thick_01"
+    },
+    {
+      "ref": "cpart.brow.thin_01"
+    },
+    {
+      "ref": "cpart.effect.dust_01"
+    },
+    {
+      "ref": "cpart.effect.halo_01"
+    },
+    {
+      "ref": "cpart.effect.sparkle_01"
+    },
+    {
+      "ref": "cpart.eyes.almond_01"
+    },
+    {
+      "ref": "cpart.eyes.big_01"
+    },
+    {
+      "ref": "cpart.eyes.crescent_01"
+    },
+    {
+      "ref": "cpart.eyes.dot_01"
+    },
+    {
+      "ref": "cpart.eyes.lash_01"
+    },
+    {
+      "ref": "cpart.eyes.oval_01"
+    },
+    {
+      "ref": "cpart.eyes.sleepy_01"
+    },
+    {
+      "ref": "cpart.face.bandage_01"
+    },
+    {
+      "ref": "cpart.face.blush_01"
+    },
+    {
+      "ref": "cpart.face.freckles_01"
+    },
+    {
+      "ref": "cpart.face.mole_01"
+    },
+    {
+      "ref": "cpart.face.paint_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}
