@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.crate_01",
   "cpValue": 2,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

@@ -8,7 +8,8 @@ Tüm core, render, karakter, binalar, 60 parça, 193 dekor, 120 karakter parças
 Son tam test: ip06 birleşmesinden sonra 1772/1772 yeşil. Sonra ip08, ip17, ip16a birleşti — TAM TEST HENÜZ KOŞMADI (ilk iş: boş makinede `pnpm install`, content:build, typecheck, test, lint, i18n:check).
 
 ## Yarım
-- `wip/ip12-defter-dunya`: İP-12 Defter/Dünya/görev balonu (WIP; ajan bir test eşiğini ">= 3" yapıyordu).
+- `wip/ip10-editor`: İP-10 yaratım editörü (ara commit 0438a44, doğrulama yarım).
+- İP-12 Defter/Dünya ve fix-ui (renk, taşma, küçük resim) master'da. fix-ui sonrası TAM TEST KOŞMADI; building-content.test.ts yük altında zaman aşımı veriyordu, kontrol et.
 
 ## Sıradaki
 1. Tam doğrulama (yukarıda), kırmızıları düzelt.

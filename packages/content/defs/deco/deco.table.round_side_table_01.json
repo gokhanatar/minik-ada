@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.round_side_table_01",
   "cpValue": 15,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

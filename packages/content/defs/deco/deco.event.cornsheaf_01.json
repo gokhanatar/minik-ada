@@ -19,12 +19,12 @@
   },
   "recipe": "rcp.deco.cornsheaf_01",
   "cpValue": 3,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "plant",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

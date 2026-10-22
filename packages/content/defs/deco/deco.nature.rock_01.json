@@ -17,12 +17,12 @@
   },
   "recipe": "rcp.deco.rock_01",
   "cpValue": 2,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "stone",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

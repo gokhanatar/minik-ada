@@ -34,7 +34,7 @@ export { ICONS, iconEntry, resolveIconId, statusIcon, statusLabelKey, type IconE
 export { hasIcon, iconSvg, parseSprite, renderIcon, type IconRender } from "./icons/render";
 export { PALETTE_TONES, TONES } from "./icons/shapes";
 export { createControllerCore, type ControllerCore, type ControllerCoreDeps } from "./controller-core";
-export { HudSlots, type HudArea, type HudSlot } from "./hud-slots";
+export { HudSlots, type HudArea, type HudSlot, type QuestBubbleData } from "./hud-slots";
 export { getPanel, hasPanel, panelLayer, registerPanel, type PanelArgs, type PanelDef, type PanelLayer, type PanelProps } from "./panels/registry";
 export { PanelStack, type OpenPanel } from "./panels/stack";
 export {
@@ -69,3 +69,5 @@ export { getSaveBridge, setSaveBridge, type ExportOutcome, type ImportPick, type
 export { saveArt, type SaveArtId } from "./panels/save/art";
 export { selectSettingsData, SPEND_DEFAULT, type GateAnswerView, type GateQuestionView, type LocaleOption, type SettingsData, type SettingsPort, type SupportInfo, type SupportLine } from "./panels/settings/model";
 export * as buildingPanel from "./panels/building/model";
+export * as bookPanel from "./panels/book/model";
+export * as worldPanel from "./panels/world/model";

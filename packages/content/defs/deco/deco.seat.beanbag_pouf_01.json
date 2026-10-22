@@ -17,12 +17,12 @@
   },
   "recipe": "rcp.deco.beanbag_pouf_01",
   "cpValue": 15,
+  "material": "fabric",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     1
   ],
-  "material": "fabric",
-  "sizeClass": "small",
   "spatial": {
     "footprint": {
       "w": 1,

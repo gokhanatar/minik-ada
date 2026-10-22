@@ -21,12 +21,12 @@
   "recipe": "rcp.deco.iron_gate_01",
   "cpValue": 15,
   "family": "fence_iron",
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "metal",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

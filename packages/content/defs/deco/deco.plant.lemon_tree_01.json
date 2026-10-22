@@ -22,12 +22,12 @@
   "theme": [
     "tropical"
   ],
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "plant",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    3
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

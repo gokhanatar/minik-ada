@@ -17,12 +17,12 @@
   },
   "recipe": "rcp.deco.book_stack_01",
   "cpValue": 15,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "paper",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

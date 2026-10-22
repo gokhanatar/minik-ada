@@ -21,12 +21,12 @@
     "park",
     "cozy"
   ],
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
   "spatial": {
     "footprint": {
       "w": 2,

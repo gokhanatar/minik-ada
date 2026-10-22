@@ -23,12 +23,12 @@
   "theme": [
     "tropical"
   ],
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

@@ -1,0 +1,502 @@
+{
+  "ui.world.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dünya paneli.",
+    "maxLen": 16
+  },
+  "ui.world.tabs": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dünya alt sekmeleri grubu.",
+    "maxLen": 24
+  },
+  "ui.world.tab.islands": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: örnek adalar.",
+    "maxLen": 16
+  },
+  "ui.world.tab.plans": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: plan kodu içe/dışa aktarma.",
+    "maxLen": 16
+  },
+  "ui.world.tab.theme": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: haftalık tema.",
+    "maxLen": 16
+  },
+  "ui.world.tab.event": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: etkinlik dükkânı ve anılar.",
+    "maxLen": 16
+  },
+  "ui.world.tab.friends": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: arkadaşlar (çevrim içi bayrağı açıksa).",
+    "maxLen": 16
+  },
+  "ui.world.tab.map": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: harita (bayrak açıksa).",
+    "maxLen": 16
+  },
+  "ui.world.tab.discover": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dünya alt sekmesi: keşfet (bayrak açıksa).",
+    "maxLen": 16
+  },
+  "ui.world.home": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Ziyaretten kendi adana dönme düğmesi.",
+    "maxLen": 16
+  },
+  "ui.world.sample.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Örnek ada kartı; dokununca gezilir.",
+    "maxLen": 40,
+    "placeholders": {
+      "name": "ada adı",
+      "as": "Ada Seviyesi"
+    }
+  },
+  "ui.world.error.visit": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Örnek ada açılamadı bildirimi.",
+    "maxLen": 24
+  },
+  "ui.world.plan.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan satırı.",
+    "maxLen": 36,
+    "placeholders": {
+      "name": "plan adı (boş olabilir)",
+      "n": "parça sayısı"
+    }
+  },
+  "ui.world.plan.export": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Planın kodunu alma düğmesi (ebeveyn kapısı sorar).",
+    "maxLen": 16
+  },
+  "ui.world.plans.empty": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan listesi boş.",
+    "maxLen": 24
+  },
+  "ui.world.plan.code": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dışa aktarılan plan kodu alanı.",
+    "maxLen": 16
+  },
+  "ui.world.plan.copy": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan kodunu panoya kopyalama düğmesi.",
+    "maxLen": 16
+  },
+  "ui.world.plan.import": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. İçe aktarma grubu.",
+    "maxLen": 24
+  },
+  "ui.world.plan.paste": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan kodu giriş alanı etiketi ve ipucu.",
+    "maxLen": 32
+  },
+  "ui.world.plan.paste_btn": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Panodan plan kodu yapıştırma düğmesi.",
+    "maxLen": 16
+  },
+  "ui.world.plan.import_btn": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Planı rafa ekleme düğmesi (ebeveyn kapısı sorar).",
+    "maxLen": 16
+  },
+  "ui.world.plan.preview.ok": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. İçe aktarma önizlemesi, geçerli.",
+    "maxLen": 40,
+    "placeholders": {
+      "n": "parça sayısı"
+    }
+  },
+  "ui.world.plan.preview.missing": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. İçe aktarma önizlemesi, kurmak için eksik tarif var.",
+    "maxLen": 76,
+    "placeholders": {
+      "n": "parça sayısı",
+      "missing": "eksik tarif sayısı"
+    }
+  },
+  "ui.world.plan.preview.duplicate": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. İçe aktarma önizlemesi, aynı plan var.",
+    "maxLen": 32
+  },
+  "ui.world.plan.error.generic": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan kodu okunamadı bildirimi.",
+    "maxLen": 32
+  },
+  "ui.world.plan.error.too_large": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan kodu sınırı aşıldı.",
+    "maxLen": 32
+  },
+  "ui.world.plan.error.not_a_plan": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Metin plan kodu değil.",
+    "maxLen": 36
+  },
+  "ui.world.plan.error.newer_envelope": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kod daha yeni uygulama sürümünden.",
+    "maxLen": 44
+  },
+  "ui.world.plan.error.newer_format": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan biçimi daha yeni.",
+    "maxLen": 44
+  },
+  "ui.world.plan.error.newer_content": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan daha yeni içerik sürümü istiyor.",
+    "maxLen": 48
+  },
+  "ui.world.plan.error.corrupt": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan kodu bozuk.",
+    "maxLen": 24
+  },
+  "ui.world.plan.error.over_budget": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan parça sınırını aşıyor.",
+    "maxLen": 24
+  },
+  "ui.world.plan.note.generic": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan ekleme başarısız.",
+    "maxLen": 24
+  },
+  "ui.world.plan.note.imported": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan başarıyla eklendi.",
+    "maxLen": 28
+  },
+  "ui.world.plan.note.copied": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kod panoya kopyalandı.",
+    "maxLen": 24
+  },
+  "ui.world.plan.note.copy_failed": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Pano yazma başarısız.",
+    "maxLen": 56
+  },
+  "ui.world.plan.note.paste_failed": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Pano okuma başarısız.",
+    "maxLen": 52
+  },
+  "ui.world.plan.note.gate": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ebeveyn kapısı geçilmedi.",
+    "maxLen": 36
+  },
+  "ui.world.plan.note.duplicate": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Aynı plan var.",
+    "maxLen": 32
+  },
+  "ui.world.plan.note.slots_full": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan rafı dolu.",
+    "maxLen": 24
+  },
+  "ui.world.theme.album": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Haftalık tema albümü başlığı.",
+    "maxLen": 24
+  },
+  "ui.world.theme.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Haftalık tema kartı.",
+    "maxLen": 44,
+    "placeholders": {
+      "name": "tema adı"
+    }
+  },
+  "ui.world.theme.aria_open": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Geçmiş tema, henüz eklenmemiş.",
+    "maxLen": 32,
+    "placeholders": {
+      "name": "tema adı"
+    }
+  },
+  "ui.world.theme.aria_done": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Geçmiş tema, eklenmiş.",
+    "maxLen": 36,
+    "placeholders": {
+      "name": "tema adı"
+    }
+  },
+  "ui.world.theme.mark": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Haftalık temaya katılma düğmesi.",
+    "maxLen": 24
+  },
+  "ui.world.theme.error": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tema ekleme başarısız.",
+    "maxLen": 24
+  },
+  "ui.event.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Etkinlik dükkânı paneli.",
+    "maxLen": 28
+  },
+  "ui.event.shop.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Etkinlik dükkânı bölümü.",
+    "maxLen": 24,
+    "placeholders": {
+      "name": "etkinlik adı"
+    }
+  },
+  "ui.event.balance": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Jeton veya Sikke miktarı.",
+    "maxLen": 24,
+    "placeholders": {
+      "n": "miktar"
+    }
+  },
+  "ui.event.memory": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Anı Dükkânı başlığı.",
+    "maxLen": 16
+  },
+  "ui.event.memory.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Anı Dükkânı bölümü.",
+    "maxLen": 20
+  },
+  "ui.event.empty": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân boş.",
+    "maxLen": 48
+  },
+  "ui.event.buy": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Dükkân ürününü alma düğmesi.",
+    "maxLen": 16
+  },
+  "ui.event.item.buy": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân ürünü, alınabilir.",
+    "maxLen": 40,
+    "placeholders": {
+      "name": "ürün adı",
+      "price": "fiyat"
+    }
+  },
+  "ui.event.item.short": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân ürünü, yetersiz bakiye.",
+    "maxLen": 52,
+    "placeholders": {
+      "name": "ürün adı",
+      "price": "fiyat"
+    }
+  },
+  "ui.event.item.owned": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân ürünü, zaten alınmış.",
+    "maxLen": 28,
+    "placeholders": {
+      "name": "ürün adı"
+    }
+  },
+  "ui.event.error.generic": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân alımı başarısız.",
+    "maxLen": 16
+  },
+  "ui.event.error.insufficient": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân alımı: bakiye yetersiz.",
+    "maxLen": 24
+  },
+  "ui.event.error.owned": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dükkân alımı: ürün zaten alınmış.",
+    "maxLen": 24
+  },
+  "ui.levelup.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seviye atlama kutlaması.",
+    "maxLen": 32,
+    "placeholders": {
+      "level": "yeni Ada Seviyesi"
+    }
+  },
+  "ui.levelup.skip": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kutlamayı kapatan perde düğmesi.",
+    "maxLen": 24
+  },
+  "ui.levelup.ok": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Seviye kutlamasını kapatma düğmesi.",
+    "maxLen": 16
+  },
+  "ui.world.themename.cafe": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.tower": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.bridge": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.treehouse": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.lighthouse": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.picnic": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.animal_corner": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.colorful_street": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.harbor": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.statue": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.beach_party": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.night_garden": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.door_window": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.playground": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.flower_garden": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.pirate_cove": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.space_base": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.market": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.secret_garden": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.campfire": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.robot_friend": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.tea_garden": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.one_color": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.future_house": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.old_village": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.above_clouds": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.fisher_hut": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 28
+  },
+  "ui.world.themename.train_station": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.windmill": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.book_nook": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.music_stage": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.sports_day": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.science_fair": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.fairy_house": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.balloon_fest": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.stone_garden": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.farm": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.candy_island": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.under_sea": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.snowless_winter": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.light_street": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.animal_hotel": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.water_park": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  },
+  "ui.world.themename.castle_gate": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.ice_cream_cart": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 28
+  },
+  "ui.world.themename.quiet_corner": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.something_giant": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 20
+  },
+  "ui.world.themename.something_tiny": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.something_spinning": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.own_flag": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.gift_for_friend": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 24
+  },
+  "ui.world.themename.island_heart": {
+    "context": "Haftalık yaratıcı tema adı (kartta ikincil etiket).",
+    "maxLen": 16
+  }
+}

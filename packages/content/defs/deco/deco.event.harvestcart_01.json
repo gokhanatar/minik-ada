@@ -18,12 +18,12 @@
   },
   "recipe": "rcp.deco.harvestcart_01",
   "cpValue": 6,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "large",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
   "spatial": {
     "footprint": {
       "w": 2,

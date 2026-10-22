@@ -59,6 +59,8 @@ export class UiModel {
   /** Açık paneller (denetleyicinin panel olaylarından tutulan ayna; en üstteki son). */
   panels = $state.raw<readonly OpenPanel[]>([]);
   hudSlots = $state.raw<readonly HudSlot[]>([]);
+  /** Defter düğmesindeki tek nokta (alınabilir sayfa/başarım); Defter özelliği yazar. */
+  bookDot = $state(false);
   private readonly panelMirror = new PanelStack();
   private lastCreations: unknown = null;
   private lastBlueprints: unknown = null;

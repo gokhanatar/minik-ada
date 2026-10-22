@@ -25,12 +25,12 @@
     "tropical"
   ],
   "family": "bridge_rope",
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

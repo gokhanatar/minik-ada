@@ -19,12 +19,12 @@
   },
   "recipe": "rcp.deco.applebasket_01",
   "cpValue": 3,
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "wood",
   "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
   "spatial": {
     "footprint": {
       "w": 1,

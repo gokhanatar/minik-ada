@@ -1,3 +1,4 @@
+import BookPanel from "./book/BookPanel.svelte";
 import BuildingPanel from "./building/BuildingPanel.svelte";
 import EditorPanel from "./editor/EditorPanel.svelte";
 import MePanel from "./me/MePanel.svelte";
@@ -10,6 +11,9 @@ import BackupPanel from "./save/BackupPanel.svelte";
 import WipePanel from "./save/WipePanel.svelte";
 import StorePanel from "./store/StorePanel.svelte";
 import TerrainPanel from "./terrain/TerrainPanel.svelte";
+import LevelUpPanel from "./world/LevelUpPanel.svelte";
+import ShopPanel from "./world/ShopPanel.svelte";
+import WorldPanel from "./world/WorldPanel.svelte";
 
 /**
  * Yerleşik paneller: panel başına tek satır (paralel ajanlar yalnızca kendi satırını ekler).
@@ -26,3 +30,7 @@ registerPanel({ id: "parcels", component: ParcelPanel });
 registerPanel({ id: "sky", component: SkyPanel });
 registerPanel({ id: "building", component: BuildingPanel });
 registerPanel({ id: "editor", component: EditorPanel, layer: "overlay" });
+registerPanel({ id: "book", component: BookPanel });
+registerPanel({ id: "world", component: WorldPanel });
+registerPanel({ id: "shop", component: ShopPanel });
+registerPanel({ id: "levelup", component: LevelUpPanel, layer: "overlay" });

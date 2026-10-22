@@ -21,7 +21,7 @@
   }
 </script>
 
-{#if h.visible}
+{#if h.visible && m.sheet === "closed"}
   <div class="history">
     <div class="slot">
       <IconButton

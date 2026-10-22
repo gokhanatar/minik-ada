@@ -13,13 +13,15 @@
     id: string;
     name: string | null;
     emblem: readonly number[] | null;
+    /** Plan: küçük resmi için kaynak yaratım ref'i. */
+    thumbRef?: string | null;
     disabled?: boolean;
   }
-  let { kind, id, name, emblem, disabled = false }: Props = $props();
+  let { kind, id, name, emblem, thumbRef = null, disabled = false }: Props = $props();
   const m = useModel();
   const tile = $derived(m.easy ? 96 : 72);
-  // Plan kendi küçük resmini taşımaz; yaratım ref'i varsa o kullanılır.
-  const thumb = $derived(kind === "creation" ? m.thumbnail(id, tile * 2) : null);
+  // Plan kendi küçük resmini taşımaz; türediği yaratımın küçük resmi kullanılır.
+  const thumb = $derived(kind === "creation" ? m.thumbnail(id, tile * 2) : thumbRef ? m.thumbnail(thumbRef, tile * 2) : null);
   const label = $derived(name ?? m.t(kind === "creation" ? "ui.build.creation_unnamed" : "ui.build.plan_unnamed"));
   const tint = $derived(kind === "creation" ? TONES.sky[1] : TONES.honey[1]);
   const aria = $derived(m.t(kind === "creation" ? "a11y.build.creation" : "a11y.build.plan", { name: label }));

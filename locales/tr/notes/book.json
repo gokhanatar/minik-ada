@@ -1,0 +1,227 @@
+{
+  "ui.book.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Defter paneli.",
+    "maxLen": 16
+  },
+  "ui.book.tabs": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Defter sekmeleri grubu.",
+    "maxLen": 28
+  },
+  "ui.book.tab.quests": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Defter sekmesi: görevler.",
+    "maxLen": 16
+  },
+  "ui.book.tab.collection": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Defter sekmesi: çıkartma sayfaları.",
+    "maxLen": 16
+  },
+  "ui.book.tab.achievements": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Defter sekmesi: başarımlar.",
+    "maxLen": 16
+  },
+  "ui.book.daily": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Günlük üç öneri rafı.",
+    "maxLen": 28
+  },
+  "ui.book.daily.take": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Günlük öneri kartı, alınabilir.",
+    "maxLen": 32,
+    "placeholders": {
+      "name": "görev adı"
+    }
+  },
+  "ui.book.daily.taken": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Günlük öneri kartı, zaten alınmış.",
+    "maxLen": 24,
+    "placeholders": {
+      "name": "görev adı"
+    }
+  },
+  "ui.book.quests.empty": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Görev listesi boş.",
+    "maxLen": 32
+  },
+  "ui.book.quest.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Görev satırı, ilerleme.",
+    "maxLen": 32,
+    "placeholders": {
+      "name": "görev adı",
+      "n": "yapılan",
+      "of": "hedef"
+    }
+  },
+  "ui.book.quest.aria_claim": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Görev satırı, ödül hazır.",
+    "maxLen": 32,
+    "placeholders": {
+      "name": "görev adı"
+    }
+  },
+  "ui.book.claim": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Ödülü teslim alma düğmesi.",
+    "maxLen": 16
+  },
+  "ui.book.pin": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Görevi balona sabitleme düğmesi.",
+    "maxLen": 16
+  },
+  "ui.book.unpin": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Sabitlenmiş görevi bırakma düğmesi.",
+    "maxLen": 16
+  },
+  "ui.book.hide": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Görevi balondan gizleme düğmesi.",
+    "maxLen": 16
+  },
+  "ui.book.show": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Gizli görevi geri gösterme düğmesi.",
+    "maxLen": 16
+  },
+  "ui.book.hidden": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Gizlenen görevler başlığı.",
+    "maxLen": 20
+  },
+  "ui.book.done": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Biten görev sayısı.",
+    "maxLen": 28,
+    "placeholders": {
+      "n": "sayı"
+    }
+  },
+  "ui.book.cats": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kategori sekmeleri grubu.",
+    "maxLen": 40
+  },
+  "ui.book.cat.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kategori sekmesi, bulunan ve toplam çıkartma.",
+    "maxLen": 40,
+    "placeholders": {
+      "name": "kategori adı",
+      "found": "bulunan",
+      "total": "toplam"
+    }
+  },
+  "ui.book.page.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Koleksiyon sayfası, bulunan ve toplam çıkartma.",
+    "maxLen": 40,
+    "placeholders": {
+      "name": "sayfa adı",
+      "found": "bulunan",
+      "total": "toplam"
+    }
+  },
+  "ui.book.portfolio": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Yaratımlar portfolyosu başlığı.",
+    "maxLen": 24
+  },
+  "ui.book.portfolio.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Portfolyo bölümü.",
+    "maxLen": 48,
+    "placeholders": {
+      "n": "tamamlanan yaratım sayısı"
+    }
+  },
+  "ui.book.stamp.on": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Portfolyo damgası, kazanılmış.",
+    "maxLen": 32,
+    "placeholders": {
+      "n": "eşik"
+    }
+  },
+  "ui.book.stamp.off": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Portfolyo damgası, henüz kazanılmamış.",
+    "maxLen": 36,
+    "placeholders": {
+      "n": "eşik"
+    }
+  },
+  "ui.book.ach.aria": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Başarım satırı.",
+    "maxLen": 76,
+    "placeholders": {
+      "name": "başarım adı",
+      "count": "sayaç",
+      "claimed": "alınan kademe"
+    }
+  },
+  "ui.quest.bubble": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. HUD görev balonu.",
+    "maxLen": 40,
+    "placeholders": {
+      "name": "görev adı",
+      "n": "yapılan",
+      "of": "hedef"
+    }
+  },
+  "ui.quest.bubble.claim": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. HUD görev balonu, ödül hazır.",
+    "maxLen": 48,
+    "placeholders": {
+      "name": "görev adı"
+    }
+  },
+  "ui.book.kind.furniture": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (furniture).",
+    "maxLen": 16
+  },
+  "ui.book.kind.decor": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (decor).",
+    "maxLen": 16
+  },
+  "ui.book.kind.clothing": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (clothing).",
+    "maxLen": 16
+  },
+  "ui.book.kind.hair": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (hair).",
+    "maxLen": 16
+  },
+  "ui.book.kind.pet": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (pet).",
+    "maxLen": 16
+  },
+  "ui.book.kind.building": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (building).",
+    "maxLen": 16
+  },
+  "ui.book.kind.material": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (material).",
+    "maxLen": 16
+  },
+  "ui.book.kind.theme": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (theme).",
+    "maxLen": 16
+  },
+  "ui.book.kind.music": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (music).",
+    "maxLen": 16
+  },
+  "ui.book.kind.discovery": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (discovery).",
+    "maxLen": 16
+  },
+  "ui.book.kind.sea": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (sea).",
+    "maxLen": 16
+  },
+  "ui.book.kind.seed": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (seed).",
+    "maxLen": 16
+  },
+  "ui.book.kind.recipe": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (recipe).",
+    "maxLen": 16
+  },
+  "ui.book.kind.card": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (card).",
+    "maxLen": 16
+  },
+  "ui.book.kind.creation": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (creation).",
+    "maxLen": 16
+  },
+  "ui.book.kind.pack": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Koleksiyon kategorisi (pack).",
+    "maxLen": 16
+  }
+}

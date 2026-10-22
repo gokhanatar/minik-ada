@@ -19,12 +19,12 @@
   "line": {
     "spacingU": 32
   },
-  "colorChannels": 1,
-  "defaultColors": [
-    1
-  ],
   "material": "metal",
   "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    8
+  ],
   "spatial": {
     "footprint": {
       "w": 1,
