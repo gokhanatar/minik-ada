@@ -238,6 +238,46 @@ export function filterItems(items: readonly CatalogItem[], f: CatalogFilters, fl
   );
 }
 
+/** Aile karosu: kök öğe + seçenekleri (kök ilk). Seçeneksiz öğe tek elemanlı ailedir. */
+export interface FamilyView {
+  head: CatalogItem;
+  options: CatalogItem[];
+}
+
+/**
+ * Seçenekleri (`variantOf`) köklerinin altında toplar; ana ızgarada yalnız kökler görünür, dokununca
+ * seçenek şeridi açılır. Kökü katalogda olmayan (başka kategori / süzülmüş) seçenek kendi ailesini kurar.
+ * Sıra girdi sırasıdır; çıktı deterministiktir.
+ */
+export function groupVariants(items: readonly CatalogItem[]): FamilyView[] {
+  const byRef = new Map(items.map((i) => [i.ref, i]));
+  const families = new Map<string, FamilyView>();
+  const out: FamilyView[] = [];
+  for (const i of items) {
+    if (i.variantOf && byRef.has(i.variantOf)) continue;
+    const fam = { head: i, options: [i] };
+    families.set(i.ref, fam);
+    out.push(fam);
+  }
+  for (const i of items) if (i.variantOf) families.get(i.variantOf)?.options.push(i);
+  return out;
+}
+
+/**
+ * Süzgeç aile bazında uygulanır: bir aile, seçeneklerinden en az biri geçerse görünür; şeritte yalnız
+ * geçen seçenekler kalır. Kök geçmiyorsa karo olarak ilk geçen seçenek gösterilir.
+ */
+export function filterFamilies(families: readonly FamilyView[], f: CatalogFilters, flags: CatalogFlags): FamilyView[] {
+  if (!filtersActive(f)) return [...families];
+  const out: FamilyView[] = [];
+  for (const fam of families) {
+    const options = filterItems(fam.options, f, flags);
+    const head = options[0];
+    if (head) out.push({ head: options.includes(fam.head) ? fam.head : head, options });
+  }
+  return out;
+}
+
 export interface CreationEntry {
   ref: string;
   id: number;

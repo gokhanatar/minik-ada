@@ -1,6 +1,7 @@
 <script lang="ts">
   import { useModel } from "../context";
-  import { filterItems, filtersActive } from "../selectors";
+  import { filterFamilies, filterItems, filtersActive, groupVariants } from "../selectors";
+  import type { FamilyView } from "../selectors";
   import type { CatalogCategory, CatalogItem } from "../types";
   import CatalogFilters from "./CatalogFilters.svelte";
   import CatalogTile from "./CatalogTile.svelte";
@@ -31,14 +32,21 @@
   ]);
   const shelf = $derived(m.category === "creations" || m.category === "plans" ? m.category : null);
   const active = $derived(filtersActive(m.filters));
-  const items = $derived(sortByName(filterItems(cat.items.filter((i) => i.category === m.category), m.filters, m.flags)));
+  // Seçenekler (`variantOf`) ana ızgarada değil, ailenin karosuna dokununca açılan şeritte görünür.
+  const families = $derived(sortFamilies(filterFamilies(groupVariants(cat.items.filter((i) => i.category === m.category)), m.filters, m.flags)));
+  let openHead = $state<string | null>(null);
+  const strip = $derived(families.find((f) => f.head.ref === openHead) ?? null);
+  $effect(() => {
+    void m.category;
+    openHead = null;
+  });
   const favorites = $derived(filterItems(m.shelves.favorites.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
   const recent = $derived(filterItems(m.shelves.recent.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
   const showShelves = $derived(shelf === null && !active);
 
-  function sortByName(list: CatalogItem[]): CatalogItem[] {
+  function sortFamilies(list: FamilyView[]): FamilyView[] {
     void m.localeRev;
-    return m.deps.i18n.sort(list, (i) => m.deps.i18n.t(i.nameKey));
+    return m.deps.i18n.sort(list, (f) => m.deps.i18n.t(f.head.nameKey));
   }
 
   function cycle() {
@@ -125,8 +133,18 @@
           {#each recent as item (item.ref)}<CatalogTile {item} />{/each}
         </div>
       {/if}
+      {#if strip}
+        <div class="strip" role="group" aria-label={m.t("a11y.build.variant_strip", { name: m.t(strip.head.nameKey) })}>
+          <div class="options" style:--tile={m.easy ? "96px" : "72px"}>
+            {#each strip.options as option (option.ref)}<CatalogTile item={option} />{/each}
+          </div>
+          <IconButton icon="close" size={48} label={m.t("ui.icon.nav.close")} onpress={() => (openHead = null)} />
+        </div>
+      {/if}
       <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
-        {#each items as item (item.ref)}<CatalogTile {item} />{/each}
+        {#each families as fam (fam.head.ref)}
+          <CatalogTile item={fam.head} options={fam.options.length} open={openHead === fam.head.ref} onopen={() => (openHead = openHead === fam.head.ref ? null : fam.head.ref)} />
+        {/each}
       </div>
       {/if}
     </div>
@@ -214,6 +232,31 @@
     margin: 8px 4px 6px;
     text-align: start;
     color: var(--ink-soft);
+  }
+  .strip {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-block: 4px 8px;
+    padding: 8px;
+    border-radius: 20px;
+    background: var(--cream);
+    box-shadow: var(--shadow);
+  }
+  .options {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .options > :global(.wrap) {
+    flex: none;
+    inline-size: calc(var(--tile) + 8px);
   }
   .grid {
     display: grid;

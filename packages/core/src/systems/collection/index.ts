@@ -205,8 +205,11 @@ export const collectionClaimAchievement: CommandHandler<ClaimAch> = {
 export const collectionReaction: Reaction = (root, events, ctx) => {
   const have = foundIds(root);
   const ids: string[] = [];
-  const add = (id: unknown, re: RegExp) => {
-    if (typeof id !== "string" || !re.test(id) || have.has(id) || ids.includes(id)) return;
+  const add = (raw: unknown, re: RegExp) => {
+    if (typeof raw !== "string" || !re.test(raw)) return;
+    // Varyant, ailesinin girdisini işaretler (koleksiyon sayfaları aile bazındadır).
+    const id = ctx.content.get<{ variantOf?: string }>(raw)?.variantOf ?? raw;
+    if (have.has(id) || ids.includes(id)) return;
     if (ctx.content.get(id) === undefined) return;
     ids.push(id);
   };

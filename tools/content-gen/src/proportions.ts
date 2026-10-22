@@ -10,7 +10,7 @@
  * Ölçüm bbox yüksekliği, oturma/yüzey işareti ya da sabit açıklık olabilir; tabloda her alt-tür
  * (bar taburesi, alçak sehpa, alçak lamba ...) açıkça yazılıdır, istisna sessiz değildir.
  */
-import { bounds, runRecipe, type Recipe } from "@minik/geo";
+import { bounds, runRecipe, type Mesh, type Recipe } from "@minik/geo";
 
 export const CHARACTER = { height: 1.2, head: 0.48, shoulder: 0.46 } as const;
 
@@ -129,18 +129,22 @@ function openingOf(id: string, p: Readonly<Record<string, number>>): number | un
   return undefined;
 }
 
-/** Reçeteyi LOD0'da kurar; metre cinsinden sınır kutusu + oturma / yüzey işaretleri. */
-export function measure(recipe: Recipe, params: Readonly<Record<string, number>> = {}): Measured {
-  const built = runRecipe(recipe, params, 0);
-  const b = bounds(built.mesh);
-  const sit = built.mesh.marks.find((k) => k.kind === "interaction" && k.data?.["kind"] === "sit");
-  const surf = built.mesh.marks.find((k) => k.kind === "surface");
+/** Hazır mesh'ten ölçüm (metre): sınır kutusu + oturma / yüzey işaretleri. */
+export function measureMesh(recipeId: string, mesh: Mesh): Measured {
+  const b = bounds(mesh);
+  const sit = mesh.marks.find((k) => k.kind === "interaction" && k.data?.["kind"] === "sit");
+  const surf = mesh.marks.find((k) => k.kind === "surface");
   const out: Measured = { w: b.max[0] - b.min[0], h: b.max[1] - b.min[1], d: b.max[2] - b.min[2] };
   if (sit) out.sit = sit.pos[1];
   // Yüzey işareti olmayan masa/tezgah için üst yüzey = kutu tepesi.
   if (surf) out.surface = surf.pos[1];
-  else if (cat(recipe.id) === "table") out.surface = out.h;
+  else if (cat(recipeId) === "table") out.surface = out.h;
   return out;
+}
+
+/** Reçeteyi LOD0'da kurar ve ölçer. */
+export function measure(recipe: Recipe, params: Readonly<Record<string, number>> = {}): Measured {
+  return measureMesh(recipe.id, runRecipe(recipe, params, 0).mesh);
 }
 
 const EPS = 1e-6;

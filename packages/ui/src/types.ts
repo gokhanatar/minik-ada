@@ -151,6 +151,8 @@ export interface CatalogItem {
   size?: ItemSize;
   /** Renk filtresi için paletteki ana ton (0..11). */
   tone?: number;
+  /** Aile kökünün ref'i: bu öğe o kökün seçeneğidir (katalogda kökün karosu altında, dokununca şerit açılır). */
+  variantOf?: string;
   /** Bina kutusu aşaması; uygulama içerikten ve kayıttan hesaplar (UI koşul dilini bilmez). */
   status?: (root: SaveRoot) => ItemStatus;
 }

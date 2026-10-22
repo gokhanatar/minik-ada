@@ -183,11 +183,12 @@ export class ObjectsView {
     this.lastObjects = this.objects();
   }
 
-  /** Tanımın kanal varsayılanları (`defaultColors`); kanalsız tanım (bina, yer tutucu) boş. */
+  /** Mesh'in pişirildiği kanal tonları: `bakedColors` (renkli varyant) yoksa `defaultColors`; kanalsız tanım (bina, yer tutucu) boş. */
   private defaultColors(ref: string): readonly number[] {
     let v = this.channelsOf.get(ref);
     if (v === undefined) {
-      const dc = this.content.get<{ defaultColors?: number[] }>(ref)?.defaultColors;
+      const d = this.content.get<{ defaultColors?: number[]; bakedColors?: number[] }>(ref);
+      const dc = d?.bakedColors ?? d?.defaultColors;
       v = Array.isArray(dc) ? dc : [];
       this.channelsOf.set(ref, v);
     }
