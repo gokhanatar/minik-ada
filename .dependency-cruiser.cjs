@@ -33,6 +33,20 @@ module.exports = {
     ...forbidden("testkit", ["render", "input", "ui"], ""),
     ...forbidden("audio", except("core"), "audio yalnızca core tiplerine/olaylarına bağımlıdır (docs/34 §3.1)"),
     {
+      name: "server/no-game-or-package-dependency",
+      comment: "apps/game ve packages/* (services-firebase haric) @minik/server'a bagimli olamaz (docs/adr/0008)",
+      severity: "error",
+      from: { path: "^(apps/game|packages)/", pathNot: "^packages/services-firebase/" },
+      to: { path: "^apps/server/" },
+    },
+    {
+      name: "server/no-firebase-outside-services-firebase",
+      comment: "firebase* paketleri yalnizca packages/services-firebase ve apps/server icinde kullanilir",
+      severity: "error",
+      from: { path: "^(apps/game|packages)/", pathNot: "^packages/services-firebase/" },
+      to: { dependencyTypes: ["npm", "npm-dev", "npm-peer", "npm-optional"], path: "node_modules/(firebase|firebase-admin|firebase-functions|firebase-tools|@firebase|@google-cloud)/" },
+    },
+    {
       name: "core/system-isolation",
       comment: "core/systems/a, core/systems/b'yi içe aktaramaz",
       severity: "error",

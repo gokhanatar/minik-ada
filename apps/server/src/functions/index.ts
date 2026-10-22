@@ -1,0 +1,261 @@
+/**
+ * Cloud Functions baglayicisi (docs/40 s3.10). Is mantigi `src/handlers/*` icindedir ve Firebase bilmez;
+ * bu dosya yalnizca: kimlik/App Check -> `Caller`, tetikleyici -> islemci, hata kodu -> HttpsError.
+ * DEPLOY EDILMEZ (plan s7.10, urun sahibi karari). Derleme: `pnpm --filter @minik/server build:functions`.
+ */
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
+import * as v1 from "firebase-functions/v1";
+import { defineSecret, defineString } from "firebase-functions/params";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { HttpsError, onCall, onRequest, type CallableRequest } from "firebase-functions/v2/https";
+import { onMessagePublished } from "firebase-functions/v2/pubsub";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onObjectFinalized } from "firebase-functions/v2/storage";
+import { GoogleAuth } from "google-auth-library";
+import { randomBytes } from "node:crypto";
+import { AppleVerifier } from "../adapters/apple";
+import { FirestoreDb, StorageBlobs } from "../adapters/firestore-db";
+import { PlayDeveloperApi } from "../adapters/play";
+import { FUNCTIONS_REGION } from "../config";
+import * as h_account from "../handlers/account";
+import * as h_client from "../handlers/client-api";
+import type { Env } from "../handlers/common";
+import * as h_lifecycle from "../handlers/lifecycle";
+import * as h_moderation from "../handlers/moderation";
+import * as h_plans from "../handlers/plans";
+import * as h_purchase from "../handlers/purchase";
+import * as h_social from "../handlers/social";
+import * as h_sync from "../handlers/sync";
+import type { Caller, Logger, Res } from "../ports";
+import { isContentPack, packContent, type ContentPack } from "../pure/content";
+import { buildCatalog } from "../pure/purchase";
+
+// --- yapilandirma (deger kodda degil; dagitimda parametre/secret olarak verilir) ---------------
+const BUNDLE_ID = defineString("MINIK_BUNDLE_ID");
+const PACKAGE_NAME = defineString("MINIK_ANDROID_PACKAGE");
+const APPLE_ISSUER = defineString("MINIK_APPLE_ISSUER_ID");
+const APPLE_KEY_ID = defineString("MINIK_APPLE_KEY_ID");
+const APPLE_ROOT_FP = defineString("MINIK_APPLE_ROOT_SHA256");
+const APPLE_ENV = defineString("MINIK_APPLE_ENV", { default: "production" });
+const APP_VERSION = defineString("MINIK_SERVER_APP_VERSION", { default: "0.0.0" });
+const APPLE_KEY = defineSecret("MINIK_APPLE_PRIVATE_KEY");
+const CONSENT_SECRET = defineSecret("MINIK_CONSENT_WEBHOOK_SECRET");
+const DELETE_LINK_SECRET = defineSecret("MINIK_DELETE_LINK_SECRET");
+
+const REGION = FUNCTIONS_REGION;
+const callableOpts = { region: REGION, enforceAppCheck: true } as const;
+const strictOpts = { region: REGION, enforceAppCheck: true, consumeAppCheckToken: true } as const;
+
+initializeApp();
+
+const log: Logger = {
+  info: (m, d) => v1.logger.info(m, d),
+  warn: (m, d) => v1.logger.warn(m, d),
+  error: (m, d) => v1.logger.error(m, d),
+};
+
+let cached: Env | null = null;
+function env(): Env {
+  if (cached) return cached;
+  const raw: unknown = JSON.parse(readFileSync(join(__dirname, "..", "content-pack.json"), "utf8"));
+  if (!isContentPack(raw)) throw new Error("content-pack.json gecersiz");
+  const pack: ContentPack = raw;
+  const content = packContent(pack);
+  const gauth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/androidpublisher"] });
+  cached = {
+    deps: {
+      db: new FirestoreDb(getFirestore()),
+      blobs: new StorageBlobs(getStorage().bucket()),
+      clock: { nowMs: () => Date.now() },
+      ids: { random: (n = 8) => randomBytes(n).toString("hex") },
+      log,
+    },
+    content,
+    contentVersion: pack.version,
+    appVersion: APP_VERSION.value(),
+    catalog: buildCatalog(content),
+    verifiers: {
+      appstore: new AppleVerifier({
+        bundleId: BUNDLE_ID.value(),
+        issuerId: APPLE_ISSUER.value(),
+        keyId: APPLE_KEY_ID.value(),
+        privateKeyPem: APPLE_KEY.value(),
+        rootFingerprintSha256: APPLE_ROOT_FP.value(),
+        environment: APPLE_ENV.value() === "sandbox" ? "sandbox" : "production",
+      }),
+      play: new PlayDeveloperApi({
+        packageName: PACKAGE_NAME.value(),
+        getAccessToken: async () => {
+          const t = await gauth.getAccessToken();
+          if (!t) throw new Error("no_access_token");
+          return t;
+        },
+      }),
+    },
+    auth: { deleteUser: (uid) => getAuth().deleteUser(uid) },
+  };
+  return cached;
+}
+
+function caller(req: CallableRequest<unknown>): Caller {
+  if (!req.auth) throw new HttpsError("unauthenticated", "auth_required");
+  const t = req.auth.token as Record<string, unknown>;
+  return {
+    uid: req.auth.uid,
+    playerId: typeof t["pid"] === "string" ? t["pid"] : null,
+    ageBand: typeof t["ab"] === "string" ? t["ab"] : null,
+    moderator: t["moderator"] === true,
+    appCheck: req.app !== undefined,
+  };
+}
+
+const PERMISSION = new Set(["app_check_required", "not_owner", "not_party", "consent_required", "moderator_required", "no_active_profile", "public_not_allowed", "tx_owned_by_other"]);
+function unwrap<T>(res: Res<T>): T {
+  if (res.ok) return res.value;
+  if (res.code === "rate_limited") throw new HttpsError("resource-exhausted", res.code, { retryAfterMs: res.detail });
+  if (PERMISSION.has(res.code)) throw new HttpsError("permission-denied", res.code);
+  if (res.code.startsWith("bad_") || res.code === "invalid") throw new HttpsError("invalid-argument", res.code);
+  if (res.code === "store_unavailable") throw new HttpsError("unavailable", res.code);
+  throw new HttpsError("failed-precondition", res.code, res.detail);
+}
+
+const data = <T>(req: CallableRequest<unknown>): T => (req.data ?? {}) as T;
+
+// --- hesap ---------------------------------------------------------------------------------------
+export const accountOnCreate = v1.region(REGION).auth.user().onCreate(async (user) => {
+  await h_account.onUserCreate(env(), { uid: user.uid });
+});
+
+export const accountLink = onCall(callableOpts, async (req) => unwrap(await h_account.profileCreate(env(), caller(req), data(req))));
+
+/** Aktif profil secimi: ozel talepler yazilir; istemci belirteci yeniler. Mevcut talepler (moderator) korunur. */
+export const profileActivate = onCall(callableOpts, async (req) => {
+  const c = caller(req);
+  const { playerId } = data<{ playerId: string }>(req);
+  const claims = unwrap(await h_account.profileClaims(env(), c, playerId));
+  const auth = getAuth();
+  const user = await auth.getUser(c.uid);
+  await auth.setCustomUserClaims(c.uid, { ...(user.customClaims ?? {}), pid: claims.pid, ab: claims.ab });
+  return claims;
+});
+
+export const consentRevoke = onCall(callableOpts, async (req) => {
+  const c = caller(req);
+  if (!c.appCheck) throw new HttpsError("permission-denied", "app_check_required");
+  unwrap(await h_account.consentRevoke(env(), { uid: c.uid, playerId: data<{ playerId: string }>(req).playerId }));
+  return { ok: true };
+});
+
+/** Onay saglayicisi webhook'u: HMAC imzali govde (`x-minik-signature`). */
+export const consentWebhook = onRequest({ region: REGION, secrets: [CONSENT_SECRET] }, async (req, res) => {
+  const sig = String(req.get("x-minik-signature") ?? "");
+  const mac = createHmac("sha256", CONSENT_SECRET.value()).update(req.rawBody).digest("hex");
+  const a = Buffer.from(sig, "hex");
+  const b = Buffer.from(mac, "hex");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    res.status(401).send("bad_signature");
+    return;
+  }
+  const r = await h_account.consentGrant(env(), req.body);
+  res.status(r.ok ? 200 : 400).send(r.ok ? "ok" : r.code);
+});
+
+// --- senkron ve yayin ---------------------------------------------------------------------------------
+export const syncBegin = onCall(callableOpts, async (req) => unwrap(await h_sync.syncBegin(env(), caller(req), data(req))));
+
+export const saveUploaded = onObjectFinalized({ region: REGION, memory: "512MiB", timeoutSeconds: 120 }, async (event) => {
+  const name = event.data.name;
+  if (name.startsWith("saves/") && name.includes("/incoming/")) await h_sync.onSaveUploaded(env(), name);
+  else if (name.startsWith("plans-incoming/")) {
+    const audience = event.data.metadata?.["audience"] === "public" ? "public" : "friends";
+    await h_plans.planPublish(env(), name, audience);
+  }
+});
+
+// --- sosyal -------------------------------------------------------------------------------------------
+export const pairingCreate = onCall(callableOpts, async (req) => unwrap(await h_social.pairingCreate(env(), caller(req))));
+export const pairingRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.pairingRedeem(env(), caller(req), data(req))));
+export const pairingConfirm = onCall(callableOpts, async (req) => unwrap(await h_social.pairingConfirm(env(), caller(req), data(req))));
+export const parentCodeCreate = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeCreate(env(), caller(req))));
+export const parentCodeRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeRedeem(env(), caller(req), data(req))));
+export const friendResolve = onCall(callableOpts, async (req) => unwrap(await h_social.friendResolve(env(), caller(req), data(req))));
+export const friendRemove = onCall(callableOpts, async (req) => unwrap(await h_social.friendRemove(env(), caller(req), data(req))));
+export const reactionCreated = onDocumentCreated({ region: REGION, document: "reactions/{id}" }, async (e) => void (await h_social.onReactionCreated(env(), e.params["id"]!)));
+export const visitCreated = onDocumentCreated({ region: REGION, document: "visits/{id}" }, async (e) => void (await h_social.onVisitCreated(env(), e.params["id"]!)));
+
+// --- moderasyon ---------------------------------------------------------------------------------------
+export const reportCreated = onDocumentCreated({ region: REGION, document: "reports/{id}" }, async (e) => void (await h_moderation.onReportCreated(env(), e.params["id"]!)));
+export const moderationBlockUser = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationBlockUser(env(), caller(req), data(req))));
+export const moderationResolveAppeal = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationResolveAppeal(env(), caller(req), data(req))));
+export const moderationDecide = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationDecide(env(), caller(req), data(req))));
+
+// --- satin alma ---------------------------------------------------------------------------------------
+export const purchaseVerify = onCall({ ...strictOpts, secrets: [APPLE_KEY] }, async (req) => unwrap(await h_purchase.purchaseVerify(env(), caller(req), data(req))));
+
+/** App Store sunucu bildirimleri (v2): iade/iptal. */
+export const appleNotification = onRequest({ region: REGION, secrets: [APPLE_KEY] }, async (req, res) => {
+  const apple = env().verifiers.appstore as AppleVerifier;
+  const n = apple.verifyNotification(String((req.body as { signedPayload?: string } | undefined)?.signedPayload ?? ""));
+  if (!n.ok) {
+    res.status(400).send(n.code);
+    return;
+  }
+  if ((n.value.type === "REFUND" || n.value.type === "REVOKE") && n.value.transaction) {
+    await h_purchase.applyRefund(env(), { store: "appstore", txId: String(n.value.transaction["originalTransactionId"] ?? "") });
+  }
+  res.status(200).send("ok");
+});
+
+/** Google Play gercek zamanli gelistirici bildirimleri (Pub/Sub): iptal edilen satin alma. */
+export const playNotification = onMessagePublished({ region: REGION, topic: "minik-play-rtdn" }, async (event) => {
+  const m = event.data.message.json as { voidedPurchaseNotification?: { orderId?: string } } | undefined;
+  const orderId = m?.voidedPurchaseNotification?.orderId;
+  if (orderId) await h_purchase.applyRefund(env(), { store: "play", txId: orderId });
+});
+
+// --- silme ve disa aktarma -----------------------------------------------------------------------------------
+export const deletionRequested = onDocumentCreated({ region: REGION, document: "deletionRequests/{id}" }, async (e) => void (await h_lifecycle.onDeletionRequested(env(), e.params["id"]!)));
+export const deletionCancel = onCall(callableOpts, async (req) => {
+  unwrap(await h_lifecycle.deletionCancel(env(), caller(req), data<{ requestId: string }>(req).requestId));
+  return { ok: true };
+});
+/** E-postadaki "hemen ve kalici sil" baglantisi: HMAC imzali (`uid`, `requestId`, `sig`). */
+export const deletionExpediteLink = onRequest({ region: REGION, secrets: [DELETE_LINK_SECRET] }, async (req, res) => {
+  const uid = String(req.query["uid"] ?? "");
+  const requestId = String(req.query["requestId"] ?? "");
+  const sig = Buffer.from(String(req.query["sig"] ?? ""), "hex");
+  const mac = createHmac("sha256", DELETE_LINK_SECRET.value()).update(`${uid}.${requestId}`).digest();
+  if (sig.length !== mac.length || !timingSafeEqual(sig, mac)) {
+    res.status(401).send("bad_signature");
+    return;
+  }
+  const r = await h_lifecycle.deletionExpedite(env(), { uid, requestId });
+  res.status(r.ok ? 200 : 400).send(r.ok ? "ok" : r.code);
+});
+export const exportData = onCall(strictOpts, async (req) => unwrap(await h_lifecycle.exportData(env(), caller(req), data(req))));
+
+// --- zamanlanmis isler --------------------------------------------------------------------------------------
+export const cleanupDaily = onSchedule({ region: REGION, schedule: "every day 03:30", timeZone: "Europe/Istanbul" }, async () => void log.info("cleanup", { ...(await h_lifecycle.runCleanup(env())) }));
+export const processDeletionsHourly = onSchedule({ region: REGION, schedule: "every 60 minutes" }, async () => void log.info("deletions", { done: await h_lifecycle.processDeletions(env()) }));
+
+// --- istemci sozlesmesindeki diger cagrilabilir islemler (packages/services-firebase CallableName) ----------------
+export const consentGet = onCall(callableOpts, async (req) => unwrap(await h_client.consentGet(env(), caller(req))));
+export const consentRequest = onCall(callableOpts, async (req) => unwrap(await h_client.consentRequest(env(), caller(req), data(req))));
+export const accountDelete = onCall(strictOpts, async (req) => unwrap(await h_client.accountDelete(env(), caller(req), data(req))));
+export const syncResolve = onCall(callableOpts, async (req) => unwrap(await h_client.syncResolve(env(), caller(req), data(req))));
+export const backupList = onCall(callableOpts, async (req) => unwrap(await h_client.backupList(env(), caller(req))));
+export const backupRestore = onCall(strictOpts, async (req) => unwrap(await h_client.backupRestore(env(), caller(req), data(req))));
+export const friendBlock = onCall(callableOpts, async (req) => unwrap(await h_client.friendBlock(env(), caller(req), data(req))));
+export const visitRecord = onCall(callableOpts, async (req) => unwrap(await h_client.visitRecord(env(), caller(req), data(req))));
+export const stickerLeave = onCall(callableOpts, async (req) => unwrap(await h_client.stickerLeave(env(), caller(req), data(req))));
+export const stickerDismiss = onCall(callableOpts, async (req) => unwrap(await h_client.stickerDismiss(env(), caller(req), data(req))));
+export const visibilitySet = onCall(callableOpts, async (req) => unwrap(await h_client.visibilitySet(env(), caller(req), data(req))));
+export const moderationCheck = onCall(callableOpts, async (req) => unwrap(h_client.moderationCheck(env(), caller(req), data(req))));
+export const report = onCall(callableOpts, async (req) => unwrap(await h_client.report(env(), caller(req), data(req))));
+export const analyticsIngest = onCall(callableOpts, async (req) => unwrap(await h_client.analyticsIngest(env(), caller(req), data(req))));

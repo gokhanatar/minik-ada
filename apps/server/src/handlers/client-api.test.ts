@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { MS, STICKER_IDS } from "../config";
+import { caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
+import type { DeviceDoc, PlayerDoc, SaveMetaDoc } from "../types";
+import { storagePaths } from "./common";
+import { accountDelete, analyticsIngest, backupList, backupRestore, consentGet, consentRequest, moderationCheck, report, stickerDismiss, stickerLeave, syncResolve, visibilitySet, visitRecord } from "./client-api";
+import { onSaveUploaded, syncBegin } from "./sync";
+
+const A = (_t: TestEnv) => caller("u-a", PLAYER_A, { ageBand: "under_13" });
+const B = (_t: TestEnv) => caller("u-b", PLAYER_B);
+
+async function world(): Promise<TestEnv> {
+  const t = makeEnv();
+  await seedPlayer(t, { uid: "u-a", pid: PLAYER_A, features: ["cloudSave", "friendsVisit", "receiveStickers"] });
+  await seedPlayer(t, { uid: "u-b", pid: PLAYER_B, features: ["cloudSave", "friendsVisit"] });
+  await makeFriends(t, PLAYER_A, PLAYER_B);
+  return t;
+}
+const up = async (t: TestEnv, did: string, seq: number, vv?: Record<string, number>): Promise<void> => {
+  const path = storagePaths.incoming(PLAYER_A, did, seq);
+  await t.blobs.put(path, fullSaveBytes({ playerId: PLAYER_A, deviceId: did, seq, ...(vv ? { vv } : {}), createdAt: t.clock.nowMs() - 9 * MS.day }, t.clock.nowMs()), "application/x-minik-island");
+  await onSaveUploaded(t.env, path);
+};
+const DEV2 = "1b2c3d4e-5f60-4b7c-9d8e-0f1a2b3c4d5e";
+
+describe("istemci sozlesmesi: cihaz belgesi ve cuzdan yansimasi", () => {
+  it("syncBegin lastRequestId yazar; yukleme sonucu lastResult olur", async () => {
+    const t = await world();
+    await syncBegin(t.env, A(t), { requestId: "req-sync-1", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 } });
+    expect(await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEVICE_1}`)).toMatchObject({ lastRequestId: "req-sync-1" });
+    await up(t, DEVICE_1, 1);
+    expect(await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEVICE_1}`)).toMatchObject({ lastRequestId: "req-sync-1", lastResult: "promoted", lastAckSeq: 1 });
+    await up(t, DEVICE_1, 1);
+    expect((await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEVICE_1}`))?.lastResult).toBe("equal");
+    await up(t, DEV2, 1);
+    expect((await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEV2}`))).toMatchObject({ lastResult: "conflict", syncState: "conflict" });
+  });
+  it("cuzdan yansimasi players/{p}/private/wallet dogus bakiyesini tasir", async () => {
+    const t = await world();
+    await up(t, DEVICE_1, 1);
+    expect(await t.db.get(`players/${PLAYER_A}/private/wallet`)).toMatchObject({ pearls: 0, entitlements: [] });
+  });
+});
+
+describe("cakisma cozumu ve yedekler", () => {
+  it("syncResolve local: conflict dosyasi current olur, vektorler birlesir; server: dal birakilir", async () => {
+    const t = await world();
+    await up(t, DEVICE_1, 1);
+    await up(t, DEV2, 1);
+    const r = await syncResolve(t.env, A(t), { requestId: "req-res-001", deviceId: DEV2, seq: 1, choice: "local" });
+    expect(r).toEqual({ ok: true, value: { seq: 1 } });
+    expect((await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`))?.vv).toEqual({ [DEVICE_1]: 1, [DEV2]: 1 });
+    expect((await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEV2}`))?.syncState).toBe("ok");
+    expect(await t.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeUndefined();
+    expect(await syncResolve(t.env, A(t), { requestId: "req-res-002", deviceId: DEV2, seq: 1, choice: "local" })).toMatchObject({ code: "no_conflict" });
+
+    const s = await world();
+    await up(s, DEVICE_1, 1);
+    await up(s, DEV2, 1);
+    await syncResolve(s.env, A(s), { requestId: "req-res-003", deviceId: DEV2, seq: 1, choice: "server" });
+    expect((await s.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`))?.vv).toEqual({ [DEVICE_1]: 1 });
+    expect(await s.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeUndefined();
+  });
+  it("backupList / backupRestore: eski surum current olur, mevcut gecmise gider", async () => {
+    const t = await world();
+    for (const s of [1, 2, 3]) await up(t, DEVICE_1, s);
+    const list = await backupList(t.env, A(t));
+    expect(list).toEqual({ ok: true, value: [{ seq: 2 }, { seq: 1 }] });
+    const cur3 = await t.blobs.get(storagePaths.current(PLAYER_A));
+    expect(await backupRestore(t.env, A(t), { seq: 2 })).toMatchObject({ ok: true });
+    expect(await t.blobs.get(storagePaths.current(PLAYER_A))).not.toEqual(cur3);
+    const after = await backupList(t.env, A(t));
+    expect(after.ok ? after.value.map((h: { seq: number }) => h.seq) : null).toEqual([3, 1]);
+    expect(await backupRestore(t.env, A(t), { seq: 99 })).toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("onay, silme, gorunurluk", () => {
+  it("consentGet / consentRequest: bekleme durumu; granted ezilmez", async () => {
+    const t = makeEnv();
+    await seedPlayer(t, { uid: "u-a", pid: PLAYER_A, features: [] });
+    expect(await consentGet(t.env, A(t))).toMatchObject({ ok: true, value: { state: "none" } });
+    expect(await consentRequest(t.env, A(t), { features: { cloudSave: true } })).toEqual({ ok: true, value: { state: "pending_verification" } });
+    expect(await consentGet(t.env, A(t))).toMatchObject({ value: { state: "pending_verification", features: {} } });
+    const g = await world();
+    expect(await consentRequest(g.env, A(g), {})).toEqual({ ok: true, value: { state: "granted" } });
+  });
+  it("accountDelete gizler ve 30 gun penceresi kurar", async () => {
+    const t = await world();
+    const r = await accountDelete(t.env, caller("u-a", null), { requestId: "req-del-001" });
+    expect(r).toMatchObject({ ok: true });
+    expect(await t.db.get<PlayerDoc>(`players/${PLAYER_A}`)).toMatchObject({ deleted: true });
+    expect(await accountDelete(t.env, caller("u-a", null, { appCheck: false }), { requestId: "req-del-002" })).toMatchObject({ code: "app_check_required" });
+  });
+  it("visibilitySet kurallarla ayni: cocuk public yok, onaysiz friends yok", async () => {
+    const t = await world();
+    expect(await visibilitySet(t.env, A(t), { visibility: "friends" })).toMatchObject({ ok: true });
+    expect(await visibilitySet(t.env, A(t), { visibility: "public" })).toMatchObject({ code: "public_not_allowed" });
+    expect(await visibilitySet(t.env, A(t), { visibility: "herkes" })).toMatchObject({ code: "bad_visibility" });
+    const n = makeEnv();
+    await seedPlayer(n, { uid: "u-a", pid: PLAYER_A, features: [] });
+    expect(await visibilitySet(n.env, A(n), { visibility: "friends" })).toMatchObject({ code: "consent_required" });
+    expect(await visibilitySet(n.env, A(n), { visibility: "private" })).toMatchObject({ ok: true });
+  });
+});
+
+describe("ziyaret, cikartma, sikayet, suzgec, analitik", () => {
+  it("visitRecord yalnizca aktif arkadas; stickerLeave kutuya yazar; stickerDismiss temizler", async () => {
+    const t = await world();
+    expect(await visitRecord(t.env, B(t), { hostId: PLAYER_A, snapshotVer: 1 })).toEqual({ ok: true, value: undefined });
+    await seedPlayer(t, { uid: "u-x", pid: "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4", features: ["friendsVisit"] });
+    expect(await visitRecord(t.env, caller("u-x", "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4"), { hostId: PLAYER_A, snapshotVer: 1 })).toMatchObject({ code: "not_friend" });
+    const s = await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 0, cell: 4 });
+    if (!s.ok) throw new Error(s.code);
+    expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toMatchObject({ sticker: 0, fromPlayerId: PLAYER_B });
+    expect((await t.db.get<{ stickerId: string }>(`reactions/${s.value.id}`))?.stickerId).toBe(STICKER_IDS[0]);
+    expect(await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 99, cell: 4 })).toMatchObject({ code: "bad_sticker" });
+    expect(await stickerDismiss(t.env, B(t), { reactionId: s.value.id })).toMatchObject({ code: "not_found" });
+    expect(await stickerDismiss(t.env, A(t), { reactionId: s.value.id })).toEqual({ ok: true, value: undefined });
+    expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toBeUndefined();
+  });
+  it("report ve moderationCheck", async () => {
+    const t = await world();
+    expect(await report(t.env, A(t), { targetType: "profile", targetId: PLAYER_B, category: "other" })).toMatchObject({ ok: true });
+    expect(await report(t.env, A(t), { targetType: "profile", targetId: PLAYER_B, category: "serbest" as never })).toMatchObject({ code: "bad_request" });
+    expect(moderationCheck(t.env, A(t), { text: "Mavi Ada" })).toEqual({ ok: true, value: { allowed: true, code: null } });
+    expect(moderationCheck(t.env, A(t), { text: "a​b" })).toMatchObject({ ok: true, value: { allowed: false } });
+    expect(moderationCheck(t.env, caller("u", null, { appCheck: false }), { text: "x" })).toMatchObject({ code: "app_check_required" });
+  });
+  it("analyticsIngest serbest metni ve bilinmeyen alanlari eler", async () => {
+    const t = await world();
+    const r = await analyticsIngest(t.env, A(t), { events: [{ name: "level_up", props: { as: 3, ok: true, note: "Ali'nin adasi", tag: "ab_test" } }, { name: "BAD NAME" }, 5] });
+    expect(r).toEqual({ ok: true, value: { accepted: 1 } });
+    const f = await t.blobs.list("analytics/");
+    const body = new TextDecoder().decode((await t.blobs.get(f[0]!.path))!);
+    expect(body).toContain('"as":3');
+    expect(body).not.toContain("Ali");
+    expect(body).not.toContain(PLAYER_A);
+    expect(await analyticsIngest(t.env, A(t), { events: new Array(201).fill({ name: "x" }) })).toMatchObject({ code: "bad_request" });
+  });
+});
