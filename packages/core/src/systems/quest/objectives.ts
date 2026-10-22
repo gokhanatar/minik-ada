@@ -70,6 +70,8 @@ export const OBJECTIVE_EVENT_MAP: Readonly<Record<Objective["type"], { events: r
   sell: { events: ["market.sold"], read: (d) => [{ key: str(d["id"]), n: pos(d["n"]) }], contract: "{id, n}" },
   spend: { events: ["economy.spent"], read: (d) => [{ key: str(d["id"]), n: pos(d["n"]) }], contract: "{id, n}" },
   earn: { events: ["economy.granted"], read: (d) => [{ key: str(d["id"]), n: pos(d["n"]) }], contract: "{id, n}" },
+  // Mini oyun turu (docs/27 §3.6): skor eşiği yok; anahtar oyun adı ("fishing" | "rhythm").
+  minigame_play: { events: ["minigame.finished"], read: (d) => one(d["game"]), contract: "{game, kind, uid}" },
 };
 
 /** Durum kipinde ölçülebilen hedef tipleri (doğrulayıcı da kullanır). */
@@ -79,7 +81,7 @@ export const STATE_OBJECTIVE_TYPES: ReadonlySet<Objective["type"]> = new Set(["p
 function tagMatch(content: ContentLookup, obj: Objective, key: string): boolean {
   if (!obj.tag) return true;
   // Etkinlik ve kıyafet yuvası anahtarları içerik kimliği değildir: etiket anahtarın kendisiyle eşleşir.
-  if (obj.type === "activity_do" || obj.type === "outfit_change" || obj.type === "zone_label" || obj.type === "behavior_attach" || obj.type === "paint_terrain") return key === obj.tag;
+  if (obj.type === "activity_do" || obj.type === "outfit_change" || obj.type === "zone_label" || obj.type === "behavior_attach" || obj.type === "paint_terrain" || obj.type === "minigame_play") return key === obj.tag;
   const d = content.get<{ tags?: string[]; output?: { id?: string } }>(key);
   if (d?.tags?.includes(obj.tag)) return true;
   const out = obj.type === "craft" && d?.output?.id ? content.get<{ tags?: string[] }>(d.output.id) : undefined;

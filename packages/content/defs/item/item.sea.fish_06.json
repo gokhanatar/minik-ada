@@ -1,0 +1,19 @@
+{
+  "id": "item.sea.fish_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "sea",
+    "fish"
+  ],
+  "nameKey": "item.item.sea.fish_06.name",
+  "origin": "base",
+  "kind": "token",
+  "category": "sea",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "glass",
+  "sizeClass": "small"
+}

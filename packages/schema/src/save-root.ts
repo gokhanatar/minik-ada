@@ -208,6 +208,8 @@ export const Island = z.looseObject({
   activePets: z.array(Uid).max(3),
   detail: z.looseObject({ used: count(), cap: count() }),
   uniqueSeen: z.array(int().min(0)),
+  /** Ada müziği tercihi (docs/34 §3.3 Müzik Stüdyosu): -1 = doğal seçim. base = temel kalıp 0..5, zone = bölge tınısı 0..7, phase/event = katman açık (1) ya da kapalı (0). */
+  audio: z.object({ base: int().min(-1).max(5), zone: int().min(-1).max(7), phase: int().min(0).max(1), event: int().min(0).max(1) }).optional(),
   /** Kilometre taşı projeleri (docs/09 §3.7): tamamlanan adım sayısı ve teslim edilenler (anahtar = içerik kimliği). */
   milestones: z.array(z.looseObject({ key: z.string().min(1).max(16), step: int().min(0).max(8), delivered: CountMap })).max(16).optional(),
 });

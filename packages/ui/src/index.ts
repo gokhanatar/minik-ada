@@ -80,3 +80,4 @@ export * as buildingPanel from "./panels/building/model";
 export * as bookPanel from "./panels/book/model";
 export * as worldPanel from "./panels/world/model";
 export { registerEconomyHelp, type EconomyHelpSource, type HelpWay, type WayKind } from "./economy-help/model";
+export * as minigamePanel from "./panels/minigame/port";

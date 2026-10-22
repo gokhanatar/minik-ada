@@ -6,7 +6,7 @@ Bina panelindeki eylem kutuları gerçek düğme oldu. Her eylem anahtarı üç 
 
 Ertelenenler ve gerekçe:
 
-1. `music_layers`, `zone_music`, `island_song`, `recording_room.record_sound`: katmanlı müzik, bölge müziği ve kayıt için ses motoru + kayıt şeması yok (docs/66 İP-19 mini oyun/Müzik Stüdyosu kararına bağlı).
+1. (İP-19 ile ertelemeden çıktı) `music_layers`, `zone_music`, `island_song` Müzik Stüdyosu panelinde (plak ve katman seçimi), `recording_room.record_sound` davul/ızgara serbest çalmada, `fishing`, `shell_collect`, `dive_pier.dive` balık/kabuk mini oyununda, `rhythm_game` ritim mini oyununda çalışır (docs/66 İP-19).
 2. `exhibit_creation`: sergi nesnesi ve sergi yerleştirme komutu yok.
 3. `night_windows`: pencere ışığı görünüm anahtarı için ev render desteği yok.
 4. `bulk_move`, `layout_slots`: çoklu seçim taşıma ve yerleşim yuvaları için yerleştirme sisteminde komut yok.

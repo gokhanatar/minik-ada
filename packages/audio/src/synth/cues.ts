@@ -66,6 +66,13 @@ export const CUE_IDS = [
   "event.confetti",
   "event.parcel",
   "event.pearl",
+  // Mini oyunlar (docs/66 İP-19): pentatonik pedler, davul, olta sesleri, plak bulma
+  "game.pad",
+  "game.drum",
+  "game.cast",
+  "game.tug",
+  "game.catch",
+  "game.record",
   // Karakter
   "char.murmur",
   "char.exclaim",
@@ -90,6 +97,8 @@ export interface CueParams {
   emotion?: Emotion;
   syllables?: number;
   lineSeed?: number;
+  /** Ritim peti 0..4 (Do Re Mi Sol La); `game.pad` perdesi. */
+  pad?: number;
 }
 
 export type CueGroup = "ui" | "build" | "state" | "env" | "event" | "char";
@@ -433,6 +442,49 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     visualCue: "hud.pearl_shine",
   },
 
+  // ---------- Mini oyunlar: hata sesi yok, her dokunuş hoş ses çıkarır ----------
+  "game.pad": {
+    group: "ui", bus: "ui", priority: PRIORITY.ui, maxInstances: 3, cooldownMs: 40, maxDur: 1.4, vary: false, sized: false,
+    build: (p) => {
+      const s = Math.max(0, Math.min(4, Math.floor(p.pad ?? 0)));
+      return [...instrumentLayers("marimba", pentaMidi(s, 72), 0.8, 0.5), ...instrumentLayers("glocken", pentaMidi(s, 84), 0.25, 0.3, 0.01)];
+    },
+  },
+  "game.drum": {
+    group: "ui", bus: "ui", priority: PRIORITY.ui, maxInstances: 2, cooldownMs: 50, maxDur: 0.5, vary: false, sized: false,
+    build: () => [tone("sine", 150, 0, env(0.004, 0.16, 0.6), { to: 90, glide: 0.08 }), noise("pink", 0, env(0.004, 0.05, 0.18), bp(900, 1.2))],
+  },
+  "game.cast": {
+    group: "env", bus: "environment", priority: PRIORITY.environment, maxInstances: 1, cooldownMs: 200, maxDur: 0.9, vary: false, sized: false,
+    build: () => [
+      noise("pink", 0, env(0.02, 0.18, 0.2), bp(1400, 0.8, 600)),
+      noise("white", 0.2, env(0.01, 0.1, 0.16), bp(2200, 1.4)),
+      tone("sine", 392, 0.28, env(0.01, 0.3, 0.2), { to: 330, glide: 0.2 }),
+    ],
+  },
+  "game.tug": {
+    group: "env", bus: "environment", priority: PRIORITY.environment, maxInstances: 1, cooldownMs: 150, maxDur: 1.3, vary: false, sized: false,
+    build: () => [...instrumentLayers("kalimba", pentaMidi(2, 72), 0.55, 0.25), ...instrumentLayers("kalimba", pentaMidi(3, 72), 0.5, 0.25, 0.1)],
+  },
+  "game.catch": {
+    group: "event", bus: "event", priority: PRIORITY.celebration, maxInstances: 1, cooldownMs: 600, maxDur: 2, vary: false, sized: false,
+    build: (_p, r) => [
+      ...phrase(0, [0, 2, 4, 5], 0.1, "marimba", 72),
+      noise("white", 0.05, env(0.01, 0.12, 0.14), bp(r.range(2500, 3400), 2)),
+      ...instrumentLayers("glocken", pentaMidi(7, 72), 0.4, 0.5, 0.45),
+    ],
+    visualCue: "vfx.catch_sparkle",
+  },
+  "game.record": {
+    group: "event", bus: "event", priority: PRIORITY.celebration, maxInstances: 1, cooldownMs: 800, maxDur: 3, vary: false, sized: false,
+    build: () => [
+      ...phrase(0, [0, 2, 4, 5, 7], 0.12, "marimba", 72),
+      ...[0, 2, 4].flatMap((st) => instrumentLayers("felt_piano", pentaMidi(st, 72), 0.5, 0.9, 0.7)),
+      ...instrumentLayers("glocken", pentaMidi(9, 72), 0.4, 0.5, 0.75),
+    ],
+    visualCue: "vfx.record_glow",
+  },
+
   // ---------- Karakter: mırıltı dili ----------
   "char.murmur": {
     group: "char", bus: "character", priority: PRIORITY.character, maxInstances: 2, cooldownMs: 0, maxDur: 1.7, vary: false, sized: false,
@@ -471,7 +523,7 @@ export function ladderLayers(step: number): Layer[] {
 export function buildCue(id: CueId, p: CueParams = {}): Recipe {
   const def = CUES[id];
   const variant = (((p.variant ?? 0) % 4) + 4) % 4;
-  const seed = hashParts(id, p.material, p.size, variant, p.amount, p.tab, p.step, p.voiceSeed, p.voiceKind, p.emotion, p.syllables, p.lineSeed);
+  const seed = hashParts(id, p.material, p.size, variant, p.amount, p.tab, p.step, p.voiceSeed, p.voiceKind, p.emotion, p.syllables, p.lineSeed, p.pad);
   let layers = def.build(p, seeded(seed));
   let gain = 1;
   if (def.vary || def.sized) {

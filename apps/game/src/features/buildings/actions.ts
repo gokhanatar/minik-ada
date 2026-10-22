@@ -23,6 +23,11 @@ const emit = (name: string): Run => (ctx, uid) => {
   return true;
 };
 
+const emitGame = (game: string): Run => (ctx, uid) => {
+  ctx.ui.emit("minigame.open", { uid, game });
+  return true;
+};
+
 export const PANEL_RUNNERS: Readonly<Record<PanelTarget, Run>> = {
   me: open("me"),
   sky: emit("sky.open"),
@@ -38,6 +43,12 @@ export const PANEL_RUNNERS: Readonly<Record<PanelTarget, Run>> = {
   "world.map": open("world", { tab: "map" }),
   "book.quests": open("book", { tab: "quests" }),
   "book.collection": open("book", { tab: "collection" }),
+  // Mini oyunlar (İP-19): özellik "minigame.open" olayını dinler, paneli portuyla açar.
+  "minigame.fish": emitGame("fish"),
+  "minigame.shell": emitGame("shell"),
+  "minigame.rhythm": emitGame("rhythm"),
+  "minigame.pads": emitGame("pads"),
+  "minigame.studio": emitGame("studio"),
 };
 
 /** Panel bu eylemden sonra kapanır (hedef panel ya da dünya ön plana gelir). */

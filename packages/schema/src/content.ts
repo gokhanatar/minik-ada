@@ -292,7 +292,7 @@ export const ObjectiveType = z.enum([
   "unlock_parcel", "research", "creation_finish", "creation_place", "blueprint_save",
   "blueprint_build", "photo_take", "share_card", "outfit_change", "activity_do",
   "npc_request_done", "pet_interact", "discovery_find", "paint_terrain", "zone_label",
-  "drawing_make", "behavior_attach", "visit_island", "sell", "spend", "earn",
+  "drawing_make", "behavior_attach", "visit_island", "sell", "spend", "earn", "minigame_play",
 ]);
 
 /** Olay sayan hedef (docs/47 §3.4). `state` = adadaki güncel durum, `event` = sunulduktan sonraki eylemler. */
