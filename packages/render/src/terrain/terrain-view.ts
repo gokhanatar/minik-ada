@@ -2,13 +2,27 @@ import { Mesh, VertexData, type Material, type Scene } from "@babylonjs/core";
 import { terrainOf } from "@minik/core";
 import { PARCEL_CELLS, type Island } from "@minik/schema";
 import type { Bounds } from "../camera/rig";
+import { chunkKey } from "../objects/coords";
+import { decimateToTarget } from "../objects/decimate";
+import type { FarLayer } from "../objects/far-layer";
+import type { TerrainLod } from "../objects/objects-view";
 import { buildChunkGeometry, quad, SEA_BOTTOM, SEA_FLOOR_UV, STEP_M, WATER_UV, WATER_Y, type Buf, type UV } from "./terrain-mesh";
 
 /**
  * Arazi görünümü (docs/17 §3.10): parsel (chunk) başına bir mesh + ortak su düzlemi; eski
  * düz `IslandView`in yerine geçer (dış kenar duvarları ve su dahil). Durum değişince yalnızca
  * chunk nesnesi değişen parseller ve sınır komşuları yeniden kurulur. Birim: metre.
+ *
+ * Büyük ada (docs/00 §7.7): her parselin sadeleştirilmiş bir uzak parçası `FarLayer`a verilir
+ * (en çok 36 bölge mesh'i). Hangi parsellerin ayrıntılı çizileceğini nesne görünümü seçer
+ * (`TerrainLod`): yakın parsel kendi mesh'iyle, uzak parsel bölge mesh'iyle çizilir.
  */
+
+/** Uzak arazi parçası sadeleştirme hücresi (m); ada büyüdükçe kabalaşır (toplam üçgen sınırlı). */
+const FAR_TERRAIN_CELL_M = 2;
+const FAR_TERRAIN_MAX_CELL_M = 6;
+/** Bir parselin uzak parçası üçgen tavanı ve ada geneli hedefi. */
+const FAR_TERRAIN_TOTAL_TRIS = 36_000;
 
 const S = PARCEL_CELLS;
 
@@ -21,8 +35,15 @@ function toVertexData(b: Buf): VertexData {
   return vd;
 }
 
-export class TerrainView {
+export class TerrainView implements TerrainLod {
   private readonly chunks = new Map<string, Mesh>();
+  private readonly byKey = new Map<number, Mesh>();
+  private readonly trisByKey = new Map<number, number>();
+  private keyList: number[] = [];
+  /** Nesne görünümü LOD seçimini devraldı mı; öncesinde tüm parseller ayrıntılı. */
+  private lodActive = false;
+  private nearKeys = new Set<number>();
+  private openCount = 1;
   /** Parsel -> mesh'i kurarken kullanılan chunk nesnesi (kimlik karşılaştırması). */
   private readonly built = new Map<string, unknown>();
   private lastTerrain: Island["terrain"] | null = null;
@@ -38,6 +59,7 @@ export class TerrainView {
   constructor(
     private readonly scene: Scene,
     private readonly material: Material,
+    private readonly far: FarLayer | null = null,
   ) {
     // Sığ su saydamlığı: taban boyası suyun altından görünür (docs/17 §3.5).
     const wm = material.clone("terrain-water") ?? material;
@@ -60,11 +82,15 @@ export class TerrainView {
     const t = terrainOf(island);
     const open = island.parcels.map((p) => [p.px, p.pz] as const);
     const openKeys = new Set(open.map(([x, z]) => `${x},${z}`));
+    this.openCount = open.length;
     const chunkOf = new Map<string, unknown>(island.terrain.map((c) => [`${c.px},${c.pz}`, c]));
     const dirty = new Set<string>();
     if (island.parcels !== this.lastParcels) {
       for (const m of this.chunks.values()) m.dispose();
       this.chunks.clear();
+      this.byKey.clear();
+      this.trisByKey.clear();
+      this.far?.clear(1);
       this.built.clear();
       for (const k of openKeys) dirty.add(k);
       this.computeBounds(island);
@@ -80,14 +106,62 @@ export class TerrainView {
     for (const k of dirty) {
       const [px, pz] = k.split(",").map(Number) as [number, number];
       this.chunks.get(k)?.dispose();
-      this.chunks.set(k, this.makeMesh(`terrain:${k}`, buildChunkGeometry(t, px, pz)));
+      const buf = buildChunkGeometry(t, px, pz);
+      const mesh = this.makeMesh(`terrain:${k}`, buf);
+      this.chunks.set(k, mesh);
+      const ck = chunkKey(px, pz);
+      this.byKey.set(ck, mesh);
+      this.trisByKey.set(ck, buf.pos.length / 9);
+      mesh.setEnabled(!this.lodActive || this.nearKeys.has(ck));
+      this.setFarPiece(ck, buf);
     }
+    this.keyList = [...this.byKey.keys()];
+    this.pushFarNear();
     for (const [px, pz] of open) this.built.set(`${px},${pz}`, chunkOf.get(`${px},${pz}`));
     this.lastRebuilt = dirty.size;
     this.lastTerrain = island.terrain;
     this.lastParcels = island.parcels;
     this.lastIsland = island;
     this.ensureWater();
+  }
+
+  // ---- TerrainLod: nesne görünümü yakın/uzak parsel seçimini buradan uygular ----
+
+  keys(): readonly number[] {
+    return this.keyList;
+  }
+
+  trisOf(key: number): number {
+    return this.trisByKey.get(key) ?? 0;
+  }
+
+  setNear(near: ReadonlySet<number>): void {
+    this.lodActive = true;
+    this.nearKeys = new Set(near);
+    for (const [k, m] of this.byKey) m.setEnabled(near.has(k));
+    this.pushFarNear();
+  }
+
+  private setFarPiece(ck: number, buf: Buf): void {
+    if (!this.far) return;
+    const src = {
+      positions: Float32Array.from(buf.pos),
+      normals: Float32Array.from(buf.nrm),
+      uvs: Float32Array.from(buf.uv),
+      indices: new Uint32Array(0),
+    };
+    const open = Math.max(1, this.openCount);
+    const cap = Math.max(40, Math.floor(FAR_TERRAIN_TOTAL_TRIS / open));
+    const cell = Math.min(FAR_TERRAIN_MAX_CELL_M, FAR_TERRAIN_CELL_M * Math.max(1, Math.sqrt(open / 36)));
+    this.far.setPiece(ck * 2 + 1, ck, buf.pos.length ? decimateToTarget(src, cell, cap) : null);
+  }
+
+  /** Ayrıntılı çizilen parsellerin uzak parçası bölge mesh'inde gizlenir (üst üste çizim yok). */
+  private pushFarNear(): void {
+    if (!this.far) return;
+    const ids = new Set<number>();
+    for (const k of this.byKey.keys()) if (!this.lodActive || this.nearKeys.has(k)) ids.add(k * 2 + 1);
+    this.far.setNear(ids, 1);
   }
 
   /** Hücre üst yüzey yüksekliği (m); kamera odak yüksekliği için. */
@@ -114,6 +188,8 @@ export class TerrainView {
   dispose(): void {
     for (const m of this.chunks.values()) m.dispose();
     this.chunks.clear();
+    this.byKey.clear();
+    this.far?.clear(1);
     this.water?.dispose();
     this.seaFloor?.dispose();
   }
