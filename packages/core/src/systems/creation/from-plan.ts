@@ -126,6 +126,7 @@ function build(root0: SaveRoot, p: FromPlan, ctx: Ctx): { root: SaveRoot; create
           });
           flags |= FLAG.moving;
         }
+        if (x[3]) e.pattern = { kind: x[3][0], ch: x[3][1], color: x[3][2], size: x[3][3], angle: x[3][4] };
         if (x[2] >= 0) {
           const data = drawings[x[2]]!.join("");
           const d = r.drawings.find((dr) => dr.data === data);

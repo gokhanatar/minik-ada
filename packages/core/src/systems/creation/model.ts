@@ -81,6 +81,7 @@ export function canonExtra(e: PartExtra | undefined): PartExtra | undefined {
     out["behaviors"] = [...e.behaviors].sort((a, b) => a.defIx - b.defIx).map((b) => ({ defIx: b.defIx, trigger: b.trigger, params: sortedMap(b.params) }));
   }
   if (e.drawingId !== undefined) out["drawingId"] = e.drawingId;
+  if (e.pattern) out["pattern"] = { kind: e.pattern.kind, ch: e.pattern.ch, color: e.pattern.color, size: e.pattern.size, angle: e.pattern.angle };
   return Object.keys(out).length > 0 ? (out as PartExtra) : undefined;
 }
 

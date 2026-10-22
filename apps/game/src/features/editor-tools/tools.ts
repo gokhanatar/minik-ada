@@ -1,4 +1,4 @@
-import { drawing, MAGNET_DEFAULT, MAGNET_EASY, PART_FLAG, PLAN_SLOTS, savedPalettes, type Store } from "@minik/core";
+import { drawing, flatMotion, MAGNET_DEFAULT, MAGNET_EASY, MOTION_ID as CORE_MOTION_ID, MOTION_KINDS, MOTION_PARAM, MOTION_TRIGGER, PART_FLAG, PLAN_SLOTS, savedPalettes, type FlatMotion, type Store } from "@minik/core";
 import type { ContentDb } from "@minik/content";
 import type { Creation, CreationPartTuple, SaveRoot } from "@minik/schema";
 import * as E from "@minik/ui/editor";
@@ -15,12 +15,8 @@ import { kolayShelf, type EditorSession, type ShelfEntry } from "../editor/sessi
 type Cmd = { type: string; payload: unknown };
 type Move = [number, number, number, number, number, number, number, number, number];
 
-export const MOTION_ID: Readonly<Record<T.MotionKind, string>> = {
-  spin: "beh.motion.spin_01",
-  sway: "beh.motion.sway_01",
-  bounce: "beh.motion.bounce_01",
-};
-export const MOTIONS: readonly T.MotionKind[] = ["spin", "sway", "bounce"];
+export const MOTION_ID: Readonly<Record<T.MotionKind, string>> = CORE_MOTION_ID;
+export const MOTIONS: readonly T.MotionKind[] = MOTION_KINDS;
 const AXIS_IX = { x: 2, y: 3, z: 4 } as const;
 const CELL = 16;
 
@@ -528,7 +524,23 @@ export class EditorTools {
     return this.creation().parts.filter((t) => (t[14] & PART_FLAG.moving) !== 0).length;
   }
 
-  /** Davranışı takar; zaten takılıysa çıkarır. Bir parçada tek hareket: yenisi eskisinin yerine geçer. */
+  /** Parçanın takılı hareketleri (hız ve genlik çözülmüş); önizleme ve görünüm bundan türer. */
+  motionsFull(pid: number): FlatMotion[] {
+    const extra = this.creation().partExtra[String(pid)];
+    const idt = this.root.idTable;
+    return (extra?.behaviors ?? []).flatMap((b) => {
+      const m = flatMotion(idt[b.defIx] ?? "", b.trigger, b.params);
+      return m ? [m] : [];
+    });
+  }
+
+  /** Seçili parçanın hız ve genliği (1..3); hareket yoksa null. */
+  motionParams(pid: number): { speed: number; amp: number } | null {
+    const m = this.motionsFull(pid)[0];
+    return m ? { speed: m.speed, amp: m.amp } : null;
+  }
+
+  /** Davranışı takar; zaten takılıysa çıkarır. Bir parçada tek hareket: yenisi eskisinin yerine geçer (hız/genlik korunur). */
   toggleMotion(kind: T.MotionKind): boolean {
     const ids = this.targets().filter((p) => (this.tuple(p)?.[1] ?? -1) >= 0);
     if (ids.length === 0) return false;
@@ -539,10 +551,87 @@ export class EditorTools {
         cmds.push({ type: "creation.detachBehavior", payload: { creation: this.s.id, pid, behavior: MOTION_ID[kind] } });
         continue;
       }
+      const keep = this.motionParams(pid);
       for (const other of have) cmds.push({ type: "creation.detachBehavior", payload: { creation: this.s.id, pid, behavior: MOTION_ID[other] } });
-      cmds.push({ type: "creation.attachBehavior", payload: { creation: this.s.id, pid, behavior: MOTION_ID[kind], trigger: "always", params: {} } });
+      cmds.push({ type: "creation.attachBehavior", payload: { creation: this.s.id, pid, behavior: MOTION_ID[kind], trigger: MOTION_TRIGGER[kind], params: keep ?? {} } });
     }
     return this.run(cmds);
+  }
+
+  /** Hız ya da genliği bir adım değiştirir (1..3); takılı hareketi aynı türle yeniden takar. */
+  setMotionParam(which: "speed" | "amp", dir: 1 | -1): boolean {
+    const ids = this.targets().filter((p) => this.motionsFull(p).length > 0);
+    if (ids.length === 0) return false;
+    const cmds: Cmd[] = [];
+    for (const pid of ids) {
+      for (const m of this.motionsFull(pid)) {
+        const v = Math.max(MOTION_PARAM.min, Math.min(MOTION_PARAM.max, m[which] + dir));
+        if (v === m[which]) continue;
+        cmds.push({ type: "creation.attachBehavior", payload: { creation: this.s.id, pid, behavior: MOTION_ID[m.kind], trigger: m.trigger, params: { speed: m.speed, amp: m.amp, [which]: v } } });
+      }
+    }
+    if (cmds.length === 0) {
+      this.s.nudge++;
+      return false;
+    }
+    return this.run(cmds);
+  }
+
+  // --- Desen -----------------------------------------------------------------------------
+
+  patternOf(pid: number): T.PatternView | null {
+    const p = this.creation().partExtra[String(pid)]?.pattern;
+    return p ? { kind: p.kind, ch: p.ch, color: p.color, size: p.size, angle: p.angle } : null;
+  }
+
+  canPattern(): boolean {
+    return this.targets().some((p) => (this.tuple(p)?.[1] ?? -1) >= 0);
+  }
+
+  /** Deseni ayarlar (null: kaldırır). İlk seçimde ikinci renk, kanal renginden ayrışan bir ton olur. */
+  setPattern(patch: Partial<T.PatternView> | null): boolean {
+    const ids = this.targets().filter((p) => (this.tuple(p)?.[1] ?? -1) >= 0);
+    if (ids.length === 0) return false;
+    const cmds: Cmd[] = [];
+    const add = (pid: number) => {
+      const t = this.tuple(pid);
+      if (!t) return;
+      if (patch === null) {
+        if (this.patternOf(pid)) cmds.push({ type: "creation.setPattern", payload: { creation: this.s.id, pid, pattern: null } });
+        return;
+      }
+      const cur = this.patternOf(pid);
+      const ch = Math.min(patch.ch ?? cur?.ch ?? 0, Math.max(0, (this.defOf(t)?.colorChannels ?? 1) - 1));
+      const base = [t[10], t[11], t[12]][ch] ?? 0;
+      const next: T.PatternView = { kind: patch.kind ?? cur?.kind ?? 1, ch, color: patch.color ?? cur?.color ?? (base + 24) % 48, size: patch.size ?? cur?.size ?? 2, angle: patch.angle ?? cur?.angle ?? 0 };
+      if (cur && cur.kind === next.kind && cur.ch === next.ch && cur.color === next.color && cur.size === next.size && cur.angle === next.angle) return;
+      cmds.push({ type: "creation.setPattern", payload: { creation: this.s.id, pid, pattern: next } });
+    };
+    for (const pid of ids) {
+      add(pid);
+      const tt = this.tuple(pid);
+      const tw = tt ? this.twinOf(tt) : undefined;
+      if (tw && !ids.includes(tw[0])) add(tw[0]);
+    }
+    if (cmds.length === 0) return false;
+    return this.run(cmds);
+  }
+
+  /** Seçili parçanın deseninde bir sayıyı bir adım oynatır. */
+  patternStep(which: "size" | "angle" | "ch", dir: 1 | -1): boolean {
+    const sel = this.s.selected;
+    const cur = sel !== null ? this.patternOf(sel) : null;
+    if (!cur) return false;
+    const max = which === "size" ? 4 : which === "angle" ? 3 : Math.max(0, this.channelsOfSelected() - 1);
+    const min = which === "size" ? 1 : 0;
+    let v = cur[which] + dir;
+    if (which === "angle") v = (v + 4) % 4;
+    else v = Math.max(min, Math.min(max, v));
+    if (v === cur[which]) {
+      this.s.nudge++;
+      return false;
+    }
+    return this.setPattern({ [which]: v });
   }
 
   // --- Resim -----------------------------------------------------------------------------
@@ -708,6 +797,10 @@ export class EditorTools {
       saved: savedPalettes(root),
       handles: this.handleViews(),
       motions: single && sel !== null ? this.motionsOf(sel) : [],
+      motionSpeed: single && sel !== null ? (this.motionParams(sel)?.speed ?? 0) : 0,
+      motionAmp: single && sel !== null ? (this.motionParams(sel)?.amp ?? 0) : 0,
+      canPattern: this.canPattern(),
+      pattern: single && sel !== null ? this.patternOf(sel) : null,
       movingCount: this.movingCount(),
       movingMax: 8,
       canPrint: this.canPrint(),

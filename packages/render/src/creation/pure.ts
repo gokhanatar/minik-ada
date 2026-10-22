@@ -3,6 +3,8 @@
  * testler bunu içe aktarır; ana paket girişi Babylon'u yükler.
  */
 export * from "./bake";
+export * from "./overlay";
+export * from "./motion-math";
 export * from "./worker";
 export * from "./instances";
 export * from "./library";

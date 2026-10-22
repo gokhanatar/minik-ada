@@ -87,6 +87,9 @@
 {#if !locked && !placed && firstMiss}
   <button type="button" class="where" aria-label={m.t("ui.economy.where")} onclick={(e) => m.openHelp(firstMiss.id, e.currentTarget)}>
     <Icon id={firstMiss.icon} size={20} mode="missing" />
+{#if item.editable && !locked && m.deps.controller.editDef}
+  <button type="button" class="edit" aria-label={m.t("a11y.build.open_editor", { name })} onclick={() => m.editDef(item.ref)}>
+    <Icon id="icon.nav.build" size={20} />
   </button>
 {/if}
 {#if !locked}
@@ -117,6 +120,7 @@
     touch-action: manipulation;
   }
   .where {
+  .edit {
     position: absolute;
     inset-block-start: 2px;
     inset-inline-start: 2px;
@@ -134,6 +138,7 @@
   .where:focus-visible {
     outline: 3px solid var(--accent);
   }
+  .edit:focus-visible,
   .fav:focus-visible {
     outline: 3px solid var(--accent);
   }

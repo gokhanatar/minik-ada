@@ -16,6 +16,7 @@ import { BUDGET_MID, farTrisPerChunk, LodScaleController, planLodScale, scaledLo
 import { VisualLibrary, tupleRef, type BuildingLook, type RecipeSource } from "./visual";
 import { CreationLayer } from "../creation/creation-layer";
 import type { CreationLibrary } from "../creation/library";
+import { ObjectPrints } from "./object-prints";
 
 /**
  * Ada nesneleri görünümü (docs/37 §3.3, ADR 0001; docs/00 §7.7): durumdaki nesneler parsel
@@ -195,6 +196,8 @@ export class ObjectsView {
   private join: { objects: readonly IslandObjectTuple[]; grid: JoinGrid } | null = null;
   /** Yaratımlar chunk birleşimine girmez: türü başına instanced katman (render/creation). */
   private creationLayer: CreationLayer | null = null;
+  /** Nesne düzeyi baskı levhaları (`island.setPrint`). */
+  private readonly prints: ObjectPrints;
   private hiddenRev = 0;
   private looks: { src: SaveRoot["buildings"]; byUid: Map<number, BuildingLook>; byRef: Map<string, BuildingLook> } | null = null;
   enabled = true;
@@ -216,6 +219,7 @@ export class ObjectsView {
     this.lodOpts = opts.lod ?? DEFAULT_LOD;
     this.islandIx = opts.islandIx ?? 0;
     this.casters = opts.casters ?? null;
+    this.prints = new ObjectPrints(scene, opts.content, this.islandIx);
   }
 
   /** Yaratım kaynağı: `-<id>` ref'leri pişmiş mesh'e çözülür, kopyalar instanced çizilir. null kapatır. */
@@ -590,6 +594,7 @@ export class ObjectsView {
     this.timing.farMax = Math.max(this.timing.farMax, performance.now() - farT0);
     if (this.frame % 120 === 0) this.evict();
     this.creationLayer?.update(root, objects, this.hidden, this.hiddenRev, [camX, camY, camZ], overview);
+    this.prints.update(root, objects, this.hidden, this.hiddenRev);
   }
 
   /** Bütçe planı: aday listesi (görünür chunk + arazi parseli) -> LOD ölçeği. */
@@ -981,6 +986,7 @@ export class ObjectsView {
     this.detach();
     this.creationLayer?.dispose();
     this.creationLayer = null;
+    this.prints.dispose();
     for (const c of this.chunks.values()) for (const v of c.variants) v?.mesh?.dispose();
     this.chunks.clear();
     this.index.clear();
