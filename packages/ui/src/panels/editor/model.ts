@@ -76,6 +76,8 @@ export interface EditorPort extends Subscribable<EditorView> {
   finish(emblem: readonly [string, string, string] | null): void;
   /** Geri dön: hiçbir şey sormaz, hiçbir şeyi silmez (taslak saklanır). */
   leave(): void;
+  /** Serbest/Usta araç köprüsü (`panels/editor-tools`, `ToolsPort`); oyun özelliği takar, UI düz taşır. */
+  tools?: unknown;
 }
 
 export function editorPortOf(args: Readonly<Record<string, unknown>>): EditorPort | null {

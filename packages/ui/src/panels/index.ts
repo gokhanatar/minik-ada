@@ -1,6 +1,7 @@
 import BookPanel from "./book/BookPanel.svelte";
 import BuildingPanel from "./building/BuildingPanel.svelte";
 import EditorPanel from "./editor/EditorPanel.svelte";
+import BoardPanel from "./editor-tools/BoardPanel.svelte";
 import MePanel from "./me/MePanel.svelte";
 import ParcelPanel from "./parcels/ParcelPanel.svelte";
 import { registerPanel } from "./registry";
@@ -30,6 +31,7 @@ registerPanel({ id: "parcels", component: ParcelPanel });
 registerPanel({ id: "sky", component: SkyPanel });
 registerPanel({ id: "building", component: BuildingPanel });
 registerPanel({ id: "editor", component: EditorPanel, layer: "overlay" });
+registerPanel({ id: "editor.board", component: BoardPanel, layer: "overlay" });
 registerPanel({ id: "book", component: BookPanel });
 registerPanel({ id: "world", component: WorldPanel });
 registerPanel({ id: "shop", component: ShopPanel });

@@ -551,7 +551,7 @@ export const SaveRoot = z.looseObject({
   creations: z.array(Creation).max(1000),
   blueprints: z.array(Blueprint).max(200),
   drawings: z.array(Drawing).max(200),
-  palettes: Pending,
+  palettes: z.array(z.looseObject({ colors: z.array(ColorIx).min(1).max(8) })).max(12),
   buildings: z.array(BuildingState),
   /** Dünya anlık durumu (docs/47 WorldState, docs/08 §3.12); `anchorMs` = `meta.clock`'un yazıldığı oyun saati. */
   world: z.looseObject({

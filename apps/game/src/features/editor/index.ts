@@ -3,6 +3,7 @@ import type { DragPhase, EditorPort, EditorView } from "@minik/ui/editor";
 import { registerFeature, type GameContext } from "../../app/context";
 import { recipeSource } from "../../scene/recipes";
 import { EditorSession, workshopMaxParts, type Hit, type Preview } from "./session";
+import { mountEditorTools } from "../editor-tools";
 import { EditorStage } from "./stage";
 
 /**
@@ -26,6 +27,7 @@ const DRAWER_ZONE = 150;
 const MOVE_SLOP = 8;
 
 let teardown: Array<() => void> = [];
+let toolsOff: (() => void) | null = null;
 
 function mountEditor(ctx: GameContext): void {
   let stage: EditorStage | null = null;
@@ -229,6 +231,8 @@ function mountEditor(ctx: GameContext): void {
     closing = false;
     st.show();
     refresh();
+    // Serbest/Usta araçları (docs/66 İP-11): paneli ve kademeyi kaydeder; Kolay kademede panele hiçbir şey eklemez.
+    toolsOff = mountEditorTools({ ctx, session: s, stage: st, port, refresh, reopen: (creation) => { close(); open({ creation }); } });
     ctx.ui.open(PANEL, { port });
     ctx.log.event("editor", "opened", { creation: s.id, parts: s.creation().parts.length });
     return true;
@@ -240,6 +244,8 @@ function mountEditor(ctx: GameContext): void {
     endDrag(false);
     owned.clear();
     gesture = null;
+    toolsOff?.();
+    toolsOff = null;
     stage?.hide();
     session = null;
     lastCreations = null;
