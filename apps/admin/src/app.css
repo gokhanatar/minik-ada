@@ -1,0 +1,39 @@
+:root {
+  --bg: #f4efe6;
+  --card: #fffdf8;
+  --ink: #2b2620;
+  --muted: #7a7064;
+  --line: #ddd3c2;
+  --ok: #3f7d4e;
+  --warn: #b7791f;
+  --bad: #b83232;
+  --accent: #2f6f8f;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+body { margin: 0; }
+h1, h2 { margin: 0 0 8px; }
+.pad { padding: 16px; }
+.bar { display: flex; gap: 12px; align-items: center; padding: 8px 16px; background: var(--card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.bar nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.grow { flex: 1; }
+.muted { color: var(--muted); }
+.error { color: var(--bad); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.login { max-width: 360px; margin: 10vh auto; display: grid; gap: 10px; }
+label { display: grid; gap: 4px; font-size: 14px; }
+input, select, textarea { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+button.active, button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+button:disabled { opacity: 0.5; cursor: default; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--line); font-size: 12px; }
+.sla-ok { color: var(--ok); }
+.sla-warn { color: var(--warn); font-weight: 600; }
+.sla-breach { color: var(--bad); font-weight: 700; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.banner { padding: 10px 12px; border-radius: 8px; background: #fbe9e7; color: var(--bad); margin-bottom: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.thumbs { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
