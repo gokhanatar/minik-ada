@@ -15,12 +15,12 @@
     "recipe": "deco.plant.bush_01"
   },
   "recipe": "rcp.deco.bush_01",
-  "cpValue": 2,
+  "cpValue": 15,
   "line": {
     "spacingU": 16
   },
   "material": "plant",
-  "sizeClass": "medium",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     4

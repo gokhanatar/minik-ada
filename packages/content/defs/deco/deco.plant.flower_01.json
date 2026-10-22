@@ -15,7 +15,7 @@
     "recipe": "deco.plant.flower_01"
   },
   "recipe": "rcp.deco.flower_01",
-  "cpValue": 2,
+  "cpValue": 15,
   "line": {
     "spacingU": 16
   },

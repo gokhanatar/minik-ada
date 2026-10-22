@@ -11,7 +11,7 @@
   "origin": "base",
   "unlock": {
     "type": "quest_done",
-    "id": "qst.tutorial.gather_01"
+    "id": "qst.tutorial.decor_01"
   },
   "kind": "tutorial",
   "steps": [
@@ -31,7 +31,12 @@
     {
       "kind": "currency",
       "id": "cur.soft.sikke_01",
-      "n": 100
+      "n": 130
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.wood_01",
+      "n": 6
     }
   ],
   "repeat": "once",

@@ -147,9 +147,12 @@ export function feasibleRequests(root: SaveRoot, content: ContentLookup, def: Np
   return (def.requests ?? []).filter((r) => requestFeasible(root, content, r, islandIx));
 }
 
-/** İstek Sikke ödülü (docs/20 §3.5): (20 + 6 x AS) x çarpan, 5'e yuvarlanmış. */
+/** İstek ödülü taban ve eğim (docs/20 §3.5, docs/24 §3.5); ekonomi simülatörü aynı sayıları kullanır. */
+export const REQUEST_COIN = { base: 40, slope: 12 } as const;
+
+/** İstek Sikke ödülü (docs/20 §3.5): (40 + 12 x AS) x çarpan, 5'e yuvarlanmış. */
 export function coinReward(as: number, mulPct = 100): number {
-  const base = 20 + 6 * as;
+  const base = REQUEST_COIN.base + REQUEST_COIN.slope * as;
   return Math.max(5, Math.floor((base * mulPct + 250) / 500) * 5);
 }
 

@@ -57,9 +57,11 @@
     </div>
     <ul class="cost">
       {#each v.cost as l (l.id)}
-        <li class:have={enough(l)} class:miss={!enough(l)} aria-label={m.t(enough(l) ? "ui.parcels.cost.have" : "ui.parcels.cost.miss", { name: nameOf(l.id), n: l.need })}>
-          <Icon id={iconOf(l.id)} size={40} mode={enough(l) ? "idle" : "missing"} />
-          <b>{m.number(l.need)}</b>
+        <li class:have={enough(l)} class:miss={!enough(l)}>
+          <button type="button" class="costbtn" disabled={enough(l)} aria-label={m.t(enough(l) ? "ui.parcels.cost.have" : "ui.parcels.cost.miss", { name: nameOf(l.id), n: l.need })} onclick={(e) => m.openHelp(l.id, e.currentTarget)}>
+            <Icon id={iconOf(l.id)} size={40} mode={enough(l) ? "idle" : "missing"} />
+            <b>{m.number(l.need)}</b>
+          </button>
         </li>
       {/each}
     </ul>
@@ -115,6 +117,23 @@
     border-radius: 16px;
     background: #fffdf8;
     border: 2px solid #95d68f;
+  }
+  .costbtn {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-inline-size: 48px;
+    min-block-size: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .costbtn:disabled {
+    cursor: default;
   }
   .cost li.miss {
     opacity: 0.55;

@@ -24,6 +24,7 @@ import {
   type ShelvesView,
 } from "./selectors";
 import type { HudSlot } from "./hud-slots";
+import type { Box } from "./economy-help/model";
 import { PanelStack, type OpenPanel } from "./panels/stack";
 import { NO_PLACEMENT, type CatalogItem, type PlacementView, type RotateAnchor, type UiDeps } from "./types";
 
@@ -65,6 +66,8 @@ export class UiModel {
   hudSlots = $state.raw<readonly HudSlot[]>([]);
   /** Defter düğmesindeki tek nokta (alınabilir sayfa/başarım); Defter özelliği yazar. */
   bookDot = $state(false);
+  /** Açık "nereden bulunur" balonu: kaynak/para kimliği, çapa kutusu, varsa kamera eylemi. */
+  help = $state.raw<{ id: string; anchor: Box; go: (() => void) | null } | null>(null);
   private readonly panelMirror = new PanelStack();
   private lastCreations: unknown = null;
   private lastBlueprints: unknown = null;
@@ -190,6 +193,20 @@ export class UiModel {
     this.deps.controller.beginPlace(ref);
     // Son kullanılan rafı (yaratım ref'i `-<id>` envanterde tutulmaz).
     if (!ref.startsWith("-")) this.deps.controller.dispatch({ type: "inventory.touchRecent", payload: { ref } });
+  }
+
+  /** Eksik kaynağa/paraya dokunuşta balonu açar; aynı kimliğe ikinci dokunuş kapatır. */
+  openHelp(id: string, el: Element, go: (() => void) | null = null): void {
+    if (this.help?.id === id) {
+      this.help = null;
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    this.help = { id, anchor: { x: r.left, y: r.top, w: r.width, h: r.height }, go };
+  }
+
+  closeHelp(): void {
+    this.help = null;
   }
 
   /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir. */

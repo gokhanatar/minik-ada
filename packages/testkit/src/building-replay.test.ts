@@ -15,7 +15,11 @@ beforeAll(() => {
   content = loadRepoContent();
 });
 
-const profile = () => createProfile({ playerId: TEST_PLAYER, deviceId: TEST_DEVICE, createdAt: 1_790_000_000_000, seed: 42, contentVersion: "1.0.0", appBuild: 1, manifestHash: "core" });
+const profile = () => {
+  const r = createProfile({ playerId: TEST_PLAYER, deviceId: TEST_DEVICE, createdAt: 1_790_000_000_000, seed: 42, contentVersion: "1.0.0", appBuild: 1, manifestHash: "core" });
+  // Başlangıç hediyesi (ilk öğretici görevi) bu senaryoda bakiyeleri kirletmesin.
+  return { ...r, idTable: ["qst.tutorial.house_01"], quests: { ...r.quests, done: [0] } };
+};
 const bytes = (root: SaveRoot) => Array.from(encodePayload({ ...toPersisted(root), undo: [] }), (b) => b.toString(16).padStart(2, "0")).join("");
 
 const g = (id: string, n: number): Command => ({ type: "economy.grant", payload: { id, n, reason: "t" } });

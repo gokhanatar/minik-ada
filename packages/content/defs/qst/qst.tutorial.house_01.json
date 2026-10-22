@@ -23,11 +23,33 @@
       ]
     }
   ],
+  "onStart": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 200
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.wood_01",
+      "n": 28
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.stone_01",
+      "n": 22
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.fiber_01",
+      "n": 16
+    }
+  ],
   "rewards": [
     {
       "kind": "currency",
       "id": "cur.soft.sikke_01",
-      "n": 60
+      "n": 80
     }
   ],
   "repeat": "once",

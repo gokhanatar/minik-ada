@@ -2,7 +2,7 @@ import type { ContentDb } from "@minik/content";
 import { AS_THRESHOLDS, collection, quest, type Store } from "@minik/core";
 import type { Collection } from "@minik/schema";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadRepoContent, newGameStore } from "../../../../../packages/testkit/src/content-fixture";
+import { loadRepoContent, newFreshStore } from "../../../../../packages/testkit/src/content-fixture";
 import { bubbleView, buildBookView, questRewards, rewardViews } from "./view";
 
 let content: ContentDb;
@@ -16,7 +16,7 @@ const run = (s: Store, type: string, payload: unknown = {}) => {
   return r;
 };
 const boot = (): Store => {
-  const s = newGameStore(content);
+  const s = newFreshStore(content);
   // Görev açılımları tepki kuralından gelir: ilk komuttan sonra öğretici başlar.
   run(s, "economy.grant", { id: "cur.soft.sikke_01", n: 10, reason: "test" });
   return s;

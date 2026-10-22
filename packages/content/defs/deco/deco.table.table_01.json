@@ -16,12 +16,12 @@
     "recipe": "deco.table.table_01"
   },
   "recipe": "rcp.deco.table_01",
-  "cpValue": 4,
+  "cpValue": 15,
   "theme": [
     "cozy"
   ],
   "material": "wood",
-  "sizeClass": "medium",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     10

@@ -36,6 +36,7 @@
           ? m.t("a11y.build.tile_placed", { name })
           : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
   );
+  const firstMiss = $derived(cost.lines.find((l) => !l.enough) ?? null);
   function press() {
     if (locked || placed) return;
     if (family) onopen?.();
@@ -83,6 +84,11 @@
     {/if}
   </span>
 </button>
+{#if !locked && !placed && firstMiss}
+  <button type="button" class="where" aria-label={m.t("ui.economy.where")} onclick={(e) => m.openHelp(firstMiss.id, e.currentTarget)}>
+    <Icon id={firstMiss.icon} size={20} mode="missing" />
+  </button>
+{/if}
 {#if !locked}
   <button type="button" class="fav" class:on={fav} aria-pressed={fav} aria-label={m.t(fav ? "a11y.build.fav_remove" : "a11y.build.fav_add", { name })} onclick={() => m.toggleFavorite(item.ref)}>
     <Icon id="favorite" size={20} mode={fav ? "idle" : "sleep"} />
@@ -109,6 +115,24 @@
     background: transparent;
     cursor: pointer;
     touch-action: manipulation;
+  }
+  .where {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .where:focus-visible {
+    outline: 3px solid var(--accent);
   }
   .fav:focus-visible {
     outline: 3px solid var(--accent);

@@ -16,7 +16,7 @@
     "recipe": "deco.nature.rock_01"
   },
   "recipe": "rcp.deco.rock_01",
-  "cpValue": 2,
+  "cpValue": 15,
   "material": "stone",
   "sizeClass": "small",
   "colorChannels": 1,

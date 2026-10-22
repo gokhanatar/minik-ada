@@ -53,10 +53,10 @@
       <div class="line-cost" aria-live="polite" aria-label={m.t("a11y.place.line_count", { count: tools.line.count, total: tools.line.total })}>
         <span class="pieces"><Icon id="line" size={28} /><span class="n" dir="ltr">{m.number(tools.line.count)}</span></span>
         {#each lineCost.lines as line (line.id)}
-          <span class="cl" class:missing={!line.enough}>
+          <button type="button" class="cl" class:missing={!line.enough} disabled={line.enough} aria-label={m.t("ui.economy.where")} onclick={(e) => m.openHelp(line.id, e.currentTarget)}>
             <Icon id={line.icon} size={24} mode={line.enough ? "idle" : "missing"} />
             <span class="n" dir="ltr">{m.number(line.need)}</span>
-          </span>
+          </button>
         {/each}
         {#if tools.line.count < tools.line.total}
           <span class="skip" aria-hidden="true"><Icon id="INTERSECTING" size={24} /><span class="n" dir="ltr">{m.number(tools.line.total - tools.line.count)}</span></span>
@@ -141,6 +141,20 @@
   }
   .skip {
     opacity: 0.75;
+  }
+  button.cl {
+    min-block-size: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  button.cl:disabled {
+    cursor: default;
   }
   .n {
     font: 700 calc(15px * var(--ts)) / 1 var(--font-numeric);

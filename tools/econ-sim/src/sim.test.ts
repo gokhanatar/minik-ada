@@ -1,4 +1,5 @@
-import { AS_THRESHOLDS, levelForCp } from "@minik/core";
+import { AS_THRESHOLDS, levelForCp, npc } from "@minik/core";
+import { requestSikke } from "./formulas";
 import { describe, expect, it } from "vitest";
 import { evaluate } from "./alarms";
 import { buildCatalog } from "./catalog";
@@ -115,6 +116,13 @@ describe("bozuk yapılandırma alarmları tetikler", () => {
     cfg.research[0]!.cost = 500;
     cfg.useContent = false;
     expect(alarmsFor(cfg, {})["A12"]!.durum).toBe("kirmizi");
+  });
+
+  it("istek ödülü core coinReward ile aynı doğrusal kural", () => {
+    const cfg = cloneConfig();
+    expect(cfg.income.requestBase).toBe(npc.REQUEST_COIN.base);
+    expect(cfg.income.requestSlope).toBe(npc.REQUEST_COIN.slope);
+    for (const as of [1, 6, 15, 25]) expect(requestSikke(cfg, as, 1)).toBe(npc.coinReward(as, 100));
   });
 
   it("şişirilmiş istek ödülü A5 enflasyonunu tetikler", () => {

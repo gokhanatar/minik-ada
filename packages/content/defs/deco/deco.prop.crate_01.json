@@ -17,7 +17,7 @@
     "recipe": "deco.prop.crate_01"
   },
   "recipe": "rcp.deco.crate_01",
-  "cpValue": 2,
+  "cpValue": 15,
   "material": "wood",
   "sizeClass": "small",
   "colorChannels": 1,

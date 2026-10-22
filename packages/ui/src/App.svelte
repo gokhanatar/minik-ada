@@ -7,6 +7,7 @@
   import HudSlotBar from "./components/HudSlotBar.svelte";
   import PanelHost from "./components/PanelHost.svelte";
   import PlaceDock from "./components/PlaceDock.svelte";
+  import EconomyBubble from "./economy-help/EconomyBubble.svelte";
   import { provideModel } from "./context";
   import type { UiModel } from "./model.svelte";
 
@@ -65,6 +66,7 @@
   </div>
   <!-- Panel + kaplama katmanları (docs/66 İP-00): panels/registry'deki bileşenler. -->
   <PanelHost />
+  <EconomyBubble />
 </div>
 
 <style>

@@ -274,7 +274,7 @@ interface Entry<T> {
 }
 
 /** Kademe bedelleri (docs/24 §3.6, docs/65 §3.1). */
-const TIER_COST = [20, 40, 70, 110, 160, 220, 280];
+const TIER_COST = [20, 40, 70, 140, 200, 240, 290];
 const RESEARCH_UNLOCK_KINDS = new Set(["tool", "family", "recipe", "item", "feature"]);
 /** Araştırma kapısı (docs/11 §3.4): L3 herhangi bir dalda II, L5 herhangi bir dalda IV; diğer seviyeler araştırma istemez. */
 const RESEARCH_GATE: Record<number, number> = { 3: 2, 5: 4 };

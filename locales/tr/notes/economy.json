@@ -1,0 +1,62 @@
+{
+  "ui.economy.title": {
+    "context": "Balonun erişilebilirlik adı: eksik kaynağın ya da paranın nereden kazanılacağını gösteren küçük resimli balon. {name} kaynağın/paranın adıdır (örn. Tahta, Sikke).",
+    "maxLen": 48
+  },
+  "ui.economy.close": {
+    "context": "Balonun dışındaki görünmez kapatma alanının ekran okuyucu etiketi; dokununca balon kapanır.",
+    "maxLen": 16
+  },
+  "ui.economy.none": {
+    "context": "Balon boşken (gösterilecek kazanç yolu yokken) çıkan resmin ekran okuyucu etiketi.",
+    "maxLen": 32
+  },
+  "ui.economy.where": {
+    "context": "Eksik malzeme ya da para düğmesinin etiketi; dokununca nereden bulunacağını gösteren balon açılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.gather": {
+    "context": "Balondaki yol satırı: kaynak adadaki bir ağaç, taş vb. toplama noktasından ya da binadan toplanır. Küçük ikincil etiket.",
+    "maxLen": 24
+  },
+  "ui.economy.way.craft": {
+    "context": "Balondaki yol satırı: işlenmiş malzeme bir binada tarifle üretilir. Girdi malzemeleri resimle gösterilir.",
+    "maxLen": 24
+  },
+  "ui.economy.way.npc": {
+    "context": "Balondaki yol satırı: Sikke, adadaki komşuların isteklerini yerine getirince kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.market": {
+    "context": "Balondaki yol satırı: fazla malzemeyi Pazar'da satınca Sikke kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.quest": {
+    "context": "Balondaki yol satırı: bir görevi bitirince ödül olarak kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.daily": {
+    "context": "Balondaki yol satırı: günlük küçük görevlerin ödülü olarak kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.collection": {
+    "context": "Balondaki yol satırı: bir koleksiyonu tamamlayınca ödül olarak kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.explore": {
+    "context": "Balondaki yol satırı: adada yeni yerler keşfedince kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.event": {
+    "context": "Balondaki yol satırı: mevsim ya da haftalık etkinliklerde kazanılır.",
+    "maxLen": 24
+  },
+  "ui.economy.way.activity": {
+    "context": "Balondaki yol satırı: Ada'da spor, müzik gibi bir etkinlik yapınca kazanılır (İlham).",
+    "maxLen": 24
+  },
+  "ui.economy.way.social": {
+    "context": "Balondaki yol satırı: komşularla birlikte vakit geçirince kazanılır (İlham).",
+    "maxLen": 24
+  }
+}

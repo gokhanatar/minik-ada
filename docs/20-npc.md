@@ -233,7 +233,7 @@ Oyun günü = 40 dakika (K16) = 8 **dilim** (her biri 5 dakika). Dilim -> evre e
 
 | Kalem | Değer |
 |---|---|
-| Sikke | `20 + 6 x AS`, istek türü çarpanı 0,8–1,5 |
+| Sikke | `40 + 12 x AS`, istek türü çarpanı 0,8–1,5 |
 | CP | 40 (docs/06 §8 `cp.visitor_request`; ziyaretçi isteği plan §3.2'deki CP kaynağıdır; aynı şablonun art arda tekrarı azalan verim) |
 | Dostluk (sakin) | +1 puan |
 | Tarif | sakinin her 3. isteğinde, o sakinin tarif havuzundan sıradaki |

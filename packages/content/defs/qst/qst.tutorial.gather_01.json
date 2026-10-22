@@ -11,7 +11,7 @@
   "origin": "base",
   "unlock": {
     "type": "quest_done",
-    "id": "qst.tutorial.decor_01"
+    "id": "qst.tutorial.upgrade_01"
   },
   "kind": "tutorial",
   "steps": [
@@ -21,12 +21,12 @@
         {
           "type": "gather",
           "id": "res.raw.wood_01",
-          "count": 3
+          "count": 1
         },
         {
           "type": "gather",
           "id": "res.raw.stone_01",
-          "count": 3
+          "count": 1
         }
       ]
     }
@@ -35,7 +35,12 @@
     {
       "kind": "currency",
       "id": "cur.soft.sikke_01",
-      "n": 80
+      "n": 100
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.wood_01",
+      "n": 6
     }
   ],
   "repeat": "once",

@@ -16,12 +16,12 @@
     "recipe": "deco.plant.pine_tree_01"
   },
   "recipe": "rcp.deco.pine_tree_01",
-  "cpValue": 3,
+  "cpValue": 15,
   "theme": [
     "forest"
   ],
   "material": "plant",
-  "sizeClass": "medium",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     4

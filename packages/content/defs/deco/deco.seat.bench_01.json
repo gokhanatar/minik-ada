@@ -16,7 +16,7 @@
     "recipe": "deco.seat.bench_01"
   },
   "recipe": "rcp.deco.bench_01",
-  "cpValue": 4,
+  "cpValue": 20,
   "theme": [
     "park",
     "cozy"

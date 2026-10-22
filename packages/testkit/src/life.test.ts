@@ -59,7 +59,7 @@ describe("yaşam etkinlikleri", () => {
     expect(seen).toEqual([{ affinity: "artist", level: 2 }]);
   });
 
-  it("tazelik: 6 şarj biter, etkinlik yine XP verir ama İlham vermez; etkinlik dışı 5 EP bir şarj doldurur", () => {
+  it("tazelik: 6 şarj biter, etkinlik yine XP verir ama İlham vermez; etkinlik dışı 10 EP bir şarj doldurur", () => {
     const { s, uid } = withHouse();
     for (let i = 0; i < 6; i++) act(s, uid, i % 2 ? "p2" : "p0");
     const after6 = ilham(s);
@@ -69,7 +69,7 @@ describe("yaşam etkinlikleri", () => {
     expect(ilham(s)).toBe(after6);
     expect(aff(s, "artist")!.xp).toBe(xp + 10);
     // Etkinliklerin kendi EP'si şarj doldurmaz; zanaat/kurma gibi eylemler doldurur.
-    s.dispatch({ type: "gather.effort", payload: { n: 5, cat: "craft" } }, "system");
+    s.dispatch({ type: "gather.effort", payload: { n: 10, cat: "craft" } }, "system");
     act(s, uid, "p2");
     expect(ilham(s)).toBe(after6 + 4);
   });

@@ -219,7 +219,7 @@ const CRAFT_RECIPES: CraftRecipeDef[] = [
 /** docs/65 §3.4: araştırma ağacı. decor/partTypes/recipes = düğümün açtığı şeyler (sayım docs/65 §3.4 "Sayımlar"). */
 const RESEARCH: ResearchDef[] = (() => {
   const out: ResearchDef[] = [];
-  const COST = [0, 20, 40, 70, 110, 160, 220, 280]; // docs/65 §3.1, docs/24 §3.6
+  const COST = [0, 20, 40, 70, 140, 200, 240, 290]; // docs/65 §3.1, docs/24 §3.6
   const MINAS = [0, 6, 9, 13, 18, 23, 28, 32]; // docs/65 §3.1
   const node = (id: string, dal: string, tier: number, requires: string | undefined, decor: number, partTypes: number, recipes: string[] = []): void => {
     out.push({ id, dal, tier, minAs: MINAS[tier]!, cost: COST[tier]!, ...(requires ? { requires } : {}), surum: tier <= 5 ? "1.0" : tier === 6 ? "1.1" : "1.2", decor, partTypes, recipes });
@@ -383,9 +383,9 @@ export const DEFAULT_CONFIG = {
    */
   useContent: true,
   /** docs/24 §3.3, plan §3.2:`CP(n) = round(50 n^1.8)` (n <= 20), `* 1.10^(n-20)` (n > 20). core ile eşitliği testte denetlenir. */
-  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.1, max: 40 },
+  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.0985, max: 40 },
   /** docs/24 §3.5: `g(AS) = 1.20^(AS-1)`, 5'e yuvarlama, başlangıç 200 Sikke. */
-  sikke: { gBase: 1.2, round: 5, start: 200 },
+  sikke: { gBase: 1.18, round: 5, start: 200 },
   cp: {
     buildingPlace: 120, // docs/24 §3.1
     upgrade: [0, 0, 150, 200, 260, 340, 430, 530], // docs/24 §3.1 (L2..L7)
@@ -410,7 +410,7 @@ export const DEFAULT_CONFIG = {
     ep: { harvest: 1, place: 1, craftProcess: 1, craftItem: 2, activity: 2, minigame: 3, request: 3, discover: 3, research: 3, create: 5, createNoCp: 1, build: 5, expand: 5, photo: 2 },
     regenCost: { odun: 6, tas: 6, lif: 6, kil: 8, metal: 10, kristal: 16 } as Partial<Record<Mat, number>>, // docs/24 §3.8
     ilhamCharges: 6, // docs/24 §3.6
-    ilhamRegen: 5, // docs/24 §3.6
+    ilhamRegen: 10, // docs/24 §3.6
     requestSpawn: 15, // docs/24 §3.8
     shelfRefresh: 150, // docs/24 §3.10
   },
@@ -551,15 +551,16 @@ export const DEFAULT_CONFIG = {
   },
   /** docs/24 §3.5 Sikke kaynakları. */
   income: {
-    requestBase: 30,
+    requestBase: 40, // core `coinReward`: 40 + 12 x AS (docs/20 §3.5); sim ve core aynı doğrusal kuralı kullanır
+    requestSlope: 12,
     zWeights: [[1, 0.5], [1.5, 0.35], [2, 0.15]] as [number, number][], // z dağılımı VARSAYIM
     questBase: 30,
     discovery: 60,
-    daily: 15,
+    daily: 8,
     dailyCount: 3,
     dailyFromAs: 6, // docs/24 §3.3 AS 6 "günlük 3 öneri"
-    minigame: 10,
-    eventToken: 5,
+    minigame: 3,
+    eventToken: 3,
   },
   /** Ziyaretçi isteği türleri (docs/20 §3.5). Maliyet ve süre VARSAYIM. */
   requests: {
@@ -600,10 +601,10 @@ export const DEFAULT_CONFIG = {
     { id: "mimar", counter: "creations", tiers: [1, 4, 10] },
     { id: "parca_ustasi", counter: "partTypes", tiers: [8, 20, 35] },
     { id: "kasif", counter: "discoveries", tiers: [3, 8, 15] },
-    { id: "zanaatkar", counter: "recipes", tiers: [5, 12, 24], content: "ach.craft.crafter_01" },
-    { id: "iyi_komsu", counter: "requests", tiers: [5, 20, 50], content: "ach.social.neighbor_01" },
+    { id: "zanaatkar", counter: "recipes", tiers: [5, 12, 15], content: "ach.craft.crafter_01" },
+    { id: "iyi_komsu", counter: "requests", tiers: [5, 20, 44], content: "ach.social.neighbor_01" },
     { id: "fotografci", counter: "photos", tiers: [3, 8, 15] },
-    { id: "ada_buyuten", counter: "parcels", tiers: [5, 8, 11] },
+    { id: "ada_buyuten", counter: "parcels", tiers: [5, 7, 9] },
   ] as { id: string; counter: string; tiers: number[]; content?: string }[],
   versions: [
     { id: "1.0", day: 0, asCap: 25, parcelCap: 22, decor: 0, extraPages: 0, discoveries: 0, partTypes: 0, requestTypes: 0, quests: 0, photoThemes: 0 },

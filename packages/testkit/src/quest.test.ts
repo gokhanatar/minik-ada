@@ -5,7 +5,7 @@ import { Quest, QuestState, SaveRoot, type Npc } from "@minik/schema";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
+import { loadRepoContent, newFreshStore, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
 /**
  * Görev sistemi gerçek içerikle (docs/27, docs/61): öğretici zinciri bina/yerleştirme/toplama/
@@ -90,6 +90,12 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
     expect(entry(s, "qst.tutorial.decor_01")!.status).toBe("claimable");
     run(s, "quest.claim", { quest: "qst.tutorial.decor_01" });
 
+    top(s);
+    boostCp(s, 2);
+    run(s, "building.upgrade", { id: "bld.home.house_01", expectedLevel: 1 });
+    expect(entry(s, "qst.tutorial.upgrade_01")!.status).toBe("claimable");
+    run(s, "quest.claim", { quest: "qst.tutorial.upgrade_01" });
+
     // Toplama: ağaç ve kaya kaynak noktası.
     top(s);
     const tree = run(s, "island.placeObject", { ref: "deco.plant.round_tree_01", pos: [0, 0, 80], yaw: 0 });
@@ -105,12 +111,6 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
     run(s, "quest.claim", { quest: "qst.tutorial.gather_01" });
 
     top(s);
-    boostCp(s, 2);
-    run(s, "building.upgrade", { id: "bld.home.house_01", expectedLevel: 1 });
-    expect(entry(s, "qst.tutorial.upgrade_01")!.status).toBe("claimable");
-    run(s, "quest.claim", { quest: "qst.tutorial.upgrade_01" });
-
-    top(s);
     boostCp(s, 3);
     run(s, "building.build", { id: "bld.home.workshop_01", pos: [80, 0, 0], yaw: 0 });
     const planks = economyBalance(s.getRoot(), "res.proc.plank_01");
@@ -122,7 +122,7 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
   }
 
   it("evden banka: her adım gerçek komutla ilerler, ödüller eksiksiz, kayıt şemadan geçer", () => {
-    const s = newGameStore(content);
+    const s = newFreshStore(content);
     const sikke = () => economyBalance(s.getRoot(), SIKKE);
     const ledger: number[] = [];
     s.onCommit((r, st) => {
@@ -137,11 +137,11 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
   });
 
   it("öğretici adımları atlanınca ödül yine verilir", () => {
-    const s = newGameStore(content);
+    const s = newFreshStore(content);
     run(s, "economy.grant", { id: SIKKE, n: 1, reason: "test" });
     let coins = economyBalance(s.getRoot(), SIKKE);
-    const expected = [60, 70, 80, 80, 100, 110, 120];
-    const chain = ["house_01", "garden_01", "decor_01", "gather_01", "upgrade_01", "workshop_01", "craft_bench_01"];
+    const expected = [80, 90, 100, 130, 100, 150, 150];
+    const chain = ["house_01", "garden_01", "decor_01", "upgrade_01", "gather_01", "workshop_01", "craft_bench_01"];
     chain.forEach((name, i) => {
       run(s, "quest.skip", { quest: `qst.tutorial.${name}` });
       const now = economyBalance(s.getRoot(), SIKKE);
