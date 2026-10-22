@@ -1,5 +1,5 @@
 import { CHANNELS, type Policy, type Profile, type SimConfig } from "./config";
-import { MI, N_MATS, storageCap, type Catalog } from "./catalog";
+import { MI, N_MATS, parseCost, storageCap, toPairs, type Catalog } from "./catalog";
 import { SimRng } from "./rng";
 
 /** Nokta sahibi: doğal, Bahçe yatağı (tohum koleksiyonu), Koru/Taş Ocağı, İskele, keşif damarı. */
@@ -281,6 +281,11 @@ export function createState(cfg: SimConfig, cat: Catalog, policy: Policy, profil
     lastActionSec: 0,
   };
   s.stats.walletAtAs[1] = s.sikke;
+  // qst.tutorial.house_01 onStart: başlangıç malzeme hediyesi.
+  for (const [m, q] of toPairs(parseCost(cfg.start.mats))) {
+    s.mats[m]! += q;
+    s.matSeen[m] = true;
+  }
   return s;
 }
 

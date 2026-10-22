@@ -61,7 +61,7 @@ describe("formüller core ve dokümanlarla aynı", () => {
   it("varsayılan yapılandırmada statik denetimler temiz (kapsama ve içerik farkları hariç)", () => {
     const cat = buildCatalog(DEFAULT_CONFIG, content);
     const f = staticAudit(DEFAULT_CONFIG, cat, content).findings;
-    for (const rule of ["AS eşikleri = @minik/core", "AS eşikleri = docs/24 §3.3", "Parsel fiyatı = docs/09 §3.4", "%60 kuralı (docs/24 §3.9-4)", "Yakınsama şartı max_r sum 1/T < 1", "İlham tavanı kuralı", "Görev dağılımı 20/22/17/1 (docs/27)", "Öğretici Sikke toplamı 1.050"]) {
+    for (const rule of ["AS eşikleri = @minik/core", "AS eşikleri = docs/24 §3.3", "Parsel fiyatı = docs/09 §3.4", "%60 kuralı (docs/24 §3.9-4)", "Yakınsama şartı max_r sum 1/T < 1", "İlham tavanı kuralı", "Görev dağılımı 20/22/17/1 (docs/27)", "Öğretici Sikke toplamı 800 (+200 başlangıç)"]) {
       expect(f.find((x) => x.rule === rule)?.ok, rule).toBe(true);
     }
   });

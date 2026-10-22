@@ -126,7 +126,7 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
   const bandBad = cfg.quests.byBand.filter(([lo, hi, n]) => q10.filter((q) => q.as >= lo && q.as <= hi).length !== n);
   add("Görev dağılımı 20/22/17/1 (docs/27)", bandBad.length === 0 && q10.length === 60, `${q10.length} görev; ${bandBad.length === 0 ? "bantlar tutuyor" : `farklı bant: ${bandBad.map(([lo, hi]) => `${lo}-${hi}`).join(", ")}`}`);
   const tut = q10.slice(0, cfg.quests.tutorialCount).reduce((s, q) => s + q.sikke, 0);
-  add("Öğretici Sikke toplamı 1.050", tut === 1050, `${tut}`);
+  add("Öğretici Sikke toplamı 800 (+200 başlangıç)", tut === 800 && cfg.sikke.start === 200, `${tut} + ${cfg.sikke.start}`);
 
   // İçerik paketiyle tutarlılık.
   const cpBad = content.decor.filter((d) => d.cpValue !== cfg.cp.placeUnique[d.sizeClass]);

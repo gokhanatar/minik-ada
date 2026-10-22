@@ -169,6 +169,10 @@ export interface QDef {
   inci: number;
   ilham: number;
   onStart: Pairs;
+  /** Ödül malzemesi (alınınca verilir). */
+  rewardMats: Pairs;
+  /** Öğretici anlatım süresi (sn). */
+  wait: number;
   vIx: number;
   actions: number;
 }
@@ -578,14 +582,14 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   };
   // docs/27 §3.7 görev tablosu (1.0, 60 görev).
   cfg.quests.list.forEach((row, i) => {
-    const [as, sikke, inci, ilham, onStart] = row as [number, number, number?, number?, string?];
+    const [as, sikke, inci, ilham, onStart, rewardMats, wait] = row as [number, number, number?, number?, string?, string?, number?];
     const tutorial = i < cfg.quests.tutorialCount;
-    quests.push({ ix: quests.length, as, sikke, k: 0, inci: inci ?? 0, ilham: ilham ?? 0, onStart: onStart ? toPairs(parseCost(onStart)) : [], vIx: 0, actions: tutorial ? 2 : actions() });
+    quests.push({ ix: quests.length, as, sikke, k: 0, inci: inci ?? 0, ilham: ilham ?? 0, onStart: onStart ? toPairs(parseCost(onStart)) : [], rewardMats: rewardMats ? toPairs(parseCost(rewardMats)) : [], wait: wait ?? 0, vIx: 0, actions: tutorial ? 2 : actions() });
   });
   cfg.versions.forEach((v, vIx) => {
     if (vIx === 0) return;
     const lo = vIx <= 2 ? 9 : Math.max(1, cfg.versions[vIx - 1]!.asCap - 6);
-    for (let i = 0; i < v.quests; i++) quests.push({ ix: quests.length, as: lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.quests)), sikke: 0, k: kOf(), inci: 0, ilham: 0, onStart: [], vIx, actions: actions() });
+    for (let i = 0; i < v.quests; i++) quests.push({ ix: quests.length, as: lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.quests)), sikke: 0, k: kOf(), inci: 0, ilham: 0, onStart: [], rewardMats: [], wait: 0, vIx, actions: actions() });
   });
 
   // --- Ücretli paket dekorları (docs/24 §3.14: CP 0) ---

@@ -32,11 +32,20 @@ const baseValue = (s: SimState, m: number): number => s.cfg.baseValue[MATS[m]!];
 // ---------------------------------------------------------------- zaman
 
 /** Eylem süresi: ortalama x sapma + politikanın serbest oyun payı (ekonomik olmayan süre). */
+/** Eylem süresi çarpanı (AS'ye bağlı; config `times.pace`). */
+export function paceAt(s: SimState): number {
+  const [a0, p0] = s.cfg.times.pace.from;
+  const [a1, p1] = s.cfg.times.pace.to;
+  if (s.as <= a0) return p0;
+  if (s.as >= a1) return p1;
+  return p0 + ((p1 - p0) * (s.as - a0)) / (a1 - a0);
+}
+
 export function spend(s: SimState, base: number): number {
   const j = s.cfg.times.jitter;
   const d = base * (1 - j / 2 + j * s.rng.f()) + s.cfg.times.overhead;
   const fp = s.policy.freePlay;
-  const total = d / (1 - fp);
+  const total = (d * paceAt(s)) / (1 - fp);
   if (s.ilham >= ilhamCap(s)) s.stats.ilhamCapSec += total;
   s.t += total;
   s.stats.actions++;
@@ -862,6 +871,8 @@ export function claimQuest(s: SimState, q: number): number {
   s.quests[q] = 2;
   earn(s, def.sikke > 0 || def.k === 0 ? def.sikke : questSikke(s.cfg, def.as, def.k), "gorev");
   if (def.ilham > 0) s.ilham = Math.min(ilhamCap(s), s.ilham + def.ilham);
+  giveMats(s, def.rewardMats);
+  s.t += def.wait; // öğretici anlatımı: aynı sürede başka eylem yapılmaz
   if (def.inci > 0) {
     s.inci += def.inci;
     s.storyEnds++;
@@ -1002,14 +1013,16 @@ export function grantPaidPack(s: SimState, n: number): void {
   }
 }
 
-/** Ücretli dekorun hediye kopyasını koymak: CP 0, EP zirve kuralıyla (docs/24 §3.14 kural 3). */
+/**
+ * Ücretli dekorun hediye kopyasını koymak: CP 0 ve EP 0 (core `placement`: `cpValue` yoksa markUnique/gather.effort
+ * türetilmez); yerleştirme süresi serbest oyun payının içindedir, net süre ve rastgele dizi harcanmaz.
+ * Böylece ödeyen ve ödemeyen oyuncunun yörüngesi birebir aynıdır (A9).
+ */
 export function placePaid(s: SimState, d: number): number {
   s.dReady[d]!--;
   s.dPeak[d]!++;
   s.dLive[d]!++;
-  const sec = spend(s, s.cfg.times.place);
-  addEp(s, s.cfg.effort.ep.place, "place");
-  return sec;
+  return 0;
 }
 
 export function idle(s: SimState, sec: number): number {

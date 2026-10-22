@@ -45,8 +45,19 @@ function today(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** `--ayar '{"as":{"lateGrowth":1.09}}'`: yapılandırmaya derin birleştirme (deneme için; kalıcı değerler config.ts'tedir). */
+function mergeDeep(dst: Record<string, unknown>, src: Record<string, unknown>): void {
+  for (const [k, v] of Object.entries(src)) {
+    const cur = dst[k];
+    if (v && typeof v === "object" && !Array.isArray(v) && cur && typeof cur === "object" && !Array.isArray(cur)) mergeDeep(cur as Record<string, unknown>, v as Record<string, unknown>);
+    else dst[k] = v;
+  }
+}
+
 async function main(): Promise<void> {
   const cfg = cloneConfig(DEFAULT_CONFIG);
+  const patch = arg("ayar");
+  if (patch) mergeDeep(cfg as unknown as Record<string, unknown>, JSON.parse(patch) as Record<string, unknown>);
   const seed = arg("tohum");
   if (seed) cfg.seed = Number(seed);
   const mode = process.argv.includes("--tam") ? "tam" : process.argv.includes("--hizli") ? "hizli" : "standart";

@@ -386,6 +386,8 @@ export const DEFAULT_CONFIG = {
   as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.0985, max: 40 },
   /** docs/24 §3.5: `g(AS) = 1.20^(AS-1)`, 5'e yuvarlama, başlangıç 200 Sikke. */
   sikke: { gBase: 1.18, round: 5, start: 200 },
+  /** qst.tutorial.house_01 onStart: Sikke 200 (yukarıda) + malzeme hediyesi. Başlangıçta ağaç/kaya yok; öğretici yeni profile 2 ağaç + 1 kaya ekler (`nodes.startTrees/startRocks`). */
+  start: { mats: "odun 28, tas 22, lif 16" },
   cp: {
     buildingPlace: 120, // docs/24 §3.1
     upgrade: [0, 0, 150, 200, 260, 340, 430, 530], // docs/24 §3.1 (L2..L7)
@@ -453,8 +455,8 @@ export const DEFAULT_CONFIG = {
     // docs/23 §3.3: İskele L1 2 kil yatağı (şarj 3, verim 1); L3 verim 2; L5 3 yatak.
     iskele: [null, { count: 2, max: 3, y: 1 }, { count: 2, max: 3, y: 1 }, { count: 2, max: 3, y: 2 }, { count: 2, max: 3, y: 2 }, { count: 3, max: 3, y: 2 }] as (NodeSpec | null)[],
     // docs/23 §3.3 doğal noktalar
-    startTrees: { count: 3, max: 4, y: 1 },
-    startRocks: { count: 2, max: 4, y: 1 },
+    startTrees: { count: 2, max: 4, y: 1 },
+    startRocks: { count: 1, max: 4, y: 1 },
     tree: { max: 4, y: 1 },
     rock: { max: 4, y: 1 },
     reed: { max: 3, y: 1 },
@@ -532,7 +534,11 @@ export const DEFAULT_CONFIG = {
    */
   quests: {
     list: [
-      [1, 0], [1, 30], [1, 40], [1, 60], [2, 70], [2, 80], [2, 80], [3, 100], [4, 110], [4, 120, 0, 0, "tahta 3"], [4, 180], [5, 180],
+      // qst.tutorial.* (içerik): zincir house -> garden -> decor -> upgrade -> gather -> workshop -> craft_bench.
+      // [AS, Sikke, İnci, İlham, onStart, ödül malzemesi]; AS = zincirin gerçekleşebildiği en erken kapı (Ev L2 AS 2, Atölye AS 3).
+      // 7. alan: öğretici anlatım/animasyon süresi (sn); docs/61 §3.4 dakika dakika akış (ev 3. dk, bahçe 5., dekor 6., yükseltme 10., Atölye 12., tezgâh 15.).
+      [1, 80, 0, 0, "", "", 170], [1, 90, 0, 0, "", "", 60], [1, 100, 0, 0, "", "", 30], [2, 130, 0, 0, "", "odun 6", 60], [2, 100, 0, 0, "", "odun 6", 30], [3, 150, 0, 0, "", "odun 6", 60], [3, 150, 0, 0, "tahta 3", "", 60],
+      [3, 60], [4, 110], [4, 120, 0, 0, "tahta 3"], [4, 180], [5, 180],
       [6, 150], [6, 150, 0, 10], [7, 180], [8, 320], [9, 385, 5], [7, 180], [7, 180, 0, 10], [9, 385], [12, 670], [15, 1155, 5], [12, 445], [12, 670], [14, 640], [14, 640], [14, 965, 5],
       [5, 80], [5, 90], [6, 110], [7, 120], [8, 215], [8, 215], [12, 445], [18, 1995],
       [3, 45], [5, 125], [6, 150], [12, 445], [15, 770],
@@ -541,7 +547,7 @@ export const DEFAULT_CONFIG = {
       [4, 105], [7, 180], [8, 215], [9, 260], [12, 445], [15, 770],
       [8, 105, 0, 10], [8, 105],
     ] as (number | string)[][],
-    tutorialCount: 12,
+    tutorialCount: 7,
     /** docs/27 §3.7 dağılım denetimi: AS 1-5 / 6-9 / 10-15 / 16-25. */
     byBand: [[1, 5, 20], [6, 9, 22], [10, 15, 17], [16, 25, 1]] as [number, number, number][],
     /** 1.1+ görevleri (sakin öyküleri): Sikke k çarpanı dağılımı. VARSAYIM. */
@@ -633,6 +639,8 @@ export const DEFAULT_CONFIG = {
     market: 15,
     overhead: 3,
     jitter: 0.5, // süre x [1 - j/2, 1 + j/2]
+    /** Eylem süresi çarpanı AS ile doğrusal artar: AS <= from[0] iken from[1], AS >= to[0] iken to[1]. Ada büyüdükçe yerleştirme/gezinme/okuma uzar (VARSAYIM; oynatma testiyle güncellenmeli). */
+    pace: { from: [5, 1], to: [16, 1.45] } as { from: [number, number]; to: [number, number] },
   },
   /** docs/24 §3.12 profiller. `gundelik30` plan §3.2 "günde ~30 dk" yorumudur (docs/24 §8 açık karar 10 duyarlılığı). */
   profiles: [
