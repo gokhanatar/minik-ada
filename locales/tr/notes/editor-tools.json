@@ -1,0 +1,506 @@
+{
+  "ui.tools.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Editörde sağ kenardaki araç grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.tier": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Üç düğmeli kademe anahtarı grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.tier.easy": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kademe anahtarı: tek blok simgesi.",
+    "maxLen": 40
+  },
+  "ui.tools.tier.free": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kademe anahtarı: üç blok simgesi.",
+    "maxLen": 40
+  },
+  "ui.tools.tier.master": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kademe anahtarı: dişli simgesi.",
+    "maxLen": 40
+  },
+  "ui.tools.drawer": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Usta araçlarını açan düğme.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.move": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Konum.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.rotate": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Döndür.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.scale": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Boyut.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.copy": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Çoğalt.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.mirror": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Aynala.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.group": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Grupla.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.color": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Renk.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.shape": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Şekil.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.animate": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Canlandır.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.image": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Resim Tahtası.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.plans": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Plan rafı.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.mine": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Yaratımlarım, aç ve değiştir.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.sym": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Simetri.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.cut": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Kat kesiti.",
+    "maxLen": 40
+  },
+  "ui.tools.tool.modules": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç düğmesi: Modüller.",
+    "maxLen": 40
+  },
+  "ui.tools.step": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Konum adımı seçici grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.step.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Konum adımı düğmesi; {n} birim sayısı.",
+    "maxLen": 40
+  },
+  "ui.tools.move.left": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım kaydıran ok düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.move.right": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım kaydıran ok düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.move.fwd": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım kaydıran ok düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.move.back": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım kaydıran ok düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.move.up": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım kaydıran ok düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.move.down": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım kaydıran ok düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.yaw": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Döndürme adımı seçici grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.yaw.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Döndürme adımı düğmesi; {n} derece.",
+    "maxLen": 40
+  },
+  "ui.tools.rotate.left": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı saat yönünün tersine döndürür.",
+    "maxLen": 40
+  },
+  "ui.tools.rotate.right": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı saat yönünde döndürür.",
+    "maxLen": 40
+  },
+  "ui.tools.axis": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ölçek ekseni seçici grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.axis.all": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ölçek ekseni düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.axis.x": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ölçek ekseni düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.axis.y": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ölçek ekseni düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.axis.z": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ölçek ekseni düğmesi.",
+    "maxLen": 40
+  },
+  "ui.tools.scale.minus": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım küçültür.",
+    "maxLen": 40
+  },
+  "ui.tools.scale.plus": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçayı bir adım büyütür.",
+    "maxLen": 40
+  },
+  "ui.tools.mirror.flip_x": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçimi yerinde sağ-sol aynalar.",
+    "maxLen": 40
+  },
+  "ui.tools.mirror.flip_z": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçimi yerinde ön-arka aynalar.",
+    "maxLen": 40
+  },
+  "ui.tools.mirror.copy_x": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçimin sağ-sol ayna görüntüsünü kopya olarak ekler.",
+    "maxLen": 40
+  },
+  "ui.tools.mirror.copy_z": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçimin ön-arka ayna görüntüsünü kopya olarak ekler.",
+    "maxLen": 40
+  },
+  "ui.tools.group.multi": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dokunulan parçaları seçime ekleyen kipi açar/kapatır.",
+    "maxLen": 40
+  },
+  "ui.tools.group.count": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çoklu seçimdeki parça sayısı; {n} sayı.",
+    "maxLen": 40
+  },
+  "ui.tools.group.group": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçaları bir grup yapar.",
+    "maxLen": 40
+  },
+  "ui.tools.group.ungroup": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçanın grubunu çözer.",
+    "maxLen": 40
+  },
+  "ui.tools.group.clear": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çoklu seçimi boşaltır.",
+    "maxLen": 40
+  },
+  "ui.tools.color.channel": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çok renkli parçada hangi bölgenin boyanacağını seçer.",
+    "maxLen": 40
+  },
+  "ui.tools.color.channel.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Renk bölgesi düğmesi; {n} sıra.",
+    "maxLen": 40
+  },
+  "ui.tools.color.grid": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. 48 renkli tablo grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.color.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tablodaki renk düğmesi; {n} renk sırası, {v} ton sırası.",
+    "maxLen": 40
+  },
+  "ui.tools.color.dropper": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dokunulan parçanın rengini alır.",
+    "maxLen": 40
+  },
+  "ui.tools.color.mine": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Sekiz renklik kendi palet satırı.",
+    "maxLen": 40
+  },
+  "ui.tools.color.mine.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kendi paletindeki renk düğmesi; {n} sıra.",
+    "maxLen": 40
+  },
+  "ui.tools.color.save": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çalışma paletini kayıtlı paletlere ekler.",
+    "maxLen": 40
+  },
+  "ui.tools.color.load": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kayıtlı paleti çalışma paletine alır; {n} sıra.",
+    "maxLen": 40
+  },
+  "ui.tools.color.delete": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kayıtlı paleti siler; {n} sıra.",
+    "maxLen": 40
+  },
+  "ui.tools.shape.none": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçada tutamaç yoksa gösterilen uyku halindeki simge.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.length": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Uzunluk.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.width": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Genişlik.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.height": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Yükseklik.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.round": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Köşe yuvarlaklığı.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.taper": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Daralma.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.pitch": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Eğim.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.span": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Açıklık.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.steps": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Basamak.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.bend": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Eğilme.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.bulge": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Şişkinlik.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.radius": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Yarıçap.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.arc": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Yay.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.thick": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Kalınlık.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.count": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şekil tutamacı türü: Adet.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.up": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tutamacı bir adım artırır; {kind} tutamaç adı.",
+    "maxLen": 40
+  },
+  "ui.tools.handle.down": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tutamacı bir adım azaltır; {kind} tutamaç adı.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.spin": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Canlandır davranış karosu.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.sway": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Canlandır davranış karosu.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.bounce": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Canlandır davranış karosu.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.count": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareketli parça kotası; {n} kullanılan, {max} en çok.",
+    "maxLen": 40
+  },
+  "ui.tools.image.draw": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Seçili parçaya Resim Tahtasında çizim yapar.",
+    "maxLen": 40
+  },
+  "ui.tools.image.remove": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Parçadaki baskıyı kaldırır.",
+    "maxLen": 40
+  },
+  "ui.tools.image.has": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Parçaya resim basılı olduğunu gösteren işaret.",
+    "maxLen": 40
+  },
+  "ui.tools.plans.save": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Şu anki yaratımı plan rafına kaydeder.",
+    "maxLen": 40
+  },
+  "ui.tools.plans.slots": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Plan rafı doluluğu; {n} kayıtlı, {max} yuva.",
+    "maxLen": 40
+  },
+  "ui.tools.plans.build": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Planı yeni bir taslak olarak editörde açar.",
+    "maxLen": 40
+  },
+  "ui.tools.plans.delete": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Planı rafdan çöp kutusuna taşır.",
+    "maxLen": 40
+  },
+  "ui.tools.mine.open": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Bitmiş yaratımı editörde yeniden açar.",
+    "maxLen": 40
+  },
+  "ui.tools.modules.add": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Bitmiş yaratımı modül olarak sahneye ekler.",
+    "maxLen": 40
+  },
+  "ui.tools.sym.off": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Simetriyi kapatır.",
+    "maxLen": 40
+  },
+  "ui.tools.sym.x": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Her ekleme sağ-sol ikizlenir.",
+    "maxLen": 40
+  },
+  "ui.tools.sym.z": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Her ekleme ön-arka ikizlenir.",
+    "maxLen": 40
+  },
+  "ui.tools.cut": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kesit kaydırıcısı: üstteki parçalar gizlenir.",
+    "maxLen": 40
+  },
+  "ui.tools.cut.reset": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tüm parçaları yeniden gösterir.",
+    "maxLen": 40
+  },
+  "ui.board.title": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Resim çizim kaplaması.",
+    "maxLen": 40
+  },
+  "ui.board.tools": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç seçici grubu.",
+    "maxLen": 40
+  },
+  "ui.board.tool.brush": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Resim Tahtası araç düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.tool.eraser": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Resim Tahtası araç düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.tool.fill": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Resim Tahtası araç düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.tool.stamp": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Resim Tahtası araç düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.size": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Fırça boyu grubu.",
+    "maxLen": 40
+  },
+  "ui.board.size.0": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Fırça boyu düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.size.1": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Fırça boyu düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.size.2": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Fırça boyu düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.sym": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizim simetrisi grubu.",
+    "maxLen": 40
+  },
+  "ui.board.sym.0": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizim simetrisi düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.sym.1": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizim simetrisi düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.sym.2": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizim simetrisi düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.sym.3": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizim simetrisi düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.canvas": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. 64x64 çizim alanı.",
+    "maxLen": 40
+  },
+  "ui.board.stamps": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli seçici grubu.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.0": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.1": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.2": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.3": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.4": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.5": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.6": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.stamp.7": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Damga şekli düğmesi.",
+    "maxLen": 40
+  },
+  "ui.board.colors": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizim renk satırı.",
+    "maxLen": 40
+  },
+  "ui.board.shade": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Renk tonu (açık-koyu) grubu.",
+    "maxLen": 40
+  },
+  "ui.board.shade.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Renk tonu düğmesi; {n} sıra.",
+    "maxLen": 40
+  },
+  "ui.board.undo": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Son vuruşu geri alır.",
+    "maxLen": 40
+  },
+  "ui.board.clear": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Tuvali boşaltır; geri alınabilir.",
+    "maxLen": 40
+  },
+  "ui.board.cancel": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hiçbir şey kaydetmeden tahtadan çıkar.",
+    "maxLen": 40
+  },
+  "ui.board.confirm": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizimi kaydeder ve seçili parçaya basar.",
+    "maxLen": 40
+  }
+}

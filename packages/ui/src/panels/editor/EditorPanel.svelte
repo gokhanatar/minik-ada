@@ -7,6 +7,8 @@
   import type { PanelProps } from "../registry";
   import EditorGlyph from "./EditorGlyph.svelte";
   import Pict from "./Pict.svelte";
+  import ToolsOverlay from "../editor-tools/ToolsOverlay.svelte";
+  import { toolsPortOf } from "../editor-tools/model";
   import { editorPortOf, jarOf, PICT_CATEGORIES, PICTOGRAMS, toneColorIx, toneOfColorIx, TONE_COUNT, type EditorView } from "./model";
 
   // Yaratım editörü, Kolay Yapı (docs/14 §3.3, docs/66 İP-10): çerçevesiz kaplama. Sahne (3B) oyun
@@ -180,6 +182,10 @@
         <button type="button" class="plain64" aria-label={m.t("ui.editor.fix.drop")} onclick={() => port.dropToGround()}><EditorGlyph kind="drop" size={44} tint="var(--ink)" /></button>
         <button type="button" class="plain64" aria-label={m.t("ui.editor.fix.support")} onclick={() => port.addSupport()}><EditorGlyph kind="support" size={44} /></button>
       </div>
+    {/if}
+
+    {#if toolsPortOf(port.tools)}
+      <ToolsOverlay tools={toolsPortOf(port.tools)!} {folded} />
     {/if}
 
     <div class="bottom" class:faded={dragging}>

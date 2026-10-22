@@ -330,6 +330,11 @@ export class EditorStage {
     } else this.selBox.setEnabled(false);
   }
 
+  /** Parçanın sahne mesh'i (editor-tools: kat kesiti, canlandırma önizlemesi, baskı çıkartması). */
+  meshOf(pid: number): Mesh | undefined {
+    return this.parts.get(pid)?.mesh;
+  }
+
   /** Sürüklenen parçanın özgün mesh'ini soluklaştırır. */
   hideOriginal(pid: number | null): void {
     this.hiddenPid = pid;

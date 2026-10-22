@@ -76,3 +76,4 @@ export * as wordPicker from "./shared/word-picker";
 export * as childMode from "./shared/child-mode";
 export * as event from "./systems/event";
 export { PHOTO_RATIOS, PHOTO_SOURCES, photoHandlers, type PhotoRatioKey } from "./systems/photo";
+export { PALETTE_COLORS, PALETTE_SLOTS, paletteHandlers, savedPalettes } from "./systems/palette";

@@ -1,4 +1,4 @@
-import { creationGeoms, creationSupport, MAGNET_EASY, snapPart, type PartGeom, type PartXf, type SnapKind, type Store } from "@minik/core";
+import { creationGeoms, creationSupport, MAGNET_EASY, snapPart, type Magnet, type PartGeom, type PartXf, type SnapKind, type Store } from "@minik/core";
 import type { ContentDb } from "@minik/content";
 import type { Creation, CreationPartTuple } from "@minik/schema";
 import * as E from "@minik/ui/editor";
@@ -119,6 +119,9 @@ export class EditorSession {
   nudge = 0;
   idea: E.IdeaCard | null = null;
   readonly shelf: ShelfEntry[];
+  /** Mıknatıs ve yere indirme kademeye göre değişir (editor-tools yazar; Kolay: yerde, 1 hücre, 90 derece). */
+  magnet: Magnet = MAGNET_EASY;
+  groundNew = true;
   private undoN = 0;
   private redoN = 0;
   private ideaN = 0;
@@ -192,7 +195,8 @@ export class EditorSession {
     this.nudge++;
   }
 
-  private edited(): void {
+  /** Editör yığınına bir adım yazıldı (editor-tools kendi komutlarında da çağırır). */
+  edited(): void {
     this.undoN = Math.min(200, this.undoN + 1);
     this.redoN = 0;
   }
@@ -281,9 +285,9 @@ export class EditorSession {
       part = { ref: it.ref };
       xf = { pos: raw, yaw: 0, tilt: 0, scale: it.scale };
     }
-    const res = snapPart({ root, content: this.d.content, creation: c, part, raw: xf, magnet: MAGNET_EASY, radius: { socket: SOCKET_RADIUS } });
+    const res = snapPart({ root, content: this.d.content, creation: c, part, raw: xf, magnet: this.magnet, radius: { socket: SOCKET_RADIUS } });
     const out: PartXf = { pos: [res.transform.pos[0], res.transform.pos[1], res.transform.pos[2]], yaw: res.transform.yaw, tilt: res.transform.tilt, scale: res.transform.scale };
-    if (res.kind !== "socket") out.pos[1] = 0;
+    if (res.kind !== "socket" && this.groundNew) out.pos[1] = 0;
     return { xf: out, kind: res.kind, pair: res.socketPair };
   }
 
