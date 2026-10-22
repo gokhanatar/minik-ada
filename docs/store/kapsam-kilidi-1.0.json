@@ -26,7 +26,7 @@
     "quests": 60,
     "events": 2,
     "npcs": 8,
-    "collections": 23,
+    "collections": 45,
     "research": 32
   },
   "flagsOff": ["online.account", "online.sync", "online.friends", "online.visit", "online.challenge", "online.publicDiscovery", "shop.pearlPacks", "shop.club", "world.map", "video.orbitClip", "editor.ruleBlocks", "debug.menu"],
