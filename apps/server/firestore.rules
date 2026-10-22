@@ -1,0 +1,261 @@
+rules_version = '2';
+
+// Minik - Firestore Guvenlik Kurallari (docs/40 s3.9, docs/33 s3.9, docs/29).
+// Ilkeler: varsayilan ret; sunucu-otoriter belgeler istemci yazimina kapali (Admin SDK kurallari asar);
+// istemcinin yazdigi her belgede alan beyaz listesi + tur + aralik; serbest metin yok.
+// Kimlik: Auth uid = ebeveyn hesabi. Aktif cocuk/yetiskin profili ozel talepte (`pid`, `ab`);
+// talepleri `profileActivate` Function'i yazar. `moderator` talebi yalnizca konsoldan verilir.
+// App Check Firestore'da urun duzeyinde ZORUNLU KIP ile uygulanir (kural dilinde `request.app` yoktur):
+// firebase.json README'deki "App Check" adimi.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- yardimcilar ---------------------------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function activePid() {
+      return request.auth.token.get('pid', null);
+    }
+    function ageBand() {
+      return request.auth.token.get('ab', null);
+    }
+    function moderatorClaim() {
+      return signedIn() && request.auth.token.get('moderator', false) == true;
+    }
+    function ownsAccount(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function playerDoc(p) {
+      return get(/databases/$(database)/documents/players/$(p)).data;
+    }
+    // Aktif profil p mi VE p'nin sahibi bu hesap mi (silinmis profil sayilmaz).
+    function isMe(p) {
+      return signedIn() && p is string && activePid() == p
+        && exists(/databases/$(database)/documents/players/$(p))
+        && playerDoc(p).ownerUid == request.auth.uid
+        && playerDoc(p).get('deleted', false) != true;
+    }
+    function consent(p, feature) {
+      let c = get(/databases/$(database)/documents/accounts/$(request.auth.uid)/consents/$(p)).data;
+      return c.state == 'granted' && c.features.get(feature, false) == true;
+    }
+    // owner'in arkadas listesinde other `active` mi.
+    function isActiveFriend(owner, other) {
+      return exists(/databases/$(database)/documents/players/$(owner)/friends/$(other))
+        && get(/databases/$(database)/documents/players/$(owner)/friends/$(other)).data.status == 'active';
+    }
+    // Aktif profil, owner'in aktif arkadasi ve ziyaret onayi var.
+    function isFriendViewer(owner) {
+      return signedIn() && activePid() != null && isActiveFriend(owner, activePid()) && consent(activePid(), 'friendsVisit');
+    }
+    function stickerOk(s) {
+      return s in [
+        'social.sticker.heart_01', 'social.sticker.cozy_01', 'social.sticker.funny_01', 'social.sticker.beautiful_01',
+        'social.sticker.unusual_01', 'social.sticker.clap_01', 'social.sticker.star_01', 'social.sticker.wave_01'
+      ];
+    }
+
+    // --- uzaktan yapilandirma ----------------------------------------------------------------------
+
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // --- hesap -----------------------------------------------------------------------------------
+
+    match /accounts/{uid} {
+      allow read: if ownsAccount(uid);
+      allow write: if false;
+      match /consents/{p} {
+        allow read: if ownsAccount(uid);
+        allow write: if false;
+      }
+    }
+
+    // --- oyuncu ----------------------------------------------------------------------------------
+
+    match /players/{p} {
+      allow read: if isMe(p);
+      allow create, delete: if false;
+      // Istemcinin yazabildigi TEK alan: gorunurluk tercihi. `public` yalnizca dogrulanmis yetiskin
+      // profilinde; cocuk profilinde kuralda da arayuzde de yoktur (plan s7.10, docs/29 s3.11).
+      allow update: if isMe(p)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility'])
+        && request.resource.data.visibility in ['private', 'friends', 'public']
+        && (request.resource.data.visibility == 'private' || consent(p, 'friendsVisit'))
+        && (request.resource.data.visibility != 'public'
+            || (resource.data.ageBand == 'adult' && resource.data.flags.get('adultVerified', false) == true));
+
+      match /private/{doc} {
+        allow read: if isMe(p);
+        allow write: if false;
+      }
+      match /devices/{d} {
+        allow read: if isMe(p);
+        allow create, delete: if false;
+        allow update: if isMe(p) && consent(p, 'cloudSave')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeq'])
+          && request.resource.data.lastSeq is int
+          && request.resource.data.lastSeq >= resource.data.lastSeq;
+      }
+      // Gelen kutusu (istemci sozlesmesi): cikartma bildirimleri; yalniz sunucu yazar.
+      match /inbox/{r} {
+        allow read: if isMe(p);
+        allow write: if false;
+      }
+      match /friends/{f} {
+        allow read: if isMe(p);
+        allow write: if false;
+      }
+      match /blocks/{o} {
+        allow read: if isMe(p);
+        allow write: if false;
+      }
+      match /hidden/{k} {
+        allow read: if isMe(p);
+        allow write: if false;
+      }
+    }
+
+    // Arkadasa gorunen kart ve yayin ustverisi: yalnizca sunucu yazar.
+    match /profiles/{p} {
+      allow read: if isMe(p) || (resource.data.get('hidden', false) != true && isFriendViewer(p));
+      allow write: if false;
+    }
+    match /islands/{p} {
+      allow read: if isMe(p) || (resource.data.status == 'approved' && isFriendViewer(p));
+      allow write: if false;
+    }
+
+    // --- arkadaslik: yalnizca QR / ebeveyn kodu eslesmesi (Function), istemci istek YAZAMAZ ------------
+
+    match /friendRequests/{id} {
+      allow read: if isMe(resource.data.fromPlayerId) || isMe(resource.data.toPlayerId);
+      allow write: if false;
+    }
+    match /pairings/{id} {
+      allow read, write: if false;
+    }
+    match /parentCodes/{id} {
+      allow read, write: if false;
+    }
+
+    // --- ziyaret ve cikartma ---------------------------------------------------------------------
+
+    // Ziyaret kaydi yalnizca `visitRecord` Function'iyla yazilir (aktif arkadas + onay denetimi sunucuda).
+    // Ziyaretci kendi kaydini okur; ev sahibi ziyaretciyi GOREMEZ (docs/29 s3.9).
+    match /visits/{id} {
+      allow read: if isMe(resource.data.visitorId);
+      allow write: if false;
+    }
+
+    // Tepki = hazir cikartma kimligi + hucre. Serbest alan kabul edilmez (docs/33 s3.9 sart 4).
+    match /reactions/{id} {
+      allow read: if isMe(resource.data.toPlayerId) || isMe(resource.data.fromPlayerId);
+      allow create: if isMe(request.resource.data.fromPlayerId)
+        && request.resource.data.keys().hasOnly(['fromPlayerId', 'toPlayerId', 'stickerId', 'cell', 'targetUid', 'state', 'createdAt'])
+        && request.resource.data.keys().hasAll(['fromPlayerId', 'toPlayerId', 'stickerId', 'cell', 'state', 'createdAt'])
+        && request.resource.data.toPlayerId is string
+        && request.resource.data.toPlayerId != request.resource.data.fromPlayerId
+        && stickerOk(request.resource.data.stickerId)
+        && request.resource.data.cell is int
+        && request.resource.data.cell >= 0 && request.resource.data.cell < 65536
+        && (!('targetUid' in request.resource.data) || (request.resource.data.targetUid is int && request.resource.data.targetUid >= 0))
+        && request.resource.data.state == 'new'
+        && request.resource.data.createdAt == request.time
+        && isActiveFriend(request.resource.data.toPlayerId, request.resource.data.fromPlayerId)
+        && consent(request.resource.data.fromPlayerId, 'friendsVisit');
+      // Ev sahibi yalnizca toplar (`state: collected`) veya birakir.
+      allow update: if isMe(resource.data.toPlayerId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+        && resource.data.state == 'new'
+        && request.resource.data.state == 'collected';
+      allow delete: if isMe(resource.data.toPlayerId);
+    }
+
+    // --- planlar -----------------------------------------------------------------------------------
+
+    // Yazar: sunucu (Storage tetikleyicisi). Okur: sahip; onayli ise arkadas kitlesi; `public` yalnizca yetiskin gorur.
+    match /publishedBlueprints/{id} {
+      allow read: if isMe(resource.data.ownerId)
+        || (resource.data.status == 'approved'
+            && ((resource.data.audience == 'friends' && isFriendViewer(resource.data.ownerId))
+                || (resource.data.audience == 'public' && signedIn() && ageBand() == 'adult')));
+      allow write: if false;
+    }
+
+    // --- sikayet ve moderasyon -----------------------------------------------------------------------
+
+    // Sikayet yalnizca `report` Function'iyla yazilir (kategori/not dogrulamasi, hiz siniri, cocukta serbest not yok).
+    // Cocuk profilinde ebeveyn kapisi gerekmez (docs/33 s3.5). Yalnizca moderator okur.
+    match /reports/{id} {
+      allow read: if moderatorClaim();
+      allow write: if false;
+    }
+    match /moderationQueue/{id} {
+      allow read: if moderatorClaim();
+      allow write: if false;
+    }
+    // Moderasyon araci (apps/admin): itirazlar ve denetim gunlugu; yalniz moderator okur, yalniz sunucu yazar.
+    match /appeals/{id} {
+      allow read: if moderatorClaim();
+      allow write: if false;
+    }
+    match /auditLog/{id} {
+      allow read: if moderatorClaim();
+      allow write: if false;
+    }
+    match /moderationDecisions/{id} {
+      allow read: if moderatorClaim();
+      allow write: if false;
+    }
+
+    // --- yetki ve Inci: yalnizca sunucu yazar ------------------------------------------------------------
+
+    match /entitlements/{p} {
+      allow read: if isMe(p);
+      allow write: if false;
+    }
+    match /pearlLedger/{p} {
+      allow read: if isMe(p);
+      allow write: if false;
+      match /entries/{e} {
+        allow read: if isMe(p);
+        allow write: if false;
+      }
+    }
+    match /purchases/{tx} {
+      allow read, write: if false;
+    }
+
+    // --- silme istegi (tek dokunusla; ebeveyn kapisi istemcide) --------------------------------------------
+
+    // Istemci yalnizca `requested` + `immediate:false` yazar; 30 gun penceresini ve gizlemeyi Function kurar.
+    // Hemen/kalici silme yalnizca e-posta onayi baglantisiyla (Function) hizlanir.
+    match /deletionRequests/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'scope', 'playerId', 'immediate', 'state', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'scope', 'playerId', 'immediate', 'state', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.scope in ['profile', 'account']
+        && request.resource.data.immediate == false
+        && request.resource.data.state == 'requested'
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.scope == 'account'
+            ? request.resource.data.playerId == null
+            : (request.resource.data.playerId is string
+               && exists(/databases/$(database)/documents/players/$(request.resource.data.playerId))
+               && playerDoc(request.resource.data.playerId).ownerUid == request.auth.uid));
+    }
+
+    // idempotency, rateLimits ve eslesmeyen her yol: varsayilan ret.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "projects": {
+    "default": "minik-dev",
+    "dev": "minik-dev",
+    "prod": "minik-prod"
+  },
+  "targets": {},
+  "etags": {}
+}

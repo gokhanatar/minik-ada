@@ -1,0 +1,238 @@
+import { sha256, toHex } from "@minik/core";
+import { LIMITS, PAIRING, STICKER_IDS } from "../config";
+import { fail, ok, toMs, type Caller, type Deps, type Res } from "../ports";
+import type { FriendDoc, FriendRequestDoc, ParentCodeDoc, PairingDoc, PlayerDoc, ProfileCard, ReactionDoc, VisitDoc } from "../types";
+import { hasConsent, paths, rateLimit, requireProfile, type Env } from "./common";
+
+const enc = new TextEncoder();
+export const hashToken = (t: string): string => toHex(sha256(enc.encode(t)));
+
+/** Karisan karakterler cikarilmis 31 harflik alfabe (docs/29 s3.8 yol B). */
+export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+export function formatParentCode(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < PAIRING.parentCodeLength; i++) s += CODE_ALPHABET[bytes[i % bytes.length]! % CODE_ALPHABET.length];
+  return s;
+}
+
+const hexBytes = (hex: string): Uint8Array => new Uint8Array(hex.match(/../g)!.map((h) => parseInt(h, 16)));
+const requestPath = (id: string) => `friendRequests/${id}`;
+const pairingPath = (id: string) => `pairings/${id}`;
+const parentCodePath = (hash: string) => `parentCodes/${hash}`;
+
+async function friendCap(deps: Deps, pid: string, p: PlayerDoc): Promise<Res<void>> {
+  const cap = p.ageBand === "adult" ? LIMITS.friendCapAdult : LIMITS.friendCapChild;
+  const friends = await deps.db.query(`players/${pid}/friends`, [{ field: "status", op: "in", value: ["active", "pending_parent"] }], cap + 1);
+  if (friends.length >= cap) return fail("friend_cap");
+  const pending = await deps.db.query<FriendRequestDoc>("friendRequests", [{ field: "fromPlayerId", op: "==", value: pid }, { field: "state", op: "==", value: "pending_parent" }], LIMITS.pendingRequestCap + 1);
+  if (pending.length >= LIMITS.pendingRequestCap) return fail("pending_cap");
+  return ok(undefined);
+}
+
+async function blocked(deps: Deps, a: string, b: string): Promise<boolean> {
+  return !!(await deps.db.get(paths.block(a, b))) || !!(await deps.db.get(paths.block(b, a)));
+}
+
+async function eligible(env: Env, caller: Caller): Promise<Res<PlayerDoc & { id: string }>> {
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  if (!(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
+  return me;
+}
+
+/** Yol A adim 1: yan yana QR. Belirtec 120 sn gecerli, tek kullanimlik; ham belirtec saklanmaz. */
+export async function pairingCreate(env: Env, caller: Caller): Promise<Res<{ pairingId: string; token: string; expiresAt: number }>> {
+  const { db, clock, ids } = env.deps;
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
+  if (!rl.ok) return rl;
+  const token = ids.random(16);
+  const pairingId = ids.random(8);
+  const markBytes = hexBytes(ids.random(3));
+  const doc: PairingDoc = {
+    hostPlayerId: me.value.id,
+    tokenHash: hashToken(token),
+    mark: [markBytes[0]! % 12, markBytes[1]! % 12, markBytes[2]! % 12],
+    guestPlayerId: null,
+    state: "open",
+    expiresAt: clock.nowMs() + PAIRING.tokenTtlMs,
+  };
+  await db.set(pairingPath(pairingId), doc);
+  return ok({ pairingId, token, expiresAt: doc.expiresAt });
+}
+
+/** Adim 2-3: tarayan cihaz; ev sahibinin karti + 3 piktogramlik eslesme isareti doner. */
+export async function pairingRedeem(env: Env, caller: Caller, input: { pairingId: string; token: string }): Promise<Res<{ host: ProfileCard; mark: [number, number, number] }>> {
+  const { db, clock } = env.deps;
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  return db.runTransaction<Res<{ host: ProfileCard; mark: [number, number, number] }>>(async (tx) => {
+    const p = await tx.get<PairingDoc>(pairingPath(input.pairingId));
+    if (!p || p.state !== "open") return fail("pairing_invalid");
+    if (clock.nowMs() > p.expiresAt) return fail("pairing_expired");
+    if (p.tokenHash !== hashToken(input.token)) return fail("pairing_invalid");
+    if (p.hostPlayerId === me.value.id) return fail("self_pairing");
+    if (await blocked(env.deps, p.hostPlayerId, me.value.id)) return fail("pairing_invalid");
+    const card = await tx.get<ProfileCard>(paths.profile(p.hostPlayerId));
+    if (!card) return fail("pairing_invalid");
+    tx.update(pairingPath(input.pairingId), { guestPlayerId: me.value.id, state: "redeemed" });
+    return ok({ host: card, mark: p.mark });
+  });
+}
+
+/** Adim 4: ev sahibi, karsi ekrandaki isareti secer. Dogruysa iki taraf icin `pending_parent` istegi acilir. */
+export async function pairingConfirm(env: Env, caller: Caller, input: { pairingId: string; mark: [number, number, number] }): Promise<Res<{ requestId: string }>> {
+  const { db, clock, ids } = env.deps;
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  const p = await db.get<PairingDoc>(pairingPath(input.pairingId));
+  if (!p || p.state !== "redeemed" || p.hostPlayerId !== me.value.id || !p.guestPlayerId) return fail("pairing_invalid");
+  if (clock.nowMs() > p.expiresAt) return fail("pairing_expired");
+  if (!Array.isArray(input.mark) || input.mark.length !== 3 || input.mark.some((m, i) => m !== p.mark[i])) return fail("mark_mismatch");
+  const guest = await db.get<PlayerDoc>(paths.player(p.guestPlayerId));
+  if (!guest) return fail("pairing_invalid");
+  for (const [pid, pd] of [[me.value.id, me.value as PlayerDoc], [p.guestPlayerId, guest]] as const) {
+    const cap = await friendCap(env.deps, pid, pd);
+    if (!cap.ok) return cap;
+  }
+  const requestId = ids.random(10);
+  const req: FriendRequestDoc = { fromPlayerId: p.guestPlayerId, toPlayerId: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: clock.nowMs(), expiresAt: clock.nowMs() + PAIRING.requestTtlMs };
+  await db.set(requestPath(requestId), req);
+  await db.update(pairingPath(input.pairingId), { state: "confirmed" });
+  return ok({ requestId });
+}
+
+/** Yol B: ebeveyn kodu. Yalnizca ebeveyn alaninda uretilir (istemci kapisi); 48 saat, tek kullanimlik. */
+export async function parentCodeCreate(env: Env, caller: Caller): Promise<Res<{ code: string; expiresAt: number }>> {
+  const { db, clock, ids } = env.deps;
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
+  if (!rl.ok) return rl;
+  const code = formatParentCode(hexBytes(ids.random(PAIRING.parentCodeLength)));
+  const doc: ParentCodeDoc = { playerId: me.value.id, expiresAt: clock.nowMs() + PAIRING.parentCodeTtlMs, used: false };
+  await db.set(parentCodePath(hashToken(code)), doc);
+  return ok({ code, expiresAt: doc.expiresAt });
+}
+
+export async function parentCodeRedeem(env: Env, caller: Caller, input: { code: string }): Promise<Res<{ requestId: string; host: ProfileCard }>> {
+  const { db, clock, ids } = env.deps;
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  // Hatali deneme siniri: saatte 5 (yanlis kodlar da sayilir).
+  const rl = await rateLimit(env.deps, "parentCodeAttempt", me.value.id);
+  if (!rl.ok) return rl;
+  const hash = hashToken(input.code.trim().toUpperCase());
+  const doc = await db.get<ParentCodeDoc>(parentCodePath(hash));
+  if (!doc || doc.used || clock.nowMs() > doc.expiresAt) return fail("code_invalid");
+  if (doc.playerId === me.value.id || (await blocked(env.deps, doc.playerId, me.value.id))) return fail("code_invalid");
+  const host = await db.get<PlayerDoc>(paths.player(doc.playerId));
+  const card = await db.get<ProfileCard>(paths.profile(doc.playerId));
+  if (!host || !card) return fail("code_invalid");
+  for (const [pid, pd] of [[me.value.id, me.value as PlayerDoc], [doc.playerId, host]] as const) {
+    const cap = await friendCap(env.deps, pid, pd);
+    if (!cap.ok) return cap;
+  }
+  const requestId = ids.random(10);
+  const req: FriendRequestDoc = { fromPlayerId: me.value.id, toPlayerId: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: clock.nowMs(), expiresAt: clock.nowMs() + PAIRING.requestTtlMs };
+  await db.set(requestPath(requestId), req);
+  await db.update(parentCodePath(hash), { used: true });
+  return ok({ requestId, host: card });
+}
+
+/**
+ * Ebeveyn onayi/reddi (istemcide ebeveyn kapisi arkasinda). Iki taraf da onaylarsa `Friend` iki tarafta
+ * `active`. Red sessizdir: karsi tarafa bilgi gitmez, istek 14 gun sonra temizlenir.
+ */
+export async function friendResolve(env: Env, caller: Caller, input: { requestId: string; approve: boolean }): Promise<Res<{ state: FriendRequestDoc["state"] }>> {
+  const { db, clock } = env.deps;
+  if (!caller.appCheck) return fail("app_check_required");
+  return db.runTransaction<Res<{ state: FriendRequestDoc["state"] }>>(async (tx) => {
+    const r = await tx.get<FriendRequestDoc>(requestPath(input.requestId));
+    if (!r || r.state !== "pending_parent") return fail("request_invalid");
+    if (clock.nowMs() > r.expiresAt) {
+      tx.update(requestPath(input.requestId), { state: "expired" });
+      return ok({ state: "expired" });
+    }
+    const from = await tx.get<PlayerDoc>(paths.player(r.fromPlayerId));
+    const to = await tx.get<PlayerDoc>(paths.player(r.toPlayerId));
+    if (!from || !to) return fail("request_invalid");
+    const side = from.ownerUid === caller.uid ? "from" : to.ownerUid === caller.uid ? "to" : null;
+    if (side === null) return fail("not_party");
+    if (!input.approve) {
+      tx.update(requestPath(input.requestId), { state: "declined" });
+      return ok({ state: "declined" });
+    }
+    const parentOk = { ...r.parentOk, [side]: true };
+    if (parentOk.from && parentOk.to) {
+      const now = clock.nowMs();
+      tx.set(paths.friend(r.fromPlayerId, r.toPlayerId), { playerId: r.toPlayerId, addedVia: r.via, status: "active", at: now } satisfies FriendDoc);
+      tx.set(paths.friend(r.toPlayerId, r.fromPlayerId), { playerId: r.fromPlayerId, addedVia: r.via, status: "active", at: now } satisfies FriendDoc);
+      tx.update(requestPath(input.requestId), { parentOk, state: "active" });
+      return ok({ state: "active" });
+    }
+    tx.update(requestPath(input.requestId), { parentOk });
+    return ok({ state: "pending_parent" });
+  });
+}
+
+/** Arkadas silme tek tarafli ve aninda; engelleme yeniden eslesmeyi kalici kapatir (docs/29 s3.8). */
+export async function friendRemove(env: Env, caller: Caller, input: { friendId: string; block: boolean }): Promise<Res<void>> {
+  const { db, clock } = env.deps;
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  await db.delete(paths.friend(me.value.id, input.friendId));
+  await db.delete(paths.friend(input.friendId, me.value.id));
+  if (input.block) {
+    await db.set(paths.block(me.value.id, input.friendId), { at: clock.nowMs() });
+    // Engellenen profilin cikartmalari silinir.
+    const inbox = await db.query<ReactionDoc>("reactions", [{ field: "toPlayerId", op: "==", value: me.value.id }]);
+    for (const r of inbox) if (r.data.fromPlayerId === input.friendId) await db.delete(`reactions/${r.id}`);
+  }
+  return ok(undefined);
+}
+
+const isActiveFriend = async (deps: Deps, owner: string, other: string): Promise<boolean> => (await deps.db.get<FriendDoc>(paths.friend(owner, other)))?.status === "active";
+
+/** `reactions/{id}` olusturma tetikleyicisi: kota ve gecerlilik (kurallar sekli denetler, kota burada). */
+export async function onReactionCreated(env: Env, reactionId: string): Promise<"kept" | "removed"> {
+  const { db, clock } = env.deps;
+  const path = `reactions/${reactionId}`;
+  const r = await db.get<ReactionDoc>(path);
+  if (!r) return "removed";
+  const drop = async (): Promise<"removed"> => {
+    await db.delete(path);
+    return "removed";
+  };
+  if (!(STICKER_IDS as readonly string[]).includes(r.stickerId)) return drop();
+  if (!(await isActiveFriend(env.deps, r.toPlayerId, r.fromPlayerId)) || (await blocked(env.deps, r.toPlayerId, r.fromPlayerId))) return drop();
+  const host = await db.get<PlayerDoc>(paths.player(r.toPlayerId));
+  if (!host || host.deleted === true || !(await hasConsent(env.deps, host.ownerUid, r.toPlayerId, "receiveStickers"))) return drop();
+  const rl = await rateLimit(env.deps, "stickerPerHostPerDay", `${r.fromPlayerId}_${r.toPlayerId}`);
+  if (!rl.ok) return drop();
+  await db.update(path, { createdAtMs: toMs(r.createdAt) || clock.nowMs() });
+  // Ada basina saklanan cikartma 40: dolunca en eski duser (docs/29 s3.10 madde 4).
+  const inbox = await db.query<ReactionDoc & { createdAtMs?: number }>("reactions", [{ field: "toPlayerId", op: "==", value: r.toPlayerId }, { field: "state", op: "==", value: "new" }]);
+  const cap = 40;
+  if (inbox.length > cap) {
+    const sorted = [...inbox].sort((a, b) => (a.data.createdAtMs ?? 0) - (b.data.createdAtMs ?? 0));
+    for (const x of sorted.slice(0, inbox.length - cap)) if (x.id !== reactionId) await db.delete(`reactions/${x.id}`);
+  }
+  return "kept";
+}
+
+/** `visits/{id}` tetikleyicisi: yalnizca aktif arkadas adasi icin kayit tutulur; ev sahibine gosterilmez. */
+export async function onVisitCreated(env: Env, visitId: string): Promise<"kept" | "removed"> {
+  const { db, clock } = env.deps;
+  const path = `visits/${visitId}`;
+  const v = await db.get<VisitDoc>(path);
+  if (!v) return "removed";
+  if (!(await isActiveFriend(env.deps, v.hostId, v.visitorId)) || !(await db.get(paths.player(v.visitorId)))) {
+    await db.delete(path);
+    return "removed";
+  }
+  await db.update(path, { createdAtMs: toMs(v.at) || clock.nowMs() });
+  return "kept";
+}

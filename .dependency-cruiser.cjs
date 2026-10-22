@@ -37,14 +37,14 @@ module.exports = {
       name: "online/firebase-sdk-only-in-services-firebase",
       comment: "Firebase SDK'sı yalnızca packages/services-firebase içinde (K12: 1.0 paketinde üçüncü taraf SDK yok)",
       severity: "error",
-      from: { pathNot: "^packages/services-firebase/" },
+      from: { pathNot: "^(packages/services-firebase|apps/server|apps/admin)/" },
       to: { path: "node_modules/(firebase|@firebase)/" },
     },
     {
       name: "online/game-only-via-features-online",
       comment: "apps/game services-firebase'e yalnızca features/online üzerinden erişir",
       severity: "error",
-      from: { path: "^apps/", pathNot: "^apps/game/src/features/online/" },
+      from: { path: "^apps/game/", pathNot: "^apps/game/src/features/online/" },
       to: { path: "^packages/services-firebase/" },
     },
     {
@@ -67,6 +67,20 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/game/src/features/online/index[.]ts$" },
       to: { path: "^apps/game/src/features/online/(compose|qr|sources|config)[.]ts$", dependencyTypesNot: ["dynamic-import"] },
+    },
+    {
+      name: "server/no-game-or-package-dependency",
+      comment: "apps/game ve packages/* (services-firebase haric) @minik/server'a bagimli olamaz (docs/adr/0008)",
+      severity: "error",
+      from: { path: "^(apps/game|packages)/", pathNot: "^packages/services-firebase/" },
+      to: { path: "^apps/server/" },
+    },
+    {
+      name: "server/no-firebase-outside-services-firebase",
+      comment: "firebase* paketleri yalnizca packages/services-firebase ve apps/server icinde kullanilir",
+      severity: "error",
+      from: { path: "^(apps/game|packages)/", pathNot: "^packages/services-firebase/" },
+      to: { dependencyTypes: ["npm", "npm-dev", "npm-peer", "npm-optional"], path: "node_modules/(firebase|firebase-admin|firebase-functions|firebase-tools|@firebase|@google-cloud)/" },
     },
     {
       name: "core/system-isolation",

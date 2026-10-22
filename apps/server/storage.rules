@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// Minik - Cloud Storage Guvenlik Kurallari (docs/40 s3.8-3.9).
+// Buyuk ikili dosyalar (kayit, anlik goruntu, plan) burada; ada durumu Firestore belgesine sigdirilmaz.
+// Istemci YALNIZCA `saves/{p}/incoming/` ve `plans-incoming/{p}/` altina yazar; terfi eden her sey Function yazar.
+// App Check Storage'da urun duzeyinde zorunlu kipte uygulanir (README).
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function activePid() {
+      return request.auth.token.get('pid', null);
+    }
+    function ageBand() {
+      return request.auth.token.get('ab', null);
+    }
+    function moderatorClaim() {
+      return signedIn() && request.auth.token.get('moderator', false) == true;
+    }
+    function isMe(p) {
+      return signedIn() && activePid() == p
+        && firestore.exists(/databases/(default)/documents/players/$(p))
+        && firestore.get(/databases/(default)/documents/players/$(p)).data.ownerUid == request.auth.uid
+        && firestore.get(/databases/(default)/documents/players/$(p)).data.get('deleted', false) != true;
+    }
+    function consent(p, feature) {
+      let c = firestore.get(/databases/(default)/documents/accounts/$(request.auth.uid)/consents/$(p)).data;
+      return c.state == 'granted' && c.features.get(feature, false) == true;
+    }
+    function isActiveFriend(owner, other) {
+      return firestore.exists(/databases/(default)/documents/players/$(owner)/friends/$(other))
+        && firestore.get(/databases/(default)/documents/players/$(owner)/friends/$(other)).data.status == 'active';
+    }
+    function isFriendViewer(owner) {
+      return signedIn() && activePid() != null && isActiveFriend(owner, activePid()) && consent(activePid(), 'friendsVisit');
+    }
+
+    // --- tam kayit ---------------------------------------------------------------------------------
+
+    // Yukleme kutusu: yazar yalnizca sahip + bulut kaydi onayi; 6 MB; dosya adi `{deviceId}-{seq}.minik`. Okunamaz.
+    match /saves/{p}/incoming/{file} {
+      allow read: if false;
+      allow write: if isMe(p) && consent(p, 'cloudSave')
+        && request.resource != null
+        && request.resource.size <= 6 * 1024 * 1024
+        && request.resource.contentType == 'application/x-minik-island'
+        && file.matches('[0-9a-f-]{36}-[0-9]+[.]minik');
+    }
+    match /saves/{p}/current.minik {
+      allow read: if isMe(p);
+      allow write: if false;
+    }
+    match /saves/{p}/history/{file} {
+      allow read: if isMe(p);
+      allow write: if false;
+    }
+    match /saves/{p}/conflict/{file} {
+      allow read: if isMe(p);
+      allow write: if false;
+    }
+
+    // --- ada anlik goruntusu -------------------------------------------------------------------------
+
+    // Yalnizca ONAYLI surum okunur (on denetim, docs/33 s3.4). Sahip her zaman okur.
+    match /snapshots/{p}/{file} {
+      allow write: if false;
+      allow read: if isMe(p)
+        || (isFriendViewer(p)
+            && firestore.get(/databases/(default)/documents/islands/$(p)).data.status == 'approved'
+            && (file == string(firestore.get(/databases/(default)/documents/islands/$(p)).data.snapshotVer) + '.minik'
+                || file == 'thumb-' + string(firestore.get(/databases/(default)/documents/islands/$(p)).data.snapshotVer) + '.webp'));
+    }
+
+    // Denetim gorselleri: yalnizca moderator.
+    match /review/{p}/{ver}/{file} {
+      allow read: if moderatorClaim();
+      allow write: if false;
+    }
+
+    // --- planlar -------------------------------------------------------------------------------------
+
+    match /plans-incoming/{p}/{file} {
+      allow read: if false;
+      allow write: if isMe(p) && consent(p, 'publishPlans')
+        && request.resource != null
+        && request.resource.size <= 64 * 1024
+        && request.resource.contentType == 'application/x-minik-plan'
+        && file.matches('[A-Za-z0-9_-]{8,40}[.]minikplan')
+        && request.resource.metadata.get('audience', 'friends') in ['friends', 'public']
+        && (request.resource.metadata.get('audience', 'friends') != 'public' || ageBand() == 'adult');
+    }
+    match /plans/{planId}/plan.minikplan {
+      allow write: if false;
+      allow read: if signedIn() && firestore.exists(/databases/(default)/documents/publishedBlueprints/$(planId))
+        && (isMe(firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.ownerId)
+            || (firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.status == 'approved'
+                && ((firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.audience == 'friends'
+                     && isFriendViewer(firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.ownerId))
+                    || (firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.audience == 'public'
+                        && ageBand() == 'adult'))));
+    }
+
+    // --- veri indirme paketi -----------------------------------------------------------------------------
+
+    match /exports/{uid}/{file} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
