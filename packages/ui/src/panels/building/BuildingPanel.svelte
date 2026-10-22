@@ -13,6 +13,7 @@
   import upgrade from "./upgrade.svelte";
   import { actionGlyph, isBuildingSource, skinCmd, specializeCmd, type BuildingView, type SpecOption, type SubView } from "./model";
   import type { UiCommand } from "../../types";
+  import type * as P from "./model";
 
   // Bina paneli (docs/66 İP-07, docs/10 §3.7): alttan yarım sayfa. Başlık: bina resmi + seviye noktaları
   // + uzmanlık rozeti; yükselt düğmesi (şartlar tamamsa zıplar); eylem şeridi (açık eylemler resimli,
@@ -52,6 +53,28 @@
     if (!view || s.current) return;
     if (s.switchCost.some((c) => c.have < c.need)) return;
     if (send(specializeCmd(view.id, s.key))) specPick = null;
+  }
+
+  // Eylem şeridi düğmesi (docs/66 İP-18): açık eylem oyun özelliğine gider, kilitli eylem yükseltme ekranını açar.
+  // Olmazsa düğme sallanır (geri bildirim; sessiz ölü düğme yok).
+  let shaking = $state<string | null>(null);
+  function pressAction(a: P.ActionEntry) {
+    if (!view || !source) return;
+    let ok = true;
+    if (!a.open) {
+      if (view.upgrade && !view.stored) sub = "upgrade";
+      else ok = false;
+    } else {
+      const r = source.runAction(a.key);
+      if (r.kind === "fail") ok = false;
+      else if (r.kind === "view") {
+        if (r.view !== "specialize") sub = r.view;
+        else if (view.specs.length) specPick = view.specs.find((s) => !s.current)?.key ?? null;
+        else if (view.upgrade && !view.stored) sub = "upgrade";
+        else ok = false;
+      }
+    }
+    shaking = ok ? null : a.key;
   }
 
   const ready = $derived(!!view?.upgrade?.ready);
@@ -102,14 +125,14 @@
         {#if source.openEditor && view.actions.some((a) => a.open && a.key === "creation_editor")}<Btn aria={m.t("ui.editor.enter")} onpress={() => source.openEditor?.()}><EditorGlyph kind="parts" size={40} /></Btn>{/if}
       </div>
 
-      <div class="actions" role="list" aria-label={m.t("ui.building.actions")}>
+      <div class="actions" role="group" aria-label={m.t("ui.building.actions")}>
         {#each view.actions as a (a.key)}
-          <span class="action" class:locked={!a.open} role="listitem" aria-label={actionLabel(a.key)}>
+          <button type="button" class="action" class:locked={!a.open} class:shake={shaking === a.key} aria-label={actionLabel(a.key)} onclick={() => pressAction(a)} onanimationend={() => (shaking = null)}>
             <Glyph kind={actionGlyph(a.key)} size={40} tint={a.open ? "var(--accent)" : "var(--ink-soft)"} />
             {#if !a.open}
               <span class="lv" aria-hidden="true">{#each Array(a.level) as _, i (i)}<span class="dot sm" class:on={i < view.level}></span>{/each}</span>
             {/if}
-          </span>
+          </button>
         {/each}
       </div>
 
@@ -217,8 +240,39 @@
     gap: 4px;
     inline-size: 64px;
     block-size: 64px;
+    padding: 0;
+    border: 0;
     border-radius: 20px;
     background: var(--accent-soft);
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 90ms ease-out;
+  }
+  .action:active {
+    transform: scale(0.92);
+  }
+  .action.shake {
+    animation: bld-shake 320ms ease-in-out;
+  }
+  @keyframes bld-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-6px);
+    }
+    75% {
+      transform: translateX(6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .action,
+    .action.shake {
+      animation: none;
+      transition: none;
+    }
   }
   .action.locked {
     background: var(--line);

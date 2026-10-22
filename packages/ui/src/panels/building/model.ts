@@ -174,6 +174,9 @@ export interface BuildingView {
 
 export type SubView = "home" | "upgrade" | "craft" | "research" | "market" | "skin";
 
+/** Eylem düğmesi sonucu (docs/66 İP-18): alt ekran aç, bitti (panel kapandı / dünya eylemi başladı) ya da olmadı. */
+export type ActionOutcome = { kind: "view"; view: SubView | "specialize" } | { kind: "done" } | { kind: "fail" };
+
 /** Panel -> dünya köprüsü; oyun özelliği uygular. */
 export interface BuildingSource {
   view(): BuildingView | null;
@@ -187,6 +190,8 @@ export interface BuildingSource {
   place(ref: string): void;
   /** Başka bir binanın panelini açar (Kütüphane araştırması gibi). Kimlik: bina tanımı. */
   openBuilding(id: string, view?: SubView): void;
+  /** Eylem şeridi düğmesi: oyun özelliği anahtarı panele/etkinliğe bağlar (apps/game buildings/actions.ts). */
+  runAction(key: string): ActionOutcome;
   /** Atölye: yaratım editörünü açar (docs/66 İP-10); yoksa düğme görünmez. */
   openEditor?(): void;
 }

@@ -4,6 +4,7 @@ import { avatarKey, AvatarView, compileAvatar, createPaletteMaterial, PoseProjec
 import type { SaveRoot } from "@minik/schema";
 import { registerFeature, type GameContext } from "../../app/context";
 import { AUTO_RADIUS, AvatarBrain, pickWeighted, WANDER_MAX, WANDER_MIN, type BrainEvent, type Goal, type Seat } from "./brain";
+import { setActivityRunner } from "./api";
 import { FlyLayer } from "./fly";
 import { groundHit } from "./ground";
 import { AvatarNav, cellOfM, centerOf, type Pt } from "./nav";
@@ -238,6 +239,21 @@ function mount(ctx: GameContext): void {
       },
     ),
   );
+
+  // Bina eylem şeridi (features/buildings/actions.ts): binanın etkileşim noktasına yürü ve etkinlik yap.
+  // `anims` tercih sırasıdır; ilk bulunan anahtarın en yakın noktası seçilir. Nokta/yol yoksa false.
+  setActivityRunner((uid, anims) => {
+    if (ctx.services.visit.active || ctx.services.photo.active) return false;
+    const pts = playerPoints(store.getRoot(), content, uid);
+    for (const a of anims) {
+      const p = pts.filter((q) => q.animKey === a).sort((u, v) => Math.hypot(u.x - brain.x, u.z - brain.z) - Math.hypot(v.x - brain.x, v.z - brain.z))[0];
+      if (!p) continue;
+      brain.poke();
+      if (goActivity(p, false)) return true;
+    }
+    return false;
+  });
+  off.push(() => setActivityRunner(null));
 
   // ---------------------------------------------------------------- durum değişimi
   let lastIsland = store.getRoot().islands[0];

@@ -1,4 +1,5 @@
 import { AS_THRESHOLDS, conditions, idIndex, ilhamCap, market, researchTier, storageCap, type ContentLookup } from "@minik/core";
+import { isDeferredAction } from "@minik/content";
 import type { Condition, SaveRoot } from "@minik/schema";
 import type { buildingPanel as P } from "@minik/ui";
 
@@ -308,6 +309,8 @@ export function buildingView(root: SaveRoot, content: ContentLike, uid: number):
       const dot = key.indexOf(".");
       // Uzmanlığa özgü eylem yalnızca seçili uzmanlıkta görünür.
       if (dot >= 0 && key.slice(0, dot) !== b.spec) continue;
+      // 1.1'e ertelenmiş eylem hiç çizilmez (docs/adr/0007).
+      if (isDeferredAction(key)) continue;
       actions.push({ key, level: i + 1, open: i + 1 <= b.level });
     }
   });

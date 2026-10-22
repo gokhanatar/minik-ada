@@ -240,6 +240,8 @@ function mountTerrainTools(ctx: GameContext): void {
   });
   const offUi = ctx.ui.onEvent((ev) => {
     if (ev.type === "panel.closed" && ev.id === "terrain") leave();
+    // Bina eylem şeridinden (features/buildings/actions.ts) arazi fırçasına geçiş.
+    if (ev.type === "custom" && ev.name === "terrain.enter") enter();
   });
   const offFrame = ctx.loop.onFrame((dt) => preview.update(dt));
 

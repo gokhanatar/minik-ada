@@ -9,7 +9,7 @@ import type { buildingPanel as P } from "@minik/ui";
 export interface BuildingSourceDeps {
   compute(): P.BuildingView | null;
   subscribe(fn: () => void): () => void;
-  world: Pick<P.BuildingSource, "previewUpgrade" | "endPreview" | "focusSource" | "place" | "openBuilding" | "openEditor">;
+  world: Pick<P.BuildingSource, "previewUpgrade" | "endPreview" | "focusSource" | "place" | "openBuilding" | "openEditor" | "runAction">;
 }
 
 export interface BuildingSourceImpl extends P.BuildingSource {

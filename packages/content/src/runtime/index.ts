@@ -62,3 +62,5 @@ export class ContentDb {
     return this.byId.size;
   }
 }
+
+export { BUILDING_ACTION_ROUTES, PANEL_TARGETS, VIEW_TARGETS, isDeferredAction, parseActionRoute, type BuildingActionRoute } from "../building-actions";

@@ -36,6 +36,9 @@
     touch-action: manipulation;
     flex: none;
   }
+  .btn:active {
+    transform: scale(0.94);
+  }
   .btn.confirm {
     background: var(--valid);
     color: white;

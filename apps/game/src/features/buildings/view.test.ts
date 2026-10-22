@@ -129,7 +129,7 @@ describe("bina paneli görünümü", () => {
   it("kaynak: abone yalnızca değişimde bildirilir", () => {
     const { s, uid } = withWorkshop();
     let seen = 0;
-    const world = { previewUpgrade() {}, endPreview() {}, focusSource: () => false, place() {}, openBuilding() {} };
+    const world = { previewUpgrade() {}, endPreview() {}, focusSource: () => false, place() {}, openBuilding() {}, runAction: () => ({ kind: "fail" as const }) };
     const src = createBuildingSource({ compute: () => buildingView(s.getRoot(), content, uid), subscribe: (fn) => s.subscribe(fn), world });
     const off = src.subscribe(() => seen++);
     expect(seen).toBe(1);

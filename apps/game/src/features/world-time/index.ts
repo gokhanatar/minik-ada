@@ -112,6 +112,11 @@ function mountWorldTime(ctx: GameContext): void {
     }
   };
 
+  // Bina eylem şeridinden (features/buildings/actions.ts) Gök paneli.
+  const offDialOpen = ctx.ui.onEvent((ev) => {
+    if (ev.type === "custom" && ev.name === "sky.open") ctx.ui.open("sky", { port: dialPort });
+  });
+
   // --- Takvim etkinlikleri ---
   const events = () => runPendingEvents(ctx.store, ctx.content, deviceDate(new Date(), dateOverride), (ev, data) => ctx.log.event("event", ev, data));
 
@@ -137,7 +142,7 @@ function mountWorldTime(ctx: GameContext): void {
   };
   document.addEventListener("visibilitychange", onVisible);
 
-  teardown = [offStore, offSim, offFrame, () => document.removeEventListener("visibilitychange", onVisible), () => dialOff?.(), () => sky.dispose()];
+  teardown = [offDialOpen, offStore, offSim, offFrame, () => document.removeEventListener("visibilitychange", onVisible), () => dialOff?.(), () => sky.dispose()];
   (window as unknown as Record<string, unknown>)["__minikSky"] = { sky, state, setDial, events };
 }
 

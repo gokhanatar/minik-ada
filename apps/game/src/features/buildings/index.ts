@@ -4,6 +4,7 @@ import type { SaveRoot } from "@minik/schema";
 import type { buildingPanel as P } from "@minik/ui";
 import { byPrefix } from "../../app/interactions";
 import { registerFeature, type GameContext } from "../../app/context";
+import { runBuildingAction } from "./actions";
 import { UpgradePreview } from "./preview";
 import { createBuildingSource, type BuildingSourceDeps, type BuildingSourceImpl } from "./source";
 import { buildingOfUid, buildingView, type ContentLike } from "./view";
@@ -73,6 +74,9 @@ function makeSource(ctx: GameContext, uid: number): BuildingSourceImpl {
     openEditor() {
       ctx.ui.close(PANEL);
       ctx.ui.emit("editor.open", { uid });
+    },
+    runAction(key) {
+      return runBuildingAction(ctx, PANEL, uid, key);
     },
     openBuilding(id, view) {
       const root = ctx.store.getRoot();

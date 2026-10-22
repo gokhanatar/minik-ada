@@ -1,5 +1,6 @@
 import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
 import { z } from "zod";
+import { parseActionRoute } from "../building-actions";
 
 /**
  * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
@@ -181,6 +182,16 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         if (!lv.unlocks.some((u) => u.kind === "action")) issues.push({ rule: "V-B01", file, id, message: `L${lv.level}: en az bir yeni eylem açmalı ("sadece sayı" yükseltmesi yasak)` });
         checkCost(file, id, lv.cost, false);
         for (const u of lv.unlocks) if (u.kind === "recipe" || u.kind === "item") ref(file, id, u.id);
+        // V-B05: her eylem anahtarının işleyicisi (panel/alt ekran/etkinlik) ya da ertelemesi olmalı.
+        for (const u of lv.unlocks) {
+          if (u.kind !== "action" || !u.key) continue;
+          const route = parseActionRoute(u.key);
+          if (!route) issues.push({ rule: "V-B05", file, id, message: `L${lv.level}: "${u.key}" eyleminin işleyicisi/ertelemesi yok (building-actions.ts)` });
+          else if (route.via === "act") {
+            const have = new Set((lv.spatial?.interactionPoints ?? []).filter((p) => p.for.includes("player")).map((p) => p.animKey));
+            if (!route.anims.some((a) => have.has(a))) issues.push({ rule: "V-B05", file, id, message: `L${lv.level}: "${u.key}" için etkileşim noktası yok (${route.anims.join("/")})` });
+          }
+        }
       });
       buildings.push({ id, file, def: b });
     }
