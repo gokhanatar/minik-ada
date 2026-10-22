@@ -156,10 +156,14 @@ export function refreshUnlocks(s: SimState): void {
         }
         break;
       case "lateBuy":
-        if (s.vIx >= d.vIx && s.as >= d.gateAs) makeBuyable(s, d.ix);
+        if (s.vIx >= d.vIx && s.day >= (d.avail ?? 0) && s.as >= d.gateAs) makeBuyable(s, d.ix);
         break;
       case "lateFree":
-        if (s.vIx >= d.vIx && s.as >= d.gateAs) makeKnown(s, d.ix);
+        if (s.vIx >= d.vIx && s.day >= (d.avail ?? 0) && s.as >= d.gateAs) {
+          // Yeni sürüm dekoru kataloğa girer: "yeni tarif" açılımıdır (docs/24 §3.13).
+          if (s.dState[d.ix] !== 2 && s.t > 0) logUnlock(s, "tarif");
+          makeKnown(s, d.ix);
+        }
         break;
       case "market":
         if (pazar >= 2 && s.as >= d.gateAs) makeBuyable(s, d.ix);
@@ -181,7 +185,7 @@ export function refreshUnlocks(s: SimState): void {
   }
   releasePendingRecipes(s);
   // Görevler.
-  for (const q of cat.quests) if (s.quests[q.ix] === 0 && s.as >= q.as && s.vIx >= q.vIx) {
+  for (const q of cat.quests) if (s.quests[q.ix] === 0 && s.as >= q.as && s.vIx >= q.vIx && s.day >= (q.avail ?? 0)) {
     s.quests[q.ix] = 1;
     s.questOpenAct[q.ix] = s.stats.actions;
     // docs/27 §3.2: onStart malzemesi görev etkinleşince verilir (görevsiz oyuncuya da).
@@ -194,7 +198,7 @@ export function refreshUnlocks(s: SimState): void {
       if (s.markersRevealed > x.markerSeq) s.discState[x.ix] = 1;
     } else if (x.cat === "season") {
       if (s.event.active && s.as >= x.gateAs) s.discState[x.ix] = 1;
-    } else if (s.as >= x.gateAs && s.vIx >= x.vIx) s.discState[x.ix] = 1;
+    } else if (s.as >= x.gateAs && s.vIx >= x.vIx && s.day >= (x.avail ?? 0)) s.discState[x.ix] = 1;
   }
 }
 
@@ -799,16 +803,24 @@ export function minigame(s: SimState, fishing: boolean): number {
   const sec = spend(s, s.cfg.minigame.sec);
   s.ilhamCharges--;
   s.ilham = Math.min(ilhamCap(s), s.ilham + ilhamPerUse(s));
-  earn(s, minigameSikke(s.cfg, s.as), "minioyun");
+  // Sikke yalnızca ilk buluşta (yeni balık türü / yeni plak); tekrar tur Sikke vermez (docs/24 §3.5).
+  let first = false;
   if (fishing) {
     s.fishCaught++;
     const speciesCap = Math.min(s.cfg.pages.fish, [0, 6, 12, 18, 22, 24][lvl(s, "iskele")] ?? 24);
-    if (s.fishSpecies < speciesCap && s.rng.chance(0.5)) s.fishSpecies++;
+    if (s.fishSpecies < speciesCap && s.rng.chance(0.5)) {
+      s.fishSpecies++;
+      first = true;
+    }
     checkPets(s);
   } else {
     const recCap = [0, 0, 8, 16, 20, 24][lvl(s, "muzik")] ?? 24;
-    if (s.records < Math.min(recCap, 12) && s.rng.chance(0.5)) s.records++;
+    if (s.records < Math.min(recCap, 12) && s.rng.chance(0.5)) {
+      s.records++;
+      first = true;
+    }
   }
+  if (first) earn(s, minigameSikke(s.cfg, s.as), "minioyun");
   addEp(s, s.cfg.effort.ep.minigame, "activity");
   checkPages(s);
   return sec;

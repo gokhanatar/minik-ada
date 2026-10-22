@@ -118,10 +118,12 @@ describe("bozuk yapılandırma alarmları tetikler", () => {
     expect(alarmsFor(cfg, {})["A12"]!.durum).toBe("kirmizi");
   });
 
-  it("istek ödülü core coinReward ile aynı doğrusal kural", () => {
+  it("istek ödülü core coinReward ile aynı kural", () => {
     const cfg = cloneConfig();
     expect(cfg.income.requestBase).toBe(npc.REQUEST_COIN.base);
     expect(cfg.income.requestSlope).toBe(npc.REQUEST_COIN.slope);
+    expect(cfg.income.requestQuad).toBe(npc.REQUEST_COIN.quad);
+    expect(cfg.income.requestQuadFrom).toBe(npc.REQUEST_COIN.quadFrom);
     for (const as of [1, 6, 15, 25]) expect(requestSikke(cfg, as, 1)).toBe(npc.coinReward(as, 100));
   });
 

@@ -85,8 +85,8 @@ export function novelty(cfg: SimConfig, base: number, repeat: boolean): number {
 }
 
 /** docs/24 §3.5 Sikke kaynakları. */
-/** İstek ödülü core `coinReward` ile aynı doğrusal kural: (taban + eğim x AS) x z (docs/20 §3.5). */
-export const requestSikke = (cfg: SimConfig, as: number, z: number): number => r5((cfg.income.requestBase + cfg.income.requestSlope * as) * z);
+/** İstek ödülü core `coinReward` ile aynı kural: (taban + eğim x AS + kare x max(0, AS - başlangıç)^2) x z (docs/20 §3.5). */
+export const requestSikke = (cfg: SimConfig, as: number, z: number): number => r5((cfg.income.requestBase + cfg.income.requestSlope * as + cfg.income.requestQuad * Math.max(0, as - cfg.income.requestQuadFrom) ** 2) * z);
 export const questSikke = (cfg: SimConfig, as: number, k: number): number => r5(cfg.income.questBase * gScale(cfg, as) * k);
 export const discoverySikke = (cfg: SimConfig, as: number): number => r5(cfg.income.discovery * gScale(cfg, as));
 export const dailySikke = (cfg: SimConfig, as: number): number => r5(cfg.income.daily * gScale(cfg, as));

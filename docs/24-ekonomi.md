@@ -118,26 +118,26 @@ L6/L7 kapıları (1.1+, öneri; aç = binanın açıldığı AS): `L6 = min(max(
 | 18 | 9.088 | 889 | 16,67 | 15 | L4: Depo, Kafe, Kütüphane (kademe IV); Laboratuvar L3; Spor Sahası L2 |
 | 19 | 10.017 | 929 | 19,67 | 16 | L4: Koru ve Taş Ocağı, İskele; Müzik Stüdyosu L3; Meydan L2 |
 | 20 | 10.986 | 969 | 23,21 | 17 | L4: Usta Kulübesi, Hayvan Köşesi, Gözlemevi; Spor Sahası L3 |
-| 21 | 13.175 | 2.189 | 27,39 | 18 | L5: Ev, Bahçe; L4: Laboratuvar, Pazar; Meydan L3 |
-| 22 | 15.737 | 2.562 | 32,32 | 19 | Atölye L5 (150 parça, plan 30, simetri); L4: Müzik Stüdyosu, Spor Sahası |
-| 23 | 18.728 | 2.991 | 38,14 | 20 | L5: Depo, Koru ve Taş Ocağı, Kafe, Kütüphane (İlham 300, kademe V); Meydan L4 |
-| 24 | 22.210 | 3.482 | 45,01 | 21 | L5: Usta Kulübesi, Hayvan Köşesi, İskele, Gözlemevi, Pazar |
-| 25 | 26.258 | 4.048 | 53,11 | 22 | L5: Laboratuvar, Müzik Stüdyosu, Spor Sahası, Meydan (16 binanın tamamı L5). **1.0 AS ve parsel tavanı.** |
-| 26 | 30.954 | 4.696 | 62,67 | 23 | (1.1+) 1.1-1.2 binaları docs/10 §3.2 AS'lerinde (Terzi 9 ... Oyun Parkı 20) kurulabilir; Foto Stüdyosu L5 (1.2) |
-| 27 | 36.394 | 5.440 | 73,95 | 25 | - |
-| 28 | 42.683 | 6.289 | 87,26 | 26 | Sera L5 (1.2); L6 (aç <= 10: Ev, Bahçe, Atölye, Depo, Kafe, Kütüphane (kademe VI), Koru ve Taş Ocağı, İskele, Usta Kulübesi, Terzi). **1.1 AS ve parsel tavanı.** |
-| 29 | 49.944 | 7.261 | 102,97 | 26 | Plaj ve Havuz L5 (1.2); L6 (aç 11) |
-| 30 | 58.316 | 8.372 | 121,50 | 27 | Oyun Parkı L5 (1.2); 24 binanın tamamı L5'e ulaşabilir; L6 (aç 12) |
-| 31 | 67.955 | 9.639 | 143,37 | 29 | L6 (aç 13) |
-| 32 | 79.039 | 11.084 | 169,18 | 30 | L6 (aç 14); L7 (aç <= 10; Kütüphane kademe VII). **1.2 AS ve parsel tavanı.** |
-| 33 | 91.769 | 12.730 | 199,63 | 31 | L6 (aç 15); L7 (aç 11) |
-| 34 | 106.373 | 14.604 | 235,56 | 32 | L6 (aç 16); L7 (aç 12) |
-| 35 | 123.110 | 16.737 | 277,96 | 33 | L6 (aç 17); L7 (aç 13) |
-| 36 | 142.271 | 19.161 | 328,00 | 33 | L6 (aç 18); L7 (aç 14). **1.3 AS ve parsel tavanı.** |
-| 37 | 164.185 | 21.914 | 387,04 | 34 | L6 (aç 19); L7 (aç 15) |
-| 38 | 189.226 | 25.041 | 456,70 | 35 | L6 (aç 20); L7 (aç 16) |
-| 39 | 217.815 | 28.589 | 538,91 | 35 | L7 (aç 17) |
-| 40 | 250.426 | 32.611 | 635,91 | 36 | L7 (aç 18-20): bütün binalar L7; son parsel. **1.4 AS ve parsel tavanı**; "Ada Ustası" unvanı. Sonrası seviye yok (§3.3 son paragraf); Usta İşleri 2.0'da |
+| 21 | 13.127 | 2.141 | 27,39 | 18 | L5: Ev, Bahçe; L4: Laboratuvar, Pazar; Meydan L3 |
+| 22 | 15.623 | 2.496 | 32,32 | 19 | Atölye L5 (150 parça, plan 30, simetri); L4: Müzik Stüdyosu, Spor Sahası |
+| 23 | 18.524 | 2.901 | 38,14 | 20 | L5: Depo, Koru ve Taş Ocağı, Kafe, Kütüphane (İlham 300, kademe V); Meydan L4 |
+| 24 | 21.888 | 3.364 | 45,01 | 21 | L5: Usta Kulübesi, Hayvan Köşesi, İskele, Gözlemevi, Pazar |
+| 25 | 25.783 | 3.895 | 53,11 | 22 | L5: Laboratuvar, Müzik Stüdyosu, Spor Sahası, Meydan (16 binanın tamamı L5). **1.0 AS ve parsel tavanı.** |
+| 26 | 30.284 | 4.501 | 62,67 | 23 | (1.1+) 1.1-1.2 binaları docs/10 §3.2 AS'lerinde (Terzi 9 ... Oyun Parkı 20) kurulabilir; Foto Stüdyosu L5 (1.2) |
+| 27 | 35.476 | 5.192 | 73,95 | 25 | - |
+| 28 | 41.455 | 5.979 | 87,26 | 26 | Sera L5 (1.2); L6 (aç <= 10: Ev, Bahçe, Atölye, Depo, Kafe, Kütüphane (kademe VI), Koru ve Taş Ocağı, İskele, Usta Kulübesi, Terzi). **1.1 AS ve parsel tavanı.** |
+| 29 | 48.331 | 6.876 | 102,97 | 26 | Plaj ve Havuz L5 (1.2); L6 (aç 11) |
+| 30 | 56.227 | 7.896 | 121,50 | 27 | Oyun Parkı L5 (1.2); 24 binanın tamamı L5'e ulaşabilir; L6 (aç 12) |
+| 31 | 65.282 | 9.055 | 143,37 | 29 | L6 (aç 13) |
+| 32 | 75.654 | 10.372 | 169,18 | 30 | L6 (aç 14); L7 (aç <= 10; Kütüphane kademe VII). **1.2 AS ve parsel tavanı.** |
+| 33 | 87.519 | 11.865 | 199,63 | 31 | L6 (aç 15); L7 (aç 11) |
+| 34 | 101.077 | 13.558 | 235,56 | 32 | L6 (aç 16); L7 (aç 12) |
+| 35 | 116.554 | 15.477 | 277,96 | 33 | L6 (aç 17); L7 (aç 13) |
+| 36 | 134.204 | 17.650 | 328,00 | 33 | L6 (aç 18); L7 (aç 14). **1.3 AS ve parsel tavanı.** |
+| 37 | 154.313 | 20.109 | 387,04 | 34 | L6 (aç 19); L7 (aç 15) |
+| 38 | 177.200 | 22.887 | 456,70 | 35 | L6 (aç 20); L7 (aç 16) |
+| 39 | 203.229 | 26.029 | 538,91 | 35 | L7 (aç 17) |
+| 40 | 232.806 | 29.577 | 635,91 | 36 | L7 (aç 18-20): bütün binalar L7; son parsel. **1.4 AS ve parsel tavanı**; "Ada Ustası" unvanı. Sonrası seviye yok (§3.3 son paragraf); Usta İşleri 2.0'da |
 
 1.1-1.2'de gelecek 8 binanın açılış AS'leri docs/10 §3.2 ile aynıdır: Terzi 9, Liman 12, Müze 13, Sanat Stüdyosu 15, Foto Stüdyosu 16, Sera 18, Plaj ve Havuz 19, Oyun Parkı 20. Hepsi AS <= 20'de açılır ve 1.1/1.2 tavanlarına sığar; 24 binanın tamamı AS 30'da L5'e ulaşabilir (docs/11).
 

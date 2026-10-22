@@ -226,7 +226,7 @@ export function lateScale(cfg: SimConfig, thr: readonly number[]): number[] {
   return cfg.versions.map((v, i) => {
     if (i === 0 || cfg.cp.lateScaleMode === "yok") return 1;
     if (cfg.cp.lateScaleMode === "sabit") return cfg.cp.lateScaleFixed[v.id] ?? 1;
-    return step(v.asCap) / step(cfg.versions[0]!.asCap);
+    return (step(v.asCap) / step(cfg.versions[0]!.asCap)) * (cfg.cp.lateBoost[v.id] ?? 1);
   });
 }
 
@@ -400,7 +400,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     const size = nextSize();
     salt++;
     const price = priceAs >= 0 ? recipePrice(cfg, priceAs, cfg.catalog.rarityBySize[size]!) : 0;
-    return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0, gather: null });
+    return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt, vIx), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0, gather: null });
   };
 
   // AS ödülü (docs/16 §3.2 "Ada Seviyesi ödülü"): AS atlayınca bedelsiz açılır; kalan adet AS 2..25 arasına yayılır.
@@ -527,11 +527,12 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     for (let i = 0; i < v.decor; i++) {
       const gate = lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.decor));
       const buy = h(7, vIx * 1000 + i) % 1000 < cfg.catalog.lateBuyShare * 1000;
-      synth(buy ? "lateBuy" : "lateFree", gate, vIx, buy ? gate : -1);
+      const ix = synth(buy ? "lateBuy" : "lateFree", gate, vIx, buy ? gate : -1);
+      decor[ix]!.avail = v.day + Math.floor((i * v.drip) / Math.max(1, v.decor));
     }
     for (let i = 0; i < v.discoveries; i++) {
       const gate = lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.discoveries));
-      addDisc({ cat: "late", gateAs: gate, markerSeq: -1, needsCondition: (i % 3) as 0 | 1 | 2, vIx, cp: dcp(vIx), mats: [], nodes: [], decor: [], partTypes: 0, recipe: -1 });
+      addDisc({ cat: "late", gateAs: gate, markerSeq: -1, needsCondition: (i % 3) as 0 | 1 | 2, vIx, cp: dcp(vIx), mats: [], nodes: [], decor: [], partTypes: 0, recipe: -1, avail: v.day + Math.floor((i * v.drip) / Math.max(1, v.discoveries)) });
     }
     partTypesByVersion.push(v.partTypes);
     familiesByVersion.push(Math.max(1, Math.round(v.partTypes / 5)));

@@ -198,7 +198,7 @@
       "capacity": {
         "creation.maxParts": 40
       },
-      "cpValue": 120
+      "cpValue": 85
     },
     {
       "level": 2,
@@ -387,7 +387,7 @@
       "capacity": {
         "creation.maxParts": 80
       },
-      "cpValue": 150
+      "cpValue": 100
     },
     {
       "level": 3,
@@ -631,7 +631,7 @@
         "creation.maxParts": 80,
         "blueprint.shelf": 10
       },
-      "cpValue": 200
+      "cpValue": 95
     },
     {
       "level": 4,
@@ -837,7 +837,7 @@
         "creation.maxParts": 120,
         "blueprint.shelf": 20
       },
-      "cpValue": 260,
+      "cpValue": 105,
       "needsSpec": true
     },
     {
@@ -1089,7 +1089,7 @@
         "blueprint.shelf": 30,
         "animate.slots": 8
       },
-      "cpValue": 340
+      "cpValue": 280
     }
   ],
   "specializations": [
