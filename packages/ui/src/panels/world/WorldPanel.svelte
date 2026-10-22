@@ -213,6 +213,13 @@
   {:else if current === "friends"}
     <div class="pane" data-pane="friends">
       <div class="empty" role="status"><Icon id="icon.world.friends" size={72} />{#if view.friends > 0}<b dir="ltr">{m.number(view.friends)}</b>{/if}</div>
+      {#if source?.openOnline}
+        <div class="row">
+          <IconButton icon="icon.world.friends" size={TARGET} variant="confirm" label={m.t("ui.online.friends.title")} onpress={() => source.openOnline?.("friends")} />
+          <IconButton icon="icon.obj.visit" size={TARGET} label={m.t("ui.online.visits.title")} onpress={() => source.openOnline?.("visits")} />
+          <IconButton icon="icon.nav.me" size={TARGET} label={m.t("ui.online.account.title")} onpress={() => source.openOnline?.("account")} />
+        </div>
+      {/if}
     </div>
   {:else}
     <div class="pane" data-pane={current}>

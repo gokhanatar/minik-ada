@@ -79,5 +79,6 @@ export { selectSettingsData, SPEND_DEFAULT, type GateAnswerView, type GateQuesti
 export * as buildingPanel from "./panels/building/model";
 export * as bookPanel from "./panels/book/model";
 export * as worldPanel from "./panels/world/model";
+export * as onlinePanel from "./panels/online/model";
 export { registerEconomyHelp, type EconomyHelpSource, type HelpWay, type WayKind } from "./economy-help/model";
 export { healthArt, type HealthArtId } from "./panels/health/art";

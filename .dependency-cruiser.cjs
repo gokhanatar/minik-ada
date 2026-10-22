@@ -13,7 +13,7 @@ const forbidden = (from, toList, comment) =>
     to: { path: pkg(to) },
   }));
 
-const ALL = ["schema", "core", "content", "geo", "i18n", "platform", "services", "render", "input", "ui", "testkit"];
+const ALL = ["schema", "core", "content", "geo", "i18n", "platform", "services", "services-firebase", "render", "input", "ui", "testkit"];
 const except = (...allowed) => ALL.filter((p) => !allowed.includes(p));
 
 module.exports = {
@@ -30,8 +30,44 @@ module.exports = {
     ...forbidden("render", except("render", "schema", "core", "content", "geo"), ""),
     ...forbidden("input", except("input", "core"), ""),
     ...forbidden("ui", except("ui", "schema", "core", "i18n"), ""),
-    ...forbidden("testkit", ["render", "input", "ui"], ""),
+    ...forbidden("testkit", ["render", "input", "ui", "services-firebase"], ""),
+    ...forbidden("services-firebase", except("services-firebase", "schema", "core", "services", "testkit"), "Firebase uygulamaları yalnızca schema/core/services'e (ve testlerde testkit'e) bağlanır"),
     ...forbidden("audio", except("core"), "audio yalnızca core tiplerine/olaylarına bağımlıdır (docs/34 §3.1)"),
+    {
+      name: "online/firebase-sdk-only-in-services-firebase",
+      comment: "Firebase SDK'sı yalnızca packages/services-firebase içinde (K12: 1.0 paketinde üçüncü taraf SDK yok)",
+      severity: "error",
+      from: { pathNot: "^packages/services-firebase/" },
+      to: { path: "node_modules/(firebase|@firebase)/" },
+    },
+    {
+      name: "online/game-only-via-features-online",
+      comment: "apps/game services-firebase'e yalnızca features/online üzerinden erişir",
+      severity: "error",
+      from: { path: "^apps/", pathNot: "^apps/game/src/features/online/" },
+      to: { path: "^packages/services-firebase/" },
+    },
+    {
+      name: "online/game-only-dynamic-import",
+      comment: "features/online services-firebase'i yalnızca dinamik import (veya silinen tip içe aktarma) ile alır; böylece varsayılan derlemede ağaçtan atılır",
+      severity: "error",
+      from: { path: "^apps/game/src/features/online/" },
+      to: { path: "^packages/services-firebase/", dependencyTypesNot: ["dynamic-import", "type-only"] },
+    },
+    {
+      name: "online/compose-only-dynamic",
+      comment: "features/online/compose.ts ve ona bağlı dosyalar yalnızca index.ts üzerinden dinamik yüklenir (qr, sources, config, compose)",
+      severity: "error",
+      from: { path: "^apps/game/src/", pathNot: "^apps/game/src/features/online/(index|compose|qr|sources|config|host)([.]test)?[.]ts$" },
+      to: { path: "^apps/game/src/features/online/(compose|qr|sources|config)[.]ts$" },
+    },
+    {
+      name: "online/index-dynamic-compose",
+      comment: "index.ts compose.ts'i yalnızca dinamik import ile alır",
+      severity: "error",
+      from: { path: "^apps/game/src/features/online/index[.]ts$" },
+      to: { path: "^apps/game/src/features/online/(compose|qr|sources|config)[.]ts$", dependencyTypesNot: ["dynamic-import"] },
+    },
     {
       name: "core/system-isolation",
       comment: "core/systems/a, core/systems/b'yi içe aktaramaz",

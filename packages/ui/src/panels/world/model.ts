@@ -98,6 +98,8 @@ export interface WorldActions {
   markTheme(key: string): ActionResult;
   buy(event: string, item: string): ActionResult;
   buyMemory(event: string, item: string): ActionResult;
+  /** Çevrim içi paneller (yalnızca bayrak + derleme değişkeni açıkken sağlanır; docs/29). */
+  openOnline?: ((panel: "account" | "friends" | "visits") => void) | undefined;
 }
 
 export interface WorldSource extends WorldActions {
