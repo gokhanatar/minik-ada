@@ -88,12 +88,17 @@ export function scaleStep(cls: string | null, s: readonly [number, number, numbe
   return changed ? out : null;
 }
 
-/** Kademeye göre rafta görünen parçalar: Kolay 16 hazır boy, Serbest/Usta bedelsiz tüm parçalar (aileye göre sıralı). */
-export function fullShelf(content: Pick<ContentDb, "get" | "withPrefix">): ShelfEntry[] {
+/** Kademeye göre rafta görünen parçalar: Kolay 16 hazır boy, Serbest/Usta açılmış tüm parçalar (aileye göre sıralı). */
+export function fullShelf(content: Pick<ContentDb, "get" | "withPrefix">, root?: SaveRoot): ShelfEntry[] {
   const out: ShelfEntry[] = [];
   for (const ref of content.withPrefix("part")) {
-    const def = content.get<PartLike & { nameKey?: string }>(ref);
-    if (!def || def.free !== true) continue;
+    const def = content.get<PartLike & { nameKey?: string; recipe?: string }>(ref);
+    if (!def) continue;
+    // Açılmış parça: bedelsiz olanlar ya da tarifi öğrenilmiş özel parçalar (editörde kurmak bedelsizdir, bedel adaya konurken).
+    if (def.free !== true) {
+      const ix = root && def.recipe ? root.idTable.indexOf(def.recipe) : -1;
+      if (ix < 0 || !root!.inventory.recipes.includes(ix)) continue;
+    }
     out.push({ key: ref, ref, nameKey: def.nameKey ?? ref, scale: [4, 4, 4] });
   }
   return out;
@@ -171,7 +176,7 @@ export class EditorTools {
     this.tier = tier;
     this.s.magnet = magnetOf(tier);
     this.s.groundNew = tier === "easy";
-    const shelf = tier === "easy" ? kolayShelf(this.d.content) : fullShelf(this.d.content);
+    const shelf = tier === "easy" ? kolayShelf(this.d.content) : fullShelf(this.d.content, this.root);
     this.s.shelf.splice(0, this.s.shelf.length, ...shelf);
     if (!T.STEPS[tier].includes(this.step)) this.step = T.STEPS[tier][T.STEPS[tier].length - 1]!;
     if (!T.YAW_STEPS[tier].includes(this.yawStep)) this.yawStep = 90;
@@ -216,7 +221,7 @@ export class EditorTools {
 
   // --- Komut yolu -----------------------------------------------------------------
 
-  private run(cmds: Cmd[]): boolean {
+  private run(cmds: Cmd[], editorStack = true): boolean {
     if (cmds.length === 0) return false;
     const cmd = cmds.length === 1 ? cmds[0]! : { type: "core.batch", payload: { commands: cmds } };
     const r = this.d.store.dispatch(cmd);
@@ -225,7 +230,7 @@ export class EditorTools {
       this.s.nudge++;
       return false;
     }
-    this.s.edited();
+    if (editorStack) this.s.edited();
     return true;
   }
 
@@ -611,11 +616,11 @@ export class EditorTools {
   }
 
   savePlan(): boolean {
-    return this.run([{ type: "blueprint.save", payload: { creation: this.s.id } }]);
+    return this.run([{ type: "blueprint.save", payload: { creation: this.s.id } }], false);
   }
 
   deletePlan(id: number): boolean {
-    return this.run([{ type: "blueprint.delete", payload: { blueprint: id } }]);
+    return this.run([{ type: "blueprint.delete", payload: { blueprint: id } }], false);
   }
 
   /** Planı yeni taslak olarak kurar ve editörde açar; şu anki taslak olduğu gibi kalır. */
