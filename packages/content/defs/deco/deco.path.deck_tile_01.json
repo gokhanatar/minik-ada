@@ -22,6 +22,9 @@
   "theme": [
     "tropical"
   ],
+  "line": {
+    "spacingU": 16
+  },
   "material": "wood",
   "sizeClass": "small",
   "colorChannels": 1,

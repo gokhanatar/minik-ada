@@ -20,6 +20,9 @@
   "recipe": "rcp.deco.garden_gate_01",
   "cpValue": 15,
   "family": "fence_picket",
+  "line": {
+    "spacingU": 16
+  },
   "material": "wood",
   "sizeClass": "small",
   "colorChannels": 1,

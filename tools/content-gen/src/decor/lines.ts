@@ -20,6 +20,7 @@ const tile = (inputs: Array<[string, number]>, material: DecorSpec["material"], 
   material,
   step: 90,
   inputs,
+  line: 16,
   layer: 0,
   tr,
   trRecipe,
@@ -92,11 +93,11 @@ export const DECOR: Record<string, DecorSpec> = {
   // bahçe kapıları (çit üstüne tekil)
   "deco.fence.garden_gate_01": {
     category: "fence", overlap: "linear", material: "wood", step: 90, inputs: [["res.raw.wood_01", 5]],
-    family: "fence_picket", tr: "Bahçe kapısı", trRecipe: "Bahçe kapısı tarifi",
+    line: 16, family: "fence_picket", tr: "Bahçe kapısı", trRecipe: "Bahçe kapısı tarifi",
   },
   "deco.fence.iron_gate_01": {
     category: "fence", overlap: "linear", material: "metal", step: 90, inputs: [["res.raw.metal_01", 4]],
-    family: "fence_iron", tr: "Kemerli demir kapı", trRecipe: "Demir kapı tarifi",
+    line: 16, family: "fence_iron", tr: "Kemerli demir kapı", trRecipe: "Demir kapı tarifi",
   },
   // çeşmeler
   "deco.water.stone_fountain_01": {

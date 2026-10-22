@@ -19,6 +19,9 @@
   },
   "recipe": "rcp.deco.honeycomb_tile_01",
   "cpValue": 15,
+  "line": {
+    "spacingU": 16
+  },
   "material": "clay",
   "sizeClass": "small",
   "colorChannels": 1,
