@@ -117,6 +117,8 @@ export interface AppController {
   sfx?(cue: string): void;
   /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir (Kur planlar rafı). */
   placePlan?(blueprintId: number): void;
+  /** Katalog nesnesinin kaynak planını yaratım taslağı olarak editörde açar (aç ve değiştir). */
+  editDef?(ref: string): void;
 }
 
 export interface CatalogCategory {
@@ -162,6 +164,8 @@ export interface CatalogItem {
   variantOf?: string;
   /** Bina kutusu aşaması; uygulama içerikten ve kayıttan hesaplar (UI koşul dilini bilmez). */
   status?: (root: SaveRoot) => ItemStatus;
+  /** Yapı parçalarından kurulu hazır nesne: karoda "editörde aç" düğmesi çıkar (docs/14 §3.11). */
+  editable?: boolean;
 }
 
 export interface CurrencyEntry {

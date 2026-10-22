@@ -187,6 +187,12 @@ const ItemFields = {
   behaviors: z.array(ContentId).optional(),
   openable: z.boolean().optional(),
   sourceBlueprint: z.string().optional(),
+  /**
+   * "Aç ve değiştir" kaynak planı (docs/14 §3.11): taşınabilir plan gövdesi (`PlanBody`, save-root.ts);
+   * döngüsel içe aktarım olmasın diye burada gevşek, biçim `validate.ts` (V-P12) ve `creation.fromPlan` ile doğrulanır.
+   * Yapı parçalarından kurulu, <= 40 parça, modülsüz; `openable: true` ister.
+   */
+  sourcePlan: z.array(z.unknown()).length(10).optional(),
   material: Material,
   sizeClass: z.enum(["small", "medium", "large"]),
 };

@@ -1,0 +1,18 @@
+{
+  "id": "item.music.marketjoy_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "music"
+  ],
+  "nameKey": "item.music.marketjoy_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "music",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "clay",
+  "sizeClass": "small"
+}

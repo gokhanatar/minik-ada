@@ -1,0 +1,45 @@
+{
+  "id": "col.clothing.bags_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.bags_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.back.backpack_01"
+    },
+    {
+      "ref": "cpart.back.cape_01"
+    },
+    {
+      "ref": "cpart.back.wings_01"
+    },
+    {
+      "ref": "cpart.bag.belt_01"
+    },
+    {
+      "ref": "cpart.bag.cross_01"
+    },
+    {
+      "ref": "cpart.bag.satchel_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

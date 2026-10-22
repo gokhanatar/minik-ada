@@ -111,9 +111,12 @@ describe("işaretleme ve sayfa ödülü", () => {
     expect(progress(s, GARDEN_FURN)).toMatchObject({ found: 4, complete: false, claimable: false });
     const inc = s.dispatch({ type: "collection.claimPage", payload: { page: GARDEN_FURN } });
     expect(inc.ok === false && inc.code).toBe("incomplete");
-    // Taslak sayfa (girdileri henüz kesinleşmemiş) ilerler ama alınamaz.
-    expect(progress(s, DRAFT)).toMatchObject({ found: 0, claimable: false });
-    const r = s.dispatch({ type: "collection.claimPage", payload: { page: DRAFT } });
+    // Taslak sayfa (girdileri henüz kesinleşmemiş) ilerler ama alınamaz: 1.0 sayfalarının hepsi dondurulmuş olduğundan bir kopya taslağa çevrilir.
+    const draftContent = loadRepoContent();
+    draftContent.get<{ frozen: boolean }>(DRAFT)!.frozen = false;
+    const d = newGameStore(draftContent);
+    expect(collection.pageProgress(d.getRoot(), draftContent, DRAFT)).toMatchObject({ found: 0, claimable: false });
+    const r = d.dispatch({ type: "collection.claimPage", payload: { page: DRAFT } });
     expect(r.ok === false && r.code).toBe("draft_page");
   });
 

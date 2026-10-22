@@ -1,0 +1,75 @@
+{
+  "id": "col.recipe.parts_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "recipe"
+  ],
+  "nameKey": "col.recipe.parts_01.name",
+  "origin": "base",
+  "kind": "recipe",
+  "entries": [
+    {
+      "ref": "rcp.part.fence_chain_01"
+    },
+    {
+      "ref": "rcp.part.fence_gate_01"
+    },
+    {
+      "ref": "rcp.part.fence_panel_01"
+    },
+    {
+      "ref": "rcp.part.fence_post_01"
+    },
+    {
+      "ref": "rcp.part.open_awning_01"
+    },
+    {
+      "ref": "rcp.part.open_door_01"
+    },
+    {
+      "ref": "rcp.part.open_door_double_01"
+    },
+    {
+      "ref": "rcp.part.open_shutter_01"
+    },
+    {
+      "ref": "rcp.part.open_window_round_01"
+    },
+    {
+      "ref": "rcp.part.open_window_square_01"
+    },
+    {
+      "ref": "rcp.part.trim_chimney_01"
+    },
+    {
+      "ref": "rcp.part.trim_flag_01"
+    },
+    {
+      "ref": "rcp.part.trim_lantern_01"
+    },
+    {
+      "ref": "rcp.part.trim_planter_01"
+    },
+    {
+      "ref": "rcp.part.trim_sign_01"
+    },
+    {
+      "ref": "rcp.part.trim_wheel_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

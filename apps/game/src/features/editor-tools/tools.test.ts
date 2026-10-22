@@ -229,6 +229,44 @@ describe("Serbest araçlar", () => {
   });
 });
 
+describe("Desen", () => {
+  it("desen verilir, ayarlanır (boy, açı), geri alınır; yalnızca bir desen", () => {
+    const { s, t, store } = open();
+    const [pid] = addBlocks(s, 1);
+    s.select(null);
+    expect(t.canPattern()).toBe(false);
+    s.select(pid!);
+    expect(t.canPattern()).toBe(true);
+    expect(t.setPattern({ kind: 2 })).toBe(true);
+    const cur = () => t.patternOf(pid!)!;
+    expect(cur()).toMatchObject({ kind: 2, ch: 0, size: 2, angle: 0 });
+    expect(cur().color).not.toBe(store.getRoot().creations.find((c) => c.id === s.id)!.parts[0]![10]);
+    expect(t.patternStep("size", 1)).toBe(true);
+    expect(cur().size).toBe(3);
+    expect(t.patternStep("angle", -1)).toBe(true);
+    expect(cur().angle).toBe(3);
+    expect(t.setPattern({ kind: 4 })).toBe(true);
+    expect(cur()).toMatchObject({ kind: 4, size: 3, angle: 3 });
+    expect(t.view().pattern?.kind).toBe(4);
+    expect(t.setPattern(null)).toBe(true);
+    expect(t.patternOf(pid!)).toBeNull();
+    // Kanal yok: tek kanallı parçada ch 1 sessizce 0'a iner (reddedilmez).
+    expect(t.setPattern({ kind: 1, ch: 2 })).toBe(true);
+    expect(cur().ch).toBe(0);
+  });
+
+  it("çoklu seçimde hepsine aynı desen; aynı değer tekrarında hata vermez", () => {
+    const { s, t } = open();
+    const pids = addBlocks(s, 3);
+    s.select(pids[0]!);
+    t.setMulti(true);
+    s.select(pids[1]!);
+    expect(t.setPattern({ kind: 3 })).toBe(true);
+    for (const pid of t.targets()) expect(t.patternOf(pid)?.kind).toBe(3);
+    expect(t.setPattern({ kind: 3 })).toBe(false);
+  });
+});
+
 describe("Canlandır", () => {
   it("dön takılır, sallan onun yerine geçer, tekrar dokununca çıkar", () => {
     const { s, t } = open();
@@ -243,6 +281,26 @@ describe("Canlandır", () => {
     expect(t.motionsOf(pid!)).toEqual([]);
     expect(t.movingCount()).toBe(0);
     expect(MOTION_ID.bounce).toBe("beh.motion.bounce_01");
+  });
+
+  it("yanıp sön ve aç/kapa takılır: aç/kapa dokunmayla, hız ve genlik 1..3 arası adımlanır, yer değiştirince korunur", () => {
+    const { s, t, store } = open();
+    const [pid] = addBlocks(s, 1);
+    s.select(pid!);
+    expect(t.toggleMotion("toggle")).toBe(true);
+    expect(t.motionsOf(pid!)).toEqual(["toggle"]);
+    expect(store.getRoot().creations.find((c) => c.id === s.id)!.partExtra[String(pid)]?.behaviors?.[0]?.trigger).toBe("tap");
+    expect(t.motionParams(pid!)).toEqual({ speed: 2, amp: 2 });
+    expect(t.setMotionParam("amp", 1)).toBe(true);
+    expect(t.setMotionParam("amp", 1)).toBe(false);
+    expect(t.motionParams(pid!)).toEqual({ speed: 2, amp: 3 });
+    expect(t.setMotionParam("speed", -1)).toBe(true);
+    expect(t.setMotionParam("speed", -1)).toBe(false);
+    // Başka harekete geçince hız/genlik taşınır; tetik türün kuralına döner.
+    expect(t.toggleMotion("blink")).toBe(true);
+    expect(t.motionsOf(pid!)).toEqual(["blink"]);
+    expect(t.motionParams(pid!)).toEqual({ speed: 1, amp: 3 });
+    expect(t.motionsFull(pid!)[0]!.trigger).toBe("always");
   });
 
   it("en çok 8 hareketli parça: dokuzuncu reddedilir", () => {

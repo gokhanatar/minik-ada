@@ -30,6 +30,7 @@ import {
   xfOf,
 } from "./model";
 import { embedIssue, moduleDepth, usersOf } from "./modules";
+import { MOTION_PARAM, MOTION_TRIGGER, motionKindOf } from "./motion";
 import { checkName } from "./naming";
 import { bakedHashOf, creationSpace } from "./space";
 import { buildGraph, summarize } from "./support";
@@ -630,6 +631,12 @@ export const creationAttachBehavior = makeHandler({
       const rng = bdef?.params?.[k];
       if (bdef?.params && (!rng || v < rng.min || v > rng.max)) return reject("bad_param", k);
     }
+    const mk = motionKindOf(p.behavior);
+    if (mk) {
+      // Hazır hareketler: hız ve genlik 1..3; aç/kapa yalnızca dokununca.
+      if (MOTION_TRIGGER[mk] === "tap" && p.trigger !== "tap") return reject("bad_trigger", p.trigger);
+      for (const [k, v] of Object.entries(p.params)) if ((k !== "speed" && k !== "amp") || v < MOTION_PARAM.min || v > MOTION_PARAM.max) return reject("bad_param", k);
+    }
     const byId = creationIndex(root);
     const wasMoving = (t[14] & FLAG.moving) !== 0;
     if (!wasMoving && movingCount(c, byId) + 1 > MAX_MOVING) return reject("moving_full", String(MAX_MOVING));
@@ -673,6 +680,49 @@ export const creationDetachBehavior = makeHandler({
       putCreation(root, ix, nc),
       [ev("creation.behaviorChanged", { creation: c.id, pid: p.pid })],
       [cmd("creation.attachBehavior", { creation: c.id, pid: p.pid, behavior: p.behavior, trigger: existing.trigger, params: existing.params })],
+    );
+  },
+});
+
+// --- creation.setPattern ----------------------------------------------------------
+
+const PatternSpec = z.object({
+  kind: int().min(1).max(4),
+  ch: int().min(0).max(2).default(0),
+  color: ColorIx,
+  size: int().min(1).max(4).default(2),
+  angle: int().min(0).max(3).default(0),
+});
+const SetPattern = z.object({ creation: Uid, pid: Pid, /** null: deseni kaldır. */ pattern: PatternSpec.nullable() });
+
+/** Parça deseni (docs/14 §3.7): parametrik; geometriyi değiştirmez, parça başına en çok 1. */
+export const creationSetPattern = makeHandler({
+  type: "creation.setPattern",
+  schema: SetPattern,
+  labelKey: "undo.creation.setPattern",
+  stack: EDITOR,
+  plan(root, p, ctx) {
+    const f = editable(root, p.creation);
+    if (isReject(f)) return f;
+    const { c, ix } = f;
+    const t = c.parts.find((x) => x[0] === p.pid);
+    if (!t) return reject("unknown_pid", String(p.pid));
+    if (t[1] < 0) return reject("module_pattern");
+    const def = defOfRef(root, ctx.content, t[1], t[14], creationIndex(root));
+    if (!def) return reject("unknown_def");
+    if (p.pattern && p.pattern.ch >= Math.max(1, def.colorChannels)) return reject("bad_channel", String(p.pid));
+    const old = c.partExtra[String(p.pid)];
+    const before = old?.pattern;
+    const same = before && p.pattern && before.kind === p.pattern.kind && before.ch === p.pattern.ch && before.color === p.pattern.color && before.size === p.pattern.size && before.angle === p.pattern.angle;
+    if (same || (!before && !p.pattern)) return reject("no_change");
+    const { pattern: _drop, ...others } = old ?? {};
+    const extra = withExtra(c.partExtra, p.pid, p.pattern ? { ...others, pattern: p.pattern } : others);
+    const nc = canonCreation({ ...c, partExtra: extra });
+    carryGraph(root, ctx.content, c, nc);
+    return ok(
+      putCreation(root, ix, nc),
+      [ev("creation.patternChanged", { creation: c.id, pid: p.pid })],
+      [cmd("creation.setPattern", { creation: c.id, pid: p.pid, pattern: before ? { kind: before.kind, ch: before.ch, color: before.color, size: before.size, angle: before.angle } : null })],
     );
   },
 });
@@ -892,6 +942,7 @@ export const editHandlers = [
   creationSetHandle,
   creationAttachBehavior,
   creationDetachBehavior,
+  creationSetPattern,
   creationFinish,
   creationReopen,
   creationRename,

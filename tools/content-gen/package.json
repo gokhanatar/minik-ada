@@ -4,5 +4,6 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": { "gen": "tsx src/gen-decor.ts", "audit": "tsx src/audit-proportions.ts", "gen:variants": "tsx src/gen-variants.ts", "gen:parts": "tsx src/gen-parts.ts", "gen:buildings": "tsx src/gen-buildings.ts", "gen:cparts": "tsx src/gen-cparts.ts", "typecheck": "tsc --noEmit -p ." },
+  "scripts": { "gen": "tsx src/gen-decor.ts", "gen:parts": "tsx src/gen-parts.ts", "gen:plans": "tsx src/gen-sourceplans.ts", "gen:buildings": "tsx src/gen-buildings.ts", "gen:cparts": "tsx src/gen-cparts.ts", "typecheck": "tsc --noEmit -p ." },
   "dependencies": { "@minik/character": "workspace:*", "@minik/geo": "workspace:*", "@minik/schema": "workspace:*" }
 }

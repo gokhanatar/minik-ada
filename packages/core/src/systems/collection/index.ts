@@ -4,7 +4,7 @@ import type { Reaction } from "../../commands/registry";
 import type { Command, CommandHandler } from "../../commands/types";
 import { reject } from "../../commands/types";
 import { internId } from "../../shared/id-table";
-import { achievementDef, achievementProgress, foundIds, lockedEntries, pageDef, pageProgress, stateOf } from "./read";
+import { SEEN_SETS, achievementDef, achievementProgress, foundIds, lockedEntries, pageDef, pageProgress, stateOf } from "./read";
 
 /**
  * Ada Defteri (docs/26): koleksiyon girdileri, sayfa ödülü, başarımlar, Yaratımlar portfolyosu.
@@ -28,12 +28,18 @@ const MARK_MAX = 32;
 const ON_PLACE = /^(deco|bld|item)\./;
 const ON_GRANT = /^res\./;
 const ON_CRAFT = /^rcp\./;
-const ON_DISCOVERY = /^disc\./;
+const ON_TOKEN = /^item\./;
+const ON_PART = /^cpart\./;
+const ON_PET = /^pet\./;
+/** "Farklı" kümelerin tavanı (save-root `seen`). */
+const SEEN_MAX = 200;
 
 const Ids = z.object({ ids: z.array(ContentId).min(1).max(MARK_MAX) });
 type Ids = z.infer<typeof Ids>;
 const Count = z.object({ key: z.string().regex(/^[a-z][a-z_]{1,31}$/), n: int().refine((n) => n !== 0) });
 type Count = z.infer<typeof Count>;
+const See = z.object({ set: z.enum(SEEN_SETS), op: z.enum(["add", "remove"]).default("add"), keys: z.array(z.string().min(1).max(64)).min(1).max(32) });
+type See = z.infer<typeof See>;
 const Portfolio = z.object({ op: z.enum(["add", "remove"]), uid: Uid, finished: int().min(-1).max(1) });
 type Portfolio = z.infer<typeof Portfolio>;
 const ClaimPage = z.object({ page: ContentId });
@@ -104,6 +110,39 @@ export const collectionCount: CommandHandler<Count> = {
     const counters = stateOf(root).counters;
     const r = withCollections(root, { counters: { ...counters, [p.key]: (counters[p.key] ?? 0) + p.n } });
     return { root: r, events: [], inverse: [{ type: "collection.count", payload: { key: p.key, n: -p.n } }] };
+  },
+};
+
+/**
+ * "Farklı" kümeler (fotoğraf konusu, kıyafet yuvası, davranış, parça türü, çizim): içerik kimliği olmayan
+ * anahtarlar `collections.seen` altında tutulur. Ters komut eklenenleri geri alır (işaretle aynı gerekçe).
+ */
+export const collectionSee: CommandHandler<See> = {
+  type: "collection.see",
+  schema: See,
+  undoable: true,
+  important: false,
+  validate: () => null,
+  apply(root, p) {
+    const cur = stateOf(root).seen[p.set] ?? [];
+    const changed: string[] = [];
+    let next = cur;
+    if (p.op === "add") {
+      for (const k of p.keys) {
+        if (next.includes(k) || next.length >= SEEN_MAX) continue;
+        next = [...next, k];
+        changed.push(k);
+      }
+    } else {
+      next = cur.filter((k) => {
+        if (!p.keys.includes(k)) return true;
+        changed.push(k);
+        return false;
+      });
+    }
+    if (changed.length === 0) return { root, events: [], inverse: [] };
+    const seen = { ...stateOf(root).seen, [p.set]: next };
+    return { root: withCollections(root, { seen }), events: [], inverse: [{ type: "collection.see", payload: { set: p.set, op: p.op === "add" ? "remove" : "add", keys: changed } }] };
   },
 };
 
@@ -200,7 +239,7 @@ export const collectionClaimAchievement: CommandHandler<ClaimAch> = {
 /**
  * Tepki kuralı: ilk kez görülen girdileri işaretler, sayaçları ve portfolyoyu günceller.
  * Saf ve belirleyici (olay sırası + kök durum). İçerikte tanımı olmayan kimlik işaretlenmez.
- * Gelecek sistemlerin olayları docs/46 adlarıyla dinlenir: `creation.finished`, `discovery.found`.
+ * Gelecek sistemlerin olayları docs/46 adlarıyla dinlenir: `creation.finished`, `discovery.found`, `record.found`, `minigame.caught`, `seed.found`, `card.finished`, `theme.applied`.
  */
 export const collectionReaction: Reaction = (root, events, ctx) => {
   const have = foundIds(root);
@@ -213,7 +252,16 @@ export const collectionReaction: Reaction = (root, events, ctx) => {
     if (ctx.content.get(id) === undefined) return;
     ids.push(id);
   };
+  const seen = new Map<(typeof SEEN_SETS)[number], string[]>();
+  const see = (set: (typeof SEEN_SETS)[number], key: unknown) => {
+    if (typeof key !== "string" || key === "" || key.length > 64) return;
+    const list = seen.get(set) ?? [];
+    if (!list.includes(key)) seen.set(set, [...list, key]);
+  };
+  const creationOf = (uid: unknown) => (typeof uid === "number" ? root.creations.find((c) => c.id === uid) : undefined);
+  const uidOf = (d: Record<string, unknown>) => (typeof d["creation"] === "number" ? d["creation"] : d["uid"]);
   let requests = 0;
+  let plans = 0;
   const port: Command[] = [];
   for (const e of events) {
     const d = (e.data ?? {}) as Record<string, unknown>;
@@ -230,31 +278,85 @@ export const collectionReaction: Reaction = (root, events, ctx) => {
       case "craft.done":
         add(d["recipe"], ON_CRAFT);
         break;
-      case "discovery.found":
-        add(d["id"], ON_DISCOVERY);
+      // Parça edinme/giyme: tüm temel parçalar baştan sahip olunduğundan girdi ilk giyişte işlenir (docs/26 §3.2).
+      case "character.equipped":
+        add(d["part"], ON_PART);
+        if (d["part"] !== null) see("outfit_change", d["slot"]);
         break;
+      case "character.outfitApplied":
+        for (const [slot, ix] of Object.entries(root.character.current?.parts ?? {})) {
+          add(root.idTable[ix], ON_PART);
+          see("outfit_change", slot);
+        }
+        break;
+      case "reward.granted":
+        add(d["id"], /^(cpart|item)\./);
+        break;
+      case "pet.adopted":
+        if (d["source"] !== "paid") add(d["pet"], ON_PET);
+        break;
+      // Küçük içerik setleri (plak, balık/kabuk, tohum, keşif, ilham kartı, tema): üreten sistem olayı kimliği taşır.
+      case "discovery.found":
+      case "record.found":
+      case "minigame.caught":
+      case "seed.found":
+      case "card.finished":
+      case "theme.applied":
+        add(d["id"], ON_TOKEN);
+        break;
+      // Parsel sırları: tür + o türün kaçıncı keşfi olduğu kimliği belirler (item.disc.wreck_01 ...).
+      case "island.discoveryFound":
+        if (typeof d["kind"] === "string" && typeof d["order"] === "number") add(`item.disc.${d["kind"]}_${String(d["order"]).padStart(2, "0")}`, ON_TOKEN);
+        break;
+      case "terrain.paintApplied":
+        if (d["layer"] === "base" && typeof d["paint"] === "string") add(`item.theme.${d["paint"].split(".").pop()}_01`, ON_TOKEN);
+        break;
+      case "photo.taken":
+        if (Array.isArray(d["subjects"])) for (const s of d["subjects"]) see("photo_take", s);
+        break;
+      case "drawing.saved":
+        see("drawing_make", String(d["drawing"]));
+        break;
+      case "blueprint.saved":
+        plans++;
+        break;
+      case "creation.behaviorChanged": {
+        const c = creationOf(d["creation"]);
+        const extra = c?.partExtra[String(d["pid"])];
+        for (const b of extra?.behaviors ?? []) see("behavior_attach", root.idTable[b.defIx]);
+        break;
+      }
       case "npc.requestCompleted":
         requests++;
         break;
-      case "creation.finished":
-        if (typeof d["uid"] === "number") port.push({ type: "collection.portfolio", payload: { op: "add", uid: d["uid"], finished: 1 } });
+      case "creation.finished": {
+        const uid = uidOf(d);
+        if (typeof uid === "number") port.push({ type: "collection.portfolio", payload: { op: "add", uid, finished: 1 } });
+        for (const t of creationOf(uid)?.parts ?? []) if (t[1] >= 0) see("creation_finish", root.idTable[t[1]]);
         break;
-      case "creation.deleted":
-        if (typeof d["uid"] === "number") port.push({ type: "collection.portfolio", payload: { op: "remove", uid: d["uid"], finished: 0 } });
+      }
+      case "creation.deleted": {
+        const uid = uidOf(d);
+        if (typeof uid === "number") port.push({ type: "collection.portfolio", payload: { op: "remove", uid, finished: 0 } });
         break;
-      case "creation.restored":
-        if (typeof d["uid"] === "number") port.push({ type: "collection.portfolio", payload: { op: "add", uid: d["uid"], finished: 0 } });
+      }
+      case "creation.restored": {
+        const uid = uidOf(d);
+        if (typeof uid === "number") port.push({ type: "collection.portfolio", payload: { op: "add", uid, finished: 0 } });
         break;
+      }
     }
   }
   const out: Command[] = [];
   for (let i = 0; i < ids.length; i += MARK_MAX) out.push({ type: "collection.mark", payload: { ids: ids.slice(i, i + MARK_MAX) } });
   if (requests > 0) out.push({ type: "collection.count", payload: { key: "npc_request_done", n: requests } });
+  if (plans > 0) out.push({ type: "collection.count", payload: { key: "blueprint_save", n: plans } });
+  for (const [set, keys] of seen) out.push({ type: "collection.see", payload: { set, op: "add", keys: keys.slice(0, 32) } });
   out.push(...port);
   return out;
 };
 
-export const collectionHandlers = [collectionMark, collectionUnmark, collectionCount, collectionPortfolio, collectionClaimPage, collectionClaimAchievement];
+export const collectionHandlers = [collectionMark, collectionUnmark, collectionCount, collectionSee, collectionPortfolio, collectionClaimPage, collectionClaimAchievement];
 
 export {
   achievementProgress,
@@ -266,6 +368,7 @@ export {
   pageProgress,
   portfolio,
   PORTFOLIO_STAMPS,
+  SEEN_SETS,
   SUPPORTED_COUNTERS,
   type AchievementProgress,
   type ContentCatalog,

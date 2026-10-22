@@ -1,0 +1,57 @@
+{
+  "id": "col.discovery.parcel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "discovery"
+  ],
+  "nameKey": "col.discovery.parcel_01.name",
+  "origin": "base",
+  "kind": "discovery",
+  "entries": [
+    {
+      "ref": "item.disc.wreck_01"
+    },
+    {
+      "ref": "item.disc.wreck_02"
+    },
+    {
+      "ref": "item.disc.wreck_03"
+    },
+    {
+      "ref": "item.disc.wreck_04"
+    },
+    {
+      "ref": "item.disc.rocks_01"
+    },
+    {
+      "ref": "item.disc.rocks_02"
+    },
+    {
+      "ref": "item.disc.rocks_03"
+    },
+    {
+      "ref": "item.disc.ancient_01"
+    },
+    {
+      "ref": "item.disc.ancient_02"
+    },
+    {
+      "ref": "item.disc.ancient_03"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

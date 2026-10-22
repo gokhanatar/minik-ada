@@ -1,0 +1,51 @@
+{
+  "id": "col.clothing.shoes_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.shoes_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.shoes.boot_01"
+    },
+    {
+      "ref": "cpart.shoes.hightop_01"
+    },
+    {
+      "ref": "cpart.shoes.rainboot_01"
+    },
+    {
+      "ref": "cpart.shoes.runner_01"
+    },
+    {
+      "ref": "cpart.shoes.sandal_01"
+    },
+    {
+      "ref": "cpart.shoes.slipper_01"
+    },
+    {
+      "ref": "cpart.shoes.sneaker_01"
+    },
+    {
+      "ref": "cpart.shoes.tallboot_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

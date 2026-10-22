@@ -1,0 +1,57 @@
+{
+  "id": "col.clothing.hats_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.hats_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.hat.band_01"
+    },
+    {
+      "ref": "cpart.hat.beanie_01"
+    },
+    {
+      "ref": "cpart.hat.bucket_01"
+    },
+    {
+      "ref": "cpart.hat.cap_01"
+    },
+    {
+      "ref": "cpart.hat.hairband_01"
+    },
+    {
+      "ref": "cpart.hat.hardhat_01"
+    },
+    {
+      "ref": "cpart.hat.slouch_01"
+    },
+    {
+      "ref": "cpart.hat.sportcap_01"
+    },
+    {
+      "ref": "cpart.hat.straw_01"
+    },
+    {
+      "ref": "cpart.hat.sunhat_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

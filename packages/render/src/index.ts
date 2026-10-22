@@ -30,6 +30,8 @@ export * from "./objects/autojoin";
 export * from "./ghost/line-ghost-view";
 export * from "./creation/pure";
 export * from "./creation/creation-layer";
+export * from "./creation/overlay-view";
+export * from "./objects/object-prints";
 export * from "./thumbs/thumb-renderer";
 export * from "./sky/sky-light";
 export * from "./sky/sky-view";

@@ -1,4 +1,5 @@
-import { mergeBoxes, type FlatCreation, type FlatPart } from "@minik/core";
+import { mergeBoxes, type FlatCreation, type FlatMotion, type FlatPart } from "@minik/core";
+import { buildPrintAtlas, OverlayCollector, overlayBuffers, partOverlays, setTris, type OverlaySet } from "./overlay";
 import { bounds, cullInterior, paint, roundedBox, runRecipe, stand, toneColor, TONES, uvToCell, type Bounds, type Detail, type Mesh as GeoMesh, type Recipe } from "@minik/geo";
 
 /**
@@ -11,7 +12,7 @@ import { bounds, cullInterior, paint, roundedBox, runRecipe, stand, toneColor, T
  * Çıktı geo sarımındadır (sağ el); sahneye yüklerken `flippedIndices` kullanılır (bkz. merge.ts).
  */
 
-export const BAKER_VERSION = 1;
+export const BAKER_VERSION = 2;
 
 /** Core tamsayı uzayı: 1 hücre = 16 U = 1 m (objects/coords ile aynı; worker paketi küçük kalsın diye kopya). */
 const M_PER_U = 1 / 16;
@@ -33,6 +34,14 @@ export interface MovingNode {
   yaw: number;
   /** Düğüm yerel mesh'i: ölçek + tilt uygulanmış, yaw/öteleme uygulanmamış. */
   mesh: GeoMesh;
+  /** Canlandır davranışları (render animasyonu; düğüm başına en çok 2). */
+  motion: FlatMotion[];
+  /** Düğüm yerel kutusu: [merkez x, taban y, merkez z, orta y] (m). */
+  pivot: [number, number, number, number];
+  /** Aç/kapa menteşesi: düğüm yerelinde dikey eksenin (x, z) konumu (m). */
+  hinge: [number, number];
+  /** Düğümün baskı/desen bindirmeleri (düğüm yerelinde). */
+  overlay: OverlaySet;
 }
 
 export interface BakedCreation {
@@ -44,7 +53,11 @@ export interface BakedCreation {
   /** Gölge vekili: <= 24 kutu. */
   shadow: GeoMesh;
   moving: MovingNode[];
-  tris: { lod0: number; lod1: number; shadow: number; moving: number; culled: number };
+  /** Statik kümenin baskı/desen bindirmeleri (LOD0'da çizilir). */
+  overlay: OverlaySet;
+  /** Baskı atlası (256x256 RGBA); baskı yoksa null. */
+  atlas: Uint8Array | null;
+  tris: { lod0: number; lod1: number; shadow: number; moving: number; culled: number; overlay: number };
   /** LOD0 statik + hareketli birleşik sınır kutusu (m). Parça yoksa sıfır kutu. */
   bounds: Bounds;
 }
@@ -331,12 +344,23 @@ export class CreationBaker {
     const cull = opts.cull ?? true;
     const stat: Placed[] = [];
     const moving: MovingNode[] = [];
+    const atlas = buildPrintAtlas(flat.parts.flatMap((p) => (p.drawing !== undefined ? [p.drawing] : [])));
+    const statOverlay = new OverlayCollector();
     for (const p of flat.parts) {
       const pl = this.placed(p, 0, opts);
+      const ov = partOverlays(p, pl.mesh, atlas, p.colors.length);
       // Düğüm mesh'i kopyalanır: worker aktarımı tamponları devreder, parça önbelleği bozulmasın.
-      if (p.moving) moving.push({ path: p.path, pos: pl.pos, yaw: pl.yaw, mesh: cloneMesh(pl.mesh) });
-      else stat.push(pl);
+      if (p.moving) {
+        const col = new OverlayCollector();
+        col.add(ov, [0, 0, 0], 0);
+        const b = bounds(pl.mesh);
+        moving.push({ path: p.path, pos: pl.pos, yaw: pl.yaw, mesh: cloneMesh(pl.mesh), motion: p.motion ?? [], pivot: [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2, (b.min[1] + b.max[1]) / 2], hinge: [b.min[0], (b.min[2] + b.max[2]) / 2], overlay: col.build() });
+      } else {
+        stat.push(pl);
+        statOverlay.add(ov, pl.pos, pl.yaw);
+      }
     }
+    const overlay = statOverlay.build();
     const merged0 = mergePlaced(stat);
     const lod0 = cull ? cullInterior(merged0) : merged0;
 
@@ -371,12 +395,15 @@ export class CreationBaker {
       lod1,
       shadow,
       moving,
+      overlay,
+      atlas: atlas?.rgba ?? null,
       tris: {
         lod0: triCount(lod0),
         lod1: triCount(lod1),
         shadow: triCount(shadow),
         moving: moving.reduce((n, m) => n + triCount(m.mesh), 0),
         culled: triCount(merged0) - triCount(lod0),
+        overlay: setTris(overlay) + moving.reduce((n, m) => n + setTris(m.overlay), 0),
       },
       bounds: { min: [bb.min[0], bb.min[1], bb.min[2]], max: [bb.max[0], bb.max[1], bb.max[2]] },
     };
@@ -399,5 +426,9 @@ export function bakedTransfer(b: BakedCreation): ArrayBuffer[] {
   add(b.lod1);
   add(b.shadow);
   for (const n of b.moving) add(n.mesh);
-  return [...out];
+  const set = new Set<ArrayBuffer>(out);
+  for (const buf of overlayBuffers(b.overlay)) set.add(buf);
+  for (const n of b.moving) for (const buf of overlayBuffers(n.overlay)) set.add(buf);
+  if (b.atlas && b.atlas.buffer instanceof ArrayBuffer) set.add(b.atlas.buffer);
+  return [...set];
 }

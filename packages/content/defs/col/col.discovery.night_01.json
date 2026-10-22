@@ -1,0 +1,57 @@
+{
+  "id": "col.discovery.night_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "discovery"
+  ],
+  "nameKey": "col.discovery.night_01.name",
+  "origin": "base",
+  "kind": "discovery",
+  "entries": [
+    {
+      "ref": "item.disc.night_fireflies_01"
+    },
+    {
+      "ref": "item.disc.night_shootingstar_01"
+    },
+    {
+      "ref": "item.disc.night_fullmoon_01"
+    },
+    {
+      "ref": "item.disc.night_owl_01"
+    },
+    {
+      "ref": "item.disc.night_bats_01"
+    },
+    {
+      "ref": "item.disc.night_nightbloom_01"
+    },
+    {
+      "ref": "item.disc.night_milkyway_01"
+    },
+    {
+      "ref": "item.disc.night_starcluster_01"
+    },
+    {
+      "ref": "item.disc.night_moonhalo_01"
+    },
+    {
+      "ref": "item.disc.night_stillnight_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

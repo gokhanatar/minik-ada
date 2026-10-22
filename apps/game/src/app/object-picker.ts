@@ -15,7 +15,8 @@ export function createObjectPicker(o: { store: Store; content: ContentLookup; ri
     const hit = pickObject(proj.ray(p.x, p.y), targetsFromIndex(islandIndex(root, o.content, 0)), opts, proj, p);
     if (!hit) return null;
     const tuple = uidLookup(root.islands[0]!.objects)(hit.uid);
-    const ref = tuple ? root.idTable[tuple[1]] : undefined;
+    // Yaratım kopyası (ref < 0): `-<kimlik>`; dokunmalı Canlandır işleyicisi bunu bekler.
+    const ref = tuple ? (tuple[1] < 0 ? String(tuple[1]) : root.idTable[tuple[1]]) : undefined;
     return ref ? { uid: hit.uid, ref } : null;
   };
 }

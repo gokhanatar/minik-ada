@@ -1,0 +1,19 @@
+{
+  "id": "item.disc.weather_sunset_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "disc",
+    "weather"
+  ],
+  "nameKey": "item.disc.weather_sunset_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "disc",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "stone",
+  "sizeClass": "small"
+}

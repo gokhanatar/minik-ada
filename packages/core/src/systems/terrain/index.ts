@@ -134,7 +134,10 @@ export const terrainPaint: CommandHandler<Paint> = {
     return gate(root, p.island, ctx, TERRAIN_UNLOCK.paint) ?? emptyPlan(planPaint(root, p.island, p.cells, p.layer, p.paint));
   },
   apply(root, p) {
-    return commitPlan(root, p.island, planPaint(root, p.island, p.cells, p.layer, p.paint), "paint");
+    const res = commitPlan(root, p.island, planPaint(root, p.island, p.cells, p.layer, p.paint), "paint");
+    // Boya kimliği olayda yoktu; Ada Defteri'nin Tema sayfası (docs/26 §3.2) hangi zemin boyasının uygulandığını buradan okur.
+    const id = (p.layer === "base" ? PAINT_BASE_IDS : PAINT_OVER_IDS)[p.paint] ?? null;
+    return { ...res, events: [...res.events, { type: "terrain.paintApplied", data: { island: p.island, layer: p.layer, paint: id } }] };
   },
 };
 

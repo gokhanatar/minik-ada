@@ -1,0 +1,45 @@
+{
+  "id": "col.music.night_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "music"
+  ],
+  "nameKey": "col.music.night_01.name",
+  "origin": "base",
+  "kind": "music",
+  "entries": [
+    {
+      "ref": "item.music.moonlullaby_01"
+    },
+    {
+      "ref": "item.music.stardust_01"
+    },
+    {
+      "ref": "item.music.fireflysong_01"
+    },
+    {
+      "ref": "item.music.nightbird_01"
+    },
+    {
+      "ref": "item.music.quietlake_01"
+    },
+    {
+      "ref": "item.music.sleeptime_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

@@ -26,6 +26,7 @@ import "../features/trash";
 import "../features/health";
 // Öğretici en sona: dokunuş sarmalayıcısı en dışta olsun (avatar'dan sonra), HUD yuvaları hazır olsun.
 import "../features/tutorial";
+import "../features/creation-motion";
 
 /** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

@@ -16,11 +16,21 @@ export interface ContentCatalog extends ContentLookup {
 }
 
 /** Hedef türü -> "farklı" sayımda bakılan girdi öneki (docs/26 §3.6). */
-export const DISTINCT_PREFIX: Readonly<Record<string, string>> = { place: "deco", craft: "rcp", build: "bld", discovery_find: "disc" };
-/** Olayla artan ("kaç kez") sayaçlar; tepki kuralı bunları sayar. */
-export const EVENT_COUNTERS = ["npc_request_done", "creation_finish"] as const;
+export const DISTINCT_PREFIX: Readonly<Record<string, string>> = { place: "deco", craft: "rcp", build: "bld", discovery_find: "item.disc" };
+/**
+ * "Farklı" sayılan ama içerik kimliği olmayan anahtarlar (fotoğraf konusu, kıyafet yuvası, davranış,
+ * parça türü, çizim): `collections.seen[tür]` kümesinde tutulur. `creation_finish` + farklı = bitirilen
+ * yaratımlarda kullanılan farklı parça türü sayısı (Parça Ustası).
+ */
+export const SEEN_SETS = ["creation_finish", "photo_take", "outfit_change", "behavior_attach", "drawing_make"] as const;
+/** Olayla artan ("kaç kez") sayaçlar; tepki kuralı bunları sayar. `creation_finish` portfolyodan, `unlock_parcel` adadan okunur. */
+export const EVENT_COUNTERS = ["npc_request_done", "creation_finish", "blueprint_save", "unlock_parcel"] as const;
 /** Bugün sayacı üretilebilen (tür, farklı) çiftleri; doğrulayıcı ve seçici aynı tabloyu kullanır. */
-export const SUPPORTED_COUNTERS: ReadonlySet<string> = new Set([...Object.keys(DISTINCT_PREFIX).map((t) => `${t}:true`), ...EVENT_COUNTERS.map((t) => `${t}:false`)]);
+export const SUPPORTED_COUNTERS: ReadonlySet<string> = new Set([
+  ...Object.keys(DISTINCT_PREFIX).map((t) => `${t}:true`),
+  ...SEEN_SETS.map((t) => `${t}:true`),
+  ...EVENT_COUNTERS.map((t) => `${t}:false`),
+]);
 /** Portfolyo kilometre damgaları (docs/26 §3.5; ödülsüz). */
 export const PORTFOLIO_STAMPS = [1, 5, 10, 25, 50] as const;
 
@@ -29,13 +39,14 @@ export interface CollectionView {
   pagesClaimed: number[];
   achievements: Record<string, number>;
   counters: Record<string, number>;
+  seen: Record<string, string[]>;
   portfolio: CollectionState["portfolio"];
 }
 
 /** Dal varsayılanlarla (boş `{}` yeni oyundur). */
 export function stateOf(root: SaveRoot): CollectionView {
   const c = root.collections;
-  return { found: c.found ?? [], pagesClaimed: c.pagesClaimed ?? [], achievements: c.achievements ?? {}, counters: c.counters ?? {}, portfolio: c.portfolio };
+  return { found: c.found ?? [], pagesClaimed: c.pagesClaimed ?? [], achievements: c.achievements ?? {}, counters: c.counters ?? {}, seen: c.seen ?? {}, portfolio: c.portfolio };
 }
 
 export function pageDef(content: ContentLookup, id: string): CollectionDef | undefined {
@@ -135,9 +146,11 @@ export function achievementCount(root: SaveRoot, content: ContentLookup, def: Ac
     }
     return n;
   }
-  if (distinct) return 0;
-  // Yaratım sayacı portfolyodadır; silinen yaratım sayacı düşürmez (docs/26 §3.5).
-  return type === "creation_finish" ? stateOf(root).portfolio?.finished ?? 0 : stateOf(root).counters[type] ?? 0;
+  if (distinct) return (SEEN_SETS as readonly string[]).includes(type) ? stateOf(root).seen[type]?.length ?? 0 : 0;
+  // Yaratım sayacı portfolyodadır; silinen yaratım sayacı düşürmez (docs/26 §3.5). Parsel sayısı adanın kendisidir (geriye dönük adil).
+  if (type === "creation_finish") return stateOf(root).portfolio?.finished ?? 0;
+  if (type === "unlock_parcel") return root.islands[0]?.parcels.length ?? 0;
+  return stateOf(root).counters[type] ?? 0;
 }
 
 export function achievementProgress(root: SaveRoot, content: ContentLookup, achId: string, found = foundIds(root)): AchievementProgress | undefined {
