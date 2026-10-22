@@ -18,6 +18,7 @@ import "../features/me";
 import "../features/buildings";
 import "../features/editor";
 import "../features/services";
+import "../features/online";
 import "../features/book";
 import "../features/world";
 import "../features/subject-view";

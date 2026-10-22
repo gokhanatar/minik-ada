@@ -1,6 +1,6 @@
 import { sampleToMinik } from "@minik/core";
 import { SAVE_VERSION } from "@minik/schema";
-import { createLocalServices, type Services } from "../../../../../packages/services/src/index";
+import { createLocalServices, type LocalServicesDeps, type Services } from "../../../../../packages/services/src/index";
 import manifest from "../../../../../packages/content/dist/manifest.json";
 import flagsJson from "../../../flags.json";
 import { registerFeature } from "../../app/context";
@@ -17,9 +17,24 @@ const PACKS = import.meta.glob("../../../../../packages/content/dist/*.pack.json
 export const FLAGS: Readonly<Record<string, boolean>> = flagsJson;
 
 let current: Services | null = null;
+let localDeps: LocalServicesDeps | null = null;
 
 export function getServices(): Services | null {
   return current;
+}
+
+/** Yerel servislerin girdileri (çevrim içi katman aynı girdilerle Firebase kaydını kurar, docs/40 §3.1). */
+export function getLocalDeps(): LocalServicesDeps | null {
+  return localDeps;
+}
+
+/**
+ * Servis kaydını değiştirir (tek bileşim dikişi, plan §7.10). Yalnızca `features/online` çağırır;
+ * 1.0 derlemesinde hiç çağrılmaz.
+ */
+export function replaceServices(next: Services): void {
+  current = next;
+  (window as unknown as Record<string, unknown>)["__minikServices"] = current;
 }
 
 /** Bayrak açık mı (bilinmeyen bayrak = kapalı). */
@@ -36,7 +51,7 @@ registerFeature({
       if (m.ok) samples.push({ id: m.id, bytes: m.bytes });
     }
     const root = ctx.store.getRoot();
-    current = createLocalServices({
+    localDeps = {
       playerId: root.meta.playerId,
       deviceId: root.meta.deviceId,
       locale: ctx.i18n.lang,
@@ -51,10 +66,12 @@ registerFeature({
       storage: ctx.services.storage,
       analyticsEnabled: false,
       flags: FLAGS,
-    });
+    };
+    current = createLocalServices(localDeps);
     (window as unknown as Record<string, unknown>)["__minikServices"] = current;
   },
   dispose() {
     current = null;
+    localDeps = null;
   },
 });

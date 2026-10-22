@@ -3,6 +3,7 @@ import { ParentGate } from "@minik/platform";
 import type { worldPanel as W } from "@minik/ui";
 import { registerFeature, type GameContext } from "../../app/context";
 import { askParentGate } from "../../photo/gate-dialog";
+import { getOnlineHost } from "../online/host";
 import { flagOn, getServices } from "../services";
 import { buildWorldView, sampleNameKey, today, unlocksAt } from "./view";
 
@@ -65,6 +66,11 @@ function mount(ctx: GameContext): void {
     return r;
   };
   const source: W.WorldSource = {
+    // Çevrim içi düğmeleri yalnızca katman kurulduysa (VITE_ONLINE=1 + bayrak) vardır.
+    get openOnline() {
+      const h = getOnlineHost();
+      return h ? (panel: "account" | "friends" | "visits") => h.open(panel) : undefined;
+    },
     view() {
       const d = new Date();
       const day = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();

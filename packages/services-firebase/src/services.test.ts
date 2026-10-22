@@ -1,0 +1,321 @@
+import { sha256, toHex } from "@minik/core";
+import { BundledContentService, LocalModerationService, MemoryEntitlementCache, NullAnalytics, type Analytics } from "@minik/services";
+import { describe, expect, it } from "vitest";
+import { FirebaseAccountService } from "./account";
+import { FirstPartyAnalytics } from "./analytics";
+import { ConsentCache } from "./consent";
+import { FirebaseEntitlementService } from "./entitlement";
+import { FirebaseModerationService } from "./moderation";
+import { PortError, type AuthPort, type CallableName, type DocData, type Runtime } from "./ports";
+import { CdnContentService } from "./remote-content";
+import { FirebaseSocialService } from "./social";
+import { mapError } from "./errors";
+import { LocalSocialService } from "@minik/services";
+
+/** Betiklenebilir çalışma zamanı: çağrı kaydı + hazır yanıtlar. */
+function stub(opts: { uid?: string | null; anonymous?: boolean } = {}) {
+  const log: { name: CallableName; data: unknown }[] = [];
+  const replies = new Map<CallableName, unknown>();
+  const docs = new Map<string, DocData>();
+  const json = new Map<string, unknown>();
+  const bytes = new Map<string, Uint8Array>();
+  let uid: string | null = opts.uid === undefined ? "u1" : opts.uid;
+  let anonymous = opts.anonymous ?? false;
+  const auth: AuthPort = {
+    uid: () => uid,
+    isAnonymous: () => anonymous,
+    ensureGuest: async () => {
+      uid ??= "guest";
+      anonymous = true;
+      return uid;
+    },
+    linkParent: async () => {
+      anonymous = false;
+      return { uid: uid ?? "u1", existing: false };
+    },
+    signOut: async () => {
+      uid = null;
+    },
+    onChange: () => () => {},
+  };
+  const rt: Runtime = {
+    auth,
+    calls: {
+      call: async (name, data) => {
+        log.push({ name, data });
+        const r = replies.get(name);
+        if (r instanceof Error) throw r;
+        if (r === undefined) throw new PortError("unavailable", name);
+        return r;
+      },
+    },
+    files: {
+      put: async () => {},
+      get: async (p) => {
+        const b = bytes.get(p);
+        if (!b) throw new PortError("object-not-found");
+        return b;
+      },
+    },
+    docs: {
+      get: async (p) => docs.get(p) ?? null,
+      list: async () => [],
+      watch: () => () => {},
+      watchList: () => () => {},
+    },
+    fetchBytes: async (u) => {
+      const b = bytes.get(u);
+      if (!b) throw new PortError("not-found");
+      return b;
+    },
+    fetchJson: async (u) => {
+      if (!json.has(u)) throw new PortError("not-found");
+      return json.get(u);
+    },
+    nowMs: () => 0,
+  };
+  return { rt, log, replies, docs, json, bytes };
+}
+
+const granted = (over: Partial<{ cloudSave: boolean; friends: boolean; stickers: boolean; publish: boolean }> = {}) => {
+  const c = new ConsentCache();
+  c.set({ state: "granted", features: { cloudSave: true, friends: true, stickers: true, publish: true, ...over } });
+  return c;
+};
+
+describe("hata eşleme", () => {
+  it("Firebase kodları servis kodlarına çevrilir; hiçbiri fırlatmaz", () => {
+    const code = (c: string) => {
+      const r = mapError(new PortError(c));
+      return r.ok ? "ok" : r.error.code;
+    };
+    expect(code("functions/unavailable")).toBe("offline");
+    expect(code("functions/deadline-exceeded")).toBe("timeout");
+    expect(code("functions/permission-denied")).toBe("denied");
+    expect(code("storage/unauthorized")).toBe("denied");
+    expect(code("functions/resource-exhausted")).toBe("rate_limited");
+    expect(code("functions/not-found")).toBe("not_found");
+    expect(code("zzz")).toBe("internal");
+    expect(mapError(new Error("x")).ok).toBe(false);
+  });
+});
+
+describe("FirebaseAccountService", () => {
+  const make = (s = stub({ uid: null }), consent = new ConsentCache()) =>
+    new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent, parentIdentity: async (provider) => ({ provider, idToken: "t" }) });
+
+  it("onaydan önce çevrim içi kimlik yok: local_only, bağlama consent_required", async () => {
+    const s = stub({ uid: null });
+    const a = make(s);
+    expect(a.getState()).toBe("local_only");
+    expect(await a.linkWithParent("google")).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(s.log).toHaveLength(0);
+  });
+
+  it("onay talebi misafir kimliği doğurur; ebeveyn bağlama linked yapar; çakışmada rekeyed", async () => {
+    const s = stub({ uid: null });
+    const consent = new ConsentCache();
+    const a = make(s, consent);
+    const states: string[] = [];
+    a.onChange((x) => states.push(x));
+    s.replies.set("consentRequest", { state: "pending", features: { cloudSave: true, friends: false, stickers: false, publish: false } });
+    const c = await a.requestConsent({ cloudSave: true, friends: false, stickers: false, publish: false });
+    expect(c.ok && c.value.state).toBe("pending");
+    expect(a.getState()).toBe("guest");
+    s.replies.set("accountLink", { playerId: "p2", rekeyed: true, hadCloudSave: true });
+    const l = await a.linkWithParent("apple");
+    expect(l).toEqual({ ok: true, value: { playerId: "p2", rekeyed: true, hadCloudSave: true } });
+    expect(a.getState()).toBe("linked");
+    expect(a.getLocalIdentity()).toEqual({ playerId: "p2", deviceId: "d1" });
+    expect(states).toEqual(["guest", "linked"]);
+  });
+
+  it("ebeveyn kimliği alınamazsa (vazgeçildi) denied; sunucu hatası fırlatmaz", async () => {
+    const s = stub({ uid: "g", anonymous: true });
+    const a = new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent: granted(), parentIdentity: async () => null });
+    expect(await a.linkWithParent("google")).toMatchObject({ ok: false, error: { code: "denied" } });
+    const b = make(s, granted());
+    s.replies.set("accountLink", new PortError("functions/unavailable"));
+    expect(await b.linkWithParent("google")).toMatchObject({ ok: false, error: { code: "offline", retryable: true } });
+  });
+
+  it("profil silme yerel akışı her durumda tetikler; hesap silme çevrimdışı unavailable", async () => {
+    let n = 0;
+    const a = new FirebaseAccountService({ runtime: stub({ uid: null }).rt, playerId: "p", deviceId: "d", consent: new ConsentCache(), parentIdentity: async () => null, onDeleteProfile: () => n++ });
+    expect(await a.requestDeletion("profile", true)).toMatchObject({ ok: true, value: { local: true } });
+    expect(n).toBe(1);
+    expect(await a.requestDeletion("account", false)).toMatchObject({ ok: false });
+  });
+});
+
+describe("FirebaseSocialService", () => {
+  const local = () => new LocalSocialService({ content: {} as never, contentVersion: "1", samples: [] });
+  const make = (s = stub(), consent = granted()) => new FirebaseSocialService({ runtime: s.rt, consent, local: local(), playerId: () => "p1", content: {} as never, contentVersion: "1" });
+
+  it("onaysız arkadaş ve ziyaret çağrıları sunucuya gitmez", async () => {
+    const s = stub();
+    const soc = make(s, granted({ friends: false }));
+    expect(soc.capabilities().friends).toBe(false);
+    expect(await soc.createPairingToken()).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(await soc.openSnapshot({ source: "remote", ownerId: "x", snapshotVer: 1 })).toMatchObject({ ok: false });
+    expect(await soc.listFriends()).toEqual({ ok: true, value: [] });
+    expect(s.log).toHaveLength(0);
+  });
+
+  it("QR eşleşmesi: oluştur -> kullan -> doğrula; hata fırlatmaz", async () => {
+    const s = stub();
+    const soc = make(s);
+    s.replies.set("pairingCreate", { payload: "mnk:abc" });
+    s.replies.set("pairingRedeem", { pairingId: "pr1" });
+    s.replies.set("pairingConfirm", { id: "r1", fromPlayerId: "p9" });
+    expect(await soc.createPairingToken()).toEqual({ ok: true, value: { payload: "mnk:abc" } });
+    expect(await soc.redeemPairingToken("mnk:abc")).toEqual({ ok: true, value: { pairingId: "pr1" } });
+    expect(await soc.confirmPairing("pr1", ["a", "b", "c"])).toEqual({ ok: true, value: { id: "r1", fromPlayerId: "p9" } });
+    s.replies.set("pairingConfirm", new PortError("functions/invalid-argument"));
+    expect(await soc.confirmPairing("pr1", ["a", "b", "x"])).toMatchObject({ ok: false, error: { code: "invalid" } });
+  });
+
+  it("çıkartma yalnızca hazır kümeden (0..7), uzak ada ve onayla", async () => {
+    const s = stub();
+    const soc = make(s);
+    s.replies.set("stickerLeave", { id: "re1" });
+    const t = { source: "remote" as const, ownerId: "h", snapshotVer: 2 };
+    expect(await soc.leaveSticker({ target: t, sticker: 8 })).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(await soc.leaveSticker({ target: t, sticker: -1 })).toMatchObject({ ok: false });
+    expect(await soc.leaveSticker({ target: { source: "sample", id: "x" }, sticker: 1 })).toMatchObject({ ok: false });
+    expect(await soc.leaveSticker({ target: t, sticker: 3 })).toEqual({ ok: true, value: { id: "re1", sticker: 3, seen: false } });
+    expect(await make(s, granted({ stickers: false })).leaveSticker({ target: t, sticker: 3 })).toMatchObject({ ok: false, error: { code: "consent_required" } });
+  });
+
+  it("görünürlük: yayın onayı olmadan private dışına çıkılmaz", async () => {
+    const s = stub();
+    s.replies.set("visibilitySet", {});
+    expect(await make(s, granted({ publish: false })).setVisibility("friends")).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(await make(s, granted({ publish: true })).setVisibility("friends")).toEqual({ ok: true, value: undefined });
+    expect(await make(s, granted({ publish: false })).setVisibility("private")).toEqual({ ok: true, value: undefined });
+  });
+});
+
+describe("FirebaseEntitlementService", () => {
+  it("cüzdan belgesinden okur, önbelleğe yazar; çevrimdışıyken son bilinen değer", async () => {
+    const s = stub();
+    const cache = new MemoryEntitlementCache();
+    const e = new FirebaseEntitlementService({ runtime: s.rt, playerId: () => "p1", cache });
+    s.docs.set("players/p1/private/wallet", { pearls: 12, entitlements: [{ productId: "iap.pack_01", source: "server", state: "owned", txIdHash: "h", at: 5 }, { bad: true }] });
+    const r = await e.load();
+    expect(r.ok && r.value.map((x) => x.productId)).toEqual(["iap.pack_01"]);
+    expect(e.pearls()).toBe(12);
+    expect(e.cached()).toHaveLength(1);
+    s.docs.clear();
+    const off = new FirebaseEntitlementService({ runtime: s.rt, playerId: () => "p1", cache });
+    await off.start();
+    expect(off.cached()).toHaveLength(1);
+  });
+
+  it("mağaza yoksa satın alma unavailable", async () => {
+    const e = new FirebaseEntitlementService({ runtime: stub().rt, playerId: () => "p1", cache: new MemoryEntitlementCache() });
+    expect(await e.purchase("x")).toMatchObject({ ok: false, error: { code: "unavailable" } });
+  });
+});
+
+describe("CdnContentService", () => {
+  const PACK = new TextEncoder().encode('{"defs":[]}');
+  const bundledManifest = { contentVersion: "1.0.0", packs: [{ name: "core", sha256: toHex(sha256(PACK)) }] };
+  const make = (s = stub(), flags: Record<string, boolean> = { online: true, "online.friends": false, "shop.club": false }) =>
+    new CdnContentService({
+      runtime: s.rt,
+      bundled: new BundledContentService({ manifest: bundledManifest, readPack: async (n) => (n === "core" ? PACK : null), flags }),
+      cdnBase: "https://cdn.test",
+      openableFlags: ["online.friends"],
+    });
+
+  it("gömülü paket çevrimdışı önce gelir; uzak paket hash'siz kabul edilmez", async () => {
+    const s = stub();
+    const c = make(s);
+    expect((await c.ensurePack("core")).ok).toBe(true);
+    s.docs.set("config/content", { contentVersion: "1.1.0" });
+    const evPack = new TextEncoder().encode("event-pack");
+    const h = toHex(sha256(evPack));
+    s.json.set("https://cdn.test/content/1.1.0/manifest.json", { contentVersion: "1.1.0", packs: [{ name: "evt", sha256: h }] });
+    s.bytes.set(`https://cdn.test/content/1.1.0/packs/${h}.pack`, evPack);
+    expect(await c.checkForUpdates()).toEqual({ ok: true, value: { available: true } });
+    const got = await c.ensurePack("evt");
+    expect(got.ok && got.value.bytes).toEqual(evPack);
+    // Bozuk CDN baytı reddedilir.
+    s.bytes.set(`https://cdn.test/content/1.1.0/packs/${h}.pack`, new TextEncoder().encode("tampered"));
+    const c2 = make(s);
+    await c2.checkForUpdates();
+    expect(await c2.ensurePack("evt")).toMatchObject({ ok: false, error: { code: "invalid" } });
+  });
+
+  it("uzak bayrak: kapatabilir, yalnızca açılabilir listedekini açar, derlemede olmayanı eklemez, ana şalter hepsini kapatır", async () => {
+    const s = stub();
+    const c = make(s);
+    s.docs.set("config/flags", { "online.friends": true, "shop.club": true, "yeni.bayrak": true, online: true });
+    await c.refreshFlags();
+    expect(c.flags()["online.friends"]).toBe(true);
+    expect(c.flags()["shop.club"]).toBe(false);
+    expect("yeni.bayrak" in c.flags()).toBe(false);
+    s.docs.set("config/flags", { online: false, "online.friends": true });
+    await c.refreshFlags();
+    expect(Object.values(c.flags()).every((v) => v === false)).toBe(true);
+  });
+});
+
+describe("FirebaseModerationService", () => {
+  const make = (s = stub()) => new FirebaseModerationService({ runtime: s.rt, local: new LocalModerationService(), playerId: () => "p1" });
+
+  it("yerel engel sunucuya gitmez; yerel geçen ad sunucu kararına gider", async () => {
+    const s = stub();
+    const m = make(s);
+    expect(await m.checkName("a@b.com", "tr")).toEqual({ ok: true, value: "local_blocked" });
+    expect(s.log).toHaveLength(0);
+    s.replies.set("moderationCheck", { status: "pending" });
+    expect(await m.checkName("Minik", "tr")).toEqual({ ok: true, value: "pending" });
+    s.replies.set("moderationCheck", { status: "garip" });
+    expect(await m.checkName("Minik", "tr")).toMatchObject({ ok: false });
+  });
+});
+
+describe("FirstPartyAnalytics", () => {
+  const inner: Analytics = new NullAnalytics();
+  const make = (s: ReturnType<typeof stub>, o: { allowed: boolean; band: "child" | "adult" }) =>
+    new FirstPartyAnalytics({ runtime: s.rt, inner, uploadAllowed: () => o.allowed, band: () => o.band, iid: () => "iid1" });
+
+  it("onay yokken hiçbir şey gönderilmez", async () => {
+    const s = stub();
+    s.replies.set("analyticsIngest", {});
+    const a = make(s, { allowed: false, band: "adult" });
+    a.track("home_island_open", { n: 1 });
+    await a.flush();
+    expect(s.log).toHaveLength(0);
+    expect(a.capabilities().upload).toBe(false);
+  });
+
+  it("çocuk profili yalnızca toplulaştırılmış sayaç gönderir (olay akışı yok, oturum kimliği yok)", async () => {
+    const s = stub();
+    s.replies.set("analyticsIngest", {});
+    const a = make(s, { allowed: true, band: "child" });
+    a.setContext({ sid: "S", ses: 3, cv: "1.0.0" });
+    a.track("home_island_open", { n: 1 });
+    a.track("home_island_open", { n: 2 });
+    await a.flush();
+    const sent = s.log[0]!.data as { counters: Record<string, number>; events?: unknown; ctx: Record<string, unknown> };
+    expect(sent.counters).toEqual({ home_island_open: 2 });
+    expect(sent.events).toBeUndefined();
+    expect(sent.ctx).toEqual({ cv: "1.0.0" });
+    expect(a.capabilities().eventStream).toBe(false);
+  });
+
+  it("yetişkin akışı 200'lük toplularla gider; hatada kuyruk korunur", async () => {
+    const s = stub();
+    const a = make(s, { allowed: true, band: "adult" });
+    for (let i = 0; i < 450; i++) a.track("home_island_open", { n: i });
+    await a.flush(); // yanıt yok -> hata, kuyruk korunur
+    expect(s.log).toHaveLength(1);
+    s.replies.set("analyticsIngest", {});
+    s.log.length = 0;
+    await a.flush();
+    expect(s.log.map((l) => (l.data as { events: unknown[] }).events.length)).toEqual([200, 200, 50]);
+  });
+});

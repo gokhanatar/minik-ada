@@ -30,6 +30,8 @@ export interface OpenedSnapshot {
   report: ImportReport;
   /** Görev/kayıt için değişmez başvuru (docs/47 Visit.snapshotHash). */
   snapshotHash: string;
+  /** Ziyaret moduna verilecek ham `.minik` baytları (çevrim içi uygulamalar doldurur). */
+  bytes?: Uint8Array;
 }
 
 export interface Friend {
