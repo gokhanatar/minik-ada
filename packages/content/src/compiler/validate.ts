@@ -146,18 +146,18 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
       if (it.sourcePlan) {
         // Aç ve değiştir (docs/14 §3.11): kaynak plan yapı parçalarından kurulu, <= 40 parça, modülsüz.
         const pl = PlanBody.safeParse(it.sourcePlan);
-        if (!pl.success) issues.push({ rule: "V-P12", file, id, message: `sourcePlan plan gövdesi değil: ${pl.error.issues[0]?.message ?? "?"}` });
+        if (!pl.success) issues.push({ rule: "V-P14", file, id, message: `sourcePlan plan gövdesi değil: ${pl.error.issues[0]?.message ?? "?"}` });
         else {
           const [, , , , assets, rows, mods, , drawings, from] = pl.data;
-          if (!it.openable) issues.push({ rule: "V-P12", file, id, message: "sourcePlan openable: true ister" });
-          if (rows.length === 0 || rows.length > 40) issues.push({ rule: "V-P12", file, id, message: "sourcePlan 1..40 parça içermeli (Atölye L1 bütçesi)" });
-          if (mods.length > 0 || drawings.length > 0) issues.push({ rule: "V-P12", file, id, message: "sourcePlan modül ya da çizim taşımaz" });
-          if (from !== id) issues.push({ rule: "V-P12", file, id, message: "sourcePlan derivedFrom kendi kimliği olmalı" });
+          if (!it.openable) issues.push({ rule: "V-P14", file, id, message: "sourcePlan openable: true ister" });
+          if (rows.length === 0 || rows.length > 40) issues.push({ rule: "V-P14", file, id, message: "sourcePlan 1..40 parça içermeli (Atölye L1 bütçesi)" });
+          if (mods.length > 0 || drawings.length > 0) issues.push({ rule: "V-P14", file, id, message: "sourcePlan modül ya da çizim taşımaz" });
+          if (from !== id) issues.push({ rule: "V-P14", file, id, message: "sourcePlan derivedFrom kendi kimliği olmalı" });
           for (const [a] of assets) {
-            if (!a.startsWith("part.")) issues.push({ rule: "V-P12", file, id, message: `sourcePlan yalnızca yapı parçası kullanır: ${a}` });
+            if (!a.startsWith("part.")) issues.push({ rule: "V-P14", file, id, message: `sourcePlan yalnızca yapı parçası kullanır: ${a}` });
             else ref(file, id, a, "part");
           }
-          for (const r of rows) if (r[0] < 0 || r[0] >= assets.length) issues.push({ rule: "V-P12", file, id, message: "sourcePlan varlık indeksi aralık dışı" });
+          for (const r of rows) if (r[0] < 0 || r[0] >= assets.length) issues.push({ rule: "V-P14", file, id, message: "sourcePlan varlık indeksi aralık dışı" });
         }
       }
       if (it.kind === "part") {
