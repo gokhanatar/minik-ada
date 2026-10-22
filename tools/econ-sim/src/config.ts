@@ -616,9 +616,9 @@ export const DEFAULT_CONFIG = {
     { id: "parca_ustasi", counter: "partTypes", tiers: [8, 20, 35] },
     { id: "kasif", counter: "discoveries", tiers: [3, 8, 15] },
     { id: "zanaatkar", counter: "recipes", tiers: [5, 10, 12], content: "ach.craft.crafter_01" },
-    { id: "iyi_komsu", counter: "requests", tiers: [5, 9, 14], content: "ach.social.neighbor_01" },
+    { id: "iyi_komsu", counter: "requests", tiers: [5, 9, 12], content: "ach.social.neighbor_01" },
     { id: "fotografci", counter: "photos", tiers: [3, 8, 15] },
-    { id: "ada_buyuten", counter: "parcels", tiers: [4, 6, 8] },
+    { id: "ada_buyuten", counter: "parcels", tiers: [4, 6, 7] },
   ] as { id: string; counter: string; tiers: number[]; content?: string }[],
   versions: [
     { id: "1.0", day: 0, asCap: 25, parcelCap: 22, decor: 0, extraPages: 0, discoveries: 0, partTypes: 0, requestTypes: 0, quests: 0, photoThemes: 0, drip: 0 },
