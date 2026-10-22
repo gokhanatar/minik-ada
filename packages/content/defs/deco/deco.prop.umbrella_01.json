@@ -17,12 +17,12 @@
     "recipe": "deco.prop.umbrella_01"
   },
   "recipe": "rcp.deco.umbrella_01",
-  "cpValue": 4,
+  "cpValue": 15,
   "theme": [
     "beach"
   ],
   "material": "fabric",
-  "sizeClass": "medium",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     0

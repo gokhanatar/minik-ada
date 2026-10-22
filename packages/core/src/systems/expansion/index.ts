@@ -120,7 +120,12 @@ export const unlockParcel: CommandHandler<Unlock> = {
     const events: DomainEvent[] = [{ type: "island.parcelUnlocked", data: { island: p.island, px: p.px, pz: p.pz, order } }];
     if (mark !== undefined) events.push({ type: "island.discoveryRevealed", data: { island: p.island, px: p.px, pz: p.pz, kind: rules.discovery.kinds[mark]?.key ?? "" } });
     if (row.milestone) events.push({ type: "expansion.milestoneDone", data: { island: p.island, key: row.milestone, px: p.px, pz: p.pz } });
-    const derived = [...spend(row.sikke > 0 ? [{ id: SIKKE, n: row.sikke }] : [], "parcel"), ...spend(row.materials, "parcel")];
+    const derived = [
+      ...spend(row.sikke > 0 ? [{ id: SIKKE, n: row.sikke }] : [], "parcel"),
+      ...spend(row.materials, "parcel"),
+      // Emek Puanı (docs/24 §3.8): parsel açmak 5 EP.
+      { type: "gather.effort", payload: { n: 5, cat: "expand", island: p.island } },
+    ];
     return { root: r, events, inverse: [], derived };
   },
 };
@@ -161,6 +166,8 @@ export const claimDiscovery: CommandHandler<Claim> = {
       ...grant(sikke > 0 ? [{ id: SIKKE, n: sikke }] : [], "discovery"),
       ...grant(kind.rewards[order - 1], "discovery"),
       ...(rules.discovery.cp > 0 ? [{ type: "progression.grantCp", payload: { n: rules.discovery.cp, island: p.island, reason: "cp.discovery" } }] : []),
+      // Emek Puanı (docs/24 §3.8): keşif 3 EP.
+      { type: "gather.effort", payload: { n: 3, cat: "discover", island: p.island } },
     ];
     return { root: r, events: [{ type: "island.discoveryFound", data: { island: p.island, px: p.px, pz: p.pz, kind: kind.key, order } }], inverse: [], derived };
   },

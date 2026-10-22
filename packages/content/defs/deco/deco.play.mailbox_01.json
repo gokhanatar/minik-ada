@@ -16,7 +16,7 @@
     "recipe": "deco.play.mailbox_01"
   },
   "recipe": "rcp.deco.mailbox_01",
-  "cpValue": 3,
+  "cpValue": 15,
   "material": "metal",
   "sizeClass": "small",
   "colorChannels": 1,

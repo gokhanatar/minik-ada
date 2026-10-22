@@ -83,6 +83,7 @@ interface PlaceableDef {
 }
 
 const SIKKE = "cur.soft.sikke_01";
+const PLACE_EP = 1;
 
 const creationIdOf = (ref: string): number | null => (CREATION_REF.test(ref) ? -Number(ref) : null);
 const refOfTuple = (root: SaveRoot, o: IslandObjectTuple): string => (o[1] >= 0 ? root.idTable[o[1]]! : String(o[1]));
@@ -231,7 +232,11 @@ export const islandPlaceObject: CommandHandler<Place> = {
       if (fromCopy) derived.push({ type: "island.adjustCopies", payload: { ref: p.ref, n: -1 } });
       else if (cid !== null) derived.push(...creationCost(root, ctx, cid, -1, "place"));
       else derived.push(...costCommands(ctx, p.ref, -1, "place"));
-      if (def.cpValue && !r.islands[p.island]!.uniqueSeen.includes(ix)) derived.push({ type: "progression.markUnique", payload: { defIx: ix, cp: def.cpValue, island: p.island } });
+      if (def.cpValue && !r.islands[p.island]!.uniqueSeen.includes(ix)) {
+        derived.push({ type: "progression.markUnique", payload: { defIx: ix, cp: def.cpValue, island: p.island } });
+        // Emek Puanı (docs/24 §3.8): yalnızca ilk kez konan tür; sök-tak ve kopya EP vermez (sömürü yok).
+        derived.push({ type: "gather.effort", payload: { n: PLACE_EP, cat: "place", island: p.island } });
+      }
     }
     const events: DomainEvent[] = [{ type: "island.objectPlaced", data: { uid, ref: p.ref, island: p.island } }];
     if (cid !== null && p.mode === "normal") events.push({ type: "creation.placed", data: { creation: cid, uid, island: p.island } });

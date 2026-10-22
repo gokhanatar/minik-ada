@@ -16,7 +16,7 @@
     "recipe": "deco.fence.picket_01"
   },
   "recipe": "rcp.deco.picket_01",
-  "cpValue": 2,
+  "cpValue": 15,
   "linear": {
     "kind": "fence",
     "autoCorner": true,

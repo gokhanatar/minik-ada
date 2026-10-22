@@ -17,6 +17,8 @@ export const NPC_RULES = {
   recent: 5,
   /** Sakinin her N. isteğinde tarif. */
   recipeEvery: 3,
+  /** İstek tamamlamanın Emek Puanı (docs/24 §3.8). */
+  requestEp: 3,
   friendshipPerRequest: 1,
   friendshipPerStory: 2,
   friendshipMax: 9999,

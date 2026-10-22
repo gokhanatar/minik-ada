@@ -185,7 +185,13 @@ export const npcCompleteRequest: CommandHandler<Complete> = {
     const def = c.def!;
     const t = c.template!;
     const coin = coinReward(islandLevel(root, p.island), t.coinMul ?? 100);
-    const derived: Command[] = [...spendCommands(t.give, REASON_REQUEST), coinCommand(coin, REASON_REQUEST), ...rewardCommands(root, ctx.content, t.rewards ?? [], REASON_REQUEST)];
+    const derived: Command[] = [
+      ...spendCommands(t.give, REASON_REQUEST),
+      coinCommand(coin, REASON_REQUEST),
+      ...rewardCommands(root, ctx.content, t.rewards ?? [], REASON_REQUEST),
+      // Emek Puanı (docs/24 §3.8): istek tamamlamak 3 EP.
+      { type: "gather.effort", payload: { n: NPC_RULES.requestEp, cat: "request", island: p.island } },
+    ];
     const key = instanceKey(root, c.entry);
     let npcs: NpcState[];
     let recipe: string | undefined;

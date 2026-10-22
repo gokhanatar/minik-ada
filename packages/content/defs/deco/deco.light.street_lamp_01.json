@@ -16,12 +16,12 @@
     "recipe": "deco.light.street_lamp_01"
   },
   "recipe": "rcp.deco.street_lamp_01",
-  "cpValue": 5,
+  "cpValue": 15,
   "line": {
     "spacingU": 64
   },
   "material": "metal",
-  "sizeClass": "medium",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     5

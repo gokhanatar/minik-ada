@@ -16,9 +16,9 @@
     "recipe": "deco.water.well_01"
   },
   "recipe": "rcp.deco.well_01",
-  "cpValue": 6,
+  "cpValue": 15,
   "material": "stone",
-  "sizeClass": "large",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     11

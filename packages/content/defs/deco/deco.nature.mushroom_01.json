@@ -15,7 +15,7 @@
     "recipe": "deco.nature.mushroom_01"
   },
   "recipe": "rcp.deco.mushroom_01",
-  "cpValue": 2,
+  "cpValue": 15,
   "theme": [
     "forest"
   ],

@@ -15,12 +15,12 @@
     "recipe": "deco.light.lantern_01"
   },
   "recipe": "rcp.deco.lantern_01",
-  "cpValue": 4,
+  "cpValue": 15,
   "line": {
     "spacingU": 32
   },
   "material": "metal",
-  "sizeClass": "medium",
+  "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
     8

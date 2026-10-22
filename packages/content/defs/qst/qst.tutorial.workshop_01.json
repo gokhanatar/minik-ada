@@ -11,7 +11,7 @@
   "origin": "base",
   "unlock": {
     "type": "quest_done",
-    "id": "qst.tutorial.upgrade_01"
+    "id": "qst.tutorial.gather_01"
   },
   "kind": "tutorial",
   "steps": [
@@ -31,7 +31,7 @@
     {
       "kind": "currency",
       "id": "cur.soft.sikke_01",
-      "n": 110
+      "n": 150
     }
   ],
   "repeat": "once",
