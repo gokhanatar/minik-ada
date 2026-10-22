@@ -7,7 +7,7 @@ export default defineRecipe({
   sizeClass: "medium",
   tags: ["torch", "light", "bamboo", "tropical"],
   params: {
-    poleU: { min: 18, max: 24, step: 2, default: 20 },
+    poleU: { min: 20, max: 26, step: 2, default: 22 },
   },
   build(g, p) {
     const bamboo = g.color("sprout", 2);

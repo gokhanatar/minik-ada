@@ -25,7 +25,7 @@
   "sizeClass": "small",
   "colorChannels": 1,
   "defaultColors": [
-    4
+    2
   ],
   "spatial": {
     "footprint": {
@@ -44,27 +44,15 @@
           -2
         ],
         "size": [
-          2,
-          5,
+          6,
+          3,
           4
         ]
       },
       {
         "min": [
-          1,
-          0,
-          -2
-        ],
-        "size": [
-          2,
-          5,
-          3
-        ]
-      },
-      {
-        "min": [
           -4,
-          7,
+          5,
           -1
         ],
         "size": [
@@ -76,12 +64,24 @@
       {
         "min": [
           -1,
-          7,
+          5,
           -1
         ],
         "size": [
+          2,
+          3,
+          3
+        ]
+      },
+      {
+        "min": [
+          3,
           5,
-          4,
+          -1
+        ],
+        "size": [
+          1,
+          2,
           3
         ]
       }
@@ -94,11 +94,11 @@
       ],
       "size": [
         10,
-        12,
+        9,
         6
       ]
     },
-    "height": 12,
+    "height": 9,
     "placementRule": "ground",
     "layer": 2,
     "rotation": {

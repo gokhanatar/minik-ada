@@ -9,7 +9,7 @@ export default defineRecipe({
   tags: ["flower", "plant", "sunflower", "bed"],
   params: {
     count: { min: 2, max: 3, step: 1, default: 3 },
-    heightU: { min: 9, max: 11, step: 1, default: 10 },
+    heightU: { min: 6, max: 8, step: 1, default: 7 },
   },
   build(g, p) {
     const stemC = g.color("grass", 3);
