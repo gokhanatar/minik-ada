@@ -144,9 +144,10 @@ class Player {
     const seen = new Set(root.islands[0]!.uniqueSeen.map((ix) => root.idTable[ix]));
     let best: { id: string; cost: number } | undefined;
     for (const id of this.content.withPrefix("deco")) {
-      const d = this.content.get<{ id: string; recipe?: string; pack?: string; linear?: unknown; spatial?: { placementRule?: string } }>(id)!;
+      const d = this.content.get<{ id: string; recipe?: string; pack?: string; linear?: unknown; variantOf?: string; cpValue?: number; spatial?: { placementRule?: string } }>(id)!;
       if (d.spatial?.placementRule !== "ground") continue;
-      if (seen.has(d.id) || id.startsWith("deco.event.") || !d.recipe || d.linear) continue;
+      // Seçenekler (variantOf) CP vermez; ilerleme için aile kökleri seçilir.
+      if (seen.has(d.id) || id.startsWith("deco.event.") || !d.recipe || d.linear || d.variantOf || !d.cpValue) continue;
       const r = this.content.get<{ inputs: { id: string; n: number }[]; coin?: number }>(d.recipe);
       if (!r) continue;
       if (r.inputs.some((i) => this.bal(i.id) - (reserve[i.id] ?? 0) < i.n) || this.bal(SIKKE) - (reserve[SIKKE] ?? 0) < (r.coin ?? 0)) continue;

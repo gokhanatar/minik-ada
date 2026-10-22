@@ -28,13 +28,13 @@ describe("yerleştirme", () => {
     const root = s.getRoot();
     expect(root.islands[0]!.objects).toHaveLength(1);
     expect(economyBalance(root, "res.raw.wood_01")).toBe(woodBefore - 4);
-    expect(root.islands[0]!.cp).toBe(4);
+    expect(root.islands[0]!.cp).toBe(20);
     const uid = root.islands[0]!.objects[0]![0];
     expect(s.dispatch({ type: "island.removeObjects", payload: { uids: [uid] } }).ok).toBe(true);
     expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(woodBefore);
-    expect(s.getRoot().islands[0]!.cp).toBe(4); // CP kalıcı: kaldırma ceza değildir
+    expect(s.getRoot().islands[0]!.cp).toBe(20); // CP kalıcı: kaldırma ceza değildir
     place(s, "deco.seat.bench_01", 0, 0);
-    expect(s.getRoot().islands[0]!.cp).toBe(4); // ikinci kopya CP vermez
+    expect(s.getRoot().islands[0]!.cp).toBe(20); // ikinci kopya CP vermez
   });
 
   it("malzeme yetmezse işlem atomik olarak reddedilir", () => {
