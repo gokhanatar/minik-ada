@@ -10,11 +10,16 @@
   const m = useModel();
   const help = $derived(m.help);
   const ways = $derived(help ? trimWays(economyWays(help.id)) : []);
-  const W = 232;
   const ROW = 76;
-  // Para kartı: üç sütunlu karolar (ok yok); kaynak balonu: tek sütun satırlar (yol -> kaynak oku).
+  // Para kartı: karolar (ok yok); kaynak balonu: tek sütun satırlar (yol -> kaynak oku).
   const grid = $derived(!!help && m.deps.catalog.currencies.some((c) => c.id === help.id));
-  const size = $derived({ w: W, h: 16 + (grid ? Math.ceil(Math.max(1, ways.length) / 3) * 84 : Math.max(1, ways.length) * ROW) });
+  // Büyük metinde karolar ve balon orantılı büyür (etiketler kesilmez); üç sütun korunur, balon görünümde kalır.
+  const ts = $derived(Math.max(1, m.settings.textScale / 100));
+  const tileW = $derived(Math.round(66 * (1 + 0.35 * (ts - 1))));
+  const tileH = $derived(Math.round(100 + 24 * ts));
+  const W = $derived(grid ? Math.min(window.innerWidth - 16, Math.max(232, 3 * (tileW + 4) + 12)) : 232);
+  const cols = $derived(Math.max(1, Math.floor((W - 16 + 4) / (tileW + 4))));
+  const size = $derived({ w: W, h: 16 + (grid ? Math.ceil(Math.max(1, ways.length) / cols) * tileH : Math.max(1, ways.length) * ROW) });
   const place = $derived(help ? bubblePlace(help.anchor, size, { w: window.innerWidth, h: window.innerHeight }) : null);
 
   function iconOfId(id: string): { icon: string; tint: string | null } | null {
@@ -52,6 +57,8 @@
     style:left="{place.left}px"
     style:top="{place.top}px"
     style:inline-size="{W}px"
+    style:--tile-w="{tileW}px"
+    style:--tile-h="{tileH - 4}px"
     style:--arrow="{place.arrow}px"
   >
     {#if ways.length === 0}
@@ -133,10 +140,15 @@
   .grid .way {
     flex-direction: column;
     justify-content: center;
-    inline-size: 66px;
-    min-block-size: 80px;
+    inline-size: var(--tile-w, 66px);
+    min-block-size: var(--tile-h, 80px);
     padding: 4px;
     gap: 2px;
+  }
+  .bubble.grid .lab {
+    font-size: max(var(--label-min, 11px), calc(10px * var(--ts, 1)));
+    max-inline-size: 100%;
+    overflow-wrap: break-word;
   }
   .grid .arrow,
   .grid .dst {

@@ -66,10 +66,11 @@
     transform-origin: 100% 0;
   }
   .bubble.small {
-    transform: scale(0.6);
+    /* 0.75: küçülmüş dokunma hedefi de 48 dp kalır (64 x 0.75). */
+    transform: scale(0.75);
     opacity: 0.6;
-    margin-block-end: -26px;
-    margin-inline-end: -26px;
+    margin-block-end: -20px;
+    margin-inline-end: -16px;
   }
   .bubble:focus-visible {
     outline: 3px solid var(--accent);

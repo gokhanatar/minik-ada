@@ -1,20 +1,26 @@
 import { expect, test } from "@playwright/test";
-import { grantPlenty, openGame, sel, setSettings, waitFrames, watch } from "./helpers/game";
+import { grantPlenty, openGame, setSettings, waitFrames, watch } from "./helpers/game";
 import { scanOverflow, type OverflowIssue } from "./helpers/overflow";
 import { snap, writeReport } from "./helpers/screenshot";
+import { buildAll, resetUi, surfaces } from "./helpers/surfaces";
 
 /**
- * Taşma taraması (docs/66 İP-17 madde 3; docs/45 §3.15; docs/50): tr + 3 sahte dil x
- * (telefon 320x568, tablet 768x1024) x metin ölçeği %85 / %150. Her birleşimde iki durum taranır:
- * alt çubuk (boşta) ve Kur sayfası açık + yerleştirme şeridi. Bulgular test başarısızlığı değil
- * rapordur (`e2e-results/overflow-report.json`); hedef sıfır bulgu, düzeltmeler UI sahibinde.
+ * Arayüz kapısı: taşma taraması (docs/66 İP-24; docs/45 §3.15; docs/50). 5 dil (tr, pseudo-long,
+ * pseudo-rtl, pseudo-cjk, empty) x (telefon 320x568, tablet 768x1024) x metin ölçeği %85 / %150 x
+ * tüm paneller ve kaplamalar (`helpers/surfaces.ts`) + öğretici ipuçları. Tek bulgu bile testi
+ * KIRMIZI yapar; rapor `e2e-results/overflow-<dil>.json`. Yüzey açılamazsa da test kırmızıdır.
+ *
+ * Tek dil koşmak için: `playwright test e2e/overflow.spec.ts -g "taşma tr"`.
  */
-const LOCALES = ["tr", "pseudo-long", "pseudo-rtl", "pseudo-cjk"] as const;
+const LOCALES = ["tr", "pseudo-long", "pseudo-rtl", "pseudo-cjk", "empty"] as const;
 const VIEWPORTS = [
   { name: "telefon-320x568", width: 320, height: 568 },
   { name: "tablet-768x1024", width: 768, height: 1024 },
 ] as const;
 const SCALES = [85, 150] as const;
+// Yineleme için daraltma: OVERFLOW_VP=telefon, OVERFLOW_ONLY=ben,defter-quests (varsayılan hepsi).
+const VP_FILTER = process.env["OVERFLOW_VP"] ?? "";
+const ONLY = (process.env["OVERFLOW_ONLY"] ?? "").split(",").filter(Boolean);
 
 interface Row {
   locale: string;
@@ -24,73 +30,91 @@ interface Row {
   issues: OverflowIssue[];
 }
 
-const rows: Row[] = [];
+function summarize(rows: Row[]): Map<string, string[]> {
+  // Aynı bulgu birçok birleşimde tekrarlanır: tekil satır + hangi birleşimlerde görüldüğü.
+  const seen = new Map<string, string[]>();
+  for (const r of rows) {
+    for (const i of r.issues) {
+      const key = `${i.kind} ${i.el}${i.other ? ` x ${i.other}` : ""} "${i.text}"`;
+      seen.set(key, [...(seen.get(key) ?? []), `${r.state}/${r.viewport}/%${r.scale}`]);
+    }
+  }
+  return seen;
+}
+
+function finish(locale: string, rows: Row[], extra: string[]): void {
+  const totals: Record<string, number> = { clipped: 0, offscreen: 0, overlap: 0 };
+  for (const r of rows) for (const i of r.issues) totals[i.kind] = (totals[i.kind] ?? 0) + 1;
+  const file = writeReport(`overflow-${locale}`, { generatedAt: new Date().toISOString(), locale, totals, scans: rows.length, rows: rows.filter((r) => r.issues.length).map((r) => ({ ...r, count: r.issues.length })), failures: extra });
+  const seen = summarize(rows);
+  console.log(`taşma ${locale}: ${seen.size} tekil bulgu, ${rows.reduce((a, r) => a + r.issues.length, 0)} toplam / ${rows.length} tarama -> ${file}`);
+  for (const [k, where] of seen) console.log(`  ${k} [${where.length}x: ${where.slice(0, 3).join(", ")}${where.length > 3 ? ", ..." : ""}]`);
+  const lines = [...seen].map(([k, where]) => `${k} [${where.slice(0, 3).join(", ")}]`);
+  expect([...extra, ...lines], `taşma bulguları (${locale})`).toEqual([]);
+}
 
 test.describe("taşma taraması", () => {
   for (const locale of LOCALES) {
     test(`taşma ${locale}`, async ({ page, baseURL }) => {
+      test.setTimeout(2_400_000);
+      const s = watch(page, baseURL);
+      const rows: Row[] = [];
+      const failures: string[] = [];
+      await page.setViewportSize(VIEWPORTS[0]);
+      await openGame(page, { lang: locale, params: { tier: "low" } });
+      await grantPlenty(page);
+      const uids = await buildAll(page);
+      const list = surfaces(uids);
+      try {
+        for (const vp of VIEWPORTS.filter((v) => v.name.startsWith(VP_FILTER))) {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          await waitFrames(page, 3);
+          for (const surface of list.filter((x) => ONLY.length === 0 || ONLY.includes(x.id))) {
+            await resetUi(page);
+            try {
+              await setSettings(page, { textScale: 100 });
+              await surface.open(page);
+            } catch (e) {
+              failures.push(`açılamadı ${surface.id} (${vp.name}): ${String(e).split("\n")[0]}`);
+              continue;
+            }
+            for (const scale of SCALES) {
+              await setSettings(page, { textScale: scale });
+              await waitFrames(page, 4);
+              const issues = await scanOverflow(page);
+              rows.push({ locale, viewport: vp.name, scale, state: surface.id, issues });
+              // Bulgu olan durumun ekran görüntüsü kanıt olarak saklanır (yazılım işleyicide görüntü pahalı).
+              if (issues.length) await snap(page, `${locale}_${vp.name}_${scale}_${surface.id}`, { group: "tasma" });
+            }
+            console.log(`  ${locale} ${vp.name} ${surface.id}: ${rows.filter((r) => r.state === surface.id && r.viewport === vp.name).reduce((a, r) => a + r.issues.length, 0)} bulgu`);
+          }
+        }
+      } finally {
+        await setSettings(page, { textScale: 100 }).catch(() => undefined);
+      }
+      expect(s.errors, s.errors.join("\n")).toEqual([]);
+      finish(locale, rows, failures);
+    });
+
+    // Öğretici ipuçları (parmak hayaleti, halka, atla düğmesi): öğretici açık oyun.
+    test(`taşma ${locale} öğretici`, async ({ page, baseURL }) => {
       test.setTimeout(900_000);
       const s = watch(page, baseURL);
+      const rows: Row[] = [];
       await page.setViewportSize(VIEWPORTS[0]);
-      await openGame(page, { lang: locale });
-      await grantPlenty(page);
+      await openGame(page, { lang: locale, params: { tut: "1", tier: "low" } });
       for (const vp of VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         for (const scale of SCALES) {
           await setSettings(page, { textScale: scale });
-          await waitFrames(page, 4);
-          const tag = `${locale}_${vp.name}_${scale}`;
-          // Bulgu olan durumun ekran görüntüsü kanıt olarak saklanır (yazılım işleyicide görüntü pahalı).
-          const scan = async (state: string) => {
-            const issues = await scanOverflow(page);
-            rows.push({ locale, viewport: vp.name, scale, state, issues });
-            if (issues.length) await snap(page, `${tag}_${state}`, { group: "tasma" });
-          };
-          // 1) Boşta: HUD + alt çubuk.
-          await scan("bosta");
-          // 2) Kur sayfası açık.
-          await page.locator(sel.navButtons).first().click();
-          await expect(page.locator(sel.sheet)).toBeVisible();
-          await waitFrames(page, 4);
-          await scan("kur");
-          // 3) Yerleştirme şeridi (hayalet): onay/iptal + durum.
-          await page.locator(`${sel.tiles}:not(.locked):not(.placed)`).first().click();
-          await expect(page.locator(sel.confirm)).toBeVisible();
-          await waitFrames(page, 4);
-          await scan("yerlestirme");
-          await page.locator(sel.cancel).click();
-          await expect(page.locator(sel.nav)).toBeVisible();
-          if (await page.locator(sel.sheet).isVisible()) {
-            await page.locator(".minik-ui .sheet .close button").click({ timeout: 30_000 });
-            await expect(page.locator(sel.sheet)).toBeHidden();
-          }
+          await waitFrames(page, 8);
+          const issues = await scanOverflow(page);
+          rows.push({ locale, viewport: vp.name, scale, state: "ogretici-ipucu", issues });
+          if (issues.length) await snap(page, `${locale}_${vp.name}_${scale}_ogretici`, { group: "tasma" });
         }
       }
       expect(s.errors, s.errors.join("\n")).toEqual([]);
+      finish(`${locale}-ogretici`, rows, []);
     });
   }
-
-  // Dil başına rapor: test yarıda kalsa da o ana kadarki taramalar yazılır.
-  test.afterEach(({ browserName: _b }, info) => {
-    const locale = info.title.replace("taşma ", "");
-    const mine = rows.filter((r) => r.locale === locale);
-    const file = writeReport(`overflow-${locale}`, { generatedAt: new Date().toISOString(), locale, totals: totals(mine), rows: mine.map((r) => ({ ...r, count: r.issues.length })) });
-    info.annotations.push({ type: "taşma", description: `${locale}: ${mine.reduce((a, r) => a + r.issues.length, 0)} bulgu / ${mine.length} tarama` });
-    // Aynı bulgu birçok birleşimde tekrarlanır: tekil satır + hangi birleşimlerde görüldüğü.
-    const seen = new Map<string, string[]>();
-    for (const r of mine) {
-      for (const i of r.issues) {
-        const key = `${i.kind} ${i.el}${i.other ? ` x ${i.other}` : ""} "${i.text}"`;
-        seen.set(key, [...(seen.get(key) ?? []), `${r.viewport}/%${r.scale}/${r.state}`]);
-      }
-    }
-    console.log(`taşma ${locale}: ${seen.size} tekil bulgu -> ${file}`);
-    for (const [k, where] of seen) console.log(`  ${k} [${where.length}x: ${where.slice(0, 3).join(", ")}${where.length > 3 ? ", ..." : ""}]`);
-  });
 });
-
-function totals(list: Row[]): Record<string, number> {
-  const t: Record<string, number> = { clipped: 0, offscreen: 0, overlap: 0 };
-  for (const r of list) for (const i of r.issues) t[i.kind] = (t[i.kind] ?? 0) + 1;
-  return t;
-}

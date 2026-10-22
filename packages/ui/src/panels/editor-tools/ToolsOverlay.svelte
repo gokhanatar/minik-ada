@@ -345,12 +345,14 @@
     position: absolute;
     inset: 0;
     pointer-events: none !important;
+    /* Sağ üst sütun (fikir, Bitir, Geri dön) etiketli büyür: araç sütunu etiket yüksekliği kadar aşağıdan başlar. */
+    --tz-top: calc(max(12px, env(safe-area-inset-top)) + 200px + 2 * 1.3 * 13px * var(--ts, 1));
   }
   .col {
     position: absolute;
     inset-inline-end: max(12px, env(safe-area-inset-right));
-    top: calc(max(12px, env(safe-area-inset-top)) + 196px);
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
+    top: var(--tz-top);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 68px);
     inline-size: 50px;
     display: flex;
     flex-direction: column;
@@ -411,8 +413,8 @@
   .sheet {
     position: absolute;
     inset-inline-end: calc(max(12px, env(safe-area-inset-right)) + 58px);
-    top: calc(max(12px, env(safe-area-inset-top)) + 196px);
-    max-block-size: calc(100% - 330px);
+    top: var(--tz-top);
+    max-block-size: calc(100% - var(--tz-top) - 80px);
     inline-size: min(236px, calc(100% - 140px));
     box-sizing: border-box;
     overflow-x: hidden;

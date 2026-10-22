@@ -146,7 +146,8 @@
     align-items: center;
     gap: 2px;
     min-inline-size: var(--btn);
-    max-inline-size: calc(var(--btn) + 24px);
+    /* Etiket genişliği metin ölçeğiyle büyür: %150 metinde sözcükler kesilmez. */
+    max-inline-size: calc(var(--btn) + 24px * var(--ts, 1));
     padding: 0;
     border: 0;
     background: none;

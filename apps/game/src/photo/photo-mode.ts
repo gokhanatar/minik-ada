@@ -265,7 +265,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     const fid = `pf_${f.id.replace(/\W/g, "_")}`;
     const vals = [0, 4, 8].flatMap((o) => [m[o]!, m[o + 1]!, m[o + 2]!, 0, m[o + 3]!]).concat([0, 0, 0, 1, 0]).map((v) => v.toFixed(4)).join(" ");
     const wrap = chip("width:36px;height:36px;border-radius:9px;overflow:hidden");
-    wrap.innerHTML = `<svg xmlns="${SVG}" viewBox="0 0 36 36" width="36" height="36"><defs><filter id="${fid}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${vals}"/></filter></defs><g filter="url(#${fid})"><rect width="36" height="36" fill="#9CCBF2"/><circle cx="27" cy="9" r="5" fill="#FFE27A"/><path d="M0 26 Q10 15 22 24 T36 22 V36 H0Z" fill="#7CC36F"/><rect x="8" y="18" width="10" height="8" fill="#F2E3C6"/><path d="M6 18 L13 12 L20 18Z" fill="#D9694F"/></g></svg>`;
+    wrap.innerHTML = `<svg xmlns="${SVG}" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><defs><filter id="${fid}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${vals}"/></filter></defs><g filter="url(#${fid})"><rect width="36" height="36" fill="#9CCBF2"/><circle cx="27" cy="9" r="5" fill="#FFE27A"/><path d="M0 26 Q10 15 22 24 T36 22 V36 H0Z" fill="#7CC36F"/><rect x="8" y="18" width="10" height="8" fill="#F2E3C6"/><path d="M6 18 L13 12 L20 18Z" fill="#D9694F"/></g></svg>`;
     const b = btn(rowB, () => label(filterKey(f.id)), wrap, () => {
       s.filterId = f.id;
       s.vignette = f.vignette;
@@ -297,7 +297,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir. Üst köşede: alt sağ köşe
   // yerleştirme şeridinin onay düğmesiyle çakışıyordu (e2e duman testi, 320x568 / 375x812).
   const entry = chip("position:fixed;inset-inline-end:12px;top:max(12px,env(safe-area-inset-top));pointer-events:auto");
-  btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
+  btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 32), () => toggle(), 48);
   // Arayüz kabuğunun ALTINDA kalır: panel/kaplama açıkken karartmanın arkasında, dokunulamaz.
   d.host.insertBefore(entry, d.host.firstChild);
   window.addEventListener("resize", () => active && layoutMask());

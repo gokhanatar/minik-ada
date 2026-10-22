@@ -46,10 +46,17 @@
     pointer-events: none;
   }
   /* Editörde küçük ızgara: dar ekranda alt rafı kaplamaz (2 satır x 4 sütun; göz düğmesi sağda). */
+  /* Resim Tahtası tam ekran açıkken kamera düğmesi onun düğmelerinin üstüne binmesin. */
+  :global(.minik-ui:has([data-panel="editor.board"])) .cam.ed {
+    visibility: hidden;
+  }
   .cam.ed {
-    inset-block-start: calc(max(12px, env(safe-area-inset-top)) + 228px);
+    /* Sağ alt köşe: araç sütunu ve sağ üst düğmelerle çakışmaz; açılınca yukarı doğru büyür. */
+    inset-block-start: auto;
+    inset-block-end: max(12px, env(safe-area-inset-bottom));
     inset-inline-end: max(12px, env(safe-area-inset-right));
-    flex-flow: row-reverse wrap;
+    flex-flow: row-reverse wrap-reverse;
+    align-content: flex-end;
     max-inline-size: 216px;
     gap: 4px;
     z-index: 2;

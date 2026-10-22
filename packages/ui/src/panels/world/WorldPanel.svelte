@@ -293,7 +293,7 @@
   .as b,
   .parts b,
   .note b {
-    font: 800 calc(14px * var(--ts)) / 1 var(--font-numeric);
+    font: 800 calc(14px * var(--ts)) / 1.25 var(--font-numeric);
   }
   .home {
     display: flex;

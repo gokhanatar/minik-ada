@@ -407,7 +407,7 @@
     opacity: 0.6;
   }
   .num {
-    font: 800 calc(14px * var(--ts)) / 1 var(--font-numeric);
+    font: 800 calc(14px * var(--ts)) / 1.25 var(--font-numeric);
   }
   .dots,
   .steps {
@@ -449,7 +449,8 @@
   .cats {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    /* Etiket dairenin altına taşar (mutlak): sıra aralığı etiket yüksekliğini (2 satır) karşılar. */
+    gap: calc(8px + 32px * var(--ts, 1)) 8px;
     justify-content: center;
   }
   .cat {
@@ -478,7 +479,7 @@
     position: absolute;
     inset-block-start: 100%;
     inline-size: max-content;
-    max-inline-size: 84px;
+    max-inline-size: 72px;
   }
   .cat.on {
     box-shadow: 0 0 0 3px var(--accent), var(--shadow);
@@ -551,7 +552,7 @@
   .tiers b,
   .stamps b,
   .page header b {
-    font: 800 calc(14px * var(--ts)) / 1 var(--font-numeric);
+    font: 800 calc(14px * var(--ts)) / 1.25 var(--font-numeric);
   }
   .stamps {
     display: flex;
