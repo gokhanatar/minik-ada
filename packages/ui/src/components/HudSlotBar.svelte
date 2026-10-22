@@ -10,18 +10,36 @@
   let { area }: Props = $props();
   const m = useModel();
   // Kur sayfası açıkken yan düğmeler sayfanın tutamağı/kategori/kapat öğeleriyle örtüşür: sayfa ya da yerleştirme şeridi açıkken gizli.
-  const slots = $derived(area === "side" && (m.sheet !== "closed" || m.placement.mode !== "none") ? [] : m.hudSlots.filter((s) => s.area === area));
+  // Üst yuvalar (görev balonu, profil) da sayfa açıkken gizli: yarım sayfa ekranın yarısını aşmasın.
+  // Yan sütunda 2+ düğme varsa tek "araçlar" düğmesine toplanır (nadir kullanılanlar kenarda küçük).
+  let menuOpen = $state(false);
+  const slots = $derived((area === "side" && m.placement.mode !== "none") || m.sheet !== "closed" ? [] : m.hudSlots.filter((s) => s.area === area));
 </script>
 
 {#if slots.length}
+  {@const folded = area === "side" && slots.length > 1}
   <div class="hud-slots {area}">
-    {#each slots as s (s.id)}
-      {#if s.quest}
-        <QuestBubble slot={s} />
-      {:else}
-        <IconButton icon={s.icon} size={56} label={m.t(s.labelKey)} attention={s.attention ?? false} onpress={() => s.press()} />
-      {/if}
-    {/each}
+    {#if folded}
+      <IconButton icon="icon.menu.more" size={56} aria={m.t("ui.menu.more")} expanded={menuOpen} onpress={() => (menuOpen = !menuOpen)} />
+    {/if}
+    {#if !folded || menuOpen}
+      {#each slots as s (s.id)}
+        {#if s.quest}
+          <QuestBubble slot={s} />
+        {:else}
+          <IconButton
+            icon={s.icon}
+            size={56}
+            label={m.t(s.labelKey)}
+            attention={s.attention ?? false}
+            onpress={() => {
+              menuOpen = false;
+              s.press();
+            }}
+          />
+        {/if}
+      {/each}
+    {/if}
   </div>
 {/if}
 

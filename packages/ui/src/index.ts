@@ -43,6 +43,7 @@ export {
   type PlaceTools,
   type RotateAnchor,
   type AppController,
+  type CameraOp,
   type AppEvent,
   type DispatchResult,
   type UiCommand,

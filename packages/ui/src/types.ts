@@ -52,6 +52,9 @@ export interface RotateAnchor {
   r: number;
 }
 
+/** Kamera düğme karşılıkları (jestlerin yedeği): çevir, yakınlaş, eğ, seçiliyi odakla. */
+export type CameraOp = "orbit_l" | "orbit_r" | "zoom_in" | "zoom_out" | "tilt" | "focus";
+
 export type NavTarget = "me" | "book" | "world";
 
 /** Genel oyun komutu (core `Command` yapısal olarak uyar); panel eylemleri bununla gider. */
@@ -108,6 +111,10 @@ export interface AppController {
   setRepeat?(on: boolean): void;
   setFaceDir?(on: boolean): void;
   onAnchor?(cb: (a: RotateAnchor | null) => void): () => void;
+  /** Kamera düğmeleri (tek/iki parmak jestlerinin yedeği). */
+  camera?(op: CameraOp): void;
+  /** Arayüz sesi (`ui.tap` vb.); ses motoru bağlanınca çalışır, yoksa sessiz. */
+  sfx?(cue: string): void;
   /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir (Kur planlar rafı). */
   placePlan?(blueprintId: number): void;
 }

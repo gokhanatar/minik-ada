@@ -287,9 +287,10 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   const shutter = btn(shutterRow, () => label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
   // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir. Üst köşede: alt sağ köşe
   // yerleştirme şeridinin onay düğmesiyle çakışıyordu (e2e duman testi, 320x568 / 375x812).
-  const entry = chip("position:fixed;inset-inline-end:12px;top:max(12px,env(safe-area-inset-top));z-index:19;pointer-events:auto");
+  const entry = chip("position:fixed;inset-inline-end:12px;top:max(12px,env(safe-area-inset-top));pointer-events:auto");
   btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 40), () => toggle(), 60);
-  d.host.appendChild(entry);
+  // Arayüz kabuğunun ALTINDA kalır: panel/kaplama açıkken karartmanın arkasında, dokunulamaz.
+  d.host.insertBefore(entry, d.host.firstChild);
   window.addEventListener("resize", () => active && layoutMask());
 
   // Odak bandı sürükleme (docs/31 §3.7): kadraj içinde dikey konum.
@@ -434,6 +435,10 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     active = !active;
     root.hidden = !active;
     entry.hidden = active;
+    // Foto sırasında oyun arayüzü (HUD, alt menü, balonlar) gizli: foto denetimleriyle çakışmasın.
+    for (const el of Array.from(d.host.children)) {
+      if (el !== root && el !== entry && el instanceof HTMLElement) el.style.visibility = active ? "hidden" : "";
+    }
     if (active) {
       rig.bounds = d.bounds();
       rig.reducedMotion = d.store.getRoot().player.settings.reducedMotion;

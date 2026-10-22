@@ -3,6 +3,7 @@ import { BOOK_ICONS } from "../panels/book/icons";
 import { WORLD_ICONS } from "../panels/world/icons";
 import { WORLD_TOOL_ICONS } from "../panels/terrain/icons";
 import { CATALOG_ICONS } from "../components/catalog-icons";
+import { CAMERA_ICONS } from "../components/camera-icons";
 
 /**
  * İkon sözlüğünün UI'da kullanılan dilimi (docs/35 §3.14): kavram -> sözlük kimliği, ikincil
@@ -280,7 +281,7 @@ const ENTRIES: IconEntry[] = [
   ], { label: "ui.icon.place.outside", loop: "outside" }),
 ];
 
-export const ICONS: ReadonlyMap<string, IconEntry> = new Map([...ENTRIES, ...WORLD_TOOL_ICONS, ...CATALOG_ICONS, ...BOOK_ICONS, ...WORLD_ICONS].map((x) => [x.id, x]));
+export const ICONS: ReadonlyMap<string, IconEntry> = new Map([...ENTRIES, ...WORLD_TOOL_ICONS, ...CATALOG_ICONS, ...CAMERA_ICONS, ...BOOK_ICONS, ...WORLD_ICONS].map((x) => [x.id, x]));
 
 /** Görevdeki kısa kavram adları -> sözlük kimliği. Tam kimlik (`icon.*`) aynen geçer. */
 const ALIASES: Record<string, string> = {

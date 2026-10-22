@@ -1,0 +1,38 @@
+{
+  "ui.cam.title": {
+    "context": "Kamera düğmelerini açıp kapatan düğmenin erişilebilirlik adı. Görünür yazı değil; ekran okuyucu okur.",
+    "maxLen": 24
+  },
+  "ui.cam.orbit_l": {
+    "context": "Kamerayı adanın çevresinde sola döndüren düğmenin erişilebilirlik adı (yerleştirme sırasında).",
+    "maxLen": 24
+  },
+  "ui.cam.orbit_r": {
+    "context": "Kamerayı adanın çevresinde sağa döndüren düğmenin erişilebilirlik adı.",
+    "maxLen": 24
+  },
+  "ui.cam.zoom_in": {
+    "context": "Kamerayı yakınlaştıran düğmenin erişilebilirlik adı.",
+    "maxLen": 20
+  },
+  "ui.cam.zoom_out": {
+    "context": "Kamerayı uzaklaştıran düğmenin erişilebilirlik adı.",
+    "maxLen": 20
+  },
+  "ui.cam.tilt": {
+    "context": "Kameranın bakış yüksekliğini (yandan / yukarıdan) sırayla değiştiren düğmenin erişilebilirlik adı.",
+    "maxLen": 36
+  },
+  "ui.cam.focus": {
+    "context": "Seçili nesneyi ekranın ortasına alan düğmenin erişilebilirlik adı.",
+    "maxLen": 20
+  },
+  "a11y.place.need": {
+    "context": "Yerleştirme şeridinde eksik malzemeleri (resim + eksik sayı) gösteren alanın ekran okuyucu adı. Onay düğmesi malzeme yetmediğinde uyur.",
+    "maxLen": 60
+  },
+  "ui.menu.more": {
+    "context": "Genel bakış, arazi, gök gibi nadir kullanılan yan düğmeleri açan tek düğmenin erişilebilirlik adı.",
+    "maxLen": 16
+  }
+}

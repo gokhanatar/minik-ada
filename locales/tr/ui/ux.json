@@ -1,0 +1,11 @@
+{
+  "ui.cam.title": "Kamera",
+  "ui.cam.orbit_l": "Sola çevir",
+  "ui.cam.orbit_r": "Sağa çevir",
+  "ui.cam.zoom_in": "Yaklaş",
+  "ui.cam.zoom_out": "Uzaklaş",
+  "ui.cam.tilt": "Bakış açısını değiştir",
+  "ui.cam.focus": "Odakla",
+  "a11y.place.need": "Eksik malzeme: yerleştirmek için daha fazla gerekli",
+  "ui.menu.more": "Araçlar"
+}
