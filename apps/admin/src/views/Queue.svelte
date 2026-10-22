@@ -4,7 +4,7 @@
   import type { Decision, QueueItem, RejectCategory } from "../lib/types";
 
   const KIND: Record<string, string> = { plan: "Plan", islandName: "Ada adı", title: "Başlık", snapshot: "Ada görüntüsü" };
-  const REPORT: Record<string, string> = { offensive: "Kırıcı / uygunsuz", bothers_me: "Beni rahatsız ediyor", impersonation: "Taklit", other: "Başka" };
+  const REPORT: Record<string, string> = { offensive: "Kırıcı / uygunsuz", bothering: "Beni rahatsız ediyor", impersonation: "Taklit", other: "Başka" };
   const REJECT: Record<RejectCategory, string> = {
     offensive: "Kırıcı", sexual: "Cinsel içerik", hate_symbol: "Nefret simgesi", child_safety: "Çocuk güvenliği",
     personal_data: "Kişisel veri", impersonation: "Taklit", other: "Başka",
@@ -62,7 +62,7 @@
       <strong>{KIND[item.kind] ?? item.kind}</strong>
       <span class="tag">{item.status}</span>
       <span class="tag">{item.audience === "public" ? "Herkese açık" : "Arkadaş çemberi"}</span>
-      <span class="tag">{item.ownerAgeBand === "child" ? "Çocuk profili" : "Yetişkin profili"}</span>
+      <span class="tag">{item.ownerAgeBand !== "adult" ? "Çocuk profili" : "Yetişkin profili"}</span>
       <span class="grow"></span>
       <span class={`sla-${sla.state}`}>SLA: {formatRemaining(sla.remainingMs)}</span>
     </div>

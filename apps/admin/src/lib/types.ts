@@ -1,29 +1,22 @@
 /** Sunucu belge şekilleri (docs/33 §4). Yazımları yalnızca Cloud Functions yapar. */
-export type Priority = "P0" | "P1" | "P2" | "P3";
-export type ContentKind = "plan" | "islandName" | "title" | "snapshot";
-export type ContentStatus = "needs_review" | "reported" | "hidden" | "approved" | "rejected" | "appealed";
-export type ReportCategory = "offensive" | "bothers_me" | "impersonation" | "other";
-export type RejectCategory = "offensive" | "sexual" | "hate_symbol" | "child_safety" | "personal_data" | "impersonation" | "other";
-export type Audience = "friends" | "public";
+import type {
+  QueueAudience,
+  QueueItem as SharedQueueItem,
+  QueueKind,
+  QueuePriority,
+  QueueReportCategory,
+  QueueStatus,
+} from "../../../server/src/shared/moderation-queue";
 
-export interface QueueItem {
-  id: string;
-  kind: ContentKind;
-  status: ContentStatus;
-  priority: Priority;
-  /** Epoch ms; SLA saati buradan başlar. */
-  enqueuedAt: number;
-  ownerId: string;
-  ownerAgeBand: "child" | "adult";
-  priorSanctions: number;
-  audience: Audience;
-  /** Ad/başlık metni yalnızca inceleme süresince tutulur (docs/33 §3.4 kural 5). */
-  text?: string;
-  filterFinding?: string;
-  reviewImagePaths?: string[];
-  reportCount: number;
-  reportCategories: ReportCategory[];
-}
+export type Priority = QueuePriority;
+export type ContentKind = QueueKind;
+export type ContentStatus = QueueStatus;
+export type ReportCategory = QueueReportCategory;
+export type Audience = QueueAudience;
+export type RejectCategory = "offensive" | "sexual" | "hate_symbol" | "child_safety" | "personal_data" | "impersonation" | "other";
+
+/** moderationQueue belgesi: sunucuyla paylasilan tek sozlesme. */
+export type QueueItem = SharedQueueItem;
 
 export interface ReportRow {
   id: string;

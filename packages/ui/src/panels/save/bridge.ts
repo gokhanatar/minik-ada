@@ -31,6 +31,8 @@ export interface SaveBridge {
   gate(scope: "import_export" | "delete_data"): Promise<boolean>;
   /** Tam yedek (`island_full`) dışa aktarma: paylaşım sayfası ya da dosya indirme. */
   exportFile(): Promise<ExportOutcome>;
+  /** Tanılama günlüğünü düz metin dosyası olarak dışa aktarır (yalnızca elle; kendiliğinden gitmez). Yoksa düğme çizilmez. */
+  exportDiag?(): Promise<ExportOutcome>;
   /** Dosya seç + doğrula (kayıt yazmaz). İptalde null. Dokunuşun içinden çağrılmalı (dosya seçici). */
   pickImport(): Promise<ImportPick | null>;
   /** Seçilen dosyayla değiştir: mevcut ada önce otomatik yedeklenir, ardından oyun yeniden açılır. */

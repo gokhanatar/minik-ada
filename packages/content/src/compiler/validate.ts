@@ -496,7 +496,7 @@ const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
   sell: ["res"],
 };
 /** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
-const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain"]);
+const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain", "minigame_play"]);
 /** Görevde izinli ödül türleri: Eğilim XP sahibi gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
 const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card", "pet"]);
 const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"], pet: ["pet"] };

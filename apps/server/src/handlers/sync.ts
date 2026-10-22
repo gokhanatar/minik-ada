@@ -3,6 +3,7 @@ import type { SaveRoot } from "@minik/schema";
 import { DEFAULT_PLAUSIBILITY, LIMITS, type Visibility } from "../config";
 import { fail, ok, type Caller, type Res } from "../ports";
 import { validateFullSaveUpload, validateSnapshotUpload } from "../pure/validate";
+import { buildQueueDoc } from "../shared/moderation-queue";
 import type { DeviceDoc, IslandMetaDoc, ModerationQueueItem, PearlBalanceDoc, PearlLedgerEntry, PlayerDoc, SaveMetaDoc } from "../types";
 import { hasConsent, paths, rateLimit, requireProfile, storagePaths, walletMirror, type Env } from "./common";
 
@@ -217,7 +218,7 @@ export async function snapshotPublish(env: Env, pid: string, profile: SaveRoot):
     }
   } else {
     await db.set(paths.island(pid), { ...base, pendingVer: ver } satisfies IslandMetaDoc);
-    const item: ModerationQueueItem = { targetType: "island", targetId: `${pid}:${ver}`, ownerId: pid, reason: needsHuman && vis === "public" ? "public_submit" : "name_pending", priority: "normal", ownerAgeBand: player.ageBand, createdAt: clock.nowMs(), enqueuedAt: clock.nowMs(), state: "open" };
+    const item: ModerationQueueItem = buildQueueDoc({ targetType: "island", targetId: `${pid}:${ver}`, ownerId: pid, reason: needsHuman && vis === "public" ? "public_submit" : "name_pending", ownerAgeBand: player.ageBand, audience: vis === "public" ? "public" : "friends", nowMs: clock.nowMs() });
     await db.set(paths.queue(`island_${pid}_${ver}`), item);
   }
   return ok({ ver, status });

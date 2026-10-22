@@ -1,0 +1,44 @@
+{
+  "id": "qst.explore.rhythm_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "explore"
+  ],
+  "nameKey": "qst.explore.rhythm_01.name",
+  "origin": "base",
+  "unlock": {
+    "type": "as_gte",
+    "value": 15
+  },
+  "kind": "explore",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "minigame_play",
+          "mode": "event",
+          "count": 1,
+          "tag": "rhythm"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 225
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 47,
+  "picture": {
+    "target": "bld.art.music_studio_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

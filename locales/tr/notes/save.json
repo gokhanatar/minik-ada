@@ -2,6 +2,7 @@
   "ui.save.backup.title": { "context": "Ebeveyn alanındaki ada yedeği panelinin ekran okuyucu başlığı (parent.backup).", "maxLen": 32 },
   "ui.save.gate": { "context": "Kilit resimli düğme: ebeveyn kapısını açar. İkincil etiket; resim tek başına anlatır.", "maxLen": 24 },
   "ui.save.export": { "context": "Ada -> ok -> dosya resimli düğme: adayı .minik dosyasına dışa aktarır.", "maxLen": 32 },
+  "ui.save.diag": { "context": "Dosya -> ok -> kutu resimli düğme (ebeveyn alanı): cihaz içi tanılama günlüğünü metin dosyası olarak elle dışa aktarır; destek içindir, kendiliğinden hiçbir yere gönderilmez.", "maxLen": 36 },
   "ui.save.import": { "context": "Dosya -> ok -> ada resimli düğme: .minik dosyasından ada içe aktarır.", "maxLen": 32 },
   "ui.save.busy": { "context": "Dönen ok resmi: dosya hazırlanırken ekran okuyucu durumu.", "maxLen": 32 },
   "ui.save.exported": { "context": "Dışa aktarma bitti; dosya resmi ve tamam düğmesi.", "maxLen": 24 },

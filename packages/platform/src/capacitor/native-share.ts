@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import type { Share, ShareImageInput, ShareOutcome, ShareResult } from "../share";
+import type { Share, ShareImageInput, ShareOutcome, ShareResult, ShareTextFileInput } from "../share";
 
 /**
  * Yerel paylaşım sayfası (docs/30 §3.2): görsel geçici (önbellek) dizine yazılır, sistem paylaşım
@@ -35,12 +35,20 @@ export class NativeShare implements Share {
     return kind === "text" || Capacitor.isPluginAvailable("Filesystem");
   }
 
-  async shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>> {
-    if (!this.canShare("image")) return { ok: false, code: "unavailable" };
-    const path = `share/${input.fileName}`;
+  shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>> {
+    return this.shareFile(input.fileName, async () => toBase64(input.data));
+  }
+
+  shareTextFile(input: ShareTextFileInput): Promise<ShareResult<ShareOutcome>> {
+    return this.shareFile(input.fileName, async () => toBase64(new Blob([input.text], { type: "text/plain" })));
+  }
+
+  private async shareFile(fileName: string, data: () => Promise<string>): Promise<ShareResult<ShareOutcome>> {
+    if (!this.canShare("file")) return { ok: false, code: "unavailable" };
+    const path = `share/${fileName}`;
     let written = false;
     try {
-      const { uri } = await fs.writeFile({ path, data: await toBase64(input.data), directory: "CACHE" });
+      const { uri } = await fs.writeFile({ path, data: await data(), directory: "CACHE" });
       written = true;
       const r = await share.share({ files: [uri] });
       // Seçilen hedef güvenilir bildirilmez ve tutulmaz (docs/30 §3.2 kural 3).

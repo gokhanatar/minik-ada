@@ -1,7 +1,7 @@
 import { AS_THRESHOLDS, economyBalance, ilhamCap, type Store } from "@minik/core";
 import type { ContentDb } from "@minik/content";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadRepoContent, newGameStore } from "./content-fixture";
+import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
 /** Yaşam (docs/12 §3.5–3.7, docs/24 §3.6): etkinlik -> İlham (tavanlı) + Eğilim XP; tazelik şarjı. */
 
@@ -118,5 +118,19 @@ describe("yaşam etkinlikleri", () => {
     expect(s.getRoot().character.affinities).toEqual(before.aff);
     expect(s.getRoot().inventory.inspire).toEqual(before.inspire);
     expect(s.getRoot().inventory.effort).toEqual(before.effort);
+  });
+});
+
+describe("depo binası: storage_view", () => {
+  it("bld_look noktası etkinliği tanımlı: ödül (Eğilim XP) verir, reddedilmez", () => {
+    const s = newGameStore(content);
+    fundStore(s);
+    reachAs(s, 4);
+    const r = s.dispatch({ type: "building.build", payload: { id: "bld.home.storage_01", pos: [0, 0, 0], yaw: 0 } });
+    if (!r.ok) throw new Error(r.code);
+    const uid = s.getRoot().buildings[0]!.objectUid;
+    const a = act(s, uid, "look_1");
+    expect(a.ok).toBe(true);
+    expect(aff(s, "collector")!.xp).toBe(10);
   });
 });

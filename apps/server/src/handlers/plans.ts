@@ -1,6 +1,7 @@
 import { ACCOUNT_AGE_MIN } from "../config";
 import { fail, ok, type Res } from "../ports";
 import { validatePlanUpload } from "../pure/validate";
+import { buildQueueDoc } from "../shared/moderation-queue";
 import type { ModerationQueueItem, PlayerDoc, PublishedPlanDoc } from "../types";
 import { hasConsent, paths, rateLimit, storagePaths, type Env } from "./common";
 
@@ -56,7 +57,7 @@ export async function planPublish(env: Env, path: string, audience: "friends" | 
   };
   await db.set(paths.plan(planId), doc);
   if (status === "pending") {
-    const item: ModerationQueueItem = { targetType: "plan", targetId: planId, ownerId: pid, reason: "public_submit", priority: "normal", ownerAgeBand: player.ageBand, createdAt: clock.nowMs(), enqueuedAt: clock.nowMs(), state: "open" };
+    const item: ModerationQueueItem = buildQueueDoc({ targetType: "plan", targetId: planId, ownerId: pid, reason: "public_submit", ownerAgeBand: player.ageBand, audience, nowMs: clock.nowMs(), ...(v.value.name !== null ? { text: v.value.name } : {}) });
     await db.set(paths.queue(`plan_${planId}`), item);
   }
   return ok({ planId, status });

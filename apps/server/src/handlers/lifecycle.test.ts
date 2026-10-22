@@ -2,6 +2,7 @@ import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { DELETION, MS, RETENTION } from "../config";
 import { COLLECTION_POLICY } from "../pure/deletion";
+import { buildQueueDoc } from "../shared/moderation-queue";
 import { caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { AccountDoc, DeletionRequestDoc, PlayerDoc, ProfileCard } from "../types";
 import { storagePaths } from "./common";
@@ -22,7 +23,7 @@ async function world(): Promise<TestEnv> {
   await t.db.set("purchases/p1", { txId: "p1", playerId: PLAYER_A, productId: "iap.inci.small_01", store: "play", deliveredAt: 1, kind: "pearls" });
   await t.db.set(`entitlements/${PLAYER_A}`, { products: {}, giftGranted: {} });
   await t.db.set("reports/rep1", { reporterPid: PLAYER_A, targetType: "profile", targetId: PLAYER_B, category: "other", createdAt: 1, createdAtMs: t.clock.nowMs() });
-  await t.db.set("moderationQueue/q1", { targetType: "profile", targetId: PLAYER_A, ownerId: PLAYER_A, reason: "reports", priority: "normal", ownerAgeBand: "under_13", createdAt: 1, state: "open" });
+  await t.db.set("moderationQueue/q1", buildQueueDoc({ targetType: "profile", targetId: PLAYER_A, ownerId: PLAYER_A, reason: "reports", ownerAgeBand: "under_13", audience: "friends", nowMs: 1 }));
   return t;
 }
 

@@ -37,6 +37,11 @@ describe("thresholdView", () => {
 describe("capacityTripped", () => {
   const item = (priority: QueueItem["priority"], enqueuedAt: number): QueueItem => ({
     id: "a",
+    targetType: "plan",
+    targetId: "p",
+    reason: "public_submit",
+    createdAt: enqueuedAt,
+    state: "open",
     kind: "plan",
     status: "needs_review",
     priority,
