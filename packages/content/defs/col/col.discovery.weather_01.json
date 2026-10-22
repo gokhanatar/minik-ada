@@ -1,0 +1,57 @@
+{
+  "id": "col.discovery.weather_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "discovery"
+  ],
+  "nameKey": "col.discovery.weather_01.name",
+  "origin": "base",
+  "kind": "discovery",
+  "entries": [
+    {
+      "ref": "item.disc.weather_rainbow_01"
+    },
+    {
+      "ref": "item.disc.weather_drizzle_01"
+    },
+    {
+      "ref": "item.disc.weather_fog_01"
+    },
+    {
+      "ref": "item.disc.weather_thunder_01"
+    },
+    {
+      "ref": "item.disc.weather_frost_01"
+    },
+    {
+      "ref": "item.disc.weather_sunrise_01"
+    },
+    {
+      "ref": "item.disc.weather_sunset_01"
+    },
+    {
+      "ref": "item.disc.weather_windyday_01"
+    },
+    {
+      "ref": "item.disc.weather_snowflakes_01"
+    },
+    {
+      "ref": "item.disc.weather_dewdrop_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 4
+    }
+  ],
+  "frozen": true
+}

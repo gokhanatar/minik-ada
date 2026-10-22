@@ -1,0 +1,54 @@
+{
+  "id": "col.clothing.eyewear_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.eyewear_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.glasses.heart_01"
+    },
+    {
+      "ref": "cpart.glasses.lab_01"
+    },
+    {
+      "ref": "cpart.glasses.monocle_01"
+    },
+    {
+      "ref": "cpart.glasses.round_01"
+    },
+    {
+      "ref": "cpart.glasses.square_01"
+    },
+    {
+      "ref": "cpart.glasses.sun_01"
+    },
+    {
+      "ref": "cpart.mask.beak_01"
+    },
+    {
+      "ref": "cpart.mask.eye_01"
+    },
+    {
+      "ref": "cpart.mask.snout_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

@@ -494,6 +494,8 @@ export const CollectionState = z.looseObject({
   pagesClaimed: z.array(int().min(0)).optional(),
   achievements: z.record(z.string(), int().min(0).max(3)).optional(),
   counters: CountMap.optional(),
+  /** "Farklı" başarım kümeleri (fotoğraf konusu, kıyafet yuvası, davranış...): tür -> görülen anahtarlar (docs/26 §3.6). */
+  seen: z.record(z.string(), z.array(z.string().min(1).max(64)).max(200)).optional(),
   portfolio: z.looseObject({ uids: z.array(Uid), finished: count() }).optional(),
 });
 export type CollectionState = z.infer<typeof CollectionState>;

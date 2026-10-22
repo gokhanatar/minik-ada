@@ -1,0 +1,18 @@
+{
+  "id": "item.theme.gravel_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "theme"
+  ],
+  "nameKey": "item.theme.gravel_01.name",
+  "origin": "collection",
+  "kind": "token",
+  "category": "theme",
+  "colorChannels": 0,
+  "defaultColors": [],
+  "material": "clay",
+  "sizeClass": "small"
+}

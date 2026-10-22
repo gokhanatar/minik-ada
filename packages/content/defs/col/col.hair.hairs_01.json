@@ -1,0 +1,84 @@
+{
+  "id": "col.hair.hairs_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "hair"
+  ],
+  "nameKey": "col.hair.hairs_01.name",
+  "origin": "base",
+  "kind": "hair",
+  "entries": [
+    {
+      "ref": "cpart.beard.handlebar_01"
+    },
+    {
+      "ref": "cpart.beard.long_01"
+    },
+    {
+      "ref": "cpart.beard.mustache_01"
+    },
+    {
+      "ref": "cpart.beard.short_01"
+    },
+    {
+      "ref": "cpart.beard.stubble_01"
+    },
+    {
+      "ref": "cpart.hair.bob_01"
+    },
+    {
+      "ref": "cpart.hair.braid_01"
+    },
+    {
+      "ref": "cpart.hair.bun_01"
+    },
+    {
+      "ref": "cpart.hair.buzz_01"
+    },
+    {
+      "ref": "cpart.hair.crop_01"
+    },
+    {
+      "ref": "cpart.hair.curly_01"
+    },
+    {
+      "ref": "cpart.hair.fringe_01"
+    },
+    {
+      "ref": "cpart.hair.long_01"
+    },
+    {
+      "ref": "cpart.hair.mid_01"
+    },
+    {
+      "ref": "cpart.hair.ponytail_01"
+    },
+    {
+      "ref": "cpart.hair.quiff_01"
+    },
+    {
+      "ref": "cpart.hair.sidepart_01"
+    },
+    {
+      "ref": "cpart.hair.straight_01"
+    },
+    {
+      "ref": "cpart.hair.wavy_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}

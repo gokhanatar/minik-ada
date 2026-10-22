@@ -1,0 +1,29 @@
+{
+  "id": "ach.art.painter_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "achievement"
+  ],
+  "nameKey": "ach.art.painter_01.name",
+  "origin": "base",
+  "counter": {
+    "type": "drawing_make",
+    "distinct": true
+  },
+  "tiers": [
+    {
+      "at": 1,
+      "inci": 1
+    },
+    {
+      "at": 3,
+      "inci": 3
+    },
+    {
+      "at": 8,
+      "inci": 5
+    }
+  ]
+}

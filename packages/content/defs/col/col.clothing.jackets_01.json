@@ -1,0 +1,51 @@
+{
+  "id": "col.clothing.jackets_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "clothing"
+  ],
+  "nameKey": "col.clothing.jackets_01.name",
+  "origin": "base",
+  "kind": "clothing",
+  "entries": [
+    {
+      "ref": "cpart.jacket.apron_01"
+    },
+    {
+      "ref": "cpart.jacket.blazer_01"
+    },
+    {
+      "ref": "cpart.jacket.cardigan_01"
+    },
+    {
+      "ref": "cpart.jacket.denim_01"
+    },
+    {
+      "ref": "cpart.jacket.hoodie_01"
+    },
+    {
+      "ref": "cpart.jacket.smock_01"
+    },
+    {
+      "ref": "cpart.jacket.vest_01"
+    },
+    {
+      "ref": "cpart.jacket.ziphood_01"
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "cp",
+      "n": 60
+    },
+    {
+      "kind": "currency",
+      "id": "cur.premium.inci_01",
+      "n": 3
+    }
+  ],
+  "frozen": true
+}
