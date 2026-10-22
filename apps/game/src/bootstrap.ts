@@ -34,6 +34,7 @@ import { mountFeatures } from "./app/features";
 import { Interactions } from "./app/interactions";
 import { GameLoop } from "./app/loop";
 import { createObjectPicker } from "./app/object-picker";
+import { reportFatal } from "./features/health/fatal";
 import { showLoadProblem } from "./features/save/boot-screens";
 import { finishPendingWipe } from "./features/save/lifecycle";
 import { mountAudio } from "./audio/audio-binding";
@@ -470,10 +471,11 @@ async function main(): Promise<void> {
     quality,
   };
   await mountFeatures(ctx);
-  (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, perf: { meter, drawCalls: () => instr.drawCallsCounter.current, tier: tier.name, adaptive, far, casters }, i18n: gameUi.i18n, ui: gameUi.ui, photo, ctx };
+  // Üretimde tutamaç yok (plan §7.8); yalnızca geliştirme ya da ?debug=1.
+  if (DEV || params.get("debug") === "1") {
+    (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
+    (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, perf: { meter, drawCalls: () => instr.drawCallsCounter.current, tier: tier.name, adaptive, far, casters }, i18n: gameUi.i18n, ui: gameUi.ui, photo, ctx };
+  }
 }
 
-main().catch((e) => {
-  document.body.insertAdjacentHTML("beforeend", `<pre style="position:fixed;bottom:0;left:0;right:0;background:#fff;color:#a00;padding:8px;white-space:pre-wrap">${String((e as Error)?.stack ?? e)}</pre>`);
-});
+main().catch(reportFatal);
