@@ -47,12 +47,12 @@ describe("kaynak noktaları", () => {
     const tree = place(s, TREE, 0, 80);
     const empty = collect(s, tree);
     expect(empty.ok === false && empty.code).toBe("empty");
-    s.dispatch({ type: "building.build", payload: { id: "bld.home.house_01", pos: [0, 0, 0], yaw: 0 } }); // +5 EP
-    expect(charges(s, tree)).toBe(0);
-    expect(acc(s, WOOD)).toBe(5);
+    s.dispatch({ type: "building.build", payload: { id: "bld.home.house_01", pos: [0, 0, 0], yaw: 0 } }); // +5 EP (ağacı koymak 1 EP vermişti: 6 EP = 1 şarj)
+    expect(charges(s, tree)).toBe(1);
+    expect(acc(s, WOOD)).toBe(0);
     s.dispatch({ type: "building.build", payload: { id: "bld.nature.garden_01", pos: [-80, 0, 0], yaw: 0 } }); // +5 EP
     expect(charges(s, tree)).toBe(1);
-    expect(acc(s, WOOD)).toBe(4);
+    expect(acc(s, WOOD)).toBe(5);
     const wood = economyBalance(s.getRoot(), WOOD);
     expect(collect(s, tree).ok).toBe(true);
     expect(economyBalance(s.getRoot(), WOOD)).toBe(wood + 1);
@@ -71,7 +71,7 @@ describe("kaynak noktaları", () => {
     expect(collect(s, tree).ok).toBe(true);
     expect(acc(s, WOOD)).toBe(woodAcc);
     expect(acc(s, STONE)).toBe(Math.min(6, stoneAcc + 1)); // kaya dolu: en çok 1 şarj bekletilir
-    expect(s.getRoot().inventory.effort!.total).toBe(25);
+    expect(s.getRoot().inventory.effort!.total).toBe(27);
   });
 
   it("şarj en boş noktaya gider; eşitlikte küçük uid; dolu noktaya yazılmaz", () => {

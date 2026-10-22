@@ -1,8 +1,8 @@
 import { writeFileSync } from "node:fs";
 import type { ContentDb } from "@minik/content";
-import { AS_THRESHOLDS, economyBalance, gatherNodes, npcOfferDue, npcOpenRequests, npcUnlockable, type Store } from "@minik/core";
+import { AS_THRESHOLDS, economyBalance, gatherNodes, market, npc, type Store } from "@minik/core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadRepoContent, newGameStore } from "./content-fixture";
+import { loadRepoContent, newFreshStore, newGameStore } from "./content-fixture";
 
 /**
  * Ekonomi döngüsü, baştan sona (docs/24, docs/61): yeni profil, yalnızca oyuncu komutları, gerçek içerik.
@@ -39,7 +39,7 @@ class Player {
   readonly log: string[] = [];
   private slot = 0;
   constructor(readonly content: ContentDb) {
-    this.s = newGameStore(content);
+    this.s = newFreshStore(content);
   }
 
   do(type: string, payload: unknown): { ok: true } | { ok: false; code: string } {
@@ -215,6 +215,103 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
     expect(p.commands).toBeLessThanOrEqual(220);
     // dekor alındı (benzersiz tür sayısı), bina var
     expect(p.s.getRoot().islands[0]!.uniqueSeen.length).toBeGreaterThanOrEqual(8);
-    void [ILHAM, RAW, AS_THRESHOLDS, npcOfferDue, npcOpenRequests, npcUnlockable];
+
+    // 5) Kafe kuruldu: sakin gelir; istek gelir ve tamamlanınca Sikke kazandırır (kazanç yolu: NPC isteği).
+    const cook = "npc.resident.cook_01";
+    for (const id of npc.npcUnlockable(p.s.getRoot(), content, [cook])) p.must("npc.unlock", { npc: id });
+    const keep = { [WOOD]: 6, [STONE]: 4, [FIBER]: 4 }; // istek için malzeme ayrılır
+    for (let i = 0; i < 60 && !npc.npcOfferDue(p.s.getRoot()); i++) {
+      if (p.gather()) continue;
+      const d = p.cheapestNewDecor(keep);
+      if (d) p.place(d);
+      else p.do("quest.pin", { quest: null }); // hiçbir şey harcamayan eylem
+    }
+    p.must("npc.offerRequest", {});
+    const bubble = npc.npcOpenRequests(p.s.getRoot(), content)[0]!;
+    expect(bubble).toBeDefined();
+    let before = p.bal(SIKKE);
+    // istenen şey: bedeli karşılanana dek toplanır (şarj yoksa istek bekler, çıkmaz değil)
+    let done = p.do("npc.completeRequest", { rid: bubble.rid });
+    for (let i = 0; i < 30 && !done.ok; i++) {
+      // istek binanın yakınında ister: Kafe çevresindeki boş yerler denenir
+      const near: Pos[] = [[112, 0, -80], [48, 0, -80], [80, 0, -112], [112, 0, -112], [48, 0, -112], [112, 0, -48]];
+      const spot = near[i % near.length]!;
+      if (!p.do("island.placeObject", { ref: bubble.picture, pos: spot, yaw: 0 }).ok) p.gather();
+      before = p.bal(SIKKE);
+      done = p.do("npc.completeRequest", { rid: bubble.rid });
+    }
+    expect(done, `${bubble.id} ${bubble.picture} ${p.state()}`).toEqual({ ok: true });
+    expect(p.bal(SIKKE)).toBe(before + bubble.reward.coin);
+  });
+});
+
+/** Kazanç ve harcama yolları: önkoşul (AS, bina) kurulumu hile ile, kazanç/harcama komutları oyuncu komutudur. */
+describe("ekonomi döngüsü: ileri kazanç ve harcama yolları", () => {
+  const sys = (s: Store, type: string, payload: unknown) => {
+    const r = s.dispatch({ type, payload } as never, "system");
+    if (!r.ok) throw new Error(`${type}: ${r.code}`);
+  };
+  const setup = (as: number): Store => {
+    const s = newGameStore(content);
+    sys(s, "progression.grantCp", { n: AS_THRESHOLDS[as]!, reason: "test" });
+    for (const id of [SIKKE, WOOD, STONE, FIBER, CLAY, "res.raw.metal_01", PLANK, "res.proc.cloth_01", "res.proc.brick_01"]) sys(s, "economy.grant", { id, n: id === SIKKE ? 30_000 : 3000, reason: "test" });
+    return s;
+  };
+  const bal = (s: Store, id: string) => economyBalance(s.getRoot(), id);
+  const ok = (s: Store, type: string, payload: unknown) => {
+    const r = s.dispatch({ type, payload } as never);
+    expect(r.ok, `${type} ${JSON.stringify(payload)} ${r.ok ? "" : r.code}`).toBe(true);
+  };
+
+  it("Pazar: malzeme satmak Sikke kazandırır; Sikke ile malzeme ve tüccar tarifi alınır", () => {
+    const s = setup(15);
+    ok(s, "building.build", { id: "bld.community.market_01", pos: [80, 0, 0], yaw: 0 });
+    const a = bal(s, SIKKE);
+    ok(s, "market.sell", { id: WOOD, n: 20 });
+    expect(bal(s, SIKKE)).toBeGreaterThan(a);
+    const b = bal(s, SIKKE);
+    expect(b).toBeGreaterThan(0);
+    ok(s, "building.upgrade", { id: "bld.community.market_01", expectedLevel: 1 });
+    const offer = market.traderOffer(s.getRoot(), content)[0]!;
+    const c = bal(s, SIKKE);
+    ok(s, "market.buy", { id: offer.id, n: 1 });
+    expect(bal(s, SIKKE)).toBe(c - offer.price);
+  });
+
+  it("parsel: AS kapısı ve bedel Sikke + malzeme harcar; keşif Sikke kazandırır", () => {
+    const s = setup(5);
+    const before = bal(s, SIKKE);
+    ok(s, "island.unlockParcel", { px: 1, pz: 0 });
+    expect(bal(s, SIKKE)).toBeLessThan(before);
+    expect(s.getRoot().islands[0]!.parcels.length).toBe(5);
+  });
+
+  it("İlham: etkinlik İlham kazandırır, araştırma İlham harcar (Kütüphane)", () => {
+    const s = setup(6);
+    ok(s, "building.build", { id: "bld.knowledge.library_01", pos: [0, 0, 0], yaw: 0 });
+    const uid = s.getRoot().buildings.find((b) => s.getRoot().idTable[b.defIx] === "bld.knowledge.library_01")!.objectUid;
+    // etkileşim noktası kimliği: ilk geçerli nokta denenir
+    let earned = false;
+    for (const point of ["p0", "p1", "p2", "p3"]) {
+      const before = bal(s, ILHAM);
+      if (s.dispatch({ type: "life.doActivity", payload: { uid, point } } as never).ok && bal(s, ILHAM) > before) {
+        earned = true;
+        break;
+      }
+    }
+    expect(earned).toBe(true);
+    const before = bal(s, ILHAM);
+    sys(s, "economy.grant", { id: ILHAM, n: 60, reason: "test" });
+    ok(s, "research.unlock", { id: "research.yapi.kavisli_01" });
+    expect(bal(s, ILHAM)).toBeLessThan(before + 60);
+  });
+
+  it("günlük öneri alınır (görev ödülü Sikke + İlham verir)", () => {
+    const s = setup(6);
+    ok(s, "quest.refreshDaily", {});
+    const offers = (s.getRoot().quests as { daily?: { offers: string[] } }).daily?.offers ?? [];
+    expect(offers.length).toBeGreaterThan(0);
+    ok(s, "quest.takeDaily", { quest: offers[0] });
+    expect(s.getRoot().quests.active.some((e) => e.id === offers[0])).toBe(true);
   });
 });

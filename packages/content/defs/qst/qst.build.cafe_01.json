@@ -32,6 +32,16 @@
       "kind": "currency",
       "id": "cur.soft.sikke_01",
       "n": 110
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.wood_01",
+      "n": 6
+    },
+    {
+      "kind": "material",
+      "id": "res.raw.fiber_01",
+      "n": 4
     }
   ],
   "repeat": "once",
