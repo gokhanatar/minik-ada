@@ -23,6 +23,14 @@
     "context": "Kilitli bina kutusunun ekran okuyucu etiketi.",
     "maxLen": 40
   },
+  "a11y.build.tile_family": {
+    "context": "Birden çok seçeneği olan dekor ailesinin karosu için ekran okuyucu etiketi. {name} ailenin adı, {n} seçenek sayısı (kök dahil).",
+    "maxLen": 48
+  },
+  "a11y.build.variant_strip": {
+    "context": "Aile karosuna dokununca açılan seçenek şeridinin ekran okuyucu etiketi. {name} ailenin adı.",
+    "maxLen": 40
+  },
   "a11y.build.tile_placed": {
     "context": "Zaten adada kurulu binanın ekran okuyucu etiketi.",
     "maxLen": 40

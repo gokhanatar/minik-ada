@@ -17,9 +17,9 @@
     "recipe": "deco.plant.apple_tree_01"
   },
   "recipe": "rcp.deco.apple_tree_01",
-  "cpValue": 15,
+  "cpValue": 20,
   "material": "plant",
-  "sizeClass": "small",
+  "sizeClass": "medium",
   "colorChannels": 1,
   "defaultColors": [
     4
@@ -27,10 +27,10 @@
   "spatial": {
     "footprint": {
       "w": 1,
-      "d": 1,
+      "d": 2,
       "origin": [
         -8,
-        -8
+        -16
       ]
     },
     "collision": [
@@ -41,27 +41,27 @@
           -7
         ],
         "size": [
-          6,
-          13,
-          8
+          12,
+          3,
+          16
         ]
       },
       {
         "min": [
+          -1,
           5,
-          0,
-          7
+          -1
         ],
         "size": [
           2,
-          2,
+          10,
           2
         ]
       },
       {
         "min": [
           -12,
-          17,
+          19,
           -7
         ],
         "size": [
@@ -73,7 +73,7 @@
       {
         "min": [
           -9,
-          15,
+          17,
           -11
         ],
         "size": [
@@ -91,11 +91,11 @@
       ],
       "size": [
         26,
-        28,
+        30,
         24
       ]
     },
-    "height": 28,
+    "height": 30,
     "placementRule": "ground",
     "layer": 2,
     "rotation": {

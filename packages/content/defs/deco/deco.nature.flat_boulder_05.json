@@ -1,0 +1,79 @@
+{
+  "id": "deco.nature.flat_boulder_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "rock",
+    "stone",
+    "boulder",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.flat_boulder_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.flat_boulder_01"
+  },
+  "recipe": "rcp.deco.flat_boulder_01",
+  "variantOf": "deco.nature.flat_boulder_01",
+  "cpValue": 0,
+  "material": "stone",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -7
+        ],
+        "size": [
+          18,
+          8,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -8
+      ],
+      "size": [
+        20,
+        9,
+        16
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "cost": 2
+  }
+}

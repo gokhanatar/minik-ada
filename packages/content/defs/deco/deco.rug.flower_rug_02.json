@@ -1,0 +1,81 @@
+{
+  "id": "deco.rug.flower_rug_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "flower",
+    "round",
+    "variant"
+  ],
+  "nameKey": "item.deco.rug.flower_rug_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.flower_rug_01",
+    "params": {
+      "tone": 2
+    }
+  },
+  "recipe": "rcp.deco.flower_rug_01",
+  "variantOf": "deco.rug.flower_rug_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -6
+        ],
+        "size": [
+          14,
+          1,
+          12
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -7
+      ],
+      "size": [
+        16,
+        1,
+        14
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 2
+  }
+}

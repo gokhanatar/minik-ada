@@ -1,0 +1,115 @@
+{
+  "id": "deco.plant.oak_tree_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "oak",
+    "large",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.oak_tree_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.oak_tree_01"
+  },
+  "recipe": "rcp.deco.oak_tree_01",
+  "variantOf": "deco.plant.oak_tree_01",
+  "cpValue": 0,
+  "material": "plant",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -13,
+          0,
+          -11
+        ],
+        "size": [
+          22,
+          29,
+          24
+        ]
+      },
+      {
+        "min": [
+          -7,
+          33,
+          -18
+        ],
+        "size": [
+          14,
+          16,
+          5
+        ]
+      },
+      {
+        "min": [
+          -21,
+          31,
+          -11
+        ],
+        "size": [
+          42,
+          18,
+          29
+        ]
+      },
+      {
+        "min": [
+          -15,
+          51,
+          -11
+        ],
+        "size": [
+          28,
+          5,
+          26
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -22,
+        0,
+        -19
+      ],
+      "size": [
+        44,
+        57,
+        38
+      ]
+    },
+    "height": 57,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 4
+  }
+}

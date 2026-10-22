@@ -9,7 +9,7 @@ export default defineRecipe({
   proportions: ["treeSmall"],
   tags: ["tree", "plant", "apple", "fruit"],
   params: {
-    heightU: { min: 26, max: 32, step: 2, default: 28 },
+    heightU: { min: 30, max: 36, step: 2, default: 30 },
     apples: { min: 0, max: 2, step: 1, default: 2 },
   },
   build(g, p) {

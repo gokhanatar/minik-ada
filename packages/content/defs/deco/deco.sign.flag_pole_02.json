@@ -1,0 +1,114 @@
+{
+  "id": "deco.sign.flag_pole_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "flag",
+    "pole",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.flag_pole_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.flag_pole_01",
+    "params": {
+      "heightU": 36
+    }
+  },
+  "recipe": "rcp.deco.flag_pole_01",
+  "variantOf": "deco.sign.flag_pole_01",
+  "cpValue": 0,
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -5,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          -4,
+          13,
+          -1
+        ],
+        "size": [
+          2,
+          16,
+          2
+        ]
+      },
+      {
+        "min": [
+          -5,
+          31,
+          -1
+        ],
+        "size": [
+          10,
+          7,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -3
+      ],
+      "size": [
+        14,
+        39,
+        6
+      ]
+    },
+    "height": 39,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

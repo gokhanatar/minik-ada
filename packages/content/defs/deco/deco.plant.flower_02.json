@@ -1,0 +1,92 @@
+{
+  "id": "deco.plant.flower_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "flower",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.flower_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.flower_01",
+    "params": {
+      "stemU": 7
+    }
+  },
+  "recipe": "rcp.deco.flower_01",
+  "variantOf": "deco.plant.flower_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 16
+  },
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -1
+        ],
+        "size": [
+          4,
+          5,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          7,
+          -1
+        ],
+        "size": [
+          2,
+          1,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -2
+      ],
+      "size": [
+        6,
+        9,
+        4
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 1
+  }
+}

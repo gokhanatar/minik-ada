@@ -1,0 +1,94 @@
+{
+  "id": "deco.water.water_reed_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "water",
+    "reed",
+    "cattail",
+    "plant",
+    "variant"
+  ],
+  "nameKey": "item.deco.water.water_reed_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "water",
+  "geo": {
+    "recipe": "deco.water.water_reed_01"
+  },
+  "recipe": "rcp.deco.water_reed_01",
+  "variantOf": "deco.water.water_reed_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    3
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -2,
+          5,
+          -1
+        ],
+        "size": [
+          4,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -2
+      ],
+      "size": [
+        6,
+        10,
+        4
+      ]
+    },
+    "height": 10,
+    "placementRule": "water",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 1
+  }
+}

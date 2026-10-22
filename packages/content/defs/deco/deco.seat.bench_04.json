@@ -1,0 +1,129 @@
+{
+  "id": "deco.seat.bench_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "bench",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.bench_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.bench_01",
+    "params": {
+      "backrest": 0
+    }
+  },
+  "recipe": "rcp.deco.bench_01",
+  "variantOf": "deco.seat.bench_01",
+  "cpValue": 0,
+  "theme": [
+    "park",
+    "cozy"
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -3
+        ],
+        "size": [
+          22,
+          9,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -4
+      ],
+      "size": [
+        24,
+        10,
+        8
+      ]
+    },
+    "height": 10,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "interactionPoints": [
+      {
+        "id": "p0",
+        "kind": "sit",
+        "pos": [
+          -6,
+          6,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "sit",
+        "for": [
+          "player",
+          "npc"
+        ]
+      },
+      {
+        "id": "p1",
+        "kind": "sit",
+        "pos": [
+          6,
+          6,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "sit",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

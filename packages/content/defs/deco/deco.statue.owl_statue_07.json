@@ -1,0 +1,93 @@
+{
+  "id": "deco.statue.owl_statue_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "statue",
+    "owl",
+    "forest",
+    "variant"
+  ],
+  "nameKey": "item.deco.statue.owl_statue_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "statue",
+  "geo": {
+    "recipe": "deco.statue.owl_statue_01"
+  },
+  "recipe": "rcp.deco.owl_statue_01",
+  "variantOf": "deco.statue.owl_statue_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -2
+        ],
+        "size": [
+          6,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -3,
+          5,
+          -2
+        ],
+        "size": [
+          6,
+          4,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -3
+      ],
+      "size": [
+        8,
+        10,
+        6
+      ]
+    },
+    "height": 10,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

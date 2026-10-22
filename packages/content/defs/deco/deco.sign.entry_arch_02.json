@@ -1,0 +1,133 @@
+{
+  "id": "deco.sign.entry_arch_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "arch",
+    "gate",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.entry_arch_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.entry_arch_01",
+    "params": {
+      "widthU": 26
+    }
+  },
+  "recipe": "rcp.deco.entry_arch_01",
+  "variantOf": "deco.sign.entry_arch_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -13,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          29,
+          2
+        ]
+      },
+      {
+        "min": [
+          -9,
+          0,
+          -1
+        ],
+        "size": [
+          18,
+          29,
+          2
+        ]
+      },
+      {
+        "min": [
+          11,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          29,
+          2
+        ]
+      },
+      {
+        "min": [
+          -15,
+          31,
+          -1
+        ],
+        "size": [
+          30,
+          2,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -16,
+        0,
+        -2
+      ],
+      "size": [
+        32,
+        34,
+        4
+      ]
+    },
+    "height": 34,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          33,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

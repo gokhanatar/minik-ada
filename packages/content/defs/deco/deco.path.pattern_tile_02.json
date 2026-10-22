@@ -1,0 +1,80 @@
+{
+  "id": "deco.path.pattern_tile_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "path",
+    "tile",
+    "floor",
+    "ceramic",
+    "pattern",
+    "variant"
+  ],
+  "nameKey": "item.deco.path.pattern_tile_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "path",
+  "geo": {
+    "recipe": "deco.path.pattern_tile_01",
+    "params": {
+      "tone": 2
+    }
+  },
+  "recipe": "rcp.deco.pattern_tile_01",
+  "variantOf": "deco.path.pattern_tile_01",
+  "cpValue": 0,
+  "material": "clay",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          2,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        2,
+        16
+      ]
+    },
+    "height": 2,
+    "placementRule": "ground",
+    "layer": 0,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 1
+  }
+}

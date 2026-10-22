@@ -1,0 +1,123 @@
+{
+  "id": "deco.seat.wicker_armchair_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "armchair",
+    "wicker",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.wicker_armchair_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.wicker_armchair_01"
+  },
+  "recipe": "rcp.deco.wicker_armchair_01",
+  "variantOf": "deco.seat.wicker_armchair_01",
+  "cpValue": 0,
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -4
+        ],
+        "size": [
+          10,
+          5,
+          8
+        ]
+      },
+      {
+        "min": [
+          -5,
+          7,
+          -4
+        ],
+        "size": [
+          10,
+          3,
+          7
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -5
+      ],
+      "size": [
+        12,
+        11,
+        10
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          10,
+          -1
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "interactionPoints": [
+      {
+        "id": "seat",
+        "kind": "sit",
+        "pos": [
+          0,
+          6,
+          1
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

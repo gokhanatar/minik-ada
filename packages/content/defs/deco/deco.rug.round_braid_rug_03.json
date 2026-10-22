@@ -1,0 +1,82 @@
+{
+  "id": "deco.rug.round_braid_rug_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "round",
+    "braided",
+    "cozy",
+    "variant"
+  ],
+  "nameKey": "item.deco.rug.round_braid_rug_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.round_braid_rug_01"
+  },
+  "recipe": "rcp.deco.round_braid_rug_01",
+  "variantOf": "deco.rug.round_braid_rug_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -6,
+          0,
+          -6
+        ],
+        "size": [
+          12,
+          1,
+          12
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -7
+      ],
+      "size": [
+        14,
+        1,
+        14
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 2
+  }
+}

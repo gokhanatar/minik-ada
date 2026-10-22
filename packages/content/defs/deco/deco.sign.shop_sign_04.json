@@ -1,0 +1,103 @@
+{
+  "id": "deco.sign.shop_sign_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "shop",
+    "hanging",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.shop_sign_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.shop_sign_01",
+    "params": {
+      "tone": 1
+    }
+  },
+  "recipe": "rcp.deco.shop_sign_01",
+  "variantOf": "deco.sign.shop_sign_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -6,
+          0,
+          -2
+        ],
+        "size": [
+          5,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -5,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          22,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          17,
+          -1
+        ],
+        "size": [
+          7,
+          8,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -3
+      ],
+      "size": [
+        14,
+        28,
+        6
+      ]
+    },
+    "height": 28,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

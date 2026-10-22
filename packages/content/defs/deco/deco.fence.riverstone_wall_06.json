@@ -1,0 +1,121 @@
+{
+  "id": "deco.fence.riverstone_wall_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "wall",
+    "stone",
+    "river",
+    "forest",
+    "line",
+    "edge",
+    "wall_riverstone",
+    "variant"
+  ],
+  "nameKey": "item.deco.fence.riverstone_wall_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.riverstone_wall_01"
+  },
+  "recipe": "rcp.deco.riverstone_wall_01",
+  "variantOf": "deco.fence.riverstone_wall_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "family": "wall_riverstone",
+  "linear": {
+    "kind": "wall",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -2
+        ],
+        "size": [
+          14,
+          8,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -3
+      ],
+      "size": [
+        16,
+        9,
+        6
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "end_l",
+        "type": "rail",
+        "pos": [
+          -8,
+          7,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_r",
+        "type": "rail",
+        "pos": [
+          8,
+          7,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

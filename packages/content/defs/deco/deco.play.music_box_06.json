@@ -1,0 +1,120 @@
+{
+  "id": "deco.play.music_box_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "music",
+    "box",
+    "toy",
+    "variant"
+  ],
+  "nameKey": "item.deco.play.music_box_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.music_box_01"
+  },
+  "recipe": "rcp.deco.music_box_01",
+  "variantOf": "deco.play.music_box_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    9
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -3
+        ],
+        "size": [
+          8,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -4,
+          7,
+          -3
+        ],
+        "size": [
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          7,
+          -3
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -4
+      ],
+      "size": [
+        10,
+        11,
+        8
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "wind",
+        "kind": "use",
+        "pos": [
+          -1,
+          0,
+          8
+        ],
+        "yaw": 180,
+        "animKey": "anim.use",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

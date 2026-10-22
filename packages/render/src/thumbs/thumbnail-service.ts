@@ -1,6 +1,6 @@
 import type { ContentLookup } from "@minik/core";
 import type { PartDef as CharPartDef } from "@minik/character";
-import type { Mesh as GeoMesh } from "@minik/geo";
+import { colorSwaps, recolorMesh, type Mesh as GeoMesh } from "@minik/geo";
 import { isCreationRef, type VisualLibrary } from "../objects/visual";
 import { characterPartMesh } from "./character-part";
 import { LruCache } from "./lru";
@@ -71,7 +71,11 @@ export class ThumbResolver {
     }
     const v = this.o.lib.visual(ref);
     if (!v || !v.recipeId) return null;
-    const m = this.o.lib.mesh(ref, 0);
+    let m = this.o.lib.mesh(ref, 0);
+    // Renkli varyant: mesh `bakedColors` tonlarında pişer, küçük resim `defaultColors` ile gösterilir.
+    const tone = this.o.content.get<{ bakedColors?: number[]; defaultColors?: number[] }>(ref);
+    const sw = tone?.bakedColors && tone.defaultColors ? colorSwaps(tone.bakedColors, tone.defaultColors) : null;
+    if (sw) m = recolorMesh(m, sw);
     return m.indices.length > 0 ? { key, mesh: m } : null;
   }
 

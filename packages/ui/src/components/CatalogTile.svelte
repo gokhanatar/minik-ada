@@ -6,8 +6,14 @@
 
   interface Props {
     item: CatalogItem;
+    /** Ailede kaç seçenek var (kök dahil); 1'den büyükse karo aileyi temsil eder, dokununca şerit açılır. */
+    options?: number;
+    /** Aile şeridi şu an bu karoya ait mi. */
+    open?: boolean;
+    onopen?: () => void;
   }
-  let { item }: Props = $props();
+  let { item, options = 1, open = false, onopen }: Props = $props();
+  const family = $derived(options > 1 && onopen !== undefined);
   const m = useModel();
 
   /** Katalog karosu 72 dp, Kolay Yapı'da 96 dp (docs/19 §3.9). */
@@ -22,22 +28,33 @@
   const thumb = $derived(m.thumbnail(item.ref, tile * 2));
   const name = $derived(m.t(item.nameKey));
   const aria = $derived(
-    locked ? m.t("a11y.build.tile_locked", { name }) : placed ? m.t("a11y.build.tile_placed", { name }) : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
+    family
+      ? m.t("a11y.build.tile_family", { name, n: options })
+      : locked
+        ? m.t("a11y.build.tile_locked", { name })
+        : placed
+          ? m.t("a11y.build.tile_placed", { name })
+          : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
   );
   function press() {
     if (locked || placed) return;
-    m.beginPlace(item.ref);
+    if (family) onopen?.();
+    else m.beginPlace(item.ref);
   }
 </script>
 
 <div class="wrap" style:--tile={`${tile}px`}>
-<button type="button" class="tile" class:short={!cost.affordable && !locked} class:locked class:placed aria-disabled={locked || placed} aria-label={aria} onclick={press}>
+<button type="button" class="tile" class:short={!cost.affordable && !locked} class:locked class:placed class:family aria-disabled={locked || placed} aria-label={aria} aria-expanded={family ? open : undefined} onclick={press}>
   <span class="thumb">
     {#if thumb}
       <img src={thumb} alt="" draggable="false" />
     {:else}
       <!-- Küçük resim yoksa palet renginde yuvarlak karo (metin/emoji yok). -->
       <span class="blob" style:background={item.tint}></span>
+    {/if}
+    {#if family}
+      <!-- Seçenek yığını: üst üste iki karo çizgisi + sayı; metin yok. -->
+      <span class="stack" aria-hidden="true"><span class="n" dir="ltr">{m.number(options)}</span></span>
     {/if}
     {#if locked}
       <span class="badge"><Icon id="st.locked" size={24} mode="sleep" /></span>
@@ -110,6 +127,22 @@
   }
   .tile.placed {
     opacity: 0.7;
+  }
+  .tile.family[aria-expanded="true"] {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  .stack {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: 4px;
+    display: grid;
+    place-items: center;
+    min-inline-size: 22px;
+    block-size: 22px;
+    padding-inline: 5px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    box-shadow: 3px 3px 0 -1px var(--line), 0 0 0 1.5px var(--line);
   }
   .badge {
     position: absolute;

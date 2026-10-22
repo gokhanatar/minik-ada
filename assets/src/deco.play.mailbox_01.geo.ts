@@ -14,7 +14,7 @@ export default defineRecipe({
     const post = g.color("clay", 3);
     const box = g.color("sky", 2);
     const flag = g.color("coral", 2);
-    const postH = 0.95;
+    const postH = 0.75;
     const pole = g.stand(g.paint(g.roundedBox([0.08, postH, 0.08], g.P1), post), [0, 0, 0]);
     const outline = [{ p: [-0.13, 0] as const, r: 0.06 }, { p: [0.13, 0] as const, r: 0.06 }, ...g.arc([0, 0.12], 0.13, 0, 180)];
     const body = g.at(g.paint(g.extrude(outline, 0.42, { bevel: g.P1 }), box), [0, postH - 0.02, 0.04]);

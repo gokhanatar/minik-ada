@@ -1,0 +1,81 @@
+{
+  "id": "deco.plant.box_bush_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "bush",
+    "boxwood",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.box_bush_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.box_bush_01",
+    "params": {
+      "flowers": 1
+    }
+  },
+  "recipe": "rcp.deco.box_bush_01",
+  "variantOf": "deco.plant.box_bush_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 16
+  },
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -6,
+          0,
+          -5
+        ],
+        "size": [
+          12,
+          9,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -6
+      ],
+      "size": [
+        14,
+        10,
+        12
+      ]
+    },
+    "height": 10,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

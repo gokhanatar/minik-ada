@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildRecipe, dominantTones, type Recipe } from "@minik/geo";
 import { WAVE_DECOR, type DecorSpec } from "./decor/index";
+import { cellsOf, derivedSpatial, pointsFromMarks, SIZE_BY_CELLS } from "./spatial";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
@@ -98,18 +99,14 @@ for (const [id, d] of Object.entries(WAVE_DECOR) as [string, DecorSpec][]) {
   };
 }
 
-/** docs/24 §3.1: 1 hücre küçük, 2-4 orta, 5+ büyük; CP 15 / 20 / 30. */
-const SIZE_BY_CELLS = (cells: number) => (cells <= 1 ? (["small", 15] as const) : cells <= 4 ? (["medium", 20] as const) : (["large", 30] as const));
 /** docs/16 §3.5: çit ve alçak duvar kenar çizimi, yol ve çalı çit hücre çizimi. */
 const LINE_TYPE: Record<string, "edge" | "cell"> = { fence: "edge", wall: "edge", path: "cell", hedge: "cell" };
-const IP_KINDS = new Set(["sit", "use", "sleep", "read", "eat", "play", "look", "stand"]);
 
-const NORMAL: Record<string, [number, number, number]> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1] };
-const SOCKET_TYPES = new Set(["flat", "edge", "post", "hole", "hinge", "rail", "hang"]);
-const aabb = (b: { min: readonly number[]; max: readonly number[] }) => ({
-  min: [b.min[0]!, b.min[1]!, b.min[2]!],
-  size: [Math.max(1, b.max[0]! - b.min[0]!), Math.max(1, b.max[1]! - b.min[1]!), Math.max(1, b.max[2]! - b.min[2]!)],
-});
+function handPoints(hand: NonNullable<Game["points"]>, marks: Parameters<typeof pointsFromMarks>[0]): NonNullable<Game["points"]> {
+  const derived = pointsFromMarks(marks).filter((p) => p.kind === "sit");
+  if (derived.length !== hand.length) return hand;
+  return hand.map((h, i) => ({ ...h, pos: derived[i]!.pos as [number, number, number], yaw: derived[i]!.yaw }));
+}
 
 async function main(): Promise<void> {
   mkdirSync(decoDir, { recursive: true });
@@ -130,43 +127,30 @@ async function main(): Promise<void> {
     // elle verilen (varsayılan [1] dışı) renkler korunur.
     const colors = game.colors.length === 1 && game.colors[0] === 1 ? dominantTones(built.mesh, 1) : game.colors;
     const fp = meta.footprint;
-    const rows: string[] = [];
-    for (let z = 0; z < fp.d; z++) rows.push(fp.mask.slice(z * fp.w, z * fp.w + fp.w).map((v) => (v ? "1" : "0")).join(""));
-    const origin = (fp as unknown as { origin?: readonly [number, number] }).origin;
+    const d = derivedSpatial(recipe, meta);
+    // Anahtar sırası eski çıktıyla aynı (tanım dosyası farkı küçük kalır).
     const spatial = {
-      footprint: { w: fp.w, d: fp.d, ...(fp.full ? {} : { mask: rows }), ...(origin ? { origin: [origin[0], origin[1]] } : {}) },
-      collision: meta.collision.slice(0, 4).map(aabb),
-      visualBounds: aabb(meta.visualBounds),
-      height: Math.max(1, meta.height),
+      footprint: d.footprint,
+      collision: d.collision,
+      visualBounds: d.visualBounds,
+      height: d.height,
       placementRule: game.placement ?? "ground",
       layer: game.layer ?? 2,
       rotation: { step: game.step, axes: "yaw" },
       scaleClass: game.scale ?? (game.overlap === "plant" || game.category === "nature" ? "LIMITED" : "FIXED"),
       overlapClass: game.overlap,
-      sockets: meta.sockets
-        .slice(0, 24)
-        .map((s) => ({ id: s.id, type: SOCKET_TYPES.has(s.type) ? s.type : "flat", pos: [s.pos[0], s.pos[1], s.pos[2]], normal: NORMAL[s.normal] ?? [0, 1, 0] })),
-      ...(game.points ? { interactionPoints: game.points } : {}),
-      // Detail Puanı (plan §4.8): boyut sınıfına göre; render maliyetiyle orantılı kaba ölçü.
-      cost: recipe.sizeClass === "small" ? 1 : recipe.sizeClass === "medium" ? 2 : recipe.sizeClass === "large" ? 4 : 12,
+      sockets: d.sockets,
+      // Elle yazılmış noktaların kimlik / anim / aktör alanları korunur; konum işaretten gelir (oturma yüksekliği tutarlı).
+      ...(game.points ? { interactionPoints: handPoints(game.points, meta.marks) } : {}),
+      cost: d.cost,
     };
     if (game.sizeRule) {
       // Etkileşim ve ışık işaretleri geometriden gelir (docs/16 §3.10-3.11); yalnızca dalga tanımlarına yazılır.
-      const ips = meta.marks
-        .filter((k) => k.kind === "interaction")
-        .slice(0, 8)
-        .map((k) => {
-          const raw = String(k.data?.["kind"] ?? "use");
-          const kind = IP_KINDS.has(raw) ? raw : "use";
-          const yaw = ((Math.round(Number(k.data?.["yaw"] ?? 0)) % 360) + 360) % 360;
-          const who = kind === "sit" || kind === "play" ? ["player", "npc", "pet"] : ["player", "npc"];
-          return { id: k.id, kind, pos: [k.pos[0], k.pos[1], k.pos[2]], yaw, animKey: `anim.${kind}`, for: who };
-        });
+      const ips = pointsFromMarks(meta.marks);
       if (ips.length) Object.assign(spatial, { interactionPoints: ips });
       if (meta.marks.some((k) => k.kind === "light")) Object.assign(spatial, { light: { color: 0, radiusU: 48, nightOnly: true } });
     }
-    const cells = fp.full ? fp.w * fp.d : fp.mask.filter(Boolean).length;
-    const sized = SIZE_BY_CELLS(cells);
+    const sized = SIZE_BY_CELLS(cellsOf(fp));
     const [dom, cat, name] = recipe.id.split(".") as [string, string, string];
     void dom;
     const rcpId = `rcp.deco.${name}`;

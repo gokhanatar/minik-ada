@@ -1,0 +1,82 @@
+{
+  "id": "deco.nature.fallen_log_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "log",
+    "wood",
+    "forest",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.fallen_log_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.fallen_log_01"
+  },
+  "recipe": "rcp.deco.fallen_log_01",
+  "variantOf": "deco.nature.fallen_log_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -2
+        ],
+        "size": [
+          16,
+          6,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -9,
+        0,
+        -3
+      ],
+      "size": [
+        18,
+        7,
+        6
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

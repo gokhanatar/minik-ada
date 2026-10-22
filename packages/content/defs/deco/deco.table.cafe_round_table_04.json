@@ -1,0 +1,106 @@
+{
+  "id": "deco.table.cafe_round_table_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "cafe",
+    "metal",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.cafe_round_table_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.cafe_round_table_01",
+    "params": {
+      "radiusU": 7
+    }
+  },
+  "recipe": "rcp.deco.cafe_round_table_01",
+  "variantOf": "deco.table.cafe_round_table_01",
+  "cpValue": 0,
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -6,
+          7,
+          -6
+        ],
+        "size": [
+          12,
+          1,
+          12
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -7
+      ],
+      "size": [
+        14,
+        9,
+        14
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

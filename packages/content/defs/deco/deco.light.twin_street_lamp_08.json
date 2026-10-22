@@ -1,0 +1,122 @@
+{
+  "id": "deco.light.twin_street_lamp_08",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "lamp",
+    "street",
+    "variant"
+  ],
+  "nameKey": "item.deco.light.twin_street_lamp_08.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.twin_street_lamp_01",
+    "params": {
+      "armU": 14
+    }
+  },
+  "recipe": "rcp.deco.twin_street_lamp_01",
+  "variantOf": "deco.light.twin_street_lamp_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 64
+  },
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -2
+        ],
+        "size": [
+          6,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -1,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          14,
+          2
+        ]
+      },
+      {
+        "min": [
+          -14,
+          21,
+          -1
+        ],
+        "size": [
+          11,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          21,
+          -1
+        ],
+        "size": [
+          15,
+          8,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -15,
+        0,
+        -3
+      ],
+      "size": [
+        30,
+        30,
+        6
+      ]
+    },
+    "height": 30,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "light": {
+      "color": 0,
+      "radiusU": 48,
+      "nightOnly": true
+    },
+    "cost": 2
+  }
+}

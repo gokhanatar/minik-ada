@@ -1,0 +1,82 @@
+{
+  "id": "deco.prop.toy_ball_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "ball",
+    "toy",
+    "beach",
+    "variant"
+  ],
+  "nameKey": "item.deco.prop.toy_ball_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.toy_ball_01",
+    "params": {
+      "sizeU": 4
+    }
+  },
+  "recipe": "rcp.deco.toy_ball_01",
+  "variantOf": "deco.prop.toy_ball_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -2,
+        0,
+        -2
+      ],
+      "size": [
+        4,
+        5,
+        4
+      ]
+    },
+    "height": 5,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 1
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "id": "deco.table.low_coffee_table_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "low",
+    "wood",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.low_coffee_table_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.low_coffee_table_01"
+  },
+  "recipe": "rcp.deco.low_coffee_table_01",
+  "variantOf": "deco.table.low_coffee_table_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -6,
+          0,
+          -3
+        ],
+        "size": [
+          12,
+          6,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -4
+      ],
+      "size": [
+        14,
+        7,
+        8
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

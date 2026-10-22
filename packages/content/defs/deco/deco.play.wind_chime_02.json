@@ -1,0 +1,123 @@
+{
+  "id": "deco.play.wind_chime_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "windchime",
+    "chime",
+    "music",
+    "variant"
+  ],
+  "nameKey": "item.deco.play.wind_chime_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.wind_chime_01",
+    "params": {
+      "tubes": 3
+    }
+  },
+  "recipe": "rcp.deco.wind_chime_01",
+  "variantOf": "deco.play.wind_chime_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -2
+        ],
+        "size": [
+          3,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -3,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          22,
+          2
+        ]
+      },
+      {
+        "min": [
+          1,
+          19,
+          -1
+        ],
+        "size": [
+          3,
+          8,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -3
+      ],
+      "size": [
+        10,
+        28,
+        6
+      ]
+    },
+    "height": 28,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "ring",
+        "kind": "use",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "yaw": 180,
+        "animKey": "anim.use",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

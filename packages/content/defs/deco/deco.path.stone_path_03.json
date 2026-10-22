@@ -1,0 +1,101 @@
+{
+  "id": "deco.path.stone_path_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "path",
+    "stone",
+    "line",
+    "cell",
+    "path_stone",
+    "variant"
+  ],
+  "nameKey": "item.deco.path.stone_path_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "path",
+  "geo": {
+    "recipe": "deco.path.stone_path_01"
+  },
+  "recipe": "rcp.deco.stone_path_01",
+  "variantOf": "deco.path.stone_path_01",
+  "cpValue": 0,
+  "family": "path_stone",
+  "linear": {
+    "kind": "path",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          2,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        2,
+        16
+      ]
+    },
+    "height": 2,
+    "placementRule": "ground",
+    "layer": 0,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "flat",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

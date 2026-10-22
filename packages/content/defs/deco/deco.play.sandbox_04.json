@@ -1,0 +1,147 @@
+{
+  "id": "deco.play.sandbox_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "sandbox",
+    "sand",
+    "variant"
+  ],
+  "nameKey": "item.deco.play.sandbox_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.sandbox_01",
+    "params": {
+      "sizeU": 20
+    }
+  },
+  "recipe": "rcp.deco.sandbox_01",
+  "variantOf": "deco.play.sandbox_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -9
+        ],
+        "size": [
+          2,
+          3,
+          18
+        ]
+      },
+      {
+        "min": [
+          -5,
+          0,
+          -9
+        ],
+        "size": [
+          10,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -5,
+          0,
+          -5
+        ],
+        "size": [
+          10,
+          3,
+          14
+        ]
+      },
+      {
+        "min": [
+          7,
+          0,
+          -9
+        ],
+        "size": [
+          2,
+          3,
+          18
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -10
+      ],
+      "size": [
+        20,
+        4,
+        20
+      ]
+    },
+    "height": 4,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "interactionPoints": [
+      {
+        "id": "dig",
+        "kind": "play",
+        "pos": [
+          0,
+          2,
+          12
+        ],
+        "yaw": 0,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

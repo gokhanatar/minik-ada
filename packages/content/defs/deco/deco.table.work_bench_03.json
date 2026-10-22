@@ -1,0 +1,144 @@
+{
+  "id": "deco.table.work_bench_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "bench",
+    "work",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.work_bench_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.work_bench_01"
+  },
+  "recipe": "rcp.deco.work_bench_01",
+  "variantOf": "deco.table.work_bench_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    1
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -10,
+          0,
+          -3
+        ],
+        "size": [
+          1,
+          9,
+          6
+        ]
+      },
+      {
+        "min": [
+          -7,
+          3,
+          -3
+        ],
+        "size": [
+          12,
+          6,
+          6
+        ]
+      },
+      {
+        "min": [
+          7,
+          0,
+          -3
+        ],
+        "size": [
+          3,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          7,
+          7,
+          -3
+        ],
+        "size": [
+          3,
+          3,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -11,
+        0,
+        -4
+      ],
+      "size": [
+        22,
+        11,
+        8
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top1",
+        "type": "flat",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

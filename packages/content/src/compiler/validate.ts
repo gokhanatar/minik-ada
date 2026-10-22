@@ -132,6 +132,16 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
       if (it.defaultColors.length !== it.colorChannels) issues.push({ rule: "V-P04", file, id, message: "defaultColors uzunluğu colorChannels'a eşit olmalı" });
       if (it.spatial?.interactionPoints?.length && it.spatial.scaleClass !== "FIXED") issues.push({ rule: "V-P06", file, id, message: "etkileşim noktalı nesne FIXED olmalı" });
       if (it.free && it.kind === "decoration") issues.push({ rule: "V-P07", file, id, message: "dekor bedelsiz olamaz; bedelsiz olan temel yapı parçalarıdır" });
+      if (it.variantOf) {
+        // Varyant ailesi: seçenek, ailenin kökünü gösterir; kök de seçenek olamaz, CP yalnızca kökten gelir.
+        const root = defs.get(it.variantOf);
+        const rd = root?.def as { variantOf?: string; category?: string } | undefined;
+        if (!root || root.prefix !== prefix) issues.push({ rule: "V-P13", file, id, message: `variantOf aynı türde bir tanıma işaret etmeli: ${it.variantOf}` });
+        else if (rd?.variantOf) issues.push({ rule: "V-P13", file, id, message: "varyantın varyantı olmaz (aile tek basamaklı)" });
+        else if (rd?.category !== it.category) issues.push({ rule: "V-P13", file, id, message: "varyant ailesiyle aynı kategoride olmalı" });
+        if (prefix === "deco" && (it as Decoration).cpValue !== 0) issues.push({ rule: "V-P13", file, id, message: "varyant CP vermez (cpValue 0): aile kökü bir kez sayılır" });
+        if (it.bakedColors && it.bakedColors.length !== it.colorChannels) issues.push({ rule: "V-P13", file, id, message: "bakedColors uzunluğu colorChannels'a eşit olmalı" });
+      } else if (it.bakedColors) issues.push({ rule: "V-P13", file, id, message: "bakedColors yalnızca varyantta olur" });
       if (it.kind === "part") {
         // Yapı parçası kuralları (docs/14 §3.6, §3.22; docs/15 §3.1, §3.12).
         if (!it.family || !it.geo?.recipe) issues.push({ rule: "V-P08", file, id, message: "parça aile ve geometri reçetesi ister" });

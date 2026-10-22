@@ -1,0 +1,79 @@
+{
+  "id": "deco.sign.name_board_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "board",
+    "frame",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.name_board_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.name_board_01",
+    "params": {
+      "widthU": 16
+    }
+  },
+  "recipe": "rcp.deco.name_board_01",
+  "variantOf": "deco.sign.name_board_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -1
+        ],
+        "size": [
+          18,
+          19,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -2
+      ],
+      "size": [
+        20,
+        20,
+        4
+      ]
+    },
+    "height": 20,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

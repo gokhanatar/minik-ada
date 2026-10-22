@@ -1,0 +1,115 @@
+{
+  "id": "deco.plant.apple_tree_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "apple",
+    "fruit",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.apple_tree_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.apple_tree_01",
+    "params": {
+      "apples": 0
+    }
+  },
+  "recipe": "rcp.deco.apple_tree_01",
+  "variantOf": "deco.plant.apple_tree_01",
+  "cpValue": 0,
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          15,
+          2
+        ]
+      },
+      {
+        "min": [
+          -12,
+          19,
+          -7
+        ],
+        "size": [
+          2,
+          8,
+          2
+        ]
+      },
+      {
+        "min": [
+          -12,
+          19,
+          -3
+        ],
+        "size": [
+          1,
+          10,
+          10
+        ]
+      },
+      {
+        "min": [
+          -9,
+          17,
+          -11
+        ],
+        "size": [
+          21,
+          12,
+          22
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -13,
+        0,
+        -12
+      ],
+      "size": [
+        26,
+        30,
+        24
+      ]
+    },
+    "height": 30,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

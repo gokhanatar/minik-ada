@@ -1,0 +1,83 @@
+{
+  "id": "deco.nature.mushroom_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "mushroom",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.mushroom_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.mushroom_01"
+  },
+  "recipe": "rcp.deco.mushroom_01",
+  "variantOf": "deco.nature.mushroom_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "line": {
+    "spacingU": 16
+  },
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
+  "bakedColors": [
+    0
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          5,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -4
+      ],
+      "size": [
+        8,
+        6,
+        8
+      ]
+    },
+    "height": 6,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 1
+  }
+}

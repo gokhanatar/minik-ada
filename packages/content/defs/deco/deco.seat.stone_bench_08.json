@@ -1,0 +1,127 @@
+{
+  "id": "deco.seat.stone_bench_08",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "bench",
+    "stone",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.stone_bench_08.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.stone_bench_01",
+    "params": {
+      "lengthU": 22
+    }
+  },
+  "recipe": "rcp.deco.stone_bench_01",
+  "variantOf": "deco.seat.stone_bench_01",
+  "cpValue": 0,
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -10,
+          0,
+          -3
+        ],
+        "size": [
+          20,
+          6,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -11,
+        0,
+        -4
+      ],
+      "size": [
+        22,
+        7,
+        8
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "interactionPoints": [
+      {
+        "id": "seat_l",
+        "kind": "sit",
+        "pos": [
+          -5,
+          6,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      },
+      {
+        "id": "seat_r",
+        "kind": "sit",
+        "pos": [
+          6,
+          6,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

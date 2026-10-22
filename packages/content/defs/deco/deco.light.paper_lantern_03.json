@@ -1,0 +1,98 @@
+{
+  "id": "deco.light.paper_lantern_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "lantern",
+    "paper",
+    "variant"
+  ],
+  "nameKey": "item.deco.light.paper_lantern_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.paper_lantern_01",
+    "params": {
+      "tone": 2
+    }
+  },
+  "recipe": "rcp.deco.paper_lantern_01",
+  "variantOf": "deco.light.paper_lantern_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 32
+  },
+  "material": "paper",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -2,
+          5,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -3
+      ],
+      "size": [
+        6,
+        9,
+        6
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "light": {
+      "color": 0,
+      "radiusU": 48,
+      "nightOnly": true
+    },
+    "cost": 2
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "id": "deco.plant.bush_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "bush",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.bush_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.bush_01"
+  },
+  "recipe": "rcp.deco.bush_01",
+  "variantOf": "deco.plant.bush_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 16
+  },
+  "material": "plant",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
+  "bakedColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -6
+        ],
+        "size": [
+          7,
+          3,
+          12
+        ]
+      },
+      {
+        "min": [
+          1,
+          0,
+          -5
+        ],
+        "size": [
+          7,
+          3,
+          10
+        ]
+      },
+      {
+        "min": [
+          -7,
+          5,
+          -5
+        ],
+        "size": [
+          12,
+          2,
+          10
+        ]
+      },
+      {
+        "min": [
+          7,
+          4,
+          -1
+        ],
+        "size": [
+          1,
+          2,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -9,
+        0,
+        -7
+      ],
+      "size": [
+        18,
+        8,
+        14
+      ]
+    },
+    "height": 8,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

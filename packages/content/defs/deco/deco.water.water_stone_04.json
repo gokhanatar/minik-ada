@@ -1,0 +1,102 @@
+{
+  "id": "deco.water.water_stone_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "water",
+    "stone",
+    "rock",
+    "variant"
+  ],
+  "nameKey": "item.deco.water.water_stone_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "water",
+  "geo": {
+    "recipe": "deco.water.water_stone_01"
+  },
+  "recipe": "rcp.deco.water_stone_01",
+  "variantOf": "deco.water.water_stone_01",
+  "cpValue": 0,
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          2,
+          6
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          2,
+          6
+        ]
+      },
+      {
+        "min": [
+          3,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          2,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -4
+      ],
+      "size": [
+        12,
+        3,
+        8
+      ]
+    },
+    "height": 3,
+    "placementRule": "water",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 1
+  }
+}

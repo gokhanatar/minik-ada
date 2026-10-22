@@ -1,0 +1,120 @@
+{
+  "id": "deco.light.string_lights_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "lights",
+    "string",
+    "party",
+    "variant"
+  ],
+  "nameKey": "item.deco.light.string_lights_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.string_lights_01",
+    "params": {
+      "spanU": 24
+    }
+  },
+  "recipe": "rcp.deco.string_lights_01",
+  "variantOf": "deco.light.string_lights_01",
+  "cpValue": 0,
+  "material": "glass",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -13,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          30,
+          2
+        ]
+      },
+      {
+        "min": [
+          -5,
+          21,
+          -1
+        ],
+        "size": [
+          10,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -9,
+          25,
+          -1
+        ],
+        "size": [
+          18,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          11,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          30,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -14,
+        0,
+        -2
+      ],
+      "size": [
+        28,
+        31,
+        4
+      ]
+    },
+    "height": 31,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "light": {
+      "color": 0,
+      "radiusU": 48,
+      "nightOnly": true
+    },
+    "cost": 2
+  }
+}

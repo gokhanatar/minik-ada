@@ -178,6 +178,10 @@ const ItemFields = {
   recipe: ContentId.optional(),
   colorChannels: int().min(0).max(3),
   defaultColors: z.array(ColorIx).max(3),
+  /** Varyant ailesi: bu tanım `variantOf` tanımının bir seçeneğidir (katalogda tek karo altında, koleksiyonda aile kimliği). */
+  variantOf: ContentId.optional(),
+  /** Mesh'in gerçekte pişirildiği ton sütunları; varyant renkli ise `defaultColors` ile farklıdır (yeniden renklendirme bu sütundan başlar). */
+  bakedColors: z.array(ColorIx).max(3).optional(),
   patternSlots: int().min(0).max(1).optional(),
   handles: z.array(Handle).max(6).optional(),
   behaviors: z.array(ContentId).optional(),

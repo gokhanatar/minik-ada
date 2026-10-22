@@ -1,0 +1,118 @@
+{
+  "id": "deco.statue.whale_statue_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "statue",
+    "whale",
+    "sea",
+    "tropical",
+    "variant"
+  ],
+  "nameKey": "item.deco.statue.whale_statue_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "statue",
+  "geo": {
+    "recipe": "deco.statue.whale_statue_01"
+  },
+  "recipe": "rcp.deco.whale_statue_01",
+  "variantOf": "deco.statue.whale_statue_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    6
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          3,
+          6
+        ]
+      },
+      {
+        "min": [
+          1,
+          0,
+          -4
+        ],
+        "size": [
+          4,
+          3,
+          8
+        ]
+      },
+      {
+        "min": [
+          -6,
+          5,
+          -3
+        ],
+        "size": [
+          12,
+          2,
+          6
+        ]
+      },
+      {
+        "min": [
+          3,
+          9,
+          -1
+        ],
+        "size": [
+          2,
+          1,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -5
+      ],
+      "size": [
+        14,
+        11,
+        10
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

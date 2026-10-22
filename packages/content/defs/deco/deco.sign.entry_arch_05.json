@@ -1,0 +1,118 @@
+{
+  "id": "deco.sign.entry_arch_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "arch",
+    "gate",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.entry_arch_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.entry_arch_01"
+  },
+  "recipe": "rcp.deco.entry_arch_01",
+  "variantOf": "deco.sign.entry_arch_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          29,
+          2
+        ]
+      },
+      {
+        "min": [
+          -7,
+          0,
+          -1
+        ],
+        "size": [
+          14,
+          29,
+          2
+        ]
+      },
+      {
+        "min": [
+          9,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          29,
+          2
+        ]
+      },
+      {
+        "min": [
+          -13,
+          31,
+          -1
+        ],
+        "size": [
+          26,
+          2,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -14,
+        0,
+        -2
+      ],
+      "size": [
+        28,
+        34,
+        4
+      ]
+    },
+    "height": 34,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

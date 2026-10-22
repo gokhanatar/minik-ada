@@ -41,19 +41,19 @@
         ],
         "size": [
           2,
-          13,
+          9,
           2
         ]
       },
       {
         "min": [
           -2,
-          15,
+          11,
           -3
         ],
         "size": [
           4,
-          3,
+          4,
           6
         ]
       }
@@ -66,11 +66,11 @@
       ],
       "size": [
         6,
-        19,
+        16,
         8
       ]
     },
-    "height": 19,
+    "height": 16,
     "placementRule": "ground",
     "layer": 2,
     "rotation": {

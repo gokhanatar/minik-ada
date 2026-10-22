@@ -1,0 +1,117 @@
+{
+  "id": "deco.fence.adobe_wall_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "wall",
+    "adobe",
+    "clay",
+    "line",
+    "edge",
+    "wall_adobe",
+    "variant"
+  ],
+  "nameKey": "item.deco.fence.adobe_wall_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.adobe_wall_01"
+  },
+  "recipe": "rcp.deco.adobe_wall_01",
+  "variantOf": "deco.fence.adobe_wall_01",
+  "cpValue": 0,
+  "family": "wall_adobe",
+  "linear": {
+    "kind": "wall",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "clay",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "bakedColors": [
+    1
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -2
+        ],
+        "size": [
+          14,
+          9,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -3
+      ],
+      "size": [
+        16,
+        10,
+        6
+      ]
+    },
+    "height": 10,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "end_l",
+        "type": "rail",
+        "pos": [
+          -8,
+          5,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_r",
+        "type": "rail",
+        "pos": [
+          8,
+          5,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

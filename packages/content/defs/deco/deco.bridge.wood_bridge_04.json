@@ -1,0 +1,117 @@
+{
+  "id": "deco.bridge.wood_bridge_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bridge",
+    "wood",
+    "line",
+    "cell",
+    "bridge_wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.bridge.wood_bridge_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "bridge",
+  "geo": {
+    "recipe": "deco.bridge.wood_bridge_01"
+  },
+  "recipe": "rcp.deco.wood_bridge_01",
+  "variantOf": "deco.bridge.wood_bridge_01",
+  "cpValue": 0,
+  "family": "bridge_wood",
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          3,
+          14
+        ]
+      },
+      {
+        "min": [
+          -7,
+          8,
+          -8
+        ],
+        "size": [
+          4,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          5,
+          -8
+        ],
+        "size": [
+          8,
+          4,
+          2
+        ]
+      },
+      {
+        "min": [
+          -7,
+          5,
+          6
+        ],
+        "size": [
+          14,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        10,
+        16
+      ]
+    },
+    "height": 10,
+    "placementRule": "water",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [],
+    "cost": 2
+  }
+}

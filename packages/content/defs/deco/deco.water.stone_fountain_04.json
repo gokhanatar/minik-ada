@@ -1,0 +1,130 @@
+{
+  "id": "deco.water.stone_fountain_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "water",
+    "fountain",
+    "stone",
+    "pool",
+    "variant"
+  ],
+  "nameKey": "item.deco.water.stone_fountain_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "water",
+  "geo": {
+    "recipe": "deco.water.stone_fountain_01"
+  },
+  "recipe": "rcp.deco.stone_fountain_01",
+  "variantOf": "deco.water.stone_fountain_01",
+  "cpValue": 0,
+  "material": "stone",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -14,
+          0,
+          -7
+        ],
+        "size": [
+          1,
+          5,
+          14
+        ]
+      },
+      {
+        "min": [
+          -11,
+          0,
+          -14
+        ],
+        "size": [
+          18,
+          5,
+          28
+        ]
+      },
+      {
+        "min": [
+          9,
+          0,
+          -11
+        ],
+        "size": [
+          5,
+          5,
+          22
+        ]
+      },
+      {
+        "min": [
+          -5,
+          7,
+          -5
+        ],
+        "size": [
+          10,
+          10,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -15,
+        0,
+        -15
+      ],
+      "size": [
+        30,
+        18,
+        30
+      ]
+    },
+    "height": 18,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "id": "deco.plant.willow_tree_09",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "willow",
+    "large",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.willow_tree_09.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.willow_tree_01"
+  },
+  "recipe": "rcp.deco.willow_tree_01",
+  "variantOf": "deco.plant.willow_tree_01",
+  "cpValue": 0,
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
+  "bakedColors": [
+    5
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -5
+        ],
+        "size": [
+          8,
+          7,
+          8
+        ]
+      },
+      {
+        "min": [
+          -18,
+          9,
+          -18
+        ],
+        "size": [
+          36,
+          14,
+          36
+        ]
+      },
+      {
+        "min": [
+          -17,
+          25,
+          -17
+        ],
+        "size": [
+          34,
+          26,
+          34
+        ]
+      },
+      {
+        "min": [
+          -11,
+          53,
+          -7
+        ],
+        "size": [
+          24,
+          6,
+          16
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -19,
+        0,
+        -19
+      ],
+      "size": [
+        38,
+        60,
+        38
+      ]
+    },
+    "height": 60,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 4
+  }
+}

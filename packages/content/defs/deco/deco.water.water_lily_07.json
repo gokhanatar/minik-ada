@@ -1,0 +1,82 @@
+{
+  "id": "deco.water.water_lily_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "water",
+    "lily",
+    "plant",
+    "flower",
+    "variant"
+  ],
+  "nameKey": "item.deco.water.water_lily_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "water",
+  "geo": {
+    "recipe": "deco.water.water_lily_01"
+  },
+  "recipe": "rcp.deco.water_lily_01",
+  "variantOf": "deco.water.water_lily_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
+  "bakedColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -3
+        ],
+        "size": [
+          8,
+          2,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -4
+      ],
+      "size": [
+        10,
+        2,
+        8
+      ]
+    },
+    "height": 2,
+    "placementRule": "water",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 1
+  }
+}

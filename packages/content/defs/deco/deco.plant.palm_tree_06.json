@@ -1,0 +1,118 @@
+{
+  "id": "deco.plant.palm_tree_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "palm",
+    "tropical",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.palm_tree_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.palm_tree_01",
+    "params": {
+      "heightU": 36
+    }
+  },
+  "recipe": "rcp.deco.palm_tree_01",
+  "variantOf": "deco.plant.palm_tree_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -1
+        ],
+        "size": [
+          6,
+          23,
+          4
+        ]
+      },
+      {
+        "min": [
+          -3,
+          25,
+          -16
+        ],
+        "size": [
+          6,
+          2,
+          9
+        ]
+      },
+      {
+        "min": [
+          -16,
+          25,
+          -5
+        ],
+        "size": [
+          32,
+          2,
+          21
+        ]
+      },
+      {
+        "min": [
+          -11,
+          29,
+          -11
+        ],
+        "size": [
+          22,
+          3,
+          22
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -17,
+        0,
+        -17
+      ],
+      "size": [
+        34,
+        33,
+        34
+      ]
+    },
+    "height": 33,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

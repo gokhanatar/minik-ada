@@ -1,0 +1,131 @@
+{
+  "id": "deco.table.lemonade_stand_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "counter",
+    "stand",
+    "market",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.lemonade_stand_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.lemonade_stand_01",
+    "params": {
+      "widthU": 22
+    }
+  },
+  "recipe": "rcp.deco.lemonade_stand_01",
+  "variantOf": "deco.table.lemonade_stand_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -5
+        ],
+        "size": [
+          22,
+          13,
+          8
+        ]
+      },
+      {
+        "min": [
+          -11,
+          15,
+          -5
+        ],
+        "size": [
+          22,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          -12,
+          23,
+          -5
+        ],
+        "size": [
+          24,
+          2,
+          4
+        ]
+      },
+      {
+        "min": [
+          -12,
+          25,
+          1
+        ],
+        "size": [
+          24,
+          1,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -13,
+        0,
+        -6
+      ],
+      "size": [
+        26,
+        27,
+        12
+      ]
+    },
+    "height": 27,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          10,
+          -1
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "id": "deco.plant.clay_planter_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "pot",
+    "planter",
+    "clay",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.clay_planter_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.clay_planter_01"
+  },
+  "recipe": "rcp.deco.clay_planter_01",
+  "variantOf": "deco.plant.clay_planter_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 16
+  },
+  "material": "clay",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    1
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -5
+        ],
+        "size": [
+          10,
+          7,
+          10
+        ]
+      },
+      {
+        "min": [
+          -3,
+          9,
+          -5
+        ],
+        "size": [
+          6,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -5,
+          9,
+          -1
+        ],
+        "size": [
+          10,
+          2,
+          4
+        ]
+      },
+      {
+        "min": [
+          -3,
+          13,
+          -3
+        ],
+        "size": [
+          6,
+          2,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -6
+      ],
+      "size": [
+        12,
+        16,
+        12
+      ]
+    },
+    "height": 16,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "id": "deco.light.hook_paper_lantern_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "lantern",
+    "paper",
+    "hook",
+    "variant"
+  ],
+  "nameKey": "item.deco.light.hook_paper_lantern_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.hook_paper_lantern_01",
+    "params": {
+      "tone": 2
+    }
+  },
+  "recipe": "rcp.deco.hook_paper_lantern_01",
+  "variantOf": "deco.light.hook_paper_lantern_01",
+  "cpValue": 0,
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -1
+        ],
+        "size": [
+          3,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -3,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          20,
+          2
+        ]
+      },
+      {
+        "min": [
+          1,
+          17,
+          -2
+        ],
+        "size": [
+          3,
+          2,
+          4
+        ]
+      },
+      {
+        "min": [
+          1,
+          21,
+          -1
+        ],
+        "size": [
+          2,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -3
+      ],
+      "size": [
+        10,
+        26,
+        6
+      ]
+    },
+    "height": 26,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "light": {
+      "color": 0,
+      "radiusU": 48,
+      "nightOnly": true
+    },
+    "cost": 2
+  }
+}

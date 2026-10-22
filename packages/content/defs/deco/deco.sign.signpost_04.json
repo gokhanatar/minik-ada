@@ -1,0 +1,114 @@
+{
+  "id": "deco.sign.signpost_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "arrow",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.signpost_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.signpost_01"
+  },
+  "recipe": "rcp.deco.signpost_01",
+  "variantOf": "deco.sign.signpost_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          9,
+          2
+        ]
+      },
+      {
+        "min": [
+          -4,
+          11,
+          -1
+        ],
+        "size": [
+          3,
+          4,
+          2
+        ]
+      },
+      {
+        "min": [
+          1,
+          11,
+          0
+        ],
+        "size": [
+          3,
+          4,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          17,
+          -1
+        ],
+        "size": [
+          2,
+          1,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -2
+      ],
+      "size": [
+        10,
+        19,
+        4
+      ]
+    },
+    "height": 19,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 1
+  }
+}

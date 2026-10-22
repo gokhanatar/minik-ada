@@ -6,6 +6,8 @@
   "ui.build.plan_unnamed": "Plan",
   "a11y.build.tile_locked": "{name}: henüz kilitli",
   "a11y.build.tile_placed": "{name}: adada duruyor",
+  "a11y.build.tile_family": "{name}: {n} seçenek, dokununca açılır",
+  "a11y.build.variant_strip": "{name} seçenekleri",
   "a11y.build.fav_add": "{name}: favorilere ekle",
   "a11y.build.fav_remove": "{name}: favorilerden çıkar",
   "a11y.build.creation": "{name}: yaratımı yerleştir",
