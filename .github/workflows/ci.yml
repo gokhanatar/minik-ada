@@ -23,6 +23,10 @@ jobs:
         run: pnpm typecheck
       - name: Lint (katmanlar, core ortam kuralları, sembol yasağı)
         run: pnpm lint
+      - name: Kapsam kilidi denetimi
+        run: node scripts/check-scope.mjs
+      - name: SDK taraması (analitik, reklam, çökme SDK'sı yok)
+        run: node scripts/check-sdk.mjs
       - name: Birim + özellik testleri
         run: pnpm test
       - name: Dil paketi denetimi
