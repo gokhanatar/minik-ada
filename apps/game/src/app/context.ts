@@ -42,6 +42,15 @@ export interface GameContext {
   readonly loop: GameLoop;
   /** `registerTapHandler(predicate, handler)`: seçili olmayan nesne dokunuşları. */
   readonly interactions: Interactions;
+  /** Uyarlamalı kalite durumu (FPS düşünce kademe artar); karakter sayısı gibi sınırlar buna uyar. */
+  readonly quality: QualityState;
+}
+
+export interface QualityState {
+  readonly level: number;
+  /** Animasyonlu karakter ve hayvan sayısı çarpanı (0..1). */
+  readonly actorScale: number;
+  onChange(fn: (level: number, actorScale: number) => void): () => void;
 }
 
 export interface GameServices {

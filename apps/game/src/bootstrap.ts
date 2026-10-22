@@ -4,10 +4,31 @@ import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
 import { FakeIap, fakeCatalog, FakeShare, IdbStorage, NativeIap, NativeShare, NativeStorage, ParentGate, ShareGateway, StoreEntitlements, storeHost, WebShare } from "@minik/platform";
-import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, LineGhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
+import {
+  AdaptiveQuality,
+  BUDGET_MID,
+  BUDGET_MIN,
+  BUDGET_TOP,
+  cameraPosition,
+  CameraRig,
+  createPaletteMaterial,
+  FarLayer,
+  FrameMeter,
+  GhostView,
+  LineGhostView,
+  TerrainView,
+  ObjectsView,
+  RigCamera,
+  SelectionView,
+  ShadowCasters,
+  WorkerMerger,
+  type Budget,
+  type MergeBackend,
+  type Vec3,
+} from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
-import type { GameContext } from "./app/context";
+import type { GameContext, QualityState } from "./app/context";
 import { mountFeatures } from "./app/features";
 import { Interactions } from "./app/interactions";
 import { GameLoop } from "./app/loop";
@@ -62,6 +83,34 @@ async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine: Abstra
 
 function uuid(): string {
   return crypto.randomUUID();
+}
+
+/**
+ * Cihaz katmanı (docs/00 §7.6): `?tier=min|mid|top` zorlar; yoksa bellek/çekirdek/dokunmatik
+ * ipuçlarından seçilir. Katman, üçgen/çizim bütçesini ve uyarlamalı kalite eşiklerini belirler.
+ */
+function pickTier(): { name: "min" | "mid" | "top"; budget: Budget; lowFps: number; highFps: number } {
+  const forced = params.get("tier");
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const mem = nav.deviceMemory ?? 8;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const name = forced === "min" || forced === "mid" || forced === "top" ? forced : mem <= 4 || cores <= 4 ? "min" : coarse ? "mid" : "top";
+  if (name === "min") return { name, budget: BUDGET_MIN, lowFps: 27, highFps: 52 };
+  if (name === "mid") return { name, budget: BUDGET_MID, lowFps: 45, highFps: 56 };
+  return { name, budget: BUDGET_TOP, lowFps: 45, highFps: 56 };
+}
+
+/** Birleştirme worker'ı; yoksa ya da `?mergeWorker=0` ise eşzamanlı yedek (undefined). */
+function createMerger(log: Log): MergeBackend | undefined {
+  if (typeof Worker === "undefined" || params.get("mergeWorker") === "0") return undefined;
+  try {
+    const w = new Worker(new URL("./scene/merge.worker.ts", import.meta.url), { type: "module", name: "chunk-merge" });
+    return new WorkerMerger(w as unknown as ConstructorParameters<typeof WorkerMerger>[0]);
+  } catch (e) {
+    log.event("render", "merge_worker_unavailable", { err: String(e) });
+    return undefined;
+  }
 }
 
 async function main(): Promise<void> {
@@ -131,7 +180,9 @@ async function main(): Promise<void> {
   sun.autoUpdateExtends = true;
   const casters = new ShadowCasters(scene, shadowGen);
 
-  const island = new TerrainView(scene, material);
+  const tier = pickTier();
+  const far = new FarLayer(scene, material);
+  const island = new TerrainView(scene, material, far);
   island.build(store.getRoot().islands[0]!);
   store.subscribe((s) => island.update(s.root.islands[0]!));
   const rig = new CameraRig({ terrainHeight: (x, z) => island.heightAt(x, z) });
@@ -143,7 +194,9 @@ async function main(): Promise<void> {
   // Ada nesneleri (Faz 4): chunk başına birleşik mesh, hayalet, seçim vurgusu.
   const reduced = store.getRoot().player.settings.reducedMotion;
   rig.reducedMotion = reduced;
-  const objects = new ObjectsView(scene, material, { recipes: recipeSource, content, casters, rebuildPerFrame: 2 });
+  const merger = createMerger(log);
+  const objects = new ObjectsView(scene, material, { recipes: recipeSource, content, casters, rebuildPerFrame: 2, far, budget: tier.budget, ...(merger ? { merger } : {}) });
+  objects.setTerrain(island);
   objects.attach(store);
   const ghost = new GhostView(scene, material.diffuseTexture, casters);
   ghost.reducedMotion = reduced;
@@ -257,6 +310,34 @@ async function main(): Promise<void> {
   engine.onContextRestoredObservable.add(() => objects.rebuildAll());
 
   let fps = 60;
+  const meter = new FrameMeter();
+  // Uyarlamalı kalite (docs/00 §7.6): FPS düşünce kademeli düşür (çözünürlük, LOD tavanı, gölge, karakter sayısı).
+  const baseScaling = 1 / Math.min(window.devicePixelRatio || 1, 2);
+  const adaptive = new AdaptiveQuality({ lowFps: tier.lowFps, highFps: tier.highFps });
+  const adaptiveOn = params.get("adaptive") !== "0";
+  const qualityListeners = new Set<(level: number, actorScale: number) => void>();
+  const quality: QualityState = {
+    get level() {
+      return adaptive.level;
+    },
+    get actorScale() {
+      return adaptive.current.actorScale;
+    },
+    onChange(fn) {
+      qualityListeners.add(fn);
+      return () => qualityListeners.delete(fn);
+    },
+  };
+  const applyQuality = () => {
+    const q = adaptive.current;
+    engine.setHardwareScalingLevel(baseScaling * q.renderScale);
+    objects.setQualityCap(q.lodCap);
+    casters.setEnabled(q.shadows);
+    for (const fn of qualityListeners) fn(adaptive.level, q.actorScale);
+    log.event("render", "quality_level", { level: adaptive.level });
+  };
+  // Açılışın ilk saniyeleri (chunk kurulumu, JIT) kalite kararına girmez.
+  let qualityHoldUntil = performance.now() + 5000;
   let last = performance.now();
   const camPos: Vec3 = { x: 0, y: 0, z: 0 };
   engine.runRenderLoop(() => {
@@ -264,16 +345,22 @@ async function main(): Promise<void> {
     const dt = (now - last) / 1000;
     last = now;
     fps = fps * 0.95 + (1 / Math.max(1e-3, dt)) * 0.05;
+    const jsT0 = now;
     for (const i of input.flush()) applyIntent(i);
+    let planes: Float64Array | null = null;
     if (photo.active) photo.frame(dt, camPos);
     else {
       cam.update(dt, canvas.clientWidth, canvas.clientHeight);
       cameraPosition(rig.current, camPos);
+      planes = cam.frustumPlanes();
     }
-    objects.update(camPos.x, camPos.y, camPos.z, rig.mode === "overview");
+    if (adaptiveOn && now >= qualityHoldUntil && !photo.active && adaptive.push(dt * 1000) !== null) applyQuality();
+    objects.update(camPos.x, camPos.y, camPos.z, rig.mode === "overview", planes);
     placement.update(Math.min(dt, 0.05));
     loop.frame(dt, now);
+    const jsT1 = performance.now();
     scene.render();
+    meter.push(dt * 1000, jsT1 - jsT0, performance.now() - jsT1);
   });
   window.addEventListener("resize", () => engine.resize());
 
@@ -294,6 +381,7 @@ async function main(): Promise<void> {
     }
     rig.bounds = island.bounds;
     objects.resetTiming();
+    qualityHoldUntil = performance.now() + 5000;
   };
 
   // 7) UI: Svelte kabuğu (HUD, Kur, bağlamsal halka) + geliştirici menüsü.
@@ -356,10 +444,11 @@ async function main(): Promise<void> {
     services: { save, storage, entitlements, visit, photo },
     loop,
     interactions,
+    quality,
   };
   await mountFeatures(ctx);
   (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
-  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, i18n: gameUi.i18n, ui: gameUi.ui, photo, ctx };
+  (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, perf: { meter, drawCalls: () => instr.drawCallsCounter.current, tier: tier.name, adaptive, far, casters }, i18n: gameUi.i18n, ui: gameUi.ui, photo, ctx };
 }
 
 main().catch((e) => {

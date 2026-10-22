@@ -86,6 +86,10 @@ export interface ActorsStats {
   drawCalls: number;
 }
 
+/** Kameradan bu uzaklıktan (m) ötesindeki karakter çizilmez, animasyonu çalışmaz (docs/37 görünürlük sınırı). */
+export const ACTOR_DRAW_M = 110;
+/** Bundan uzaktaki animasyonlu karakter durağan poza düşer (iskelet güncellemesi atlanır). */
+export const ACTOR_ANIM_M = 55;
 const NPC_SPEED = 1.2;
 const NPC_HEIGHT_M = 1.2;
 const JOY_MS = 1100;
@@ -137,9 +141,10 @@ class NpcView {
     return NPC_HEIGHT_M * this.scale;
   }
 
-  update(dtMs: number, height: (x: number, z: number) => number, reduced: boolean): void {
+  update(dtMs: number, height: (x: number, z: number) => number, reduced: boolean, cam?: { x: number; y: number; z: number }): void {
     const dt = dtMs / 1000;
-    this.cv.root.setEnabled(this.visible);
+    const d = cam ? Math.hypot(cam.x - this.m.x, cam.y, cam.z - this.m.z) : 0;
+    this.cv.root.setEnabled(this.visible && d < ACTOR_DRAW_M);
     if (!this.visible) return;
     stepMover(this.m, dt, NPC_SPEED * (0.85 + 0.15 * this.scale), this.leaving ? 1e9 : 6);
     if (this.face && !this.m.moving) {
@@ -155,7 +160,7 @@ class NpcView {
     this.anim.reducedMotion = reduced;
     this.anim.setState(s);
     this.anim.setWaving(this.state === "Requesting" && !this.m.moving && this.joy === 0);
-    if (this.animated) this.cv.applyPose(this.anim.update(dtMs));
+    if (this.animated && d < ACTOR_ANIM_M) this.cv.applyPose(this.anim.update(dtMs));
     this.cv.root.position.set(this.m.x, height(this.m.x, this.m.z), this.m.z);
     this.cv.root.rotation.y = this.m.yaw;
   }
@@ -179,10 +184,12 @@ class PetActorView {
     this.m = mover(x, z);
   }
 
-  update(dtMs: number, height: (x: number, z: number) => number, reduced: boolean): void {
+  update(dtMs: number, height: (x: number, z: number) => number, reduced: boolean, cam?: { x: number; y: number; z: number }): void {
     const dt = dtMs / 1000;
     this.t += dtMs;
     stepMover(this.m, dt, this.speed, 10);
+    const far = !!cam && Math.hypot(cam.x - this.m.x, cam.y, cam.z - this.m.z) >= ACTOR_DRAW_M;
+    this.view.root.setEnabled(!far);
     this.react = Math.max(0, this.react - dtMs);
     if (this.m.moving) this.phase = (this.phase + (this.speed * dt) / (this.view.body.rig.height / 256 * 1.6)) % 1;
     // Kuş yürürken değil uçarken yükselir; varınca konar.
@@ -194,7 +201,7 @@ class PetActorView {
     else if (this.m.moving) clip = "walk";
     else if (this.state === "Sleep") clip = "sleep";
     else if (this.state === "Follow" || this.state === "Interact") clip = "sit";
-    this.view.animate(clip, this.t, this.phase, reduced ? 0.4 : 1);
+    if (!far) this.view.animate(clip, this.t, this.phase, reduced ? 0.4 : 1);
     const y = height(this.m.x, this.m.z) + this.fly * 1.4;
     this.view.root.position.set(this.m.x, y, this.m.z);
     this.view.root.rotation.y = this.m.yaw;
@@ -258,7 +265,10 @@ export class ActorsView {
   private readonly pendingArrivals = new Map<string, { x: number; z: number; out: { x: number; z: number }; ttl: number }>();
   private readonly boatGeo = boatGeo();
   private readonly height: (x: number, z: number) => number;
-  private readonly maxNpcViews: number;
+  private maxNpcViews: number;
+  private readonly baseNpcViews: number;
+  private animatedMax: number = coreNpc.ANIMATED_MAX;
+  private petMax = 3;
   private readonly compilesPerFrame: number;
   reducedMotion: boolean;
 
@@ -269,8 +279,17 @@ export class ActorsView {
   ) {
     this.height = opts.terrainHeight;
     this.maxNpcViews = opts.maxNpcViews ?? 12;
+    this.baseNpcViews = this.maxNpcViews;
     this.compilesPerFrame = opts.compilesPerFrame ?? 1;
     this.reducedMotion = opts.reducedMotion ?? false;
+  }
+
+  /** Uyarlamalı kalite (docs/00 §7.6): karakter havuzu, animasyonlu karakter ve hayvan sınırları çarpanla daralır. */
+  setQualityScale(scale: number): void {
+    const k = Math.min(1, Math.max(0.1, scale));
+    this.maxNpcViews = Math.max(2, Math.floor(this.baseNpcViews * k));
+    this.animatedMax = Math.max(1, Math.floor(coreNpc.ANIMATED_MAX * k));
+    this.petMax = Math.max(1, Math.ceil(3 * k));
   }
 
   /** Görünür NPC'ler (sim çıktısı). Listede olmayan görünüm söner (kamera dışı = simüle edilmez). */
@@ -303,7 +322,7 @@ export class ActorsView {
       v.m.tz = a.z;
       v.state = a.state;
       v.sit = a.sit;
-      v.animated = a.animated && animated < coreNpc.ANIMATED_MAX;
+      v.animated = a.animated && animated < this.animatedMax;
       if (v.animated) animated++;
     }
     for (const [k, v] of this.npcs) {
@@ -337,7 +356,7 @@ export class ActorsView {
   /** Aktif hayvanlar (en çok 3). */
   syncPets(list: readonly PetViewInput[]): void {
     const keep = new Set<number>();
-    for (const p of list.slice(0, 3)) {
+    for (const p of list.slice(0, this.petMax)) {
       keep.add(p.uid);
       const species = petSpeciesOf(p.species);
       const bodyKey = `${species}|${p.colors.join(".")}`;
@@ -476,8 +495,8 @@ export class ActorsView {
     // Görüş alanına hiç girmeyen ziyaretçinin gelişi sonradan oynatılmaz.
     for (const [k, a] of this.pendingArrivals) if ((a.ttl -= dtMs) <= 0) this.pendingArrivals.delete(k);
     const reduced = this.reducedMotion;
-    for (const v of this.npcs.values()) v.update(dtMs, this.height, reduced);
-    for (const p of this.pets.values()) p.update(dtMs, this.height, reduced);
+    for (const v of this.npcs.values()) v.update(dtMs, this.height, reduced, cam);
+    for (const p of this.pets.values()) p.update(dtMs, this.height, reduced, cam);
     this.updateBoats(dtMs);
     for (const b of this.bubbles.values()) {
       const v = this.npcs.get(b.key);

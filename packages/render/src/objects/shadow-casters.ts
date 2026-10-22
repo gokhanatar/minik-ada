@@ -4,6 +4,7 @@ import { RenderTargetTexture, type AbstractMesh, type Observer, type Scene, type
  * Gölge düşürenler (ADR 0001, docs/37 §3.7): her kare yalnızca görüş alanındaki uygun mesh'ler
  * (yakın chunk'lar = LOD0, canlı nesneler) gölge haritasına girer; ışık frustumu daralır.
  * Harita istek üzerine yenilenir: liste değişince veya canlı (hareketli) mesh görünürken.
+ * Büyük ada: en çok `limit` mesh (kameraya en yakınlar) gölge düşürür; kalite düşünce kapatılabilir.
  */
 export class ShadowCasters {
   private readonly eligible = new Set<AbstractMesh>();
@@ -11,6 +12,10 @@ export class ShadowCasters {
   private readonly observed = new WeakSet<AbstractMesh>();
   private readonly proxies = new Map<AbstractMesh, AbstractMesh>();
   private sig = -1;
+  private on = true;
+  /** Aynı anda gölge düşüren mesh üst sınırı (kameraya en yakınlar). */
+  limit = 14;
+  private readonly ranked: Array<{ m: AbstractMesh; d: number }> = [];
   private force = true;
   private readonly obs: Observer<Scene> | null = null;
 
@@ -22,6 +27,17 @@ export class ShadowCasters {
     if (!generator || !map) return;
     map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
     this.obs = scene.onAfterActiveMeshesEvaluationObservable.add(() => this.collect());
+  }
+
+  /** Gölgeyi aç/kapat (uyarlamalı kalite). Kapalıyken harita bir kez boşaltılır. */
+  setEnabled(on: boolean): void {
+    if (on === this.on) return;
+    this.on = on;
+    this.force = true;
+  }
+
+  get enabled(): boolean {
+    return this.on;
   }
 
   add(m: AbstractMesh, live = false): void {
@@ -62,14 +78,36 @@ export class ShadowCasters {
     if (!map || !list) return;
     list.length = 0;
     const active = this.scene.getActiveMeshes();
-    let sig = 0;
+    let sig = this.on ? 0 : 1;
     let anyLive = false;
-    for (let i = 0; i < active.length; i++) {
-      const m = active.data[i]!;
-      if (!this.eligible.has(m)) continue;
-      list.push(this.proxies.get(m) ?? m);
-      sig = (Math.imul(sig, 31) + m.uniqueId) | 0;
-      if (this.live.has(m)) anyLive = true;
+    if (this.on) {
+      const ranked = this.ranked;
+      let n = 0;
+      const cam = this.scene.activeCamera?.globalPosition;
+      for (let i = 0; i < active.length; i++) {
+        const m = active.data[i]!;
+        if (!this.eligible.has(m)) continue;
+        let d = 0;
+        if (cam) {
+          const c = m.getBoundingInfo().boundingSphere.centerWorld;
+          d = (c.x - cam.x) * (c.x - cam.x) + (c.y - cam.y) * (c.y - cam.y) + (c.z - cam.z) * (c.z - cam.z);
+        }
+        const slot = ranked[n] ?? (ranked[n] = { m, d: 0 });
+        slot.m = m;
+        slot.d = this.live.has(m) ? -1 : d;
+        n++;
+      }
+      if (n > this.limit) {
+        ranked.length = n;
+        ranked.sort((a, b) => a.d - b.d);
+      }
+      const take = Math.min(n, this.limit);
+      for (let k = 0; k < take; k++) {
+        const r = ranked[k]!;
+        list.push(this.proxies.get(r.m) ?? r.m);
+        sig = (sig + Math.imul(r.m.uniqueId, 2654435761)) | 0;
+        if (this.live.has(r.m)) anyLive = true;
+      }
     }
     if (this.force || anyLive || sig !== this.sig) {
       map.resetRefreshCounter();

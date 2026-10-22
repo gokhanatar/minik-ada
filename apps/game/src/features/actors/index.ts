@@ -289,11 +289,14 @@ function mount(ctx: GameContext): void {
     layer.layout(spots, nowMs, ctx.services.visit.active || ctx.services.photo.active);
   });
   const offTick = ctx.loop.onSimTick(tick);
+  view.setQualityScale(ctx.quality.actorScale);
+  const offQuality = ctx.quality.onChange((_level, scale) => view.setQualityScale(scale));
 
   // Geliştirici/doğrulama erişimi (kıyas: bütçe sayaçları).
   (window as unknown as Record<string, unknown>)["__minikActors"] = { view, sim, stats: () => view.stats() };
 
   off = [
+    offQuality,
     offTick,
     offFrame,
     offEvents,
