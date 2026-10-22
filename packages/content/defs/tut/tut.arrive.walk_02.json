@@ -10,18 +10,10 @@
   "block": "A",
   "targetSec": 30,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
-    "type": "any",
-    "of": [
-      {
-        "type": "flag",
-        "key": "tut.arrive.bottle_01.done"
-      },
-      {
-        "type": "flag",
-        "key": "tut.arrive.bottle_01.skip"
-      }
-    ]
+    "type": "flag",
+    "key": "tut.core_done"
   },
   "doneOn": [
     "tut.ring_reached"
@@ -39,25 +31,9 @@
       "target": "prop"
     },
     {
-      "afterIdleSec": 6,
+      "afterIdleSec": 3,
       "kind": "ghost_finger",
       "gesture": "tap",
-      "target": "prop"
-    },
-    {
-      "afterIdleSec": 14,
-      "kind": "character_point",
-      "target": "prop",
-      "voice": "voice.tut.walk_01"
-    },
-    {
-      "afterIdleSec": 25,
-      "kind": "camera_nudge",
-      "target": "prop"
-    },
-    {
-      "afterIdleSec": 45,
-      "kind": "offer_do_it_for_me",
       "target": "prop"
     }
   ],

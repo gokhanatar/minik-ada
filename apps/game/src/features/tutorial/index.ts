@@ -7,13 +7,15 @@ import { registerFeature, type GameContext } from "../../app/context";
 import { FlyLayer } from "../avatar/fly";
 import { groundHit } from "../avatar/ground";
 import { getServices } from "../services";
-import { allClosed, CAMERA_PASS_DELTA, Ladder, loadSteps, parseTarget, plan, RevealQueue, rewardOf, stepState, uiSelectors, wantedProps, type Caps, type Finish, type HintTarget } from "./logic";
+import { allClosed, CAMERA_PASS_DELTA, CONTEXT_GAP_MS, CONTEXT_SHOW_SEC, CORE_DONE_FLAG, coreClosed, Ladder, loadSteps, parseTarget, plan, RevealQueue, rewardOf, stepState, uiSelectors, wantedProps, type Caps, type Finish, type HintTarget } from "./logic";
 import { Props, type PropSpec } from "./props";
 import { Wow } from "./wow";
 
 /**
- * İlk 60 dakika öğreticisi (docs/61, docs/66 İP-14). 33 adım `packages/content/defs/tut`; durum
- * `player.flags` (`tut.on`, `hud.*`, `<adım>.done|skip|paid`). Adımlar mevcut komut ve olaylarla
+ * İlk oturum öğreticisi (docs/61, docs/66 İP-14, İP-23). 33 adım `packages/content/defs/tut`: kısa
+ * çekirdek (`tier: core`, ~8-10 dk, bitince `hud.all` + `tut.core_done`) ve bağlamsal ipuçları
+ * (`tier: context`: oyuncu o yere gelince tek seferlik, isteğe bağlı, kendiliğinden kapanır; ipuçları
+ * arası en az `CONTEXT_GAP_MS`). Durum `player.flags` (`tut.on`, `tut.off`, `hud.*`, `<adım>.done|skip|paid`). Adımlar mevcut komut ve olaylarla
  * ilerler (durum koşulu ya da olay adı); yaratım editörü yokken D bölümü atlanır, editör paneli
  * kayıtlanınca aynı olay adlarıyla (`panel:creation`, `creation.*`) ilerler. İpucu merdiveni
  * 0/6/14/25/45 sn (boşta süre, oyuncu komutuyla sıfırlanır); HUD öğeleri kuyrukla (>= 20 sn arayla,
@@ -25,6 +27,12 @@ const PANEL = "hint";
 const SKIPPED_PANEL_IDS = new Set([PANEL]);
 const VOICE_SLOT = "tut.voice";
 const STEP = { camera: "tut.arrive.camera_03" } as const;
+/** Başlangıç adası doğa nesneleri (konum 1/16 m): ağaç, ağaç, kaya. */
+const SEED_ITEMS = [
+  { ref: "deco.plant.round_tree_01", x: -6, z: 2, yaw: 30 },
+  { ref: "deco.plant.pine_tree_01", x: 5.5, z: 4.5, yaw: 200 },
+  { ref: "deco.nature.rock_01", x: -5, z: -5, yaw: 100 },
+];
 
 let offs: Array<() => void> = [];
 
@@ -32,12 +40,17 @@ function mount(ctx: GameContext): void {
   const steps = loadSteps(ctx.content);
   const root = () => ctx.store.getRoot();
   const flag = (k: string) => root().player.flags[k] === true;
-  if (steps.length === 0 || !flag("tut.on") || flag("hud.all")) return;
+  if (steps.length === 0 || !flag("tut.on") || flag("tut.off")) return;
   const setFlag = (key: string, value = true) => void ctx.store.dispatch({ type: "tutorial.flag", payload: { key, value } }, "system");
   if (ctx.params.get("tut") === "0") {
     setFlag("hud.all");
+    setFlag(CORE_DONE_FLAG);
+    setFlag("tut.off");
     return;
   }
+  // Foto düğmesi çekirdek bitene dek gizli (ilk karede HUD boştur; docs/61 §3.3).
+  let photoHidden = !flag("hud.all");
+  ctx.services.photo.setEntryHidden(photoHidden);
 
   const reduced = () => root().player.settings.reducedMotion;
   const viewport = () => ({ width: ctx.canvas.clientWidth, height: ctx.canvas.clientHeight });
@@ -66,12 +79,28 @@ function mount(ctx: GameContext): void {
   let autoFixed = false;
   let invalidNow = false;
   let wasInvalid = false;
+  let shownSec = 0;
+  let lastDismissMs: number | null = null;
+  let gapOpened = true;
 
   // Açılış sisi: şişe bitmediyse ada soluk görünür (docs/61 §3.4 A1).
   const bottle = steps[0];
   wow.reducedMotion = reduced();
   fly.reducedMotion = reduced();
   if (bottle && stepState(root().player.flags, bottle.id) === "open") wow.setHaze(true);
+
+  // Başlangıç adasına toplanacak 2 ağaç + 1 kaya (bir kez; bedelsiz, CP vermez). Konumlar sabit çapalardan uzaktır.
+  if (!flag("tut.seeded") && !flag("tut.core_done")) {
+    // Suya (açık olmayan hücre) düşen konum merkeze doğru çekilir.
+    const items = SEED_ITEMS.map((it) => {
+      let k = 1;
+      while (k > 0.25 && ctx.island.heightAt(it.x * k, it.z * k) < 0) k -= 0.15;
+      const x = it.x * k;
+      const z = it.z * k;
+      return { ref: it.ref, pos: [Math.round(x * 16), Math.max(0, Math.round(ctx.island.heightAt(x, z) * 16)), Math.round(z * 16)], yaw: it.yaw };
+    });
+    ctx.store.dispatch({ type: "tutorial.seedIsland", payload: { items } }, "system");
+  }
 
   const caps = (): Caps => ({ editor: hasPanel("creation") || hasPanel("editor"), sampleIsland: sampleIds.length > 0 });
   const svc = getServices();
@@ -91,10 +120,17 @@ function mount(ctx: GameContext): void {
       labelKey: "ui.tut.voice",
       order: -50,
       attention,
-      press: () => void ctx.ui.dispatch({ type: "settings.set", payload: { set: { voiceGuide: !root().player.settings.voiceGuide } } }),
+      // Açılınca anında mırıltı çalar (düğmenin işe yaradığı duyulur); açıkken her adım başında ve
+      // karakter işaret edince adım ipucu sesi çalar (docs/adr/0008).
+      press: () => {
+        const on = !root().player.settings.voiceGuide;
+        void ctx.ui.dispatch({ type: "settings.set", payload: { set: { voiceGuide: on } } });
+        if (on) ctx.audio.director.cue("char.murmur");
+      },
     });
-  // İlk karede köşede tek öğe: bir kez hafifçe atar (dikkat), sonra durur.
-  voiceSlot(true);
+  // İlk karede köşede tek öğe: bir kez hafifçe atar (dikkat), sonra durur. Yalnızca çekirdek süresince.
+  let voiceOn = !flag(CORE_DONE_FLAG);
+  if (voiceOn) voiceSlot(true);
   let voiceCalm = false;
   const addSlot = (id: string, icon: string, labelKey: string, order: number, press: () => void) => {
     slotOffs.push(ctx.ui.hudSlots.add({ id, area: "side", icon, labelKey, order, press }));
@@ -172,10 +208,16 @@ function mount(ctx: GameContext): void {
     if (!root().player.settings.reducedEffects) ctx.audio.director.cue("event.confetti");
     navigator.vibrate?.(12);
   };
+  /** Bağlamsal ipucu kapandı: sıradakinin çıkması için aralık başlar. */
+  const markDismiss = () => {
+    lastDismissMs = ctx.loop.playMs;
+    gapOpened = false;
+  };
   const finish = (f: Finish) => {
     const def = steps.find((s) => s.id === f.id);
     if (!def) return;
     const reward = f.state === "done" ? rewardOf(def) : {};
+
     const r = ctx.store.dispatch({ type: "tutorial.finish", payload: { id: f.id, state: f.state, ...reward } }, "system");
     if (!r.ok) {
       ctx.log.event("tutorial", "finish_rejected", { id: f.id, code: r.code });
@@ -188,7 +230,8 @@ function mount(ctx: GameContext): void {
   };
 
   const run = () => {
-    const p = plan(root(), steps, new Set(signals), caps(), ctx.content);
+    const contextOk = lastDismissMs === null || ctx.loop.playMs - lastDismissMs >= CONTEXT_GAP_MS;
+    const p = plan(root(), steps, new Set(signals), caps(), ctx.content, contextOk);
     signals.clear();
     for (const f of p.finish) finish(f);
     const r = root();
@@ -205,8 +248,16 @@ function mount(ctx: GameContext): void {
       keyBase += 10;
       camBase = null;
       autoPlace = false;
+      shownSec = 0;
+      // Adım başında sesli yönlendirme açıksa adım ipucu sesi (mırıltı) çalar.
+      if (active && root().player.settings.voiceGuide) ctx.audio.director.cue("char.murmur");
     }
-    if (allClosed(r, steps)) setFlag("hud.all");
+    // Çekirdek bitti: tüm temel HUD açılır; bağlamsal ipuçları sürer.
+    if (!flag(CORE_DONE_FLAG) && coreClosed(r, steps)) {
+      setFlag(CORE_DONE_FLAG);
+      setFlag("hud.all");
+    }
+    if (allClosed(r, steps)) setFlag("tut.off");
   };
 
   // ---------------------------------------------------------------- sinyaller
@@ -293,10 +344,6 @@ function mount(ctx: GameContext): void {
   const onPropTap = (spec: PropSpec): void => {
     const p = props.get(spec.key);
     if (!p) return;
-    const pt = (() => {
-      const c = props.centerOf(spec.key);
-      return c ? screenOf(c.x, c.y, c.z) : null;
-    })();
     switch (spec.kind) {
       case "bottle":
         p.open();
@@ -309,10 +356,6 @@ function mount(ctx: GameContext): void {
         p.open();
         ctx.audio.director.cue("build.unbox");
         navigator.vibrate?.(18);
-        if (pt) {
-          fly.launch("sikke", pt, 4);
-          fly.launch("me", pt, 1);
-        }
         signal("tut.chest_opened");
         break;
       case "gift_box":
@@ -351,14 +394,16 @@ function mount(ctx: GameContext): void {
   inter.handleIntent = function (this: typeof inter, i: Intent): boolean {
     // Oyuncunun her girdisi (dokunuş, kamera hareketi) merdiveni sıfırlar.
     if (i.type !== "cam.pan.end" && i.type !== "cam.two.end") ladder.reset();
-    if (i.type === "tap" && !i.double && !ghost && selected === null && !ctx.services.photo.active && !ctx.services.visit.active) {
+    if (i.type === "tap" && !i.double && !ghost && !ctx.services.photo.active && !ctx.services.visit.active) {
       const key = tapProp(i.at);
       const spec = key ? props.get(key)?.spec : undefined;
-      if (spec) {
+      // Seçili nesne varken yalnızca hediye kutusu dokunuşu geçer (önceki bina seçili kalmışsa kutu yine açılır).
+      if (spec && (selected === null || spec.kind === "gift_box")) {
+        if (selected !== null) ctx.placement.cancel();
         onPropTap(spec);
         return true;
       }
-      if (i.target === "ground") onGroundTap(i.at);
+      if (selected === null && i.target === "ground") onGroundTap(i.at);
     }
     return origHandle.call(inter, i);
   };
@@ -370,6 +415,7 @@ function mount(ctx: GameContext): void {
   const teardown = () => {
     if (dead) return;
     dead = true;
+    ctx.services.photo.setEntryHidden(false);
     ctx.ui.close(PANEL);
     props.dispose();
     wow.dispose();
@@ -390,10 +436,15 @@ function mount(ctx: GameContext): void {
     skip(all) {
       if (all) {
         setFlag("hud.all");
+        setFlag(CORE_DONE_FLAG);
+        setFlag("tut.off");
         return;
       }
       const s = stepNow();
-      if (s) finish({ id: s.id, state: "skipped" });
+      if (s) {
+        finish({ id: s.id, state: "skipped" });
+        if (s.tier === "context" && s.mode !== "reactive") markDismiss();
+      }
       reactive = null;
       dirty = true;
     },
@@ -459,7 +510,8 @@ function mount(ctx: GameContext): void {
       ring: !!at && !!has("object_wiggle"),
       doIt: !!at && !!has("offer_do_it_for_me") && (!!propKeyOf(s) || target?.kind === "ui"),
       skipBounce: bounceT > 0,
-      skip: true,
+      // Bağlamsal ipucu görünmüyorsa (hedef ekranda değil) atla düğmesi de çıkmaz.
+      skip: s.tier === "core" || s.mode === "reactive" || !!at,
       key,
     };
   };
@@ -477,9 +529,17 @@ function mount(ctx: GameContext): void {
   offs.push(
     ctx.loop.onFrame((dt) => {
       if (dead) return;
-      if (flag("hud.all")) {
+      if (flag("tut.off")) {
         teardown();
         return;
+      }
+      if (photoHidden && flag("hud.all")) {
+        photoHidden = false;
+        ctx.services.photo.setEntryHidden(false);
+      }
+      if (voiceOn && flag(CORE_DONE_FLAG)) {
+        voiceOn = false;
+        ctx.ui.hudSlots.remove(VOICE_SLOT);
       }
       wow.reducedMotion = fly.reducedMotion = reduced();
       if (dirty) {
@@ -492,7 +552,7 @@ function mount(ctx: GameContext): void {
       const k = queue.next(ctx.loop.playMs, flag);
       if (k) setFlag(k);
       // Köşedeki hoparlörün "bir kez atma"sı ilk 4 sn'den sonra söner.
-      if (!voiceCalm && ctx.loop.playMs > 4000) {
+      if (voiceOn && !voiceCalm && ctx.loop.playMs > 4000) {
         voiceCalm = true;
         voiceSlot(false);
       }
@@ -528,6 +588,20 @@ function mount(ctx: GameContext): void {
       fly.frame(dt * 1000);
       wow.frame(dt);
       publish(computeView());
+      // Bağlamsal ipucu: hedef ekrandayken yeterince göründüyse tek seferlik sayılıp kapanır (zorunlu değil).
+      if (!reactive && active?.tier === "context" && !b && view.at) {
+        shownSec += dt;
+        if (shownSec >= CONTEXT_SHOW_SEC) {
+          finish({ id: active.id, state: "skipped" });
+          markDismiss();
+          dirty = true;
+        }
+      }
+      // Bağlamsal aralık dolunca sıradaki ipucu için yeniden planla.
+      if (lastDismissMs !== null && !gapOpened && ctx.loop.playMs - lastDismissMs >= CONTEXT_GAP_MS) {
+        gapOpened = true;
+        dirty = true;
+      }
     }),
   );
 

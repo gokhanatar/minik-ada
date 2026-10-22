@@ -1,6 +1,6 @@
 import { loadRepoContent, newGameStore } from "../../../../../packages/testkit/src/content-fixture";
 import { describe, expect, it } from "vitest";
-import { allClosed, Ladder, loadSteps, parseTarget, plan, REVEAL_GAP_MS, RevealQueue, stepNo, uiSelectors, wantedProps, type Caps } from "./logic";
+import { allClosed, coreClosed, CORE_DONE_FLAG, Ladder, loadSteps, parseTarget, plan, REVEAL_GAP_MS, RevealQueue, stepNo, uiSelectors, wantedProps, type Caps } from "./logic";
 
 const content = loadRepoContent();
 const steps = loadSteps(content);
@@ -23,10 +23,22 @@ describe("öğretici içeriği", () => {
       expect(s.network).toBe(false);
       expect(s.maxInputBlockMs).toBeLessThanOrEqual(3000);
       expect(Object.keys(s)).not.toContain("nameKey");
-      // Merdiven docs/61 §3.2: 0/6/14/25/45 sn (yalnızca basamak 0 ipuçlu adımlar kısaltılmıştır).
-      expect(s.hints.map((h) => h.afterIdleSec).every((n) => [0, 6, 14, 25, 45].includes(n))).toBe(true);
+      // Merdiven docs/61 §3.2: 0/6/14/25/45 sn; bağlamsal ipuçları yalnız 0 ve 3 sn (halka + parmak).
+      expect(s.hints.map((h) => h.afterIdleSec).every((n) => [0, 3, 6, 14, 25, 45].includes(n))).toBe(true);
+      if (s.tier === "context") expect(s.hints.map((h) => h.afterIdleSec).every((n) => n <= 3)).toBe(true);
     }
     expect(steps.find((s) => s.id === "tut.arrive.bottle_01")?.hints.map((h) => h.afterIdleSec)).toEqual([0, 6, 14, 25, 45]);
+  });
+
+  it("çekirdek kısa ve sıralı: şişe, Ben, ev, bahçe, dekor, döndür, geri al, toplama (+ tepkisel geçersiz yer)", () => {
+    const core = steps.filter((s) => s.tier === "core").map((s) => stepNo(s.id));
+    expect(core).toEqual([1, 5, 6, 7, 8, 9, 10, 11, 12]);
+    // Toplam hedef tempo 8-10 dakika civarı; çekirdekte yaratım, parsel, Kafe, araştırma yok.
+    expect(steps.filter((s) => s.tier === "core").every((s) => s.targetSec <= 600)).toBe(true);
+  });
+
+  it("sandık Sikke vermez; başlangıç Sikkesi tek kaynaktan (qst.tutorial.house_01)", () => {
+    for (const s of steps) expect(s.reward?.coins ?? 0).toBe(0);
   });
 
   it("D bölümü (yaratım) editör gerektirir; editör olay adlarıyla bağlı", () => {
@@ -45,16 +57,16 @@ describe("plan", () => {
     expect(wantedProps(g.store.getRoot(), steps, CAPS, content).map((w) => w.kind)).toEqual(["bottle"]);
   });
 
-  it("olay adımı bitirir ve ilerletir: şişe -> halka -> sandık (ödüller bir kez)", () => {
+  it("olay adımı bitirir ve ilerletir: şişe -> Ben kıyafeti (ödüller bir kez)", () => {
     const g = game();
     let p = g.doPlan(["tut.bottle_opened"]);
     expect(p.finish.filter((f) => f.state === "done")).toEqual([{ id: "tut.arrive.bottle_01", state: "done" }]);
     g.finish("tut.arrive.bottle_01");
     p = g.doPlan();
-    expect(p.active?.id).toBe("tut.arrive.walk_02");
-    // Uygun olmayan adımın olayı sayılmaz (şişe daha açılmadan halka sinyali).
+    expect(p.active?.id).toBe("tut.self.outfit_05");
+    // Uygun olmayan adımın olayı sayılmaz (şişe daha açılmadan kıyafet olayı).
     const g2 = game();
-    expect(g2.doPlan(["tut.ring_reached"]).finish.filter((f) => f.state === "done")).toEqual([]);
+    expect(g2.doPlan(["character.equipped"]).finish.filter((f) => f.state === "done")).toEqual([]);
   });
 
   it("sıra dışı: ilk bina yapılınca önceki adımlar sessizce atlanır, ev adımı biter", () => {
@@ -68,11 +80,13 @@ describe("plan", () => {
       idTable: [...root.idTable, "bld.home.house_01"],
       buildings: [{ objectUid: 1, defIx: root.idTable.length, level: 1 }],
     };
-    const p = plan(withHouse, steps, NONE, CAPS, content);
+    const p = plan(withHouse, steps, NONE, { editor: true, sampleIsland: true }, content);
     const done = p.finish.filter((f) => f.state === "done").map((f) => f.id);
     const skipped = p.finish.filter((f) => f.state === "skipped").map((f) => stepNo(f.id));
     expect(done).toContain("tut.build.house_box_06");
-    expect(skipped).toEqual(expect.arrayContaining([1, 2, 3, 4, 5]));
+    expect(skipped).toEqual(expect.arrayContaining([1, 5]));
+    // Bağlamsal adımlar sıra dışı oynamayla atlanmaz.
+    expect(skipped.filter((n) => steps.find((s) => stepNo(s.id) === n)?.tier === "context")).toEqual([]);
   });
 
   it("editör yokken D bölümü atlanır; editör gelince sürer", () => {
@@ -86,13 +100,47 @@ describe("plan", () => {
 
   it("atlanan adım sonradan yapılınca done olur ve ödülü ödenir", () => {
     const g = game();
-    g.finish("tut.self.chest_04", "skipped");
-    expect(g.store.getRoot().player.flags["tut.self.chest_04.skip"]).toBe(true);
-    const chest = steps.find((s) => s.id === "tut.self.chest_04")!;
-    // Ödülü ödenmemiş atlanan sandık dünyada kalır ("atlanan hedef kaybolmaz").
-    const afterSkip = wantedProps(g.store.getRoot(), steps, CAPS, content);
-    expect(afterSkip.some((w) => w.kind === "chest")).toBe(true);
-    expect(chest.reward?.coins).toBe(400);
+    g.finish("tut.arrive.bottle_01", "skipped");
+    expect(g.store.getRoot().player.flags["tut.arrive.bottle_01.skip"]).toBe(true);
+    // Ödülü ödenmemiş atlanan şişe dünyada kalır ("atlanan hedef kaybolmaz").
+    expect(wantedProps(g.store.getRoot(), steps, CAPS, content).some((w) => w.kind === "bottle")).toBe(true);
+    const cp = () => g.store.getRoot().islands[0]!.cp;
+    expect(cp()).toBe(0);
+    g.store.dispatch({ type: "tutorial.finish", payload: { id: "tut.arrive.bottle_01", state: "done", cp: 50 } }, "system");
+    g.store.dispatch({ type: "tutorial.finish", payload: { id: "tut.arrive.bottle_01", state: "done", cp: 50 } }, "system");
+    expect(cp()).toBe(50);
+  });
+
+  it("çekirdek bitince çekirdek kapanır; bağlamsal adımlar açık kalır", () => {
+    const g = game();
+    expect(coreClosed(g.store.getRoot(), steps)).toBe(false);
+    for (const s of steps) if (s.tier === "core" && s.mode !== "reactive") g.finish(s.id, "skipped");
+    expect(coreClosed(g.store.getRoot(), steps)).toBe(true);
+    expect(allClosed(g.store.getRoot(), steps)).toBe(false);
+  });
+
+  it("bağlamsal ipucu: çekirdek bitip bayrak yazılınca gezinme ipuçları çıkar; aralıkta (contextOk=false) susar", () => {
+    const g = game();
+    for (const s of steps) if (s.tier === "core" && s.mode !== "reactive") g.finish(s.id, "skipped");
+    expect(g.doPlan().active).toBeNull();
+    g.store.dispatch({ type: "tutorial.flag", payload: { key: CORE_DONE_FLAG, value: true } }, "system");
+    expect(g.doPlan().active?.tier).toBe("context");
+    expect(plan(g.store.getRoot(), steps, NONE, CAPS, content, false).active).toBeNull();
+  });
+
+  it("başlangıç adasına bir kez 2 ağaç + 1 kaya konur, CP vermez", () => {
+    const g = game();
+    const items = [
+      { ref: "deco.plant.round_tree_01", pos: [-56, 0, 24] as [number, number, number], yaw: 30 },
+      { ref: "deco.plant.pine_tree_01", pos: [48, 0, 56] as [number, number, number], yaw: 200 },
+      { ref: "deco.nature.rock_01", pos: [-40, 0, -48] as [number, number, number], yaw: 100 },
+    ];
+    expect(g.store.dispatch({ type: "tutorial.seedIsland", payload: { items } }, "system").ok).toBe(true);
+    g.store.dispatch({ type: "tutorial.seedIsland", payload: { items } }, "system");
+    const r = g.store.getRoot();
+    expect(r.islands[0]!.objects).toHaveLength(3);
+    expect(r.islands[0]!.cp).toBe(0);
+    expect(r.undo).toHaveLength(0);
   });
 
   it("tüm adımlar kapanınca öğretici biter", () => {

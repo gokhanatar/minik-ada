@@ -2,6 +2,34 @@
 
 > Kapsam: 1.0. Akışın tamamı çevrimdışıdır; hesap, ağ, izin istemi, bildirim, mağaza, ebeveyn kapısı ilk 60 dakikada **hiç görünmez**. Dikey dilim bu akışın ilk 30 dakikasını içerir. 1.5+ sürümünde akışa çevrim içi adım **eklenmez**; hesap istemi en erken ilk yaratımdan sonra ve ebeveyn alanından gelir.
 
+## 0. Ürün sahibi kararı (İP-23): öğretici kısa
+
+> Karar (kesin): "60 dakikalık öğretici uzun." Aşağıdaki §1-§8 akışı **bağlamsal ipuçlarının kaynağı** olarak kalır; zorunlu ray değildir. Yönlendirmeli öğretici **~8-10 dakika** sürer.
+
+- **Çekirdek** (`tier: core`, sıralı, hepsi atlanabilir): şişe/ilk dokunuş, Ben panelinde ilk kıyafet, evi kutudan çıkar, ilk ek bina (Bahçe kutusu), 3 dekor koy + döndür + geri al, odun/taş topla. Geçersiz yerleşim ipucu tepkisel kalır (kendiliğinden belirir).
+- **Çekirdek bitince** `hud.all` + `tut.core_done` yazılır: tüm temel HUD açılır (Kur, Ben, AS, Sikke, geri al, kamera, defter, genel bakış...), foto düğmesi görünür, sesli yönlendirme köşe düğmesi kalkar.
+- **Bağlamsal ipuçları** (`tier: context`): editör, araştırma, Kafe/ziyaretçi, parsel, foto, Pazar, arazi, Atölye/zanaat, Kütüphane, örnek ada. Oyuncu o yere/özelliğe ilk geldiğinde (adım koşulu doğru olunca) **tek seferlik** küçük resimli ipucu çıkar: halka + parmak hayaleti, yazısız. Hedef ekranda ve oyuncu meşgul değilken en çok 12 sn görünür, sonra kendiliğinden kapanır (atlandı sayılır); kapanan ipucundan sonra sıradaki en az 60 sn oynanan süre sonra çıkar. İsteğe bağlı görev olarak yapılırsa ödülü yine ödenir. Sıra dışı oynama bağlamsal adımları atlatmaz. Gezinme ipuçları (halka, kamera, sandık) çekirdekten sonra gelir.
+- **Hiçbir girdi 3 sn'den uzun bloklanmaz** (`maxInputBlockMs` <= 3000); tüm adımlar ve "hepsini atla" (1 sn basılı tut) çalışır.
+- **Sikke tek kaynak:** başlangıç Sikkesi `qst.tutorial.house_01` `onStart` hediyesidir (200). Sandık artık Sikke vermez (eski `tut.start.coins` 400 kalktı; çift verme yok).
+- **Başlangıç adası:** yeni profile, öğretici açılışında bir kez 2 ağaç + 1 kaya konur (`tutorial.seedIsland`, bedelsiz, CP vermez); toplama adımı bunlarla yürür.
+- **Sesli yönlendirme:** kayıtlı klip yok. Köşe düğmesi açılınca mırıltı çalar; açıkken her adım başında mırıltı, karakter işaret edince ünlem sesi çalar (`docs/adr/0008-sesli-yonlendirme-kayitsiz.md`).
+
+Yeni adım tablosu (adım kimliğinin son iki hanesi sıradır):
+
+| Katman | Adım | Tetik | Not |
+|---|---|---|---|
+| Çekirdek | `tut.arrive.bottle_01` | Açılış | Şişe; sis dağılır; CP 50; Ben düğmesi belirir |
+| Çekirdek | `tut.self.outfit_05` | Şişeden sonra | Ben panelinde ilk kıyafet |
+| Çekirdek | `tut.build.house_box_06` | Kıyafetten sonra | Ev kutusu; Kur, AS, Sikke belirir |
+| Çekirdek | `tut.build.garden_07` | Evden sonra | İlk ek bina (Bahçe kutusu) |
+| Çekirdek | `tut.place.decor_08` / `rotate_09` / `undo_11` | Bahçeden sonra | 3 dekor, döndür, geri al; `tut.place.invalid_10` tepkisel |
+| Çekirdek | `tut.gather.wood_stone_12` | Dekordan sonra | Ağaç ve kayadan odun/taş; bitince `hud.all` |
+| Bağlamsal | `tut.arrive.walk_02` / `camera_03` / `chest_04` | Çekirdek bitince | Halka, kamera, sandık (Sikkesiz) |
+| Bağlamsal | `tut.upgrade.house_13`, `build.workshop_14`, `craft.bench_15`, `life.sit_16`, `craft.own_hint_17` | Ev var + toplama bitti / AS 3-4 / Atölye var | Yükseltme, Atölye, zanaat, oturma |
+| Bağlamsal | `tut.create.*_18..22`, `photo.first_23`, `expand.parcel_24` | Atölye + AS 4 / AS 5 | Editör, foto, parsel |
+| Bağlamsal | `tut.build.cafe_25`, `npc.*_26/27`, `quest.suggest_28` | AS 5 / Kafe var | Kafe, ziyaretçi, istek, defter |
+| Bağlamsal | `tut.build.library_29`, `life.read_30`, `research.first_31`, `world.sample_island_32`, `next.silhouette_33` | AS 6 / Kütüphane var | Kütüphane, araştırma, örnek ada, sıradaki hedef |
+
 ## 1. Amaç ve ilkeler
 
 İlk 60 dakika oyunun bütün fantezisini küçük ölçekte yaşatır: gel, giyin, kur, topla, yükselt, kendi nesneni yap, adını koy, fotoğrafını çek, adayı genişlet, bir sakin ağırla, araştır, başka bir adaya bak. Sonunda oyuncunun elinde AS 7, 6 parsel, 5 bina, en az bir kendi yaratımı ve görünür bir sıradaki hedef vardır.
@@ -369,7 +397,7 @@ Ekonomi değerleri simülatörle doğrulanacaktır; bina AS şartlarının sahib
 | `tut.hud.reveal_min_gap_sec` | 20 | İki HUD öğesinin belirmesi arasındaki oynanan süre |
 | `tut.skip_all.hold_ms` | 1000 | "Hepsini atla" basılı tutma süresi |
 | `tut.camera.pass_zoom_delta` | %20 | A3 adımının geçme koşulu |
-| `tut.start.coins` | 400 Sikke | Sandıktan; Atölye + ilk parsel (`P(0) = 200`) için; `docs/24` doğrular |
+| `tut.start.coins` | (kalktı) | İP-23: Sikke tek kaynaktan, `qst.tutorial.house_01` `onStart` 200; sandık Sikke vermez |
 | `tut.start.decor_recipes` | 5 | Ev kutusundan çıkan tarifler (plan: "5 dekor") |
 | `tut.gather.first_yield` | odun 6, taş 6 | İlk toplama hedefi |
 | `tut.affordability_max_share` | 0.7 | İlk oturum maliyetlerinin kazanılan kaynağa oranı üst sınırı |

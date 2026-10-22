@@ -1,0 +1,227 @@
+import { expect, test, type Page } from "@playwright/test";
+import { grantPlenty, openGame, sel, waitFrames, watch } from "./helpers/game";
+
+/**
+ * İlk oturum botu (docs/61 §0, docs/66 İP-23): kısa çekirdek öğretici tr ve empty dilinde baştan
+ * sona oynanır; "tümünü atla", "her adımı atla" ve "süreç öldürme" (ödül iki kez verilmez)
+ * senaryoları; ağ isteği 0. Seçiciler yapısaldır (metinden bağımsız).
+ */
+
+type Tut = { screen(key: string): { x: number; y: number } | null; active: { id: string } | null; run(): void };
+type Root = {
+  islands: { objects: number[][]; cp: number }[];
+  idTable: string[];
+  player: { flags: Record<string, boolean> };
+  buildings: { defIx: number; level: number }[];
+};
+type Handle = {
+  store: { getRoot(): Root; dispatch(cmd: { type: string; payload: unknown }, origin?: string): { ok: boolean; code?: string } };
+  ctx: { ui: { close(id: string): void } };
+};
+
+const CORE = ["tut.arrive.bottle_01", "tut.self.outfit_05", "tut.build.house_box_06", "tut.build.garden_07", "tut.place.decor_08", "tut.place.rotate_09", "tut.place.undo_11", "tut.gather.wood_stone_12"] as const;
+const BOTTLE = "bottle:shore_a:";
+
+const flags = (page: Page) => page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.store.getRoot().player.flags);
+const flagOf = (page: Page, key: string) => flags(page).then((f) => f[key] === true);
+const cp = (page: Page) => page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.store.getRoot().islands[0]!.cp);
+const waitFlag = (page: Page, key: string) => expect.poll(() => flagOf(page, key), { message: key, timeout: 30_000 }).toBe(true);
+const waitStep = (page: Page, id: string) => waitFlag(page, `${id}.done`);
+const objects = (page: Page) => page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.store.getRoot().islands[0]!.objects);
+
+async function propPoint(page: Page, key: string): Promise<{ x: number; y: number }> {
+  await expect.poll(() => page.evaluate((k) => (window as unknown as { __minikTut: Tut }).__minikTut.screen(k) !== null, key), { message: `prop ${key}` }).toBe(true);
+  const p = await page.evaluate((k) => (window as unknown as { __minikTut: Tut }).__minikTut.screen(k), key);
+  return p!;
+}
+
+/** Gerçek dokunuş: iniş ve kalkış arasında kare + süre geçmeli (jest makinesi çok kısa teması saymaz). */
+async function tapAt(page: Page, x: number, y: number): Promise<void> {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await waitFrames(page, 3);
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+}
+
+async function tapProp(page: Page, key: string): Promise<void> {
+  const p = await propPoint(page, key);
+  await tapAt(page, p.x, p.y);
+}
+
+/** Hayalet yerleşimini onaylar (geçersizse en yakın geçerliye kaydırır). */
+async function confirmGhost(page: Page): Promise<void> {
+  const confirm = page.locator(sel.confirm);
+  await expect(confirm).toBeVisible();
+  for (let i = 0; i < 3 && (await confirm.getAttribute("aria-disabled")) === "true"; i++) {
+    const fix = page.locator(".minik-ui .place .status button").first();
+    if ((await fix.count()) === 0) break;
+    await fix.click();
+    await waitFrames(page, 5);
+  }
+  await page.screenshot({ path: "e2e-results/dbg-ghost.png" });
+  console.log("PLACE", await page.locator(".minik-ui .place").innerHTML().catch(() => "?"));
+  await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+  await confirm.click();
+}
+
+async function placeBox(page: Page, key: string, building: string): Promise<void> {
+  await tapProp(page, key);
+  await confirmGhost(page);
+  await expect
+    .poll(() => page.evaluate((b) => {
+      const r = (window as unknown as { __minik: Handle }).__minik.store.getRoot();
+      const ix = r.idTable.indexOf(b);
+      return ix >= 0 && r.buildings.some((x) => x.defIx === ix);
+    }, building), { message: building })
+    .toBe(true);
+}
+
+async function placeDecor(page: Page): Promise<void> {
+  const before = (await objects(page)).length;
+  await page.locator(sel.navButtons).first().click();
+  await expect(page.locator(sel.sheet)).toBeVisible();
+  await page.locator(sel.tiles).first().click();
+  await confirmGhost(page);
+  await expect.poll(async () => (await objects(page)).length).toBe(before + 1);
+}
+
+/** Çekirdek öğreticiyi gerçek girdilerle oynar (bilgi gerektiren birkaç eylem komutla). */
+async function playCore(page: Page): Promise<void> {
+  // İlk karede foto düğmesi yok; ada 2 ağaç + 1 kaya ile başlar.
+  await expect(page.locator("[data-photo-entry]")).toBeHidden();
+  const start = await page.evaluate(() => {
+    const r = (window as unknown as { __minik: Handle }).__minik.store.getRoot();
+    return r.islands[0]!.objects.map((o) => r.idTable[o[1]!]);
+  });
+  expect(start.filter((x) => x?.startsWith("deco.plant.")).length).toBe(2);
+  expect(start.filter((x) => x?.startsWith("deco.nature.rock")).length).toBe(1);
+
+  // 1) şişe
+  await tapProp(page, BOTTLE);
+  await waitStep(page, CORE[0]);
+  expect(await cp(page)).toBe(50);
+
+  // 2) Ben panelinde ilk kıyafet (renk seçimi)
+  await page.locator('[data-tut="hud.me"]').click();
+  await expect(page.locator(".me .swatch").nth(1)).toBeVisible();
+  await page.locator(".me .swatch").nth(1).click();
+  await waitStep(page, CORE[1]);
+  await page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.ctx.ui.close("me"));
+
+  // 3) ev kutusu, 4) bahçe kutusu
+  await grantPlenty(page);
+  await placeBox(page, "gift_box:shore_c:bld.home.house_01", "bld.home.house_01");
+  await waitStep(page, CORE[2]);
+  await placeBox(page, "gift_box:shore_d:bld.nature.garden_01", "bld.nature.garden_01");
+  await waitStep(page, CORE[3]);
+
+  // 5) 3 dekor
+  for (let i = 0; i < 3; i++) await placeDecor(page);
+  await waitStep(page, CORE[4]);
+
+  // 6) döndür
+  await page.evaluate(() => {
+    const m = (window as unknown as { __minik: Handle }).__minik;
+    const o = m.store.getRoot().islands[0]!.objects.at(-1)!;
+    m.store.dispatch({ type: "island.moveObjects", payload: { moves: [[o[0], o[2], o[3], o[4], ((o[5] ?? 0) + 90) % 360]], island: 0 } });
+  });
+  await waitStep(page, CORE[5]);
+
+  // 7) geri al
+  await expect(page.locator(sel.undo).first()).toBeVisible();
+  await page.locator(sel.undo).first().click();
+  await waitStep(page, CORE[6]);
+
+  // 8) odun/taş topla
+  await page.evaluate(() => {
+    const m = (window as unknown as { __minik: Handle }).__minik;
+    const r = m.store.getRoot();
+    const tree = r.islands[0]!.objects.find((o) => r.idTable[o[1]!]?.startsWith("deco.plant."))!;
+    m.store.dispatch({ type: "gather.collect", payload: { uid: tree[0], island: 0 } });
+  });
+  await waitStep(page, CORE[7]);
+}
+
+async function expectCoreDone(page: Page): Promise<void> {
+  await waitFlag(page, "tut.core_done");
+  await waitFlag(page, "hud.all");
+  // Temel HUD açık: alt çubukta Kur, Ben, Defter; foto düğmesi görünür.
+  await expect.poll(() => page.locator(sel.navButtons).count()).toBeGreaterThanOrEqual(3);
+  await expect(page.locator("[data-photo-entry]")).toBeVisible();
+}
+
+for (const lang of ["tr", "empty"]) {
+  test.describe(`ilk oturum botu (${lang}) @ilkoturum`, () => {
+    test("çekirdek öğretici baştan sona oynanır; ödüller bir kez; dış istek 0", async ({ page, baseURL }) => {
+      const s = watch(page, baseURL);
+      await openGame(page, { lang, params: { tut: "1" } });
+      await playCore(page);
+      await expectCoreDone(page);
+      const f = await flags(page);
+      for (const id of CORE) expect(f[`${id}.done`] || f[`${id}.skip`], id).toBe(true);
+      // Şişe ödülü (50) bir kez; adım ödülü başka kaynaktan çift verilmedi (Sikke tek kaynak).
+      expect(f["tut.arrive.bottle_01.paid"]).toBe(true);
+      expect(s.external, s.external.join("\n")).toEqual([]);
+      expect(s.errors, s.errors.join("\n")).toEqual([]);
+    });
+  });
+}
+
+test.describe("ilk oturum: atlama ve dayanıklılık @ilkoturum", () => {
+  test("her adımı atla: çekirdek biter, HUD açılır, ödül verilmez", async ({ page, baseURL }) => {
+    const s = watch(page, baseURL);
+    await openGame(page, { params: { tut: "1" } });
+    for (let i = 0; i < 14 && !(await flagOf(page, "tut.core_done")); i++) {
+      const skip = page.locator("button.skip");
+      await expect(skip).toBeVisible();
+      await skip.click();
+      await waitFrames(page, 6);
+    }
+    await expectCoreDone(page);
+    expect(await cp(page)).toBe(0);
+    expect(s.external).toEqual([]);
+    expect(s.errors, s.errors.join("\n")).toEqual([]);
+  });
+
+  test("tümünü atla (1 sn basılı tut): öğretici kapanır, HUD ve foto düğmesi açık", async ({ page, baseURL }) => {
+    const s = watch(page, baseURL);
+    await openGame(page, { params: { tut: "1" } });
+    const skip = page.locator("button.skip");
+    await expect(skip).toBeVisible();
+    const box = (await skip.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(1300);
+    await page.mouse.up();
+    await waitFlag(page, "tut.off");
+    await expectCoreDone(page);
+    await expect(page.locator("button.skip")).toHaveCount(0);
+    expect(s.external).toEqual([]);
+    expect(s.errors, s.errors.join("\n")).toEqual([]);
+  });
+
+  test("süreç öldürme: yeniden yüklenince ilerleme kalır, ödül iki kez verilmez", async ({ page, baseURL }) => {
+    const s = watch(page, baseURL);
+    await openGame(page, { params: { tut: "1" } });
+    await tapProp(page, BOTTLE);
+    await waitStep(page, CORE[0]);
+    expect(await cp(page)).toBe(50);
+    const seeded = (await objects(page)).length;
+
+    await page.reload();
+    await page.waitForFunction(() => "__minik" in window, null, { timeout: 90_000 });
+    await expect(page.locator(".minik-ui")).toBeVisible();
+    await waitFrames(page, 10);
+    expect(await flagOf(page, "tut.arrive.bottle_01.done")).toBe(true);
+    expect(await cp(page)).toBe(50);
+    // Başlangıç nesneleri yeniden eklenmez.
+    expect((await objects(page)).length).toBe(seeded);
+    // Aynı adım yeniden bitirilse de ödül ikinci kez gelmez.
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.store.dispatch({ type: "tutorial.finish", payload: { id: "tut.arrive.bottle_01", state: "done", cp: 50 } }, "system"));
+    }
+    expect(await cp(page)).toBe(50);
+    expect(s.external).toEqual([]);
+  });
+});

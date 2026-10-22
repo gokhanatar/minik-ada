@@ -67,6 +67,8 @@ export interface PlacedFilter {
   distinct?: boolean | undefined;
   /** Bina nesnelerini sayma (görev "yerleştir" hedefi binayı `build` ile sayar). */
   skipBuildings?: boolean | undefined;
+  /** Toplanabilir doğa nesnelerini (`gather` alanı olan dekor) sayma (öğretici başlangıç ağaç ve kayası). */
+  skipGather?: boolean | undefined;
 }
 
 const tagsOf = (content: ContentLookup, id: string): readonly string[] => content.get<{ tags?: string[] }>(id)?.tags ?? [];
@@ -89,6 +91,7 @@ export function countPlaced(root: SaveRoot, content: ContentLookup, f: PlacedFil
     const ref = o[1] >= 0 ? root.idTable[o[1]] : undefined;
     if ((f.id || f.tag) && !ref) continue;
     if (f.skipBuildings && ref?.startsWith("bld.")) continue;
+    if (f.skipGather && ref && content.get<{ gather?: unknown }>(ref)?.gather) continue;
     if (f.id && ref !== f.id) continue;
     if (f.tag && !tagsOf(content, ref!).includes(f.tag)) continue;
     if (zoneTagOf) {
@@ -147,7 +150,7 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
     case "parcels_gte":
       return (root.islands[island]?.parcels.length ?? 0) >= c.value;
     case "placed":
-      return countPlaced(root, content, { id: c.id, tag: c.tag, zoneTag: c.zoneTag }, island) >= c.count;
+      return countPlaced(root, content, { id: c.id, tag: c.tag, zoneTag: c.zoneTag, skipBuildings: c.skipBuildings, skipGather: c.skipGather }, island) >= c.count;
     case "creations_gte": {
       // docs/47 Creation: yalnızca bitmiş eserler; parça sayısı `parts` dizisinden.
       const min = c.minParts ?? 0;

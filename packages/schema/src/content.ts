@@ -38,7 +38,7 @@ export type Condition =
   | { type: "collection_page"; id: string; page: number }
   | { type: "affinity_gte"; affinity: z.infer<typeof AffinityId>; value: number }
   | { type: "parcels_gte"; value: number }
-  | { type: "placed"; tag?: string; id?: string; count: number; zoneTag?: string }
+  | { type: "placed"; tag?: string; id?: string; count: number; zoneTag?: string; skipBuildings?: boolean; skipGather?: boolean }
   | { type: "creations_gte"; value: number; minParts?: number }
   | { type: "pet_owned"; id: string }
   | { type: "entitlement"; id: string }
@@ -61,7 +61,7 @@ export const Condition: z.ZodType<Condition> = z.lazy(() =>
     z.object({ type: z.literal("collection_page"), id: ContentId, page: int().min(0) }),
     z.object({ type: z.literal("affinity_gte"), affinity: AffinityId, value: int().min(1).max(10) }),
     z.object({ type: z.literal("parcels_gte"), value: int().min(1) }),
-    z.object({ type: z.literal("placed"), tag: Tag.optional(), id: ContentId.optional(), count: int().min(1), zoneTag: Tag.optional() }),
+    z.object({ type: z.literal("placed"), tag: Tag.optional(), id: ContentId.optional(), count: int().min(1), zoneTag: Tag.optional(), skipBuildings: z.boolean().optional(), skipGather: z.boolean().optional() }),
     z.object({ type: z.literal("creations_gte"), value: int().min(1), minParts: int().min(1).optional() }),
     z.object({ type: z.literal("pet_owned"), id: ContentId }),
     z.object({ type: z.literal("entitlement"), id: ContentId }),
@@ -645,6 +645,12 @@ export const Tutorial = z.object({
   targetSec: int().min(0).max(3600),
   /** `reactive`: sıradaki adım olmaz; yalnızca `startOn` olayında kendiliğinden belirir (geçersiz yerleşim ipucu). */
   mode: z.enum(["sequence", "reactive"]).default("sequence"),
+  /**
+   * `core`: kısa yönlendirmeli çekirdek (sıralı, ~8-10 dk; bitince tüm temel HUD açılır).
+   * `context`: oyuncu o yere/özelliğe geldiğinde tek seferlik bağlamsal ipucu + isteğe bağlı görev;
+   * hiçbir zaman zorunlu değildir, sıra dışı oynama bunları atlatmaz (docs/61 §0).
+   */
+  tier: z.enum(["core", "context"]).default("core"),
   startWhen: Condition.optional(),
   /** Durum tabanlı bitiş: oyuncu ipucundan önce yaparsa adım sessizce biter. */
   doneWhen: Condition.optional(),
