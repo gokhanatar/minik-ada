@@ -9,7 +9,8 @@ export { noiseBuffer, renderRecipe, type RenderedVoice, type RenderOptions } fro
 export { DEFAULT_POOL, RateLimiter, VoicePool, type ActiveVoice, type Admit, type PoolOptions, type VoiceMeta } from "./engine/voice-pool";
 export { AudioEngine, type EngineOptions, type EngineStatus, type PlayOptions } from "./engine/engine";
 export * from "./music/patterns";
-export { MusicConductor, type LayerPick, type MusicContext, type Phrase } from "./music/conductor";
+export { DEFAULT_PREFS, MusicConductor, type LayerPick, type MusicContext, type MusicPrefs, type Phrase } from "./music/conductor";
+export { padMidi, PAD_COUNT, PATTERN_STEPS, rhythmPattern } from "./music/rhythm";
 export { barNotes, layerKey, type BarPick, type ScheduledNote } from "./music/schedule";
 export { MusicPlayer, type MusicPlayerOptions } from "./music/player";
 export * from "./voice/murmur";

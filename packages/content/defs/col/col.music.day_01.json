@@ -12,22 +12,22 @@
   "kind": "music",
   "entries": [
     {
-      "ref": "item.music.morning_01"
+      "ref": "item.music.record_01"
     },
     {
-      "ref": "item.music.flowerwaltz_01"
+      "ref": "item.music.record_02"
     },
     {
-      "ref": "item.music.sunnyroad_01"
+      "ref": "item.music.record_03"
     },
     {
-      "ref": "item.music.beedance_01"
+      "ref": "item.music.record_04"
     },
     {
-      "ref": "item.music.creekside_01"
+      "ref": "item.music.record_05"
     },
     {
-      "ref": "item.music.marketjoy_01"
+      "ref": "item.music.record_06"
     }
   ],
   "rewards": [

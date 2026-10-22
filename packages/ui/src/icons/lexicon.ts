@@ -2,6 +2,7 @@ import type { Shape, Tone } from "./shapes";
 import { BOOK_ICONS } from "../panels/book/icons";
 import { TUTORIAL_ICONS } from "../panels/hint/icons";
 import { WORLD_ICONS } from "../panels/world/icons";
+import { MINIGAME_ICONS } from "../panels/minigame/icons";
 import { WORLD_TOOL_ICONS } from "../panels/terrain/icons";
 import { CATALOG_ICONS } from "../components/catalog-icons";
 import { CAMERA_ICONS } from "../components/camera-icons";
@@ -282,7 +283,7 @@ const ENTRIES: IconEntry[] = [
   ], { label: "ui.icon.place.outside", loop: "outside" }),
 ];
 
-export const ICONS: ReadonlyMap<string, IconEntry> = new Map([...ENTRIES, ...WORLD_TOOL_ICONS, ...CATALOG_ICONS, ...CAMERA_ICONS, ...BOOK_ICONS, ...WORLD_ICONS, ...TUTORIAL_ICONS].map((x) => [x.id, x]));
+export const ICONS: ReadonlyMap<string, IconEntry> = new Map([...ENTRIES, ...WORLD_TOOL_ICONS, ...CATALOG_ICONS, ...CAMERA_ICONS, ...BOOK_ICONS, ...WORLD_ICONS, ...TUTORIAL_ICONS, ...MINIGAME_ICONS].map((x) => [x.id, x]));
 
 /** Görevdeki kısa kavram adları -> sözlük kimliği. Tam kimlik (`icon.*`) aynen geçer. */
 const ALIASES: Record<string, string> = {

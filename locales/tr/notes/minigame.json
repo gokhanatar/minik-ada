@@ -1,0 +1,250 @@
+{
+  "ui.minigame.sky": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mini oyun paneli, durum bilgisi.",
+    "maxLen": 44
+  },
+  "ui.minigame.found": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mini oyun paneli, durum bilgisi.",
+    "maxLen": 38
+  },
+  "ui.minigame.records": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mini oyun paneli, durum bilgisi.",
+    "maxLen": 34
+  },
+  "ui.minigame.again": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Mini oyun sonuç ekranı.",
+    "maxLen": 18
+  },
+  "ui.minigame.collection": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Mini oyun sonuç ekranı.",
+    "maxLen": 16
+  },
+  "ui.minigame.step": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mini oyun paneli, durum bilgisi.",
+    "maxLen": 38
+  },
+  "ui.minigame.stage.0": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Balık/kabuk oyununun dokunuş basamağı.",
+    "maxLen": 16
+  },
+  "ui.minigame.stage.1": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Balık/kabuk oyununun dokunuş basamağı.",
+    "maxLen": 16
+  },
+  "ui.minigame.stage.2": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Balık/kabuk oyununun dokunuş basamağı.",
+    "maxLen": 16
+  },
+  "ui.minigame.pattern": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mini oyun paneli, durum bilgisi.",
+    "maxLen": 36
+  },
+  "ui.minigame.pads": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Mini oyun paneli, durum bilgisi.",
+    "maxLen": 16
+  },
+  "ui.minigame.pad.0": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ritim oyunundaki ped ya da davul düğmesi.",
+    "maxLen": 16
+  },
+  "ui.minigame.pad.1": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ritim oyunundaki ped ya da davul düğmesi.",
+    "maxLen": 16
+  },
+  "ui.minigame.pad.2": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ritim oyunundaki ped ya da davul düğmesi.",
+    "maxLen": 16
+  },
+  "ui.minigame.pad.3": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ritim oyunundaki ped ya da davul düğmesi.",
+    "maxLen": 16
+  },
+  "ui.minigame.pad.4": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ritim oyunundaki ped ya da davul düğmesi.",
+    "maxLen": 16
+  },
+  "ui.minigame.drum": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Ritim oyunundaki ped ya da davul düğmesi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.base": {
+    "context": "İkon düğmesinin altındaki ikincil etiket ya da grup etiketi. Müzik Stüdyosu katman seçimi.",
+    "maxLen": 22
+  },
+  "ui.minigame.studio.zone": {
+    "context": "İkon düğmesinin altındaki ikincil etiket ya da grup etiketi. Müzik Stüdyosu katman seçimi.",
+    "maxLen": 20
+  },
+  "ui.minigame.studio.layers": {
+    "context": "İkon düğmesinin altındaki ikincil etiket ya da grup etiketi. Müzik Stüdyosu katman seçimi.",
+    "maxLen": 20
+  },
+  "ui.minigame.studio.auto": {
+    "context": "İkon düğmesinin altındaki ikincil etiket ya da grup etiketi. Müzik Stüdyosu katman seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.phase": {
+    "context": "İkon düğmesinin altındaki ikincil etiket ya da grup etiketi. Müzik Stüdyosu katman seçimi.",
+    "maxLen": 20
+  },
+  "ui.minigame.studio.event": {
+    "context": "İkon düğmesinin altındaki ikincil etiket ya da grup etiketi. Müzik Stüdyosu katman seçimi.",
+    "maxLen": 18
+  },
+  "ui.minigame.studio.base.0": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: temel müzik plağı seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.base.1": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: temel müzik plağı seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.base.2": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: temel müzik plağı seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.base.3": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: temel müzik plağı seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.base.4": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: temel müzik plağı seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.base.5": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: temel müzik plağı seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.zone.0": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: ada tınısı (bölge) seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.zone.1": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: ada tınısı (bölge) seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.zone.2": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: ada tınısı (bölge) seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.zone.3": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: ada tınısı (bölge) seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.zone.4": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: ada tınısı (bölge) seçimi.",
+    "maxLen": 16
+  },
+  "ui.minigame.studio.zone.7": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Müzik Stüdyosu: ada tınısı (bölge) seçimi.",
+    "maxLen": 16
+  },
+  "item.item.sea.fish_01.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_02.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_03.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_04.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_05.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_06.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_07.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.fish_08.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Balık.",
+    "maxLen": 20
+  },
+  "item.item.sea.shell_01.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Deniz kabuğu.",
+    "maxLen": 20
+  },
+  "item.item.sea.shell_02.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Deniz kabuğu.",
+    "maxLen": 20
+  },
+  "item.item.sea.shell_03.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Deniz kabuğu.",
+    "maxLen": 20
+  },
+  "item.item.sea.shell_04.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Deniz kabuğu.",
+    "maxLen": 20
+  },
+  "item.item.music.record_01.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_02.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_03.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_04.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_05.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_06.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_07.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_08.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_09.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_10.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_11.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "item.item.music.record_12.name": {
+    "context": "İçerik adı: mini oyun sonuç kartında, Defter sayfasında ve ekran okuyucuda; en çok 2 satır. Müzik plağı.",
+    "maxLen": 20
+  },
+  "col.sea.catches_01.name": {
+    "context": "İçerik adı: Defter koleksiyon sayfası başlığı ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 24
+  },
+  "col.music.day_01.name": {
+    "context": "İçerik adı: Defter koleksiyon sayfası başlığı ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 24
+  },
+  "col.music.night_01.name": {
+    "context": "İçerik adı: Defter koleksiyon sayfası başlığı ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 24
+  }
+}
