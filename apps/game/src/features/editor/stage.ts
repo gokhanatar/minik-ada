@@ -219,6 +219,23 @@ export class EditorStage {
     this.camera.radius = Math.min(this.camera.upperRadiusLimit ?? 46, Math.max(this.camera.lowerRadiusLimit ?? 7, this.camera.radius / factor));
   }
 
+  /** İki parmak burması: kamerayı hedef etrafında döndürür (radyan). */
+  twist(rad: number): void {
+    this.camera.alpha -= rad;
+  }
+
+  /** Düğme adımı: yatay dönüş (derece). */
+  orbitStep(deg: number): void {
+    this.camera.alpha += deg * DEG;
+  }
+
+  /** Düğme: bakış yüksekliği önayarları (yandan, orta, yukarıdan). */
+  tiltPreset(): void {
+    const presets = [25, 50, 75].map((d) => d * DEG);
+    const next = presets.find((b) => b > this.camera.beta + 0.05) ?? presets[0]!;
+    this.camera.beta = next;
+  }
+
   /** Hedefi bir noktaya (U) kaydırır (engel odağı). */
   focus(u: readonly [number, number, number]): void {
     this.camera.target.set(OFFSET.x + u[0] * M_PER_U, u[1] * M_PER_U, OFFSET.z + u[2] * M_PER_U);

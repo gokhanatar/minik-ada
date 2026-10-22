@@ -9,7 +9,10 @@
    * Başlangıçta kapalı: yeni oyuncuda tek küçük düğme.
    */
   const m = useModel();
+  /** Verilirse bileşen yerleştirme kipinden bağımsız çalışır (yaratım editörü) ve işlemi buraya yollar. */
+  let { onop }: { onop?: (op: CameraOp) => void } = $props();
   let open = $state(false);
+  const send = (op: CameraOp) => (onop ? onop(op) : m.deps.controller.camera?.(op));
 
   const OPS: { op: CameraOp; icon: string; key: string }[] = [
     { op: "orbit_l", icon: "icon.cam.orbit_l", key: "ui.cam.orbit_l" },
@@ -21,12 +24,12 @@
   ];
 </script>
 
-{#if m.placement.mode !== "none" && m.deps.controller.camera}
-  <div class="cam" role="toolbar" aria-label={m.t("ui.cam.title")}>
+{#if onop || (m.placement.mode !== "none" && m.deps.controller.camera)}
+  <div class="cam" class:ed={!!onop} role="toolbar" aria-label={m.t("ui.cam.title")}>
     <IconButton icon="icon.cam.main" size={48} aria={m.t("ui.cam.title")} expanded={open} onpress={() => (open = !open)} />
     {#if open}
       {#each OPS as o (o.op)}
-        <IconButton icon={o.icon} size={48} aria={m.t(o.key)} onpress={() => m.deps.controller.camera?.(o.op)} />
+        <IconButton icon={o.icon} size={48} aria={m.t(o.key)} onpress={() => send(o.op)} />
       {/each}
     {/if}
   </div>
@@ -41,5 +44,18 @@
     flex-direction: column;
     gap: 4px;
     pointer-events: none;
+  }
+  /* Editörde küçük ızgara: dar ekranda alt rafı kaplamaz (2 satır x 4 sütun). */
+  .cam.ed {
+    inset-block-start: calc(max(12px, env(safe-area-inset-top)) + 188px);
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    display: grid;
+    grid-template-columns: repeat(4, 52px);
+    direction: rtl;
+    gap: 4px;
+    z-index: 2;
+  }
+  .cam.ed :global(*) {
+    direction: ltr;
   }
 </style>

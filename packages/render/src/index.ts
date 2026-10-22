@@ -37,3 +37,5 @@ export * from "./actors";
 export * from "./character/avatar-outfit";
 export * from "./character/avatar-clips";
 export * from "./character/avatar-view";
+export * from "./occlusion/pick-occluders";
+export * from "./occlusion/occlusion-fade";

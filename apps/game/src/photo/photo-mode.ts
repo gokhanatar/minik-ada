@@ -9,6 +9,7 @@ import {
   cardLayout,
   drawCard,
   filterDef,
+  filterMatrix,
   frameDef,
   frameRect,
   PHASE_DAY_POS,
@@ -258,12 +259,27 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     });
     sel.set(`phase:${ph}`, b);
   }
+  // Filtre adı: seçili filtrenin etiketi görünür (düğmeler yalnızca resimli önizleme).
+  const filterName = chip("font:600 12px system-ui,sans-serif;color:#FFFDF8;text-shadow:0 1px 3px rgba(0,0,0,.6);text-align:center;min-height:14px");
+  panel.insertBefore(filterName, rowB);
+  const filterKey = (id: string) => `photo.ui.filter_${id.replace("photo.filter.", "").replace(/_01$/, "")}`;
+  const showFilterName = () => (filterName.textContent = label(filterKey(s.filterId)));
+  onLangChange(showFilterName);
+  const SVG = "http://www.w3.org/2000/svg";
   for (const f of PHOTO_FILTERS) {
-    const b = btn(rowB, () => label("photo.ui.filter"), chip(`width:30px;height:30px;border-radius:8px;background:${FILTER_SWATCH[f.id] ?? "#CFC8BD"}`), () => {
+    // Resimli önizleme: küçük manzara, gerçek filtre matrisiyle boyanır.
+    const m = filterMatrix(f, 100);
+    const fid = `pf_${f.id.replace(/\W/g, "_")}`;
+    const vals = [0, 4, 8].flatMap((o) => [m[o]!, m[o + 1]!, m[o + 2]!, 0, m[o + 3]!]).concat([0, 0, 0, 1, 0]).map((v) => v.toFixed(4)).join(" ");
+    const wrap = chip("width:36px;height:36px;border-radius:9px;overflow:hidden");
+    wrap.innerHTML = `<svg xmlns="${SVG}" viewBox="0 0 36 36" width="36" height="36"><defs><filter id="${fid}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${vals}"/></filter></defs><g filter="url(#${fid})"><rect width="36" height="36" fill="#9CCBF2"/><circle cx="27" cy="9" r="5" fill="#FFE27A"/><path d="M0 26 Q10 15 22 24 T36 22 V36 H0Z" fill="#7CC36F"/><rect x="8" y="18" width="10" height="8" fill="#F2E3C6"/><path d="M6 18 L13 12 L20 18Z" fill="#D9694F"/></g></svg>`;
+    const b = btn(rowB, () => label(filterKey(f.id)), wrap, () => {
       s.filterId = f.id;
       s.vignette = f.vignette;
       mark3("filter", f.id);
+      showFilterName();
     });
+    b.title = "";
     sel.set(`filter:${f.id}`, b);
   }
   const tiltBtn = btn(rowB, () => label("photo.ui.tilt"), chip("width:30px;height:30px;border-radius:6px;background:linear-gradient(#93C2F2 0 30%,#FFFDF8 30% 70%,#95D68F 70%)"), () => {
@@ -322,6 +338,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     top.hidden = h;
     rowA.hidden = h;
     rowB.hidden = h;
+    filterName.hidden = h;
     shutter.style.opacity = h ? "0.3" : "1";
     shutter.style.transform = h ? "scale(.6)" : "none";
     layoutMask();
@@ -457,6 +474,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       mark3("ratio", s.ratio);
       mark3("phase", s.phase);
       mark3("filter", s.filterId);
+      showFilterName();
       setUiHidden(false);
     } else {
       cam.deactivate();

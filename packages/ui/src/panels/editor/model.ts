@@ -5,6 +5,8 @@
  * oyun tarafındadır; panel yalnızca düğmeleri, rafı, kavanozu ve amblem seçiciyi çizer.
  */
 
+import type { CameraOp } from "../../types";
+
 export const EDITOR_PANEL_ID = "editor";
 
 export interface Subscribable<S> {
@@ -76,6 +78,8 @@ export interface EditorPort extends Subscribable<EditorView> {
   finish(emblem: readonly [string, string, string] | null): void;
   /** Geri dön: hiçbir şey sormaz, hiçbir şeyi silmez (taslak saklanır). */
   leave(): void;
+  /** Kamera düğmeleri (çevir, yakınlaş, eğ, parçaya odaklan); jestlerin yedeği. */
+  camera?(op: CameraOp): void;
 }
 
 export function editorPortOf(args: Readonly<Record<string, unknown>>): EditorPort | null {

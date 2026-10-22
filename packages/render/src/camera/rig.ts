@@ -101,6 +101,8 @@ export class CameraRig {
   mode: CameraMode = "island";
   reducedMotion = false;
   yawSnap = false;
+  /** Kamera takibi: kullanıcı kamerayı elle oynatınca durur, yeni özne ya da `resumeFollow` ile sürer. */
+  followPaused = false;
   /** Durgun mu (docs/18 §3.10): render matrisleri yeniden hesaplamayabilir. */
   still = false;
 
@@ -212,6 +214,7 @@ export class CameraRig {
 
   beginGesture(): void {
     this.fingerDown = true;
+    this.followPaused = true;
     this.inertia.active = false;
     this.flight = null;
     this.samples.length = 0;
@@ -276,6 +279,52 @@ export class CameraRig {
     this.desired.tz += dz;
     this.clampDesired();
     this.sample();
+  }
+
+  resumeFollow(): void {
+    this.followPaused = false;
+  }
+
+  /** Dünya noktasının ekran konumu (CSS px, `screenRay`'in tersi); kameranın arkasındaysa null. */
+  project(x: number, y: number, z: number, pose: Pose = this.desired): { x: number; y: number } | null {
+    const pos = cameraPosition(pose, this.tmpPos);
+    const fx = pose.tx - pos.x;
+    const fy = pose.ty - pos.y;
+    const fz = pose.tz - pos.z;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    const f = { x: fx / fl, y: fy / fl, z: fz / fl };
+    let rx = f.z;
+    let rz = -f.x;
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl;
+    rz /= rl;
+    const u = { x: f.y * rz, y: f.z * rx - f.x * rz, z: -f.y * rx };
+    const vx = x - pos.x;
+    const vy = y - pos.y;
+    const vz = z - pos.z;
+    const depth = vx * f.x + vy * f.y + vz * f.z;
+    if (depth <= 0.01) return null;
+    const aspect = this.viewport.width / Math.max(1, this.viewport.height);
+    const tanV = Math.tan((this.fovV * DEG) / 2);
+    const nx = (vx * rx + vz * rz) / (depth * tanV * aspect);
+    const ny = -(vx * u.x + vy * u.y + vz * u.z) / (depth * tanV);
+    return { x: ((nx + 1) / 2) * this.viewport.width, y: ((ny + 1) / 2) * this.viewport.height };
+  }
+
+  /**
+   * Özneyi rahat çerçevede tutar (docs/18 §3.8 deseni): ekranın ortadaki ~%60 x %36'lık kutusundan
+   * çıkarsa hedef yumuşakça kayar (T ~ 0.3 sn); mesafe, yaw ve eğim değişmez. Kare başına çağrılır.
+   */
+  follow(x: number, y: number, z: number, dt: number): void {
+    if (this.followPaused || this.fingerDown || this.flight || this.mode === "overview") return;
+    const s = this.project(x, y, z);
+    if (!s) return;
+    const { width: w, height: h } = this.viewport;
+    const tx = clamp(s.x, 0.2 * w, 0.8 * w);
+    const ty = clamp(s.y, 0.22 * h, 0.58 * h);
+    if (Math.abs(tx - s.x) < 1 && Math.abs(ty - s.y) < 1) return;
+    const k = 1 - Math.exp(-Math.min(dt, DT_MAX) / 0.3);
+    this.pan(s.x, s.y, s.x + (tx - s.x) * k, s.y + (ty - s.y) * k);
   }
 
   /** Ekran ortasında piksel başına dünya metresi. */
@@ -343,6 +392,7 @@ export class CameraRig {
       const short = Math.min(tanV, tanV * aspect);
       dist = Math.min(this.desired.dist, radius / (0.6 * short));
     }
+    this.followPaused = false;
     this.fly({ ...this.desired, tx: x, ty: y, tz: z, dist: Math.max(this.dMin, dist) }, 0.35);
   }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { useModel } from "../../context";
+  import CameraTools from "../../components/CameraTools.svelte";
   import Icon from "../../components/Icon.svelte";
   import IconButton from "../../components/IconButton.svelte";
   import { PALETTE_TONES, TONES } from "../../icons/shapes";
@@ -163,6 +164,8 @@
       {/key}
       <IconButton icon="close" size={52} variant="cancel" aria={m.t("ui.editor.back")} label={m.t("ui.editor.back")} onpress={() => port.leave()} />
     </div>
+
+    <CameraTools onop={(op) => port.camera?.(op)} />
 
     {#if v.idea}
       {@const idea = v.idea}
