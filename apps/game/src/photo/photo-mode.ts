@@ -435,6 +435,10 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     active = !active;
     root.hidden = !active;
     entry.hidden = active;
+    // Foto sırasında oyun arayüzü (HUD, alt menü, balonlar) gizli: foto denetimleriyle çakışmasın.
+    for (const el of Array.from(d.host.children)) {
+      if (el !== root && el !== entry && el instanceof HTMLElement) el.style.visibility = active ? "hidden" : "";
+    }
     if (active) {
       rig.bounds = d.bounds();
       rig.reducedMotion = d.store.getRoot().player.settings.reducedMotion;
