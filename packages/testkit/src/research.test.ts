@@ -94,11 +94,11 @@ describe("araştırma", () => {
     expect(s.dispatch({ type: "craft.make", payload: { recipe: "rcp.workshop.lantern_01" } }).ok).toBe(true);
   });
 
-  it("1.0 ağacı: 32 düğüm, 2.510 İlham; her dalda I–V omurga", () => {
+  it("1.0 ağacı: 32 düğüm, 2.930 İlham; her dalda I–V omurga", () => {
     const ids = content.withPrefix("research");
     expect(ids).toHaveLength(32);
     let total = 0;
     for (const id of ids) total += content.get<{ cost: { inspire: number } }>(id)!.cost.inspire;
-    expect(total).toBe(2510);
+    expect(total).toBe(2930);
   });
 });

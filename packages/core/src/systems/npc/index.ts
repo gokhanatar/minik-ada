@@ -298,7 +298,7 @@ export const npcHandlers = [npcUnlock, npcOfferRequest, npcCompleteRequest, npcD
 
 export { npcOfferDue, npcOpenRequests, npcStoryReady, npcUnlockable, type NpcBubble } from "./selectors";
 export { NPC_RULES, phaseAt, visitorCap, type DayPhase } from "./model";
-export { coinReward, NPC_REWARD_KINDS, requestFeasible, STATE_OBJECTIVES } from "./objectives";
+export { coinReward, NPC_REWARD_KINDS, REQUEST_COIN, requestFeasible, STATE_OBJECTIVES } from "./objectives";
 export {
   ANIMATED_MAX,
   createNpcSim,

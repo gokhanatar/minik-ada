@@ -161,7 +161,7 @@ Arazi araçları AS ile açılır ve bu dala bağlı değildir: boya, boya silgi
 | `research.yasam.yasayan_01` | VI | O | 28 | 220 | `senlik_01` | 1.1 | Yaşayan eser ek nokta türleri: dans, oyun, uyku (oturma/ışık/ses noktaları Yaşayan eserle 1.1'de bedelsiz gelir; docs/14 §3.12) | S, U |
 | `research.yasam.sahne_01` | VII | O | 32 | 280 | `yasayan_01` | 1.2 | Sahne modu ek poz setleri (12 poz) | — |
 
-**Sayımlar (1.0):** 32 düğüm (6 dal x 5 omurga + 2 yan). İlham toplamı: omurga 6 x 400 = 2.400 + yan 40 + 70 = **2.510 İlham**. Araştırmayla açılan dekor 20 (yapi 3, arazi 6, doga 6, yasam 5; fener ve teleskop tarifleri dahil) = docs/16 §3.2 "Araştırma" satırı. Araştırmayla açılan yapı parçası 8 (kavisli 6, sihirli 2), özel parça tarifi 2 (tekerlek, süslü kemer), dekor tarifi 2 (fener, teleskop). 1.1–1.2: 12 düğüm (6 x VI + 6 x VII), 3.000 İlham.
+**Sayımlar (1.0):** 32 düğüm (6 dal x 5 omurga + 2 yan). İlham toplamı: omurga 6 x 470 = 2.820 + yan 40 + 70 = **2.930 İlham**. Araştırmayla açılan dekor 20 (yapi 3, arazi 6, doga 6, yasam 5; fener ve teleskop tarifleri dahil) = docs/16 §3.2 "Araştırma" satırı. Araştırmayla açılan yapı parçası 8 (kavisli 6, sihirli 2), özel parça tarifi 2 (tekerlek, süslü kemer), dekor tarifi 2 (fener, teleskop). 1.1–1.2: 12 düğüm (6 x VI + 6 x VII), 3.000 İlham.
 
 ### 3.5 Bina kapısı (docs/11 §3.4)
 
@@ -279,7 +279,7 @@ Doğrulayıcı kuralları (`pnpm content:build`):
 - Birim: her düğüm için `research.unlock` şart denetimi (AS, Kütüphane seviyesi, `requires`, İlham), İlham düşüşü, açılımların verilmesi; ikinci kez açma reddi; geri al yığınına girmeme.
 - Özellik tabanlı: rastgele komut dizilerinde `done` yalnızca büyür; İlham negatif olmaz; hiçbir düğüm açılımı mevcut bir aracı/parçayı kaldırmaz (açılım öncesi ve sonrası araç kümesi alt küme ilişkisi).
 - Bot: AS 6'da her dalın kademe I düğümü açılabilir; 1.0 ağacının tamamı AS 23'te açılabilir; her bina kapısı eşlenen dalda tek düğümle geçilir.
-- Simülatör (docs/24): aktif profil 3. saatte (AS 10) en az bir dalın I–II düğümlerini, 30. günde (AS 20) `editor` dalının kademe IV'e kadarını, ~60. günde (AS 23) tamamını açmış; 1.0 ağacının tamamı (2.510 İlham) gündelik profilde AS 23'e ulaşıldığında açılabilir (uzun ufuk koşusu; `docs/24` §3.4 gündelik hedefi); İlham tavanda geçen süre alarmı (docs/12 §3.6) tetiklenmez.
+- Simülatör (docs/24): aktif profil 3. saatte (AS 10) en az bir dalın I–II düğümlerini, 30. günde (AS 20) `editor` dalının kademe IV'e kadarını, ~60. günde (AS 23) tamamını açmış; 1.0 ağacının tamamı (2.930 İlham) gündelik profilde AS 23'e ulaşıldığında açılabilir (uzun ufuk koşusu; `docs/24` §3.4 gündelik hedefi); İlham tavanda geçen süre alarmı (docs/12 §3.6) tetiklenmez.
 - Metinsiz derleme: 4–6 yaş 5 çocuktan >= 4'ü ağaçta bir düğümü açıp açılan parçayı editörde bulur (docs/50 oynatma protokolü).
 - Metinsiz derleme: yetişkin ilk Usta aracını (`serbest_dondurme_01`) ağaçtaki silüetten tanıyıp açar ve Usta konumuna geçer.
 - K20 testi: araştırması hiç yapılmamış kayıtla Kolay ve Serbest Yapı'nın varsayılan araçları, 44 bedelsiz parça, tam palet ve Serbest Atölye eksiksiz çalışır.
@@ -311,7 +311,7 @@ Hepsi ekonomi simülatörüyle doğrulanacaktır.
 | Kademe -> Kütüphane seviyesi -> AS | I–VII -> L1–L7 -> 6, 9, 13, 18, 23, 28, 32 | docs/11; VI/VII = 1.1/1.2 tavanı |
 | Kademe bedelleri | 20 / 40 / 70 / 110 / 160 / 220 / 280 | docs/24 §3.6 |
 | 1.0 düğüm sayısı | 32 (30 omurga + 2 yan) | |
-| 1.0 İlham toplamı | 2.510 | |
+| 1.0 İlham toplamı | 2.930 | |
 | 1.1–1.2 düğüm sayısı / İlham | 12 / 3.000 | |
 | Araştırmayla açılan 1.0 dekor | 20 | docs/16 ile aynı |
 | Araştırmayla açılan 1.0 yapı parçası | 8 (kavisli 6, sihirli 2) | docs/14 §3.22 |

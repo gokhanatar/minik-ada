@@ -22,7 +22,6 @@ const STONE = "res.raw.stone_01";
 const FIBER = "res.raw.fiber_01";
 const CLAY = "res.raw.clay_01";
 const PLANK = "res.proc.plank_01";
-const RAW = [WOOD, STONE, FIBER, CLAY, "res.raw.metal_01", "res.raw.crystal_01"];
 
 const HOUSE = "bld.home.house_01";
 const GARDEN = "bld.nature.garden_01";
@@ -134,8 +133,8 @@ class Player {
       const d = this.content.get<{ recipe?: string; pack?: string; linear?: unknown }>(id)!;
       if (seen.has(id) || id.startsWith("deco.event.") || !d.recipe) continue;
       const r = this.content.get<{ inputs: { id: string; n: number }[]; coin?: number }>(d.recipe)!;
-      const miss = r.inputs.filter((i) => this.bal(i.id) < i.n).map((i) => i.id.split(".").pop() + i.n);
-      out.push(`${id.replace("deco.", "")}[${r.inputs.map((i) => i.id.split(".").pop() + i.n).join("+")}+${r.coin ?? 0}]${miss.length ? " EKSIK " + miss.join(",") : ""}${d.linear ? " lineer" : ""}`);
+      const miss = r.inputs.filter((i) => this.bal(i.id) < i.n).map((i) => `${i.id.split(".").pop()}${i.n}`);
+      out.push(`${id.replace("deco.", "")}[${r.inputs.map((i) => `${i.id.split(".").pop()}${i.n}`).join("+")}+${r.coin ?? 0}]${miss.length ? " EKSIK " + miss.join(",") : ""}${d.linear ? " lineer" : ""}`);
     }
     return out.slice(0, 12).join("; ");
   }

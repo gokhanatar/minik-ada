@@ -16,7 +16,7 @@ type Affinity = z.infer<typeof AffinityId>;
 
 const ILHAM = "cur.unlock.ilham_01";
 const CHARGES = 6;
-const CHARGE_EP = 5;
+const CHARGE_EP = 10;
 const ACTIVITY_EP = 2;
 const XP_MAIN = 10;
 const XP_SIDE = 4;
