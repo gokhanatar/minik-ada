@@ -6,7 +6,7 @@ const steps = [
   ["install", "pnpm install --prefer-offline"],
   ["content", "pnpm content:build"],
   ["typecheck", "pnpm typecheck"],
-  ["test", "pnpm test -- --testTimeout=300000 --hookTimeout=300000"],
+  ["test", "pnpm test -- --testTimeout=300000 --hookTimeout=300000 --maxWorkers=" + (process.env.VITEST_MAX_WORKERS ?? 3)],
   ["lint", "pnpm lint"],
   ["i18n", "pnpm i18n:check"],
   ["scope", "node scripts/check-scope.mjs"],
