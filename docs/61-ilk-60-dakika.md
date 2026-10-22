@@ -12,7 +12,7 @@
 - **Hiçbir girdi 3 sn'den uzun bloklanmaz** (`maxInputBlockMs` <= 3000); tüm adımlar ve "hepsini atla" (1 sn basılı tut) çalışır.
 - **Sikke tek kaynak:** başlangıç Sikkesi `qst.tutorial.house_01` `onStart` hediyesidir (200). Sandık artık Sikke vermez (eski `tut.start.coins` 400 kalktı; çift verme yok).
 - **Başlangıç adası:** yeni profile, öğretici açılışında bir kez 2 ağaç + 1 kaya konur (`tutorial.seedIsland`, bedelsiz, CP vermez); toplama adımı bunlarla yürür.
-- **Sesli yönlendirme:** kayıtlı klip yok. Köşe düğmesi açılınca mırıltı çalar; açıkken her adım başında mırıltı, karakter işaret edince ünlem sesi çalar (`docs/adr/0008-sesli-yonlendirme-kayitsiz.md`).
+- **Sesli yönlendirme:** kayıtlı klip yok. Köşe düğmesi açılınca mırıltı çalar; açıkken her adım başında mırıltı, karakter işaret edince ünlem sesi çalar (`docs/adr/0009-sesli-yonlendirme-kayitsiz.md`).
 
 Yeni adım tablosu (adım kimliğinin son iki hanesi sıradır):
 

@@ -1,4 +1,4 @@
-# ADR 0008 - İP-23 sesli yönlendirme: kayıtlı klip yok
+# ADR 0009 - İP-23 sesli yönlendirme: kayıtlı klip yok
 
 Durum: kabul. Kapsam: `apps/game/src/features/tutorial`, docs/61 §3.2.
 

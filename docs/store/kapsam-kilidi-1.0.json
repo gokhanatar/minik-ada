@@ -78,7 +78,7 @@
     "characterParts": 120,
     "pets": 3,
     "recipes": 220,
-    "quests": 60,
+    "quests": 64,
     "events": 2,
     "npcs": 8,
     "collections": 45,
@@ -92,6 +92,7 @@
     "online.visit",
     "online.challenge",
     "online.publicDiscovery",
+    "online.scan",
     "shop.pearlPacks",
     "shop.club",
     "world.map",
@@ -113,7 +114,8 @@
       "online.friends",
       "online.visit",
       "online.challenge",
-      "online.publicDiscovery"
+      "online.publicDiscovery",
+      "online.scan"
     ],
     "deployed": false
   },
@@ -124,6 +126,7 @@
     "docs/adr/0005-native-projeler.md",
     "docs/adr/0006-ip11-kesintiler.md",
     "docs/adr/0007-ip18-bina-eylem-erteleme.md",
-    "docs/adr/0008-backend-firebase.md"
+    "docs/adr/0008-backend-firebase.md",
+    "docs/adr/0009-sesli-yonlendirme-kayitsiz.md"
   ]
 }
