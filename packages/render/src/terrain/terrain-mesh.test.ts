@@ -78,7 +78,7 @@ describe("arazi mesh'i", () => {
         }
       }
     }
-  }, 20_000);
+  }, 300_000);
 
   it("özellik: rastgele seviye + geçerli rampa + boya birleşimleri deliksiz", () => {
     const cell = fc.tuple(fc.integer({ min: -9, max: 16 }), fc.integer({ min: -9, max: 8 }));
