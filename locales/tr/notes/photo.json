@@ -1,0 +1,22 @@
+{
+  "photo.ui.filter_none": {
+    "context": "Foto modunda renk filtresi düğmesinin adı: filtresiz, doğal görünüm. Ekran okuyucu ve görünen başlık.",
+    "maxLen": 24
+  },
+  "photo.ui.filter_warm": {
+    "context": "Foto modunda renk filtresi düğmesinin adı: sıcak, turuncuya çalan renkler.",
+    "maxLen": 24
+  },
+  "photo.ui.filter_cool": {
+    "context": "Foto modunda renk filtresi düğmesinin adı: soğuk, maviye çalan renkler.",
+    "maxLen": 24
+  },
+  "photo.ui.filter_pastel": {
+    "context": "Foto modunda renk filtresi düğmesinin adı: soluk, yumuşak pastel renkler.",
+    "maxLen": 24
+  },
+  "photo.ui.filter_night_glow": {
+    "context": "Foto modunda renk filtresi düğmesinin adı: koyu, parlak gece ışığı görünümü.",
+    "maxLen": 24
+  }
+}

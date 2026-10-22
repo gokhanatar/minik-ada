@@ -47,3 +47,5 @@ export * from "./objects/merger";
 export * from "./objects/regions";
 export * from "./objects/far-layer";
 export * from "./perf/estimate";
+export * from "./occlusion/pick-occluders";
+export * from "./occlusion/occlusion-fade";

@@ -21,6 +21,9 @@
   "recipe": "rcp.deco.iron_gate_01",
   "cpValue": 15,
   "family": "fence_iron",
+  "line": {
+    "spacingU": 16
+  },
   "material": "metal",
   "sizeClass": "small",
   "colorChannels": 1,

@@ -1108,6 +1108,36 @@ export class PlacementController {
     return { ref, t: { pos: [t.pos[0], t.pos[1], t.pos[2]], yaw: t.yaw, scale: [t.scale[0], t.scale[1], t.scale[2]] } };
   }
 
+  /**
+   * Odak öznesi (docs/18 §3.9): sürüklenen hayalet, yoksa seçili nesne. Dünya konumu metre;
+   * `key` özne değişince değişir (kamera takibi yeni özne için yeniden başlar). Dizi çizilirken
+   * son parçanın yeri esas alınır.
+   */
+  subject(): { key: string; ref: string; uid: number | null; x: number; y: number; z: number } | null {
+    const g = this.ghost;
+    let ref: string | undefined;
+    let pos: readonly [number, number, number] | undefined;
+    let uid: number | null = null;
+    let key = "";
+    if (g) {
+      ref = g.ref;
+      uid = g.kind === "move" ? g.uid : null;
+      key = g.kind === "move" ? `uid:${g.uid}` : `new:${g.ref}`;
+      const last = this.line?.pieces[this.line.pieces.length - 1];
+      pos = last ? last.t.pos : g.t.pos;
+    } else if (this.selected !== null) {
+      const sr = this.selectedRefT();
+      if (!sr) return null;
+      ref = sr.ref;
+      pos = sr.t.pos;
+      uid = this.selected;
+      key = `uid:${this.selected}`;
+    }
+    if (!ref || !pos) return null;
+    const h = spatialOf(this.o.content, ref)?.height ?? 8;
+    return { key, ref, uid, x: pos[0] * M_PER_U, y: (pos[1] + h / 2) * M_PER_U, z: pos[2] * M_PER_U };
+  }
+
   private pickOpts() {
     return this.o.easy ? { tolerancePx: PICK_TOLERANCE_EASY, minSizePx: MIN_PICK_SIZE_EASY } : { tolerancePx: PICK_TOLERANCE, minSizePx: MIN_PICK_SIZE };
   }

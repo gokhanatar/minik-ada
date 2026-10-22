@@ -210,6 +210,37 @@ function mountEditor(ctx: GameContext): void {
     leave() {
       close();
     },
+    camera(op) {
+      if (!stage || !session) return;
+      switch (op) {
+        case "orbit_l":
+          return stage.orbitStep(-45);
+        case "orbit_r":
+          return stage.orbitStep(45);
+        case "zoom_in":
+          return stage.zoom(1.25);
+        case "zoom_out":
+          return stage.zoom(0.8);
+        case "tilt":
+          return stage.tiltPreset();
+        default: {
+          // Seçili parçaya, yoksa bütün yaratımın ortasına odaklan.
+          const gs = session.geoms();
+          const sel = session.selected;
+          const list = sel !== null ? gs.filter((g) => g.pid === sel) : gs;
+          const use = list.length ? list : gs;
+          if (!use.length) return;
+          const lo = [Infinity, Infinity, Infinity];
+          const hi = [-Infinity, -Infinity, -Infinity];
+          for (const g of use)
+            for (let k = 0; k < 3; k++) {
+              lo[k] = Math.min(lo[k]!, g.aabb[k]!);
+              hi[k] = Math.max(hi[k]!, g.aabb[k + 3]!);
+            }
+          stage.focus([(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2]);
+        }
+      }
+    },
   };
 
   // --- Aç / kapat ------------------------------------------------------------------
@@ -259,8 +290,17 @@ function mountEditor(ctx: GameContext): void {
 
   // --- Kanvas girdisi (pencere yakalama evresi; ada jest makinesi görmez) ----------------
   const owned = new Map<number, { x: number; y: number }>();
-  type Gesture = { kind: "part"; pid: number; x0: number; y0: number; moving: boolean } | { kind: "orbit"; moved: boolean } | { kind: "pinch"; d: number };
+  type Gesture = { kind: "part"; pid: number; x0: number; y0: number; moving: boolean } | { kind: "orbit"; moved: boolean } | { kind: "pinch"; d: number; a: number; my: number };
   let gesture: Gesture | null = null;
+  const pair = () => [...owned.values()] as [{ x: number; y: number }, { x: number; y: number }];
+  const angle = () => {
+    const [a, b] = pair();
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  };
+  const midY = () => {
+    const [a, b] = pair();
+    return (a.y + b.y) / 2;
+  };
   const dist = () => {
     const [a, b] = [...owned.values()] as [{ x: number; y: number }, { x: number; y: number }];
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -287,7 +327,7 @@ function mountEditor(ctx: GameContext): void {
       } else gesture = { kind: "orbit", moved: false };
     } else if (owned.size === 2) {
       if (drag) endDrag(false);
-      gesture = { kind: "pinch", d: dist() };
+      gesture = { kind: "pinch", d: dist(), a: angle(), my: midY() };
     }
   };
   const onMove = (e: PointerEvent) => {
@@ -303,6 +343,16 @@ function mountEditor(ctx: GameContext): void {
         const d = dist();
         if (g.d > 1 && d > 1) stage.zoom(d / g.d);
         g.d = d;
+        // Burma: parmak çizgisinin açısı kadar döner; orta nokta dikey kayarsa bakış eğilir.
+        const a = angle();
+        let da = a - g.a;
+        if (da > Math.PI) da -= 2 * Math.PI;
+        else if (da < -Math.PI) da += 2 * Math.PI;
+        stage.twist(da);
+        g.a = a;
+        const my = midY();
+        stage.orbit(0, my - g.my);
+        g.my = my;
       }
     } else if (g.kind === "part") {
       if (!g.moving && Math.hypot(p.x - g.x0, p.y - g.y0) > MOVE_SLOP) {

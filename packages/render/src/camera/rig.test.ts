@@ -99,4 +99,30 @@ describe("kamera düzeneği", () => {
     settle(rig);
     expect(rig.current.dist).toBeGreaterThanOrEqual(3 - 1e-6);
   });
+
+  it("izdüşüm ekran ışınının tersidir", () => {
+    const rig = new CameraRig();
+    rig.bounds = { minX: -50, maxX: 50, minZ: -50, maxZ: 50, radius: 60 };
+    const g = rig.groundPoint(120, 640)!;
+    const p = rig.project(g.x, 0, g.z)!;
+    expect(p.x).toBeCloseTo(120, 2);
+    expect(p.y).toBeCloseTo(640, 2);
+  });
+
+  it("takip özneyi rahat kutuya geri getirir, elle oynatınca durur", () => {
+    const rig = new CameraRig();
+    rig.bounds = { minX: -50, maxX: 50, minZ: -50, maxZ: 50, radius: 60 };
+    const g = rig.groundPoint(380, 400)!;
+    for (let i = 0; i < 120; i++) rig.follow(g.x, 0, g.z, 1 / 60);
+    const s = rig.project(g.x, 0, g.z)!;
+    expect(s.x).toBeLessThanOrEqual(0.8 * rig.viewport.width + 2);
+    rig.beginGesture();
+    rig.endGesture();
+    const tx = rig.desired.tx;
+    rig.follow(g.x + 20, 0, g.z, 1 / 60);
+    expect(rig.desired.tx).toBe(tx);
+    rig.resumeFollow();
+    rig.follow(g.x + 20, 0, g.z, 1 / 60);
+    expect(rig.desired.tx).not.toBe(tx);
+  });
 });

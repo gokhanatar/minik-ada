@@ -22,6 +22,9 @@
   "theme": [
     "forest"
   ],
+  "line": {
+    "spacingU": 16
+  },
   "material": "clay",
   "sizeClass": "small",
   "colorChannels": 1,
