@@ -1,5 +1,6 @@
 <script lang="ts">
   import BottomNav from "./components/BottomNav.svelte";
+  import CameraTools from "./components/CameraTools.svelte";
   import BuildSheet from "./components/BuildSheet.svelte";
   import HistoryButtons from "./components/HistoryButtons.svelte";
   import Hud from "./components/Hud.svelte";
@@ -18,6 +19,17 @@
   const m = model;
   provideModel(m);
 
+  // Her düğme dokunuşu ses verir; uykudaki (aria-disabled) düğme "olmadı" sesi ve kısa sallanma ile yanıtlar
+  // (dokununca hiçbir şey olmayan düğme kalmasın).
+  function tapFeedback(e: MouseEvent) {
+    const b = (e.target as Element | null)?.closest?.("button");
+    if (!b) return;
+    const denied = b.getAttribute("aria-disabled") === "true";
+    const cue = denied ? "ui.denied" : b.classList.contains("mi-btn-cancel") ? "ui.cancel" : b.classList.contains("mi-btn-confirm") ? "ui.confirm" : b.closest(".cats") ? "ui.tab" : "ui.tap";
+    m.deps.controller.sfx?.(cue);
+    if (denied && !m.reducedMotion) b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }], { duration: 320, easing: "ease-out" });
+  }
+
   const style = $derived(
     Object.entries({ ...m.cssVars, "--ts": String(m.settings.textScale / 100) })
       .map(([k, v]) => `${k}:${v}`)
@@ -34,6 +46,7 @@
   lang={m.lang}
   dir={m.dir}
   {style}
+  onclickcapture={tapFeedback}
 >
   <div class="top">
     <Hud />
@@ -41,10 +54,11 @@
     <HistoryButtons />
   </div>
   <HudSlotBar area="side" />
+  <CameraTools />
   <div class="dock">
     {#if m.placement.mode === "none"}
       <BuildSheet />
-      <BottomNav />
+      {#if m.sheet === "closed"}<BottomNav />{/if}
     {:else}
       <PlaceDock />
     {/if}

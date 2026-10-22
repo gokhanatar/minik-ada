@@ -4,7 +4,7 @@ import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
 import { FakeIap, fakeCatalog, FakeShare, IdbStorage, NativeIap, NativeShare, NativeStorage, ParentGate, ShareGateway, StoreEntitlements, storeHost, WebShare } from "@minik/platform";
-import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, LineGhostView, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
+import { cameraPosition, CameraRig, createPaletteMaterial, GhostView, LineGhostView, M_PER_U, TerrainView, ObjectsView, RigCamera, SelectionView, ShadowCasters, type Vec3 } from "@minik/render";
 import corePack from "../../../packages/content/dist/core.pack.json";
 import manifest from "../../../packages/content/dist/manifest.json";
 import type { GameContext } from "./app/context";
@@ -297,7 +297,27 @@ async function main(): Promise<void> {
   };
 
   // 7) UI: Svelte kabuğu (HUD, Kur, bağlamsal halka) + geliştirici menüsü.
-  const gameUi = await mountGameUi({ target: document.getElementById("ui")!, store, content, log, dev: DEV, params, placement });
+  const cameraOp = (op: string, uid: number | null) => {
+    switch (op) {
+      case "orbit_l":
+        return rig.yawStep(-1);
+      case "orbit_r":
+        return rig.yawStep(1);
+      case "zoom_in":
+        return rig.zoomStep(1);
+      case "zoom_out":
+        return rig.zoomStep(-1);
+      case "tilt":
+        return rig.tiltPreset();
+      default: {
+        // Seçili nesneyi odağa al; hayalet/boşta kamera hedefini yaklaştırır.
+        const o = uid === null ? undefined : store.getRoot().islands.flatMap((i) => i.objects).find((x) => x[0] === uid);
+        if (o) rig.focus(o[2] * M_PER_U, (o[3] + 4) * M_PER_U, o[4] * M_PER_U, 4);
+        else rig.focus(rig.desired.tx, rig.desired.ty, rig.desired.tz, null);
+      }
+    }
+  };
+  const gameUi = await mountGameUi({ target: document.getElementById("ui")!, store, content, log, dev: DEV, params, placement, camera: cameraOp as never });
   bindPhotoI18n(gameUi.i18n);
   if (DEV || params.get("debug") === "1") {
     mountDebugMenu(
@@ -333,6 +353,8 @@ async function main(): Promise<void> {
   }
   // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
   const audio = mountAudio({ store, content, log });
+  // Arayüz sesleri: düğme dokunuşu ses motoruna gider (bilinmeyen kimlik motorda sessiz geçer).
+  gameUi.controller.setSfx((cue) => void audio.engine.play(cue as never, {}, {}));
 
   // 9) Oyun özellikleri (app/features.ts listesi) tek bağlamla kurulur.
   const ctx: GameContext = {

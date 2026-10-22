@@ -1,5 +1,5 @@
 import type { Log, PlacementStatus, Store } from "@minik/core";
-import { createControllerCore, NO_PLACEMENT, type AppController, type ControllerCore, type FixKind, type PlacementView, type PlaceTools, type RotateAnchor } from "@minik/ui";
+import { createControllerCore, NO_PLACEMENT, type AppController, type CameraOp, type ControllerCore, type FixKind, type PlacementView, type PlaceTools, type RotateAnchor } from "@minik/ui";
 
 /**
  * `AppController` uygulaması (docs/46 §3.2): UI eylemleri yerleştirme denetleyicisine ve
@@ -84,12 +84,15 @@ export interface ControllerDeps {
   store: Store;
   placement: PlacementPort;
   log: Log;
+  /** Kamera düğmeleri; seçili nesne kimliğini denetleyici verir. */
+  camera?: (op: CameraOp, selectedUid: number | null) => void;
 }
 
-/** Oyun tarafı denetleyici: UI sözleşmesi + panel yığını ve özellik olayı (`emit`). */
-export type GameController = AppController & Pick<ControllerCore, "panels" | "emit">;
+/** Oyun tarafı denetleyici: UI sözleşmesi + panel yığını ve özellik olayı (`emit`). `setSfx`: ses motoru kurulunca bağlanır. */
+export type GameController = AppController & Pick<ControllerCore, "panels" | "emit"> & { setSfx(fn: (cue: string) => void): void };
 
-export function createAppController({ store, placement, log }: ControllerDeps): GameController {
+export function createAppController({ store, placement, log, camera }: ControllerDeps): GameController {
+  let sfxSink: ((cue: string) => void) | null = null;
   const history = (type: "history.undo" | "history.redo") => {
     const r = store.dispatch({ type, payload: { stack: "island" } });
     if (!r.ok) log.event("ui", "history_rejected", { type, code: r.code });
@@ -101,6 +104,9 @@ export function createAppController({ store, placement, log }: ControllerDeps): 
   const core = createControllerCore({ dispatch: (cmd) => store.dispatch(cmd), log: (sys, ev, data) => log.event(sys, ev, data) });
   return {
     ...core,
+    setSfx: (fn) => (sfxSink = fn),
+    sfx: (cue) => sfxSink?.(cue),
+    camera: (op) => camera?.(op, lastView.uid),
     beginPlace: (ref) => placement.beginPlace(ref),
     confirm: () => placement.confirm(),
     cancel: () => placement.cancel(),

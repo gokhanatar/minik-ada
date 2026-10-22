@@ -26,13 +26,13 @@
   </div>
   <div class="sizes">
     {#each SIZES as s (s)}
-      <IconButton icon={`filter.size_${s}`} size={44} aria={m.t(`a11y.build.size_${s}`)} pressed={f.size === s} onpress={() => m.setFilters({ size: f.size === s ? null : s })} />
+      <IconButton icon={`filter.size_${s}`} size={48} aria={m.t(`a11y.build.size_${s}`)} pressed={f.size === s} onpress={() => m.setFilters({ size: f.size === s ? null : s })} />
     {/each}
   </div>
   <div class="flags">
-    <IconButton icon="filter.new" size={44} aria={m.t("a11y.build.filter_new")} pressed={f.onlyNew} onpress={() => m.setFilters({ onlyNew: !f.onlyNew })} />
-    <IconButton icon="favorite" size={44} aria={m.t("a11y.build.filter_fav")} pressed={f.onlyFav} onpress={() => m.setFilters({ onlyFav: !f.onlyFav })} />
-    <IconButton icon="filter.owned" size={44} aria={m.t("a11y.build.filter_owned")} pressed={f.onlyOwned} onpress={() => m.setFilters({ onlyOwned: !f.onlyOwned })} />
+    <IconButton icon="filter.new" size={48} aria={m.t("a11y.build.filter_new")} pressed={f.onlyNew} onpress={() => m.setFilters({ onlyNew: !f.onlyNew })} />
+    <IconButton icon="favorite" size={48} aria={m.t("a11y.build.filter_fav")} pressed={f.onlyFav} onpress={() => m.setFilters({ onlyFav: !f.onlyFav })} />
+    <IconButton icon="filter.owned" size={48} aria={m.t("a11y.build.filter_owned")} pressed={f.onlyOwned} onpress={() => m.setFilters({ onlyOwned: !f.onlyOwned })} />
   </div>
 </div>
 
@@ -56,8 +56,8 @@
   }
   .dot {
     flex: none;
-    inline-size: 44px;
-    block-size: 44px;
+    inline-size: 48px;
+    block-size: 48px;
     padding: 0;
     border: 0;
     background: transparent;

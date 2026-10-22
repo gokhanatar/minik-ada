@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useModel } from "../context";
-  import { filterItems, filtersActive } from "../selectors";
+  import { costView, filterItems, filtersActive } from "../selectors";
   import type { CatalogCategory, CatalogItem } from "../types";
   import CatalogFilters from "./CatalogFilters.svelte";
   import CatalogTile from "./CatalogTile.svelte";
@@ -31,7 +31,7 @@
   ]);
   const shelf = $derived(m.category === "creations" || m.category === "plans" ? m.category : null);
   const active = $derived(filtersActive(m.filters));
-  const items = $derived(sortByName(filterItems(cat.items.filter((i) => i.category === m.category), m.filters, m.flags)));
+  const items = $derived(affordableFirst(sortByName(filterItems(cat.items.filter((i) => i.category === m.category), m.filters, m.flags))));
   const favorites = $derived(filterItems(m.shelves.favorites.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
   const recent = $derived(filterItems(m.shelves.recent.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
   const showShelves = $derived(shelf === null && !active);
@@ -39,6 +39,12 @@
   function sortByName(list: CatalogItem[]): CatalogItem[] {
     void m.localeRev;
     return m.deps.i18n.sort(list, (i) => m.deps.i18n.t(i.nameKey));
+  }
+
+  /** Eli yetenler önde (sıra bozulmaz): yeni oyuncunun ilk dokunduğu karo kurulabilir olsun. */
+  function affordableFirst(list: CatalogItem[]): CatalogItem[] {
+    const ok = (i: CatalogItem) => (m.flags.statuses[i.ref]?.phase === "locked" ? 2 : costView(i, m.balances, cat).affordable ? 0 : 1);
+    return list.map((i, ix) => ({ i, ix, k: ok(i) })).sort((a, b) => a.k - b.k || a.ix - b.ix).map((x) => x.i);
   }
 
   function cycle() {
@@ -87,9 +93,14 @@
     style:block-size={dragH !== null ? `${dragH}px` : undefined}
     aria-label={m.t("a11y.build.sheet")}
   >
-    <button type="button" class="handle" aria-label={m.t("a11y.build.handle")} onclick={handleClick} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
-      <span class="grip"></span>
-    </button>
+    <div class="top">
+      <button type="button" class="handle" aria-label={m.t("a11y.build.handle")} onclick={handleClick} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+        <span class="grip"></span>
+      </button>
+      <div class="close">
+        <IconButton icon="close" size={48} aria={m.t("ui.icon.nav.close")} onpress={() => (m.sheet = "closed")} />
+      </div>
+    </div>
     <div class="head">
       <div class="cats" role="group" aria-label={m.t("a11y.build.categories")}>
         {#each categories as c (c.id)}
@@ -98,11 +109,9 @@
           </div>
         {/each}
       </div>
-      <div class="close">
-        <IconButton icon="close" size={48} label={m.t("ui.icon.nav.close")} onpress={() => (m.sheet = "closed")} />
-      </div>
     </div>
-    {#if shelf === null}<CatalogFilters />{/if}
+    <!-- Süzgeçler yalnızca tam sayfada (ya da süzgeç açıkken): yarım sayfa oyun alanını kapamasın. -->
+    {#if shelf === null && (m.sheet === "full" || active)}<CatalogFilters />{/if}
     <div class="body">
       {#if shelf === "creations"}
         <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
@@ -148,7 +157,7 @@
     min-block-size: 0;
   }
   .sheet.half {
-    block-size: min(50dvh, 480px);
+    block-size: min(40dvh, 360px);
   }
   .sheet.full {
     block-size: calc(100dvh - 150px - env(safe-area-inset-top));
@@ -159,13 +168,19 @@
   :global(.rm) .sheet {
     transition: none;
   }
-  .handle {
+  .top {
     flex: none;
+    display: flex;
+    align-items: center;
+    padding-inline-end: 12px;
+  }
+  .handle {
+    flex: 1;
     display: grid;
     place-items: center;
-    block-size: 28px;
-    min-block-size: 28px;
-    inline-size: 100%;
+    block-size: 48px;
+    min-block-size: 48px;
+    min-inline-size: 0;
     border: 0;
     padding: 0;
     background: transparent;

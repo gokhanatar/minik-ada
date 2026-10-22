@@ -32,6 +32,8 @@
     if (p.mode !== "ghost") return true;
     return item ? costView(item, m.balances, m.deps.catalog).affordable : true;
   });
+  // Malzeme yetmiyorsa Tamam uyur; nedeni resimle göster (eksik malzeme + kaç tane eksik).
+  const missing = $derived(p.mode === "ghost" && !affordable && item ? costView(item, m.balances, m.deps.catalog).lines.filter((l) => !l.enough) : []);
   const lineCost = $derived(item && tools.line ? lineCostView(item, tools.line.count, m.balances, m.deps.catalog) : null);
   const statusOk = $derived(p.status === null || CONFIRMABLE.has(p.status));
   const canConfirm = $derived(statusOk && affordable);
@@ -71,6 +73,16 @@
         {/if}
       </div>
     {/if}
+    {#if missing.length && !tools.line}
+      <div class="line-cost" aria-live="polite" aria-label={m.t("a11y.place.need")}>
+        {#each missing as line (line.id)}
+          <span class="cl missing">
+            <Icon id={line.icon} size={28} mode="missing" />
+            <span class="n" dir="ltr">{m.number(line.need - line.have)}</span>
+          </span>
+        {/each}
+      </div>
+    {/if}
     {#if ghostTools && !tools.line}
       <div class="tools" role="toolbar" aria-label={m.t("a11y.place.tools")}>
         <IconButton icon="rotate" size={toolSize} label={m.t("ui.icon.edit.rotate")} onpress={() => c.rotate(1)} onhold={(on) => c.rotateHold?.(1, on)} />
@@ -85,8 +97,13 @@
     {/if}
     <div class="sr-only" aria-live="polite" aria-label={m.t("a11y.status.region")}>{statusText}</div>
     <div class="cc">
-      <IconButton icon="cancel" size={48} variant="cancel" label={m.t("ui.icon.act.cancel")} onpress={() => c.cancel()} />
-      <IconButton icon="confirm" size={64} variant="confirm" label={m.t("ui.icon.act.confirm")} sleep={!canConfirm} attention={canConfirm && p.mode === "ghost"} onpress={() => canConfirm && c.confirm()} />
+      <!-- Seçili nesnede Vazgeç ve Tamam aynı işi (seçimi bırak) yapardı; yalnızca Tamam kalır. -->
+      {#if p.mode === "ghost"}
+        <IconButton icon="cancel" size={48} variant="cancel" label={m.t("ui.icon.act.cancel")} onpress={() => c.cancel()} />
+      {:else}
+        <span></span>
+      {/if}
+      <IconButton icon="confirm" size={64} variant="confirm" label={m.t("ui.icon.act.confirm")} sleep={!canConfirm} attention={canConfirm && p.mode === "ghost"} onpress={() => canConfirm && (p.mode === "selected" ? c.select(null) : c.confirm())} />
     </div>
   </div>
 {/if}

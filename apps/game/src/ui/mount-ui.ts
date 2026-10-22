@@ -2,7 +2,7 @@
 import type { ContentDb } from "@minik/content";
 import type { Log, Store } from "@minik/core";
 import type { I18n } from "@minik/i18n";
-import { mountUi, type UiHandle } from "@minik/ui";
+import { mountUi, type CameraOp, type UiHandle } from "@minik/ui";
 import { createAppController, type GameController, type PlacementPort } from "./app-controller";
 import { buildCatalog } from "./catalog";
 import { loadIconSprite } from "./icons";
@@ -24,6 +24,8 @@ export interface GameUiDeps {
   params: URLSearchParams;
   /** Yerleştirme denetleyicisi (scene/placement-controller). */
   placement: PlacementPort;
+  /** Kamera düğmeleri (rig'e bağlanır). */
+  camera?: (op: CameraOp, selectedUid: number | null) => void;
 }
 
 /** Önyükleme adımı 7 (docs/46 §3.8): dil paketi, katalog, denetleyici, Svelte kabuğu. */
@@ -37,7 +39,7 @@ export async function mountGameUi(d: GameUiDeps): Promise<GameUi> {
   syncRoot();
   i18n.onChange(syncRoot);
   const placement = d.placement;
-  const controller = createAppController({ store: d.store, placement, log: d.log });
+  const controller = createAppController({ store: d.store, placement, log: d.log, ...(d.camera ? { camera: d.camera } : {}) });
   const ui = mountUi(d.target, {
     store: d.store,
     i18n,
