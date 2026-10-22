@@ -1,6 +1,6 @@
 import { fundStore, loadRepoContent, newGameStore } from "@minik/testkit";
 import { describe, expect, it } from "vitest";
-import { drawIdea, EditorSession, kolayShelf, workshopMaxParts, type Hit } from "./session";
+import { drawIdea, EditorSession, kolayShelf, workshopMaxParts } from "./session";
 
 /** İP-10 kabul: Kolay Yapı oturumu gerçek içerik ve çekirdek komutlarıyla çalışır. */
 
@@ -12,7 +12,6 @@ const open = (maxParts = 40, opts: { cameraPos?: () => [number, number, number] 
   if (!s) throw new Error("oturum açılamadı");
   return { store, s };
 };
-const ground = (x: number, z: number): Hit => ({ point: [x, 0, z], normal: [0, 1, 0] });
 
 describe("Kolay Yapı rafı ve bütçe", () => {
   it("raf yalnızca bedelsiz hazır boyları listeler", () => {

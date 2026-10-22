@@ -21,6 +21,7 @@
   let slots = $state<(string | null)[]>([null, null, null]);
   let cat = $state(0);
   let sleepHint = $state(0);
+  let folded = $state(false);
   let shake = $state(0);
   let lastNudge = 0;
 
@@ -120,9 +121,28 @@
   {@const v = view}
   <div class="ed" role="group" aria-label={m.t("ui.editor.title")}>
     <div class="left">
-      <IconButton icon="undo" size={64} aria={m.t("ui.editor.undo")} label={m.t("ui.editor.undo")} sleep={!v.canUndo} onpress={() => v.canUndo && port.undo()} />
+      <button type="button" class="tool fold" aria-pressed={!folded} aria-label={m.t("ui.editor.fold")} onclick={() => (folded = !folded)}>
+        <span class="chev" class:down={folded} aria-hidden="true"></span>
+      </button>
+      <IconButton icon="undo" size={52} aria={m.t("ui.editor.undo")} label={m.t("ui.editor.undo")} sleep={!v.canUndo} onpress={() => v.canUndo && port.undo()} />
       {#if v.canRedo}
-        <IconButton icon="redo" size={64} aria={m.t("ui.editor.redo")} label={m.t("ui.editor.redo")} onpress={() => port.redo()} />
+        <IconButton icon="redo" size={52} aria={m.t("ui.editor.redo")} label={m.t("ui.editor.redo")} onpress={() => port.redo()} />
+      {/if}
+      {#if !folded}
+        <div class="strip" role="toolbar" aria-label={m.t("ui.editor.title")}>
+<button type="button" class="tool" class:on={drawer === "parts"} aria-pressed={drawer === "parts"} aria-label={m.t("ui.editor.tool.parts")} onclick={() => (drawer = drawer === "parts" ? "none" : "parts")}>
+<EditorGlyph kind="parts" size={32} />
+</button>
+<button type="button" class="tool" class:on={drawer === "paint"} aria-pressed={drawer === "paint"} aria-label={m.t("ui.editor.tool.paint")} onclick={() => (drawer = drawer === "paint" ? "none" : "paint")}>
+<Icon id="color" size={32} />
+</button>
+<button type="button" class="tool" class:sleep={!v.selected} aria-disabled={!v.selected} aria-label={m.t("ui.editor.tool.rotate")} onclick={() => v.selected && port.rotate()}>
+<Icon id="rotate" size={32} />
+</button>
+<button type="button" class="tool" class:sleep={!v.selected} aria-disabled={!v.selected} aria-label={m.t("ui.editor.tool.remove")} onclick={() => v.selected && port.remove()}>
+<Icon id="delete" size={32} />
+</button>
+</div>
       {/if}
     </div>
 
@@ -133,13 +153,15 @@
     {/key}
 
     <div class="right">
-      <button type="button" class="plain64" aria-label={m.t("ui.editor.idea")} onclick={() => port.idea()}>
-        <EditorGlyph kind="idea" size={44} tint="var(--ink)" />
-      </button>
+      {#if !folded}
+        <button type="button" class="plain64" aria-label={m.t("ui.editor.idea")} onclick={() => port.idea()}>
+          <EditorGlyph kind="idea" size={32} tint="var(--ink)" />
+        </button>
+      {/if}
       {#key sleepHint}
-        <IconButton icon="confirm" size={64} variant="confirm" aria={m.t("ui.editor.finish")} label={m.t("ui.editor.finish")} sleep={!v.canFinish} attention={v.canFinish && v.parts >= 6} onpress={pressFinish} />
+        <IconButton icon="confirm" size={52} variant="confirm" aria={m.t("ui.editor.finish")} label={m.t("ui.editor.finish")} sleep={!v.canFinish} attention={v.canFinish && v.parts >= 6} onpress={pressFinish} />
       {/key}
-      <IconButton icon="close" size={56} variant="cancel" aria={m.t("ui.editor.back")} label={m.t("ui.editor.back")} onpress={() => port.leave()} />
+      <IconButton icon="close" size={52} variant="cancel" aria={m.t("ui.editor.back")} label={m.t("ui.editor.back")} onpress={() => port.leave()} />
     </div>
 
     {#if v.idea}
@@ -189,21 +211,6 @@
           {/each}
         </div>
       {/if}
-
-      <div class="strip" role="toolbar" aria-label={m.t("ui.editor.title")}>
-        <button type="button" class="tool" class:on={drawer === "parts"} aria-pressed={drawer === "parts"} aria-label={m.t("ui.editor.tool.parts")} onclick={() => (drawer = drawer === "parts" ? "none" : "parts")}>
-          <EditorGlyph kind="parts" size={44} />
-        </button>
-        <button type="button" class="tool" class:on={drawer === "paint"} aria-pressed={drawer === "paint"} aria-label={m.t("ui.editor.tool.paint")} onclick={() => (drawer = drawer === "paint" ? "none" : "paint")}>
-          <Icon id="color" size={44} />
-        </button>
-        <button type="button" class="tool" class:sleep={!v.selected} aria-disabled={!v.selected} aria-label={m.t("ui.editor.tool.rotate")} onclick={() => v.selected && port.rotate()}>
-          <Icon id="rotate" size={44} />
-        </button>
-        <button type="button" class="tool" class:sleep={!v.selected} aria-disabled={!v.selected} aria-label={m.t("ui.editor.tool.remove")} onclick={() => v.selected && port.remove()}>
-          <Icon id="delete" size={44} />
-        </button>
-      </div>
     </div>
 
     {#if emblem}
@@ -295,8 +302,8 @@
   .plain64 {
     display: grid;
     place-items: center;
-    inline-size: 64px;
-    block-size: 64px;
+    inline-size: 52px;
+    block-size: 52px;
     padding: 0;
     border: 0;
     border-radius: 20px;
@@ -333,8 +340,8 @@
   }
   .orphan {
     position: absolute;
-    inset-inline: max(12px, env(safe-area-inset-left));
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 100px);
+    inset-inline: calc(max(12px, env(safe-area-inset-left)) + 68px) calc(max(12px, env(safe-area-inset-right)) + 68px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -356,7 +363,7 @@
   }
   .bottom {
     position: absolute;
-    inset-inline: max(12px, env(safe-area-inset-left));
+    inset-inline: calc(max(12px, env(safe-area-inset-left)) + 68px) calc(max(12px, env(safe-area-inset-right)) + 68px);
     bottom: max(12px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
@@ -371,19 +378,24 @@
   }
   .strip {
     display: flex;
-    justify-content: center;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 28px;
-    background: var(--cream);
-    box-shadow: var(--shadow);
-    align-self: center;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fold .chev {
+    inline-size: 12px;
+    block-size: 12px;
+    border-inline-end: 4px solid var(--ink);
+    border-block-end: 4px solid var(--ink);
+    transform: rotate(135deg);
+  }
+  .fold .chev.down {
+    transform: rotate(-45deg);
   }
   .tool {
     display: grid;
     place-items: center;
-    inline-size: 64px;
-    block-size: 64px;
+    inline-size: 52px;
+    block-size: 52px;
     padding: 0;
     border: 0;
     border-radius: 20px;
@@ -418,8 +430,8 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    inline-size: 96px;
-    min-block-size: 96px;
+    inline-size: 76px;
+    min-block-size: 76px;
     padding: 4px;
     box-sizing: border-box;
     border-radius: 20px;
@@ -430,8 +442,8 @@
     touch-action: pan-x;
   }
   .tile img {
-    inline-size: 80px;
-    block-size: 80px;
+    inline-size: 60px;
+    block-size: 60px;
     object-fit: contain;
     pointer-events: none;
   }
@@ -440,7 +452,7 @@
   }
   .palette {
     display: grid;
-    grid-template-columns: repeat(4, 64px);
+    grid-template-columns: repeat(4, 48px);
     gap: 8px;
     justify-content: center;
     padding: 8px;
@@ -450,8 +462,8 @@
     align-self: center;
   }
   .sw {
-    inline-size: 64px;
-    block-size: 64px;
+    inline-size: 48px;
+    block-size: 48px;
     padding: 0;
     border: 0;
     border-radius: 50%;

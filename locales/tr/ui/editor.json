@@ -3,6 +3,7 @@
   "ui.editor.enter": "Yarat",
   "ui.editor.hud": "Editör",
   "ui.editor.back": "Geri dön",
+  "ui.editor.fold": "Araçları katla",
   "ui.editor.undo": "Geri al",
   "ui.editor.redo": "Yinele",
   "ui.editor.idea": "Fikir",

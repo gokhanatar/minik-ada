@@ -15,6 +15,10 @@
     "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Editörden çıkar; taslak saklanır, hiçbir şey silinmez.",
     "maxLen": 14
   },
+  "ui.editor.fold": {
+    "context": "Editörde sol kenardaki araç çubuğunu katlayan düğmenin erişilebilirlik adı.",
+    "maxLen": 20
+  },
   "ui.editor.undo": {
     "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Editörde son adımı geri alır.",
     "maxLen": 14
