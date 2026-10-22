@@ -23,6 +23,7 @@ interface CanonRow {
   handles: Array<[string, number]>;
   behaviors: Array<[string, number, Array<[string, number]>]>;
   drawing: string | null;
+  pattern: [number, number, number, number, number] | null;
 }
 
 interface CanonBody {
@@ -64,10 +65,12 @@ function canonBody(ctx: BodyContext, c: Creation, depth: number): CanonBody | nu
     const behaviors = (e?.behaviors ?? []).map((b) => [ctx.root.idTable[b.defIx] ?? "", b.trigger === "tap" ? 1 : 0, Object.entries(b.params).sort((x, y) => (x[0] < y[0] ? -1 : 1))] as [string, number, Array<[string, number]>]);
     behaviors.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     const drawing = e?.drawingId !== undefined ? (ctx.root.drawings.find((d) => d.id === e.drawingId)?.data ?? null) : null;
-    const extraKey = JSON.stringify([handles, behaviors, drawing]);
+    const pt = e?.pattern;
+    const pattern: CanonRow["pattern"] = pt ? [pt.kind, pt.ch, pt.color, pt.size, pt.angle] : null;
+    const extraKey = JSON.stringify(pattern ? [handles, behaviors, drawing, pattern] : [handles, behaviors, drawing]);
     const nums = [t[3], t[4], t[2]].map((v) => pad(v)).join(",");
     const rest = [t[5], t[6], t[7], t[8], t[9], t[10], t[11], t[12], t[14] & KEEP_FLAGS].map((v) => pad(v)).join(",");
-    rows.push({ key: `${nums}|${mod === null ? "a" + id : "m" + mod}|${rest}|${extraKey}`, id, mod, t, handles, behaviors, drawing });
+    rows.push({ key: `${nums}|${mod === null ? "a" + id : "m" + mod}|${rest}|${extraKey}`, id, mod, t, handles, behaviors, drawing, pattern });
   }
   rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.t[0] - b.t[0]));
   const ixOf = new Map(rows.map((r, i) => [r.t[0], i]));
@@ -140,8 +143,9 @@ export function creationToBody(root: SaveRoot, content: ContentLookup, c: Creati
       const ref = r.mod === null ? assetIx.get(r.id)! : -(order.indexOf(r.mod) + 1);
       const row: PlanPartRow = [ref, t[2], t[3], t[4], t[5], t[6], t[7], t[8], t[9], t[10], t[11], t[12], g, t[14] & KEEP_FLAGS];
       const d = r.drawing === null ? -1 : (drawIx.get(r.drawing) ?? -1);
-      if (r.handles.length > 0 || r.behaviors.length > 0 || d >= 0) {
-        row[14] = [r.handles, r.behaviors.map(([id, trig, params]) => [assetIx.get(id)!, trig, params] as [number, number, Array<[string, number]>]), d];
+      if (r.handles.length > 0 || r.behaviors.length > 0 || d >= 0 || r.pattern) {
+        const beh = r.behaviors.map(([id, trig, params]) => [assetIx.get(id)!, trig, params] as [number, number, Array<[string, number]>]);
+        row[14] = r.pattern ? [r.handles, beh, d, r.pattern] : [r.handles, beh, d];
       }
       return row;
     });

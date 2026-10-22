@@ -1,4 +1,5 @@
 import { createPaletteMaterial } from "@minik/render";
+import { PlanBody } from "@minik/schema";
 import type { DragPhase, EditorPort, EditorView } from "@minik/ui/editor";
 import { registerFeature, type GameContext } from "../../app/context";
 import { recipeSource } from "../../scene/recipes";
@@ -213,16 +214,18 @@ function mountEditor(ctx: GameContext): void {
   };
 
   // --- Aç / kapat ------------------------------------------------------------------
+  const workshopParts = (): number => {
+    const root = ctx.store.getRoot();
+    const wsIx = root.idTable.indexOf("bld.home.workshop_01");
+    return workshopMaxParts(ctx.content, wsIx < 0 ? 1 : (root.buildings.find((b) => b.defIx === wsIx)?.level ?? 1));
+  };
   const open = (opts: { creation?: number } = {}): boolean => {
     if (session || blocked()) return false;
     ctx.placement.cancel();
     ctx.placement.select(null);
-    const root = ctx.store.getRoot();
-    const wsIx = root.idTable.indexOf("bld.home.workshop_01");
-    const level = wsIx < 0 ? 1 : (root.buildings.find((b) => b.defIx === wsIx)?.level ?? 1);
     const st = stageOf();
     const s = EditorSession.open(
-      { store: ctx.store, content: ctx.content, maxParts: workshopMaxParts(ctx.content, level), cameraPos: () => st.cameraPosU(), log: (ev, data) => ctx.log.event("editor", ev, data) },
+      { store: ctx.store, content: ctx.content, maxParts: workshopParts(), cameraPos: () => st.cameraPosU(), log: (ev, data) => ctx.log.event("editor", ev, data) },
       opts,
     );
     if (!s) return false;
@@ -236,6 +239,29 @@ function mountEditor(ctx: GameContext): void {
     ctx.ui.open(PANEL, { port });
     ctx.log.event("editor", "opened", { creation: s.id, parts: s.creation().parts.length });
     return true;
+  };
+
+  /**
+   * Aç ve değiştir (docs/14 §3.11): katalog nesnesinin `sourcePlan`ı yeni bir yaratım taslağı olarak
+   * kurulur ve editörde açılır. Özgün tanım değişmez; `fromAsset` kaynağı kaydeder. Bitir ile oyuncunun
+   * kendi sürümü olur.
+   */
+  const openDef = (ref: string): boolean => {
+    if (session || blocked()) return false;
+    const plan = PlanBody.safeParse(ctx.content.get<{ sourcePlan?: unknown }>(ref)?.sourcePlan);
+    if (!plan.success) {
+      ctx.log.event("editor", "remix_no_plan", { ref });
+      return false;
+    }
+    const root = ctx.store.getRoot();
+    const before = new Set(root.creations.map((c) => c.id));
+    const r = ctx.store.dispatch({ type: "creation.fromPlan", payload: { body: plan.data, maxParts: Math.max(workshopParts(), plan.data[5].length), tier: root.player.tier, finish: false } });
+    if (!r.ok) {
+      ctx.log.event("editor", "remix_rejected", { ref, code: r.code });
+      return false;
+    }
+    const made = ctx.store.getRoot().creations.find((c) => !before.has(c.id));
+    return made ? open({ creation: made.id }) : false;
   };
 
   const close = () => {
@@ -355,7 +381,8 @@ function mountEditor(ctx: GameContext): void {
   offs.push(
     ctx.ui.onEvent((ev) => {
       if (ev.type === "custom" && ev.name === "editor.open") {
-        open(typeof ev.data["creation"] === "number" ? { creation: ev.data["creation"] } : {});
+        if (typeof ev.data["def"] === "string") openDef(ev.data["def"]);
+        else open(typeof ev.data["creation"] === "number" ? { creation: ev.data["creation"] } : {});
       } else if (ev.type === "panel.closed" && ev.id === PANEL) close();
       else if (ev.type === "panel.opened" && ev.id === PANEL && !ev.args["port"]) {
         // Kodla (port'suz) açıldıysa gerçek açılışa çevir.
@@ -380,7 +407,7 @@ function mountEditor(ctx: GameContext): void {
   // Geliştirici HUD düğmesi: Atölye olmadan da editörü açar (bütçe 40).
   if (ctx.dev) offs.push(ctx.ui.hudSlots.add({ id: "editor", area: "side", icon: "icon.nav.build", labelKey: "ui.editor.hud", order: 90, press: () => void open() }));
   // Geliştirici/test kancası.
-  (window as unknown as Record<string, unknown>)["__minikEditor"] = { open, close, port, session: () => session, stage: () => stage };
+  (window as unknown as Record<string, unknown>)["__minikEditor"] = { open, openDef, close, port, session: () => session, stage: () => stage };
 
   teardown = [
     () => window.removeEventListener("pointerdown", onDown, opts),

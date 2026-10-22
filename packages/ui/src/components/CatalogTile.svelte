@@ -66,6 +66,11 @@
     {/if}
   </span>
 </button>
+{#if item.editable && !locked && m.deps.controller.editDef}
+  <button type="button" class="edit" aria-label={m.t("a11y.build.open_editor", { name })} onclick={() => m.editDef(item.ref)}>
+    <Icon id="icon.nav.build" size={20} />
+  </button>
+{/if}
 {#if !locked}
   <button type="button" class="fav" class:on={fav} aria-pressed={fav} aria-label={m.t(fav ? "a11y.build.fav_remove" : "a11y.build.fav_add", { name })} onclick={() => m.toggleFavorite(item.ref)}>
     <Icon id="favorite" size={20} mode={fav ? "idle" : "sleep"} />
@@ -93,6 +98,22 @@
     cursor: pointer;
     touch-action: manipulation;
   }
+  .edit {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .edit:focus-visible,
   .fav:focus-visible {
     outline: 3px solid var(--accent);
   }

@@ -11,10 +11,10 @@ const ui = JSON.parse(readFileSync(join(root, "ui", "editor-tools.json"), "utf8"
 const notes = JSON.parse(readFileSync(join(root, "notes", "editor-tools.json"), "utf8")) as Record<string, { context: string; maxLen: number }>;
 
 describe("kademe ve araç görünürlüğü", () => {
-  it("Kolay hiçbir ileri araç göstermez; Serbest 12; Usta 15", () => {
+  it("Kolay hiçbir ileri araç göstermez; Serbest 13; Usta 16", () => {
     expect(toolsOfTier("easy")).toEqual([]);
-    expect(toolsOfTier("free")).toHaveLength(12);
-    expect(toolsOfTier("master")).toHaveLength(15);
+    expect(toolsOfTier("free")).toHaveLength(13);
+    expect(toolsOfTier("master")).toHaveLength(16);
     for (const id of MASTER_TOOLS) expect(toolsOfTier("free")).not.toContain(id);
     for (const id of FREE_TOOLS) expect(toolsOfTier("master")).toContain(id);
   });
@@ -45,7 +45,7 @@ describe("piktogramlar ve etiketler", () => {
     for (const id of [...FREE_TOOLS, ...MASTER_TOOLS]) expect(ui[`ui.tools.tool.${id}`], id).toBeTruthy();
     for (const t of ["easy", "free", "master"]) expect(ui[`ui.tools.tier.${t}`]).toBeTruthy();
     for (const k of HANDLE_KINDS) expect(ui[`ui.tools.handle.${k}`], k).toBeTruthy();
-    for (const k of ["spin", "sway", "bounce"]) expect(ui[`ui.tools.motion.${k}`]).toBeTruthy();
+    for (const k of ["spin", "sway", "bounce", "blink", "toggle"]) expect(ui[`ui.tools.motion.${k}`]).toBeTruthy();
     for (const key of Object.keys(ui)) {
       expect(notes[key]?.context, key).toBeTruthy();
       expect(notes[key]!.maxLen).toBeGreaterThanOrEqual(ui[key]!.length);

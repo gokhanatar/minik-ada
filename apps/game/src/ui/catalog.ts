@@ -16,6 +16,8 @@ interface DecoDef {
   material?: string;
   sizeClass?: "small" | "medium" | "large";
   defaultColors?: number[];
+  /** Yapı parçalarından kurulu kaynak plan (aç ve değiştir). */
+  sourcePlan?: unknown[];
 }
 interface BuildingDef {
   nameKey: string;
@@ -131,7 +133,7 @@ export function buildCatalog(content: ContentDb): UiCatalog {
     if (!d) return [];
     const rcp = d.recipe && !d.free ? content.get<RecipeDef>(d.recipe) : undefined;
     const cost = [...(rcp?.inputs ?? []).map((i) => ({ id: i.id, n: i.n })), ...(rcp?.coin && soft ? [{ id: soft, n: rcp.coin }] : [])];
-    return [{ ref, nameKey: d.nameKey, category: CATEGORY_OF[d.category] ?? "decor", tint: TINT_OF[d.material ?? ""] ?? TONES.clay[1], cost, kind: "deco" as const, ...(d.sizeClass ? { size: d.sizeClass } : {}), tone: (d.defaultColors?.[0] ?? 0) % 12 }];
+    return [{ ref, nameKey: d.nameKey, category: CATEGORY_OF[d.category] ?? "decor", tint: TINT_OF[d.material ?? ""] ?? TONES.clay[1], cost, kind: "deco" as const, ...(d.sizeClass ? { size: d.sizeClass } : {}), tone: (d.defaultColors?.[0] ?? 0) % 12, ...(Array.isArray(d.sourcePlan) ? { editable: true } : {}) }];
   });
 
   const buildings: CatalogItem[] = content.withPrefix("bld").flatMap((ref) => {

@@ -502,5 +502,89 @@
   "ui.board.confirm": {
     "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizimi kaydeder ve seçili parçaya basar.",
     "maxLen": 40
+  },
+  "ui.tools.tool.pattern": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Araç çubuğu düğmesi: parçaya desen verir.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.kind": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desen türü seçim grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.none": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Parçadaki deseni kaldırır.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.1": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Çizgili desen.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.2": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Puanlı (benekli) desen.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.3": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Kareli desen.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.4": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Dalgalı desen.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.smaller": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desen periyodunu küçültür.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.bigger": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desen periyodunu büyütür.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.size": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desen boyu; {n} 1..4.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.angle": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Deseni 45 derece döndürür; {n} derece cinsinden güncel açı.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.channel": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desenin uygulandığı renk kanalı grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.pattern.color": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Desenin ikinci rengi seçim grubu.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.blink": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Canlandır davranış karosu: yanıp sönme.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.toggle": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Canlandır davranış karosu: dokununca aç/kapa.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.speed.up": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareket hızını artırır.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.speed.down": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareket hızını azaltır.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.speed.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareket hızı; {n} 1..3.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.amp.up": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareket genliğini artırır.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.amp.down": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareket genliğini azaltır.",
+    "maxLen": 40
+  },
+  "ui.tools.motion.amp.n": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hareket genliği; {n} 1..3.",
+    "maxLen": 40
   }
 }

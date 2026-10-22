@@ -3,7 +3,7 @@
   import { PALETTE_TONES, TONES } from "../../icons/shapes";
   import Pict from "../editor/Pict.svelte";
   import ToolGlyph from "./ToolGlyph.svelte";
-  import { INSTANT_TOOLS, MASTER_TOOLS, MOTIONS_ALL, STEPS, YAW_STEPS, toolsOfTier, type Axis, type ListItem, type ToolId, type ToolsPort, type ToolsView } from "./model";
+  import { INSTANT_TOOLS, MASTER_TOOLS, MOTIONS_ALL, PATTERN_KINDS, STEPS, YAW_STEPS, toolsOfTier, type Axis, type ListItem, type ToolId, type ToolsPort, type ToolsView } from "./model";
 
   // Serbest ve Usta araçları (docs/14 §3.3-3.10, docs/66 İP-11): sağ kenarda küçük, kaydırmalı, katlanabilir
   // bir sütun ve tek seferde tek açılan küçük sayfa. Yazısız: her anlam piktogramdadır, etiketler aria-label'dır.
@@ -212,6 +212,49 @@
               <button type="button" class="mini" aria-label={m.t("ui.tools.color.delete", { n: i + 1 })} onclick={() => tools.deletePalette(i)}><ToolGlyph kind="trash" size={16} /></button>
             </div>
           {/each}
+        {:else if sheet === "pattern"}
+          {@const can = v.canPattern}
+          <div class="chips" role="radiogroup" aria-label={m.t("ui.tools.pattern.kind")}>
+            <button type="button" class="chip" class:on={v.pattern === null} class:sleep={!can} role="radio" aria-checked={v.pattern === null} aria-disabled={!can} aria-label={m.t("ui.tools.pattern.none")} onclick={() => can && tools.setPattern(null)}>
+              <ToolGlyph kind="pat-0" size={24} />
+            </button>
+            {#each PATTERN_KINDS as k (k)}
+              <button type="button" class="chip" class:on={v.pattern?.kind === k} class:sleep={!can} role="radio" aria-checked={v.pattern?.kind === k} aria-disabled={!can} aria-label={m.t(`ui.tools.pattern.${k}`)} onclick={() => can && tools.setPattern({ kind: k })}>
+                <ToolGlyph kind={`pat-${k}`} size={24} />
+              </button>
+            {/each}
+          </div>
+          {#if v.pattern}
+            {@const pat = v.pattern}
+            <div class="row">
+              <button type="button" class="pb" class:sleep={pat.size <= 1} aria-disabled={pat.size <= 1} aria-label={m.t("ui.tools.pattern.smaller")} onclick={() => tools.patternStep("size", -1)}><ToolGlyph kind="minus" size={24} /></button>
+              <span class="dots" role="img" aria-label={m.t("ui.tools.pattern.size", { n: pat.size })}>
+                {#each Array(4) as _, i (i)}<span class="pd" class:off={i >= pat.size}></span>{/each}
+              </span>
+              <button type="button" class="pb" class:sleep={pat.size >= 4} aria-disabled={pat.size >= 4} aria-label={m.t("ui.tools.pattern.bigger")} onclick={() => tools.patternStep("size", 1)}><ToolGlyph kind="plus" size={24} /></button>
+            </div>
+            <div class="row">
+              <button type="button" class="pb" aria-label={m.t("ui.tools.pattern.angle", { n: pat.angle * 45 })} onclick={() => tools.patternStep("angle", 1)}><ToolGlyph kind="rotate" size={26} /></button>
+              <span class="dots" role="img" aria-label={m.t("ui.tools.pattern.angle", { n: pat.angle * 45 })}>
+                {#each Array(4) as _, i (i)}<span class="pd" class:off={i !== pat.angle}></span>{/each}
+              </span>
+            </div>
+            {#if v.channels > 1}
+              <div class="chips" role="radiogroup" aria-label={m.t("ui.tools.pattern.channel")}>
+                {#each Array(v.channels) as _, ch (ch)}
+                  <button type="button" class="chip" class:on={pat.ch === ch} role="radio" aria-checked={pat.ch === ch} aria-label={m.t("ui.tools.color.channel.n", { n: ch + 1 })} onclick={() => tools.setPattern({ ch })}>
+                    <span class="cd" style:background={v.colors[ch] !== undefined ? swatch(v.colors[ch]!) : "var(--line)"}></span>
+                  </button>
+                {/each}
+              </div>
+            {/if}
+            <div class="grid pgrid" role="radiogroup" aria-label={m.t("ui.tools.pattern.color")}>
+              {#each Array(12) as _, tone (tone)}
+                {@const ix = tone * 4 + 2}
+                <button type="button" class="sw" class:on={pat.color === ix} role="radio" aria-checked={pat.color === ix} aria-label={m.t("ui.tools.color.n", { n: tone + 1, v: 3 })} style:background={swatch(ix)} onclick={() => tools.setPattern({ color: ix })}></button>
+              {/each}
+            </div>
+          {/if}
         {:else if sheet === "shape"}
           {#if v.handles.length === 0}
             <div class="row sleep" role="img" aria-label={m.t("ui.tools.shape.none")}><ToolGlyph kind="shape" size={32} /></div>
@@ -234,6 +277,16 @@
               </button>
             {/each}
           </div>
+          {#each [{ w: "speed", g: "tempo", n: v.motionSpeed }, { w: "amp", g: "amp", n: v.motionAmp }] as r (r.w)}
+            <div class="row" class:sleep={r.n === 0}>
+              <button type="button" class="pb" aria-disabled={r.n <= 1} aria-label={m.t(`ui.tools.motion.${r.w}.down`)} onclick={() => r.n > 1 && tools.setMotionParam(r.w === "speed" ? "speed" : "amp", -1)}><ToolGlyph kind="minus" size={22} /></button>
+              <span class="rowg" role="img" aria-label={m.t(`ui.tools.motion.${r.w}.n`, { n: r.n })}>
+                <ToolGlyph kind={r.g} size={20} />
+                <span class="dots">{#each Array(3) as _, i (i)}<span class="pd" class:off={i >= r.n}></span>{/each}</span>
+              </span>
+              <button type="button" class="pb" aria-disabled={r.n === 0 || r.n >= 3} aria-label={m.t(`ui.tools.motion.${r.w}.up`)} onclick={() => r.n > 0 && r.n < 3 && tools.setMotionParam(r.w === "speed" ? "speed" : "amp", 1)}><ToolGlyph kind="plus" size={22} /></button>
+            </div>
+          {/each}
           <span class="dots" role="img" aria-label={m.t("ui.tools.motion.count", { n: v.movingCount, max: v.movingMax })}>
             {#each Array(v.movingMax) as _, i (i)}<span class="pd" class:off={i >= v.movingCount}></span>{/each}
           </span>
@@ -362,6 +415,7 @@
     max-block-size: calc(100% - 330px);
     inline-size: min(236px, calc(100% - 140px));
     box-sizing: border-box;
+    overflow-x: hidden;
     overflow-y: auto;
     padding: 10px;
     border-radius: 22px;
@@ -376,6 +430,7 @@
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 8px;
@@ -389,6 +444,7 @@
   }
   .chips {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     justify-content: center;
   }
@@ -538,6 +594,13 @@
   .mv.bounce {
     animation: tl-bounce 1s ease-in-out infinite;
   }
+  .mv.blink {
+    animation: tl-blink 1.2s ease-in-out infinite;
+  }
+  .mv.toggle {
+    transform-origin: 0% 50%;
+    animation: tl-door 2.4s ease-in-out infinite;
+  }
   .mv.still,
   :global(.minik-ui.rm) .mv {
     animation: none;
@@ -604,6 +667,33 @@
     50% {
       transform: rotate(14deg);
     }
+  }
+  @keyframes tl-blink {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(0.35);
+    }
+  }
+  @keyframes tl-door {
+    0%,
+    40% {
+      transform: scaleX(1);
+    }
+    60%,
+    100% {
+      transform: scaleX(0.3);
+    }
+  }
+  .rowg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pgrid {
+    grid-template-columns: repeat(6, 26px);
   }
   @keyframes tl-bounce {
     0%,

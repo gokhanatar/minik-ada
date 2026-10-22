@@ -1,6 +1,8 @@
-import { ArcRotateCamera, Color3, DirectionalLight, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Camera, type Light, type Material, type Matrix, type Scene } from "@babylonjs/core";
-import { flatPartOf, flattenCreation, type FlatPart, type PartGeom, type PartXf } from "@minik/core";
-import { geoToBabylon, CreationBaker, M_PER_U, mergePlaced, type PartRecipes } from "@minik/render";
+import { ArcRotateCamera, Color3, DirectionalLight, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Camera, type Light, type Material, Matrix, type Scene } from "@babylonjs/core";
+import { flatPartOf, flattenCreation, type FlatMotion, type FlatPart, type PartGeom, type PartXf } from "@minik/core";
+import { bounds } from "@minik/geo";
+import { buildPrintAtlas, geoToBabylon, CreationBaker, M_PER_U, mergeOverlays, mergePlaced, OverlayMaterials, overlayMesh, partOverlays, previewMatrix, type NodeFrame, type PartRecipes, type PrintAtlas } from "@minik/render";
+import type { Mesh as GeoMesh } from "@minik/geo";
 import type { Creation, SaveRoot } from "@minik/schema";
 import type { ContentDb } from "@minik/content";
 import type { Hit } from "./session";
@@ -42,7 +44,13 @@ export class EditorStage {
   private readonly content: ContentDb;
   private readonly material: Material;
   private readonly baker: CreationBaker;
+  /** Baskı ve desen bindirmeleri: adadaki yaratımla aynı malzeme ve aynı yüz (`render/creation/overlay`). */
+  private readonly overlayMats: OverlayMaterials;
+  private printMat: Material | null = null;
+  private atlasSig = "";
   private readonly parts = new Map<number, PartMesh>();
+  /** Canlandır ön izlemesi için parçanın düğüm çerçevesi (yerel kutu ve konum). */
+  private readonly frames = new WeakMap<Mesh, NodeFrame>();
   private readonly statics: Mesh[] = [];
   private readonly lights: Light[] = [];
   private readonly saved: Array<{ light: Light; mask: number }> = [];
@@ -60,6 +68,7 @@ export class EditorStage {
     this.material = o.material;
     this.baker = new CreationBaker(o.recipes);
     const scene = o.scene;
+    this.overlayMats = new OverlayMaterials(scene);
     this.root = new TransformNode("editor_root", scene);
     this.root.position.copyFrom(OFFSET);
 
@@ -267,21 +276,39 @@ export class EditorStage {
 
   // --- Parçalar -------------------------------------------------------------------
 
-  private flatMesh(flat: FlatPart, offset: readonly [number, number, number], bare: boolean): Mesh {
+  private flatMesh(flat: FlatPart, offset: readonly [number, number, number], bare: boolean, atlas: PrintAtlas | null = null): Mesh {
     const defaults = this.content.get<{ defaultColors?: number[] }>(flat.recipeId)?.defaultColors;
     const mesh = this.baker.partMesh(flat, 0, defaults);
     const t = flat.transform;
-    const placed = mergePlaced([
-      {
-        mesh,
-        pos: bare ? [0, 0, 0] : [(t.pos[0] + offset[0]) * M_PER_U, (t.pos[1] + offset[1]) * M_PER_U, (t.pos[2] + offset[2]) * M_PER_U],
-        yaw: bare ? 0 : t.yaw,
-      },
-    ]);
+    const pos: [number, number, number] = bare ? [0, 0, 0] : [(t.pos[0] + offset[0]) * M_PER_U, (t.pos[1] + offset[1]) * M_PER_U, (t.pos[2] + offset[2]) * M_PER_U];
+    const yaw = bare ? 0 : t.yaw;
+    const placed = mergePlaced([{ mesh, pos, yaw }]);
     const m = geoToBabylon("editor_part", placed, this.scene, this.material);
     m.layerMask = EDITOR_LAYER;
     m.parent = this.root;
+    if (!bare) {
+      this.addOverlays(m, flat, mesh, pos, yaw, atlas);
+      const b = bounds(mesh);
+      const cx = (b.min[0] + b.max[0]) / 2;
+      const cz = (b.min[2] + b.max[2]) / 2;
+      this.frames.set(m, { pos, yaw, pivot: [cx, b.min[1], cz, (b.min[1] + b.max[1]) / 2], hinge: [b.min[0], cz] });
+    }
     return m;
+  }
+
+  /** Baskı ve desen bindirmeleri parçanın çocuğudur: Canlandır önizlemesi ve kesit onunla birlikte gider. */
+  private addOverlays(m: Mesh, flat: FlatPart, local: GeoMesh, pos: [number, number, number], yaw: number, atlas: PrintAtlas | null): void {
+    const ov = partOverlays(flat, local, atlas, flat.colors.length);
+    const add = (geo: Parameters<typeof overlayMesh>[2] | null, mat: Material | null, name: string) => {
+      if (!geo || !mat) return;
+      const placed = mergeOverlays([{ geo, pos, yaw }]);
+      if (!placed) return;
+      const o = overlayMesh(this.scene, name, placed, mat);
+      o.layerMask = EDITOR_LAYER;
+      o.parent = m;
+    };
+    add(ov.print, this.printMat, "editor_print");
+    add(ov.pattern, ov.pattern ? this.overlayMats.pattern(ov.patternKind) : null, "editor_pattern");
   }
 
   /**
@@ -292,14 +319,23 @@ export class EditorStage {
     const flat = flattenCreation(root, this.content, c);
     const pivot = flat.pivot;
     const seen = new Set<number>();
+    // Baskı atlası: bütün çizimler tek dokuda (adadaki pişirmeyle aynı); çizim kümesi değişirse yenilenir.
+    const atlas = buildPrintAtlas(flat.parts.flatMap((fp) => (fp.drawing !== undefined ? [fp.drawing] : [])));
+    const aSig = atlas ? [...atlas.slots.keys()].join("|") : "";
+    if (aSig !== this.atlasSig) {
+      this.atlasSig = aSig;
+      this.overlayMats.disposePrint(this.printMat);
+      this.printMat = atlas ? this.overlayMats.print("editor_print_mat", atlas.rgba) : null;
+    }
     for (const fp of flat.parts) {
       const pid = fp.path[fp.path.length - 1]!;
       seen.add(pid);
-      const sig = `${fp.recipeId}|${JSON.stringify(fp.params)}|${fp.transform.pos.join(",")}|${fp.transform.yaw}|${fp.transform.tilt}|${fp.transform.scale.join(",")}|${fp.colors.join(",")}|${pivot[0]},${pivot[2]}`;
+      const slot = fp.drawing !== undefined ? (atlas?.slots.get(fp.drawing) ?? -1) : -1;
+      const sig = `${fp.recipeId}|${JSON.stringify(fp.params)}|${fp.transform.pos.join(",")}|${fp.transform.yaw}|${fp.transform.tilt}|${fp.transform.scale.join(",")}|${fp.colors.join(",")}|${pivot[0]},${pivot[2]}|${fp.pattern ? JSON.stringify(fp.pattern) : ""}|${slot >= 0 ? `${aSig}#${slot}` : ""}`;
       const have = this.parts.get(pid);
       if (have?.sig === sig) continue;
       have?.mesh.dispose();
-      const mesh = this.flatMesh(fp, pivot, false);
+      const mesh = this.flatMesh(fp, pivot, false, atlas);
       mesh.metadata = { editorPid: pid };
       mesh.isPickable = true;
       mesh.setEnabled(this.shown);
@@ -328,6 +364,23 @@ export class EditorStage {
       this.selBox.parent = this.root;
       this.selBox.setEnabled(this.shown);
     } else this.selBox.setEnabled(false);
+  }
+
+  /**
+   * Canlandır ön izlemesi: adadaki düğümle aynı matematik (`render/creation/motion-math`), parçanın
+   * yerel eksenlerinde. Dokununca aç/kapa ön izlemede kendiliğinden gidip gelir.
+   */
+  preview(pid: number, motions: readonly FlatMotion[], t: number, reduced: boolean): void {
+    const mesh = this.parts.get(pid)?.mesh;
+    const f = mesh ? this.frames.get(mesh) : undefined;
+    if (!mesh || !f) return;
+    const open = reduced ? 0 : 0.5 - 0.5 * Math.cos((t % 2.4) * ((Math.PI * 2) / 2.4));
+    const m = new Float32Array(16);
+    mesh.setPreTransformMatrix(previewMatrix(m, 0, motions, f, t, open, reduced) ? Matrix.FromArray(m) : Matrix.Identity());
+  }
+
+  stopPreview(pid: number): void {
+    this.parts.get(pid)?.mesh.setPreTransformMatrix(Matrix.Identity());
   }
 
   /** Parçanın sahne mesh'i (editor-tools: kat kesiti, canlandırma önizlemesi, baskı çıkartması). */
@@ -384,6 +437,7 @@ export class EditorStage {
     this.ghost?.mesh.dispose();
     for (const m of this.statics) m.dispose(false, true);
     for (const l of this.lights) l.dispose();
+    this.overlayMats.dispose();
     this.camera.dispose();
     this.root.dispose();
   }

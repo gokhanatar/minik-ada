@@ -1,4 +1,4 @@
-import { SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
+import { PlanBody, SCHEMA_BY_PREFIX, type Achievement, type Building, type Collection, type Condition, type Cost, type Decoration, type EventDef, type Item, type Pet, type Purchase, type Recipe, type Research } from "@minik/schema";
 import { z } from "zod";
 
 /**
@@ -132,6 +132,23 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
       if (it.defaultColors.length !== it.colorChannels) issues.push({ rule: "V-P04", file, id, message: "defaultColors uzunluğu colorChannels'a eşit olmalı" });
       if (it.spatial?.interactionPoints?.length && it.spatial.scaleClass !== "FIXED") issues.push({ rule: "V-P06", file, id, message: "etkileşim noktalı nesne FIXED olmalı" });
       if (it.free && it.kind === "decoration") issues.push({ rule: "V-P07", file, id, message: "dekor bedelsiz olamaz; bedelsiz olan temel yapı parçalarıdır" });
+      if (it.sourcePlan) {
+        // Aç ve değiştir (docs/14 §3.11): kaynak plan yapı parçalarından kurulu, <= 40 parça, modülsüz.
+        const pl = PlanBody.safeParse(it.sourcePlan);
+        if (!pl.success) issues.push({ rule: "V-P12", file, id, message: `sourcePlan plan gövdesi değil: ${pl.error.issues[0]?.message ?? "?"}` });
+        else {
+          const [, , , , assets, rows, mods, , drawings, from] = pl.data;
+          if (!it.openable) issues.push({ rule: "V-P12", file, id, message: "sourcePlan openable: true ister" });
+          if (rows.length === 0 || rows.length > 40) issues.push({ rule: "V-P12", file, id, message: "sourcePlan 1..40 parça içermeli (Atölye L1 bütçesi)" });
+          if (mods.length > 0 || drawings.length > 0) issues.push({ rule: "V-P12", file, id, message: "sourcePlan modül ya da çizim taşımaz" });
+          if (from !== id) issues.push({ rule: "V-P12", file, id, message: "sourcePlan derivedFrom kendi kimliği olmalı" });
+          for (const [a] of assets) {
+            if (!a.startsWith("part.")) issues.push({ rule: "V-P12", file, id, message: `sourcePlan yalnızca yapı parçası kullanır: ${a}` });
+            else ref(file, id, a, "part");
+          }
+          for (const r of rows) if (r[0] < 0 || r[0] >= assets.length) issues.push({ rule: "V-P12", file, id, message: "sourcePlan varlık indeksi aralık dışı" });
+        }
+      }
       if (it.kind === "part") {
         // Yapı parçası kuralları (docs/14 §3.6, §3.22; docs/15 §3.1, §3.12).
         if (!it.family || !it.geo?.recipe) issues.push({ rule: "V-P08", file, id, message: "parça aile ve geometri reçetesi ister" });

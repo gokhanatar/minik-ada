@@ -192,6 +192,12 @@ export class UiModel {
     this.deps.controller.placePlan?.(id);
   }
 
+  /** Katalog nesnesini editörde aç ve değiştir olarak açar; yapı çekmecesi kapanır. */
+  editDef(ref: string): void {
+    this.sheet = "closed";
+    this.deps.controller.editDef?.(ref);
+  }
+
   toggleFavorite(ref: string): void {
     this.deps.controller.dispatch({ type: "inventory.toggleFavorite", payload: { ref } });
   }

@@ -244,10 +244,23 @@ export type CreationPartTuple = z.infer<typeof CreationPartTuple>;
 
 /** Canlandır davranışı (docs/14 §3.9): defIx = `beh.*` idTable indeksi. */
 export const PartBehavior = z.looseObject({ defIx: int().min(0), trigger: z.enum(["always", "tap"]), params: ParamMap });
+/**
+ * Parametrik desen (docs/14 §3.7): kind 1 çizgi, 2 puan, 3 kareli, 4 dalga; ch uygulandığı renk kanalı;
+ * color ikinci renk (palet indeksi); size 1..4 (periyot 2/4/8/16 U); angle x 45 derece. Parça başına en çok 1.
+ */
+export const PartPattern = z.looseObject({
+  kind: int().min(1).max(4),
+  ch: int().min(0).max(2),
+  color: ColorIx,
+  size: int().min(1).max(4),
+  angle: int().min(0).max(3),
+});
+export type PartPattern = z.infer<typeof PartPattern>;
 export const PartExtra = z.looseObject({
   handles: ParamMap.optional(),
   behaviors: z.array(PartBehavior).min(1).max(2).optional(),
   drawingId: Uid.optional(),
+  pattern: PartPattern.optional(),
 });
 export type PartExtra = z.infer<typeof PartExtra>;
 
@@ -291,6 +304,8 @@ export const PlanPartExtra = z.tuple([
   z.array(z.tuple([ParamKey, int()])).max(6),
   z.array(z.tuple([int().min(0), int().min(0).max(1), z.array(z.tuple([ParamKey, int()])).max(8)])).max(2),
   int().min(-1).max(7),
+  /** Desen: [kind, ch, color, size, angle]. */
+  z.tuple([int().min(1).max(4), int().min(0).max(2), ColorIx, int().min(1).max(4), int().min(0).max(3)]).optional(),
 ]);
 export const PlanPartRow = z.tuple([
   int().min(-64).max(511),
