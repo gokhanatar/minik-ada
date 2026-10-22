@@ -13,7 +13,8 @@
   // Üst yuvalar (görev balonu, profil) da sayfa açıkken gizli: yarım sayfa ekranın yarısını aşmasın.
   // Yan sütunda 2+ düğme varsa tek "araçlar" düğmesine toplanır (nadir kullanılanlar kenarda küçük).
   let menuOpen = $state(false);
-  const slots = $derived((area === "side" && m.placement.mode !== "none") || m.sheet !== "closed" ? [] : m.hudSlots.filter((s) => s.area === area));
+  const shown = (id: string) => !m.gate.on || id.startsWith("tut.") || id === "visit.home" || m.gate.open.includes(`hud.${id}`);
+  const slots = $derived((area === "side" && m.placement.mode !== "none") || m.sheet !== "closed" ? [] : m.hudSlots.filter((s) => s.area === area && shown(s.id)));
 </script>
 
 {#if slots.length}
@@ -29,6 +30,7 @@
         {:else}
           <IconButton
             icon={s.icon}
+            tut={`slot.${s.id}`}
             size={56}
             label={m.t(s.labelKey)}
             attention={s.attention ?? false}

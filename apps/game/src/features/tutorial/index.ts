@@ -1,0 +1,550 @@
+import { CONFIRMABLE } from "@minik/core";
+import type { Intent, Point } from "@minik/input";
+import { PoseProjector } from "@minik/render";
+import type { Tutorial } from "@minik/schema";
+import { hasPanel, NO_HINT, type HintPoint, type HintSource, type HintView } from "@minik/ui";
+import { registerFeature, type GameContext } from "../../app/context";
+import { FlyLayer } from "../avatar/fly";
+import { groundHit } from "../avatar/ground";
+import { getServices } from "../services";
+import { allClosed, CAMERA_PASS_DELTA, Ladder, loadSteps, parseTarget, plan, RevealQueue, rewardOf, stepState, uiSelectors, wantedProps, type Caps, type Finish, type HintTarget } from "./logic";
+import { Props, type PropSpec } from "./props";
+import { Wow } from "./wow";
+
+/**
+ * İlk 60 dakika öğreticisi (docs/61, docs/66 İP-14). 33 adım `packages/content/defs/tut`; durum
+ * `player.flags` (`tut.on`, `hud.*`, `<adım>.done|skip|paid`). Adımlar mevcut komut ve olaylarla
+ * ilerler (durum koşulu ya da olay adı); yaratım editörü yokken D bölümü atlanır, editör paneli
+ * kayıtlanınca aynı olay adlarıyla (`panel:creation`, `creation.*`) ilerler. İpucu merdiveni
+ * 0/6/14/25/45 sn (boşta süre, oyuncu komutuyla sıfırlanır); HUD öğeleri kuyrukla (>= 20 sn arayla,
+ * aynı anda 1) belirir. Yazı yoktur: parmak hayaleti, halka, piktogram, ses ve titreşim.
+ * `?tut=0`: öğretici kapalı (HUD tam), e2e ve geliştirme için.
+ */
+
+const PANEL = "hint";
+const SKIPPED_PANEL_IDS = new Set([PANEL]);
+const VOICE_SLOT = "tut.voice";
+const STEP = { camera: "tut.arrive.camera_03" } as const;
+
+let offs: Array<() => void> = [];
+
+function mount(ctx: GameContext): void {
+  const steps = loadSteps(ctx.content);
+  const root = () => ctx.store.getRoot();
+  const flag = (k: string) => root().player.flags[k] === true;
+  if (steps.length === 0 || !flag("tut.on") || flag("hud.all")) return;
+  const setFlag = (key: string, value = true) => void ctx.store.dispatch({ type: "tutorial.flag", payload: { key, value } }, "system");
+  if (ctx.params.get("tut") === "0") {
+    setFlag("hud.all");
+    return;
+  }
+
+  const reduced = () => root().player.settings.reducedMotion;
+  const viewport = () => ({ width: ctx.canvas.clientWidth, height: ctx.canvas.clientHeight });
+  const proj = new PoseProjector();
+  const props = new Props(ctx.scene, (x, z) => ctx.island.heightAt(x, z));
+  const fly = new FlyLayer(ctx.uiHost);
+  const wow = new Wow(ctx.uiHost);
+  const ladder = new Ladder();
+  const queue = new RevealQueue();
+  const signals = new Set<string>();
+  const slotOffs: Array<() => void> = [];
+  let dead = false;
+  let dirty = true;
+  let active: Tutorial | null = null;
+  let reactive: Tutorial | null = null;
+  let sampleIds: string[] = [];
+  let prevIdle = 0;
+  let bounceT = 0;
+  let keyBase = 0;
+  let ghost = false;
+  let selected: number | null = null;
+  let lastRedo = ctx.store.getState().session.redo.island.length;
+  let wasVisiting = false;
+  let camBase: number | null = null;
+  let autoPlace = false;
+  let autoFixed = false;
+  let invalidNow = false;
+  let wasInvalid = false;
+
+  // Açılış sisi: şişe bitmediyse ada soluk görünür (docs/61 §3.4 A1).
+  const bottle = steps[0];
+  wow.reducedMotion = reduced();
+  fly.reducedMotion = reduced();
+  if (bottle && stepState(root().player.flags, bottle.id) === "open") wow.setHaze(true);
+
+  const caps = (): Caps => ({ editor: hasPanel("creation") || hasPanel("editor"), sampleIsland: sampleIds.length > 0 });
+  const svc = getServices();
+  void svc?.social.listSampleIslands().then((r) => {
+    if (!r.ok) return;
+    sampleIds = r.value.flatMap((c) => (c.ref.source === "sample" ? [c.ref.id] : []));
+    dirty = true;
+  });
+
+  // ---------------------------------------------------------------- HUD yuvaları
+  const model = ctx.uiHandle.model;
+  const voiceSlot = (attention: boolean) =>
+    ctx.ui.hudSlots.add({
+      id: VOICE_SLOT,
+      area: "top",
+      icon: "icon.tut.voice",
+      labelKey: "ui.tut.voice",
+      order: -50,
+      attention,
+      press: () => void ctx.ui.dispatch({ type: "settings.set", payload: { set: { voiceGuide: !root().player.settings.voiceGuide } } }),
+    });
+  // İlk karede köşede tek öğe: bir kez hafifçe atar (dikkat), sonra durur.
+  voiceSlot(true);
+  let voiceCalm = false;
+  const addSlot = (id: string, icon: string, labelKey: string, order: number, press: () => void) => {
+    slotOffs.push(ctx.ui.hudSlots.add({ id, area: "side", icon, labelKey, order, press }));
+  };
+  let camSlots = false;
+  const syncSlots = () => {
+    if (flag("hud.cam") && !camSlots) {
+      camSlots = true;
+      addSlot("tut.cam_in", "icon.tut.zoom_in", "ui.tut.cam_in", -40, () => ctx.rig.zoomStep(1));
+      addSlot("tut.cam_out", "icon.tut.zoom_out", "ui.tut.cam_out", -39, () => ctx.rig.zoomStep(-1));
+      addSlot("tut.cam_rot", "icon.tut.rotate", "ui.tut.cam_rot", -38, () => ctx.rig.yawStep(1));
+    }
+  };
+
+  // ---------------------------------------------------------------- ekran noktaları ve hedefler
+  const screenOf = (x: number, y: number, z: number): HintPoint | null => {
+    proj.set(ctx.rig.current, viewport());
+    const p = proj.project(x, y, z);
+    const v = viewport();
+    return p && p.x > 8 && p.y > 8 && p.x < v.width - 8 && p.y < v.height - 8 ? { x: p.x, y: p.y } : null;
+  };
+  const propKeyOf = (s: Tutorial): string | null => (s.spawn ? `${s.spawn.kind}:${s.spawn.at}:${s.spawn.asset ?? ""}` : null);
+
+  const objectMatches = (t: HintTarget): Array<{ x: number; z: number }> => {
+    const r = root();
+    const out: Array<{ x: number; z: number }> = [];
+    for (const o of r.islands[0]?.objects ?? []) {
+      const ref = r.idTable[o[1]];
+      if (!ref) continue;
+      const def = ctx.content.get<{ tags?: string[]; gather?: unknown }>(ref);
+      const ok = t.kind === "object" ? ref === t.key : t.key === "gather" ? !!def?.gather : (def?.tags ?? []).includes(t.key);
+      if (ok) out.push({ x: o[2] / 16, z: o[4] / 16 });
+    }
+    return out;
+  };
+
+  const resolve = (t: HintTarget | null, step: Tutorial): HintPoint | null => {
+    if (!t) return null;
+    if (t.kind === "prop") {
+      const k = propKeyOf(step);
+      const c = k ? props.centerOf(k) : null;
+      return c ? screenOf(c.x, c.y, c.z) : null;
+    }
+    if (t.kind === "ui") {
+      for (const sel of uiSelectors(t.key)) {
+        const el = ctx.uiHost.querySelector(sel);
+        const r = el?.getBoundingClientRect();
+        if (r && r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 3 };
+      }
+      return null;
+    }
+    const list = objectMatches(t);
+    if (!list.length) return null;
+    const cx = ctx.rig.desired.tx;
+    const cz = ctx.rig.desired.tz;
+    const near = list.slice().sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0]!;
+    return screenOf(near.x, 1.2, near.z);
+  };
+
+  /** Hedefin dünya noktası (kamera kayması, karakter bakışı); arayüz hedefinde null. */
+  const worldOf = (t: HintTarget | null, step: Tutorial): { x: number; z: number } | null => {
+    if (!t || t.kind === "ui") return null;
+    if (t.kind === "prop") {
+      const k = propKeyOf(step);
+      const c = k ? props.centerOf(k) : null;
+      return c ? { x: c.x, z: c.z } : null;
+    }
+    return objectMatches(t)[0] ?? null;
+  };
+
+  // ---------------------------------------------------------------- adım bitirme
+  const celebrate = (s: Tutorial) => {
+    if (!s.celebration) return;
+    wow.show(s.celebration.includes("letter") ? "letter" : "sparkle");
+    if (!root().player.settings.reducedEffects) ctx.audio.director.cue("event.confetti");
+    navigator.vibrate?.(12);
+  };
+  const finish = (f: Finish) => {
+    const def = steps.find((s) => s.id === f.id);
+    if (!def) return;
+    const reward = f.state === "done" ? rewardOf(def) : {};
+    const r = ctx.store.dispatch({ type: "tutorial.finish", payload: { id: f.id, state: f.state, ...reward } }, "system");
+    if (!r.ok) {
+      ctx.log.event("tutorial", "finish_rejected", { id: f.id, code: r.code });
+      return;
+    }
+    ctx.log.event("tutorial", "step", { id: f.id, state: f.state });
+    if (f.state !== "done") return;
+    celebrate(def);
+    if (def.revealNow[0] && !flag(def.revealNow[0])) setFlag(queue.now(def.revealNow[0], ctx.loop.playMs));
+  };
+
+  const run = () => {
+    const p = plan(root(), steps, new Set(signals), caps(), ctx.content);
+    signals.clear();
+    for (const f of p.finish) finish(f);
+    const r = root();
+    props.sync(wantedProps(r, steps, caps(), ctx.content));
+    // Biten ve açılan adımların HUD öğeleri kuyruğa girer (kapanıp açılmada da tutarlı kalır).
+    for (const s of steps) {
+      const st = stepState(r.player.flags, s.id);
+      if (st !== "open" || s === p.active) queue.enqueue([...s.reveals, ...(st !== "open" ? s.revealNow : [])], flag);
+    }
+    if (p.active !== active) {
+      active = p.active;
+      ladder.reset();
+      prevIdle = 0;
+      keyBase += 10;
+      camBase = null;
+      autoPlace = false;
+    }
+    if (allClosed(r, steps)) setFlag("hud.all");
+  };
+
+  // ---------------------------------------------------------------- sinyaller
+  const signal = (name: string) => {
+    signals.add(name);
+    dirty = true;
+  };
+  offs.push(
+    ctx.store.events.subscribe((e, origin) => {
+      if (origin === "replay") return;
+      // Oyuncunun her komutu merdiveni sıfırlar; öğreticinin kendi (sistem) komutları sıfırlamaz.
+      if (origin !== "system") ladder.reset();
+      signal(e.type);
+    }),
+    ctx.store.subscribe((s) => {
+      const n = s.session.redo.island.length;
+      if (n > lastRedo) signal("tut.undone");
+      lastRedo = n;
+      dirty = true;
+    }),
+    ctx.ui.onEvent((e) => {
+      if (e.type === "panel.opened" && !SKIPPED_PANEL_IDS.has(e.id)) {
+        signal(`panel:${e.id}`);
+        ladder.reset();
+      } else if (e.type === "custom") signal(e.name);
+    }),
+    ctx.placement.onStatus((s) => {
+      ghost = s.status !== "NONE";
+      selected = s.selected;
+      invalidNow = ghost && !(CONFIRMABLE as ReadonlySet<string>).has(s.status);
+      if (invalidNow && !wasInvalid) signal("tut.placement_invalid");
+      if (!invalidNow && wasInvalid && ghost) signal("tut.placement_fixed");
+      wasInvalid = invalidNow;
+      // "Benim yerime yap": hayalet gelince geçerliyse onayla, değilse bir kez en yakın geçerliye kaydır.
+      if (autoPlace && ghost) {
+        if (!invalidNow) {
+          autoPlace = false;
+          ctx.placement.confirm();
+        } else if (!autoFixed && s.fixes.length > 0) {
+          autoFixed = true;
+          ctx.placement.applyFix(0);
+        }
+      }
+      if (!ghost) autoPlace = false;
+    }),
+  );
+
+  // Tepki: görünen reaktif adım (geçersiz yerleşim) açık mı.
+  const reactiveStep = steps.find((s) => s.mode === "reactive") ?? null;
+  const syncReactive = () => {
+    if (!reactiveStep) return;
+    const st = stepState(root().player.flags, reactiveStep.id);
+    if (st !== "open") {
+      reactive = null;
+      return;
+    }
+    if (invalidNow && !reactive) {
+      reactive = reactiveStep;
+      ladder.reset();
+      prevIdle = 0;
+      keyBase += 10;
+    } else if (!invalidNow && reactive) {
+      reactive = null;
+      if (wasInvalid === false && ghost) finish({ id: reactiveStep.id, state: "done" });
+    }
+  };
+
+  // ---------------------------------------------------------------- dünya dokunuşları
+  const tapProp = (at: Point): string | null => {
+    proj.set(ctx.rig.current, viewport());
+    let best: { key: string; d: number } | null = null;
+    for (const p of props.all()) {
+      if (p.leaving || p.spec.kind === "ring") continue;
+      const c = props.centerOf(p.spec.key);
+      const sp = c ? proj.project(c.x, c.y, c.z) : null;
+      if (!sp) continue;
+      const rad = Math.max(40, proj.pxPerM(sp.depth) * 0.95);
+      const d = Math.hypot(sp.x - at.x, sp.y - at.y);
+      if (d <= rad && (!best || d < best.d)) best = { key: p.spec.key, d };
+    }
+    return best?.key ?? null;
+  };
+
+  const onPropTap = (spec: PropSpec): void => {
+    const p = props.get(spec.key);
+    if (!p) return;
+    const pt = (() => {
+      const c = props.centerOf(spec.key);
+      return c ? screenOf(c.x, c.y, c.z) : null;
+    })();
+    switch (spec.kind) {
+      case "bottle":
+        p.open();
+        wow.clearHaze();
+        ctx.audio.director.cue("build.unbox");
+        navigator.vibrate?.(10);
+        signal("tut.bottle_opened");
+        break;
+      case "chest":
+        p.open();
+        ctx.audio.director.cue("build.unbox");
+        navigator.vibrate?.(18);
+        if (pt) {
+          fly.launch("sikke", pt, 4);
+          fly.launch("me", pt, 1);
+        }
+        signal("tut.chest_opened");
+        break;
+      case "gift_box":
+        if (spec.asset && !ghost) {
+          model.beginPlace(spec.asset);
+          ctx.audio.director.cue("ui.tap");
+        }
+        break;
+      case "invite_bottle": {
+        const id = sampleIds[0];
+        if (id && ctx.services.visit.enterSample(id)) {
+          p.open();
+          ctx.audio.director.cue("ui.reward");
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
+  /** Zemin dokunuşu: halka ve sandığa yürüme (karakteri avatar özelliği yürütür). */
+  const onGroundTap = (at: Point): void => {
+    proj.set(ctx.rig.current, viewport());
+    const g = groundHit(proj.ray(at.x, at.y), (x, z) => Math.max(0, ctx.island.heightAt(x, z)));
+    if (!g) return;
+    for (const p of props.all()) {
+      if (p.leaving) continue;
+      if (p.spec.kind === "ring" && Math.hypot(p.x - g.x, p.z - g.z) <= 2.2) signal("tut.ring_reached");
+      if (p.spec.kind === "chest" && Math.hypot(p.x - g.x, p.z - g.z) <= 3.5) signal("tut.chest_near");
+    }
+  };
+
+  const inter = ctx.interactions;
+  const origHandle = inter.handleIntent;
+  inter.handleIntent = function (this: typeof inter, i: Intent): boolean {
+    // Oyuncunun her girdisi (dokunuş, kamera hareketi) merdiveni sıfırlar.
+    if (i.type !== "cam.pan.end" && i.type !== "cam.two.end") ladder.reset();
+    if (i.type === "tap" && !i.double && !ghost && selected === null && !ctx.services.photo.active && !ctx.services.visit.active) {
+      const key = tapProp(i.at);
+      const spec = key ? props.get(key)?.spec : undefined;
+      if (spec) {
+        onPropTap(spec);
+        return true;
+      }
+      if (i.target === "ground") onGroundTap(i.at);
+    }
+    return origHandle.call(inter, i);
+  };
+  offs.push(() => {
+    inter.handleIntent = origHandle;
+  });
+
+  // ---------------------------------------------------------------- atla ve "benim yerime yap"
+  const teardown = () => {
+    if (dead) return;
+    dead = true;
+    ctx.ui.close(PANEL);
+    props.dispose();
+    wow.dispose();
+    fly.dispose();
+    for (const f of slotOffs.splice(0)) f();
+    ctx.ui.hudSlots.remove(VOICE_SLOT);
+  };
+  const stepNow = (): Tutorial | null => reactive ?? active;
+  const listeners = new Set<() => void>();
+  let view: HintView = NO_HINT;
+  let viewKey = "";
+  const source: HintSource = {
+    view: () => view,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    skip(all) {
+      if (all) {
+        setFlag("hud.all");
+        return;
+      }
+      const s = stepNow();
+      if (s) finish({ id: s.id, state: "skipped" });
+      reactive = null;
+      dirty = true;
+    },
+    doIt() {
+      const s = stepNow();
+      if (!s) return;
+      ladder.reset();
+      const k = propKeyOf(s);
+      const spec = k ? props.get(k)?.spec : undefined;
+      if (spec) {
+        if (spec.kind === "gift_box") {
+          autoPlace = true;
+          autoFixed = false;
+        }
+        onPropTap(spec);
+        if (spec.kind === "ring") signal("tut.ring_reached");
+        return;
+      }
+      const t = parseTarget(s.hints[0]?.target);
+      if (t?.kind === "ui") {
+        for (const sel of uiSelectors(t.key)) {
+          const el = ctx.uiHost.querySelector<HTMLElement>(sel);
+          if (el) {
+            el.click();
+            return;
+          }
+        }
+      }
+    },
+  };
+  const publish = (next: HintView) => {
+    const k = JSON.stringify(next);
+    if (k === viewKey) return;
+    viewKey = k;
+    view = next;
+    for (const fn of [...listeners]) fn();
+  };
+  ctx.ui.open(PANEL, { source });
+
+  // ---------------------------------------------------------------- kare
+  const busy = (): boolean => {
+    const panelOpen = model.panels.some((p) => !SKIPPED_PANEL_IDS.has(p.id));
+    const placingBox = ghost && !!active?.spawn && active.spawn.kind === "gift_box";
+    return panelOpen || ctx.services.photo.active || ctx.services.visit.active || (ghost && !placingBox && !reactive);
+  };
+
+  const computeView = (): HintView => {
+    const s = stepNow();
+    if (!s) return NO_HINT;
+    const reached = ladder.reached(s.hints);
+    const has = (k: Tutorial["hints"][number]["kind"]) => reached.find((h) => h.kind === k);
+    let target = parseTarget(s.hints[0]?.target);
+    // Kutu hayalet olarak elde: hedef onay düğmesi.
+    if (ghost && active === s && s.spawn?.kind === "gift_box") target = { kind: "ui", key: "place.confirm" };
+    const at = resolve(target, s);
+    const f = has("ghost_finger");
+    const gesture = ghost && s.spawn?.kind === "gift_box" ? "tap" : f?.gesture === "tap_then_drag" ? "tap" : (f?.gesture ?? "tap");
+    const key = keyBase + reached.length;
+    return {
+      at,
+      to: null,
+      finger: at && f ? gesture : null,
+      ring: !!at && !!has("object_wiggle"),
+      doIt: !!at && !!has("offer_do_it_for_me") && (!!propKeyOf(s) || target?.kind === "ui"),
+      skipBounce: bounceT > 0,
+      skip: true,
+      key,
+    };
+  };
+
+  const stepsOne = () => {
+    const wiggle = new Set<string>();
+    const s = stepNow();
+    if (s && !busy()) {
+      const k = propKeyOf(s);
+      if (k && ladder.reached(s.hints).some((h) => h.kind === "object_wiggle")) wiggle.add(k);
+    }
+    return wiggle;
+  };
+
+  offs.push(
+    ctx.loop.onFrame((dt) => {
+      if (dead) return;
+      if (flag("hud.all")) {
+        teardown();
+        return;
+      }
+      wow.reducedMotion = fly.reducedMotion = reduced();
+      if (dirty) {
+        dirty = false;
+        run();
+        syncSlots();
+      }
+      syncReactive();
+      // HUD belirme kuyruğu: aynı anda 1, >= 20 sn arayla.
+      const k = queue.next(ctx.loop.playMs, flag);
+      if (k) setFlag(k);
+      // Köşedeki hoparlörün "bir kez atma"sı ilk 4 sn'den sonra söner.
+      if (!voiceCalm && ctx.loop.playMs > 4000) {
+        voiceCalm = true;
+        voiceSlot(false);
+      }
+      // Ziyaret kenarları: örnek adaya giriş ve eve dönüş.
+      const visiting = ctx.services.visit.active;
+      if (visiting && !wasVisiting) signal("tut.sample_visited");
+      if (!visiting && wasVisiting) signal("tut.sample_returned");
+      wasVisiting = visiting;
+      // Kamera adımı: uzaklıkta %20 değişim.
+      if (active?.id === STEP.camera) {
+        const d = ctx.rig.desired.dist;
+        if (camBase === null) camBase = d;
+        else if (Math.abs(d - camBase) / camBase >= CAMERA_PASS_DELTA) signal("tut.camera_zoomed");
+      }
+      // Merdiven.
+      const s = stepNow();
+      const b = busy();
+      prevIdle = ladder.idle;
+      ladder.tick(dt, b);
+      if (s && !b) {
+        for (const h of ladder.crossed(s.hints, prevIdle)) {
+          const t = parseTarget(h.target ?? s.hints[0]?.target);
+          const w = worldOf(t, s);
+          if (h.kind === "character_point") {
+            if (w) ctx.ui.emit("avatar.look", w);
+            if (root().player.settings.voiceGuide) ctx.audio.director.cue("char.exclaim");
+          } else if (h.kind === "camera_nudge" && w && !ctx.services.photo.active) ctx.rig.focus(w.x, 0, w.z, 1e6);
+          if (h.afterIdleSec >= 25 && bounceT <= 0) bounceT = 0.75;
+        }
+      }
+      if (bounceT > 0) bounceT -= dt;
+      props.update(dt, stepsOne(), reduced());
+      fly.frame(dt * 1000);
+      wow.frame(dt);
+      publish(computeView());
+    }),
+  );
+
+  offs.push(teardown);
+  offs.push(() => {
+    for (const f of slotOffs.splice(0)) f();
+    ctx.ui.hudSlots.remove(VOICE_SLOT);
+  });
+
+  if (ctx.dev) (window as unknown as Record<string, unknown>)["__minikTut"] = { steps, props, signal, run: () => void (dirty = true), screen: (k: string) => { const c = props.centerOf(k); return c ? screenOf(c.x, c.y, c.z) : null; }, get active() { return active; }, ladder, queue };
+}
+
+registerFeature({
+  id: "tutorial",
+  mount,
+  dispose() {
+    for (const f of offs.reverse()) f();
+    offs = [];
+  },
+});

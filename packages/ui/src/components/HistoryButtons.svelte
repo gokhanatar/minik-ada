@@ -26,6 +26,7 @@
     <div class="slot">
       <IconButton
         icon="undo"
+        tut="hud.undo"
         {size}
         label={m.t("ui.icon.act.undo")}
         aria={m.t("a11y.history.undo", { action: label(h.undoKey) })}

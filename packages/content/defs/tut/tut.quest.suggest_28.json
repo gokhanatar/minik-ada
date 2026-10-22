@@ -1,0 +1,65 @@
+{
+  "id": "tut.quest.suggest_28",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_e"
+  ],
+  "block": "E",
+  "targetSec": 2340,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "any",
+    "of": [
+      {
+        "type": "flag",
+        "key": "tut.npc.request_27.done"
+      },
+      {
+        "type": "flag",
+        "key": "tut.npc.request_27.skip"
+      }
+    ]
+  },
+  "doneOn": [
+    "panel:book"
+  ],
+  "reveals": [
+    "hud.book",
+    "hud.quest"
+  ],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:hud.book"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "ui:hud.book"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "ui:hud.book"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "ui:hud.book"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "ui:hud.book"
+    }
+  ],
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

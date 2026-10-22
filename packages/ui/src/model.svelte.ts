@@ -5,6 +5,7 @@ import {
   selectBalances,
   selectCreations,
   selectFlags,
+  selectGate,
   selectHistory,
   selectHud,
   selectNav,
@@ -13,6 +14,7 @@ import {
   selectShelves,
   type CatalogFilters,
   type CatalogFlags,
+  type GateView,
   type CreationEntry,
   type HistoryView,
   type PlanEntry,
@@ -38,6 +40,8 @@ const flagsKey = (f: CatalogFlags) => ({ s: f.statuses, f: [...f.favorites], o: 
 export class UiModel {
   hud = $state.raw<HudView>({ level: 1, cp: 0, progress: 0, showLevel: false, currencies: [] });
   nav = $state.raw<NavView>({ build: true, me: true, book: false, world: false });
+  /** Öğretici HUD kapısı (docs/61 §3.3): açıkken yalnızca `hud.*` bayrağı açılmış öğeler görünür. */
+  gate = $state.raw<GateView>({ on: false, open: [] });
   history = $state.raw<HistoryView>({ undoKey: null, redoKey: null, undoCount: 0, redoCount: 0, visible: false });
   settings = $state.raw<SettingsView>({ labels: true, handed: "right", textScale: 100, reducedMotion: false, reducedEffects: false, highContrast: false, tier: "easy" });
   balances = $state.raw<Record<string, number>>({});
@@ -83,6 +87,8 @@ export class UiModel {
       if (!same(this.hud, hud)) this.hud = hud;
       const nav = selectNav(root);
       if (!same(this.nav, nav)) this.nav = nav;
+      const gate = selectGate(root);
+      if (!same(this.gate, gate)) this.gate = gate;
       const history = selectHistory(s);
       if (!same(this.history, history)) this.history = history;
       const settings = selectSettings(root);

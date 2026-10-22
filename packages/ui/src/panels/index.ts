@@ -1,3 +1,4 @@
+import HintLayer from "../components/HintLayer.svelte";
 import BookPanel from "./book/BookPanel.svelte";
 import BuildingPanel from "./building/BuildingPanel.svelte";
 import EditorPanel from "./editor/EditorPanel.svelte";
@@ -36,3 +37,4 @@ registerPanel({ id: "book", component: BookPanel });
 registerPanel({ id: "world", component: WorldPanel });
 registerPanel({ id: "shop", component: ShopPanel });
 registerPanel({ id: "levelup", component: LevelUpPanel, layer: "overlay" });
+registerPanel({ id: "hint", component: HintLayer, layer: "overlay" });

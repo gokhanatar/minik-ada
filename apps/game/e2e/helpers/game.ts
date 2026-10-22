@@ -47,7 +47,7 @@ export function watch(page: Page, baseURL: string | undefined): Session {
 
 /** Oyunu açar, ilk kareler ve UI kabuğu hazır olana kadar bekler. */
 export async function openGame(page: Page, o: OpenOptions = {}): Promise<void> {
-  const q = new URLSearchParams({ engine: "webgl", ...(o.lang ? { lang: o.lang } : {}), ...o.params });
+  const q = new URLSearchParams({ engine: "webgl", tut: "0", ...(o.lang ? { lang: o.lang } : {}), ...o.params });
   await page.goto(`${o.origin ?? ""}/?${q.toString()}`);
   await page.waitForFunction(() => "__minik" in window, null, { timeout: o.readyTimeout ?? 90_000 });
   await expect(page.locator(".minik-ui")).toBeVisible();

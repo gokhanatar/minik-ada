@@ -1,0 +1,37 @@
+{
+  "id": "tut.build.library_29",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_f"
+  ],
+  "block": "F",
+  "targetSec": 2700,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "as_gte",
+    "value": 6
+  },
+  "doneWhen": {
+    "type": "building",
+    "id": "bld.knowledge.library_01"
+  },
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:hud.build"
+    }
+  ],
+  "balloon": {
+    "image": "bld.knowledge.library_01",
+    "of": 1
+  },
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

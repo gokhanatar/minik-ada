@@ -1,0 +1,26 @@
+{
+  "ui.tut.voice": {
+    "context": "İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır. Açılışta köşedeki hoparlör düğmesi: isteğe bağlı sesli yönlendirmeyi açar veya kapatır.",
+    "maxLen": 18
+  },
+  "ui.tut.cam_in": {
+    "context": "İkon düğmesinin altındaki ikincil etiket. Kamerayı yaklaştırır (çimdik jestinin düğme karşılığı).",
+    "maxLen": 12
+  },
+  "ui.tut.cam_out": {
+    "context": "İkon düğmesinin altındaki ikincil etiket. Kamerayı uzaklaştırır.",
+    "maxLen": 12
+  },
+  "ui.tut.cam_rot": {
+    "context": "İkon düğmesinin altındaki ikincil etiket. Kamerayı adanın etrafında döndürür.",
+    "maxLen": 12
+  },
+  "a11y.tutorial.doit": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Hedefin üstündeki \"benim yerime yap\" piktogramı: karakter adımı oyuncu adına yapar.",
+    "maxLen": 40
+  },
+  "a11y.tutorial.skip": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Köşedeki küçük atla düğmesi: dokunuş etkin öğretici adımını atlar, basılı tutma tüm öğretici ipuçlarını susturur.",
+    "maxLen": 48
+  }
+}

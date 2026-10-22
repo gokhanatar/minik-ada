@@ -1,6 +1,6 @@
 import { AS_THRESHOLDS, createProfile, createRegistry, Store } from "@minik/core";
 import { describe, expect, it } from "vitest";
-import { costView, dotCount, jarFill, lineCostView, selectHistory, selectHud, selectNav, selectSettings, selectShelves } from "./selectors";
+import { costView, dotCount, jarFill, lineCostView, selectGate, selectHistory, selectHud, selectNav, selectSettings, selectShelves, tutorialOn } from "./selectors";
 import type { UiCatalog } from "./types";
 
 // Kimlikler uygulamanın katalogundan gelir; testte yapay kimlikler kullanılır.
@@ -26,19 +26,43 @@ function store() {
 }
 
 describe("seçiciler", () => {
-  it("yeni oyuncu: HUD boş, yalnızca Kur ve Ben, geri al gizli", () => {
+  it("yeni oyuncu: HUD boş (öğretici açık), Kur ve Ben bile belirmemiş, geri al gizli", () => {
     const s = store();
+    expect(tutorialOn(s.getRoot())).toBe(true);
     const hud = selectHud(s.getRoot(), catalog);
     expect(hud.showLevel).toBe(false);
     expect(hud.currencies.every((c) => !c.visible)).toBe(true);
     expect(hud.currencies.map((c) => c.entry.role)).toEqual(["soft", "unlock"]);
-    expect(selectNav(s.getRoot())).toEqual({ build: true, me: true, book: false, world: false });
+    expect(selectNav(s.getRoot())).toEqual({ build: false, me: false, book: false, world: false });
     expect(selectHistory(s.getState()).visible).toBe(false);
     expect(selectSettings(s.getRoot()).tier).toBe("easy");
   });
 
+  it("öğretici bayrakları öğeleri tek tek açar; hud.all hepsini; eski kayıtta (tut.on yok) HUD tam", () => {
+    const s = store();
+    const open = (key: string) => s.dispatch({ type: "tutorial.flag", payload: { key, value: true } });
+    open("hud.me");
+    expect(selectNav(s.getRoot())).toMatchObject({ build: false, me: true });
+    expect(selectGate(s.getRoot())).toEqual({ on: true, open: ["hud.me"] });
+    s.dispatch({ type: "economy.grant", payload: { id: SOFT, n: 40, reason: "t" } });
+    // Sikke kazanıldı ama gösterge bayrağı yok: gizli; bayrakla belirir.
+    expect(selectHud(s.getRoot(), catalog).currencies.find((c) => c.entry.id === SOFT)?.visible).toBe(false);
+    open("hud.coins");
+    expect(selectHud(s.getRoot(), catalog).currencies.find((c) => c.entry.id === SOFT)?.visible).toBe(true);
+    expect(selectHistory(s.getState()).visible).toBe(false);
+    open("hud.undo");
+    expect(selectHistory(s.getState()).visible).toBe(true);
+    open("hud.all");
+    expect(tutorialOn(s.getRoot())).toBe(false);
+    expect(selectNav(s.getRoot())).toMatchObject({ build: true, me: true });
+    const legacy = { ...store().getRoot() };
+    legacy.player = { ...legacy.player, flags: {} };
+    expect(selectNav(legacy)).toMatchObject({ build: true, me: true });
+  });
+
   it("ilk kazançta gösterge belirir; geri al etiketi çekirdeğin labelKey'i", () => {
     const s = store();
+    s.dispatch({ type: "tutorial.flag", payload: { key: "hud.all", value: true } });
     expect(s.dispatch({ type: "economy.grant", payload: { id: SOFT, n: 40, reason: "t" } }).ok).toBe(true);
     const hud = selectHud(s.getRoot(), catalog);
     expect(hud.currencies.find((c) => c.entry.id === SOFT)).toMatchObject({ amount: 40, visible: true });
@@ -56,7 +80,7 @@ describe("seçiciler", () => {
     const root = s.getRoot();
     const isl = root.islands[0]!;
     const mid = Math.round((AS_THRESHOLDS[3]! + AS_THRESHOLDS[4]!) / 2);
-    const r3 = { ...root, islands: [{ ...isl, level: 3, cp: mid }] };
+    const r3 = { ...root, player: { ...root.player, flags: { "hud.all": true } }, islands: [{ ...isl, level: 3, cp: mid }] };
     const hud = selectHud(r3, catalog);
     expect(hud.showLevel).toBe(true);
     expect(hud.progress).toBeGreaterThan(0.4);

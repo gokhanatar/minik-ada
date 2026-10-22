@@ -1,0 +1,58 @@
+{
+  "id": "tut.build.workshop_14",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_c"
+  ],
+  "block": "C",
+  "targetSec": 720,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "as_gte",
+    "value": 3
+  },
+  "doneWhen": {
+    "type": "building",
+    "id": "bld.home.workshop_01"
+  },
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:hud.build"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "ui:hud.build"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "ui:hud.build"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "ui:hud.build"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "ui:hud.build"
+    }
+  ],
+  "balloon": {
+    "image": "bld.home.workshop_01",
+    "of": 1
+  },
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

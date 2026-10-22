@@ -14,18 +14,21 @@ export {
   selectBalances,
   selectCreations,
   selectFlags,
+  selectGate,
   selectPlans,
   selectHistory,
   selectHud,
   selectNav,
   selectSettings,
   selectShelves,
+  tutorialOn,
   WORLD_UNLOCK_LEVEL,
   type CatalogFilters,
   type CatalogFlags,
   type CostView,
   type CreationEntry,
   type FamilyView,
+  type GateView,
   type PlanEntry,
   type HistoryView,
   type HudView,
@@ -37,6 +40,7 @@ export { ICONS, iconEntry, resolveIconId, statusIcon, statusLabelKey, type IconE
 export { hasIcon, iconSvg, parseSprite, renderIcon, type IconRender } from "./icons/render";
 export { PALETTE_TONES, TONES } from "./icons/shapes";
 export { createControllerCore, type ControllerCore, type ControllerCoreDeps } from "./controller-core";
+export { NO_HINT, SKIP_ALL_HOLD_MS, type HintFinger, type HintPoint, type HintSource, type HintView } from "./hint";
 export { HudSlots, type HudArea, type HudSlot, type QuestBubbleData } from "./hud-slots";
 export { getPanel, hasPanel, panelLayer, registerPanel, type PanelArgs, type PanelDef, type PanelLayer, type PanelProps } from "./panels/registry";
 export { PanelStack, type OpenPanel } from "./panels/stack";

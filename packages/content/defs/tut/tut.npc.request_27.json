@@ -1,0 +1,62 @@
+{
+  "id": "tut.npc.request_27",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_e"
+  ],
+  "block": "E",
+  "targetSec": 2160,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "any",
+    "of": [
+      {
+        "type": "flag",
+        "key": "tut.npc.visitor_26.done"
+      },
+      {
+        "type": "flag",
+        "key": "tut.npc.visitor_26.skip"
+      }
+    ]
+  },
+  "doneOn": [
+    "npc.requestCompleted"
+  ],
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "tag:npc"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "tag:npc"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "tag:npc"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "tag:npc"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "tag:npc"
+    }
+  ],
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

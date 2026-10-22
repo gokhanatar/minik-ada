@@ -1,0 +1,70 @@
+{
+  "id": "tut.create.name_21",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_d"
+  ],
+  "block": "D",
+  "targetSec": 1500,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "any",
+    "of": [
+      {
+        "type": "flag",
+        "key": "tut.create.build_20.done"
+      },
+      {
+        "type": "flag",
+        "key": "tut.create.build_20.skip"
+      }
+    ]
+  },
+  "doneWhen": {
+    "type": "creations_gte",
+    "value": 1
+  },
+  "doneOn": [
+    "creation.finished"
+  ],
+  "needs": [
+    "editor"
+  ],
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:creation.finish"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "ui:creation.finish"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "ui:creation.finish"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "ui:creation.finish"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "ui:creation.finish"
+    }
+  ],
+  "celebration": "wow.first.plaque_06",
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

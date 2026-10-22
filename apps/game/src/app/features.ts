@@ -21,6 +21,8 @@ import "../features/services";
 import "../features/book";
 import "../features/world";
 import "../features/subject-view";
+// Öğretici en sona: dokunuş sarmalayıcısı en dışta olsun (avatar'dan sonra), HUD yuvaları hazır olsun.
+import "../features/tutorial";
 
 /** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

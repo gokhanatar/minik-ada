@@ -1,0 +1,53 @@
+{
+  "id": "tut.life.read_30",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_f"
+  ],
+  "block": "F",
+  "targetSec": 2880,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "building",
+    "id": "bld.knowledge.library_01"
+  },
+  "doneOn": [
+    "life.activityDone"
+  ],
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "object:bld.knowledge.library_01"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "object:bld.knowledge.library_01"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "object:bld.knowledge.library_01"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "object:bld.knowledge.library_01"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "object:bld.knowledge.library_01"
+    }
+  ],
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

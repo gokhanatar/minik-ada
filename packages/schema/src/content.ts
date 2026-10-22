@@ -618,6 +618,57 @@ export const EventDef = ContentBase.extend({
 });
 export type EventDef = z.infer<typeof EventDef>;
 
+/**
+ * Öğretici adımı (docs/61 §4, docs/66 İP-14). Yazısızdır (K18): ad/açıklama anahtarı yok.
+ * Durum oyuncu bayraklarında tutulur (`<id>.done`, `<id>.skip`); koşullar mevcut koşul dilini
+ * kullanır (docs/47 §3.4).
+ */
+const TutEvent = z.string().regex(/^[a-z][A-Za-z0-9_.:]{1,47}$/);
+export const TUT_SPAWN_KINDS = ["bottle", "ring", "chest", "gift_box", "invite_bottle"] as const;
+export const TUT_HINT_KINDS = ["object_wiggle", "ghost_finger", "character_point", "camera_nudge", "offer_do_it_for_me"] as const;
+export const TutHint = z.object({
+  afterIdleSec: int().min(0).max(120),
+  kind: z.enum(TUT_HINT_KINDS),
+  gesture: z.enum(["tap", "drag", "pinch", "tap_then_drag"]).optional(),
+  /** Hedef: dünya nesnesi (`prop`) ya da arayüz öğesi (`ui:<anahtar>`). */
+  target: z.string().regex(/^[a-z][a-z0-9_.:]*$/).optional(),
+  voice: z.string().regex(/^[a-z0-9_.]+$/).optional(),
+});
+export const Tutorial = z.object({
+  id: ContentId,
+  ver: int().min(1),
+  since: z.string().regex(/^\d+\.\d+\.\d+$/),
+  pack: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  tags: z.array(Tag).min(1).max(16),
+  block: z.enum(["A", "B", "C", "D", "E", "F"]),
+  /** Hedef tempo (saniye; kural değil, docs/61 §1). */
+  targetSec: int().min(0).max(3600),
+  /** `reactive`: sıradaki adım olmaz; yalnızca `startOn` olayında kendiliğinden belirir (geçersiz yerleşim ipucu). */
+  mode: z.enum(["sequence", "reactive"]).default("sequence"),
+  startWhen: Condition.optional(),
+  /** Durum tabanlı bitiş: oyuncu ipucundan önce yaparsa adım sessizce biter. */
+  doneWhen: Condition.optional(),
+  /** Olay tabanlı bitiş (depo olayı, `panel:<kimlik>` ya da `tut.*` oyun olayı); yalnızca adım uygunken sayılır. */
+  doneOn: z.array(TutEvent).max(6).optional(),
+  startOn: z.array(TutEvent).max(4).optional(),
+  /** Gereken yetenek yoksa adım atlanır (ör. yaratım editörü paneli kayıtlı değil). */
+  needs: z.array(z.enum(["editor", "sample_island"])).max(2).optional(),
+  spawn: z.object({ kind: z.enum(TUT_SPAWN_KINDS), asset: ContentId.optional(), at: z.string().regex(/^[a-z][a-z0-9_]*$/) }).optional(),
+  /** HUD öğeleri: kuyruğa girer (aynı anda en çok 1, >= 20 sn arayla). */
+  reveals: z.array(z.string().regex(/^hud\.[a-z0-9_]+$/)).max(4).default([]),
+  /** Adımın birincil öğesi: kuyruk aralığına takılmadan hemen belirir (bunsuz adım ilerlemez). */
+  revealNow: z.array(z.string().regex(/^hud\.[a-z0-9_]+$/)).max(1).default([]),
+  hints: z.array(TutHint).max(5),
+  balloon: z.object({ image: ContentId, of: int().min(1).max(5).optional() }).optional(),
+  celebration: z.string().regex(/^[a-z0-9_.]+$/).optional(),
+  /** Adımı bitirince bir kez verilen ödül (docs/61 §3.6); diğer ödüller kendi eyleminden gelir. */
+  reward: z.object({ cp: count().optional(), coins: count().optional() }).optional(),
+  skippable: z.literal(true),
+  maxInputBlockMs: int().min(0).max(3000),
+  network: z.literal(false),
+});
+export type Tutorial = z.infer<typeof Tutorial>;
+
 /** Kimlik önekine göre şema (derleyici bunu kullanır). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
@@ -636,4 +687,5 @@ export const SCHEMA_BY_PREFIX = {
   iap: Purchase,
   pet: Pet,
   evt: EventDef,
+  tut: Tutorial,
 } as const;

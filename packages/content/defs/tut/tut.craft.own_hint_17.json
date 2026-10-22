@@ -1,0 +1,48 @@
+{
+  "id": "tut.craft.own_hint_17",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_c"
+  ],
+  "block": "C",
+  "targetSec": 1110,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "all",
+    "of": [
+      {
+        "type": "building",
+        "id": "bld.home.workshop_01"
+      },
+      {
+        "type": "as_gte",
+        "value": 4
+      }
+    ]
+  },
+  "doneWhen": {
+    "type": "creations_gte",
+    "value": 1
+  },
+  "doneOn": [
+    "panel:building"
+  ],
+  "needs": [
+    "editor"
+  ],
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "object:bld.home.workshop_01"
+    }
+  ],
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

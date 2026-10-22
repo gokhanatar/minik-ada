@@ -113,6 +113,11 @@ export class AvatarBrain {
     this.standAt = null;
   }
 
+  /** Hedefe döner (öğretici işareti); yürüme ya da etkinlik sırasında değişmez. */
+  face(dx: number, dz: number): void {
+    if (this.phase === "idle") this.look(dx, dz);
+  }
+
   /** Oyuncu komutu olmadan geçen süreyi sıfırlar (dokunuş). */
   poke(): void {
     this.idleMs = 0;

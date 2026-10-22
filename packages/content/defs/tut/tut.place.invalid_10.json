@@ -1,0 +1,38 @@
+{
+  "id": "tut.place.invalid_10",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_b"
+  ],
+  "block": "B",
+  "targetSec": 420,
+  "mode": "reactive",
+  "doneOn": [
+    "tut.placement_fixed",
+    "island.objectPlaced"
+  ],
+  "startOn": [
+    "tut.placement_invalid"
+  ],
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:place.fix"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "ui:place.fix"
+    }
+  ],
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}
