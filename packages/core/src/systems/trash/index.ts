@@ -1,0 +1,70 @@
+import { WallMs, type SaveRoot } from "@minik/schema";
+import { z } from "zod";
+import type { CommandHandler } from "../../commands/types";
+import { TRASH_AGE_MS } from "../../shared/trash";
+
+/**
+ * Geri Dönüşüm Kutusu bakımı (docs/14 §3.21, plan §4.10). Saf çekirdek `Date` bilmez; cihaz
+ * saati komut yükü olarak gelir (`nowMs`), böylece yeniden oynatma aynı sonucu verir.
+ *
+ * - `trash.stamp`: cihaz saati damgası olmayan öğelere damga vurur (silme anı).
+ * - `trash.sweep`: soğuk açılış temizliği. Cihaz saati son görülenden gerideyse (saat geri
+ *   alınmış) bu açılışta HİÇBİR öğe atılmaz; yoksa yaşı >= 7 gün olanlar atılır. Süre gösterilmez.
+ * - `trash.empty`: kalıcı boşaltma; yalnızca ebeveyn alanından çağrılır.
+ */
+
+const Stamp = z.object({ nowMs: WallMs });
+type Stamp = z.infer<typeof Stamp>;
+const Empty = z.object({});
+
+function stamped(root: SaveRoot, nowMs: number): SaveRoot {
+  if (root.trash.every((e) => e.wall !== undefined)) return root;
+  return { ...root, trash: root.trash.map((e) => (e.wall === undefined ? { ...e, wall: nowMs } : e)) };
+}
+
+export const trashStamp: CommandHandler<Stamp> = {
+  type: "trash.stamp",
+  schema: Stamp,
+  undoable: false,
+  important: false,
+  validate: () => null,
+  apply(root, p) {
+    return { root: stamped(root, p.nowMs), events: [], inverse: [] };
+  },
+};
+
+export const trashSweep: CommandHandler<Stamp> = {
+  type: "trash.sweep",
+  schema: Stamp,
+  undoable: false,
+  important: false,
+  validate: () => null,
+  apply(root, p) {
+    const last = root.meta.lastSeenAt ?? 0;
+    const rolledBack = p.nowMs < last;
+    let r = stamped(root, p.nowMs);
+    let dropped = 0;
+    if (!rolledBack) {
+      const keep = r.trash.filter((e) => e.wall === undefined || p.nowMs - e.wall < TRASH_AGE_MS);
+      dropped = r.trash.length - keep.length;
+      if (dropped > 0) r = { ...r, trash: keep };
+    }
+    const seen = Math.max(last, p.nowMs);
+    if (seen !== last) r = { ...r, meta: { ...r.meta, lastSeenAt: seen } };
+    return { root: r, events: dropped > 0 ? [{ type: "trash.swept", data: { dropped } }] : [], inverse: [] };
+  },
+};
+
+export const trashEmpty: CommandHandler<z.infer<typeof Empty>> = {
+  type: "trash.empty",
+  schema: Empty,
+  undoable: false,
+  important: false,
+  validate: () => null,
+  apply(root) {
+    return { root: root.trash.length === 0 ? root : { ...root, trash: [] }, events: [], inverse: [] };
+  },
+};
+
+export const trashHandlers = [trashStamp, trashSweep, trashEmpty] as unknown as readonly CommandHandler[];
+export { capTrash, TRASH_AGE_MS, TRASH_MAX, TRASH_WARN } from "../../shared/trash";

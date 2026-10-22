@@ -1,0 +1,78 @@
+{
+  "ui.trash.title": {
+    "context": "Başlık: silinen yaratım, plan, çizim ve ada nesnelerinin durduğu kutu paneli.",
+    "maxLen": 32
+  },
+  "ui.trash.hud": {
+    "context": "HUD düğmesinin erişilebilirlik etiketi (ekranda görünmez); kutuyu açar.",
+    "maxLen": 32
+  },
+  "ui.trash.empty": {
+    "context": "Kutuda hiç öğe yokken gösterilen kısa durum yazısı.",
+    "maxLen": 24
+  },
+  "ui.trash.full": {
+    "context": "Kutu dolmaya yaklaşınca (sarı rozetle birlikte) gösterilen uyarı; süre belirtmez.",
+    "maxLen": 70
+  },
+  "ui.trash.badge": {
+    "context": "Kutu sayacı rozetinin ekran okuyucu etiketi; {n} öğe sayısı.",
+    "maxLen": 32
+  },
+  "ui.trash.badge.full": {
+    "context": "Sarı (dolu) rozetin ekran okuyucu etiketi; {n} öğe sayısı.",
+    "maxLen": 48
+  },
+  "ui.trash.restore.aria": {
+    "context": "Kutudaki bir öğenin düğme etiketi; dokununca öğe geri gelir. {name} öğenin adı ya da türü.",
+    "maxLen": 40
+  },
+  "ui.trash.kind.creation": {
+    "context": "Kutudaki adsız yaratımın tür adı (düğme etiketinde kullanılır).",
+    "maxLen": 16
+  },
+  "ui.trash.kind.plan": {
+    "context": "Kutudaki adsız planın tür adı.",
+    "maxLen": 16
+  },
+  "ui.trash.kind.drawing": {
+    "context": "Kutudaki resim tahtası çiziminin tür adı.",
+    "maxLen": 16
+  },
+  "ui.trash.kind.object": {
+    "context": "Adadan silinmiş bir nesnenin tür adı.",
+    "maxLen": 16
+  },
+  "ui.trash.kind.other": {
+    "context": "Türü bilinmeyen kutu öğesinin genel adı.",
+    "maxLen": 16
+  },
+  "ui.trash.error.blocked": {
+    "context": "Geri getirme reddedilince gösterilen kısa not (ör. nesnenin eski yeri dolu).",
+    "maxLen": 48
+  },
+  "ui.trash.error.gone": {
+    "context": "Öğe başka yoldan kutudan çıkmışsa gösterilen kısa not.",
+    "maxLen": 40
+  },
+  "ui.trash.empty_all": {
+    "context": "Ebeveyn alanındaki düğme: kutudaki her şeyi kalıcı siler (önce onay sorulur).",
+    "maxLen": 24
+  },
+  "ui.trash.empty_all.ask": {
+    "context": "Kutuyu boşaltmadan önceki onay sorusu; geri dönüşü yoktur.",
+    "maxLen": 48
+  },
+  "ui.trash.empty_all.yes": {
+    "context": "Onay düğmesinin ekran okuyucu etiketi: kutuyu kalıcı boşaltır.",
+    "maxLen": 12
+  },
+  "ui.trash.empty_all.no": {
+    "context": "Onay penceresinde vazgeçme düğmesinin etiketi; kutu olduğu gibi kalır.",
+    "maxLen": 12
+  },
+  "settings.parent.entry.trash": {
+    "context": "Ebeveyn alanındaki giriş: kutuyu açar, orada kutu boşaltılabilir.",
+    "maxLen": 32
+  }
+}

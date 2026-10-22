@@ -33,6 +33,8 @@ export const Meta = z.looseObject({
   nextUid: int().min(1),
   createdAt: WallMs,
   writtenAt: WallMs,
+  /** Cihaz saatinin son görüldüğü an (en büyük değer); saat geri alındı mı anlamak için. */
+  lastSeenAt: WallMs.optional(),
   playTimeMs: GameMs,
   sync: z.looseObject({ vector: IntMap, lastUploadedSeq: int().min(0).nullable() }),
   integrity: z.looseObject({
@@ -223,7 +225,8 @@ export const UndoEntry = z.looseObject({
 });
 export type UndoEntry = z.infer<typeof UndoEntry>;
 
-export const TrashEntry = z.looseObject({ uid: Uid, at: GameMs, kind: z.string(), data: z.unknown() });
+/** `wall`: kutuya girişin cihaz saati (ms); 7 gün temizliği bununla ölçülür. */
+export const TrashEntry = z.looseObject({ uid: Uid, at: GameMs, kind: z.string(), data: z.unknown(), wall: WallMs.optional() });
 
 // --- Yaratım, plan, çizim (docs/47 §4.2.8–4.2.10, docs/14 §3.18, docs/15 §3.8) ---
 

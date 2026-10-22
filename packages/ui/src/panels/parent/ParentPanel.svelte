@@ -83,7 +83,7 @@
     note = r.ok ? "settings.parent.reset.done" : "settings.error";
   }
   function entry(id: string) {
-    if (hasPanel(id)) m.deps.controller.open(id, args);
+    if (hasPanel(id)) m.deps.controller.open(id, id === "trash" ? { ...args, parent: true } : args);
     else soon = id;
   }
   const support = $derived.by(() => {

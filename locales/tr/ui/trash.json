@@ -1,0 +1,21 @@
+{
+  "ui.trash.title": "Geri dönüşüm kutusu",
+  "ui.trash.hud": "Geri dönüşüm kutusu",
+  "ui.trash.empty": "Kutu boş",
+  "ui.trash.full": "Kutu dolmak üzere. Yeni silinenler girince en eskiler düşer.",
+  "ui.trash.badge": "Kutuda {n} öğe var",
+  "ui.trash.badge.full": "Kutuda {n} öğe var, kutu dolmak üzere",
+  "ui.trash.restore.aria": "{name} geri getir",
+  "ui.trash.kind.creation": "Yaratım",
+  "ui.trash.kind.plan": "Plan",
+  "ui.trash.kind.drawing": "Çizim",
+  "ui.trash.kind.object": "Nesne",
+  "ui.trash.kind.other": "Öğe",
+  "ui.trash.error.blocked": "Geri getirilemedi. Yeri dolu olabilir.",
+  "ui.trash.error.gone": "Bu öğe artık kutuda değil.",
+  "ui.trash.empty_all": "Kutuyu boşalt",
+  "ui.trash.empty_all.ask": "Kutudaki her şey kalıcı silinsin mi?",
+  "ui.trash.empty_all.yes": "Boşalt",
+  "ui.trash.empty_all.no": "Vazgeç",
+  "settings.parent.entry.trash": "Geri dönüşüm kutusu"
+}
