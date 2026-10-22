@@ -275,6 +275,16 @@ function mount(ctx: GameContext): void {
     }),
   );
 
+  // Öğretici işareti (ipucu basamağı 2): karakter hedefe döner (features/tutorial).
+  off.push(
+    ctx.ui.onEvent((e) => {
+      if (e.type !== "custom" || e.name !== "avatar.look") return;
+      const x = e.data["x"];
+      const z = e.data["z"];
+      if (typeof x === "number" && typeof z === "number") brain.face(x - brain.x, z - brain.z);
+    }),
+  );
+
   // ---------------------------------------------------------------- kare
   let y = groundY(brain.x, brain.z);
   view.faceDir(brain.fx, brain.fz, true);

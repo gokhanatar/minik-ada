@@ -10,6 +10,27 @@ import type { CatalogItem, CurrencyEntry, ItemSize, ItemStatus, UiCatalog } from
 /** Dünya düğmesi AS 8'de belirir (plan §5.3, docs/61 §3.3). */
 export const WORLD_UNLOCK_LEVEL = 8;
 
+/**
+ * Öğretici açıkken HUD kademeli belirir (docs/61 §3.3): `tut.on` var, `hud.all` yok. Eski kayıtlarda
+ * `tut.on` bulunmaz: HUD eskisi gibi tam kalır. Öğeler `hud.*` bayraklarıyla açılır; açma sırasını
+ * (aynı anda en çok 1, >= 20 sn arayla) oyun özelliği (features/tutorial) yürütür.
+ */
+export const tutorialOn = (root: SaveRoot): boolean => root.player.flags["tut.on"] === true && root.player.flags["hud.all"] !== true;
+const hudOpen = (root: SaveRoot, key: string): boolean => !tutorialOn(root) || root.player.flags[key] === true;
+
+/** Para birimi rolünün HUD açılış bayrağı. */
+const CURRENCY_FLAG: Record<string, string> = { soft: "hud.coins", unlock: "hud.ilham" };
+
+export interface GateView {
+  on: boolean;
+  /** Açılmış `hud.*` bayrakları (sıralı). */
+  open: readonly string[];
+}
+
+export function selectGate(root: SaveRoot): GateView {
+  return { on: tutorialOn(root), open: Object.keys(root.player.flags).filter((k) => k.startsWith("hud.") && root.player.flags[k] === true).sort() };
+}
+
 export interface CurrencyView {
   entry: CurrencyEntry;
   amount: number;
@@ -38,9 +59,9 @@ export function selectHud(root: SaveRoot, catalog: UiCatalog, islandIx = 0): Hud
     .map((entry) => {
       const amount = economyBalance(root, entry.id);
       // Kademeli belirme: ilk kazançtan önce gösterge yok (docs/61 §3.3).
-      return { entry, amount, visible: amount > 0 || (earned[entry.id] ?? 0) > 0 };
+      return { entry, amount, visible: (amount > 0 || (earned[entry.id] ?? 0) > 0) && hudOpen(root, CURRENCY_FLAG[entry.role] ?? "hud.coins") };
     });
-  return { level, cp: island.cp, progress, showLevel: island.cp > 0 || level > 1, currencies };
+  return { level, cp: island.cp, progress, showLevel: (island.cp > 0 || level > 1) && hudOpen(root, "hud.as"), currencies };
 }
 
 export interface NavView {
@@ -53,7 +74,7 @@ export interface NavView {
 /** Yeni oyuncuda yalnızca Kur ve Ben; Defter öğretici bayrağıyla, Dünya AS 8'de (docs/61 §3.3). */
 export function selectNav(root: SaveRoot, islandIx = 0): NavView {
   const level = root.islands[islandIx]?.level ?? 1;
-  return { build: true, me: true, book: root.player.flags["hud.book"] === true, world: level >= WORLD_UNLOCK_LEVEL };
+  return { build: hudOpen(root, "hud.build"), me: hudOpen(root, "hud.me"), book: root.player.flags["hud.book"] === true, world: level >= WORLD_UNLOCK_LEVEL };
 }
 
 export interface HistoryView {
@@ -75,7 +96,7 @@ export function selectHistory(state: State, stack: UndoStack = "island"): Histor
     redoKey: rtop?.labelKey ?? null,
     undoCount: undo.length,
     redoCount: redo.length,
-    visible: undo.length > 0 || redo.length > 0 || state.root.player.flags["hud.undo"] === true,
+    visible: tutorialOn(state.root) ? state.root.player.flags["hud.undo"] === true : undo.length > 0 || redo.length > 0 || state.root.player.flags["hud.undo"] === true,
   };
 }
 

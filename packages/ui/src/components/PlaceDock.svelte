@@ -66,14 +66,14 @@
         <span class="status-label mi-label" class:hidden={!m.settings.labels}>{statusText}</span>
         {#if !statusOk}
           {#each p.fixes as fix, i (i)}
-            <IconButton icon={FIX[fix].icon} size={56} label={m.t(FIX[fix].label)} attention={i === 0} onpress={() => c.applyFix(i)} />
+            <IconButton icon={FIX[fix].icon} tut="place.fix" size={56} label={m.t(FIX[fix].label)} attention={i === 0} onpress={() => c.applyFix(i)} />
           {/each}
         {/if}
       </div>
     {/if}
     {#if ghostTools && !tools.line}
       <div class="tools" role="toolbar" aria-label={m.t("a11y.place.tools")}>
-        <IconButton icon="rotate" size={toolSize} label={m.t("ui.icon.edit.rotate")} onpress={() => c.rotate(1)} onhold={(on) => c.rotateHold?.(1, on)} />
+        <IconButton icon="rotate" tut="place.rotate" size={toolSize} label={m.t("ui.icon.edit.rotate")} onpress={() => c.rotate(1)} onhold={(on) => c.rotateHold?.(1, on)} />
         {#if tools.lineable}
           <IconButton icon="line" size={toolSize} label={m.t("ui.icon.edit.line")} pressed={tools.lineMode} onpress={() => c.setLineMode?.(!tools.lineMode)} />
         {/if}
@@ -86,7 +86,7 @@
     <div class="sr-only" aria-live="polite" aria-label={m.t("a11y.status.region")}>{statusText}</div>
     <div class="cc">
       <IconButton icon="cancel" size={48} variant="cancel" label={m.t("ui.icon.act.cancel")} onpress={() => c.cancel()} />
-      <IconButton icon="confirm" size={64} variant="confirm" label={m.t("ui.icon.act.confirm")} sleep={!canConfirm} attention={canConfirm && p.mode === "ghost"} onpress={() => canConfirm && c.confirm()} />
+      <IconButton icon="confirm" tut="place.confirm" size={64} variant="confirm" label={m.t("ui.icon.act.confirm")} sleep={!canConfirm} attention={canConfirm && p.mode === "ghost"} onpress={() => canConfirm && c.confirm()} />
     </div>
   </div>
 {/if}

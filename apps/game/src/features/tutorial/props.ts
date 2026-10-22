@@ -1,0 +1,250 @@
+import { Color3, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Mesh, type Scene } from "@babylonjs/core";
+
+/**
+ * Öğretici dünya nesneleri (docs/61 §3.4): şişe, yürüme halkası, sandık, hediye kutuları, davet
+ * şişesi. Prosedürel basit geometri (kutu, silindir, simit); metin ve doku yoktur. Yaşam
+ * döngüsü kare kancasıyla ilerler (zamanlayıcı yok). Konumlar ada hücre ızgarasında sabit
+ * çapalardır (`ANCHORS`); ada 16 m, başlangıç parselleri x,z in [-8, 8].
+ */
+
+export type PropKind = "bottle" | "ring" | "chest" | "gift_box" | "invite_bottle";
+
+export const ANCHORS: Readonly<Record<string, { x: number; z: number }>> = {
+  shore_a: { x: 5.2, z: 5.6 },
+  shore_b: { x: 1.5, z: 4.6 },
+  far_a: { x: -5.8, z: -5.2 },
+  shore_c: { x: 5.8, z: -1.6 },
+  shore_d: { x: -1.4, z: -5.8 },
+  dock_a: { x: 6.2, z: 2.4 },
+};
+
+export interface PropSpec {
+  /** Aynı kimlikli istekler tek nesneyi paylaşır (ör. kamera ve sandık adımları aynı sandık). */
+  key: string;
+  kind: PropKind;
+  at: string;
+  /** Hediye kutusunun bina tanımı (renk ve dokunuşta yerleştirilecek varlık). */
+  asset?: string | undefined;
+}
+
+const mat = (scene: Scene, hex: string, alpha = 1, glow = 0): StandardMaterial => {
+  const m = new StandardMaterial(`tut:${hex}`, scene);
+  const c = Color3.FromHexString(hex);
+  m.diffuseColor = c;
+  m.emissiveColor = c.scale(0.2 + glow);
+  m.specularColor = Color3.Black();
+  m.alpha = alpha;
+  return m;
+};
+
+export class Prop {
+  readonly node: TransformNode;
+  /** Yerden yükseklik (m): ipucu ve dokunma noktası. */
+  readonly lift: number;
+  private lid: TransformNode | null = null;
+  private body: TransformNode | null = null;
+  private cork: Mesh | null = null;
+  private t = 0;
+  private base = 0;
+  /** 0 kapalı .. 1 açık (sandık kapağı, şişe mantarı). */
+  opened = 0;
+  private opening = false;
+  /** Kaybolurken 0..1 küçülme; 1'de siler. */
+  private fade = 0;
+  leaving = false;
+  gone = false;
+
+  constructor(
+    private readonly scene: Scene,
+    readonly spec: PropSpec,
+    readonly x: number,
+    readonly z: number,
+    ground: number,
+  ) {
+    this.node = new TransformNode(`tut:${spec.key}`, scene);
+    this.node.position.set(x, ground, z);
+    this.lift = spec.kind === "ring" ? 0.1 : 0.6;
+    this.build();
+  }
+
+  private build(): void {
+    const { kind, asset } = this.spec;
+    const s = this.scene;
+    const part = (m: Mesh, y: number, parent: TransformNode = this.node) => {
+      m.parent = parent;
+      m.position.y = y;
+      m.isPickable = false;
+      return m;
+    };
+    if (kind === "bottle" || kind === "invite_bottle") {
+      const body = new TransformNode("tut:bottle", s);
+      body.parent = this.node;
+      body.position.y = 0.32;
+      body.rotation.z = Math.PI / 2 - 0.15;
+      this.body = body;
+      const glass = mat(s, "#8fd8e6", 0.78, 0.25);
+      part(MeshBuilder.CreateCylinder("tut:b1", { diameter: 0.62, height: 1.0, tessellation: 14 }, s), 0, body).material = glass;
+      part(MeshBuilder.CreateCylinder("tut:b2", { diameterTop: 0.2, diameterBottom: 0.5, height: 0.35, tessellation: 12 }, s), 0.66, body).material = glass;
+      part(MeshBuilder.CreateCylinder("tut:b3", { diameter: 0.2, height: 0.25, tessellation: 10 }, s), 0.92, body).material = glass;
+      const cork = part(MeshBuilder.CreateCylinder("tut:cork", { diameterTop: 0.2, diameterBottom: 0.16, height: 0.2, tessellation: 10 }, s), 1.12, body);
+      cork.material = mat(s, "#c9904f");
+      this.cork = cork;
+      // İçindeki rulo (şişe) ya da minik ada (davet şişesi).
+      if (kind === "bottle") part(MeshBuilder.CreateCylinder("tut:roll", { diameter: 0.2, height: 0.7, tessellation: 8 }, s), 0, body).material = mat(s, "#fff3d6", 1, 0.3);
+      else {
+        part(MeshBuilder.CreateSphere("tut:isl", { diameter: 0.36, segments: 8 }, s), -0.05, body).material = mat(s, "#6fbf73", 1, 0.2);
+        part(MeshBuilder.CreateSphere("tut:isw", { diameter: 0.44, segments: 8 }, s), -0.12, body).material = mat(s, "#5b95d6", 0.9, 0.1);
+      }
+    } else if (kind === "ring") {
+      const t = MeshBuilder.CreateTorus("tut:ring", { diameter: 2.2, thickness: 0.18, tessellation: 32 }, s);
+      t.parent = this.node;
+      t.position.y = 0.06;
+      t.isPickable = false;
+      t.material = mat(s, "#e2705f", 0.9, 0.35);
+      const t2 = MeshBuilder.CreateTorus("tut:ring2", { diameter: 1.2, thickness: 0.14, tessellation: 24 }, s);
+      t2.parent = this.node;
+      t2.position.y = 0.05;
+      t2.isPickable = false;
+      t2.material = mat(s, "#ffd978", 0.9, 0.35);
+    } else if (kind === "chest") {
+      const wood = mat(s, "#a87142");
+      const gold = mat(s, "#e0b354", 1, 0.2);
+      part(MeshBuilder.CreateBox("tut:cb", { width: 1.3, height: 0.65, depth: 0.85 }, s), 0.33).material = wood;
+      part(MeshBuilder.CreateBox("tut:cbd", { width: 1.36, height: 0.12, depth: 0.9 }, s), 0.16).material = gold;
+      const lid = new TransformNode("tut:lid", s);
+      lid.parent = this.node;
+      lid.position.set(0, 0.66, -0.42);
+      this.lid = lid;
+      const top = MeshBuilder.CreateCylinder("tut:ct", { diameter: 0.85, height: 1.3, tessellation: 14, arc: 0.5 }, s);
+      top.parent = lid;
+      top.rotation.z = Math.PI / 2;
+      top.rotation.y = Math.PI / 2;
+      top.position.set(0, 0.05, 0.42);
+      top.scaling.set(0.55, 1, 1);
+      top.isPickable = false;
+      top.material = wood;
+      part(MeshBuilder.CreateBox("tut:clock", { width: 0.18, height: 0.22, depth: 0.1 }, s), 0.1, lid).position.z = 0.88;
+      this.node.rotation.y = 0.6;
+    } else {
+      // Hediye kutusu: bina kimliğine göre renk; kurdele.
+      const hex = asset?.includes("garden") ? "#7ec27e" : asset?.includes("workshop") ? "#e8975a" : asset?.includes("cafe") ? "#b3a8ee" : asset?.includes("library") ? "#84d5de" : "#e2705f";
+      part(MeshBuilder.CreateBox("tut:gb", { size: 1.0 }, s), 0.5).material = mat(s, hex);
+      part(MeshBuilder.CreateBox("tut:gl", { width: 1.1, height: 0.22, depth: 1.1 }, s), 1.06).material = mat(s, hex, 1, 0.1);
+      const rib = mat(s, "#ffd978", 1, 0.3);
+      part(MeshBuilder.CreateBox("tut:gr1", { width: 0.2, height: 1.12, depth: 1.04 }, s), 0.58).material = rib;
+      part(MeshBuilder.CreateBox("tut:gr2", { width: 1.04, height: 1.12, depth: 0.2 }, s), 0.58).material = rib;
+      part(MeshBuilder.CreateSphere("tut:bow", { diameter: 0.38, segments: 6 }, s), 1.32).material = rib;
+    }
+  }
+
+  /** Açılma animasyonunu başlatır (sandık kapağı, şişe mantarı). */
+  open(): void {
+    this.opening = true;
+  }
+
+  /** Kaybolmaya başlar (kare kancasıyla küçülür). */
+  leave(): void {
+    this.leaving = true;
+  }
+
+  update(dt: number, wiggle: boolean, reduced: boolean): void {
+    this.t += dt;
+    if (this.opening && this.opened < 1) this.opened = Math.min(1, this.opened + dt * (reduced ? 6 : 2.2));
+    if (this.lid) this.lid.rotation.x = -this.opened * 1.9;
+    if (this.cork) {
+      this.cork.position.y = 1.12 + this.opened * 0.9;
+      this.cork.rotation.z = this.opened * 3;
+      this.cork.visibility = 1 - this.opened * 0.6;
+    }
+    let sc = 1;
+    if (this.leaving) {
+      // Açılma animasyonu bitince (en çok ~1 sn) küçülerek kaybolur.
+      if (!this.opening || this.opened >= 1) this.fade = Math.min(1, this.fade + dt * (reduced ? 6 : 1.8));
+      sc = 1 - this.fade;
+      if (this.fade >= 1) this.gone = true;
+    } else if (this.spec.kind === "ring") {
+      sc = 1 + Math.sin(this.t * 3.2) * 0.07;
+    } else if (this.spec.kind === "bottle" || this.spec.kind === "invite_bottle") {
+      // Dalgada sallanma: hep.
+      this.node.rotation.z = Math.sin(this.t * 1.6) * 0.06;
+      this.node.position.y = this.base + Math.sin(this.t * 1.1) * 0.03;
+    }
+    if (wiggle && !reduced && !this.leaving && this.spec.kind !== "ring") {
+      // İpucu animasyonu: hafif sallanma + soluk alma.
+      this.node.rotation.z = Math.sin(this.t * 7) * 0.09;
+      sc *= 1 + Math.sin(this.t * 4) * 0.05;
+    } else if (this.spec.kind !== "bottle" && this.spec.kind !== "invite_bottle") {
+      this.node.rotation.z = 0;
+    }
+    this.node.scaling.setAll(Math.max(0.001, sc));
+  }
+
+  setGround(y: number): void {
+    this.base = y;
+    this.node.position.y = y;
+  }
+
+  center(out: Vector3): Vector3 {
+    return out.set(this.x, this.node.position.y + this.lift, this.z);
+  }
+
+  dispose(): void {
+    this.node.dispose(false, true);
+  }
+}
+
+/** Öğretici nesne yöneticisi: istenen kümeye göre kurar, artıkları söndürür. */
+export class Props {
+  private readonly map = new Map<string, Prop>();
+  private readonly tmp = new Vector3();
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly heightAt: (x: number, z: number) => number,
+  ) {}
+
+  /** `want` içinde olmayan nesneler kaybolur; yeni olanlar kurulur. */
+  sync(want: readonly PropSpec[]): void {
+    const keys = new Set(want.map((w) => w.key));
+    for (const w of want) {
+      if (this.map.has(w.key)) continue;
+      const a = ANCHORS[w.at];
+      if (!a) continue;
+      const p = new Prop(this.scene, w, a.x, a.z, Math.max(0, this.heightAt(a.x, a.z)));
+      p.setGround(Math.max(0, this.heightAt(a.x, a.z)));
+      this.map.set(w.key, p);
+    }
+    for (const [k, p] of this.map) if (!keys.has(k)) p.leave();
+  }
+
+  get(key: string): Prop | undefined {
+    return this.map.get(key);
+  }
+
+  all(): Prop[] {
+    return [...this.map.values()];
+  }
+
+  update(dt: number, wiggleKeys: ReadonlySet<string>, reduced: boolean): void {
+    for (const [k, p] of this.map) {
+      p.update(dt, wiggleKeys.has(k), reduced);
+      if (p.gone) {
+        p.dispose();
+        this.map.delete(k);
+      }
+    }
+  }
+
+  /** Dünya noktası (ipucu ve ekran izdüşümü için). */
+  centerOf(key: string): { x: number; y: number; z: number } | null {
+    const p = this.map.get(key);
+    if (!p || p.leaving) return null;
+    p.center(this.tmp);
+    return { x: this.tmp.x, y: this.tmp.y, z: this.tmp.z };
+  }
+
+  dispose(): void {
+    for (const p of this.map.values()) p.dispose();
+    this.map.clear();
+  }
+}

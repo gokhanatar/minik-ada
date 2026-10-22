@@ -1,0 +1,55 @@
+{
+  "id": "tut.expand.parcel_24",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_d"
+  ],
+  "block": "D",
+  "targetSec": 1710,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "as_gte",
+    "value": 5
+  },
+  "doneWhen": {
+    "type": "parcels_gte",
+    "value": 5
+  },
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:hud.overview"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "ui:hud.overview"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "ui:hud.overview"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "ui:hud.overview"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "ui:hud.overview"
+    }
+  ],
+  "celebration": "wow.first.fog_05",
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

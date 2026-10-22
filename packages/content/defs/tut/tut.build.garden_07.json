@@ -1,0 +1,51 @@
+{
+  "id": "tut.build.garden_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_b"
+  ],
+  "block": "B",
+  "targetSec": 300,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "any",
+    "of": [
+      {
+        "type": "flag",
+        "key": "tut.build.house_box_06.done"
+      },
+      {
+        "type": "flag",
+        "key": "tut.build.house_box_06.skip"
+      }
+    ]
+  },
+  "doneWhen": {
+    "type": "building",
+    "id": "bld.nature.garden_01"
+  },
+  "spawn": {
+    "kind": "gift_box",
+    "asset": "bld.nature.garden_01",
+    "at": "shore_d"
+  },
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "prop"
+    }
+  ],
+  "balloon": {
+    "image": "bld.nature.garden_01",
+    "of": 1
+  },
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

@@ -1,0 +1,92 @@
+{
+  "id": "tut.photo.first_23",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_d"
+  ],
+  "block": "D",
+  "targetSec": 1620,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "all",
+    "of": [
+      {
+        "type": "as_gte",
+        "value": 4
+      },
+      {
+        "type": "any",
+        "of": [
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "flag",
+                "key": "tut.create.place_22.done"
+              },
+              {
+                "type": "flag",
+                "key": "tut.create.place_22.skip"
+              }
+            ]
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "flag",
+                "key": "tut.create.name_21.done"
+              },
+              {
+                "type": "flag",
+                "key": "tut.create.name_21.skip"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "doneOn": [
+    "photo.taken"
+  ],
+  "reveals": [
+    "hud.photo"
+  ],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:hud.photo"
+    },
+    {
+      "afterIdleSec": 6,
+      "kind": "ghost_finger",
+      "gesture": "tap",
+      "target": "ui:hud.photo"
+    },
+    {
+      "afterIdleSec": 14,
+      "kind": "character_point",
+      "target": "ui:hud.photo"
+    },
+    {
+      "afterIdleSec": 25,
+      "kind": "camera_nudge",
+      "target": "ui:hud.photo"
+    },
+    {
+      "afterIdleSec": 45,
+      "kind": "offer_do_it_for_me",
+      "target": "ui:hud.photo"
+    }
+  ],
+  "celebration": "wow.first.photo_14",
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

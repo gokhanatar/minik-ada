@@ -55,7 +55,8 @@ export function createProfile(p: NewProfileInput): SaveRoot {
         seasonMode: "auto",
         backupNudge: true,
       },
-      flags: {},
+      // Öğretici açık (docs/61): HUD kademeli belirir. Eski kayıtlarda bayrak yoktur: HUD eskisi gibi tam.
+      flags: { "tut.on": true },
       tier: "easy",
     },
     character: {},

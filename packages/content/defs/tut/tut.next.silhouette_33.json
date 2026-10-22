@@ -1,0 +1,54 @@
+{
+  "id": "tut.next.silhouette_33",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "tutorial",
+    "block_f"
+  ],
+  "block": "F",
+  "targetSec": 3420,
+  "mode": "sequence",
+  "startWhen": {
+    "type": "any",
+    "of": [
+      {
+        "type": "flag",
+        "key": "tut.research.first_31.done"
+      },
+      {
+        "type": "flag",
+        "key": "tut.research.first_31.skip"
+      }
+    ]
+  },
+  "doneWhen": {
+    "type": "any",
+    "of": [
+      {
+        "type": "parcels_gte",
+        "value": 6
+      },
+      {
+        "type": "as_gte",
+        "value": 8
+      }
+    ]
+  },
+  "doneOn": [
+    "tut.sample_returned"
+  ],
+  "reveals": [],
+  "revealNow": [],
+  "hints": [
+    {
+      "afterIdleSec": 0,
+      "kind": "object_wiggle",
+      "target": "ui:hud.overview"
+    }
+  ],
+  "skippable": true,
+  "maxInputBlockMs": 0,
+  "network": false
+}

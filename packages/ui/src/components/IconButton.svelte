@@ -16,12 +16,14 @@
     armed?: boolean;
     expanded?: boolean | undefined;
     pressed?: boolean | undefined;
+    /** Öğretici ipucu hedefi: ipucu katmanı düğmeyi `data-tut` anahtarıyla bulur (yazısız parmak hayaleti). */
+    tut?: string | undefined;
     onpress: () => void;
     /** Basılı tutma (350 ms): true başlar, false biter; tutulan dokunuş eylem sayılmaz. */
     onhold?: ((active: boolean) => void) | undefined;
   }
 
-  let { icon, label = "", aria, size = 56, variant = "plain", sleep = false, attention = false, armed = false, expanded = undefined, pressed = undefined, onpress, onhold }: Props = $props();
+  let { icon, label = "", aria, size = 56, variant = "plain", sleep = false, attention = false, armed = false, expanded = undefined, pressed = undefined, tut = undefined, onpress, onhold }: Props = $props();
   const m = useModel();
 
   const HOLD_MS = 350;
@@ -79,6 +81,7 @@
   aria-expanded={expanded}
   aria-pressed={pressed}
   aria-disabled={sleep ? "true" : undefined}
+  data-tut={tut}
   onclick={click}
   onpointerdown={down}
   onpointerup={up}
