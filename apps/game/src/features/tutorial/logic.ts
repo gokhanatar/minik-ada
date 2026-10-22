@@ -13,6 +13,13 @@ export const REVEAL_GAP_MS = 20_000;
 /** Kamera adımının geçme eşiği (`tut.camera.pass_zoom_delta`): uzaklıkta %20 değişim. */
 export const CAMERA_PASS_DELTA = 0.2;
 
+/** Bağlamsal ipucu en çok bu kadar saniye görünür (hedef ekranda ve oyuncu meşgul değilken), sonra tek seferlik sayılıp kapanır. */
+export const CONTEXT_SHOW_SEC = 12;
+/** Kapanan bir bağlamsal ipucundan sonra sıradakinin çıkması için en az oynanan süre (ipucu yağmuru olmasın). */
+export const CONTEXT_GAP_MS = 60_000;
+/** Çekirdek bitince yazılan bayrak (bağlamsal başlangıç koşulu). */
+export const CORE_DONE_FLAG = "tut.core_done";
+
 export type StepState = "done" | "skipped" | "open";
 
 export const stepState = (flags: Readonly<Record<string, boolean>>, id: string): StepState => (flags[`${id}.done`] === true ? "done" : flags[`${id}.skip`] === true ? "skipped" : "open");
@@ -51,14 +58,34 @@ export interface Plan {
  * Bir değerlendirme turu. `signals`: bu turdan önce gelen kenar olayları (depo olayı, `panel:<kimlik>`,
  * `tut.*` oyun olayları); yalnızca adım uygunken (`startWhen` doğru) sayılır.
  * Sonuç tek turdur: çağıran `finish` listesini işler; depo değişince yeniden planlar.
+ *
+ * İki katman (docs/61 §0): `core` adımlar sıralıdır ve sıra dışı oynamada öncekiler atlanır;
+ * `context` adımlar birbirinden bağımsızdır, yalnızca kendi koşulu doğruysa ipucu verir ve
+ * hiçbir zaman başka adımı atlatmaz. `contextOk`: bağlamsal ipucu şu an çıkabilir mi (aralık doldu mu).
  */
-export function plan(root: SaveRoot, steps: readonly Tutorial[], signals: ReadonlySet<string>, caps: Caps, content: ContentLookup): Plan {
+export function plan(root: SaveRoot, steps: readonly Tutorial[], signals: ReadonlySet<string>, caps: Caps, content: ContentLookup, contextOk = true): Plan {
   const flags = root.player.flags;
   const holds = (c: Tutorial["startWhen"]) => conditions.evalCondition(root, c, content);
   const finish: Finish[] = [];
   const closed = new Set<string>();
+  const capsOkOf = (s: Tutorial) => (s.needs ?? []).every((n) => (n === "editor" ? caps.editor : caps.sampleIsland));
+  const seq = steps.filter((s) => s.mode !== "reactive" && s.tier === "core");
+  const ctx = steps.filter((s) => s.mode !== "reactive" && s.tier === "context");
   let maxDone = -1;
-  const seq = steps.filter((s) => s.mode !== "reactive");
+
+  // Her adım için ortak bitiş denetimi (durum ya da olay). Bitiyorsa true.
+  const settle = (s: Tutorial, st: StepState): boolean => {
+    const eligible = s.startWhen === undefined || holds(s.startWhen);
+    const byState = s.doneWhen !== undefined && holds(s.doneWhen);
+    const byEvent = eligible && (s.doneOn ?? []).some((e) => signals.has(e));
+    if (byState || byEvent) {
+      finish.push({ id: s.id, state: "done" });
+      closed.add(s.id);
+      return true;
+    }
+    if (st === "skipped") closed.add(s.id);
+    return false;
+  };
 
   seq.forEach((s, i) => {
     const st = stepState(flags, s.id);
@@ -66,20 +93,12 @@ export function plan(root: SaveRoot, steps: readonly Tutorial[], signals: Readon
       maxDone = Math.max(maxDone, i);
       return;
     }
-    const capsOk = (s.needs ?? []).every((n) => (n === "editor" ? caps.editor : caps.sampleIsland));
-    if (!capsOk) {
+    if (!capsOkOf(s)) {
       if (st === "open") finish.push({ id: s.id, state: "skipped" });
       closed.add(s.id);
       return;
     }
-    const eligible = s.startWhen === undefined || holds(s.startWhen);
-    const byState = s.doneWhen !== undefined && holds(s.doneWhen);
-    const byEvent = eligible && (s.doneOn ?? []).some((e) => signals.has(e));
-    if (byState || byEvent) {
-      finish.push({ id: s.id, state: "done" });
-      closed.add(s.id);
-      maxDone = Math.max(maxDone, i);
-    } else if (st === "skipped") closed.add(s.id);
+    if (settle(s, st)) maxDone = Math.max(maxDone, i);
   });
 
   // Daha sonraki bir adım bittiyse öncekiler atlanır ("sıra dışı oynama", docs/61 §3.7).
@@ -90,15 +109,32 @@ export function plan(root: SaveRoot, steps: readonly Tutorial[], signals: Readon
     }
   });
 
-  const active =
-    seq.find((s) => {
+  for (const s of ctx) {
+    const st = stepState(flags, s.id);
+    if (st === "done") continue;
+    if (!capsOkOf(s)) {
+      if (st === "open") finish.push({ id: s.id, state: "skipped" });
+      closed.add(s.id);
+      continue;
+    }
+    settle(s, st);
+  }
+
+  const pick = (list: readonly Tutorial[]) =>
+    list.find((s) => {
       if (closed.has(s.id) || stepState(flags, s.id) !== "open") return false;
       return s.startWhen === undefined || holds(s.startWhen);
     }) ?? null;
+  const active = pick(seq) ?? (contextOk ? pick(ctx) : null);
   return { finish, active };
 }
 
-/** Tüm sıralı adımlar bitti ya da atlandı mı (öğretici sonu). */
+/** Çekirdek adımların hepsi bitti ya da atlandı mı (bitince tüm temel HUD açılır). */
+export function coreClosed(root: SaveRoot, steps: readonly Tutorial[]): boolean {
+  return steps.every((s) => s.mode === "reactive" || s.tier !== "core" || stepState(root.player.flags, s.id) !== "open");
+}
+
+/** Tüm sıralı adımlar (çekirdek + bağlamsal) bitti ya da atlandı mı (öğretici tümüyle sonu). */
 export function allClosed(root: SaveRoot, steps: readonly Tutorial[]): boolean {
   return steps.every((s) => s.mode === "reactive" || stepState(root.player.flags, s.id) !== "open");
 }

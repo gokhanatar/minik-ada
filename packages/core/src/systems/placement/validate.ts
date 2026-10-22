@@ -345,13 +345,13 @@ function findFixes(t: Transform, res: ValidationResult, run: (t: Transform, ter?
     }
   }
   if (has("INTERSECTING", "OCCUPIED", "RESERVED", "BLOCKED", "OUTSIDE_ISLAND")) {
-    // Spiral: yarım hücre (8 U) adım, yarıçap <= 3 hücre, <= 120 aday.
+    // Spiral: yarım hücre (8 U) adım, yarıçap <= 10 adım (5 m), <= 440 aday (büyük bina, çakışık başlangıçta da yer bulsun).
     let tried = 0;
-    outer: for (let ring = 1; ring <= 6; ring++) {
+    outer: for (let ring = 1; ring <= 10; ring++) {
       for (let dx = -ring; dx <= ring; dx++) {
         for (let dz = -ring; dz <= ring; dz++) {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
-          if (++tried > 120) break outer;
+          if (++tried > 440) break outer;
           const n: Transform = { ...t, pos: [t.pos[0] + dx * 8, t.pos[1], t.pos[2] + dz * 8] };
           if (CONFIRMABLE.has(run(n).status)) {
             fixes.push({ kind: "nudgeToValid", transform: n });

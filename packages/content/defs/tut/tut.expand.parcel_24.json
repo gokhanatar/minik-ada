@@ -10,6 +10,7 @@
   "block": "D",
   "targetSec": 1710,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
     "type": "as_gte",
     "value": 5
@@ -29,24 +30,9 @@
       "target": "ui:hud.overview"
     },
     {
-      "afterIdleSec": 6,
+      "afterIdleSec": 3,
       "kind": "ghost_finger",
       "gesture": "tap",
-      "target": "ui:hud.overview"
-    },
-    {
-      "afterIdleSec": 14,
-      "kind": "character_point",
-      "target": "ui:hud.overview"
-    },
-    {
-      "afterIdleSec": 25,
-      "kind": "camera_nudge",
-      "target": "ui:hud.overview"
-    },
-    {
-      "afterIdleSec": 45,
-      "kind": "offer_do_it_for_me",
       "target": "ui:hud.overview"
     }
   ],

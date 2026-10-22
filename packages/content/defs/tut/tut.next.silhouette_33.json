@@ -10,6 +10,7 @@
   "block": "F",
   "targetSec": 3420,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
     "type": "any",
     "of": [
@@ -45,6 +46,12 @@
     {
       "afterIdleSec": 0,
       "kind": "object_wiggle",
+      "target": "ui:hud.overview"
+    },
+    {
+      "afterIdleSec": 3,
+      "kind": "ghost_finger",
+      "gesture": "tap",
       "target": "ui:hud.overview"
     }
   ],

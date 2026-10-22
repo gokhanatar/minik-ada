@@ -10,6 +10,7 @@
   "block": "B",
   "targetSec": 420,
   "mode": "reactive",
+  "tier": "core",
   "doneOn": [
     "tut.placement_fixed",
     "island.objectPlaced"

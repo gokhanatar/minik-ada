@@ -10,6 +10,7 @@
   "block": "C",
   "targetSec": 1020,
   "mode": "sequence",
+  "tier": "context",
   "startWhen": {
     "type": "any",
     "of": [
@@ -37,25 +38,9 @@
       "target": "tag:seat"
     },
     {
-      "afterIdleSec": 6,
+      "afterIdleSec": 3,
       "kind": "ghost_finger",
       "gesture": "tap",
-      "target": "tag:seat"
-    },
-    {
-      "afterIdleSec": 14,
-      "kind": "character_point",
-      "target": "tag:seat",
-      "voice": "voice.tut.sit_01"
-    },
-    {
-      "afterIdleSec": 25,
-      "kind": "camera_nudge",
-      "target": "tag:seat"
-    },
-    {
-      "afterIdleSec": 45,
-      "kind": "offer_do_it_for_me",
       "target": "tag:seat"
     }
   ],
