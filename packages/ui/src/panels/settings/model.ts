@@ -29,6 +29,7 @@ export const PARENT_ENTRIES = [
   { id: "parent.backup", labelKey: "settings.parent.entry.backup" },
   { id: "parent.wipe", labelKey: "settings.parent.entry.wipe" },
   { id: "store", labelKey: "settings.parent.entry.shop" },
+  { id: "trash", labelKey: "settings.parent.entry.trash" },
 ] as const;
 
 export interface SettingsData {

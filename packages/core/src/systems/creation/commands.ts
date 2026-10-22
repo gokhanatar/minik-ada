@@ -3,6 +3,7 @@ import { z } from "zod";
 import { reject, type Applied, type Command, type Ctx, type DomainEvent, type Reject, type UndoStack } from "../../commands/types";
 import { freeTextAllowed } from "../../shared/child-mode";
 import { internId } from "../../shared/id-table";
+import { capTrash } from "../../shared/trash";
 import { isPickerPair, parsePickerText, pickerPool, pickerText } from "../../shared/word-picker";
 import { creationIndex, defOfRef, FLAG, moduleDef, partDef, type PartDef } from "./defs";
 import { canonEdge, runEdit, sortEdges } from "./edit";
@@ -833,7 +834,6 @@ export const creationRename = makeHandler({
 // --- creation.delete / untrash -------------------------------------------------------
 
 const Delete = z.object({ creation: Uid, mode: z.enum(["trash", "undo"]).default("trash") });
-export const TRASH_MAX = 200;
 
 export const creationDelete = makeHandler({
   type: "creation.delete",
@@ -849,8 +849,7 @@ export const creationDelete = makeHandler({
     if (users.length > 0) return reject("in_use_module", ...users.map(String));
     let r: SaveRoot = { ...root, creations: root.creations.filter((x) => x.id !== c.id) };
     if (p.mode === "trash") {
-      if (root.trash.length >= TRASH_MAX) return reject("trash_full");
-      r = { ...r, trash: [...r.trash, { uid: c.id, at: ctx.now, kind: "creation", data: c }] };
+      r = { ...r, trash: capTrash([...r.trash, { uid: c.id, at: ctx.now, kind: "creation", data: c }]) };
       return ok(r, [ev("creation.deleted", { creation: c.id, mode: "trash" })], [cmd("creation.untrash", { creation: c.id })]);
     }
     return ok(r, [ev("creation.deleted", { creation: c.id, mode: "undo" })], [cmd("creation.create", { maxParts: c.maxParts, mode: "undo", record: c })]);

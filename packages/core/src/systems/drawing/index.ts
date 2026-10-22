@@ -2,6 +2,7 @@ import { ColorIx, Drawing, int, Uid, type SaveRoot } from "@minik/schema";
 import { z } from "zod";
 import type { Applied, Command, CommandHandler, DomainEvent, Reject } from "../../commands/types";
 import { reject } from "../../commands/types";
+import { capTrash } from "../../shared/trash";
 import { blankPixels, BRUSH_SIZES, decodeDrawing, encodeDrawing, floodFill, rasterStroke, SIZE, STAMPS, type Pixels, type Sym } from "./raster";
 
 /**
@@ -16,7 +17,6 @@ import { blankPixels, BRUSH_SIZES, decodeDrawing, encodeDrawing, floodFill, rast
  */
 
 export const DRAWINGS_MAX = 200;
-const TRASH_MAX = 200;
 /** Yaratım başına farklı çizim (pişirmede tek atlas, docs/14 §3.8). */
 export const CREATION_DRAWINGS_MAX = 8;
 const EDITOR = "editor" as const;
@@ -205,14 +205,13 @@ export const drawingDelete: CommandHandler<z.infer<typeof Delete>> = {
   validate(root, p) {
     if (!find(root, p.id)) return reject("unknown_drawing", String(p.id));
     if (drawingRefs(root, p.id) > 0) return reject("in_use");
-    if (p.mode === "trash" && root.trash.length >= TRASH_MAX) return reject("trash_full");
     return null;
   },
   apply(root, p, ctx) {
     const d = find(root, p.id)!;
     let r: SaveRoot = { ...root, drawings: root.drawings.filter((x) => x.id !== p.id) };
     if (p.mode === "trash") {
-      r = { ...r, trash: [...r.trash, { uid: d.id, at: ctx.now, kind: "drawing", data: d }] };
+      r = { ...r, trash: capTrash([...r.trash, { uid: d.id, at: ctx.now, kind: "drawing", data: d }]) };
       return { root: r, events: [ev("drawing.deleted", { drawing: d.id, mode: "trash" })], inverse: [cmd("drawing.untrash", { id: d.id })] };
     }
     return { root: r, events: [ev("drawing.deleted", { drawing: d.id, mode: "undo" })], inverse: [cmd("drawing.create", { mode: "undo", record: d })] };

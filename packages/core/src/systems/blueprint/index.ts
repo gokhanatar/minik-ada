@@ -3,6 +3,7 @@ import { z } from "zod";
 import { reject, type Applied, type Command, type CommandHandler, type Ctx, type DomainEvent, type Reject } from "../../commands/types";
 import type { ContentLookup } from "../../ports";
 import { checkNameText } from "../../shared/name-filter";
+import { capTrash } from "../../shared/trash";
 import { allRows, bodyHash as bodyHashOf, creationToBody } from "./body";
 import { encodePlanCode, encodePlanFile, PLAN_TEXT_MAX } from "./codec";
 import { ABS_PARTS, importPlan, missingRecipes, PLAN_SLOTS } from "./import";
@@ -13,7 +14,6 @@ import { ABS_PARTS, importPlan, missingRecipes, PLAN_SLOTS } from "./import";
  * Kurma, yaratım sistemine `creation.fromPlan` türetilmiş komutuyla gider (sistem yalıtımı).
  */
 
-const TRASH_MAX = 200;
 const ev = (type: string, data: unknown): DomainEvent => ({ type, data });
 const cmd = (type: string, payload: unknown): Command => ({ type, payload });
 const isReject = (x: unknown): x is Reject => typeof x === "object" && x !== null && (x as Reject).ok === false;
@@ -114,8 +114,7 @@ export const blueprintDelete = handler({
     if (!b) return reject("unknown_blueprint");
     let r: SaveRoot = { ...root, blueprints: root.blueprints.filter((x) => x !== b) };
     if (p.mode === "trash") {
-      if (root.trash.length >= TRASH_MAX) return reject("trash_full");
-      r = { ...r, trash: [...r.trash, { uid: b.id, at: ctx.now, kind: "blueprint", data: b }] };
+      r = { ...r, trash: capTrash([...r.trash, { uid: b.id, at: ctx.now, kind: "blueprint", data: b }]) };
       return { root: r, events: [ev("blueprint.deleted", { blueprint: b.id, mode: "trash" })], inverse: [cmd("blueprint.untrash", { blueprint: b.id })] };
     }
     return { root: r, events: [ev("blueprint.deleted", { blueprint: b.id, mode: "undo" })], inverse: [cmd("blueprint.restore", { record: b })] };

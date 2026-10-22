@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Command, CommandHandler, Ctx, DomainEvent } from "../../commands/types";
 import { reject } from "../../commands/types";
 import { internId } from "../../shared/id-table";
+import { capTrash } from "../../shared/trash";
 import { CONFIRMABLE, CREATION_REF, spatialOf, validatePlacement } from "./validate";
 
 /**
@@ -262,8 +263,6 @@ export const islandRemoveObjects: CommandHandler<Remove> = {
     if (new Set(p.uids).size !== p.uids.length) return reject("duplicate_uid");
     for (const u of p.uids) if (!have.has(u)) return reject("unknown_uid", String(u));
     // Bina silinemez, saklanır (docs/10 §3): çöp kutusuna girmez.
-    const toTrash = p.uids.filter((u) => !buildingByUid(root, u)).length;
-    if (p.mode === "trash" && root.trash.length + toTrash > 200) return reject("trash_full");
     return null;
   },
   apply(root, p, ctx) {
@@ -312,7 +311,7 @@ export const islandRemoveObjects: CommandHandler<Remove> = {
     }
     let objectExtra = island.objectExtra;
     for (const u of p.uids) if (objectExtra[String(u)] !== undefined) objectExtra = setExtra(objectExtra, u, undefined);
-    const r = withIsland({ ...root, trash }, p.island, (i) => ({
+    const r = withIsland({ ...root, trash: capTrash(trash) }, p.island, (i) => ({
       ...i,
       objects: i.objects.filter((o) => !remove.has(o[0])),
       objectExtra,

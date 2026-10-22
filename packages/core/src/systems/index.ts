@@ -28,6 +28,7 @@ import { eventHandlers, eventReaction } from "./event";
 import { photoHandlers } from "./photo";
 import { paletteHandlers } from "./palette";
 import { tutorialHandlers } from "./tutorial";
+import { trashHandlers } from "./trash";
 
 /**
  * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
@@ -61,6 +62,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   photoHandlers as readonly CommandHandler[],
   paletteHandlers as readonly CommandHandler[],
   tutorialHandlers as readonly CommandHandler[],
+  trashHandlers as readonly CommandHandler[],
 ];
 
 /** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
