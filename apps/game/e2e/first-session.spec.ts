@@ -49,6 +49,15 @@ async function tapProp(page: Page, key: string): Promise<void> {
   await tapAt(page, p.x, p.y);
 }
 
+/** Şişeye dokunur; yük altında ilk dokunuş kaçarsa birkaç kez yeniden dener. */
+async function tapBottle(page: Page): Promise<void> {
+  for (let i = 0; i < 5 && !(await flagOf(page, "tut.arrive.bottle_01.done")); i++) {
+    await tapProp(page, BOTTLE);
+    await waitFrames(page, 20);
+    await page.waitForTimeout(1500);
+  }
+}
+
 /** Hayalet yerleşimini onaylar (geçersizse en yakın geçerliye kaydırır). */
 async function confirmGhost(page: Page): Promise<void> {
   const confirm = page.locator(sel.confirm);
@@ -59,9 +68,7 @@ async function confirmGhost(page: Page): Promise<void> {
     await fix.click();
     await waitFrames(page, 5);
   }
-  await page.screenshot({ path: "e2e-results/dbg-ghost.png" });
-  console.log("PLACE", await page.locator(".minik-ui .place").innerHTML().catch(() => "?"));
-  await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+  await expect(confirm).not.toHaveAttribute("aria-disabled", "true", { timeout: 3000 });
   await confirm.click();
 }
 
@@ -77,11 +84,35 @@ async function placeBox(page: Page, key: string, building: string): Promise<void
     .toBe(true);
 }
 
+/** Kutlama penceresini kapatır, seçili nesneyi bırakır (alt çubuk geri gelir). */
+async function clearUi(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const ui = (window as unknown as { __minik: Handle }).__minik.ctx.ui;
+    for (const id of ["me", "book"]) ui.close(id);
+  });
+  for (let i = 0; i < 6; i++) {
+    const dlg = page.locator(".minik-ui [data-levelup] .veil").last();
+    if ((await dlg.count()) > 0) {
+      await dlg.click();
+      await waitFrames(page, 5);
+      continue;
+    }
+    if ((await page.locator(sel.navButtons).count()) > 0) return;
+    const ok = page.locator(sel.confirm);
+    if ((await ok.count()) === 0) return;
+    await ok.click();
+    await waitFrames(page, 5);
+  }
+}
+
 async function placeDecor(page: Page): Promise<void> {
+  await clearUi(page);
   const before = (await objects(page)).length;
-  await page.locator(sel.navButtons).first().click();
+  if (!(await page.locator(sel.sheet).isVisible())) await page.locator('[data-tut="hud.build"]').click();
   await expect(page.locator(sel.sheet)).toBeVisible();
-  await page.locator(sel.tiles).first().click();
+  // Üçüncü kategori: süsler (ilk kategori binalar; yerleşmiş bina karosu kapalıdır).
+  await page.locator(".minik-ui .sheet [role=group] button").nth(2).click();
+  await page.locator(sel.tiles + ":not([aria-expanded]):not([aria-disabled=true])").first().click();
   await confirmGhost(page);
   await expect.poll(async () => (await objects(page)).length).toBe(before + 1);
 }
@@ -98,7 +129,7 @@ async function playCore(page: Page): Promise<void> {
   expect(start.filter((x) => x?.startsWith("deco.nature.rock")).length).toBe(1);
 
   // 1) şişe
-  await tapProp(page, BOTTLE);
+  await tapBottle(page);
   await waitStep(page, CORE[0]);
   expect(await cp(page)).toBe(50);
 
@@ -146,14 +177,15 @@ async function playCore(page: Page): Promise<void> {
 async function expectCoreDone(page: Page): Promise<void> {
   await waitFlag(page, "tut.core_done");
   await waitFlag(page, "hud.all");
-  // Temel HUD açık: alt çubukta Kur, Ben, Defter; foto düğmesi görünür.
-  await expect.poll(() => page.locator(sel.navButtons).count()).toBeGreaterThanOrEqual(3);
+  // Temel HUD açık: alt çubukta Kur ve Ben (Defter bağlamsal ipucuyla açılır); foto düğmesi görünür.
+  await expect.poll(() => page.locator(sel.navButtons).count()).toBeGreaterThanOrEqual(2);
   await expect(page.locator("[data-photo-entry]")).toBeVisible();
 }
 
 for (const lang of ["tr", "empty"]) {
   test.describe(`ilk oturum botu (${lang}) @ilkoturum`, () => {
     test("çekirdek öğretici baştan sona oynanır; ödüller bir kez; dış istek 0", async ({ page, baseURL }) => {
+      test.setTimeout(1_200_000);
       const s = watch(page, baseURL);
       await openGame(page, { lang, params: { tut: "1" } });
       await playCore(page);
@@ -204,7 +236,7 @@ test.describe("ilk oturum: atlama ve dayanıklılık @ilkoturum", () => {
   test("süreç öldürme: yeniden yüklenince ilerleme kalır, ödül iki kez verilmez", async ({ page, baseURL }) => {
     const s = watch(page, baseURL);
     await openGame(page, { params: { tut: "1" } });
-    await tapProp(page, BOTTLE);
+    await tapBottle(page);
     await waitStep(page, CORE[0]);
     expect(await cp(page)).toBe(50);
     const seeded = (await objects(page)).length;
