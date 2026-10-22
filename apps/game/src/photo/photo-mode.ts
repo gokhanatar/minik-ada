@@ -85,13 +85,6 @@ const PHASE_SWATCH: Readonly<Record<LightPhase, [string, string]>> = {
   sunset: ["#F2A88E", "#F59A6B"],
   night: ["#27304F", "#CFEBFF"],
 };
-const FILTER_SWATCH: Readonly<Record<string, string>> = {
-  "photo.filter.none_01": "#CFC8BD",
-  "photo.filter.warm_01": "#FFBE85",
-  "photo.filter.cool_01": "#93C2F2",
-  "photo.filter.pastel_01": "#F6D9EF",
-  "photo.filter.night_glow_01": "#574C96",
-};
 
 /** Kâğıt uçak piktogramı (paylaş): assets/icons'ta yok, geometriyle çizilir. */
 const SHARE_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M6 23L42 8L33 41L23 30L6 23Z" fill="#93C2F2"/><path d="M23 30L42 8L19 27Z" fill="#5B95D6"/><path d="M19 27L21 38L23 30Z" fill="#3B659C"/></svg>`;
@@ -260,7 +253,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     sel.set(`phase:${ph}`, b);
   }
   // Filtre adı: seçili filtrenin etiketi görünür (düğmeler yalnızca resimli önizleme).
-  const filterName = chip("font:600 12px system-ui,sans-serif;color:#FFFDF8;text-shadow:0 1px 3px rgba(0,0,0,.6);text-align:center;min-height:14px");
+  const filterName = chip("font:600 12px system-ui,sans-serif;color:#4A3F3A;text-shadow:0 0 3px #FFFDF8,0 0 6px #FFFDF8;text-align:center;min-height:14px");
   panel.insertBefore(filterName, rowB);
   const filterKey = (id: string) => `photo.ui.filter_${id.replace("photo.filter.", "").replace(/_01$/, "")}`;
   const showFilterName = () => (filterName.textContent = label(filterKey(s.filterId)));

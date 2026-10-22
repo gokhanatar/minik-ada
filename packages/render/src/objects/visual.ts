@@ -2,6 +2,7 @@ import type { ContentLookup } from "@minik/core";
 import { bounds, paint, resolveParams, roundedBox, runRecipe, stand, toneColor, translate, type Detail, type Mesh as GeoMesh, type Recipe } from "@minik/geo";
 import { JOIN_PARAM, JOIN_SINGLE, joinOffset, type JoinShape } from "./autojoin";
 import { M_PER_U } from "./coords";
+import { genericJoin } from "./join-generic";
 import { meshCacheKey, MeshCache } from "./mesh-cache";
 
 /**
@@ -133,7 +134,15 @@ export class VisualLibrary {
 
   /** Otomatik birleşim şekli (docs/16 §3.6): reçetenin `join` parametresi, kollar hücre merkezine oturtulmuş. */
   joinMesh(ref: string, detail: Detail, shape: JoinShape, halfLenM: number): GeoMesh {
-    if (shape === JOIN_SINGLE || !this.hasParam(ref, JOIN_PARAM)) return this.mesh(ref, detail);
+    if (shape === JOIN_SINGLE) return this.mesh(ref, detail);
+    if (!this.hasParam(ref, JOIN_PARAM)) {
+      // Reçetesi `join` bilmeyen aile: şekil düz parçadan türetilir.
+      return this.cache.get(meshCacheKey(`gjoin:${ref}`, { shape, half: Math.round(halfLenM * 1000) }, detail), () => {
+        const m = genericJoin(this.mesh(ref, detail), shape);
+        const [dx, dz] = joinOffset(shape, bounds(m), halfLenM);
+        return dx === 0 && dz === 0 ? m : translate(m, [dx, 0, dz]);
+      });
+    }
     return this.cache.get(meshCacheKey(`join:${ref}`, { shape, half: Math.round(halfLenM * 1000) }, detail), () => {
       const m = this.mesh(ref, detail, { [JOIN_PARAM]: shape });
       const [dx, dz] = joinOffset(shape, bounds(m), halfLenM);

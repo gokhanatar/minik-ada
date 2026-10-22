@@ -45,17 +45,13 @@
     gap: 4px;
     pointer-events: none;
   }
-  /* Editörde küçük ızgara: dar ekranda alt rafı kaplamaz (2 satır x 4 sütun). */
+  /* Editörde küçük ızgara: dar ekranda alt rafı kaplamaz (2 satır x 4 sütun; göz düğmesi sağda). */
   .cam.ed {
-    inset-block-start: calc(max(12px, env(safe-area-inset-top)) + 188px);
+    inset-block-start: calc(max(12px, env(safe-area-inset-top)) + 228px);
     inset-inline-end: max(12px, env(safe-area-inset-right));
-    display: grid;
-    grid-template-columns: repeat(4, 52px);
-    direction: rtl;
+    flex-flow: row-reverse wrap;
+    max-inline-size: 216px;
     gap: 4px;
     z-index: 2;
-  }
-  .cam.ed :global(*) {
-    direction: ltr;
   }
 </style>

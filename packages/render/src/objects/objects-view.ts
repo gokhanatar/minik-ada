@@ -234,7 +234,7 @@ export class ObjectsView {
     let v = this.linearOf.get(ref);
     if (v === undefined) {
       const lin = this.content.get<{ linear?: { kind: string; autoCorner: boolean; pieceLenU: number } }>(ref)?.linear;
-      v = lin?.autoCorner && this.lib.hasParam(ref, "join") ? { family: lin.kind, halfM: (lin.pieceLenU / 2) * M_PER_U } : null;
+      v = lin?.autoCorner ? { family: lin.kind, halfM: (lin.pieceLenU / 2) * M_PER_U } : null;
       this.linearOf.set(ref, v);
     }
     return v;
