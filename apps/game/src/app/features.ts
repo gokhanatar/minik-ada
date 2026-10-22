@@ -20,6 +20,7 @@ import "../features/editor";
 import "../features/services";
 import "../features/book";
 import "../features/world";
+import "../features/economy-help";
 
 /** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {

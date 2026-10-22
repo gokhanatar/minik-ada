@@ -33,6 +33,7 @@
     const k = n.unlocks[0]?.kind;
     return k === "tool" ? "tool" : k === "recipe" ? "recipe" : "family";
   };
+  const inspireId = $derived(m.deps.catalog.currencies.find((c) => c.role === "unlock")?.id ?? null);
   const jarFill = $derived(rv && cur ? Math.min(1, rv.inspire.have / Math.max(1, cur.cost)) : 0);
 
   function unlock() {
@@ -115,10 +116,10 @@
               {/each}
             </div>
           {:else}
-            <div class="cost" role="img" aria-label={m.t("ui.building.research.cost", { n: cur.cost })}>
+            <button type="button" class="cost" aria-label={m.t("ui.building.research.cost", { n: cur.cost })} onclick={(e) => inspireId && jarFill < 1 && m.openHelp(inspireId, e.currentTarget)}>
               <Glyph kind="jar" size={56} tint="var(--ink-soft)" fill={jarFill} />
               <span class="mi-label" class:hidden={!m.settings.labels} aria-hidden="true">{m.number(cur.cost)}</span>
-            </div>
+            </button>
             <Btn aria={m.t("ui.building.research.unlock")} variant="confirm" sleep={cur.state !== "open"} bounce={cur.state === "open"} onpress={unlock}>
               <Icon id="confirm" size={40} />
             </Btn>
@@ -206,6 +207,14 @@
     padding: 12px;
     border-radius: 24px;
     background: var(--paper);
+  }
+  button.cost {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
   }
   .gives,
   .gates,

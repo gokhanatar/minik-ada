@@ -6,7 +6,7 @@
   import { pips, type NeedLine } from "./model";
 
   // Resimli maliyet (docs/11 §3.5, docs/22 §3.4): elde olan dolu, eksik soluk kontur; eksiğe
-  // dokunmak kaynağa götürür. Sayı ikincildir (etiket açıksa küçük yazı); İlham kavanozla gösterilir.
+  // dokunmak "nereden bulunur" balonunu açar (balondaki yol kamerayı kaynağa götürür). Sayı ikincildir (etiket açıksa küçük yazı); İlham kavanozla gösterilir.
   interface Props {
     line: NeedLine;
     onmiss?: ((line: NeedLine) => void) | undefined;
@@ -30,8 +30,8 @@
   class:miss={!ok}
   style:--tint={mat?.tint ?? "var(--accent-soft)"}
   aria-label={nameKey ? `${m.t(nameKey)} ${m.number(Math.min(line.have, need))}/${m.number(need)}` : `${m.number(Math.min(line.have, need))}/${m.number(need)}`}
-  disabled={ok || !onmiss}
-  onclick={() => !ok && onmiss?.(line)}
+  disabled={ok}
+  onclick={(e) => !ok && m.openHelp(line.id, e.currentTarget, onmiss ? () => onmiss(line) : null)}
 >
   <span class="pic">
     {#if jar}<Glyph kind="jar" size={40} tint="var(--ink-soft)" fill={ok ? 1 : fill} />

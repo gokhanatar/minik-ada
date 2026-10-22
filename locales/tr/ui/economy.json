@@ -1,0 +1,17 @@
+{
+  "ui.economy.title": "{name} nereden bulunur",
+  "ui.economy.close": "Kapat",
+  "ui.economy.none": "Henüz bir yol yok",
+  "ui.economy.where": "Nereden bulunur",
+  "ui.economy.way.gather": "Toplama noktası",
+  "ui.economy.way.craft": "Zanaatla yap",
+  "ui.economy.way.npc": "Komşu istekleri",
+  "ui.economy.way.market": "Pazarda sat",
+  "ui.economy.way.quest": "Görev ödülü",
+  "ui.economy.way.daily": "Günlük görev",
+  "ui.economy.way.collection": "Koleksiyon ödülü",
+  "ui.economy.way.explore": "Keşfet",
+  "ui.economy.way.event": "Etkinlik",
+  "ui.economy.way.activity": "Etkinlik yap",
+  "ui.economy.way.social": "Komşularla vakit"
+}

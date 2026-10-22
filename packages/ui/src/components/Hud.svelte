@@ -21,13 +21,13 @@
     </div>
   {/if}
   {#each hud.currencies.filter((c) => c.visible) as c (c.entry.id)}
-    <div class="chip" role="img" aria-label={m.t(c.entry.a11yKey, { amount: c.amount })}>
+    <button type="button" class="chip" data-currency={c.entry.id} aria-label={m.t(c.entry.a11yKey, { amount: c.amount })} onclick={(e) => m.openHelp(c.entry.id, e.currentTarget)}>
       <Icon id={c.entry.icon} size={30} />
       <span class="amount">
         <span class="num" dir="ltr">{m.number(c.amount)}</span>
         <span class="jar" aria-hidden="true"><span class="jar-fill" style:inline-size={`${Math.round(jarFill(c.amount) * 100)}%`}></span></span>
       </span>
-    </div>
+    </button>
   {/each}
 </div>
 
@@ -83,6 +83,12 @@
     text-align: center;
   }
   .chip {
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
     display: flex;
     align-items: center;
     gap: 4px;
