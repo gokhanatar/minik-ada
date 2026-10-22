@@ -363,6 +363,17 @@ describe("Resim Tahtası", () => {
     expect(store.getRoot().drawings).toHaveLength(0);
   });
 
+  it("sayısal olmayan nokta vuruşa girmez (Bresenham sonsuz döngüsü yok)", () => {
+    const { store, s } = open();
+    const b = new BoardSession(store, { creation: s.id, pid: 1 }, null);
+    b.color = 9;
+    b.stroke([[Number.NaN, 5], [10, Number.POSITIVE_INFINITY]], true);
+    expect(b.isEmpty()).toBe(true);
+    b.stroke([[4, 4], [Number.NaN, 5], [8, 8]], true);
+    expect(b.pixels[4 * 64 + 4]).toBe(9);
+    expect(b.pixels[8 * 64 + 8]).toBe(9);
+  });
+
   it("16. renk reddedilir: en çok 15 renk", () => {
     const { store, s } = open();
     const b = new BoardSession(store, { creation: s.id, pid: 1 }, null);

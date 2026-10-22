@@ -52,6 +52,7 @@
 
   const at = (e: PointerEvent): [number, number] => {
     const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return [-1, -1];
     return [Math.floor(((e.clientX - r.left) / r.width) * BOARD_SIZE), Math.floor(((e.clientY - r.top) / r.height) * BOARD_SIZE)];
   };
 

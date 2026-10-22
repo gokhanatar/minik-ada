@@ -59,7 +59,8 @@ export class BoardSession {
 
   stroke(points: ReadonlyArray<readonly [number, number]>, end: boolean): void {
     const clamp = (n: number) => Math.max(0, Math.min(drawing.DRAWING_SIZE - 1, Math.round(n)));
-    const add = points.map((p) => [clamp(p[0]), clamp(p[1])] as const);
+    // Sayısal olmayan nokta (yerleşimsiz tuval) vuruşa girmez: Bresenham sonsuza dek döner.
+    const add = points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [clamp(p[0]), clamp(p[1])] as const);
     if (this.tool === "fill") {
       if (add.length === 0 || this.base) return;
       const [x, y] = add[0]!;
