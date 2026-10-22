@@ -18,9 +18,22 @@ export interface ShareImageInput {
   fileName: string;
 }
 
+/** Düz metin dosyası (tanılama dökümü): ebeveyn alanından elle dışa aktarma; kendiliğinden hiçbir yere gitmez. */
+export interface ShareTextFileInput {
+  text: string;
+  /** Nötr dosya adı: `minik-tanilama-0001.txt`. */
+  fileName: string;
+}
+
 export interface Share {
   canShare(kind: "image" | "file" | "text"): boolean;
   shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>>;
+  shareTextFile(input: ShareTextFileInput): Promise<ShareResult<ShareOutcome>>;
+}
+
+/** Nötr tanılama dosya adı. */
+export function diagFileName(n: number): string {
+  return `minik-tanilama-${String(Math.max(0, Math.floor(n)) % 10000).padStart(4, "0")}.txt`;
 }
 
 /** Nötr dosya adı (docs/30 §3.2 kural 7). */
@@ -46,9 +59,17 @@ export class WebShare implements Share {
     return kind === "text" || typeof this.nav.canShare === "function";
   }
 
-  async shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>> {
+  shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>> {
+    return this.shareBlob(input.data, input.fileName, input.mime);
+  }
+
+  shareTextFile(input: ShareTextFileInput): Promise<ShareResult<ShareOutcome>> {
+    return this.shareBlob(new Blob([input.text], { type: "text/plain" }), input.fileName, "text/plain");
+  }
+
+  private async shareBlob(data: Blob, fileName: string, mime: string): Promise<ShareResult<ShareOutcome>> {
     if (typeof this.nav.share !== "function" || typeof File === "undefined") return { ok: false, code: "unavailable" };
-    const file = new File([input.data], input.fileName, { type: input.mime });
+    const file = new File([data], fileName, { type: mime });
     if (this.nav.canShare && !this.nav.canShare({ files: [file] })) return { ok: false, code: "unavailable" };
     try {
       await this.nav.share({ files: [file] });
@@ -65,6 +86,7 @@ export class WebShare implements Share {
 /** Test/geliştirme sahtesi: çağrıları kaydeder, gerçek paylaşım yapmaz. */
 export class FakeShare implements Share {
   readonly calls: { fileName: string; mime: string; bytes: number }[] = [];
+  readonly textCalls: { fileName: string; text: string }[] = [];
   constructor(private outcome: ShareResult<ShareOutcome> = { ok: true, value: "completed" }) {}
 
   setOutcome(o: ShareResult<ShareOutcome>): void {
@@ -77,6 +99,11 @@ export class FakeShare implements Share {
 
   async shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>> {
     this.calls.push({ fileName: input.fileName, mime: input.mime, bytes: input.data.size });
+    return this.outcome;
+  }
+
+  async shareTextFile(input: ShareTextFileInput): Promise<ShareResult<ShareOutcome>> {
+    this.textCalls.push({ fileName: input.fileName, text: input.text });
     return this.outcome;
   }
 }
@@ -106,10 +133,24 @@ export class ShareGateway {
     return this.share.canShare("image");
   }
 
+  /** Metin dosyası paylaşımı (tanılama dökümü) mümkün mü. */
+  canShareFile(): boolean {
+    return this.share.canShare("file");
+  }
+
   async shareImage(input: ShareImageInput): Promise<ShareResult<ShareOutcome>> {
     if (this.needsGate()) return { ok: false, code: "gate_required" };
     try {
       return await this.share.shareImage(input);
+    } catch {
+      return { ok: false, code: "internal" };
+    }
+  }
+
+  async shareTextFile(input: ShareTextFileInput): Promise<ShareResult<ShareOutcome>> {
+    if (this.needsGate()) return { ok: false, code: "gate_required" };
+    try {
+      return await this.share.shareTextFile(input);
     } catch {
       return { ok: false, code: "internal" };
     }

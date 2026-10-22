@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit -p .",
     "build:functions": "node scripts/build-functions.mjs",
     "emulators": "firebase emulators:start --project minik-dev",
-    "test:emulator": "node scripts/run-emulator-tests.mjs"
+    "test:emulator": "node scripts/run-emulator-tests.mjs",
+    "test:contract": "node scripts/run-contract-tests.mjs"
   },
   "dependencies": {
     "@minik/core": "workspace:*",

@@ -2,13 +2,16 @@ import { Capacitor } from "@capacitor/core";
 import { ParentGate, type GateScope } from "@minik/platform";
 import type { SaveRoot } from "@minik/schema";
 import { type GameContext } from "../../app/context";
+import cancelIcon from "../../../../../assets/icons/svg/act-cancel.svg?url";
 import { askParentGate } from "../../photo/gate-dialog";
+import { label } from "../../photo/strings";
 import { APP_VERSION } from "../../ui/locales";
 import { applyImport } from "../save/lifecycle";
 import { flagOn, getLocalDeps, getServices, replaceServices } from "../services";
 import { cdnBase, readFirebaseConfig } from "./config";
 import { setOnlineHost, type OnlinePanelName } from "./host";
 import { qrModules } from "./qr";
+import { canScanQr, scanQr } from "./scan";
 import { accountSource, conflictSource, friendsSource, visitsSource, type OnlineEnv } from "./sources";
 
 /**
@@ -80,7 +83,9 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     qr: qrModules,
     enterVisit: (bytes) => ctx.services.visit.enterFile(bytes),
     flag: flagOn,
-    canScan: false,
+    // Kamera taraması: yalnızca bayrak açıkken ve tarayıcıda BarcodeDetector varsa (yoksa düğme çizilmez).
+    canScan: flagOn("online.scan") && canScanQr(),
+    scan: () => scanQr(ctx.uiHost, label("photo.ui.exit"), cancelIcon),
   };
 
   const open = (panel: OnlinePanelName) => {

@@ -1,3 +1,4 @@
+import type { ModerationQueueDoc } from "./shared/moderation-queue";
 import type { AgeBand, ConsentFeature, ReportCategory, Visibility } from "./config";
 
 /** Zaman alanlari sunucu belgelerinde ms tamsayidir; istemci yazimlarinda Timestamp gelir (`toMs`). */
@@ -149,18 +150,8 @@ export interface ReportDoc {
   processed?: boolean;
 }
 
-export interface ModerationQueueItem {
-  targetType: "island" | "plan" | "profile";
-  targetId: string;
-  ownerId: string;
-  reason: "name_pending" | "reports" | "severe_report" | "public_submit";
-  priority: "high" | "normal";
-  ownerAgeBand: AgeBand;
-  createdAt: Ms;
-  /** Moderasyon araci (apps/admin) siralama/SLA alani. */
-  enqueuedAt?: Ms;
-  state: "open" | "decided";
-}
+/** Tek sozlesme: `shared/moderation-queue.ts` (apps/admin ile paylasilir). */
+export type ModerationQueueItem = ModerationQueueDoc;
 
 export interface ModerationDecisionDoc {
   queueId: string;

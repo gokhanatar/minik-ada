@@ -2,6 +2,7 @@
   "ui.save.backup.title": "Ada yedeği",
   "ui.save.gate": "Büyükler için",
   "ui.save.export": "Adayı dosyaya kaydet",
+  "ui.save.diag": "Destek için günlüğü kaydet",
   "ui.save.import": "Dosyadan ada getir",
   "ui.save.busy": "Bekle, hazırlanıyor",
   "ui.save.exported": "Dosya hazır",

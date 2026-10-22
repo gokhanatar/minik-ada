@@ -47,6 +47,13 @@
     view = r === "failed" ? { k: "problem", problem: "failed" } : r === "cancelled" ? { k: "home" } : { k: "exported" };
   }
 
+  async function doDiag() {
+    if (!bridge?.exportDiag) return;
+    view = { k: "busy" };
+    const r = await bridge.exportDiag();
+    view = r === "failed" ? { k: "problem", problem: "failed" } : r === "cancelled" ? { k: "home" } : { k: "exported" };
+  }
+
   async function doImport() {
     if (!bridge) return;
     // Dosya seçici dokunuşun içinde açılmalı: köprü çağrısı beklemeden önce yapılır.
@@ -85,6 +92,11 @@
       <ArtButton art={["island", "arrow", "file"]} label={m.t("ui.save.export")} testid="export" onpress={doExport} />
       <ArtButton art={["file", "arrow", "island"]} label={m.t("ui.save.import")} testid="import" onpress={doImport} />
     </div>
+    {#if bridge.exportDiag}
+      <div class="actions">
+        <ArtButton art={["file", "arrow", "box"]} label={m.t("ui.save.diag")} testid="diag" onpress={doDiag} />
+      </div>
+    {/if}
   {:else if view.k === "busy"}
     <div class="busy" role="status" aria-label={m.t("ui.save.busy")}>
       <span class="spin"><Art id="retry" size={64} /></span>

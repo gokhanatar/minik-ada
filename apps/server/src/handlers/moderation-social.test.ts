@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MS, PAIRING, STICKER_IDS } from "../config";
 import { caller, DEVICE_1, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { FriendDoc, FriendRequestDoc, IslandMetaDoc, ModerationQueueItem, PublishedPlanDoc, ReactionDoc, ReportDoc } from "../types";
+import { buildQueueDoc } from "../shared/moderation-queue";
 import { APPEAL_COOLDOWN_MS, moderationBlockUser, moderationDecide, moderationResolveAppeal, onReportCreated } from "./moderation";
 import { friendRemove, friendResolve, onReactionCreated, onVisitCreated, pairingConfirm, pairingCreate, pairingRedeem, parentCodeCreate, parentCodeRedeem, formatParentCode, CODE_ALPHABET } from "./social";
 
@@ -28,7 +29,7 @@ describe("sikayet hatti", () => {
     expect(await onReportCreated(t.env, "r1")).toBe("queued");
     const q = await t.db.query<ModerationQueueItem>("moderationQueue");
     expect(q).toHaveLength(1);
-    expect(q[0]!.data).toMatchObject({ priority: "high", state: "open", ownerId: PLAYER_A, reason: "reports" });
+    expect(q[0]!.data).toMatchObject({ priority: "P1", kind: "snapshot", status: "reported", audience: "friends", reportCount: 1, state: "open", ownerId: PLAYER_A, reason: "reports" });
     expect((await t.db.get<IslandMetaDoc>(`islands/${PLAYER_A}`))?.status).toBe("approved");
     expect(await t.db.query(`players/${PLAYER_B}/hidden`)).toHaveLength(1);
   });
@@ -88,7 +89,7 @@ describe("sikayet hatti", () => {
   it("moderator karari: yalnizca moderator; onay haksiz sikayeti duzeltir (icerik geri acilir, isabet puani)", async () => {
     const t = await world();
     await t.db.set("publishedBlueprints/p3", { ownerId: PLAYER_A, planId: "p3", name: { text: "Ada" }, nameStatus: "approved", storagePath: "x", hash: "h", budget: { parts: 1, flat: 1 }, status: "hidden", audience: "friends", publishedAt: 1 } satisfies PublishedPlanDoc);
-    await t.db.set("moderationQueue/q1", { targetType: "plan", targetId: "p3", ownerId: PLAYER_A, reason: "reports", priority: "high", ownerAgeBand: "under_13", createdAt: 1, state: "open" } satisfies ModerationQueueItem);
+    await t.db.set("moderationQueue/q1", buildQueueDoc({ targetType: "plan", targetId: "p3", ownerId: PLAYER_A, reason: "reports", high: true, ownerAgeBand: "under_13", audience: "friends", nowMs: 1 }));
     await addReport(t, "r1", PLAYER_B, "plan", "p3");
     expect(await moderationDecide(t.env, caller("u-b", PLAYER_B), { queueId: "q1", decision: "approve", rule: "ok" })).toMatchObject({ code: "moderator_required" });
     const mod = caller("mod1", null, { moderator: true });
@@ -101,12 +102,12 @@ describe("sikayet hatti", () => {
   });
   it("agir ihlal: gizler, yaptirim sayaci artar, sikayet dogrulanir; island onayi bekleyen surumu terfi ettirir", async () => {
     const t = await world();
-    await t.db.set("moderationQueue/q2", { targetType: "island", targetId: `${PLAYER_A}:2`, ownerId: PLAYER_A, reason: "public_submit", priority: "normal", ownerAgeBand: "adult", createdAt: 1, state: "open" } satisfies ModerationQueueItem);
+    await t.db.set("moderationQueue/q2", buildQueueDoc({ targetType: "island", targetId: `${PLAYER_A}:2`, ownerId: PLAYER_A, reason: "public_submit", ownerAgeBand: "adult", audience: "friends", nowMs: 1 }));
     await t.db.update(`islands/${PLAYER_A}`, { pendingVer: 2, status: "pending" });
     const mod = caller("mod1", null, { moderator: true });
     expect(await moderationDecide(t.env, mod, { queueId: "q2", decision: "approve", rule: "ok" })).toMatchObject({ ok: true });
     expect(await t.db.get<IslandMetaDoc>(`islands/${PLAYER_A}`)).toMatchObject({ snapshotVer: 2, status: "approved", pendingVer: null });
-    await t.db.set("moderationQueue/q3", { targetType: "profile", targetId: PLAYER_A, ownerId: PLAYER_A, reason: "severe_report", priority: "high", ownerAgeBand: "under_13", createdAt: 1, state: "open" } satisfies ModerationQueueItem);
+    await t.db.set("moderationQueue/q3", buildQueueDoc({ targetType: "profile", targetId: PLAYER_A, ownerId: PLAYER_A, reason: "severe_report", high: true, ownerAgeBand: "under_13", audience: "friends", nowMs: 1 }));
     await moderationDecide(t.env, mod, { queueId: "q3", decision: "severe", rule: "csam" });
     expect(await t.db.get(`players/${PLAYER_A}/private/sanctions`)).toMatchObject({ count: 1 });
   });
@@ -296,7 +297,7 @@ describe("moderasyon araci sozlesmesi (apps/admin)", () => {
     const t = makeEnv();
     await seedPlayer(t, { uid: "u-a", pid: PLAYER_A });
     await t.db.set("publishedBlueprints/pp", { ownerId: PLAYER_A, planId: "pp", name: {}, nameStatus: "pending", storagePath: "x", hash: "h", budget: { parts: 1, flat: 1 }, status: "pending", audience: "public", publishedAt: 1 } satisfies PublishedPlanDoc);
-    await t.db.set("moderationQueue/pp1", { targetType: "plan", targetId: "pp", ownerId: PLAYER_A, reason: "public_submit", priority: "normal", ownerAgeBand: "under_13", createdAt: 1, enqueuedAt: 1, state: "open" } satisfies ModerationQueueItem);
+    await t.db.set("moderationQueue/pp1", buildQueueDoc({ targetType: "plan", targetId: "pp", ownerId: PLAYER_A, reason: "public_submit", ownerAgeBand: "under_13", audience: "friends", nowMs: 1 }));
     return t;
   }
   it("itemId/hide/rejectCategory kabul edilir; denetim gunlugu ve itiraz kaydi yazilir; itiraz farkli kisi + sogutma ister", async () => {

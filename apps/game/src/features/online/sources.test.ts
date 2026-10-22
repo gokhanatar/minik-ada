@@ -32,7 +32,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(Object.keys(v)).toEqual(["local", "remote"]);
   });
 
-  function env(calls: string[], over: { gate?: boolean } = {}): OnlineEnv {
+  function env(calls: string[], over: { gate?: boolean; scan?: () => Promise<string | null> } = {}): OnlineEnv {
     const services = {
       account: {
         getConsent: async () => ({ ok: true, value: { state: "none", features: {} } }),
@@ -55,6 +55,10 @@ describe("çevrim içi panel kaynakları", () => {
         previewRemote: async () => ({ ok: true, value: { bytes: new Uint8Array([1]), snapshot: {}, header: null } }),
       },
       social: {
+        redeemPairingToken: async (p: string) => {
+          calls.push(`redeem:${p}`);
+          return { ok: true, value: undefined };
+        },
         createPairingToken: async () => ({ ok: true, value: { payload: "mnk:xyz" } }),
         listFriends: async () => ({ ok: true, value: [] }),
         listPendingRequests: async () => ({ ok: true, value: [] }),
@@ -74,7 +78,8 @@ describe("çevrim içi panel kaynakları", () => {
         return true;
       },
       flag: () => true,
-      canScan: false,
+      canScan: over.scan !== undefined,
+      ...(over.scan ? { scan: over.scan } : {}),
     };
   }
 
@@ -94,6 +99,16 @@ describe("çevrim içi panel kaynakları", () => {
     const f = friendsSource(e);
     expect(await f.showQr()).toEqual({ ok: true });
     expect(f.view().qr).toEqual({ size: 2, modules: [true, false, false, true], payload: "mnk:xyz" });
+  });
+
+  it("kamera taraması: kapı geçilir, okunan yük kullanılır; iptal ve destek yokluğu güvenli", async () => {
+    const calls: string[] = [];
+    expect(await friendsSource(env(calls)).scan()).toEqual({ ok: false, code: "unavailable" });
+    expect(await friendsSource(env(calls, { scan: async () => "mnk:abc" })).scan()).toEqual({ ok: true });
+    expect(calls).toEqual(["redeem:mnk:abc"]);
+    expect(await friendsSource(env(calls, { scan: async () => null })).scan()).toEqual({ ok: false, code: "cancelled" });
+    expect(await friendsSource(env(calls, { scan: async () => "mnk:x", gate: false })).scan()).toEqual({ ok: false, code: "denied" });
+    expect(calls).toEqual(["redeem:mnk:abc"]);
   });
 
   it("çatışma kaynağı: seçim servise, erteleme geri çağrıya; uzak gezme ziyaret modunu açar", async () => {
