@@ -1,0 +1,133 @@
+{
+  "id": "deco.play.basket_hoop_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "basketball",
+    "hoop",
+    "sport",
+    "variant"
+  ],
+  "nameKey": "item.deco.play.basket_hoop_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.basket_hoop_01",
+    "params": {
+      "heightU": 34
+    }
+  },
+  "recipe": "rcp.deco.basket_hoop_01",
+  "variantOf": "deco.play.basket_hoop_01",
+  "cpValue": 0,
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -5
+        ],
+        "size": [
+          6,
+          3,
+          8
+        ]
+      },
+      {
+        "min": [
+          -1,
+          5,
+          -3
+        ],
+        "size": [
+          2,
+          20,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          27,
+          -3
+        ],
+        "size": [
+          2,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          -4,
+          27,
+          1
+        ],
+        "size": [
+          8,
+          8,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -6
+      ],
+      "size": [
+        10,
+        36,
+        12
+      ]
+    },
+    "height": 36,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "shoot",
+        "kind": "play",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "yaw": 180,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

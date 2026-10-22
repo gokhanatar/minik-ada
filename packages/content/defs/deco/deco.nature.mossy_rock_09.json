@@ -1,0 +1,107 @@
+{
+  "id": "deco.nature.mossy_rock_09",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "rock",
+    "stone",
+    "moss",
+    "forest",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.mossy_rock_09.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.mossy_rock_01"
+  },
+  "recipe": "rcp.deco.mossy_rock_01",
+  "variantOf": "deco.nature.mossy_rock_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -4
+        ],
+        "size": [
+          6,
+          3,
+          8
+        ]
+      },
+      {
+        "min": [
+          3,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          3,
+          6
+        ]
+      },
+      {
+        "min": [
+          -5,
+          5,
+          -3
+        ],
+        "size": [
+          10,
+          1,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -5
+      ],
+      "size": [
+        12,
+        7,
+        10
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 1
+  }
+}

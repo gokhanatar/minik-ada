@@ -1,0 +1,111 @@
+{
+  "id": "deco.fence.iron_gate_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "gate",
+    "iron",
+    "metal",
+    "arch",
+    "fence_iron",
+    "variant"
+  ],
+  "nameKey": "item.deco.fence.iron_gate_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.iron_gate_01"
+  },
+  "recipe": "rcp.deco.iron_gate_01",
+  "variantOf": "deco.fence.iron_gate_01",
+  "cpValue": 0,
+  "family": "fence_iron",
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -1
+        ],
+        "size": [
+          14,
+          10,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -1
+      ],
+      "size": [
+        16,
+        11,
+        2
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "end_l",
+        "type": "rail",
+        "pos": [
+          -8,
+          6,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_r",
+        "type": "rail",
+        "pos": [
+          8,
+          6,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

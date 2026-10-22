@@ -1,0 +1,81 @@
+{
+  "id": "deco.prop.wicker_basket_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "basket",
+    "wicker",
+    "variant"
+  ],
+  "nameKey": "item.deco.prop.wicker_basket_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.wicker_basket_01"
+  },
+  "recipe": "rcp.deco.wicker_basket_01",
+  "variantOf": "deco.prop.wicker_basket_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    9
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -2
+        ],
+        "size": [
+          6,
+          5,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -3
+      ],
+      "size": [
+        8,
+        6,
+        6
+      ]
+    },
+    "height": 6,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 1
+  }
+}

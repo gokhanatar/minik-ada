@@ -146,7 +146,7 @@ describe("QA botu (G4): her nesne x her izinli dönüş", () => {
       }
     }
     expect(failures).toEqual([]);
-  });
+  }, 300_000);
 
   it("aynı nesneyi kendi üstüne koymak her zaman reddedilir veya yumuşak çakışmadır (asla sessiz katı iç içe değil)", () => {
     for (const id of decos()) {

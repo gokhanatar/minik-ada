@@ -1,0 +1,132 @@
+{
+  "id": "deco.table.table_08",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "wood",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.table_08.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.table_01",
+    "params": {
+      "depthU": 14
+    }
+  },
+  "recipe": "rcp.deco.table_01",
+  "variantOf": "deco.table.table_01",
+  "cpValue": 0,
+  "theme": [
+    "cozy"
+  ],
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -6
+        ],
+        "size": [
+          2,
+          5,
+          1
+        ]
+      },
+      {
+        "min": [
+          -7,
+          0,
+          5
+        ],
+        "size": [
+          2,
+          5,
+          1
+        ]
+      },
+      {
+        "min": [
+          5,
+          0,
+          -6
+        ],
+        "size": [
+          2,
+          5,
+          12
+        ]
+      },
+      {
+        "min": [
+          -7,
+          7,
+          -6
+        ],
+        "size": [
+          14,
+          1,
+          12
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -7
+      ],
+      "size": [
+        16,
+        9,
+        14
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

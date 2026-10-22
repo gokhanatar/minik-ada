@@ -16,7 +16,7 @@ const LADDERS = {
   size: ["Minik", "Küçük", "Orta", "Büyük", "Kocaman"],
   wide: ["Çok dar", "Dar", "Orta", "Geniş", "Çok geniş"],
   amount: ["Çok az", "Az", "Orta", "Bol", "Çok bol"],
-  back: ["Çok alçak sırtlı", "Alçak sırtlı", "Sırtlı", "Yüksek sırtlı", "Çok sırtlı"],
+  back: ["Bodur", "Alçak", "Orta", "Yüksek", "Çok yüksek"],
 } as const satisfies Record<string, Ladder>;
 type LadderId = keyof typeof LADDERS;
 

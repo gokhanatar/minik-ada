@@ -1,0 +1,103 @@
+{
+  "id": "deco.nature.crystal_rock_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "rock",
+    "stone",
+    "crystal",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.crystal_rock_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.crystal_rock_01",
+    "params": {
+      "tone": 1
+    }
+  },
+  "recipe": "rcp.deco.crystal_rock_01",
+  "variantOf": "deco.nature.crystal_rock_01",
+  "cpValue": 0,
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -3
+        ],
+        "size": [
+          8,
+          3,
+          6
+        ]
+      },
+      {
+        "min": [
+          -3,
+          5,
+          -1
+        ],
+        "size": [
+          7,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          9,
+          -1
+        ],
+        "size": [
+          2,
+          1,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -4
+      ],
+      "size": [
+        10,
+        11,
+        8
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

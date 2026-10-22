@@ -1,0 +1,86 @@
+{
+  "id": "deco.path.plank_path_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "path",
+    "wood",
+    "line",
+    "cell",
+    "path_plank",
+    "variant"
+  ],
+  "nameKey": "item.deco.path.plank_path_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "path",
+  "geo": {
+    "recipe": "deco.path.plank_path_01"
+  },
+  "recipe": "rcp.deco.plank_path_01",
+  "variantOf": "deco.path.plank_path_01",
+  "cpValue": 0,
+  "family": "path_plank",
+  "linear": {
+    "kind": "path",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          1,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        1,
+        16
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 0,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 1
+  }
+}

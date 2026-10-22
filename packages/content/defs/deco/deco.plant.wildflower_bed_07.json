@@ -1,0 +1,82 @@
+{
+  "id": "deco.plant.wildflower_bed_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "flower",
+    "wildflower",
+    "bed",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.wildflower_bed_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.wildflower_bed_01"
+  },
+  "recipe": "rcp.deco.wildflower_bed_01",
+  "variantOf": "deco.plant.wildflower_bed_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 16
+  },
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          5,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -4
+      ],
+      "size": [
+        8,
+        6,
+        8
+      ]
+    },
+    "height": 6,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

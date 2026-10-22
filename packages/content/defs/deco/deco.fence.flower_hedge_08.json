@@ -1,0 +1,103 @@
+{
+  "id": "deco.fence.flower_hedge_08",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "hedge",
+    "plant",
+    "flower",
+    "line",
+    "cell",
+    "hedge_flower",
+    "variant"
+  ],
+  "nameKey": "item.deco.fence.flower_hedge_08.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.flower_hedge_01",
+    "params": {
+      "heightU": 12
+    }
+  },
+  "recipe": "rcp.deco.flower_hedge_01",
+  "variantOf": "deco.fence.flower_hedge_01",
+  "cpValue": 0,
+  "family": "hedge_flower",
+  "linear": {
+    "kind": "hedge",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          12,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        13,
+        16
+      ]
+    },
+    "height": 13,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          12,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

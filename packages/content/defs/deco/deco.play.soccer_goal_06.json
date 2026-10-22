@@ -1,0 +1,97 @@
+{
+  "id": "deco.play.soccer_goal_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "soccer",
+    "goal",
+    "sport",
+    "variant"
+  ],
+  "nameKey": "item.deco.play.soccer_goal_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.soccer_goal_01"
+  },
+  "recipe": "rcp.deco.soccer_goal_01",
+  "variantOf": "deco.play.soccer_goal_01",
+  "cpValue": 0,
+  "material": "metal",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    5
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -4
+        ],
+        "size": [
+          22,
+          15,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -5
+      ],
+      "size": [
+        24,
+        16,
+        10
+      ]
+    },
+    "height": 16,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "kick",
+        "kind": "play",
+        "pos": [
+          0,
+          0,
+          18
+        ],
+        "yaw": 180,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

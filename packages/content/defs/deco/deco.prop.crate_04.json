@@ -1,0 +1,94 @@
+{
+  "id": "deco.prop.crate_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "crate",
+    "box",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.prop.crate_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.crate_01",
+    "params": {
+      "brace": 0
+    }
+  },
+  "recipe": "rcp.deco.crate_01",
+  "variantOf": "deco.prop.crate_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -4
+        ],
+        "size": [
+          8,
+          7,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -5
+      ],
+      "size": [
+        10,
+        8,
+        10
+      ]
+    },
+    "height": 8,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top",
+        "type": "flat",
+        "pos": [
+          0,
+          8,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

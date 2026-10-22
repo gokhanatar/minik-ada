@@ -1,0 +1,96 @@
+{
+  "id": "deco.seat.beanbag_pouf_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "beanbag",
+    "fabric",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.beanbag_pouf_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.beanbag_pouf_01",
+    "params": {
+      "tone": 1
+    }
+  },
+  "recipe": "rcp.deco.beanbag_pouf_01",
+  "variantOf": "deco.seat.beanbag_pouf_01",
+  "cpValue": 0,
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -5,
+          0,
+          -5
+        ],
+        "size": [
+          10,
+          7,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -6,
+        0,
+        -6
+      ],
+      "size": [
+        12,
+        8,
+        12
+      ]
+    },
+    "height": 8,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "seat",
+        "kind": "sit",
+        "pos": [
+          0,
+          5,
+          1
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

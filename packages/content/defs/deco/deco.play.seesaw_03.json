@@ -1,0 +1,147 @@
+{
+  "id": "deco.play.seesaw_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "play",
+    "seesaw",
+    "variant"
+  ],
+  "nameKey": "item.deco.play.seesaw_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "play",
+  "geo": {
+    "recipe": "deco.play.seesaw_01",
+    "params": {
+      "tone": 1
+    }
+  },
+  "recipe": "rcp.deco.seesaw_01",
+  "variantOf": "deco.play.seesaw_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -14,
+          3,
+          -1
+        ],
+        "size": [
+          3,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -9,
+          5,
+          -2
+        ],
+        "size": [
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "min": [
+          -3,
+          0,
+          -2
+        ],
+        "size": [
+          6,
+          7,
+          4
+        ]
+      },
+      {
+        "min": [
+          5,
+          7,
+          -2
+        ],
+        "size": [
+          9,
+          4,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -15,
+        0,
+        -3
+      ],
+      "size": [
+        30,
+        12,
+        6
+      ]
+    },
+    "height": 12,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "end_l",
+        "kind": "play",
+        "pos": [
+          -12,
+          6,
+          0
+        ],
+        "yaw": 90,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      },
+      {
+        "id": "end_r",
+        "kind": "play",
+        "pos": [
+          12,
+          9,
+          0
+        ],
+        "yaw": 270,
+        "animKey": "anim.play",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

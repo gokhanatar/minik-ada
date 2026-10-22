@@ -1,0 +1,164 @@
+{
+  "id": "deco.seat.garden_swing_seat_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "swing",
+    "garden",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.garden_swing_seat_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.garden_swing_seat_01",
+    "params": {
+      "widthU": 30
+    }
+  },
+  "recipe": "rcp.deco.garden_swing_seat_01",
+  "variantOf": "deco.seat.garden_swing_seat_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -15,
+          0,
+          -8
+        ],
+        "size": [
+          30,
+          3,
+          16
+        ]
+      },
+      {
+        "min": [
+          -15,
+          5,
+          -7
+        ],
+        "size": [
+          30,
+          6,
+          14
+        ]
+      },
+      {
+        "min": [
+          -15,
+          13,
+          -5
+        ],
+        "size": [
+          30,
+          10,
+          10
+        ]
+      },
+      {
+        "min": [
+          -16,
+          25,
+          -3
+        ],
+        "size": [
+          32,
+          3,
+          6
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -17,
+        0,
+        -9
+      ],
+      "size": [
+        34,
+        29,
+        18
+      ]
+    },
+    "height": 29,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "interactionPoints": [
+      {
+        "id": "seat_l",
+        "kind": "sit",
+        "pos": [
+          -5,
+          6,
+          1
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      },
+      {
+        "id": "seat_r",
+        "kind": "sit",
+        "pos": [
+          6,
+          6,
+          1
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "deco.light.campfire_ring_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "campfire",
+    "fire",
+    "stone",
+    "variant"
+  ],
+  "nameKey": "item.deco.light.campfire_ring_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.campfire_ring_01",
+    "params": {
+      "logs": 2
+    }
+  },
+  "recipe": "rcp.deco.campfire_ring_01",
+  "variantOf": "deco.light.campfire_ring_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -6,
+          0,
+          -3
+        ],
+        "size": [
+          1,
+          3,
+          6
+        ]
+      },
+      {
+        "min": [
+          -3,
+          0,
+          -6
+        ],
+        "size": [
+          2,
+          3,
+          12
+        ]
+      },
+      {
+        "min": [
+          1,
+          0,
+          -5
+        ],
+        "size": [
+          5,
+          3,
+          10
+        ]
+      },
+      {
+        "min": [
+          -3,
+          5,
+          -1
+        ],
+        "size": [
+          4,
+          1,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -7
+      ],
+      "size": [
+        14,
+        7,
+        14
+      ]
+    },
+    "height": 7,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [],
+    "light": {
+      "color": 0,
+      "radiusU": 48,
+      "nightOnly": true
+    },
+    "cost": 2
+  }
+}

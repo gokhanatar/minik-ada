@@ -1,0 +1,108 @@
+{
+  "id": "deco.seat.high_back_chair_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "chair",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.high_back_chair_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.high_back_chair_01"
+  },
+  "recipe": "rcp.deco.high_back_chair_01",
+  "variantOf": "deco.seat.high_back_chair_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -3,
+          7,
+          -4
+        ],
+        "size": [
+          6,
+          5,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -4
+      ],
+      "size": [
+        8,
+        13,
+        8
+      ]
+    },
+    "height": 13,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "seat",
+        "kind": "sit",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

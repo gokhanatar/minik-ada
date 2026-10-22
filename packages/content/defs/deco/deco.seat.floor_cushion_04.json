@@ -1,0 +1,96 @@
+{
+  "id": "deco.seat.floor_cushion_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "cushion",
+    "fabric",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.floor_cushion_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.floor_cushion_01"
+  },
+  "recipe": "rcp.deco.floor_cushion_01",
+  "variantOf": "deco.seat.floor_cushion_01",
+  "cpValue": 0,
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "bakedColors": [
+    9
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -4
+        ],
+        "size": [
+          8,
+          4,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -5
+      ],
+      "size": [
+        10,
+        5,
+        10
+      ]
+    },
+    "height": 5,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "seat",
+        "kind": "sit",
+        "pos": [
+          0,
+          5,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

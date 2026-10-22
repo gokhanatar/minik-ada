@@ -154,12 +154,13 @@ export function graphemes(s: string): number {
 const lowerTr = (s: string): string => s.toLocaleLowerCase("tr");
 const upperFirst = (s: string): string => s.charAt(0).toLocaleUpperCase("tr") + s.slice(1);
 
-/** "<Sıfat> <sıfat> <aile adı>" en çok `max` grafem; sığmazsa aile adının son sözcüğüyle dener. */
+/** "<Sıfat> <sıfat> <aile adı>" en çok `max` grafem; sığmazsa aile adının baş sözcüklerini sırayla atar. */
 export function composeName(labels: readonly string[], baseName: string, max = 20): string | null {
   const adj = labels.map((l, i) => (i === 0 ? l : lowerTr(l))).join(" ");
-  const full = `${adj} ${lowerTr(baseName)}`;
-  if (graphemes(full) <= max) return upperFirst(full);
-  const noun = lowerTr(baseName).split(" ").pop()!;
-  const short = `${adj} ${noun}`;
-  return graphemes(short) <= max ? upperFirst(short) : null;
+  const words = lowerTr(baseName).split(" ");
+  for (let i = 0; i < words.length; i++) {
+    const full = `${adj} ${words.slice(i).join(" ")}`;
+    if (graphemes(full) <= max) return upperFirst(full);
+  }
+  return null;
 }

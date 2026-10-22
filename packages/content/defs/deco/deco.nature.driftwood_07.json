@@ -1,0 +1,108 @@
+{
+  "id": "deco.nature.driftwood_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "log",
+    "wood",
+    "driftwood",
+    "beach",
+    "tropical",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.driftwood_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.driftwood_01"
+  },
+  "recipe": "rcp.deco.driftwood_01",
+  "variantOf": "deco.nature.driftwood_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          3
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -2
+        ],
+        "size": [
+          2,
+          3,
+          3
+        ]
+      },
+      {
+        "min": [
+          3,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -3
+      ],
+      "size": [
+        16,
+        4,
+        6
+      ]
+    },
+    "height": 4,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

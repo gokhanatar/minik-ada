@@ -1,0 +1,130 @@
+{
+  "id": "deco.table.writing_desk_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "desk",
+    "wood",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.writing_desk_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.writing_desk_01",
+    "params": {
+      "widthU": 18
+    }
+  },
+  "recipe": "rcp.deco.writing_desk_01",
+  "variantOf": "deco.table.writing_desk_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -8,
+          0,
+          -3
+        ],
+        "size": [
+          5,
+          3,
+          6
+        ]
+      },
+      {
+        "min": [
+          7,
+          0,
+          -4
+        ],
+        "size": [
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          7,
+          0,
+          2
+        ],
+        "size": [
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -8,
+          5,
+          -4
+        ],
+        "size": [
+          16,
+          3,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -9,
+        0,
+        -5
+      ],
+      "size": [
+        18,
+        9,
+        10
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

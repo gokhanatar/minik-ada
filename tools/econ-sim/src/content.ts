@@ -161,6 +161,7 @@ export function loadContent(dir = defsDir()): SimContent {
   const natural: { id: string; gather: ContentGather }[] = [];
   const decor: ContentDecor[] = [];
   for (const id of db.withPrefix("deco")) {
+    if (db.get<{ variantOf?: string }>(id)?.variantOf) continue; // seçenekler ailenin kökünü sayar
     const d = db.get<{ sizeClass?: string; cpValue?: number; recipe?: string; category?: string; spatial?: { footprint?: { w: number; d: number } }; gather?: { res: string; yield: number; max: number; regen: number } }>(id);
     if (!d) continue;
     if (d.gather) {

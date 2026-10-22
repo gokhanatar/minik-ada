@@ -1,0 +1,97 @@
+{
+  "id": "deco.rug.picnic_cloth_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "picnic",
+    "cloth",
+    "check",
+    "variant"
+  ],
+  "nameKey": "item.deco.rug.picnic_cloth_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.picnic_cloth_01"
+  },
+  "recipe": "rcp.deco.picnic_cloth_01",
+  "variantOf": "deco.rug.picnic_cloth_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -11
+        ],
+        "size": [
+          22,
+          1,
+          22
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -12
+      ],
+      "size": [
+        24,
+        1,
+        24
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

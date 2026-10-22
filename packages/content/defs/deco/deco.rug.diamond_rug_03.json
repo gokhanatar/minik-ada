@@ -1,0 +1,78 @@
+{
+  "id": "deco.rug.diamond_rug_03",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "diamond",
+    "rectangle",
+    "variant"
+  ],
+  "nameKey": "item.deco.rug.diamond_rug_03.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.diamond_rug_01"
+  },
+  "recipe": "rcp.deco.diamond_rug_01",
+  "variantOf": "deco.rug.diamond_rug_01",
+  "cpValue": 0,
+  "material": "fabric",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    0
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -7
+        ],
+        "size": [
+          18,
+          1,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -8
+      ],
+      "size": [
+        20,
+        1,
+        16
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 2
+  }
+}

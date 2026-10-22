@@ -1,0 +1,114 @@
+{
+  "id": "deco.path.stepstone_path_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "path",
+    "stone",
+    "stepping",
+    "line",
+    "cell",
+    "path_stepstone",
+    "variant"
+  ],
+  "nameKey": "item.deco.path.stepstone_path_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "path",
+  "geo": {
+    "recipe": "deco.path.stepstone_path_01"
+  },
+  "recipe": "rcp.deco.stepstone_path_01",
+  "variantOf": "deco.path.stepstone_path_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "family": "path_stepstone",
+  "linear": {
+    "kind": "path",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    3
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -6
+        ],
+        "size": [
+          6,
+          2,
+          5
+        ]
+      },
+      {
+        "min": [
+          3,
+          0,
+          -5
+        ],
+        "size": [
+          4,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          1,
+          0,
+          1
+        ],
+        "size": [
+          6,
+          2,
+          5
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -7
+      ],
+      "size": [
+        16,
+        2,
+        14
+      ]
+    },
+    "height": 2,
+    "placementRule": "ground",
+    "layer": 0,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "flat",
+    "sockets": [],
+    "cost": 1
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "id": "deco.seat.tropical_hammock_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "hammock",
+    "tropical",
+    "fabric",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.tropical_hammock_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.tropical_hammock_01",
+    "params": {
+      "spanU": 40
+    }
+  },
+  "recipe": "rcp.deco.tropical_hammock_01",
+  "variantOf": "deco.seat.tropical_hammock_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "fabric",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 3,
+      "d": 1,
+      "origin": [
+        -24,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -21,
+          0,
+          -1
+        ],
+        "size": [
+          42,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -21,
+          5,
+          -1
+        ],
+        "size": [
+          6,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          -13,
+          5,
+          -5
+        ],
+        "size": [
+          34,
+          6,
+          10
+        ]
+      },
+      {
+        "min": [
+          -21,
+          13,
+          -1
+        ],
+        "size": [
+          42,
+          6,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -22,
+        0,
+        -6
+      ],
+      "size": [
+        44,
+        20,
+        12
+      ]
+    },
+    "height": 20,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "seat",
+        "kind": "sit",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      },
+      {
+        "id": "nap",
+        "kind": "sleep",
+        "pos": [
+          0,
+          6,
+          0
+        ],
+        "yaw": 90,
+        "animKey": "anim.sleep",
+        "for": [
+          "player",
+          "npc"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

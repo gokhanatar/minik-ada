@@ -1,0 +1,112 @@
+{
+  "id": "deco.fence.picket_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "picket",
+    "wood",
+    "variant"
+  ],
+  "nameKey": "item.deco.fence.picket_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.picket_01"
+  },
+  "recipe": "rcp.deco.picket_01",
+  "variantOf": "deco.fence.picket_01",
+  "cpValue": 0,
+  "linear": {
+    "kind": "fence",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -1
+        ],
+        "size": [
+          14,
+          8,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -1
+      ],
+      "size": [
+        16,
+        9,
+        2
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "end_l",
+        "type": "rail",
+        "pos": [
+          -8,
+          5,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_r",
+        "type": "rail",
+        "pos": [
+          8,
+          5,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

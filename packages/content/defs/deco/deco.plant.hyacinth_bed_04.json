@@ -1,0 +1,106 @@
+{
+  "id": "deco.plant.hyacinth_bed_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "flower",
+    "hyacinth",
+    "bed",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.hyacinth_bed_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.hyacinth_bed_01"
+  },
+  "recipe": "rcp.deco.hyacinth_bed_01",
+  "variantOf": "deco.plant.hyacinth_bed_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 16
+  },
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    3
+  ],
+  "bakedColors": [
+    8
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          1,
+          5,
+          3
+        ]
+      },
+      {
+        "min": [
+          0,
+          0,
+          -2
+        ],
+        "size": [
+          2,
+          5,
+          1
+        ]
+      },
+      {
+        "min": [
+          1,
+          0,
+          1
+        ],
+        "size": [
+          1,
+          5,
+          1
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -3
+      ],
+      "size": [
+        6,
+        6,
+        6
+      ]
+    },
+    "height": 6,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "deco.prop.tea_kettle_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "prop",
+    "kettle",
+    "tea",
+    "kitchen",
+    "variant"
+  ],
+  "nameKey": "item.deco.prop.tea_kettle_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "prop",
+  "geo": {
+    "recipe": "deco.prop.tea_kettle_01",
+    "params": {
+      "tone": 1
+    }
+  },
+  "recipe": "rcp.deco.tea_kettle_01",
+  "variantOf": "deco.prop.tea_kettle_01",
+  "cpValue": 0,
+  "material": "metal",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -2
+        ],
+        "size": [
+          6,
+          4,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -4,
+        0,
+        -3
+      ],
+      "size": [
+        8,
+        5,
+        6
+      ]
+    },
+    "height": 5,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "small",
+    "sockets": [],
+    "cost": 2
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "id": "deco.sign.windsock_pole_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "windsock",
+    "pole",
+    "beach",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.windsock_pole_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.windsock_pole_01",
+    "params": {
+      "droop": 2
+    }
+  },
+  "recipe": "rcp.deco.windsock_pole_01",
+  "variantOf": "deco.sign.windsock_pole_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -6,
+          0,
+          -2
+        ],
+        "size": [
+          5,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -5,
+          5,
+          -1
+        ],
+        "size": [
+          2,
+          28,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          27,
+          -1
+        ],
+        "size": [
+          2,
+          6,
+          2
+        ]
+      },
+      {
+        "min": [
+          3,
+          31,
+          -1
+        ],
+        "size": [
+          3,
+          3,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -7,
+        0,
+        -3
+      ],
+      "size": [
+        14,
+        35,
+        6
+      ]
+    },
+    "height": 35,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

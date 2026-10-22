@@ -1,0 +1,86 @@
+{
+  "id": "deco.bridge.rope_bridge_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bridge",
+    "rope",
+    "wood",
+    "tropical",
+    "line",
+    "cell",
+    "bridge_rope",
+    "variant"
+  ],
+  "nameKey": "item.deco.bridge.rope_bridge_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "bridge",
+  "geo": {
+    "recipe": "deco.bridge.rope_bridge_01",
+    "params": {
+      "planks": 3
+    }
+  },
+  "recipe": "rcp.deco.rope_bridge_01",
+  "variantOf": "deco.bridge.rope_bridge_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "family": "bridge_rope",
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          9,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        10,
+        16
+      ]
+    },
+    "height": 10,
+    "placementRule": "water",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [],
+    "cost": 2
+  }
+}

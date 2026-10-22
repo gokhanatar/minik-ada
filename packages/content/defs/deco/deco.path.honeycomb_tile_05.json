@@ -1,0 +1,95 @@
+{
+  "id": "deco.path.honeycomb_tile_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "path",
+    "tile",
+    "floor",
+    "honeycomb",
+    "hexagon",
+    "variant"
+  ],
+  "nameKey": "item.deco.path.honeycomb_tile_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "path",
+  "geo": {
+    "recipe": "deco.path.honeycomb_tile_01"
+  },
+  "recipe": "rcp.deco.honeycomb_tile_01",
+  "variantOf": "deco.path.honeycomb_tile_01",
+  "cpValue": 0,
+  "material": "clay",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          2,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        2,
+        16
+      ]
+    },
+    "height": 2,
+    "placementRule": "ground",
+    "layer": 0,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "flat",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

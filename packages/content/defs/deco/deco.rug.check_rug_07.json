@@ -1,0 +1,93 @@
+{
+  "id": "deco.rug.check_rug_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "rug",
+    "check",
+    "square",
+    "variant"
+  ],
+  "nameKey": "item.deco.rug.check_rug_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "rug",
+  "geo": {
+    "recipe": "deco.rug.check_rug_01"
+  },
+  "recipe": "rcp.deco.check_rug_01",
+  "variantOf": "deco.rug.check_rug_01",
+  "cpValue": 0,
+  "material": "fabric",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    8
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 2,
+      "origin": [
+        -16,
+        -16
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -9
+        ],
+        "size": [
+          18,
+          1,
+          18
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -10
+      ],
+      "size": [
+        20,
+        1,
+        20
+      ]
+    },
+    "height": 1,
+    "placementRule": "ground",
+    "layer": 1,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "flat",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

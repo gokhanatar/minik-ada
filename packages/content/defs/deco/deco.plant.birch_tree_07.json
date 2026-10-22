@@ -1,0 +1,114 @@
+{
+  "id": "deco.plant.birch_tree_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "birch",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.birch_tree_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.birch_tree_01"
+  },
+  "recipe": "rcp.deco.birch_tree_01",
+  "variantOf": "deco.plant.birch_tree_01",
+  "cpValue": 0,
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    0
+  ],
+  "bakedColors": [
+    3
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          4,
+          11,
+          6
+        ]
+      },
+      {
+        "min": [
+          -8,
+          13,
+          -7
+        ],
+        "size": [
+          16,
+          10,
+          14
+        ]
+      },
+      {
+        "min": [
+          -7,
+          25,
+          -7
+        ],
+        "size": [
+          14,
+          6,
+          14
+        ]
+      },
+      {
+        "min": [
+          -7,
+          33,
+          -5
+        ],
+        "size": [
+          12,
+          3,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -9,
+        0,
+        -8
+      ],
+      "size": [
+        18,
+        37,
+        16
+      ]
+    },
+    "height": 37,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

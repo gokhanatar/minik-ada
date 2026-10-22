@@ -1,0 +1,81 @@
+{
+  "id": "deco.light.street_lamp_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "light",
+    "lamp",
+    "street",
+    "variant"
+  ],
+  "nameKey": "item.deco.light.street_lamp_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "light",
+  "geo": {
+    "recipe": "deco.light.street_lamp_01",
+    "params": {
+      "poleU": 24
+    }
+  },
+  "recipe": "rcp.deco.street_lamp_01",
+  "variantOf": "deco.light.street_lamp_01",
+  "cpValue": 0,
+  "line": {
+    "spacingU": 64
+  },
+  "material": "metal",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          33,
+          4
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -3
+      ],
+      "size": [
+        6,
+        34,
+        6
+      ]
+    },
+    "height": 34,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "id": "deco.seat.park_bench_iron_08",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "seat",
+    "bench",
+    "park",
+    "metal",
+    "variant"
+  ],
+  "nameKey": "item.deco.seat.park_bench_iron_08.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "seat",
+  "geo": {
+    "recipe": "deco.seat.park_bench_iron_01",
+    "params": {
+      "lengthU": 24
+    }
+  },
+  "recipe": "rcp.deco.park_bench_iron_01",
+  "variantOf": "deco.seat.park_bench_iron_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          5,
+          7
+        ]
+      },
+      {
+        "min": [
+          -7,
+          0,
+          -3
+        ],
+        "size": [
+          18,
+          5,
+          7
+        ]
+      },
+      {
+        "min": [
+          -11,
+          7,
+          -3
+        ],
+        "size": [
+          22,
+          2,
+          6
+        ]
+      },
+      {
+        "min": [
+          -11,
+          11,
+          -4
+        ],
+        "size": [
+          22,
+          2,
+          1
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -12,
+        0,
+        -5
+      ],
+      "size": [
+        24,
+        14,
+        10
+      ]
+    },
+    "height": 14,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "interactionPoints": [
+      {
+        "id": "seat_l",
+        "kind": "sit",
+        "pos": [
+          -6,
+          6,
+          2
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      },
+      {
+        "id": "seat_r",
+        "kind": "sit",
+        "pos": [
+          6,
+          6,
+          2
+        ],
+        "yaw": 0,
+        "animKey": "anim.sit",
+        "for": [
+          "player",
+          "npc",
+          "pet"
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

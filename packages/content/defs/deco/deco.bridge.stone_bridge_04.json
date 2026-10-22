@@ -1,0 +1,121 @@
+{
+  "id": "deco.bridge.stone_bridge_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "bridge",
+    "stone",
+    "arch",
+    "line",
+    "cell",
+    "bridge_stone",
+    "variant"
+  ],
+  "nameKey": "item.deco.bridge.stone_bridge_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "bridge",
+  "geo": {
+    "recipe": "deco.bridge.stone_bridge_01"
+  },
+  "recipe": "rcp.deco.stone_bridge_01",
+  "variantOf": "deco.bridge.stone_bridge_01",
+  "cpValue": 0,
+  "family": "bridge_stone",
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "bakedColors": [
+    11
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          2,
+          12,
+          14
+        ]
+      },
+      {
+        "min": [
+          -3,
+          5,
+          -7
+        ],
+        "size": [
+          6,
+          7,
+          14
+        ]
+      },
+      {
+        "min": [
+          5,
+          0,
+          -7
+        ],
+        "size": [
+          2,
+          12,
+          14
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -8
+      ],
+      "size": [
+        16,
+        13,
+        16
+      ]
+    },
+    "height": 13,
+    "placementRule": "water",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          10,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

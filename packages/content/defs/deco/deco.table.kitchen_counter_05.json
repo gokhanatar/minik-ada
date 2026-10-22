@@ -1,0 +1,94 @@
+{
+  "id": "deco.table.kitchen_counter_05",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "counter",
+    "kitchen",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.kitchen_counter_05.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.kitchen_counter_01"
+  },
+  "recipe": "rcp.deco.kitchen_counter_01",
+  "variantOf": "deco.table.kitchen_counter_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -9,
+          0,
+          -4
+        ],
+        "size": [
+          18,
+          13,
+          8
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -10,
+        0,
+        -5
+      ],
+      "size": [
+        20,
+        14,
+        10
+      ]
+    },
+    "height": 14,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          11,
+          0
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

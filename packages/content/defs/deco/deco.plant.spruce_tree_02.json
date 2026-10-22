@@ -1,0 +1,118 @@
+{
+  "id": "deco.plant.spruce_tree_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "tree",
+    "spruce",
+    "forest",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.spruce_tree_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.spruce_tree_01",
+    "params": {
+      "spreadU": 6
+    }
+  },
+  "recipe": "rcp.deco.spruce_tree_01",
+  "variantOf": "deco.plant.spruce_tree_01",
+  "cpValue": 0,
+  "theme": [
+    "forest"
+  ],
+  "material": "plant",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    4
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          3,
+          2
+        ]
+      },
+      {
+        "min": [
+          -4,
+          5,
+          -4
+        ],
+        "size": [
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "min": [
+          -3,
+          15,
+          -3
+        ],
+        "size": [
+          6,
+          10,
+          6
+        ]
+      },
+      {
+        "min": [
+          -1,
+          27,
+          -1
+        ],
+        "size": [
+          2,
+          9,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -5
+      ],
+      "size": [
+        10,
+        37,
+        10
+      ]
+    },
+    "height": 37,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "id": "deco.nature.seashell_pile_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "nature",
+    "shell",
+    "sand",
+    "beach",
+    "tropical",
+    "variant"
+  ],
+  "nameKey": "item.deco.nature.seashell_pile_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "nature",
+  "geo": {
+    "recipe": "deco.nature.seashell_pile_01"
+  },
+  "recipe": "rcp.deco.seashell_pile_01",
+  "variantOf": "deco.nature.seashell_pile_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "material": "stone",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -4,
+          0,
+          -3
+        ],
+        "size": [
+          8,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          -4,
+          0,
+          1
+        ],
+        "size": [
+          3,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          1,
+          0,
+          1
+        ],
+        "size": [
+          2,
+          2,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -5,
+        0,
+        -4
+      ],
+      "size": [
+        10,
+        3,
+        8
+      ]
+    },
+    "height": 3,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

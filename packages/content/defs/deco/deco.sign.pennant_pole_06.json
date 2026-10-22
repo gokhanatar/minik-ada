@@ -1,0 +1,121 @@
+{
+  "id": "deco.sign.pennant_pole_06",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "sign",
+    "pennant",
+    "bunting",
+    "pole",
+    "variant"
+  ],
+  "nameKey": "item.deco.sign.pennant_pole_06.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "sign",
+  "geo": {
+    "recipe": "deco.sign.pennant_pole_01"
+  },
+  "recipe": "rcp.deco.pennant_pole_01",
+  "variantOf": "deco.sign.pennant_pole_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "line": {
+    "spacingU": 48
+  },
+  "material": "fabric",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    5
+  ],
+  "bakedColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          30,
+          2
+        ]
+      },
+      {
+        "min": [
+          -3,
+          11,
+          -1
+        ],
+        "size": [
+          6,
+          12,
+          2
+        ]
+      },
+      {
+        "min": [
+          5,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          11,
+          2
+        ]
+      },
+      {
+        "min": [
+          5,
+          25,
+          -1
+        ],
+        "size": [
+          2,
+          2,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -1
+      ],
+      "size": [
+        16,
+        31,
+        2
+      ]
+    },
+    "height": 31,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "deco",
+    "sockets": [],
+    "cost": 2
+  }
+}

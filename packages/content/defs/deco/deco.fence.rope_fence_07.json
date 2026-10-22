@@ -1,0 +1,143 @@
+{
+  "id": "deco.fence.rope_fence_07",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "fence",
+    "rope",
+    "beach",
+    "line",
+    "edge",
+    "fence_rope",
+    "variant"
+  ],
+  "nameKey": "item.deco.fence.rope_fence_07.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "fence",
+  "geo": {
+    "recipe": "deco.fence.rope_fence_01"
+  },
+  "recipe": "rcp.deco.rope_fence_01",
+  "variantOf": "deco.fence.rope_fence_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "family": "fence_rope",
+  "linear": {
+    "kind": "fence",
+    "autoCorner": true,
+    "pieceLenU": 16
+  },
+  "material": "wood",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    7
+  ],
+  "bakedColors": [
+    10
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -7,
+          5,
+          0
+        ],
+        "size": [
+          4,
+          4,
+          2
+        ]
+      },
+      {
+        "min": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          10,
+          2
+        ]
+      },
+      {
+        "min": [
+          3,
+          5,
+          0
+        ],
+        "size": [
+          4,
+          4,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -8,
+        0,
+        -2
+      ],
+      "size": [
+        16,
+        11,
+        4
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 90,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "linear",
+    "sockets": [
+      {
+        "id": "end_l",
+        "type": "rail",
+        "pos": [
+          -8,
+          8,
+          0
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "end_r",
+        "type": "rail",
+        "pos": [
+          8,
+          8,
+          0
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "cost": 1
+  }
+}

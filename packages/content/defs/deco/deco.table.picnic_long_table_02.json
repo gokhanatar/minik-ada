@@ -1,0 +1,144 @@
+{
+  "id": "deco.table.picnic_long_table_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "table",
+    "picnic",
+    "wood",
+    "surface",
+    "variant"
+  ],
+  "nameKey": "item.deco.table.picnic_long_table_02.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "table",
+  "geo": {
+    "recipe": "deco.table.picnic_long_table_01",
+    "params": {
+      "lengthU": 28
+    }
+  },
+  "recipe": "rcp.deco.picnic_long_table_01",
+  "variantOf": "deco.table.picnic_long_table_01",
+  "cpValue": 0,
+  "material": "wood",
+  "sizeClass": "medium",
+  "colorChannels": 1,
+  "defaultColors": [
+    2
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 2,
+      "d": 1,
+      "origin": [
+        -16,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -11,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -7,
+          2,
+          -1
+        ],
+        "size": [
+          14,
+          2,
+          2
+        ]
+      },
+      {
+        "min": [
+          9,
+          0,
+          -3
+        ],
+        "size": [
+          2,
+          5,
+          6
+        ]
+      },
+      {
+        "min": [
+          -13,
+          7,
+          -5
+        ],
+        "size": [
+          26,
+          1,
+          10
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -14,
+        0,
+        -6
+      ],
+      "size": [
+        28,
+        9,
+        12
+      ]
+    },
+    "height": 9,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 45,
+      "axes": "yaw"
+    },
+    "scaleClass": "FIXED",
+    "overlapClass": "solid",
+    "sockets": [
+      {
+        "id": "top0",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          3
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "top1",
+        "type": "flat",
+        "pos": [
+          0,
+          9,
+          -3
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "cost": 2
+  }
+}

@@ -14,7 +14,10 @@
   "kind": "decoration",
   "category": "seat",
   "geo": {
-    "recipe": "deco.seat.chair_01"
+    "recipe": "deco.seat.chair_01",
+    "params": {
+      "backU": 6
+    }
   },
   "recipe": "rcp.deco.chair_01",
   "variantOf": "deco.seat.chair_01",
@@ -26,9 +29,6 @@
   "sizeClass": "medium",
   "colorChannels": 1,
   "defaultColors": [
-    2
-  ],
-  "bakedColors": [
     5
   ],
   "spatial": {
@@ -61,7 +61,7 @@
         ],
         "size": [
           6,
-          4,
+          3,
           2
         ]
       }
@@ -74,11 +74,11 @@
       ],
       "size": [
         8,
-        12,
+        11,
         8
       ]
     },
-    "height": 12,
+    "height": 11,
     "placementRule": "ground",
     "layer": 2,
     "rotation": {

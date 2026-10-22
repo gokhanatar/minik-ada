@@ -1,0 +1,97 @@
+{
+  "id": "deco.plant.cactus_pot_04",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "plant",
+    "pot",
+    "cactus",
+    "tropical",
+    "variant"
+  ],
+  "nameKey": "item.deco.plant.cactus_pot_04.name",
+  "origin": "base",
+  "kind": "decoration",
+  "category": "plant",
+  "geo": {
+    "recipe": "deco.plant.cactus_pot_01",
+    "params": {
+      "arms": 1
+    }
+  },
+  "recipe": "rcp.deco.cactus_pot_01",
+  "variantOf": "deco.plant.cactus_pot_01",
+  "cpValue": 0,
+  "theme": [
+    "tropical"
+  ],
+  "line": {
+    "spacingU": 16
+  },
+  "material": "clay",
+  "sizeClass": "small",
+  "colorChannels": 1,
+  "defaultColors": [
+    1
+  ],
+  "spatial": {
+    "footprint": {
+      "w": 1,
+      "d": 1,
+      "origin": [
+        -8,
+        -8
+      ]
+    },
+    "collision": [
+      {
+        "min": [
+          -2,
+          0,
+          -2
+        ],
+        "size": [
+          4,
+          3,
+          4
+        ]
+      },
+      {
+        "min": [
+          -1,
+          5,
+          -1
+        ],
+        "size": [
+          3,
+          5,
+          2
+        ]
+      }
+    ],
+    "visualBounds": {
+      "min": [
+        -3,
+        0,
+        -3
+      ],
+      "size": [
+        6,
+        11,
+        6
+      ]
+    },
+    "height": 11,
+    "placementRule": "ground",
+    "layer": 2,
+    "rotation": {
+      "step": 15,
+      "axes": "yaw"
+    },
+    "scaleClass": "LIMITED",
+    "overlapClass": "plant",
+    "sockets": [],
+    "cost": 2
+  }
+}

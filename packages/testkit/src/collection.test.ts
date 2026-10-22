@@ -72,12 +72,28 @@ describe("Ada Defteri içeriği", () => {
     }
   });
 
-  it("bugünkü bütün dekorlar, 16 bina ve 10 malzeme tam bir sayfada", () => {
+  it("bugünkü bütün dekor aileleri (kökler), 16 bina ve 10 malzeme tam bir sayfada; seçenekler ailenin girdisidir", () => {
     const owner = new Map<string, string[]>();
     for (const id of content.withPrefix("col")) {
       for (const e of content.get<{ entries: { ref: string }[] }>(id)!.entries) owner.set(e.ref, [...(owner.get(e.ref) ?? []), id]);
     }
-    for (const id of [...content.withPrefix("deco"), ...content.withPrefix("bld"), ...content.withPrefix("res")]) expect(owner.get(id), id).toHaveLength(1);
+    const isVariant = (id: string) => !!content.get<{ variantOf?: string }>(id)?.variantOf;
+    for (const id of [...content.withPrefix("deco"), ...content.withPrefix("bld"), ...content.withPrefix("res")]) {
+      if (isVariant(id)) expect(owner.get(id), id).toBeUndefined();
+      else expect(owner.get(id), id).toHaveLength(1);
+    }
+  });
+
+  it("seçenek yerleştirmek ailenin girdisini işaretler, CP vermez, seçenek kimliği işaretlenmez", () => {
+    const s = newGameStore(content);
+    fundStore(s);
+    const variant = content.withPrefix("deco").find((id) => content.get<{ variantOf?: string }>(id)?.variantOf === "deco.seat.chair_01")!;
+    expect(variant).toBeDefined();
+    const cp0 = cp(s);
+    expect(place(s, variant, 0, 0).ok).toBe(true);
+    expect(found(s, "deco.seat.chair_01")).toBe(true);
+    expect(found(s, variant)).toBe(false);
+    expect(cp(s)).toBe(cp0);
   });
 });
 
