@@ -1,0 +1,8 @@
+{
+  "ui.health.oops": { "context": "Beklenmedik hata ekranının ekran okuyucu etiketi (yazısız resimli ekran; çocuk teknik ayrıntı görmez).", "maxLen": 80 },
+  "ui.health.retry": { "context": "Dönen ok düğmesi: oyunu yeniden başlatır (hata ve duraklatma ekranları).", "maxLen": 24 },
+  "ui.health.restore": { "context": "Dosya -> ok -> ada düğmesi: hata ekranından .minik yedeğinden dönüş akışını açar (ebeveyn kapısı ister).", "maxLen": 24 },
+  "ui.health.device": { "context": "Desteklenmeyen cihaz ekranının ekran okuyucu etiketi (telefon + çarpı resmi; WebGL2 yok).", "maxLen": 64 },
+  "ui.health.paused": { "context": "Grafik bağlamı kaybolunca gösterilen uyuyan ada ekranının etiketi; oyun nazikçe duraklar, bağlam dönünce kendiliğinden kapanır.", "maxLen": 64 },
+  "ui.health.persist": { "context": "HUD'daki küçük uyarı ikonunun etiketi: kayıt yazılamadı; sonraki başarılı yazmaya kadar görünür, dokununca yeniden dener.", "maxLen": 64 }
+}

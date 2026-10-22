@@ -23,6 +23,7 @@ import "../features/world";
 import "../features/subject-view";
 import "../features/economy-help";
 import "../features/trash";
+import "../features/health";
 // Öğretici en sona: dokunuş sarmalayıcısı en dışta olsun (avatar'dan sonra), HUD yuvaları hazır olsun.
 import "../features/tutorial";
 

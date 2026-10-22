@@ -1,0 +1,8 @@
+{
+  "ui.health.oops": "Bir şeyler ters gitti. Yeniden deneyebilir ya da yedekten dönebilirsin.",
+  "ui.health.retry": "Yeniden dene",
+  "ui.health.restore": "Yedekten dön",
+  "ui.health.device": "Bu cihaz oyunu çalıştıramıyor.",
+  "ui.health.paused": "Oyun bir an durdu. Birazdan devam eder.",
+  "ui.health.persist": "Kaydedilemiyor. Dokununca yeniden dener."
+}
