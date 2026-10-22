@@ -10,8 +10,8 @@
   let { area }: Props = $props();
   const m = useModel();
   // Kur sayfası açıkken yan düğmeler sayfanın tutamağı/kategori/kapat öğeleriyle örtüşür: sayfa ya da yerleştirme şeridi açıkken gizli.
-  // Öğretici açıkken görev balonu `hud.quest` bayrağına kadar gizli (docs/61 §3.3).
-  const shown = (id: string) => !(id === "quest" && m.gate.on && !m.gate.open.includes("hud.quest"));
+  // Öğretici açıkken HUD yuvaları `hud.<kimlik>` bayrağına kadar gizli (docs/61 §3.3); öğreticinin kendi yuvaları ve eve dönüş hep görünür.
+  const shown = (id: string) => !m.gate.on || id.startsWith("tut.") || id === "visit.home" || m.gate.open.includes(`hud.${id}`);
   const slots = $derived(area === "side" && (m.sheet !== "closed" || m.placement.mode !== "none") ? [] : m.hudSlots.filter((s) => s.area === area && shown(s.id)));
 </script>
 

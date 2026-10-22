@@ -100,17 +100,12 @@ function mount(ctx: GameContext): void {
     slotOffs.push(ctx.ui.hudSlots.add({ id, area: "side", icon, labelKey, order, press }));
   };
   let camSlots = false;
-  let photoSlot = false;
   const syncSlots = () => {
     if (flag("hud.cam") && !camSlots) {
       camSlots = true;
       addSlot("tut.cam_in", "icon.tut.zoom_in", "ui.tut.cam_in", -40, () => ctx.rig.zoomStep(1));
       addSlot("tut.cam_out", "icon.tut.zoom_out", "ui.tut.cam_out", -39, () => ctx.rig.zoomStep(-1));
       addSlot("tut.cam_rot", "icon.tut.rotate", "ui.tut.cam_rot", -38, () => ctx.rig.yawStep(1));
-    }
-    if (flag("hud.photo") && !photoSlot) {
-      photoSlot = true;
-      addSlot("tut.photo", "icon.hud.photo", "ui.icon.hud.photo", -30, () => ctx.services.photo.toggle());
     }
   };
 
@@ -542,7 +537,7 @@ function mount(ctx: GameContext): void {
     ctx.ui.hudSlots.remove(VOICE_SLOT);
   });
 
-  if (ctx.dev) (window as unknown as Record<string, unknown>)["__minikTut"] = { steps, props, signal, run: () => void (dirty = true), get active() { return active; }, ladder, queue };
+  if (ctx.dev) (window as unknown as Record<string, unknown>)["__minikTut"] = { steps, props, signal, run: () => void (dirty = true), screen: (k: string) => { const c = props.centerOf(k); return c ? screenOf(c.x, c.y, c.z) : null; }, get active() { return active; }, ladder, queue };
 }
 
 registerFeature({

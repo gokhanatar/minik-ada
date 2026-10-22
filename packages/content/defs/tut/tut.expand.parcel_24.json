@@ -18,7 +18,9 @@
     "type": "parcels_gte",
     "value": 5
   },
-  "reveals": [],
+  "reveals": [
+    "hud.overview"
+  ],
   "revealNow": [],
   "hints": [
     {

@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { createProfile } from "../../state/profile";
 import { createRegistry } from "..";
 import { Store } from "../../state/store";
-import { economyBalance } from "../economy";
 
 function store() {
   const root = createProfile({ playerId: "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70", deviceId: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", createdAt: 0, seed: 1, contentVersion: "1.0.0", appBuild: 1, manifestHash: "t" });
   return new Store(createRegistry(), root, { dev: true });
 }
+
+const coins = (s: Store) => s.getRoot().wallet.currencies[String(s.getRoot().idTable.indexOf("cur.soft.sikke_01"))] ?? 0;
 
 const STEP = "tut.arrive.bottle_01";
 
@@ -39,9 +40,9 @@ describe("tutorial komutları", () => {
     const s = store();
     const id = "tut.self.chest_04";
     s.dispatch({ type: "tutorial.finish", payload: { id, state: "skipped", coins: 400 } });
-    expect(economyBalance(s.getRoot(), "cur.soft.sikke_01")).toBe(0);
+    expect(coins(s)).toBe(0);
     s.dispatch({ type: "tutorial.finish", payload: { id, state: "done", coins: 400 } });
-    expect(economyBalance(s.getRoot(), "cur.soft.sikke_01")).toBe(400);
+    expect(coins(s)).toBe(400);
     // `done` sonrasında `skipped` reddedilir (adım geri dönmez).
     expect(s.dispatch({ type: "tutorial.finish", payload: { id, state: "skipped" } }).ok).toBe(false);
   });

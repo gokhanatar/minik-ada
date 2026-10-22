@@ -9,13 +9,18 @@ import { Color3, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Mes
 
 export type PropKind = "bottle" | "ring" | "chest" | "gift_box" | "invite_bottle";
 
+/**
+ * Çapalar ekran düzleminde verilir: varsayılan kamera (yaw 45) için `u` sağa, `v` yukarı (m).
+ * Dar dikey ekranda (~4 m genişlik) hepsi görünür kalır; dünya konumuna döndürülür.
+ */
+const at = (u: number, v: number): { x: number; z: number } => ({ x: -(u + v) * Math.SQRT1_2, z: (u - v) * Math.SQRT1_2 });
 export const ANCHORS: Readonly<Record<string, { x: number; z: number }>> = {
-  shore_a: { x: 5.2, z: 5.6 },
-  shore_b: { x: 1.5, z: 4.6 },
-  far_a: { x: -5.8, z: -5.2 },
-  shore_c: { x: 5.8, z: -1.6 },
-  shore_d: { x: -1.4, z: -5.8 },
-  dock_a: { x: 6.2, z: 2.4 },
+  shore_a: at(-1.2, -2.0),
+  shore_b: at(1.0, -0.2),
+  far_a: at(-1.3, 2.8),
+  shore_c: at(1.2, -1.6),
+  shore_d: at(-1.2, 0.6),
+  dock_a: at(1.2, 1.8),
 };
 
 export interface PropSpec {

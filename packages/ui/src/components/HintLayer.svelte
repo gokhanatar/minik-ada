@@ -72,7 +72,7 @@
     {/if}
   {/key}
   {#if at && view.doIt}
-    <button type="button" class="doit" style={style(at)} tabindex="-1" onclick={() => source?.doIt()}>
+    <button type="button" class="doit" style={style(at)} tabindex="-1" aria-label={m.t("a11y.tutorial.doit")} onclick={() => source?.doIt()}>
       <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
         <rect x="24" y="26" width="18" height="14" rx="3" class="box" />
         <rect x="22" y="22" width="22" height="6" rx="2" class="lid" />

@@ -53,36 +53,34 @@
   "doneOn": [
     "photo.taken"
   ],
-  "reveals": [
-    "hud.photo"
-  ],
+  "reveals": [],
   "revealNow": [],
   "hints": [
     {
       "afterIdleSec": 0,
       "kind": "object_wiggle",
-      "target": "ui:hud.photo"
+      "target": "ui:photo"
     },
     {
       "afterIdleSec": 6,
       "kind": "ghost_finger",
       "gesture": "tap",
-      "target": "ui:hud.photo"
+      "target": "ui:photo"
     },
     {
       "afterIdleSec": 14,
       "kind": "character_point",
-      "target": "ui:hud.photo"
+      "target": "ui:photo"
     },
     {
       "afterIdleSec": 25,
       "kind": "camera_nudge",
-      "target": "ui:hud.photo"
+      "target": "ui:photo"
     },
     {
       "afterIdleSec": 45,
       "kind": "offer_do_it_for_me",
-      "target": "ui:hud.photo"
+      "target": "ui:photo"
     }
   ],
   "celebration": "wow.first.photo_14",

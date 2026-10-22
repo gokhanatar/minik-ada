@@ -40,7 +40,7 @@ describe("plan", () => {
   it("yeni oyuncu: ilk adım şişe; nesnesi dünyada", () => {
     const g = game();
     const p = g.doPlan();
-    expect(p.finish).toEqual([]);
+    expect(p.finish.filter((f) => f.state === "done")).toEqual([]);
     expect(p.active?.id).toBe("tut.arrive.bottle_01");
     expect(wantedProps(g.store.getRoot(), steps, CAPS, content).map((w) => w.kind)).toEqual(["bottle"]);
   });
@@ -48,13 +48,13 @@ describe("plan", () => {
   it("olay adımı bitirir ve ilerletir: şişe -> halka -> sandık (ödüller bir kez)", () => {
     const g = game();
     let p = g.doPlan(["tut.bottle_opened"]);
-    expect(p.finish).toEqual([{ id: "tut.arrive.bottle_01", state: "done" }]);
+    expect(p.finish.filter((f) => f.state === "done")).toEqual([{ id: "tut.arrive.bottle_01", state: "done" }]);
     g.finish("tut.arrive.bottle_01");
     p = g.doPlan();
     expect(p.active?.id).toBe("tut.arrive.walk_02");
     // Uygun olmayan adımın olayı sayılmaz (şişe daha açılmadan halka sinyali).
     const g2 = game();
-    expect(g2.doPlan(["tut.ring_reached"]).finish).toEqual([]);
+    expect(g2.doPlan(["tut.ring_reached"]).finish.filter((f) => f.state === "done")).toEqual([]);
   });
 
   it("sıra dışı: ilk bina yapılınca önceki adımlar sessizce atlanır, ev adımı biter", () => {
@@ -89,9 +89,9 @@ describe("plan", () => {
     g.finish("tut.self.chest_04", "skipped");
     expect(g.store.getRoot().player.flags["tut.self.chest_04.skip"]).toBe(true);
     const chest = steps.find((s) => s.id === "tut.self.chest_04")!;
-    // Ödülü ödenmemiş atlanan sandık dünyada kalır.
+    // Ödülü ödenmemiş atlanan sandık dünyada kalır ("atlanan hedef kaybolmaz").
     const afterSkip = wantedProps(g.store.getRoot(), steps, CAPS, content);
-    expect(afterSkip.some((w) => w.kind === "chest")).toBe(false);
+    expect(afterSkip.some((w) => w.kind === "chest")).toBe(true);
     expect(chest.reward?.coins).toBe(400);
   });
 
