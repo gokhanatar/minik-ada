@@ -125,6 +125,8 @@ Denetimler: mobilya 60 + dekor 120 = 180 katalog nesnesi (plan §8); kıyafet 96
 
 Sayfa zorluk dağılımı (simülatör hedefi, `aktif` profil): ilk sayfa (Kuruluş) ilk 30 dakikada; 5 sayfa ilk gün; 12 sayfa 7. gün (AS 15); 22 sayfa 30. gün (AS 20); 43 sayfa 1.0 içeriğinin sonu (~90. gün, AS 25; ömürlük eğri, `docs/24` §3.4).
 
+**Bilinen açık (simülatör 2026-10-23, `aktif` medyan tamamlanan sayfa).** Ölçüm hedefin üstünde: 30 dk 3 (hedef 1), 1 gün 9 (5), 7 gün 20 (12), 30 gün 38 (22), 90 gün 53 (43). Alarm değildir (A11 yeşil), ama sayfa ödülleri (İnci 136, tarifler) hedeften erken akar. Neden: simülatör sayfa girdilerini sayaçlardan türetir (dekor sayfaları benzersiz dekor sayısı, kıyafet sayfaları başlangıç 10 + AS başına 4 parça; `config.pages`), bu eşleme VARSAYIMDIR ve gerçek oyundaki sayfa koşullarından cömert olabilir. Olası çözüm: oyun içi sayfa koşullarını oynatma testiyle ölç, simülatör eşlemesini düzelt; hâlâ erkense dekor/kıyafet sayfa boyutunu (12) artır.
+
 ### 3.5 Yaratımlar portfolyosu
 
 - Oyuncunun tamamladığı her yaratım, amblemi ve adıyla bir portfolyo sayfasına eklenir (sayfa başına 8 yaratım, sınırsız sayfa). Küçük resim pişirme sırasında üretilir.
@@ -143,14 +145,14 @@ Sayfa zorluk dağılımı (simülatör hedefi, `aktif` profil): ilk sayfa (Kurul
 | 2 | Mimar | Yaratım tamamla | 1 / 4 / 10 |
 | 3 | Parça Ustası | Farklı parça türü kullan | 8 / 20 / 35 |
 | 4 | Kaşif | Keşif yap | 3 / 8 / 15 |
-| 5 | Zanaatkar | Farklı tarif üret | 5 / 12 / 24 |
-| 6 | İyi Komşu | Ziyaretçi isteği tamamla | 5 / 20 / 50 |
+| 5 | Zanaatkar | Farklı tarif üret | 5 / 10 / 12 |
+| 6 | İyi Komşu | Ziyaretçi isteği tamamla | 5 / 9 / 12 |
 | 7 | Fotoğrafçı | Farklı konu etiketiyle fotoğraf çek (gün evresi, hava, bölge, hayvan...) | 3 / 8 / 15 |
 | 8 | Şık | Farklı yuvada parça giy | 5 / 10 / 15 |
 | 9 | Ressam | Resim Tahtası çizimi kullan | 1 / 3 / 8 |
 | 10 | Hareket Veren | Farklı Canlandır davranışı kullan | 1 / 3 / 6 |
 | 11 | Planlayıcı | Plan kaydet | 1 / 3 / 8 |
-| 12 | Ada Büyüten | Toplam parsel | 5 / 8 / 11 |
+| 12 | Ada Büyüten | Toplam parsel | 4 / 6 / 7 |
 
 Kurallar: başarım bildirimi tek satırlık çıkartma animasyonudur; ödül Defter'den alınır; gizli başarım yoktur (hepsi silüetle görünür); sosyal/çevrim içi başarım 1.0'da yoktur; hiçbir başarım gerçek para harcamayı, günlük girişi veya süreyi şart koşmaz. Üst kademe eşikleri `gundelik` profilin 30 günlük erişimine göre seçilmiştir (A11).
 
@@ -235,7 +237,7 @@ Türetme kuralı: "sayfa tamam mı" kayıtta tutulmaz; `entries` üzerinden hesa
 3. İdempotentlik: rastgele sırada yinelenen `Claim` komutları aynı son durumu verir.
 4. Retroaktif tarama: eski sürüm kaydı yüklendiğinde geçmişte kazanılmış girdiler işlenir (altın kayıt dosyası).
 5. Kumar denetimi: koleksiyon sistemi RNG arayüzünü **çağırmaz** (lint: `core/systems/collection` içinde RNG bağımlılığı yasak).
-6. Simülatör: sayfa tamamlama eğrisi §3.4 hedefinde; A11 yeşil.
+6. Simülatör: sayfa tamamlama eğrisi §3.4 hedefinde; A11 yeşil (2026-10-23: 8 modellenen ailenin üst kademeleri gündelik profilde 30 gün içinde; eşikler yukarıdaki tablodur). Sayfa eğrisi için "Bilinen açık" notuna bakın.
 7. Metinsiz derleme: 4-6 yaş testinde çocuk, silüete dokunup ipucu resmindeki yere gidebiliyor.
 8. Performans: 43 sayfa x en çok 24 çıkartma, sanallaştırılmış ızgara; Defter açılışı min cihazda <= 300 ms; DOM düğümü bütçesi (plan §7.6) aşılmaz.
 

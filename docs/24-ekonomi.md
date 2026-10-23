@@ -199,7 +199,7 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 
 | Kaynak | Formül | Hız sınırı | Hedef pay |
 |---|---|---|---|
-| Ziyaretçi isteği | `r5((40 + 12 * AS + 4 * max(0, AS - 10)^2) * z)`, z = zorluk 1 / 1,5 / 2 (core `coinReward`; geç oyunda Sikke gelirini parsel/bina fiyatlarına yetiştirir) | Yeni istek her 15 EP'de bir gelir; en çok 3 bekleyen istek | %55 |
+| Ziyaretçi isteği | `r5((40 + 12 * AS + 4 * max(0, AS - 10)^2) * z)`, z = zorluk 1 / 1,5 / 2 (core `coinReward`; geç oyunda Sikke gelirini parsel/bina fiyatlarına yetiştirir) | Yeni istek her 20 EP'de bir gelir; en çok 3 bekleyen istek | %55 |
 | Görev ödülü | `r5(30 * g(AS_görev) * k)`, k = 1 / 2 / 3 / 5 (docs/27) | Görev sayısı | %18 |
 | Keşif | `r5(60 * g(AS))` | Keşif sayısı | %7 |
 | Pazar satışı | birim başına `ceil(v * g(AS) * 0,25)` (v: docs/23 taban değer) | Malzeme stoğu | %10 |
@@ -288,7 +288,7 @@ olay: eylem(EP = e, kategori = c, kaynakTürü = r_a veya yok)
           n yoksa: acc[r] = T[r]; döngüden çık      // en çok 1 şarj bekletilir, birikim yok
           n.şarj += 1; acc[r] -= T[r]
   ilhamTazeliği: c != activity ise accIlham += e; her 5 EP'de 1 şarj (tavan 6, fazlası birikmez)
-  istek: accIstek += e; her 15 EP'de boş yuva varsa 1 yeni istek (yoksa accIstek 15'te tutulur)
+  istek: accIstek += e; her 20 EP'de boş yuva varsa 1 yeni istek (yoksa accIstek 20'de tutulur)
   pazarRafı: her 150 EP'de raf yenilenir (§3.10)
 ```
 
@@ -350,7 +350,7 @@ Kurallar:
 | 1 | Üstel parsel maliyeti | `1.35^n`; en büyük Sikke yutağı |
 | 2 | AS endeksli fiyatlar | Katalog, Pazar, kaplama fiyatları `g(AS)` ile büyür; eski Sikke yeni içerikte erir |
 | 3 | Alım-satım makası | 8 kat; malzeme al-sat döngüsü her turda %87,5 kaybeder |
-| 4 | Gelir hız tavanı | İstekler EP'ye bağlı (15 EP / istek, 3 yuva); Sikke üretimi emekle sınırlı |
+| 4 | Gelir hız tavanı | İstekler EP'ye bağlı (20 EP / istek, 3 yuva); Sikke üretimi emekle sınırlı |
 | 5 | Depo tavanı | Stoklama sınırlı; fazla malzeme ancak düşük kurla Sikke olur |
 | 6 | Dönen tüccar | Yüksek fiyatlı, tamamen kozmetik, her raf yenilemede değişen ürünler |
 | 7 | Bina kaplamaları ve uzmanlaşma değişimi | İsteğe bağlı, tekrarlanabilir kozmetik yutak |
@@ -422,6 +422,26 @@ Her profil şu politikalarla ayrı ayrı koşturulur: `dengeli` (varsayılan), `
 | A16 | Ömürlük hedef | `aktif/dengeli` AS 40'a 20. aydan önce veya 28. aydan sonra; `gundelik/dengeli` AS 40'a 42. aydan önce veya 60. aydan sonra ulaşıyor |
 | A17 | Öğütmeyle seviye | `eniyileyici` politikada AS 21+ kazanılan CP'nin > %10'u tekrar (yenilik çarpanlı) olaylardan geliyor; yenilik çarpanı işlemiyor demektir |
 
+**Simülatör durumu (2026-10-23, `standart` mod, tohum 20261001; rapor `docs/sim/rapor-2026-10-23.md`).** 17 alarmdan 12'si yeşil, 5'i kırmızı. Önceki tam rapor (2026-10-22) 12 kırmızıydı (A1-A5, A8-A11, A13, A15, A16). Bu turda kapanan: A16 (gündelik AS 40 medyan 39,5 -> 43,7. ay; aktif 21,2. ay). Ayarlar: `as.lateGrowth` 1,0945 -> 1,097 (core `AS_THRESHOLDS` ve §3.3 tablosu birlikte), `effort.requestSpawn` 15 -> 20 EP. Önceki WIP kaydından gelen ve bu turda yeniden ölçülen yeşiller: A1, A8, A9, A10, A11, A15. Denenip bırakılan: `lateGrowth` 1,10 (A8 ve A15 kırmızı: tavana geç varılıyor), `sikke.gBase` 1,18 -> 1,20 (A5'e etkisi yok), istek ödülü tabanı/eğimi düşürmek (A5 yalnızca %100 -> %91; core `coinReward` ile test eşitliğini bozar), `requestSpawn` 25 (A11 kırmızı).
+
+#### Bilinen açık
+
+| Alarm | Ölçüm | Neden | Olası çözüm |
+|---|---|---|---|
+| A2 48 saat ilerleme yok | Tüm profillerde koşuların %100'ü; aktif 8,3, gündelik 16,7 pencere/koşu; ilk ihlal aktif ~34., gündelik ~47. gün | İlk ihlal 33-34. günde (aktif) başlıyor: 1.0 içeriğinde bu banttan sonra açılım seyrekleşiyor, 1.1 içeriği ise 45. günde geliyor (rapor önerisi; tek tek açılım dökümü çıkarılmadı) | 1.1 içeriğinin 30. günden damlatılması (`drip`) ya da 1.0 sonuna ek tarif/keşif/sayfa; eşik (%10) ve "2 oturum" tanımı da gözden geçirilebilir |
+| A3 Öğütme duvarı | aktif AS 20+ p90 94 dk (<= 45), AS < 10 14,9 dk (<= 10), AS 10-19 20,2 dk (<= 20); gündelik AS < 10 15,1 dk | AS 20+ bandının 94 dk'sının A2 ile aynı kaynaktan (tavan öncesi açılım seyrekliği) geldiği varsayılıyor; AS < 10 bandında darboğaz birimi tuğla/tahta (A6 payları) olabilir, doğrulanmadı | A2 çözümü AS 20+ bandını da kapatır; AS < 10 için ilk saat açılım sıklığı (ör. AS 5-9 arası bina/tarif kapısı) artırılmalı |
+| A4 Tek oturumda tüketme | Maraton AS 16 (<= 15); son 2 sa / ilk 2 sa açılım hızı 0,71 (<= 0,5); diğer üç ölçüt tamam | AS 11-16 eşikleri 8 saatlik açgözlü oturuma göre gevşek; fren (EP yenilenmesi) açılım hızını yeterince düşürmüyor | AS 11-16 eşiklerini yükseltmek (plan §3.2 formülü değişir) ya da bu bantta CP kotası/EP freni; A3 ile birlikte sınanmalı (§3.13: "valfler sıkılınca A3, gevşetilince A4 öter") |
+| A5 Enflasyon | Cüzdan/hedef > 3 süresi %89 (<= %20); AS 3-10 arası 8 ardışık AS; gelir/gider 1,39; istek geliri %75 (hedef %55) | İstek ödülü AS ile büyür, yutaklar (yükseltme, tarif, parsel) sabit tablo; Sikke emekle sınırlı değil | AS başına istek Sikke kotası; `g(AS)` tabanı ve core `coinReward` (REQUEST_COIN) birlikte düşürülmeli; tekrarlanabilir yutak (kaplama, uzmanlık değişimi) eklenmeli; bunlar core değişikliğidir, ürün kararı ister |
+| A13 İlk saat | 60 dk p25 AS 6 (>= 7); 10 ve 30 dk tamam | Sınırda: 20 koşulu hızlı modda yeşil, 100 koşulu standart modda kırmızı; 2026-10-22 raporunda da kırmızıydı | Öğretici `onStart` ile odun 10 + taş 6; ilk saat dekor odun yükünü azaltmak; 100+ koşuyla yeniden ölçmek |
+
+Alarm dışı açıklar (2026-10-23):
+
+- **Core CP kaynakları bağlı değil.** eco2 erken CP'yi düşürdü (bina 85, yükseltme 100/95/105/280); AS 4-5 arası fark simülatörde Yaratım (30-70), Foto, Keşif ve sayfa CP'sinden gelir. Core'da `creation.finish` CP/EP üretmiyor. Sonuç: yalnızca dekor yerleştirip toplayan bot AS 4'te malzemesi biterek çıkmaza giriyor (`packages/testkit/src/economy-loop.test.ts`, en çok 2 "eco2 köprüsü" ile yeşil). Çözüm: core'da Yaratım/Foto/Keşif CP ve EP'sini bağlamak; sonra köprü kaldırılmalı.
+- **`catalog.lateUnitPow` bağlı değil.** Geç sürüm dekorunun birim maliyet ölçeği (`synthCost` dördüncü parametresi) uygulanmıyor; ölçümler ölçeksizdir. Bağlanırsa A15 ve A8 yeniden ölçülmeli.
+- Sürüm içeriği damlası (`versions[].drip`, `avail`) simülatörde çalışır; A2 çözümü için en doğal ayar noktasıdır.
+
+Statik denetim bulgusu (alarm değil): kapsama oranı 1.0 = 1,15 ve 1.1 = 1,16 (< 1,2). Sürüm CP arzı hedefleri (§3.1) eski eşiklerle hesaplandı; eşik değişince yeniden hesaplanmalı.
+
 ### 3.13 "Tek oturumda tüketme" ve "öğütme duvarı" denetimleri
 
 **Anlamlı açılım** = şu olaylardan biri: AS artışı, yeni bina, yükseltme, parsel, araştırma düğümü, yeni tarif, koleksiyon sayfası, ilk hayvan dostluğu, hikaye adımı, yeni keşif, yeni parça ailesi, Ada Defteri kilometre taşı (AS 40 sonrası).
@@ -472,7 +492,7 @@ Her profil şu politikalarla ayrı ayrı koşturulur: `dengeli` (varsayılan), `
 
 Emek Puanı kaynakları (§3.8 tablosuyla eşlendi): bina kurma/yükseltme 5, zanaat, etkinlik, araştırma 3, **yeni tür dekor yerleştirme 1, istek tamamlama 3, keşif 3, parsel açma 5** (son dördü bu sürümde eklendi; öncesinde yalnızca ilk dördü vardı).
 
-Denge değişiklikleri (docs/sim raporuna göre): İstek ödülü `r5((20 + 6 AS) z)` iken `r5((40 + 12 AS) z)`; `g(AS)` tabanı 1,20 -> 1,18 (yalnızca simülatör); mini oyun turu `r5(10 g)` -> `r5(3 g)`; etkinlik jetonu 5 -> 3; günlük öneri 15 -> 8; İlham tazeliği 5 EP -> 10 EP; araştırma kademe IV/V 110/160 -> 140/200 (VI/VII 240/290); `lateGrowth` 1,10 -> 1,0985; başarım üst kademeleri: zanaatkar 24 -> 15, iyi_komsu 50 -> 44, ada_buyuten 11 -> 9. Dekor `cpValue`: ilk 20 elle yazılmış dekor boyut sınıfına göre 15 / 20 (docs/24 §3.1) olarak düzeltildi.
+Denge değişiklikleri (docs/sim raporuna göre): İstek ödülü `r5((20 + 6 AS) z)` iken `r5((40 + 12 AS) z)`; `g(AS)` tabanı 1,20 -> 1,18 (yalnızca simülatör); mini oyun turu `r5(10 g)` -> `r5(3 g)`; etkinlik jetonu 5 -> 3; günlük öneri 15 -> 8; İlham tazeliği 5 EP -> 10 EP; araştırma kademe IV/V 110/160 -> 140/200 (VI/VII 240/290); `lateGrowth` 1,10 -> 1,0985 -> 1,097 (eco2 tur 2: gündelik AS 40 hedefi 42. ayın altına düşmesin, A16; core `progression.ts` ile birlikte); istek gelişi 15 EP -> 20 EP (A5); başarım üst kademeleri: zanaatkar 24 -> 15, iyi_komsu 50 -> 44, ada_buyuten 11 -> 9. Dekor `cpValue`: ilk 20 elle yazılmış dekor boyut sınıfına göre 15 / 20 (docs/24 §3.1) olarak düzeltildi.
 
 ## 4. Veri
 
@@ -556,7 +576,7 @@ AS kayıtta tutulmaz; `cp`'den türetilir (tek doğruluk kaynağı). `integrity`
 2. Özellik tabanlı: rastgele komut dizilerinde CP azalmaz; bakiye/stok negatif olmaz; `acc[r] <= T[r]`; sök-tak dizisi CP/EP üretmez; `undo(do(x)) = kimlik` ekonomik alanlarda.
 3. Yakınsama: yalnızca toplama yapan bot, sonlu adımda 0 şarja iner; toplam toplanan şarj <= 3,6 x başlangıç şarjı.
 4. Saat bağımsızlığı: aynı komut dizisi, sistem saati rastgele ileri/geri alınarak oynatıldığında aynı ekonomik durumu üretir (etkinlik penceresi hariç, docs/28).
-5. Simülatör: 5 profil x 8 politika x 500 koşu (180 gün) ve uzun ufuk koşusu (`aktif` 730, `gundelik` 1.825 gün), A1-A17'nin tamamı yeşil (G7).
+5. Simülatör: 5 profil x 8 politika x 500 koşu (180 gün) ve uzun ufuk koşusu (`aktif` 730, `gundelik` 1.825 gün), A1-A17'nin tamamı yeşil (G7). Durum (2026-10-23): 12/17 yeşil; kalan açıklar §3.12 "Bilinen açık" başlığındadır.
 6. İçerik doğrulayıcı: %60 kuralı, İlham tavanı kuralı, İnci katalog <= arz, kapsama oranı >= 1,2 (her sürüm tavanında), kanal payı <= %55.
 7. Oynatma testi: 8 oyuncudan en az 6'sı ilk saatte "malzemem/param yok, ne yapacağımı bilmiyorum" durumuna 2 dakikadan uzun düşmüyor.
 8. Metinsiz derleme: maliyet ve ödül ekranları rakam okumadan anlaşılır (plan §5.4).
@@ -575,7 +595,7 @@ Hepsi ekonomi simülatörüyle doğrulanacaktır.
 | Kopya çarpanı | 1 / 0,5 / 0,25 / 0 | Plan "ilk 3 kopya azalan verim" |
 | Yaratım sıra çarpanı | 10'a kadar 1; 30'a kadar 0,5; sonra 0,2 | |
 | AS kotaları | istek 6, foto 3 | Takvim yerine AS'ye bağlı |
-| Yenilik çarpanı | AS 21+ tekrarlanan kaynak türü taban CP'nin %20'si (alt sınır 1); yeni tür %100 | Plan §3.2 "küçük kısım"; tür anahtarları §3.2 kural 8 |
+| Yenilik çarpanı | AS 21+ tekrarlanan kaynak türü taban CP'nin %15'i (alt sınır 1); yeni tür %100 | Plan §3.2 "küçük kısım"; tür anahtarları §3.2 kural 8 |
 | Kapsama oranı | >= 1,2 (her sürüm tavanı) | Eski 1,6 yerine; ömürlük ilerleme kararı |
 | Sürüm CP arzı hedefi | 1.1 ~19.900; 1.2 ~44.600; 1.3 ~78.100; 1.4 ~134.300 yeni CP | §3.1 |
 | `g(AS)` | 1,18^(AS-1) | Tüm Sikke ödül/fiyat ölçeği |
@@ -587,7 +607,7 @@ Hepsi ekonomi simülatörüyle doğrulanacaktır.
 | 24 binanın açılış AS'leri ve 1.0'daki 16 bina | §3.3 | G0'da kapatıldı: docs/10 §3.2 ile aynı |
 | EP tablosu ve `T[r]` | §3.8 | 6/6/6/8/10/16 |
 | İlham tazeliği | 6 şarj, 5 EP/şarj | |
-| İstek gelişi | 15 EP, 3 yuva | |
+| İstek gelişi | 20 EP, 3 yuva | eco2 tur 2: 15 -> 20 (A5 enflasyonunu kısar) |
 | Pazar rafı | 150 EP; makas 0,25 / 2,0 | |
 | Depo tavanları | §3.9 | %60 kuralı |
 | İlham tavanları | 100/120/160/200/250/300 | Plan: 100 -> 300 |

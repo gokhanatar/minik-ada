@@ -40,7 +40,7 @@ describe("formüller core ve dokümanlarla aynı", () => {
   });
 
   it("parsel fiyatı docs/09 §3.4 tablosu", () => {
-    expect([0, 1, 4, 6, 10, 17, 21, 31].map((n) => parcelPrice(DEFAULT_CONFIG, n))).toEqual([200, 270, 660, 1200, 4000, 33000, 110000, 2195000]);
+    expect([0, 1, 4, 6, 10, 17, 21, 31].map((n) => parcelPrice(DEFAULT_CONFIG, n))).toEqual([200, 270, 660, 1200, 4000, 33000, 67500, 275000]);
   });
 
   it("yükseltme Sikke'si docs/11 §3.2 (D5)", () => {
@@ -48,12 +48,12 @@ describe("formüller core ve dokümanlarla aynı", () => {
   });
 
   it("yaratım, kopya ve yenilik çarpanları docs/24 §3.1-3.2", () => {
-    expect(creationCp(DEFAULT_CONFIG, 4, 12, 1)).toBe(30 + 12 + 10);
-    expect(creationCp(DEFAULT_CONFIG, 4, 12, 15)).toBe(26);
-    expect(creationCp(DEFAULT_CONFIG, 0, 4, 40)).toBe(6);
+    expect(creationCp(DEFAULT_CONFIG, 4, 12, 1)).toBe(65 + 20 + 10);
+    expect(creationCp(DEFAULT_CONFIG, 4, 12, 15)).toBe(47);
+    expect(creationCp(DEFAULT_CONFIG, 0, 4, 40)).toBe(13);
     expect(creationCp(DEFAULT_CONFIG, 0, 2, 1)).toBe(0);
     expect([0, 1, 2, 3].map((p) => copyCp(DEFAULT_CONFIG, 20, p))).toEqual([20, 10, 5, 0]);
-    expect(novelty(DEFAULT_CONFIG, 15, true)).toBe(3);
+    expect(novelty(DEFAULT_CONFIG, 15, true)).toBe(2);
     expect(novelty(DEFAULT_CONFIG, 3, true)).toBe(1);
     expect(novelty(DEFAULT_CONFIG, 15, false)).toBe(15);
   });
@@ -137,7 +137,7 @@ describe("bozuk yapılandırma alarmları tetikler", () => {
   it("bol İlham A10'u tetikler", () => {
     const cfg = cloneConfig();
     cfg.ilham.perUseBase = 200;
-    const aggs = { aktif: aggregate(cfg, "aktif", runs(cfg, "aktif", 8, 3)) };
+    const aggs = { aktif: aggregate(cfg, "aktif", runs(cfg, "aktif", 20, 3)) };
     expect(alarmsFor(cfg, aggs)["A10"]!.durum).toBe("kirmizi");
   }, 60000);
 

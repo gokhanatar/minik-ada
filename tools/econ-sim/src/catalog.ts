@@ -96,6 +96,8 @@ export interface DDef {
   seat: boolean;
   /** Doğal kaynak noktası taşıyan dekor (içerik `gather`; ör. ağaç, kaya). */
   gather: GatherSpec | null;
+  /** Sürüm içeriğinin damla günü (`versions[].drip`); yoksa sürüm yayın gününden itibaren hepsi açık. */
+  avail?: number;
 }
 
 export interface CDef {
@@ -134,6 +136,8 @@ export type DiscCat = "marker" | "night" | "dayWeather" | "hidden" | "season" | 
 
 export interface XDef {
   ix: number;
+  /** Damla günü (`versions[].drip`). */
+  avail?: number;
   cat: DiscCat;
   gateAs: number;
   /** marker: kaçıncı işaretli parsel (0 tabanlı). */
@@ -163,6 +167,8 @@ export interface PDef {
 
 export interface QDef {
   ix: number;
+  /** Damla günü (`versions[].drip`). */
+  avail?: number;
   as: number;
   sikke: number;
   k: number;
@@ -378,7 +384,8 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   }
   let sizeCursor = 0;
   const nextSize = (): 0 | 1 | 2 => sizePool[sizeCursor++ % Math.max(1, sizePool.length)] ?? 0;
-  const synthCost = (size: 0 | 1 | 2, gateAs: number, salt: number): Pairs => {
+  // _vIx: `cfg.catalog.lateUnitPow` ile geç sürüm birim ölçeği henüz bağlı değil (docs/24 "Bilinen açık"); ölçümler ölçeksizdir.
+  const synthCost = (size: 0 | 1 | 2, gateAs: number, salt: number, _vIx = 0): Pairs => {
     const [lo, hi] = cfg.catalog.copyUnits[size]!;
     const units = lo + (h(2, salt) % (hi - lo + 1));
     const avail = MAT_FIRST_AS.map((a, i) => (a <= gateAs ? i : -1)).filter((i) => i >= 0);
