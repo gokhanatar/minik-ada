@@ -18,7 +18,7 @@ Bu doküman oyunun bütün sayısal dengesini tek yerde kurar: Canlılık Puanı
 
 | Karar | Bu dosyadaki sonucu |
 |---|---|
-| K3 | Tek ilerleme ekseni AS. Eşik (kümülatif CP) iki bölgeli: `50 * n^1.8` (n <= 20), `50 * n^1.8 * 1.0985^(n-20)` (n > 20); plan §3.2. Eğilim XP bu dosyanın konusu değildir (docs/12). |
+| K3 | Tek ilerleme ekseni AS. Eşik (kümülatif CP) iki bölgeli: `50 * n^1.8` (n <= 20), `50 * n^1.8 * 1.0945^(n-20)` (n > 20); plan §3.2. Eğilim XP bu dosyanın konusu değildir (docs/12). |
 | K4 | Sikke (yumuşak), İlham (açılım), İnci (premium, 1.0'da yalnızca kazanılır), 10 malzeme, etkinlik jetonu. Her birimin tek amacı vardır (§3.5-3.7). |
 | K5 | Gelir modeli ekonomiye güç sokmaz; ayrıntı docs/25. |
 | K9 | Her ekonomik değişiklik bir `Command`'dır; cüzdan ve stok tek yazma yolundan değişir. |
@@ -34,16 +34,16 @@ CP kümülatif ve monotondur (yalnızca artar). Her satır bir "kanal"dır; kana
 
 | Kanal | Eylem | CP | Verim kuralı |
 |---|---|---|---|
-| `cp.building.place` | Bir bina türünü ilk kez kurmak | 120 | Bina türü başına 1 kez. Taşıma/saklama/yeniden koyma 0. |
-| `cp.building.upgrade` | Yükseltme L2 / L3 / L4 / L5 | 150 / 200 / 260 / 340 | Seviye başına 1 kez. Uzmanlaşma değiştirme 0. (L6 / L7, 1.1: 430 / 530) |
+| `cp.building.place` | Bir bina türünü ilk kez kurmak | 85 | Bina türü başına 1 kez. Taşıma/saklama/yeniden koyma 0. |
+| `cp.building.upgrade` | Yükseltme L2 / L3 / L4 / L5 | 100 / 95 / 105 / 280 | Seviye başına 1 kez. Uzmanlaşma değiştirme 0. (L6 / L7, 1.1: 330 / 400) |
 | `cp.place.unique` | Katalog nesnesini (dekor, mobilya, özel parça) ilk kez adaya yerleştirmek | küçük 15 / orta 20 / büyük 30 | Boyut sınıfı ayak izinden: 1 hücre = küçük, 2-4 = orta, 5+ = büyük. Zirve kuralı (§3.2). |
 | `cp.place.copy` | Aynı nesnenin 2. ve 3. kopyası | taban CP'nin %50'si, %25'i | 4. kopyadan itibaren 0. Yuvarlama aşağı. |
 | `cp.part.first` | Bir yapı parçası türünü bitmiş bir yaratımda ilk kez kullanmak | 5 | Parça türü başına 1 kez. Temel (bedelsiz) parçalar dahil; kopya 0. |
-| `cp.creation.finish` | Yaratım tamamlamak ("Bitir") | `30 + 3*min(yeniTur,10) + 10*[parca >= 10]` (30-70) | Sıra çarpanı ve kopya denetimi (§3.2). En az 3 parça. |
+| `cp.creation.finish` | Yaratım tamamlamak ("Bitir") | `65 + 5*min(yeniTur,10) + 10*[parca >= 10]` (65-125) | Sıra çarpanı ve kopya denetimi (§3.2). En az 3 parça. |
 | `cp.discovery` | Keşif (parsel işareti, gece/hava keşfi, gizli nesne) | 30 | Keşif kimliği başına 1 kez. |
 | `cp.collection.page` | Ada Defteri sayfası tamamlamak | 60 | Sayfa başına 1 kez (docs/26). |
 | `cp.request` | Ziyaretçi isteğini tamamlamak | 15 | AS kotası: her AS'de ilk 6 istek CP verir (§3.2). |
-| `cp.photo` | Fotoğraf görevi (görev balonundaki foto görevi, haftalık tema) | 25 | AS kotası: her AS'de ilk 3. |
+| `cp.photo` | Fotoğraf görevi (görev balonundaki foto görevi, haftalık tema) | 30 | AS kotası: her AS'de ilk 3. |
 | `cp.museum` | Müze'de benzersiz öğe sergilemek | 10 | Öğe başına 1 kez; sergi yuvası Müze seviyesiyle 6/10/14/18/24. |
 
 CP **vermeyenler** (bilinçli): temel parçayı doğrudan adaya koymak, arazi boyama/yükseklik, taşıma, döndürme, renk değiştirme, kıyafet değiştirme, Pazar alım-satımı, ücretli paket içerikleri, görev ödülleri (görevler CP'yi yalnızca yukarıdaki kanallar üzerinden dolaylı verir), Serbest Atölye'deki her şey.
@@ -88,11 +88,11 @@ Kaynak: L6/L7 (24 bina x 960 = 23.040), 1.1-1.2 binaları, yeni koleksiyon kitap
 5. **AS kotası.** Tekrarlanabilir kanallar (`cp.request`, `cp.photo`) her AS'de sınırlı sayıda CP verir (6 ve 3). Kota AS atlayınca sıfırlanır; takvimle ilgisi yoktur. Kota dolunca eylem yine Sikke/ödül verir, yalnızca CP vermez.
 6. **Ücretli içerik.** `source: "iap"` etiketli her varlığın CP değeri 0'dır ve koleksiyon sayfalarına sayılmaz (§3.14).
 7. **Serbest Atölye.** Orada yapılan hiçbir şey CP/EP/malzeme üretmez ya da harcamaz; yaratım adaya taşınıp "Bitir" komutu ada bağlamında çalışınca kurallar uygulanır.
-8. **Yenilik çarpanı (AS 21 ve sonrası; plan §3.2).** Oyuncu AS 20'yi geçtikten sonra her CP olayına bir *kaynak türü* anahtarı atanır: `cp.request` -> istek türü (`requestTypeId`); `cp.photo` -> foto görevi / tema kimliği; `cp.creation.finish` -> yaratım benzerlik sınıfı (baskın parça ailesi + boyut sınıfı); `cp.place.copy` -> her zaman tekrar sayılır. Anahtar kayıtta daha önce CP almışsa (AS 20 öncesi dahil) olay **taban CP'nin %20'sini** verir (aşağı yuvarlama, alt sınır 1); yeni anahtar tam CP verir. Doğası gereği tek seferlik kanallar (`cp.building.*`, `cp.place.unique`, `cp.part.first`, `cp.discovery`, `cp.collection.page`, `cp.museum`) zaten yenidir, çarpandan etkilenmez. Çarpan diğer kurallarla (kopya, sıra, kota) çarpımsal uygulanır. Böylece geç oyunda seviye öğütmeyle değil yenilikle gelir; zamanlayıcı yoktur (K15).
+8. **Yenilik çarpanı (AS 21 ve sonrası; plan §3.2).** Oyuncu AS 20'yi geçtikten sonra her CP olayına bir *kaynak türü* anahtarı atanır: `cp.request` -> istek türü (`requestTypeId`); `cp.photo` -> foto görevi / tema kimliği; `cp.creation.finish` -> yaratım benzerlik sınıfı (baskın parça ailesi + boyut sınıfı); `cp.place.copy` -> her zaman tekrar sayılır. Anahtar kayıtta daha önce CP almışsa (AS 20 öncesi dahil) olay **taban CP'nin %15'ini** verir (aşağı yuvarlama, alt sınır 1); yeni anahtar tam CP verir. Doğası gereği tek seferlik kanallar (`cp.building.*`, `cp.place.unique`, `cp.part.first`, `cp.discovery`, `cp.collection.page`, `cp.museum`) zaten yenidir, çarpandan etkilenmez. Çarpan diğer kurallarla (kopya, sıra, kota) çarpımsal uygulanır. Böylece geç oyunda seviye öğütmeyle değil yenilikle gelir; zamanlayıcı yoktur (K15).
 
 ### 3.3 AS eşik tablosu (1-40)
 
-`CP(n) = round(50 * n^1.8)` (2 <= n <= 20); `CP(n) = round(50 * n^1.8 * 1.10^(n-20))` (n > 20); AS 1 = 0 CP. Formül plan §3.2'dir, katsayılar simülatörde kilitlenir. `g(AS) = 1.18^(AS-1)` Sikke ölçek çarpanıdır (§3.5). "Parsel tavanı" o AS'de sahip olunabilecek toplam parsel sayısıdır (başlangıç 4 dahil) ve docs/09 §3.4 AS kapılarından türetilir. G0'da kapatıldı: bina açılış AS'leri ve 1.0'daki 16 bina docs/10 §3.2'dir; seviye kapıları docs/11 §3.7 tablolarıdır; aşağıdaki "Açılanlar" sütunu onlardan derlenmiştir.
+`CP(n) = round(50 * n^1.8)` (2 <= n <= 20); `CP(n) = round(50 * n^1.8 * 1.0945^(n-20))` (n > 20); AS 1 = 0 CP. Formül plan §3.2'dir, katsayılar simülatörde kilitlenir. `g(AS) = 1.18^(AS-1)` Sikke ölçek çarpanıdır (§3.5). "Parsel tavanı" o AS'de sahip olunabilecek toplam parsel sayısıdır (başlangıç 4 dahil) ve docs/09 §3.4 AS kapılarından türetilir. G0'da kapatıldı: bina açılış AS'leri ve 1.0'daki 16 bina docs/10 §3.2'dir; seviye kapıları docs/11 §3.7 tablolarıdır; aşağıdaki "Açılanlar" sütunu onlardan derlenmiştir.
 
 L6/L7 kapıları (1.1+, öneri; aç = binanın açıldığı AS): `L6 = min(max(aç+18, 28), 38)`, `L7 = min(max(aç+22, 32), 40)` — üst sınır: her L7 AS 40'ta erişilebilir (plan §3.4). Sürüm tavanlarına dağılım (kapının ilk erişilebildiği tavan; L6–L7 içeriğinin hangi güncellemeyle geldiği docs/54): 1.1 (AS 28) aç <= 10 binalar L6; 1.2 (AS 32) aç <= 14 L6, aç <= 10 L7; 1.3 (AS 36) aç <= 18 L6, aç <= 14 L7; 1.4 (AS 40) tamamı L7.
 
@@ -193,25 +193,25 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 
 **Ölçek çarpanı.** `g(AS) = 1.18^(AS-1)`. Bütün Sikke ödülleri ve AS'ye endeksli fiyatlar bu çarpanla büyür; sonuç 5'in katına yuvarlanır (`r5`). Gerekçe: parsel maliyeti üsteldir (`P(n) = 200 * 1.35^n`, plan §3.1); gelir aynı mertebede büyümezse öğütme duvarı oluşur.
 
-**Başlangıç hediyesi:** 200 Sikke + odun 28, taş 20, lif 14. İlk öğretici görevin (`qst.tutorial.house_01`) `onStart` ödülüdür; bu olmadan yeni oyuncunun hiç malzemesi ve hiç kaynak noktası yoktur (çıkmaz). Öğretici zinciri sırası: Ev, Bahçe, 3 dekor, Ev L2, toplama (odun 1 + taş 1), Atölye, bank. Zincir ödülleri 80 / 90 / 100 / 130 / 100 / 150 / 150 Sikke (toplam 800) ve bazı adımlarda +6 odun; Depo ve Kafe görevleri +6 odun verir.
+**Başlangıç hediyesi:** 200 Sikke + odun 28, taş 22, lif 16. İlk öğretici görevin (`qst.tutorial.house_01`) `onStart` ödülüdür; bu olmadan yeni oyuncunun hiç malzemesi ve hiç kaynak noktası yoktur (çıkmaz). Öğretici zinciri sırası: Ev, Bahçe, 3 dekor, Ev L2, toplama (odun 1 + taş 1), Atölye, bank. Zincir ödülleri 80 / 90 / 100 / 130 / 100 / 150 / 150 Sikke (toplam 800) ve bazı adımlarda +6 odun; Depo ve Kafe görevleri +6 odun verir.
 
 **Kaynak tablosu**
 
 | Kaynak | Formül | Hız sınırı | Hedef pay |
 |---|---|---|---|
-| Ziyaretçi isteği | `r5((40 + 12 * AS) * z)`, z = zorluk 1 / 1,5 / 2 (doğrusal; core `coinReward`) | Yeni istek her 15 EP'de bir gelir; en çok 3 bekleyen istek | %55 |
+| Ziyaretçi isteği | `r5((40 + 12 * AS + 4 * max(0, AS - 10)^2) * z)`, z = zorluk 1 / 1,5 / 2 (core `coinReward`; geç oyunda Sikke gelirini parsel/bina fiyatlarına yetiştirir) | Yeni istek her 15 EP'de bir gelir; en çok 3 bekleyen istek | %55 |
 | Görev ödülü | `r5(30 * g(AS_görev) * k)`, k = 1 / 2 / 3 / 5 (docs/27) | Görev sayısı | %18 |
 | Keşif | `r5(60 * g(AS))` | Keşif sayısı | %7 |
 | Pazar satışı | birim başına `ceil(v * g(AS) * 0,25)` (v: docs/23 taban değer) | Malzeme stoğu | %10 |
 | Günlük öneri | `r5(15 * g(AS))` | 3 öneri | %4 |
 | Etkinlik jetonu dönüşümü | etkinlik sonunda jeton başına `r5(5 * g(AS))` | Kalan jeton | %3 |
-| Mini oyun (balık, ritim) | tur başına `r5(10 * g(AS))` | Tur bir İlham şarjı harcar (§3.6) | %3 |
+| Mini oyun (balık, ritim) | yalnızca ilk buluşta (yeni balık türü / yeni plak) `r5(10 * g(AS))`; tekrar tur Sikke vermez | Tur bir İlham şarjı harcar (§3.6) | %3 |
 
 **Harcama tablosu**
 
 | Harcama | Formül | Not | Hedef pay |
 |---|---|---|---|
-| Parsel | `P(n) = r5(200 * 1.35^n)`, n = satın alınan kaçıncı parsel | + 1-2 malzeme + AS tavanı; her 5. parselde kilometre taşı projesi (docs/09) | %50 |
+| Parsel | `P(n) = 200 * 1.35^n` (n <= 18), sonrası `P(18) * 1.15^(n-18)` (parçalı eğri, §8 madde 4 kabul edildi; son parsel 275.000) | + 1-2 malzeme + AS tavanı; her 5. parselde kilometre taşı projesi (docs/09) | %50 |
 | Bina kurma | `r5(150 * g(aç))` + malzeme | Ev bedelsiz | %12 |
 | Bina yükseltme | `base * 1.6^(L-1)`, `base = r5(200 * g(aç))` | + malzeme + AS kapısı + araştırma şartı (docs/11) | %10 |
 | Katalog tarifi | `r5(80 * g(AS_şart) * n)`, n = nadirlik 1 / 1,5 / 2,5 | Tarif bir kez alınır; kopya malzeme harcar | %13 |
@@ -231,7 +231,7 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 | Alan | Kural |
 |---|---|
 | Tavan | Kütüphane yok 100; L1 120; L2 160; L3 200; L4 250; L5 300 |
-| Kaynak | Etkinlik (oku, çal, spor yap, keşfet, dinlen...). Kullanım başına `4 + floor(ilgiliEğilimSeviyesi / 3)` (4-7) İlham |
+| Kaynak | Etkinlik (oku, çal, spor yap, keşfet, dinlen...). Kullanım başına `2 + floor(ilgiliEğilimSeviyesi / 3)` (2-5) İlham |
 | Hız freni | **İlham tazeliği:** ortak 6 şarjlık havuz. Her etkinlik 1 şarj harcar. Şarj, etkinlik dışındaki eylemlerden gelen her 10 EP'de 1 dolar (§3.8). Şarj 0 iken etkinlik yine oynanır (animasyon, Eğilim XP) ama İlham vermez |
 | Tekrar | Aynı etkileşim noktası art arda kullanılırsa İlham yarıya iner (aşağı yuvarlanır) ve EP verilmez |
 | Tavanda | İlham tavandayken etkinlik şarj harcamaz; taşan İlham verilmez, kaybedilen bir şey yoktur |
