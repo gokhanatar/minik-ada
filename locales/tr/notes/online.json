@@ -43,6 +43,10 @@
     "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
     "maxLen": 24
   },
+  "ui.online.note.cancelled": {
+    "context": "Durum bildirimi: kamerayla karekod okuma kapatıldı (yalnızca bayrak açıkken görünür). Kısa not.",
+    "maxLen": 24
+  },
   "ui.online.note.unavailable": {
     "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
     "maxLen": 36

@@ -10,6 +10,7 @@
   "ui.online.note.invalid": "Kod geçersiz",
   "ui.online.note.not_found": "Bulunamadı",
   "ui.online.note.rate_limited": "Biraz bekle",
+  "ui.online.note.cancelled": "Vazgeçildi",
   "ui.online.note.unavailable": "Şu an kullanılamıyor",
   "ui.online.account.title": "Hesap",
   "ui.online.account.state.local_only": "Yalnızca bu cihazda",

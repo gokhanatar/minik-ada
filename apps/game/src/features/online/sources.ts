@@ -18,6 +18,8 @@ export interface OnlineEnv {
   enterVisit(bytes: Uint8Array): boolean;
   flag(name: string): boolean;
   canScan: boolean;
+  /** Kamerayla QR okur (yalnızca `canScan` iken sunulur); iptalde null. */
+  scan?(): Promise<string | null>;
 }
 
 const STICKERS = 8;
@@ -186,7 +188,13 @@ export function friendsSource(env: OnlineEnv): O.FriendsSource {
       return out(r);
     },
     async scan() {
-      return { ok: false, code: "unavailable" };
+      if (!env.canScan || !env.scan) return { ok: false, code: "unavailable" };
+      if (!(await env.gate("camera_permission"))) return denied;
+      const payload = await env.scan();
+      if (!payload) return { ok: false, code: "cancelled" };
+      const r = await env.services().social.redeemPairingToken(payload);
+      void refresh();
+      return out(r);
     },
     async redeemParentCode(code) {
       const r = await env.services().social.redeemParentCode(code);

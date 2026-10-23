@@ -10,16 +10,17 @@
   "block": "A",
   "targetSec": 105,
   "mode": "sequence",
+  "tier": "core",
   "startWhen": {
     "type": "any",
     "of": [
       {
         "type": "flag",
-        "key": "tut.self.chest_04.done"
+        "key": "tut.arrive.bottle_01.done"
       },
       {
         "type": "flag",
-        "key": "tut.self.chest_04.skip"
+        "key": "tut.arrive.bottle_01.skip"
       }
     ]
   },

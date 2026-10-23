@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ParentGate, type GateToken } from "./parent-gate";
-import { FakeShare, neutralFileName, ShareGateway, WebShare } from "./share";
+import { diagFileName, FakeShare, neutralFileName, ShareGateway, WebShare } from "./share";
 
 function passGate(gate: ParentGate, scope: "share" | "purchase" = "share"): GateToken {
   const q = gate.ask(scope)!;
@@ -68,5 +68,19 @@ describe("web paylaşımı", () => {
     mode = "abort";
     expect(await s.shareImage(img())).toEqual({ ok: true, value: "dismissed" });
     expect(seen).toEqual(["minik-ada-kart-0001.jpg", "minik-ada-kart-0001.jpg"]);
+  });
+});
+
+describe("tanılama dökümü paylaşımı", () => {
+  it("kapı geçilmeden metin dosyası paylaşılmaz; geçince nötr adla paylaşılır", async () => {
+    const gate = new ParentGate({ now: () => 1_000, random: () => 0.5 });
+    const fake = new FakeShare();
+    const gw = new ShareGateway(fake);
+    const input = { text: "1 health/mounted", fileName: diagFileName(7) };
+    expect(await gw.shareTextFile(input)).toEqual({ ok: false, code: "gate_required" });
+    expect(fake.textCalls).toHaveLength(0);
+    gw.grant(passGate(gate));
+    expect(await gw.shareTextFile(input)).toEqual({ ok: true, value: "completed" });
+    expect(fake.textCalls).toEqual([{ fileName: "minik-tanilama-0007.txt", text: "1 health/mounted" }]);
   });
 });

@@ -1,0 +1,44 @@
+{
+  "id": "qst.explore.fish_02",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "quest",
+    "explore"
+  ],
+  "nameKey": "qst.explore.fish_02.name",
+  "origin": "base",
+  "unlock": {
+    "type": "quest_done",
+    "id": "qst.explore.fish_01"
+  },
+  "kind": "explore",
+  "steps": [
+    {
+      "id": "s1",
+      "objectives": [
+        {
+          "type": "minigame_play",
+          "mode": "event",
+          "count": 5,
+          "tag": "fishing"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "currency",
+      "id": "cur.soft.sikke_01",
+      "n": 260
+    }
+  ],
+  "repeat": "once",
+  "optional": true,
+  "priority": 46,
+  "picture": {
+    "target": "item.sea.clownfish_01",
+    "rewardIcon": "cur.soft.sikke_01"
+  }
+}

@@ -2,6 +2,7 @@ import { LIMITS, REPORT_CATEGORIES, REPORT_TARGET_TYPES, type ReportCategory } f
 import { fail, ok, toMs, type Caller, type Res } from "../ports";
 import { checkNameServer, evaluateReports, hitRate, updateHitRate, type ReportEvidence } from "../pure/moderation";
 import type { IslandMetaDoc, ModerationDecisionDoc, ModerationQueueItem, PlayerDoc, PublishedPlanDoc, ReportDoc, ReviewStatus } from "../types";
+import { buildQueueDoc, priorityFor } from "../shared/moderation-queue";
 import { paths, rateLimit, storagePaths, type Env } from "./common";
 
 type Target = ReportDoc["targetType"];
@@ -91,21 +92,24 @@ export async function onReportCreated(env: Env, reportId: string): Promise<Repor
   await db.update(path, { processed: true });
   if (verdict.action === "none") return "recorded";
   const owner = await db.get<PlayerDoc>(paths.player(target.ownerId));
-  const item: ModerationQueueItem = {
+  const sanctions = await db.get<{ count: number }>(sanctionsPath(target.ownerId));
+  const item: ModerationQueueItem = buildQueueDoc({
     targetType: r.targetType,
     targetId: r.targetId,
     ownerId: target.ownerId,
     reason: verdict.reason ?? "reports",
-    priority: verdict.priority,
+    high: verdict.priority === "high",
     ownerAgeBand: owner?.ageBand ?? "under_13",
-    createdAt: clock.nowMs(),
-    enqueuedAt: clock.nowMs(),
-    state: "open",
-  };
+    audience: target.context,
+    nowMs: clock.nowMs(),
+    priorSanctions: sanctions?.count ?? 0,
+    reportCount: verdict.distinctReporters,
+    reportCategories: [...new Set(evidence.map((e) => e.category))],
+  });
   const qid = `report_${r.targetType}_${r.targetId.replace(/[/:]/g, "_")}`;
   const existing = await db.get<ModerationQueueItem>(paths.queue(qid));
   if (!existing || existing.state === "decided") await db.set(paths.queue(qid), item);
-  else if (verdict.priority === "high") await db.update(paths.queue(qid), { priority: "high" });
+  else if (verdict.priority === "high") await db.update(paths.queue(qid), { priority: priorityFor(verdict.reason ?? "reports", true), reportCount: verdict.distinctReporters });
   if (verdict.action === "hide") {
     await setTargetStatus(env, r.targetType, r.targetId, "hidden");
     return "hidden";
@@ -184,7 +188,7 @@ export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?
     // Haksiz sikayet: icerik geri acilir.
     if (!upheld) await setTargetStatus(env, q.targetType, q.targetId, "approved");
   }
-  await db.update(paths.queue(input.queueId), { state: "decided", status: input.decision });
+  await db.update(paths.queue(input.queueId), { state: "decided", status });
   await audit(env, { actorUid: caller.uid, action: `decide:${raw.decision}`, itemId: input.queueId, rule: input.rule });
   // Olumsuz karar itiraz hakki dogurur: ikinci inceleme farkli kisiye, 24 saat sogutmadan sonra.
   if (status !== "approved") {

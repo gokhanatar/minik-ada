@@ -10,6 +10,7 @@
   "block": "A",
   "targetSec": 0,
   "mode": "sequence",
+  "tier": "core",
   "doneOn": [
     "tut.bottle_opened"
   ],
@@ -18,7 +19,9 @@
     "at": "shore_a"
   },
   "reveals": [],
-  "revealNow": [],
+  "revealNow": [
+    "hud.me"
+  ],
   "hints": [
     {
       "afterIdleSec": 0,

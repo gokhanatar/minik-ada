@@ -1,12 +1,14 @@
-import { count, type SaveRoot } from "@minik/schema";
+import { count, int, type SaveRoot } from "@minik/schema";
 import { z } from "zod";
 import type { CommandHandler } from "../../commands/types";
 import { reject } from "../../commands/types";
+import { internId } from "../../shared/id-table";
 
 /**
  * Öğretici durumu (docs/61 §4, docs/66 İP-14). Durum `player.flags` içinde durur: HUD açılış
  * bayrakları `hud.*`, adım durumu `<adım>.done` / `<adım>.skip` / `<adım>.paid`, genel anahtarlar
- * `tut.on` (açık) ve `hud.all` (tüm HUD açık; "hepsini atla" ve öğretici sonu). Komutlar geri al
+ * `tut.on` (açık), `hud.all` (tüm HUD açık; çekirdek öğretici sonu ya da "hepsini atla"), `tut.core_done`
+ * (çekirdek bitti) ve `tut.off` (öğretici tümüyle kapandı; bağlamsal ipuçları da susar). Komutlar geri al
  * yığınına girmez: öğretici ilerlemesi oyuncunun geri alacağı bir eylem değildir.
  */
 
@@ -72,4 +74,55 @@ export const tutorialFinish: CommandHandler<Finish> = {
   },
 };
 
-export const tutorialHandlers = [tutorialFlag, tutorialFinish];
+const SEEDED = "tut.seeded";
+const Seed = z.object({
+  items: z
+    .array(z.object({ ref: z.string().min(3).max(64), pos: z.tuple([int().min(-4096).max(4096), int().min(0).max(4096), int().min(-4096).max(4096)]), yaw: int().min(0).max(359) }))
+    .min(1)
+    .max(6),
+});
+type Seed = z.infer<typeof Seed>;
+
+/**
+ * Yeni profil başlangıç adasına toplanabilir doğa nesnelerini (ağaç, kaya) bir kez koyar. Bedelsiz
+ * ve CP/EP vermez; geri al yığınına girmez. `tut.seeded` bayrağı tekrarı önler. Konum 1/16 m.
+ */
+export const tutorialSeedIsland: CommandHandler<Seed> = {
+  type: "tutorial.seedIsland",
+  schema: Seed,
+  undoable: false,
+  important: false,
+  validate(root, p, ctx) {
+    if (!root.islands[0]) return reject("no_island");
+    for (const it of p.items) if (!ctx.content.get(it.ref)) return reject("unknown_ref", it.ref);
+    return null;
+  },
+  apply(root, p, ctx) {
+    if (root.player.flags[SEEDED] === true) return { root, events: [], inverse: [] };
+    let r = root;
+    let uid = r.meta.nextUid;
+    const objects = [...r.islands[0]!.objects];
+    let cost = 0;
+    for (const it of p.items) {
+      const def = ctx.content.get<{ defaultColors?: number[]; spatial?: { cost?: number } }>(it.ref);
+      const id = internId(r, it.ref);
+      r = id.root;
+      const c = def?.defaultColors ?? [];
+      objects.push([uid++, id.ix, it.pos[0], it.pos[1], it.pos[2], it.yaw, 0, 4, 4, 4, c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, 0]);
+      cost += def?.spatial?.cost ?? 0;
+    }
+    const island = r.islands[0]!;
+    const next = withFlags(r, { [SEEDED]: true });
+    return {
+      root: {
+        ...next,
+        meta: { ...next.meta, nextUid: uid },
+        islands: [{ ...island, objects, detail: { ...island.detail, used: island.detail.used + cost } }, ...next.islands.slice(1)],
+      },
+      events: [{ type: "tutorial.islandSeeded", data: { n: p.items.length } }],
+      inverse: [],
+    };
+  },
+};
+
+export const tutorialHandlers = [tutorialFlag, tutorialFinish, tutorialSeedIsland];

@@ -10,6 +10,7 @@
   "block": "B",
   "targetSec": 480,
   "mode": "sequence",
+  "tier": "core",
   "startWhen": {
     "type": "any",
     "of": [
