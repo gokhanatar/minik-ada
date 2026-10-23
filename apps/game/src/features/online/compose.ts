@@ -8,6 +8,7 @@ import { label } from "../../photo/strings";
 import { APP_VERSION } from "../../ui/locales";
 import { applyImport } from "../save/lifecycle";
 import { flagOn, getLocalDeps, getServices, replaceServices } from "../services";
+import { activateProfileSafely } from "./activate";
 import { cdnBase, readFirebaseConfig } from "./config";
 import { setOnlineHost, type OnlinePanelName } from "./host";
 import { qrModules } from "./qr";
@@ -109,8 +110,11 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       } else if (staged && ctx.ui.panels.list.length === 0) void commitStaged();
     }),
   ];
-  // Açılışta bir kez senkron (5 sn sınırı servis içinde; oyun beklemez).
-  if (flagOn("online.sync")) void services.sync.syncNow("launch");
+  // Açılışta: önce aktif profil (sunucu talepleri; kurallar bunlara bakar), sonra bir kez senkron.
+  // İkisi de oyunu bekletmez; hata yalnızca günlüğe yazılır (çevrimdışı öncelikli).
+  void activateProfileSafely(services.account, ctx.log).then(() => {
+    if (flagOn("online.sync")) void services.sync.syncNow("launch");
+  });
 
   return () => {
     for (const off of offs) off();

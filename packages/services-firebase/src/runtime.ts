@@ -96,6 +96,10 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
       }
     },
     signOut: () => wrap(() => signOut(auth)),
+    refreshToken: () =>
+      wrap(async () => {
+        await auth.currentUser?.getIdToken(true);
+      }),
     onChange: (fn) => onAuthStateChanged(auth, (u) => fn(u?.uid ?? null)),
   };
 

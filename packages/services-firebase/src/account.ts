@@ -114,6 +114,21 @@ export class FirebaseAccountService implements AccountService {
     }, 30_000);
   }
 
+  /**
+   * Aktif profil seçimi (sunucu `profileActivate`): sunucu `pid`/`ab` özel taleplerini yazar, istemci
+   * belirteci yeniler; Güvenlik Kuralları bu taleplere bakar. Oturum yoksa sunucuya gidilmez (`skipped`).
+   * Hiçbir zaman fırlatmaz: hata `ServiceResult` olarak döner, oyun çevrimdışı sürer.
+   */
+  async activateProfile(): Promise<ServiceResult<"active" | "skipped">> {
+    const rt = this.d.runtime;
+    if (rt.auth.uid() === null) return sOk("skipped");
+    const r = await guarded(async () => {
+      await rt.calls.call("profileActivate", { playerId: this.identity.playerId });
+      await rt.auth.refreshToken?.();
+    });
+    return r.ok ? sOk("active") : r;
+  }
+
   async signOut(): Promise<ServiceResult<void>> {
     const r = await guarded(() => this.d.runtime.auth.signOut());
     this.d.consent.set(NO_CONSENT);

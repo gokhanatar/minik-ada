@@ -42,22 +42,41 @@ const fakeAppCheckToken = (project: string): string => {
 };
 
 /**
+ * Hesap belgesini `accountOnCreate` (Auth tetikleyicisi) EŞZAMANSIZ yazar; misafir oturumu açılır açılmaz
+ * `accountLink` çağrılırsa (özellikle soğuk başlangıçta) `no_account` döner. Sunucu sonucu `requestId` ile
+ * önbelleğe aldığından her denemede yeni kimlik kullanılır. Profil zaten varsa (önceki test) sorun değil.
+ */
+async function linkWhenAccountReady(runtime: { calls: { call(n: "accountLink", d: unknown): Promise<unknown> } }, uid: string): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await runtime.calls.call("accountLink", { requestId: `emu-onboard-${uid}-${attempt}`, playerId: TEST_PLAYER, ageBand: "adult", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [0, 0, 0] });
+      return;
+    } catch (e) {
+      // PortError: `code` = "functions/failed-precondition", `message` = "<sunucu kodu> [400]".
+      const reason = e instanceof Error ? (e.message.split(" ")[0] ?? "") : "";
+      if (reason === "player_exists") return;
+      if (reason !== "no_account" || Date.now() > deadline) throw e;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+}
+
+/**
  * Emülatörde ebeveyn onayı akışının sunucu tarafını kurar: misafir oturumu -> profil (`accountLink` =
  * profileCreate) -> onay (HMAC imzalı webhook, test gizli değeri) -> aktif profil talepleri -> belirteç yenileme.
  * Üretimde bu adımları ebeveyn kimlik bağlama + onay sağlayıcısı yürütür; sözleşme yalnızca senkron yüzeyini sınar.
  */
 async function onboard(runtime: Awaited<ReturnType<typeof import("./runtime").createFirebaseRuntime>>, host: string, project: string): Promise<void> {
   const { createHmac } = await import("node:crypto");
-  const { getAuth } = await import("firebase/auth");
   const uid = await runtime.auth.ensureGuest();
-  await runtime.calls.call("accountLink", { requestId: "emu-onboard-1", playerId: TEST_PLAYER, ageBand: "adult", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [0, 0, 0] });
+  await linkWhenAccountReady(runtime, uid);
   const body = JSON.stringify({ uid, playerId: TEST_PLAYER, features: { cloudSave: true, friends: true, stickers: true, publish: false }, method: "test", policyVersion: "1" });
   const mac = createHmac("sha256", process.env["MINIK_TEST_CONSENT_SECRET"] ?? "test-webhook").update(body).digest("hex");
   const res = await fetch(`http://${host}:5001/${project}/europe-west1/consentWebhook`, { method: "POST", headers: { "content-type": "application/json", "x-minik-signature": mac }, body });
   if (!res.ok) throw new Error(`consent webhook ${res.status}`);
-  // `profileActivate` istemci CallableName listesinde yok (açık boşluk): sözleşme yalnızca burada çağırır.
-  await runtime.calls.call("profileActivate" as Parameters<typeof runtime.calls.call>[0], { playerId: TEST_PLAYER });
-  await getAuth(runtime.app).currentUser?.getIdToken(true);
+  await runtime.calls.call("profileActivate", { playerId: TEST_PLAYER });
+  await runtime.auth.refreshToken?.();
 }
 
 syncBackendContract(

@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { emulatorEnv } from "./emulator-env.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -50,5 +51,6 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 const bin = join(root, "node_modules", ".bin", process.platform === "win32" ? "firebase.cmd" : "firebase");
 const inner = "node scripts/contract-inner.mjs";
 const full = [q(bin), "emulators:exec", "--only", "auth,functions,firestore,storage", "--project", "demo-minik", "--config", "firebase.json", q(inner)].join(" ");
-const r = spawnSync(full, { cwd: root, env, stdio: "inherit", shell: true });
+const emuEnv = emulatorEnv(env, { bin, cwd: root, only: ["firestore", "storage"] });
+const r = spawnSync(full, { cwd: root, env: emuEnv, stdio: "inherit", shell: true });
 process.exit(r.status ?? 1);

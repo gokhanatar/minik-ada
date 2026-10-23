@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { emulatorEnv } from "./emulator-env.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -40,5 +41,5 @@ const bin = join(root, "node_modules", ".bin", process.platform === "win32" ? "f
 const q = (x) => `"${x}"`;
 const inner = "pnpm exec vitest run -c vitest.emulator.config.ts";
 const cmd = [q(bin), "emulators:exec", "--only", "firestore,storage", "--project", "minik-test", "--config", "firebase.json", q(inner)].join(" ");
-const r = spawnSync(cmd, { cwd: root, env, stdio: "inherit", shell: true });
+const r = spawnSync(cmd, { cwd: root, env: emulatorEnv(env, { bin, cwd: root, only: ["firestore", "storage"] }), stdio: "inherit", shell: true });
 process.exit(r.status ?? 1);
