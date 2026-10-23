@@ -1,4 +1,5 @@
 import { AGE_BANDS, CONSENT_FEATURES, LIMITS, type AgeBand, type ConsentFeature } from "../config";
+import { AccountLinkRequest, type AccountLinkResponse } from "@minik/schema";
 import { fail, ok, type Caller, type Res } from "../ports";
 import type { AccountDoc, ConsentDoc, IslandMetaDoc, PlayerDoc, ProfileCard } from "../types";
 import { idempotent, paths, type Env } from "./common";
@@ -42,38 +43,95 @@ export function validNick(env: Env, nick: { adjId: string; nounId: string }): bo
   return !!wp && (wp.adjectives ?? []).includes(nick.adjId) && (wp.nouns ?? []).includes(nick.nounId);
 }
 
-export async function profileCreate(env: Env, caller: Caller, input: ProfileCreateInput): Promise<Res<{ playerId: string }>> {
+type ProfileFields = Pick<ProfileCreateInput, "ageBand" | "nick" | "emblem">;
+
+/** Profil alanlari dogrulamasi (profileCreate ve accountLink ortak). */
+function checkProfileFields(env: Env, p: ProfileFields): Res<void> {
+  if (!(AGE_BANDS as readonly string[]).includes(p.ageBand)) return fail("bad_age_band");
+  if (!validNick(env, p.nick)) return fail("bad_nick");
+  if (!Array.isArray(p.emblem) || p.emblem.length !== 3 || !p.emblem.every((n) => Number.isInteger(n) && n >= 0 && n < 4096)) return fail("bad_emblem");
+  return ok(undefined);
+}
+
+/** `players/{playerId}` + profil karti + onay belgesi + hesap listesi (tek islem). Cagiran limit/varlik denetimini yapmis olmali. */
+async function createPlayer(env: Env, uid: string, acc: AccountDoc, pid: string, p: ProfileFields): Promise<void> {
   const { db, clock } = env.deps;
+  const now = clock.nowMs();
+  const player: PlayerDoc = {
+    ownerUid: uid,
+    ageBand: p.ageBand as AgeBand,
+    createdAt: now,
+    trust: "plausible",
+    // `adult` secimi dogrulanmadan keşif/yayin acmaz (docs/29 s3.6 adim 5): bayrak VPC sonucunda acilir.
+    flags: { adultVerified: false },
+    visibility: "private",
+  };
+  const card: ProfileCard = { nick: p.nick, emblem: p.emblem, snapshotVer: 0, thumbPath: null };
+  const consent: ConsentDoc = { state: "none", features: {}, policyVersion: acc.policyVersion, method: "none", at: now };
+  await db.runTransaction(async (tx) => {
+    tx.set(paths.player(pid), player);
+    tx.set(paths.profile(pid), card);
+    tx.set(paths.consent(uid, pid), consent);
+    tx.update(paths.account(uid), { profiles: [...acc.profiles, pid] });
+  });
+}
+
+export async function profileCreate(env: Env, caller: Caller, input: ProfileCreateInput): Promise<Res<{ playerId: string }>> {
+  const { db } = env.deps;
   if (!caller.appCheck) return fail("app_check_required");
-  if (!(AGE_BANDS as readonly string[]).includes(input.ageBand)) return fail("bad_age_band");
+  const fields = checkProfileFields(env, input);
+  if (!fields.ok) return fields;
   if (!UUID_V4.test(input.playerId)) return fail("bad_player_id");
-  if (!validNick(env, input.nick)) return fail("bad_nick");
-  if (!Array.isArray(input.emblem) || input.emblem.length !== 3 || !input.emblem.every((n) => Number.isInteger(n) && n >= 0 && n < 4096)) return fail("bad_emblem");
   return idempotent(env.deps, caller.uid, input.requestId, async () => {
     const acc = await db.get<AccountDoc>(paths.account(caller.uid));
     if (!acc) return fail("no_account");
     if (acc.profiles.length >= LIMITS.profilesPerAccount) return fail("profile_limit");
     const pid = input.playerId;
     if (await db.get(paths.player(pid))) return fail("player_exists");
-    const now = clock.nowMs();
-    const player: PlayerDoc = {
-      ownerUid: caller.uid,
-      ageBand: input.ageBand as AgeBand,
-      createdAt: now,
-      trust: "plausible",
-      // `adult` secimi dogrulanmadan keşif/yayin acmaz (docs/29 s3.6 adim 5): bayrak VPC sonucunda acilir.
-      flags: { adultVerified: false },
-      visibility: "private",
-    };
-    const card: ProfileCard = { nick: input.nick, emblem: input.emblem, snapshotVer: 0, thumbPath: null };
-    const consent: ConsentDoc = { state: "none", features: {}, policyVersion: acc.policyVersion, method: "none", at: now };
-    await db.runTransaction(async (tx) => {
-      tx.set(paths.player(pid), player);
-      tx.set(paths.profile(pid), card);
-      tx.set(paths.consent(caller.uid, pid), consent);
-      tx.update(paths.account(caller.uid), { profiles: [...acc.profiles, pid] });
-    });
+    await createPlayer(env, caller.uid, acc, pid, input);
     return ok({ playerId: pid });
+  });
+}
+
+/** 32 onaltilik karakterden UUID v4 bicimi (surum/varyant bitleri yazilir). */
+function uuidV4(hex: string): string {
+  const h = hex.padEnd(32, "0").slice(0, 32);
+  const variant = ((parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * Hesap baglama (docs/40 s3.2 adim 3): `{playerId, deviceId, saveMeta}` -> `LinkOutcome`.
+ * `players/{playerId}` yoksa olusturur; var ve ayni `uid` ise ikinci cihaz (`hadCloudSave`); baska `uid`'ye
+ * aitse kimlik cakismasi: yeni `playerId` uretir (`rekeyed: true`). Yeni profil olusturmak icin `profile` gerekir
+ * (docs/40 bu alanlar konusunda sessizdi; sunucu bicimi esas alindi).
+ */
+export async function accountLink(env: Env, caller: Caller, raw: unknown): Promise<Res<AccountLinkResponse>> {
+  const { db, ids } = env.deps;
+  if (!caller.appCheck) return fail("app_check_required");
+  const parsed = AccountLinkRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
+  if (!UUID_V4.test(input.playerId)) return fail("bad_player_id");
+  if (input.profile) {
+    const f = checkProfileFields(env, input.profile);
+    if (!f.ok) return f;
+  }
+  return idempotent<AccountLinkResponse>(env.deps, caller.uid, input.requestId, async () => {
+    const acc = await db.get<AccountDoc>(paths.account(caller.uid));
+    if (!acc) return fail("no_account");
+    const existing = await db.get<PlayerDoc>(paths.player(input.playerId));
+    if (existing && existing.ownerUid === caller.uid && existing.deleted !== true) {
+      const save = await db.get(paths.saveMeta(input.playerId));
+      return ok({ playerId: input.playerId, rekeyed: false, hadCloudSave: save !== undefined });
+    }
+    // Yeni profil (kayit yok) ya da kimlik cakismasi (baska hesaba ait): olusturmak icin profil alanlari gerekir.
+    if (!input.profile) return fail("profile_required");
+    if (acc.profiles.length >= LIMITS.profilesPerAccount) return fail("profile_limit");
+    const rekeyed = existing !== undefined;
+    const pid = rekeyed ? uuidV4(ids.random(16)) : input.playerId;
+    await createPlayer(env, caller.uid, acc, pid, input.profile);
+    return ok({ playerId: pid, rekeyed, hadCloudSave: false });
   });
 }
 

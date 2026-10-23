@@ -1,10 +1,12 @@
+import { sha256, toHex } from "@minik/core";
 import { describe, expect, it } from "vitest";
 import { MS, STICKER_IDS } from "../config";
-import { caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
+import { beginReq, caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { DeviceDoc, PlayerDoc, SaveMetaDoc } from "../types";
 import { storagePaths } from "./common";
 import { accountDelete, analyticsIngest, backupList, backupRestore, consentGet, consentRequest, moderationCheck, report, stickerDismiss, stickerLeave, syncResolve, visibilitySet, visitRecord } from "./client-api";
 import { onSaveUploaded, syncBegin } from "./sync";
+import { BackupListResponse, BackupRestoreResponse, SyncResolveResponse } from "@minik/schema";
 
 const A = (_t: TestEnv) => caller("u-a", PLAYER_A, { ageBand: "under_13" });
 const B = (_t: TestEnv) => caller("u-b", PLAYER_B);
@@ -16,9 +18,10 @@ async function world(): Promise<TestEnv> {
   await makeFriends(t, PLAYER_A, PLAYER_B);
   return t;
 }
+const saveBytes = (t: TestEnv, did: string, seq: number, vv?: Record<string, number>): Uint8Array => fullSaveBytes({ playerId: PLAYER_A, deviceId: did, seq, ...(vv ? { vv } : {}), createdAt: t.clock.nowMs() - 9 * MS.day }, t.clock.nowMs());
 const up = async (t: TestEnv, did: string, seq: number, vv?: Record<string, number>): Promise<void> => {
   const path = storagePaths.incoming(PLAYER_A, did, seq);
-  await t.blobs.put(path, fullSaveBytes({ playerId: PLAYER_A, deviceId: did, seq, ...(vv ? { vv } : {}), createdAt: t.clock.nowMs() - 9 * MS.day }, t.clock.nowMs()), "application/x-minik-island");
+  await t.blobs.put(path, saveBytes(t, did, seq, vv), "application/x-minik-island");
   await onSaveUploaded(t.env, path);
 };
 const DEV2 = "1b2c3d4e-5f60-4b7c-9d8e-0f1a2b3c4d5e";
@@ -26,7 +29,7 @@ const DEV2 = "1b2c3d4e-5f60-4b7c-9d8e-0f1a2b3c4d5e";
 describe("istemci sozlesmesi: cihaz belgesi ve cuzdan yansimasi", () => {
   it("syncBegin lastRequestId yazar; yukleme sonucu lastResult olur", async () => {
     const t = await world();
-    await syncBegin(t.env, A(t), { requestId: "req-sync-1", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 } });
+    await syncBegin(t.env, A(t), beginReq({ requestId: "req-sync-1", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 }, checksum: toHex(sha256(saveBytes(t, DEVICE_1, 1))) }));
     expect(await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEVICE_1}`)).toMatchObject({ lastRequestId: "req-sync-1" });
     await up(t, DEVICE_1, 1);
     expect(await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEVICE_1}`)).toMatchObject({ lastRequestId: "req-sync-1", lastResult: "promoted", lastAckSeq: 1 });
@@ -43,35 +46,50 @@ describe("istemci sozlesmesi: cihaz belgesi ve cuzdan yansimasi", () => {
 });
 
 describe("cakisma cozumu ve yedekler", () => {
-  it("syncResolve local: conflict dosyasi current olur, vektorler birlesir; server: dal birakilir", async () => {
+  it("syncResolve local: yerel dal current olur, eski current conflict/'a gider, vektorler birlesir; hicbir dal silinmez", async () => {
     const t = await world();
     await up(t, DEVICE_1, 1);
     await up(t, DEV2, 1);
     const r = await syncResolve(t.env, A(t), { requestId: "req-res-001", deviceId: DEV2, seq: 1, choice: "local" });
     expect(r).toEqual({ ok: true, value: { seq: 1 } });
-    expect((await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`))?.vv).toEqual({ [DEVICE_1]: 1, [DEV2]: 1 });
+    expect(SyncResolveResponse.parse((r as { value: unknown }).value)).toEqual({ seq: 1 });
+    expect(await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`)).toMatchObject({ deviceId: DEV2, seq: 1, vv: { [DEVICE_1]: 1, [DEV2]: 1 } });
     expect((await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEV2}`))?.syncState).toBe("ok");
     expect(await t.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeUndefined();
+    expect(await t.blobs.get(storagePaths.conflict(PLAYER_A, DEVICE_1, 1))).toBeDefined();
     expect(await syncResolve(t.env, A(t), { requestId: "req-res-002", deviceId: DEV2, seq: 1, choice: "local" })).toMatchObject({ code: "no_conflict" });
+    // Ayni requestId ikinci kez: ilk sonuc.
+    expect(await syncResolve(t.env, A(t), { requestId: "req-res-001", deviceId: DEV2, seq: 1, choice: "local" })).toEqual(r);
 
     const s = await world();
     await up(s, DEVICE_1, 1);
     await up(s, DEV2, 1);
     await syncResolve(s.env, A(s), { requestId: "req-res-003", deviceId: DEV2, seq: 1, choice: "server" });
     expect((await s.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`))?.vv).toEqual({ [DEVICE_1]: 1 });
-    expect(await s.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeUndefined();
+    // Secilmeyen yerel dal 30 gun saklanir (docs/40 s3.5 kural 2); silinmez.
+    expect(await s.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeDefined();
+    expect(await syncResolve(s.env, A(s), { requestId: "req-res-004", deviceId: DEV2, seq: 1, choice: "remote" })).toMatchObject({ code: "bad_request" });
   });
-  it("backupList / backupRestore: eski surum current olur, mevcut gecmise gider", async () => {
+  it("backupList: history + conflict yedekleri ust veriyle; backupRestore yalniz yol verir ve dosyalari degistirmez", async () => {
     const t = await world();
     for (const s of [1, 2, 3]) await up(t, DEVICE_1, s);
+    await up(t, DEV2, 1);
     const list = await backupList(t.env, A(t));
-    expect(list).toEqual({ ok: true, value: [{ seq: 2 }, { seq: 1 }] });
+    if (!list.ok) throw new Error(list.code);
+    const parsed = BackupListResponse.parse(list.value);
+    expect(parsed.items.map((i) => i.id).sort()).toEqual([`conflict/${DEV2}-1`, "history/1", "history/2"]);
+    expect(parsed.items.find((i) => i.id === "history/2")?.meta).toMatchObject({ seq: 2, deviceId: DEVICE_1, playerId: PLAYER_A });
     const cur3 = await t.blobs.get(storagePaths.current(PLAYER_A));
-    expect(await backupRestore(t.env, A(t), { seq: 2 })).toMatchObject({ ok: true });
-    expect(await t.blobs.get(storagePaths.current(PLAYER_A))).not.toEqual(cur3);
-    const after = await backupList(t.env, A(t));
-    expect(after.ok ? after.value.map((h: { seq: number }) => h.seq) : null).toEqual([3, 1]);
-    expect(await backupRestore(t.env, A(t), { seq: 99 })).toMatchObject({ code: "not_found" });
+    const meta3 = await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`);
+    const r = await backupRestore(t.env, A(t), { id: "history/2" });
+    expect(r).toEqual({ ok: true, value: { path: storagePaths.history(PLAYER_A, 2) } });
+    expect(BackupRestoreResponse.parse((r as { value: unknown }).value).path).toBe(storagePaths.history(PLAYER_A, 2));
+    expect(await backupRestore(t.env, A(t), { id: `conflict/${DEV2}-1` })).toEqual({ ok: true, value: { path: storagePaths.conflict(PLAYER_A, DEV2, 1) } });
+    expect(await t.blobs.get(storagePaths.current(PLAYER_A))).toEqual(cur3);
+    expect(await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`)).toEqual(meta3);
+    expect(await backupRestore(t.env, A(t), { id: "history/99" })).toMatchObject({ code: "not_found" });
+    expect(await backupRestore(t.env, A(t), { id: "baska" })).toMatchObject({ code: "not_found" });
+    expect(await backupRestore(t.env, A(t), {})).toMatchObject({ code: "bad_request" });
   });
 });
 

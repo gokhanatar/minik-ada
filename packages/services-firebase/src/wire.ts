@@ -1,5 +1,6 @@
 /**
- * Sunucu ile ortak yol ve sabit sözleşmesi (docs/40 §3.7–3.8). Sunucu işi ayrıdır; burada yalnızca
+ * Sunucu ile ortak yol ve sabit sözleşmesi (docs/40 §3.7–3.8). Çağrılabilir yük biçimleri `@minik/schema`
+ * `sync-wire` şemalarındadır (istemci, sunucu ve sahte sunucu ortak kullanır). Burada yalnızca
  * istemcinin bildiği yollar vardır. Cihaz belgesi (`players/{p}/devices/{d}`) alanları:
  * `lastSeq`, `lastAckSeq`, `syncState`, `lastRequestId`, `lastResult` ("promoted"|"equal"|"conflict").
  */

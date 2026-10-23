@@ -43,8 +43,8 @@ export interface CallPort {
 }
 
 export interface FilePort {
-  /** `meta.ticket`: yükleme bileti (Storage özel meta verisi, docs/40 §3.4 adım 2). */
-  put(path: string, bytes: Uint8Array, meta?: { contentType?: string; ticket?: string }): Promise<void>;
+  /** `path`: sunucunun bilette verdiği yükleme yolu (`UploadTicket.uploadPath`, docs/40 §3.4 adım 2); Storage kuralları sahibi ve boyutu denetler. */
+  put(path: string, bytes: Uint8Array, meta?: { contentType?: string }): Promise<void>;
   get(path: string, maxBytes: number): Promise<Uint8Array>;
 }
 

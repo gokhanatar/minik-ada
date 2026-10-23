@@ -1,11 +1,28 @@
-import { compareContentVersion, importIsland, type ImportContent, type ImportResult } from "@minik/core";
-import { compareVectors, sErr, sOk, type SaveMeta, type ServiceResult } from "@minik/services";
+import { compareContentVersion, importIsland, sha256, toHex, type ImportContent, type ImportResult } from "@minik/core";
+import {
+  AccountLinkRequest,
+  BackupRestoreRequest,
+  SyncBeginRequest,
+  SyncResolveRequest,
+  type AccountLinkResponse,
+  type BackupListResponse,
+  type BackupRestoreResponse,
+  type SyncBeginResponse,
+  type SyncDecision,
+  type SyncResolveResponse,
+  type UploadTicket,
+} from "@minik/schema";
+import { compareVectors, mergeVectors, sErr, sOk, type SaveMeta, type ServiceResult } from "@minik/services";
 
 /**
  * Sahte (bellek içi) sunucu (docs/40 §3.12, plan §7.10): belge deposu + dosya deposu + çağrılabilir
  * uç noktalar. Senkron protokolünü (docs/40 §3.4–3.5) ve ziyaret yükünü AYNI `core` doğrulayıcısıyla
  * (`importIsland`) uygular; 1.5'te gerçek arka uç aynı sözleşme testlerinden geçer. Ağ kodu yoktur.
  * Güvenlik Kuralları modellenmez.
+ *
+ * Çağrılabilir uç noktalar (`syncBegin`, `syncResolve`, `backupList/Restore`, `accountLink`) ham (`unknown`) yük alır ve
+ * gerçek sunucuyla AYNI ortak tel sözleşmesine (`@minik/schema` sync-wire) göre ayrıştırır; bu yüzden istemci ile sunucu
+ * arasındaki yük uyumsuzluğu sahte sunucuyla koşan normal testlerde de kırılır.
  */
 
 export interface StoredSave {
@@ -25,13 +42,8 @@ interface PlayerDoc {
   devices: Map<string, DeviceDoc>;
 }
 
-export type Decision = "first" | "equal" | "ahead" | "behind" | "concurrent" | "deferred";
-
-export interface BeginResponse {
-  decision: Decision;
-  ticket: string | null;
-  server: SaveMeta | null;
-}
+export type Decision = SyncDecision;
+export type BeginResponse = SyncBeginResponse;
 
 export type UploadOutcome = "promoted" | "equal" | "conflict";
 
@@ -53,10 +65,12 @@ export class FakeServer {
   /** Uç nokta çağrı sayacı (Null/Local uygulamalarda 0 kalmalı). */
   calls = 0;
   private readonly players = new Map<string, PlayerDoc>();
-  private readonly tickets = new Map<string, { playerId: string; deviceId: string; requestId: string; meta: SaveMeta }>();
+  /** Anahtar: yükleme yolu (`UploadTicket.uploadPath`). */
+  private readonly tickets = new Map<string, { playerId: string; deviceId: string; requestId: string; meta: SaveMeta; checksum: string }>();
+  /** `accountLink`: playerId -> sahibi (uid). */
+  private readonly owners = new Map<string, string>();
   private readonly requests = new Map<string, ServiceResult<UploadOutcome>>();
   private readonly snapshots = new Map<string, Uint8Array>();
-  private ticketSeq = 0;
 
   constructor(private readonly o: FakeServerOptions) {}
 
@@ -81,36 +95,50 @@ export class FakeServer {
 
   // ---- Senkron (docs/40 §3.4) ----
 
-  async syncBegin(req: { requestId: string; meta: SaveMeta; appContentVersion: string }): Promise<ServiceResult<BeginResponse>> {
+  async syncBegin(raw: unknown): Promise<ServiceResult<SyncBeginResponse>> {
     await this.hop();
+    const parsed = SyncBeginRequest.safeParse(raw);
+    if (!parsed.success) return sErr("invalid", "bad_request");
+    const req = parsed.data;
     const d = this.doc(req.meta.playerId);
     const dev = d.devices.get(req.meta.deviceId);
     // Geriye giden seq: cihaz kimliği yeniden üretilmeli (SYN-C12).
     if (dev && req.meta.seq < dev.lastAckSeq) return sErr("denied", "seq_backwards");
     const cur = d.current;
-    if (!cur) return sOk({ decision: "first", ticket: this.issue(req), server: null });
+    if (!cur) return sOk({ decision: "first", ticket: this.issue(req), downloadPath: null, server: null });
     // Sunucudaki kayıt daha yeni içerikten: ne it ne çek; yerel oynanış sürer (SYN-C10).
-    if (compareContentVersion(cur.meta.contentVersion, req.appContentVersion) > 0) return sOk({ decision: "deferred", ticket: null, server: cur.meta });
+    if (compareContentVersion(cur.meta.contentVersion, req.appContentVersion) > 0) return sOk({ decision: "deferred", ticket: null, downloadPath: null, server: cur.meta });
     const order = compareVectors(req.meta.vv, cur.meta.vv);
-    if (order === "ahead") return sOk({ decision: "ahead", ticket: this.issue(req), server: cur.meta });
-    return sOk({ decision: order, ticket: null, server: cur.meta });
+    const download = `saves/${req.meta.playerId}/current.minik`;
+    switch (order) {
+      case "equal":
+        return sOk({ decision: "equal", ticket: null, downloadPath: null, server: cur.meta });
+      case "behind":
+        return sOk({ decision: "behind", ticket: null, downloadPath: download, server: cur.meta });
+      case "ahead":
+        return sOk({ decision: "ahead", ticket: this.issue(req), downloadPath: null, server: cur.meta });
+      case "concurrent":
+        // Yerel dal yüklenir ve `conflict/` altına alınır (docs/40 §3.4 adım 5').
+        return sOk({ decision: "concurrent", ticket: this.issue(req), downloadPath: download, server: cur.meta });
+    }
   }
 
-  private issue(req: { requestId: string; meta: SaveMeta }): string {
-    const t = `t-${++this.ticketSeq}`;
-    this.tickets.set(t, { playerId: req.meta.playerId, deviceId: req.meta.deviceId, requestId: req.requestId, meta: req.meta });
-    return t;
+  private issue(req: SyncBeginRequest): UploadTicket {
+    const ticket: UploadTicket = { uploadPath: `saves/${req.meta.playerId}/incoming/${req.meta.deviceId}-${req.meta.seq}.minik`, checksum: req.meta.checksum, maxBytes: 6 * 1024 * 1024 };
+    this.tickets.set(ticket.uploadPath, { playerId: req.meta.playerId, deviceId: req.meta.deviceId, requestId: req.requestId, meta: req.meta, checksum: ticket.checksum });
+    return ticket;
   }
 
   /** Yükleme + `onSaveUploaded` tetikleyicisi: checksum -> kap -> şema -> makullük -> işlem içinde cmp. */
-  async upload(ticket: string, bytes: Uint8Array): Promise<ServiceResult<UploadOutcome>> {
+  async upload(uploadPath: string, bytes: Uint8Array): Promise<ServiceResult<UploadOutcome>> {
     await this.hop();
-    const t = this.tickets.get(ticket);
+    const t = this.tickets.get(uploadPath);
     if (!t) return sErr("not_found", "ticket");
     const prev = this.requests.get(t.requestId);
     if (prev) return prev; // aynı requestId iki kez -> tek terfi (SYN-C09)
     const received = this.faults.cutUploadAt !== null ? bytes.subarray(0, Math.min(this.faults.cutUploadAt, bytes.length)) : bytes;
     if (received.length !== t.meta.size) return sErr("invalid", "size", true);
+    if (toHex(sha256(received)) !== t.checksum) return sErr("invalid", "checksum");
     const res = this.validate(received, "island_full");
     if (!res.ok) return sErr("invalid", res.report.reason ?? "rejected");
     const profile = res.profile!;
@@ -138,27 +166,95 @@ export class FakeServer {
     }
     const r = sOk(outcome);
     this.requests.set(t.requestId, r);
-    this.tickets.delete(ticket);
     return r;
   }
 
-  async download(playerId: string): Promise<ServiceResult<Uint8Array>> {
+  /** Depolama okuması (`current`, `history/{seq}`, `conflict/{deviceId}-{seq}`). */
+  async download(path: string): Promise<ServiceResult<Uint8Array>> {
     await this.hop();
-    const cur = this.players.get(playerId)?.current;
-    if (!cur) return sErr("not_found");
-    const out = cur.bytes.slice();
-    if (this.faults.corruptDownload && out.length > 64) out[Math.floor(out.length / 2)]! ^= 0xff;
-    return sOk(out);
+    const out = this.read(path);
+    return out ? sOk(out) : sErr("not_found");
   }
 
-  /** Çatışma seçimi (docs/40 §3.5): `local` ise sunucudaki `current` 30 günlük `conflict/` alanına kopyalanır. */
-  async chooseConflict(playerId: string, deviceId: string, choice: "local" | "remote"): Promise<ServiceResult<void>> {
+  /**
+   * Çatışma çözümü (docs/40 §3.5), gerçek `syncResolve` ile aynı anlam: `server` -> uzak dal kalır, yüklenmiş yerel dal
+   * `conflict/`'ta saklanır; `local` -> yüklenmiş yerel dal baş olur, eski `current` `conflict/`'a taşınır; `vv` birleşir.
+   */
+  async syncResolve(playerId: string, raw: unknown): Promise<ServiceResult<SyncResolveResponse>> {
+    await this.hop();
+    const parsed = SyncResolveRequest.safeParse(raw);
+    if (!parsed.success) return sErr("invalid", "bad_request");
+    const req = parsed.data;
+    const d = this.doc(playerId);
+    const dev = d.devices.get(req.deviceId);
+    if (!d.current || !dev || dev.syncState !== "conflict") return sErr("conflict", "no_conflict");
+    if (req.choice === "server") {
+      d.devices.set(req.deviceId, { lastAckSeq: req.seq, syncState: "ok" });
+      return sOk({ seq: d.current.meta.seq });
+    }
+    const ix = d.conflict.findIndex((c) => c.meta.deviceId === req.deviceId && c.meta.seq === req.seq);
+    if (ix < 0) return sErr("not_found", "conflict_expired");
+    const [own] = d.conflict.splice(ix, 1);
+    d.conflict.push(d.current);
+    d.current = { bytes: own!.bytes, meta: { ...own!.meta, vv: mergeVectors(d.current.meta.vv, own!.meta.vv) } };
+    d.devices.set(req.deviceId, { lastAckSeq: req.seq, syncState: "ok" });
+    return sOk({ seq: req.seq });
+  }
+
+  /** Yedekler = `history` + `conflict` (kimlikler gerçek sunucuyla aynı: `history/{seq}`, `conflict/{deviceId}-{seq}`). */
+  async backupList(playerId: string): Promise<ServiceResult<BackupListResponse>> {
     await this.hop();
     const d = this.doc(playerId);
-    if (choice === "local" && d.current) d.conflict.push(d.current);
-    const dev = d.devices.get(deviceId);
-    if (dev) d.devices.set(deviceId, { ...dev, syncState: "ok" });
-    return sOk(undefined);
+    return sOk({ items: [...d.history.map((s) => ({ id: `history/${s.meta.seq}`, meta: s.meta })), ...d.conflict.map((s) => ({ id: `conflict/${s.meta.deviceId}-${s.meta.seq}`, meta: s.meta }))] });
+  }
+
+  /** Geri yükleme: dosyaları DEĞİŞTİRMEZ, yalnızca indirme yolunu verir (istemci doğrulayıp yeni baş olarak iter). */
+  async backupRestore(playerId: string, raw: unknown): Promise<ServiceResult<BackupRestoreResponse>> {
+    await this.hop();
+    const parsed = BackupRestoreRequest.safeParse(raw);
+    if (!parsed.success) return sErr("invalid", "bad_request");
+    const path = this.pathOf(playerId, parsed.data.id);
+    return path && this.read(path) ? sOk({ path }) : sErr("not_found");
+  }
+
+  private pathOf(playerId: string, id: string): string | null {
+    const h = /^history\/(\d+)$/.exec(id);
+    if (h) return `saves/${playerId}/history/${h[1]}.minik`;
+    const c = /^conflict\/([0-9a-f-]{36})-(\d+)$/.exec(id);
+    return c ? `saves/${playerId}/conflict/${c[1]}-${c[2]}.minik` : null;
+  }
+
+  /** Depolama yolundan dosya (Storage okuması): `current`, `history/{seq}`, `conflict/{deviceId}-{seq}`. */
+  read(path: string): Uint8Array | null {
+    const m = /^saves\/([^/]+)\/(current\.minik|history\/(\d+)\.minik|conflict\/([0-9a-f-]{36})-(\d+)\.minik)$/.exec(path);
+    if (!m) return null;
+    const d = this.players.get(m[1]!);
+    if (!d) return null;
+    let found: StoredSave | null | undefined;
+    if (m[2] === "current.minik") found = d.current;
+    else if (m[3] !== undefined) found = d.history.find((s) => s.meta.seq === Number(m[3]));
+    else found = d.conflict.find((s) => s.meta.deviceId === m[4] && s.meta.seq === Number(m[5]));
+    if (!found) return null;
+    const out = found.bytes.slice();
+    if (this.faults.corruptDownload && out.length > 64) out[Math.floor(out.length / 2)]! ^= 0xff;
+    return out;
+  }
+
+  /** Hesap bağlama (docs/40 §3.2 adım 3): kayıt yoksa oluşturur; aynı `uid` -> aynı profil; başka `uid` -> yeni `playerId`, `rekeyed`. */
+  async accountLink(uid: string, raw: unknown): Promise<ServiceResult<AccountLinkResponse>> {
+    await this.hop();
+    const parsed = AccountLinkRequest.safeParse(raw);
+    if (!parsed.success) return sErr("invalid", "bad_request");
+    const { playerId } = parsed.data;
+    const owner = this.owners.get(playerId);
+    if (owner === undefined) {
+      this.owners.set(playerId, uid);
+      return sOk({ playerId, rekeyed: false, hadCloudSave: false });
+    }
+    if (owner === uid) return sOk({ playerId, rekeyed: false, hadCloudSave: this.players.get(playerId)?.current != null });
+    const fresh = `${playerId.slice(0, 24)}${(this.owners.size + 1).toString(16).padStart(12, "0")}`;
+    this.owners.set(fresh, uid);
+    return sOk({ playerId: fresh, rekeyed: true, hadCloudSave: false });
   }
 
   inspect(playerId: string): { current: StoredSave | null; history: readonly StoredSave[]; conflict: readonly StoredSave[]; device(id: string): DeviceDoc | undefined } {

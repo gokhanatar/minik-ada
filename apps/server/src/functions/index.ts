@@ -132,7 +132,7 @@ export const accountOnCreate = v1.region(REGION).auth.user().onCreate(async (use
   await h_account.onUserCreate(env(), { uid: user.uid });
 });
 
-export const accountLink = onCall(callableOpts, async (req) => unwrap(await h_account.profileCreate(env(), caller(req), data(req))));
+export const accountLink = onCall(callableOpts, async (req) => unwrap(await h_account.accountLink(env(), caller(req), data(req))));
 
 /** Aktif profil secimi: ozel talepler yazilir; istemci belirteci yeniler. Mevcut talepler (moderator) korunur. */
 export const profileActivate = onCall(callableOpts, async (req) => {

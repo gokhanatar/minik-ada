@@ -1,5 +1,5 @@
 import { derivePrivate, exportFullBackup, importIsland, readMinikHeader, restoreFromImport, type ImportContent } from "@minik/core";
-import type { SaveRoot } from "@minik/schema";
+import type { SaveRoot, SyncBeginRequest, SyncBeginResponse, SyncResolveRequest, UploadTicket } from "@minik/schema";
 import {
   Listeners,
   mergeVectors,
@@ -44,6 +44,8 @@ function withSync(root: SaveRoot, vector: Record<string, number>, lastUploadedSe
   return { ...root, meta: { ...root.meta, sync: { ...root.meta.sync, vector, lastUploadedSeq } } };
 }
 
+const currentPath = (playerId: string): string => `saves/${playerId}/current.minik`;
+
 export class FakeSyncService implements SyncService {
   private state: SyncState = "idle";
   private conflict: (ConflictInfo & { remoteBytes: Uint8Array | null }) | null = null;
@@ -85,7 +87,8 @@ export class FakeSyncService implements SyncService {
     this.set("syncing");
     const local = this.exportLocal();
     this.lastRequestId = requestId ?? `${local.meta.deviceId}-${++this.requestN}`;
-    const begin = await this.o.server.syncBegin({ requestId: this.lastRequestId, meta: local.meta, appContentVersion: this.o.contentVersion });
+    const request: SyncBeginRequest = { requestId: this.lastRequestId, meta: local.meta, appContentVersion: this.o.contentVersion, platform: "web" };
+    const begin = await this.o.server.syncBegin(request);
     if (!begin.ok) {
       this.set("error");
       return begin;
@@ -99,33 +102,35 @@ export class FakeSyncService implements SyncService {
         this.set("idle");
         return sOk({ status: "deferred" });
       case "first":
-      case "ahead": {
-        const up = await this.o.server.upload(b.ticket!, local.bytes);
+      case "ahead":
+      case "concurrent": {
+        // `concurrent`'ta da yerel dal yüklenir: sunucu `conflict/` altına alır (docs/40 §3.4 adım 5').
+        const ticket: UploadTicket | null = b.ticket;
+        if (!ticket) return sErr("internal", "ticket");
+        const up = await this.o.server.upload(ticket.uploadPath, local.bytes);
         if (!up.ok) {
           this.set("error");
           return up;
         }
-        if (up.value === "conflict") return this.enterConflict(local, b.server);
+        if (up.value === "conflict") return this.enterConflict(local, b);
         this.o.device.setRoot(withSync(this.o.device.getRoot(), { ...local.vv }, local.meta.seq));
         this.set("idle");
         return sOk({ status: "pushed" });
       }
       case "behind": {
-        const r = await this.pull(local, false);
+        const r = await this.pull(local, false, b.downloadPath);
         if (!r.ok) return r;
         this.set("idle");
         return sOk({ status: "pulled" });
       }
-      case "concurrent":
-        return this.enterConflict(local, b.server);
     }
   }
 
-  private async enterConflict(local: { meta: SaveMeta }, server: SaveMeta | null): Promise<ServiceResult<{ status: SyncStatus }>> {
-    const dl = await this.o.server.download(local.meta.playerId);
+  private async enterConflict(local: { meta: SaveMeta }, begin: SyncBeginResponse): Promise<ServiceResult<{ status: SyncStatus }>> {
+    const dl = await this.o.server.download(begin.downloadPath ?? currentPath(local.meta.playerId));
     this.conflict = {
       local: { device: "this", meta: local.meta },
-      remote: { device: "other", meta: server ?? local.meta },
+      remote: { device: "other", meta: begin.server ?? local.meta },
       remoteBytes: dl.ok ? dl.value : null,
     };
     this.set("conflict");
@@ -137,9 +142,9 @@ export class FakeSyncService implements SyncService {
    * `vv` eleman bazında en büyük, yerel `seq` kendi sayacından devam eder.
    * `pushAfter`: çatışmada uzak seçildiyse sonuç hemen itilecek (vv[self] damgalanır).
    */
-  private async pull(local: { bytes: Uint8Array; vv: VersionVector }, pushAfter: boolean): Promise<ServiceResult<void>> {
+  private async pull(local: { bytes: Uint8Array; vv: VersionVector }, pushAfter: boolean, path?: string | null, bytes?: Uint8Array): Promise<ServiceResult<void>> {
     const root = this.o.device.getRoot();
-    const dl = await this.o.server.download(root.meta.playerId);
+    const dl = bytes ? sOk(bytes) : await this.o.server.download(path ?? currentPath(root.meta.playerId));
     if (!dl.ok) {
       this.set("error");
       return dl;
@@ -172,7 +177,8 @@ export class FakeSyncService implements SyncService {
     if (!this.conflict) return sErr("invalid", "no_conflict");
     const local = this.exportLocal();
     const serverVv = this.conflict.remote.meta.vv;
-    const chosen = await this.o.server.chooseConflict(local.meta.playerId, local.meta.deviceId, choice);
+    const request: SyncResolveRequest = { requestId: `${local.meta.deviceId}-r${local.meta.seq}-${++this.requestN}`, deviceId: this.conflict.local.meta.deviceId, seq: this.conflict.local.meta.seq, choice: choice === "remote" ? "server" : "local" };
+    const chosen = await this.o.server.syncResolve(local.meta.playerId, request);
     if (!chosen.ok) return chosen;
     if (choice === "local") {
       const root = this.o.device.getRoot();
@@ -191,13 +197,23 @@ export class FakeSyncService implements SyncService {
 
   deferConflict(): void {}
 
-  listCloudBackups(): Promise<ServiceResult<CloudBackup[]>> {
-    const ins = this.o.server.inspect(this.o.device.getRoot().meta.playerId);
-    return Promise.resolve(sOk([...ins.history, ...ins.conflict].map((s, i) => ({ id: `b-${i}`, meta: s.meta }))));
+  async listCloudBackups(): Promise<ServiceResult<CloudBackup[]>> {
+    const r = await this.o.server.backupList(this.o.device.getRoot().meta.playerId);
+    return r.ok ? sOk(r.value.items) : r;
   }
 
-  restoreCloudBackup(): Promise<ServiceResult<void>> {
-    return Promise.resolve(UNAVAILABLE);
+  /** Yedeği indirir, aynı doğrulayıcıdan geçirir, yerel yedek alır ve sonucu hemen iter (Firebase uygulamasıyla aynı akış). */
+  async restoreCloudBackup(id: string): Promise<ServiceResult<void>> {
+    const playerId = this.o.device.getRoot().meta.playerId;
+    const ref = await this.o.server.backupRestore(playerId, { id });
+    if (!ref.ok) return ref;
+    const dl = await this.o.server.download(ref.value.path);
+    if (!dl.ok) return dl;
+    const r = await this.pull(this.exportLocal(), true, null, dl.value);
+    if (!r.ok) return r;
+    this.set("idle");
+    const pushed = await this.syncNow("manual");
+    return pushed.ok ? sOk(undefined) : pushed;
   }
 
   onStateChange(listener: (s: SyncState) => void): Unsubscribe {

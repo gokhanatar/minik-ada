@@ -1,3 +1,4 @@
+import type { SaveMetaWire } from "@minik/schema";
 import type { ModerationQueueDoc } from "./shared/moderation-queue";
 import type { AgeBand, ConsentFeature, ReportCategory, Visibility } from "./config";
 
@@ -39,13 +40,11 @@ export interface ProfileCard {
   thumbPath: string | null;
 }
 
-export interface SaveMetaDoc {
-  seq: number;
-  vv: Record<string, number>;
-  checksum: string;
+/** `players/{p}/private/save` (docs/40 §3.7): `SaveMeta` (tel sozlesmesi) + depolama alanlari. */
+export interface SaveMetaDoc extends SaveMetaWire {
   storagePath: string;
   updatedAt: Ms;
-  history: Array<{ seq: number; storagePath: string }>;
+  history: Array<{ seq: number; deviceId: string; storagePath: string }>;
 }
 
 export interface DeviceDoc {
@@ -58,6 +57,9 @@ export interface DeviceDoc {
   lastRequestId?: string;
   lastResult?: "promoted" | "equal" | "conflict" | "rejected";
   lastError?: string;
+  /** Son bilet: beklenen `seq` ve checksum (docs/40 s3.4 adim 2); yukleme bunlara karsi dogrulanir. */
+  ticketSeq?: number;
+  ticketChecksum?: string;
 }
 
 export type FriendStatus = "pending_parent" | "active" | "blocked";
