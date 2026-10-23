@@ -21,7 +21,7 @@
   {@const folded = area === "side" && slots.length > 1}
   <div class="hud-slots {area}">
     {#if folded}
-      <IconButton icon="icon.menu.more" size={56} aria={m.t("ui.menu.more")} expanded={menuOpen} onpress={() => (menuOpen = !menuOpen)} />
+      <IconButton icon="icon.menu.more" size={48} aria={m.t("ui.menu.more")} expanded={menuOpen} onpress={() => (menuOpen = !menuOpen)} />
     {/if}
     {#if !folded || menuOpen}
       {#each slots as s (s.id)}
@@ -31,7 +31,7 @@
           <IconButton
             icon={s.icon}
             tut={`slot.${s.id}`}
-            size={56}
+            size={48}
             label={m.t(s.labelKey)}
             attention={s.attention ?? false}
             onpress={() => {

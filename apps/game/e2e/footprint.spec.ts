@@ -5,9 +5,8 @@ import { resetUi, surfaces } from "./helpers/surfaces";
 
 /**
  * HUD alan bütçesi ve dokunma hedefleri (docs/66 İP-24; "düğmeler alanı kaplamaz"):
- *  - boşta 320x568 (yeni açılmış oyun): HUD'un opak gövdelerinin (düğme tabakası, seviye halkası, görev
- *    balonu yüzü, para hapı) birleşik alanı <= %15. Etiket satırları ve ilerleme noktaları saydamdır ve
- *    dünyayı örtmez: alana katılmaz (rapora kutu alanı olarak ayrıca yazılır),
+ *  - boşta 320x568 (yeni açılmış oyun): HUD düğme kutularının (etiket satırı dahil) birleşik alanı <= %15;
+ *    opak gövde alanı rapora ayrıca yazılır,
  *  - dokunma hedefi >= 48 dp (çekirdek alt çubuk ve onay düğmeleri >= 64 dp),
  *  - komşu hedefler arası boşluk >= 8 dp.
  * Hedef/aralık denetimi boşta ve yerleştirme şeridinde (çocukların her oturumda kullandığı iki durum)
@@ -119,7 +118,8 @@ test.describe("HUD alan bütçesi", () => {
     const idle = await measure(page);
     report["bosta-ilk"] = { alan: idle.area, kutuAlani: idle.boxArea, ogeler: idle.boxes.map((b) => `${b.label} ${Math.round(b.l)},${Math.round(b.t)} ${Math.round(b.r - b.l)}x${Math.round(b.b - b.t)}`) };
     console.log(`HUD alanı (boşta 320x568): opak gövde %${(idle.area * 100).toFixed(1)}, kutular %${(idle.boxArea * 100).toFixed(1)} / bütçe %${BUDGET * 100} (${idle.boxes.length} öğe)`);
-    if (idle.area > BUDGET) problems.push(`boşta HUD alanı %${(idle.area * 100).toFixed(1)} > %${BUDGET * 100}`);
+    // Asıl ölçü düğme kutusu (etiketli): çocuk düğmeyi etiketiyle görür. Opak gövde bilgi amaçlı.
+    if (idle.boxArea > BUDGET) problems.push(`boşta HUD alanı (etiketli düğme kutuları) %${(idle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
 
     await grantPlenty(page);
     await waitFrames(page, 6);

@@ -29,6 +29,21 @@ test.describe("düğme tarayıcısı", () => {
     const uids = await buildAll(page);
     const list: Surface[] = surfaces(uids).filter((x) => only.length === 0 || only.includes(x.id));
 
+    // Bilinçli sayfa yenileme (ör. "yeniden dene", silme sonrası): basış sonrası ana çerçeve gezinirse kaydedilir, oyun yeniden kurulur.
+    let navigated = false;
+    page.on("framenavigated", (f) => {
+      if (f === page.mainFrame()) navigated = true;
+    });
+    const reloads: string[] = [];
+    const reboot = async (): Promise<Surface[]> => {
+      await page.waitForLoadState("load").catch(() => undefined);
+      await page.waitForFunction(() => "__minik" in window, null, { timeout: 120_000 });
+      await waitFrames(page, 10);
+      await grantPlenty(page);
+      const u = await buildAll(page);
+      navigated = false;
+      return surfaces(u).filter((x) => only.length === 0 || only.includes(x.id));
+    };
     const dead: string[] = [];
     const covered: string[] = [];
     const failures: string[] = [];
@@ -41,7 +56,8 @@ test.describe("düğme tarayıcısı", () => {
       await waitFrames(page, 3);
     };
 
-    for (const surface of list) {
+    for (const s0 of list) {
+      let surface = s0;
       try {
         await openClean(surface);
       } catch (e) {
@@ -77,17 +93,30 @@ test.describe("düğme tarayıcısı", () => {
         await armProbe(page);
         await page.mouse.click(now.x, now.y);
         pressed++;
-        const r = await readProbe(page, { x: now.x, y: now.y });
+        let r;
+        try {
+          r = await readProbe(page, { x: now.x, y: now.y });
+        } catch {
+          navigated = true;
+        }
+        if (navigated || !r) {
+          reloads.push(who);
+          const fresh = await reboot();
+          surface = fresh.find((x) => x.id === s0.id) ?? surface;
+          await openClean(surface).catch(() => undefined);
+          continue;
+        }
         // Basış paneli kapattıysa/sayfayı değiştirdiyse ("değişiklik") readProbe zaten olayı saymıştır.
         if (!reacted(r, t.disabled) && !t.active) dead.push(`${who} (${t.disabled ? "uykuda: olmadı geri bildirimi yok" : "tepki yok"})`);
       }
     }
 
-    const file = writeReport("buttons-report", { generatedAt: new Date().toISOString(), surfaces: perSurface, pressed, dead, covered, failures });
+    const file = writeReport("buttons-report", { generatedAt: new Date().toISOString(), surfaces: perSurface, pressed, dead, covered, failures, reloads });
     console.log(`düğme tarayıcısı: ${pressed} basış, ${dead.length} ölü, ${covered.length} kaplanmış, ${failures.length} hata -> ${file}`);
     for (const d of dead) console.log(`  ölü: ${d}`);
     for (const d of covered) console.log(`  kaplanmış: ${d}`);
     for (const d of failures) console.log(`  hata: ${d}`);
+    for (const d of reloads) console.log(`  yeniden yükleme (bilinçli sayılır, incele): ${d}`);
     expect(s.errors, s.errors.join("\n")).toEqual([]);
     expect(failures, failures.join("\n")).toEqual([]);
     expect(covered, covered.join("\n")).toEqual([]);

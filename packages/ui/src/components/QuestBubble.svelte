@@ -67,7 +67,7 @@
   }
   .bubble.small {
     /* 0.75: küçülmüş dokunma hedefi de 48 dp kalır (64 x 0.75). */
-    transform: scale(0.75);
+    transform: scale(0.86);
     opacity: 0.6;
     margin-block-end: -20px;
     margin-inline-end: -16px;
@@ -81,8 +81,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    inline-size: 64px;
-    block-size: 64px;
+    inline-size: 56px;
+    block-size: 56px;
     border-radius: 50%;
     background: var(--paper);
     box-shadow: var(--shadow);
