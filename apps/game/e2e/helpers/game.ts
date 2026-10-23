@@ -99,7 +99,7 @@ export async function setSettings(page: Page, set: Record<string, unknown>): Pro
 export async function grantPlenty(page: Page): Promise<void> {
   await page.evaluate(() => {
     const m = (window as unknown as { __minik: MinikHandle }).__minik;
-    for (const id of ["cur.soft.sikke_01", "res.raw.wood_01", "res.raw.stone_01", "res.raw.fiber_01", "res.proc.plank_01"]) {
+    for (const id of ["cur.soft.sikke_01", "res.raw.wood_01", "res.raw.stone_01", "res.raw.fiber_01", "res.proc.plank_01", "res.proc.cloth_01"]) {
       m.store.dispatch({ type: "economy.grant", payload: { id, n: 50_000, reason: "debug" } }, "debug");
     }
   });

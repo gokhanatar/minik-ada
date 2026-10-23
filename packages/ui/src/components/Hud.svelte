@@ -37,6 +37,8 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    /* Seviye halkası (52) ile 48 dp para düğmesi aynı satırda; alttaki yuvalarla en az 8 dp boşluk kalır. */
+    min-block-size: 52px;
     pointer-events: none;
   }
   .level {
@@ -74,12 +76,12 @@
     inset-block-end: -4px;
     inset-inline-end: -4px;
     min-inline-size: 20px;
-    block-size: 20px;
+    min-block-size: 20px;
     padding-inline: 4px;
     border-radius: 10px;
     background: var(--accent);
     color: var(--paper);
-    font: 800 calc(12px * var(--ts)) / 20px var(--font-numeric);
+    font: 800 calc(12px * var(--ts)) / 1.4 var(--font-numeric);
     text-align: center;
   }
   .chip {
@@ -92,7 +94,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    min-block-size: 44px;
+    min-block-size: 48px;
     padding-inline: 6px 10px;
     border-radius: 22px;
     background: var(--paper);

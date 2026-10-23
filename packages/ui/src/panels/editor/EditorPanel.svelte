@@ -461,10 +461,11 @@
   }
   .palette {
     display: grid;
-    grid-template-columns: repeat(4, 48px);
+    /* 3 sütun: iki yan sütun arasındaki 168 dp kalan genişliğe sığar (320 dp ekran), yan düğmelere taşmaz. */
+    grid-template-columns: repeat(3, 48px);
     gap: 8px;
     justify-content: center;
-    padding: 8px;
+    padding: 4px;
     border-radius: 24px;
     background: var(--cream);
     box-shadow: var(--shadow);

@@ -68,6 +68,10 @@ function mountParcels(ctx: GameContext): void {
     layer.style.display = show ? "" : "none";
     if (!show) return;
     proj.set(ctx.rig.current, ctx.rig.viewport);
+    // Dünyaya bağlı balon HUD düğmelerinin ve etiketlerinin üstüne binmez (uzun etiketler ve büyük metinde kutular genişler): binen balon bu karede gizlenir.
+    const hudBoxes = Array.from(ctx.uiHost.querySelectorAll<HTMLElement>(".minik-ui button, .minik-ui .mi-label, .minik-ui .chip"))
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
     for (const p of frontier) {
       const b = balloons.get(`${p.px},${p.pz}`);
       if (!b) continue;
@@ -79,6 +83,8 @@ function mountParcels(ctx: GameContext): void {
       }
       b.style.display = "";
       b.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
+      const br = b.getBoundingClientRect();
+      b.style.visibility = hudBoxes.some((r) => br.left < r.right && br.right > r.left && br.top < r.bottom && br.bottom > r.top) ? "hidden" : "";
     }
   };
 

@@ -5,7 +5,7 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "typecheck": "pnpm -r --parallel run typecheck",
-    "lint": "eslint . && depcruise packages apps tools --config .dependency-cruiser.cjs && node scripts/check-symbols.mjs",
+    "lint": "eslint . && depcruise packages apps tools --config .dependency-cruiser.cjs && node scripts/check-symbols.mjs && node scripts/check-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "spike:dev": "pnpm --filter @minik/spike dev",

@@ -107,7 +107,7 @@
 </div>
 
 {#snippet hand()}
-  <svg viewBox="0 0 48 60" width="48" height="60">
+  <svg viewBox="0 0 48 60" width="48" height="60" aria-hidden="true">
     <rect x="12" y="28" width="26" height="28" rx="11" class="palm" />
     <rect x="19" y="2" width="11" height="34" rx="5.5" class="index" />
     <circle cx="24.5" cy="8" r="3" class="tip" />

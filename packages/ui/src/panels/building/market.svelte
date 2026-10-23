@@ -139,6 +139,7 @@
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 6px 10px;
@@ -165,6 +166,14 @@
     align-items: center;
     gap: 3px;
     margin-inline-start: auto;
+    flex: none;
+  }
+  /* Fiyat tek satır kalır (büyük metinde rakamlar bölünmez); sığmayan düğmeler alt satıra iner. */
+  .price :global(.mi-label) {
+    display: inline;
+    max-inline-size: none;
+    overflow: visible;
+    white-space: nowrap;
   }
   .sold {
     display: grid;

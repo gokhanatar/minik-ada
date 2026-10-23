@@ -43,7 +43,10 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
       wrap.remove();
       resolve(tok);
     };
-    const key = (content: string | { icon: string; aria: string }, fn: () => void) => {
+    // Yanıt dolunca rakam tuşları uykuya geçer: basınca "olmadı" sallanması (dokununca hiçbir şey olmayan düğme kalmasın).
+    const digitKeys: HTMLButtonElement[] = [];
+    const syncFull = () => digitKeys.forEach((k) => (input.length >= 3 ? k.setAttribute("aria-disabled", "true") : k.removeAttribute("aria-disabled")));
+    const key = (content: string | { icon: string; aria: string }, fn: () => void, digit = false) => {
       const b = document.createElement("button");
       b.style.cssText = "height:52px;border:0;border-radius:12px;background:#FFFDF8;color:#4A3F3A;font:700 20px system-ui;display:grid;place-items:center";
       if (typeof content === "string") b.textContent = content;
@@ -54,12 +57,17 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
         img.style.cssText = "width:32px;height:32px";
         b.appendChild(img);
       }
-      b.onclick = fn;
+      b.onclick = () => {
+        if (digit && input.length >= 3) b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 320, easing: "ease-out" });
+        fn();
+        syncFull();
+      };
+      if (digit) digitKeys.push(b);
       pad.appendChild(b);
     };
-    for (const d of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) key(d, () => input.length < 3 && (shown.textContent = input += d));
+    for (const d of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) key(d, () => input.length < 3 && (shown.textContent = input += d), true);
     key({ icon: undoIcon, aria: label("photo.ui.erase") }, () => (shown.textContent = input = input.slice(0, -1)));
-    key("0", () => input.length < 3 && (shown.textContent = input += "0"));
+    key("0", () => input.length < 3 && (shown.textContent = input += "0"), true);
     key({ icon: confirmIcon, aria: label("photo.ui.ok") }, () => {
       const r = gate.answer(input);
       if (r.kind === "pass") done(r.token);

@@ -23,6 +23,8 @@ jobs:
         run: pnpm typecheck
       - name: Lint (katmanlar, core ortam kuralları, sembol yasağı)
         run: pnpm lint
+      - name: Satır içi SVG ikon denetimi (yasak karakter, temel kalite)
+        run: node scripts/check-icons.mjs
       - name: Kapsam kilidi denetimi
         run: node scripts/check-scope.mjs
       - name: SDK taraması (analitik, reklam, çökme SDK'sı yok)

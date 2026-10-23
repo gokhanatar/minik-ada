@@ -32,7 +32,8 @@
   function press(id: ToolId) {
     if (!view) return;
     if (INSTANT_TOOLS.includes(id)) {
-      tools.duplicate();
+      // Seçili parça yokken çoğaltılacak bir şey yok: düğme uykuda ("olmadı" geri bildirimi verir).
+      if (ready) tools.duplicate();
       return;
     }
     sheet = sheet === id ? null : id;
@@ -80,7 +81,7 @@
         {/each}
       </div>
       {#each visible as id (id)}
-        <button type="button" class="tb" class:on={sheet === id} aria-pressed={sheet === id} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
+        <button type="button" class="tb" class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
           <ToolGlyph kind={id} size={26} />
         </button>
       {/each}
@@ -90,7 +91,7 @@
         </button>
         {#if drawer}
           {#each MASTER_TOOLS as id (id)}
-            <button type="button" class="tb" class:on={sheet === id} aria-pressed={sheet === id} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
+            <button type="button" class="tb" class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
               <ToolGlyph kind={id} size={26} />
             </button>
           {/each}
@@ -345,12 +346,14 @@
     position: absolute;
     inset: 0;
     pointer-events: none !important;
+    /* Sağ üst sütun (fikir, Bitir, Geri dön) etiketli büyür: araç sütunu etiket yüksekliği kadar aşağıdan başlar. */
+    --tz-top: calc(max(12px, env(safe-area-inset-top)) + 200px + 2 * 1.3 * 13px * var(--ts, 1));
   }
   .col {
     position: absolute;
     inset-inline-end: max(12px, env(safe-area-inset-right));
-    top: calc(max(12px, env(safe-area-inset-top)) + 196px);
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
+    top: var(--tz-top);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 68px);
     inline-size: 50px;
     display: flex;
     flex-direction: column;
@@ -402,6 +405,9 @@
     border-radius: 14px;
     box-shadow: none;
   }
+  .tb.sleep {
+    opacity: 0.5;
+  }
   .tb.on,
   .pb.on,
   .chip.on,
@@ -411,8 +417,8 @@
   .sheet {
     position: absolute;
     inset-inline-end: calc(max(12px, env(safe-area-inset-right)) + 58px);
-    top: calc(max(12px, env(safe-area-inset-top)) + 196px);
-    max-block-size: calc(100% - 330px);
+    top: var(--tz-top);
+    max-block-size: calc(100% - var(--tz-top) - 80px);
     inline-size: min(236px, calc(100% - 140px));
     box-sizing: border-box;
     overflow-x: hidden;

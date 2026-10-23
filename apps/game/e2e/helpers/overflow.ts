@@ -33,7 +33,15 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return false;
       const cs = getComputedStyle(el);
-      return cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
+      if (!(cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05)) return false;
+      // Örtülü öğe (üstünde modal panel/perde var) kullanıcıya görünmez: taranmaz. Üstündeki öğe arayüz
+      // dışındaysa (dünya kanvası: pointer-events geçişi) örtü sayılmaz.
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      // Merkez görünüm dışındaysa örtü sınanamaz (taşma bulgusu olarak kalır).
+      const hit = cx >= 0 && cy >= 0 && cx < vw && cy < vh ? document.elementFromPoint(cx, cy) : null;
+      if (hit && host.contains(hit) && !el.contains(hit) && !hit.contains(el)) return false;
+      return true;
     };
     // Kendi doğrudan metni olan öğeler (yaprak metin taşıyıcıları).
     const texty: HTMLElement[] = [];
@@ -96,7 +104,9 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       return { left: l, top: t, right: rr, bottom: b };
     };
     const boxes = Array.from(host.querySelectorAll<HTMLElement>("button, .mi-label, h3"))
-      .filter((el) => visible(el) && !el.closest(".sr-only"))
+      // Arka perde (scrim/veil: tüm ekran, içeriğin altında) ve dünyaya bağlı tutamaç (knob: nesnenin
+      // ekran izdüşümünde yüzer) bilerek başka düğmelerle kesişebilir; içerik çakışması sayılmaz.
+      .filter((el) => visible(el) && !el.closest(".sr-only") && !el.matches(".scrim, .veil, .knob"))
       .map((el) => ({ el, r: clipped(el) }))
       .filter((x) => x.r.right - x.r.left > 1 && x.r.bottom - x.r.top > 1);
     for (let i = 0; i < boxes.length; i++) {
@@ -104,8 +114,18 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       for (let j = i + 1; j < boxes.length; j++) {
         const { el: b, r: rb } = boxes[j]!;
         if (a.contains(b) || b.contains(a)) continue;
+        // Karo köşe rozetleri (favori, düzenle, nerede): aynı sarmalayıcıdaki karoyla bilerek kesişir.
+        const badge = (x: HTMLElement, y: HTMLElement) => x.matches(".wrap > .fav, .wrap > .edit, .wrap > .where") && x.parentElement === y.parentElement;
+        if (badge(a, b) || badge(b, a)) continue;
         const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
         const iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+        if (ix > 2 && iy > 2) {
+          // Kesişimin ortasında üçüncü bir öğe (modal panel, perde) varsa çift kullanıcıya birlikte görünmez.
+          const px = Math.max(ra.left, rb.left) + ix / 2;
+          const py = Math.max(ra.top, rb.top) + iy / 2;
+          const top = px >= 0 && py >= 0 && px < vw && py < vh ? document.elementFromPoint(px, py) : null;
+          if (top && host.contains(top) && !a.contains(top) && !top.contains(a) && !b.contains(top) && !top.contains(b)) continue;
+        }
         if (ix > 2 && iy > 2) out.push({ kind: "overlap", el: describe(a), other: describe(b), text: `${text(a)} | ${text(b)}`, detail: `${Math.round(ix)}x${Math.round(iy)} px` });
       }
     }
