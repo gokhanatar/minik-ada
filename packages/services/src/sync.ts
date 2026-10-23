@@ -1,5 +1,5 @@
-import { sha256, toHex, type IslandSnapshot, type MinikHeader } from "@minik/core";
-import type { SaveRoot } from "@minik/schema";
+import { saveMetaOf, type IslandSnapshot, type MinikHeader } from "@minik/core";
+import type { SaveMetaWire } from "@minik/schema";
 import { Listeners, now, sOk, UNAVAILABLE, type ServiceResult, type Unsubscribe } from "./result";
 
 /**
@@ -13,20 +13,8 @@ export type SyncStatus = "disabled" | "up_to_date" | "pushed" | "pulled" | "conf
 
 export type VersionVector = Readonly<Record<string, number>>;
 
-export interface SaveMeta {
-  playerId: string;
-  deviceId: string;
-  seq: number;
-  vv: VersionVector;
-  checksum: string;
-  size: number;
-  saveVersion: number;
-  contentVersion: string;
-  as: number;
-  playTimeSec: number;
-  objectCount: number;
-  lastChangeAt: number;
-}
+/** Tel sözleşmesiyle aynı tür (`@minik/schema` sync-wire): istemci, sunucu ve sahte sunucu tek tanım kullanır. */
+export type SaveMeta = SaveMetaWire;
 
 /** Çatışma kartı (docs/40 §3.5): yalnızca nesnel göstergeler; önerilen kart yok. */
 export interface ConflictCard {
@@ -92,24 +80,7 @@ export function mergeVectors(a: VersionVector, b: VersionVector): Record<string,
   return out;
 }
 
-/** Tam yedek dosyası + kökünden senkron üst verisi. `vv` dışa aktarmadaki damgayla aynıdır. */
-export function saveMetaOf(root: SaveRoot, bytes: Uint8Array, vv: VersionVector, lastChangeAt: number): SaveMeta {
-  const isl = root.islands[0]!;
-  return {
-    playerId: root.meta.playerId,
-    deviceId: root.meta.deviceId,
-    seq: root.meta.seq,
-    vv,
-    checksum: toHex(sha256(bytes)),
-    size: bytes.length,
-    saveVersion: root.meta.saveVersion,
-    contentVersion: root.meta.contentVersion,
-    as: isl.level,
-    playTimeSec: Math.floor(root.meta.playTimeMs / 1000),
-    objectCount: isl.objects.length,
-    lastChangeAt,
-  };
-}
+export { saveMetaOf };
 
 /** 1.0 uygulaması: senkron kapalı; her yöntem hemen çözülür (docs/40 §3.3 tablo). */
 export class NullSyncService implements SyncService {

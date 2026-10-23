@@ -1,4 +1,5 @@
-import { exportIsland, sha256, toHex } from "@minik/core";
+import { compareContentVersion, exportIsland, importIsland, saveMetaOf, sha256, toHex } from "@minik/core";
+import { SyncBeginRequest, type SaveMetaWire, type SyncBeginResponse } from "@minik/schema";
 import type { SaveRoot } from "@minik/schema";
 import { DEFAULT_PLAUSIBILITY, LIMITS, type Visibility } from "../config";
 import { fail, ok, type Caller, type Res } from "../ports";
@@ -22,49 +23,69 @@ export function compareVectors(a: Record<string, number>, b: Record<string, numb
   return aG && bG ? "concurrent" : aG ? "ahead" : bG ? "behind" : "equal";
 }
 
-export type SyncDecision = "first" | "up_to_date" | "push" | "pull" | "conflict";
-export interface SyncBeginInput {
-  requestId: string;
-  deviceId: string;
-  platform: "ios" | "android" | "web";
-  seq: number;
-  vv: Record<string, number>;
-}
-export interface SyncBeginResult {
-  decision: SyncDecision;
-  uploadPath: string | null;
-  downloadPath: string | null;
-  maxBytes: number;
-}
-
 const DEVICE_ID = /^[0-9a-f-]{36}$/;
 
-/** `syncBegin`: karar + yukleme bileti (docs/40 s3.4 adim 1-2). Kayit dosyasi Storage kurallariyla yuklenir. */
-export async function syncBegin(env: Env, caller: Caller, input: SyncBeginInput): Promise<Res<SyncBeginResult>> {
+/** Sunucu belgesinden tel sozlesmesindeki `SaveMeta` (depolama alanlari disari cikmaz). */
+export function pickMeta(d: SaveMetaWire): SaveMetaWire {
+  return { playerId: d.playerId, deviceId: d.deviceId, seq: d.seq, vv: { ...d.vv }, checksum: d.checksum, size: d.size, saveVersion: d.saveVersion, contentVersion: d.contentVersion, as: d.as, playTimeSec: d.playTimeSec, objectCount: d.objectCount, lastChangeAt: d.lastChangeAt };
+}
+
+/** Eleman bazinda en buyuk (docs/40 s3.5 kural 3). */
+export function mergeVv(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = Math.max(out[k] ?? 0, v);
+  return out;
+}
+
+/** Saklanan bir kayit dosyasindan (history/conflict) uretilen ust veri; dosya okunamazsa null. */
+export function metaOfStoredSave(env: Env, bytes: Uint8Array, deviceId: string, nowMs: number): SaveMetaWire | null {
+  const res = importIsland(bytes, { content: env.content, contentVersion: env.contentVersion, expectKind: "island_full" });
+  if (!res.ok || !res.profile) return null;
+  return { ...saveMetaOf(res.profile, bytes, res.profile.meta.sync.vector, nowMs), deviceId };
+}
+
+/** `syncBegin`: karar + yukleme bileti (docs/40 s3.4 adim 1-2). Yuk bicimi `@minik/schema` sync-wire ile ortaktir. */
+export async function syncBegin(env: Env, caller: Caller, raw: unknown): Promise<Res<SyncBeginResponse>> {
   const { db, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
-  if (!DEVICE_ID.test(input.deviceId) || !Number.isInteger(input.seq) || input.seq < 0) return fail("bad_request");
-  if (!(await hasConsent(env.deps, caller.uid, me.value.id, "cloudSave"))) return fail("consent_required");
-  const rl = await rateLimit(env.deps, "syncBegin", me.value.id);
-  if (!rl.ok) return rl;
+  const parsed = SyncBeginRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
+  const meta = input.meta;
   const pid = me.value.id;
+  if (meta.playerId !== pid) return fail("not_owner");
+  if (!DEVICE_ID.test(meta.deviceId)) return fail("bad_request");
+  if (!(await hasConsent(env.deps, caller.uid, pid, "cloudSave"))) return fail("consent_required");
+  const rl = await rateLimit(env.deps, "syncBegin", pid);
+  if (!rl.ok) return rl;
   const server = await db.get<SaveMetaDoc>(paths.saveMeta(pid));
-  const dev: DeviceDoc = { platform: input.platform, lastSeq: input.seq, lastAckSeq: (await db.get<DeviceDoc>(paths.device(pid, input.deviceId)))?.lastAckSeq ?? 0, syncState: "ok", lastSyncAt: clock.nowMs(), lastRequestId: input.requestId };
-  await db.set(paths.device(pid, input.deviceId), dev);
-  const ticket = storagePaths.incoming(pid, input.deviceId, input.seq);
-  if (!server) return ok({ decision: "first", uploadPath: ticket, downloadPath: null, maxBytes: LIMITS.saveMaxBytes });
-  const cmp = compareVectors(input.vv, server.vv);
+  const prev = await db.get<DeviceDoc>(paths.device(pid, meta.deviceId));
+  const base: DeviceDoc = { platform: input.platform ?? "web", lastSeq: meta.seq, lastAckSeq: prev?.lastAckSeq ?? 0, syncState: "ok", lastSyncAt: clock.nowMs(), lastRequestId: input.requestId };
+  const uploadPath = storagePaths.incoming(pid, meta.deviceId, meta.seq);
+  const ticket = { uploadPath, checksum: meta.checksum, maxBytes: LIMITS.saveMaxBytes };
+  const issue = async (): Promise<void> => void (await db.set(paths.device(pid, meta.deviceId), { ...base, ticketSeq: meta.seq, ticketChecksum: meta.checksum } satisfies DeviceDoc));
+  if (!server) {
+    await issue();
+    return ok({ decision: "first", ticket, downloadPath: null, server: null });
+  }
+  await db.set(paths.device(pid, meta.deviceId), base);
+  const serverMeta = pickMeta(server);
+  // Sunucudaki kayit daha yeni icerik surumunden: ne it ne cek; yerel oynanis surer (docs/40 s5).
+  if (compareContentVersion(server.contentVersion, input.appContentVersion) > 0) return ok({ decision: "deferred", ticket: null, downloadPath: null, server: serverMeta });
+  const cmp = compareVectors(meta.vv, server.vv);
   switch (cmp) {
     case "equal":
-      return ok({ decision: "up_to_date", uploadPath: null, downloadPath: null, maxBytes: LIMITS.saveMaxBytes });
+      return ok({ decision: "equal", ticket: null, downloadPath: null, server: serverMeta });
     case "ahead":
-      return ok({ decision: "push", uploadPath: ticket, downloadPath: null, maxBytes: LIMITS.saveMaxBytes });
+      await issue();
+      return ok({ decision: "ahead", ticket, downloadPath: null, server: serverMeta });
     case "behind":
-      return ok({ decision: "pull", uploadPath: null, downloadPath: server.storagePath, maxBytes: LIMITS.saveMaxBytes });
+      return ok({ decision: "behind", ticket: null, downloadPath: server.storagePath, server: serverMeta });
     case "concurrent":
-      // Cakisma: iki dal da saklanir; istemci ekraninda secim yapilir (docs/40 s3.5).
-      return ok({ decision: "conflict", uploadPath: ticket, downloadPath: server.storagePath, maxBytes: LIMITS.saveMaxBytes });
+      // Cakisma: yerel dal `conflict/` altina alinir, iki dal da saklanir; secim istemci ekraninda (docs/40 s3.4 adim 5', s3.5).
+      await issue();
+      return ok({ decision: "concurrent", ticket, downloadPath: server.storagePath, server: serverMeta });
   }
 }
 
@@ -100,6 +121,14 @@ export async function onSaveUploaded(env: Env, path: string): Promise<UploadResu
   if (!player || player.deleted === true) return done({ outcome: "rejected", reason: "no_player", trust: null, flags: [] });
   if (!(await hasConsent(env.deps, player.ownerUid, pid, "cloudSave"))) return done({ outcome: "rejected", reason: "consent_required", trust: null, flags: [] });
 
+  // Bilet: yukleme, `syncBegin`'de bildirilen checksum ile ayni baytlar olmali (docs/40 s3.4 adim 2 ve 4).
+  const checksum = toHex(sha256(bytes));
+  const ticketed = await db.get<DeviceDoc>(paths.device(pid, did));
+  if (ticketed?.ticketSeq === seq && ticketed.ticketChecksum !== undefined && ticketed.ticketChecksum !== checksum) {
+    await mark({ lastResult: "rejected", lastError: "checksum_mismatch" });
+    return done({ outcome: "rejected", reason: "checksum_mismatch", trust: null, flags: [] });
+  }
+
   const v = validateFullSaveUpload(bytes, { content: env.content, contentVersion: env.contentVersion, ...(env.extraLists ? { extraLists: env.extraLists } : {}) }, clock.nowMs(), env.limits);
   if (!v.ok) {
     log.warn("save_rejected", { pid, code: v.code });
@@ -115,7 +144,6 @@ export async function onSaveUploaded(env: Env, path: string): Promise<UploadResu
   if (profile.meta.playerId !== pid || profile.meta.seq !== seq || fileVv[did] !== seq) return done({ outcome: "rejected", reason: "identity_mismatch", trust: null, flags: [] });
 
   const pl = v.value.plausibility;
-  const checksum = toHex(sha256(bytes));
   const decision = await db.runTransaction<"first" | "ahead" | "equal" | "behind" | "concurrent">(async (tx) => {
     const cur = await tx.get<SaveMetaDoc>(paths.saveMeta(pid));
     if (!cur) return "first";
@@ -137,8 +165,8 @@ export async function onSaveUploaded(env: Env, path: string): Promise<UploadResu
     const cur = await tx.get<SaveMetaDoc>(paths.saveMeta(pid));
     const dev = (await tx.get<DeviceDoc>(paths.device(pid, did))) ?? { platform: "web", lastSeq: seq, lastAckSeq: 0, lastSyncAt: clock.nowMs() };
     if (cur && compareVectors(fileVv, cur.vv) !== "ahead") return false;
-    const history = cur ? [{ seq: cur.seq, storagePath: storagePaths.history(pid, cur.seq) }, ...cur.history].slice(0, LIMITS.historyKeep) : [];
-    const meta: SaveMetaDoc = { seq, vv: fileVv, checksum, storagePath: storagePaths.current(pid), updatedAt: clock.nowMs(), history };
+    const history = cur ? [{ seq: cur.seq, deviceId: cur.deviceId, storagePath: storagePaths.history(pid, cur.seq) }, ...cur.history].slice(0, LIMITS.historyKeep) : [];
+    const meta: SaveMetaDoc = { ...saveMetaOf(profile, bytes, fileVv, clock.nowMs()), deviceId: did, storagePath: storagePaths.current(pid), updatedAt: clock.nowMs(), history };
     tx.set(paths.saveMeta(pid), meta);
     tx.set(paths.device(pid, did), { ...dev, lastAckSeq: seq, syncState: "ok", lastResult: "promoted", lastSyncAt: clock.nowMs() } satisfies DeviceDoc);
     tx.update(paths.player(pid), { trust: pl.trust, flags: { ...player.flags, ...Object.fromEntries(pl.flags.map((f) => [f, true])) } });

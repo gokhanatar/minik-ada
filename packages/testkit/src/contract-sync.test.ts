@@ -200,11 +200,11 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
     const { server, a } = setup();
     a.change();
     const local = a.sync.exportLocal();
-    const t1 = await server.syncBegin({ requestId: "req-1", meta: local.meta, appContentVersion: CV });
-    const t2 = await server.syncBegin({ requestId: "req-1", meta: local.meta, appContentVersion: CV });
+    const t1 = await server.syncBegin({ requestId: "req-dup-0001", meta: local.meta, appContentVersion: CV });
+    const t2 = await server.syncBegin({ requestId: "req-dup-0001", meta: local.meta, appContentVersion: CV });
     if (!t1.ok || !t2.ok) throw new Error("begin");
-    expect(await server.upload(t1.value.ticket!, local.bytes)).toEqual({ ok: true, value: "promoted" });
-    expect(await server.upload(t2.value.ticket!, local.bytes)).toEqual({ ok: true, value: "promoted" });
+    expect(await server.upload(t1.value.ticket!.uploadPath, local.bytes)).toEqual({ ok: true, value: "promoted" });
+    expect(await server.upload(t2.value.ticket!.uploadPath, local.bytes)).toEqual({ ok: true, value: "promoted" });
     const ins = server.inspect(TEST_PLAYER);
     expect(ins.history).toHaveLength(0);
     expect(ins.conflict).toHaveLength(0);

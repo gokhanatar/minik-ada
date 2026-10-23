@@ -12,9 +12,11 @@ import {
   type LinkOutcome,
   type LinkProvider,
   type ProfileCard,
+  type SaveMeta,
   type ServiceResult,
   type Unsubscribe,
 } from "@minik/services";
+import { AccountLinkResponse, type AccountLinkProfile, type AccountLinkRequest } from "@minik/schema";
 import { ConsentCache, NO_CONSENT } from "./consent";
 import { guarded, isObj, str } from "./errors";
 import type { ParentIdentitySource, Runtime } from "./ports";
@@ -34,7 +36,9 @@ export interface FirebaseAccountDeps {
   onDeleteProfile?: () => void;
   onExport?: () => void;
   /** Kayıt özeti (hesap bağlanırken sunucuya gider); yoksa gönderilmez. */
-  saveMeta?: () => unknown;
+  saveMeta?: () => SaveMeta;
+  /** Yeni profil kartı alanları (yaş bandı, takma ad, amblem); yalnızca sunucuda `players/{playerId}` yoksa kullanılır. */
+  profile?: () => AccountLinkProfile;
 }
 
 const asFeatures = (x: unknown): ConsentFeatures => {
@@ -100,18 +104,37 @@ export class FirebaseAccountService implements AccountService {
       const ident = await this.d.parentIdentity(provider);
       if (!ident) throw Object.assign(new Error("cancelled"), { code: "denied" });
       await rt.auth.linkParent(ident);
-      const raw = await rt.calls.call("accountLink", {
+      // Yuk bicimi ortak tel sozlesmesi (`@minik/schema` sync-wire, docs/40 §3.2 adim 3).
+      const request: AccountLinkRequest = {
+        requestId: `link-${this.identity.deviceId}-${rt.nowMs()}`.slice(0, 64),
         playerId: this.identity.playerId,
         deviceId: this.identity.deviceId,
         ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
-      });
-      const o = isObj(raw) ? raw : {};
-      const playerId = str(o["playerId"]) ?? this.identity.playerId;
-      const rekeyed = o["rekeyed"] === true;
+        ...(this.d.profile ? { profile: this.d.profile() } : {}),
+      };
+      const raw = await rt.calls.call("accountLink", request);
+      const parsed = AccountLinkResponse.safeParse(raw);
+      if (!parsed.success) throw Object.assign(new Error("accountLink"), { code: "internal" });
+      const { playerId, rekeyed, hadCloudSave } = parsed.data;
       if (rekeyed) this.identity = { playerId, deviceId: this.identity.deviceId };
       this.emit();
-      return { playerId, rekeyed, hadCloudSave: o["hadCloudSave"] === true };
+      return { playerId, rekeyed, hadCloudSave };
     }, 30_000);
+  }
+
+  /**
+   * Aktif profil seçimi (sunucu `profileActivate`): sunucu `pid`/`ab` özel taleplerini yazar, istemci
+   * belirteci yeniler; Güvenlik Kuralları bu taleplere bakar. Oturum yoksa sunucuya gidilmez (`skipped`).
+   * Hiçbir zaman fırlatmaz: hata `ServiceResult` olarak döner, oyun çevrimdışı sürer.
+   */
+  async activateProfile(): Promise<ServiceResult<"active" | "skipped">> {
+    const rt = this.d.runtime;
+    if (rt.auth.uid() === null) return sOk("skipped");
+    const r = await guarded(async () => {
+      await rt.calls.call("profileActivate", { playerId: this.identity.playerId });
+      await rt.auth.refreshToken?.();
+    });
+    return r.ok ? sOk("active") : r;
   }
 
   async signOut(): Promise<ServiceResult<void>> {

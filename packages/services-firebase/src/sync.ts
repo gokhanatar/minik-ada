@@ -1,5 +1,5 @@
 import { derivePrivate, exportFullBackup, importIsland, readMinikHeader, restoreFromImport, type ImportContent } from "@minik/core";
-import type { SaveRoot } from "@minik/schema";
+import { BackupListResponse, BackupRestoreResponse, SyncBeginResponse, type SaveRoot, type SyncBeginRequest, type SyncResolveRequest, type UploadTicket } from "@minik/schema";
 import {
   Listeners,
   mergeVectors,
@@ -19,7 +19,7 @@ import {
   type VersionVector,
 } from "@minik/services";
 import type { ConsentGate } from "./consent";
-import { guarded, isObj, num, str } from "./errors";
+import { guarded, num, str } from "./errors";
 import type { DocData, Runtime } from "./ports";
 import { paths, SAVE_CONTENT_TYPE, SAVE_MAX_BYTES } from "./wire";
 
@@ -52,21 +52,10 @@ function withSync(root: SaveRoot, vector: Record<string, number>, lastUploadedSe
   return { ...root, meta: { ...root.meta, sync: { ...root.meta.sync, vector, lastUploadedSeq } } };
 }
 
-type Decision = "first" | "equal" | "ahead" | "behind" | "concurrent" | "deferred";
-interface Begin {
-  decision: Decision;
-  ticket: string | null;
-  server: SaveMeta | null;
-}
-
-const DECISIONS: readonly string[] = ["first", "equal", "ahead", "behind", "concurrent", "deferred"];
-
-function parseBegin(x: unknown): Begin | null {
-  if (!isObj(x)) return null;
-  const d = str(x["decision"]);
-  if (!d || !DECISIONS.includes(d)) return null;
-  const server = isObj(x["server"]) ? (x["server"] as unknown as SaveMeta) : null;
-  return { decision: d as Decision, ticket: str(x["ticket"]) ?? null, server };
+/** Sunucu yaniti ortak tel sozlesmesine (`@minik/schema` sync-wire) gore ayristirilir; uymayan yanit hatadir. */
+function parseBegin(x: unknown): SyncBeginResponse | null {
+  const r = SyncBeginResponse.safeParse(x);
+  return r.success ? r.data : null;
 }
 
 type UploadOutcome = "promoted" | "equal" | "conflict";
@@ -124,7 +113,9 @@ export class FirebaseSyncService implements SyncService {
     const local = this.exportLocal();
     this.lastRequestId = requestId ?? `${local.meta.deviceId}-${local.meta.seq}-${++this.requestN}`;
     const rt = this.o.runtime;
-    const begun = await guarded(() => rt.calls.call("syncBegin", { requestId: this.lastRequestId, meta: local.meta, appContentVersion: this.o.contentVersion }));
+    const platform = this.o.platform ?? "web";
+    const request: SyncBeginRequest = { requestId: this.lastRequestId, meta: local.meta, appContentVersion: this.o.contentVersion, platform };
+    const begun = await guarded(() => rt.calls.call("syncBegin", request));
     const b = begun.ok ? parseBegin(begun.value) : null;
     if (!begun.ok || !b) {
       this.set("error");
@@ -138,7 +129,9 @@ export class FirebaseSyncService implements SyncService {
         this.set("idle");
         return sOk({ status: "deferred" });
       case "first":
-      case "ahead": {
+      case "ahead":
+      case "concurrent": {
+        // `concurrent`'ta da yerel dal yuklenir: sunucu `conflict/` altina alir (docs/40 s3.4 adim 5'); secim sonra yapilir.
         if (!b.ticket) {
           this.set("error");
           return sErr("internal", "ticket");
@@ -148,29 +141,28 @@ export class FirebaseSyncService implements SyncService {
           this.set("error");
           return up;
         }
-        if (up.value === "conflict") return this.enterConflict(local, b.server);
+        if (up.value === "conflict") return this.enterConflict(local, b);
         this.o.device.setRoot(withSync(this.o.device.getRoot(), { ...local.vv }, local.meta.seq));
         this.set("idle");
         return sOk({ status: "pushed" });
       }
       case "behind": {
-        const r = await this.pull(local, false);
+        const r = await this.pull(local, false, undefined, b.downloadPath);
         if (!r.ok) return r;
         this.set("idle");
         return sOk({ status: "pulled" });
       }
-      case "concurrent":
-        return this.enterConflict(local, b.server);
     }
   }
 
-  /** Bilet ile `incoming/` yoluna yükle, sonra cihaz belgesinden sunucu kararını bekle (docs/40 §3.4 adım 3–6). */
-  private async upload(ticket: string, local: { bytes: Uint8Array; meta: SaveMeta }): Promise<ServiceResult<UploadOutcome>> {
+  /** Bilet ile `incoming/` yoluna yukle, sonra cihaz belgesinden sunucu kararini bekle (docs/40 s3.4 adim 3-6). */
+  private async upload(ticket: UploadTicket, local: { bytes: Uint8Array; meta: SaveMeta }): Promise<ServiceResult<UploadOutcome>> {
     const rt = this.o.runtime;
     const { playerId, deviceId, seq } = local.meta;
+    if (local.bytes.length > ticket.maxBytes) return sErr("invalid", "too_large");
     const docPath = paths.device(playerId, deviceId);
     const waitMs = this.o.ackTimeoutMs ?? 30_000;
-    // Önce dinleyiciyi kur: tetikleyici yüklemeden hemen sonra yazabilir.
+    // Once dinleyiciyi kur: tetikleyici yuklemeden hemen sonra yazabilir.
     let off: Unsubscribe = () => {};
     const outcome = new Promise<UploadOutcome>((resolve) => {
       off = rt.docs.watch(docPath, (d) => {
@@ -179,7 +171,7 @@ export class FirebaseSyncService implements SyncService {
       });
     });
     try {
-      const put = await guarded(() => rt.files.put(paths.incoming(playerId, deviceId, seq), local.bytes, { contentType: SAVE_CONTENT_TYPE, ticket }), waitMs);
+      const put = await guarded(() => rt.files.put(ticket.uploadPath, local.bytes, { contentType: SAVE_CONTENT_TYPE }), waitMs);
       if (!put.ok) return put;
       return await guarded(() => outcome, waitMs);
     } finally {
@@ -187,30 +179,30 @@ export class FirebaseSyncService implements SyncService {
     }
   }
 
-  private async enterConflict(local: { meta: SaveMeta }, server: SaveMeta | null): Promise<ServiceResult<{ status: SyncStatus }>> {
-    const dl = await this.download(local.meta.playerId);
+  private async enterConflict(local: { meta: SaveMeta }, begin: SyncBeginResponse): Promise<ServiceResult<{ status: SyncStatus }>> {
+    const dl = await this.download(local.meta.playerId, begin.downloadPath);
     this.conflict = {
       local: { device: "this", meta: local.meta },
-      remote: { device: "other", meta: server ?? local.meta },
+      remote: { device: "other", meta: begin.server ?? local.meta },
       remoteBytes: dl.ok ? dl.value : null,
     };
     this.set("conflict");
     return sOk({ status: "conflict" });
   }
 
-  private download(playerId: string): Promise<ServiceResult<Uint8Array>> {
-    return guarded(() => this.o.runtime.files.get(paths.current(playerId), SAVE_MAX_BYTES), 30_000);
+  private download(playerId: string, path?: string | null): Promise<ServiceResult<Uint8Array>> {
+    return guarded(() => this.o.runtime.files.get(path ?? paths.current(playerId), SAVE_MAX_BYTES), 30_000);
   }
 
   /**
    * Çekme (docs/40 §3.4): indir -> aynı doğrulayıcı -> yerel yedek -> atomik değiştirme;
    * `vv` eleman bazında en büyük. Doğrulama başarısızsa yerel kayıt değişmez.
    */
-  private async pull(local: { bytes: Uint8Array; vv: VersionVector }, pushAfter: boolean, bytes?: Uint8Array): Promise<ServiceResult<void>> {
+  private async pull(local: { bytes: Uint8Array; vv: VersionVector }, pushAfter: boolean, bytes?: Uint8Array, path?: string | null): Promise<ServiceResult<void>> {
     const root = this.o.device.getRoot();
     let data = bytes;
     if (!data) {
-      const dl = await this.download(root.meta.playerId);
+      const dl = await this.download(root.meta.playerId, path);
       if (!dl.ok) {
         this.set("error");
         return dl;
@@ -245,9 +237,9 @@ export class FirebaseSyncService implements SyncService {
     if (!this.conflict) return sErr("invalid", "no_conflict");
     const local = this.exportLocal();
     const serverVv = this.conflict.remote.meta.vv;
-    const chosen = await guarded(async () => {
-      await this.o.runtime.calls.call("syncResolve", { playerId: local.meta.playerId, deviceId: local.meta.deviceId, choice, requestId: `${local.meta.deviceId}-r${local.meta.seq}-${++this.requestN}` });
-    });
+    // Yuk bicimi ortak tel sozlesmesi: arayuzdeki "remote" sunucu dilinde "server"; yuklenmis yerel dalin seq'i gonderilir.
+    const request: SyncResolveRequest = { requestId: `${local.meta.deviceId}-r${local.meta.seq}-${++this.requestN}`, deviceId: this.conflict.local.meta.deviceId, seq: this.conflict.local.meta.seq, choice: choice === "remote" ? "server" : "local" };
+    const chosen = await guarded(() => this.o.runtime.calls.call("syncResolve", request));
     if (!chosen.ok) return chosen;
     if (choice === "local") {
       const root = this.o.device.getRoot();
@@ -268,19 +260,19 @@ export class FirebaseSyncService implements SyncService {
 
   async listCloudBackups(): Promise<ServiceResult<CloudBackup[]>> {
     if (!this.o.consent.allows("cloudSave") || this.o.runtime.auth.uid() === null) return sOk([]);
-    const r = await guarded(() => this.o.runtime.calls.call("backupList", { playerId: this.o.device.getRoot().meta.playerId }));
+    const r = await guarded(() => this.o.runtime.calls.call("backupList", {}));
     if (!r.ok) return r;
-    const arr = isObj(r.value) && Array.isArray(r.value["items"]) ? r.value["items"] : [];
-    return sOk(arr.flatMap((x) => (isObj(x) && typeof x["id"] === "string" && isObj(x["meta"]) ? [{ id: x["id"] as string, meta: x["meta"] as unknown as SaveMeta }] : [])));
+    const parsed = BackupListResponse.safeParse(r.value);
+    return parsed.success ? sOk(parsed.data.items) : sErr("internal", "backupList");
   }
 
   /** Yedeği indirir, aynı doğrulayıcıdan geçirir, yerel yedek alır ve sonucu hemen iter. */
   async restoreCloudBackup(id: string): Promise<ServiceResult<void>> {
-    const root = this.o.device.getRoot();
-    const ref = await guarded(() => this.o.runtime.calls.call("backupRestore", { playerId: root.meta.playerId, id }));
+    const ref = await guarded(() => this.o.runtime.calls.call("backupRestore", { id }));
     if (!ref.ok) return ref;
-    const path = isObj(ref.value) ? str(ref.value["path"]) : undefined;
-    if (!path) return sErr("not_found");
+    const parsed = BackupRestoreResponse.safeParse(ref.value);
+    if (!parsed.success) return sErr("internal", "backupRestore");
+    const path = parsed.data.path;
     const dl = await guarded(() => this.o.runtime.files.get(path, SAVE_MAX_BYTES), 30_000);
     if (!dl.ok) return dl;
     const local = this.exportLocal();

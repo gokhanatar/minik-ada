@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { AccountLinkResponse, type AccountLinkRequest } from "@minik/schema";
 import { FakeServer } from "@minik/testkit";
 import { syncBackendContract, type BackendHarness } from "@minik/testkit/contract";
 import { ConsentCache } from "./consent";
@@ -30,8 +32,7 @@ syncBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", 
   return h;
 });
 
-/** testkit/content-fixture `TEST_PLAYER` ile aynı (sözleşme cihazları bu kimlikle profil kurar). */
-const TEST_PLAYER = "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70";
+const DEVICE_ONBOARD = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const EMU = process.env["MINIK_FIREBASE_EMULATOR"] === "1";
 
 /** Emülatör için imzasız, JWT biçimli App Check belirteci (emülatör imzayı doğrulamaz; `req.app` dolar). */
@@ -42,22 +43,48 @@ const fakeAppCheckToken = (project: string): string => {
 };
 
 /**
- * Emülatörde ebeveyn onayı akışının sunucu tarafını kurar: misafir oturumu -> profil (`accountLink` =
- * profileCreate) -> onay (HMAC imzalı webhook, test gizli değeri) -> aktif profil talepleri -> belirteç yenileme.
+ * Hesap belgesini `accountOnCreate` (Auth tetikleyicisi) EŞZAMANSIZ yazar; misafir oturumu açılır açılmaz
+ * `accountLink` çağrılırsa (özellikle soğuk başlangıçta) `no_account` döner. Sunucu sonucu `requestId` ile
+ * önbelleğe aldığından her denemede yeni kimlik kullanılır. Profil zaten varsa (önceki test) sorun değil.
+ */
+async function linkWhenAccountReady(runtime: { calls: { call(n: "accountLink", d: unknown): Promise<unknown> } }, uid: string, deviceId: string, playerId: string): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Ortak tel sözleşmesi (`@minik/schema` sync-wire): sunucu ve istemci aynı şemayı kullanır.
+      const request: AccountLinkRequest = {
+        requestId: `emu-onboard-${uid}-${attempt}`,
+        playerId,
+        deviceId,
+        profile: { ageBand: "adult", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [0, 0, 0] },
+      };
+      const res = AccountLinkResponse.parse(await runtime.calls.call("accountLink", request));
+      // Her koşu yeni `uid` + yeni `playerId` kullanır: kimlik çakışması (`rekeyed`) olmamalı.
+      if (res.rekeyed || res.playerId !== playerId) throw new Error(`beklenmeyen kimlik çakışması: ${res.playerId}`);
+      return;
+    } catch (e) {
+      // PortError: `code` = "functions/failed-precondition", `message` = "<sunucu kodu> [400]".
+      const reason = e instanceof Error ? (e.message.split(" ")[0] ?? "") : "";
+      if (reason !== "no_account" || Date.now() > deadline) throw e;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+}
+
+/**
+ * Emülatörde ebeveyn onayı akışının sunucu tarafını kurar: misafir oturumu -> profil (`accountLink`, yeni profil alanlarıyla) -> onay (HMAC imzalı webhook, test gizli değeri) -> aktif profil talepleri -> belirteç yenileme.
  * Üretimde bu adımları ebeveyn kimlik bağlama + onay sağlayıcısı yürütür; sözleşme yalnızca senkron yüzeyini sınar.
  */
-async function onboard(runtime: Awaited<ReturnType<typeof import("./runtime").createFirebaseRuntime>>, host: string, project: string): Promise<void> {
+async function onboard(runtime: Awaited<ReturnType<typeof import("./runtime").createFirebaseRuntime>>, host: string, project: string, playerId: string): Promise<void> {
   const { createHmac } = await import("node:crypto");
-  const { getAuth } = await import("firebase/auth");
   const uid = await runtime.auth.ensureGuest();
-  await runtime.calls.call("accountLink", { requestId: "emu-onboard-1", playerId: TEST_PLAYER, ageBand: "adult", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [0, 0, 0] });
-  const body = JSON.stringify({ uid, playerId: TEST_PLAYER, features: { cloudSave: true, friends: true, stickers: true, publish: false }, method: "test", policyVersion: "1" });
+  await linkWhenAccountReady(runtime, uid, DEVICE_ONBOARD, playerId);
+  const body = JSON.stringify({ uid, playerId, features: { cloudSave: true, friends: true, stickers: true, publish: false }, method: "test", policyVersion: "1" });
   const mac = createHmac("sha256", process.env["MINIK_TEST_CONSENT_SECRET"] ?? "test-webhook").update(body).digest("hex");
   const res = await fetch(`http://${host}:5001/${project}/europe-west1/consentWebhook`, { method: "POST", headers: { "content-type": "application/json", "x-minik-signature": mac }, body });
   if (!res.ok) throw new Error(`consent webhook ${res.status}`);
-  // `profileActivate` istemci CallableName listesinde yok (açık boşluk): sözleşme yalnızca burada çağırır.
-  await runtime.calls.call("profileActivate" as Parameters<typeof runtime.calls.call>[0], { playerId: TEST_PLAYER });
-  await getAuth(runtime.app).currentUser?.getIdToken(true);
+  await runtime.calls.call("profileActivate", { playerId });
+  await runtime.auth.refreshToken?.();
 }
 
 syncBackendContract(
@@ -73,9 +100,14 @@ syncBackendContract(
       appCheck: { provider: "custom", getToken: async () => ({ token: fakeAppCheckToken(project), expireTimeMillis: Date.now() + 3_600_000 }) },
       emulator: { host },
     });
-    await onboard(runtime, host, project);
+    // Her test yeni kimlikle başlar: emülatör sunucu durumu testler arasında sızmaz (yeni misafir `uid` + yeni `playerId`).
+    const playerId = randomUUID();
+    // SDK uygulaması ad ile paylaşılır (oturum kalıcı); her test yeni misafir `uid` ile başlar (hesap başına profil sınırı, idempotency).
+    await runtime.auth.signOut();
+    await onboard(runtime, host, project, playerId);
     const consent = granted();
     const h: BackendHarness = {
+      playerId,
       attach(_id, device, env) {
         return new FirebaseSyncService({ runtime, consent, device, content: env.content, contentVersion: env.contentVersion });
       },

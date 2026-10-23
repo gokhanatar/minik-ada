@@ -20,6 +20,7 @@ export { EventBus } from "./events/bus";
 export { nullLog, type FileStat, type Log, type Storage, type StorageError, type StorageErrorCode, type StorageResult, type WallClock } from "./ports";
 export { bytesToUuid, decodePayload, encodePayload, FloatInPayloadError, uuidToBytes } from "./save/codec";
 export { crc32c, hmacSha256, sha256, toHex } from "./save/hash";
+export { saveMetaOf } from "./save/save-meta";
 export { encodeJournalHeader, encodeRecord, readJournal } from "./save/journal";
 export { loadProfile, type LoadOptions, type LoadOutcome } from "./save/loader";
 export { SaveManager, type SaveHealth, type SaveManagerOptions } from "./save/manager";

@@ -1,12 +1,14 @@
 import { sha256, toHex } from "@minik/core";
-import { LIMITS, STICKER_IDS, VISIBILITIES, type ConsentFeature, type Visibility } from "../config";
+import { BackupRestoreRequest, SyncResolveRequest, type BackupListResponse, type BackupRestoreResponse, type SyncResolveResponse } from "@minik/schema";
+import { STICKER_IDS, VISIBILITIES, type ConsentFeature, type Visibility } from "../config";
 import { fail, ok, type Caller, type Res } from "../ports";
 import { checkNameServer } from "../pure/moderation";
 import type { ConsentDoc, DeletionRequestDoc, DeviceDoc, PlayerDoc, ReactionDoc, ReportDoc, SaveMetaDoc, VisitDoc } from "../types";
-import { hasConsent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
+import { hasConsent, idempotent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
 import { onDeletionRequested } from "./lifecycle";
 import { onReportCreated } from "./moderation";
 import { friendRemove, onReactionCreated, onVisitCreated } from "./social";
+import { mergeVv, metaOfStoredSave } from "./sync";
 
 /**
  * Istemci sozlesmesindeki (packages/services-firebase `CallableName`) geri kalan cagrilabilir islemciler.
@@ -41,60 +43,86 @@ export async function accountDelete(env: Env, caller: Caller, input: { requestId
   return r.ok ? ok({ requestId: input.requestId, executeAfter: r.value.executeAfter }) : r;
 }
 
-/** Cakisma cozumu: `server` -> yerel dal birakilir; `local` -> conflict/ dosyasi baslangic olur (vektorler birlesir). */
-export async function syncResolve(env: Env, caller: Caller, input: { requestId: string; deviceId: string; seq: number; choice: "server" | "local" }): Promise<Res<{ seq: number }>> {
+/**
+ * Cakisma cozumu (docs/40 s3.5): `server` -> uzak dal kalir, yuklenmis yerel dal `conflict/`'ta 30 gun saklanir;
+ * `local` -> yuklenmis yerel dal baslangic olur, eski `current` `conflict/`'a tasinir (hicbir dal silinmez).
+ * Vektorler eleman bazinda birlesir. Yuk bicimi `@minik/schema` sync-wire ile ortaktir.
+ */
+export async function syncResolve(env: Env, caller: Caller, raw: unknown): Promise<Res<SyncResolveResponse>> {
   const { db, blobs, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = SyncResolveRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
   const pid = me.value.id;
   if (!(await hasConsent(env.deps, caller.uid, pid, "cloudSave"))) return fail("consent_required");
-  const cpath = storagePaths.conflict(pid, input.deviceId, input.seq);
-  const meta = await db.get<SaveMetaDoc>(paths.saveMeta(pid));
-  const dev = await db.get<DeviceDoc>(paths.device(pid, input.deviceId));
-  if (!meta || !dev || dev.syncState !== "conflict") return fail("no_conflict");
-  if (input.choice === "server") {
+  return idempotent(env.deps, caller.uid, input.requestId, async () => {
+    const cpath = storagePaths.conflict(pid, input.deviceId, input.seq);
+    const meta = await db.get<SaveMetaDoc>(paths.saveMeta(pid));
+    const dev = await db.get<DeviceDoc>(paths.device(pid, input.deviceId));
+    if (!meta || !dev || dev.syncState !== "conflict") return fail("no_conflict");
+    if (input.choice === "server") {
+      await db.update(paths.device(pid, input.deviceId), { syncState: "ok", lastAckSeq: input.seq });
+      return ok({ seq: meta.seq });
+    }
+    const bytes = await blobs.get(cpath);
+    if (!bytes) return fail("conflict_expired");
+    const own = metaOfStoredSave(env, bytes, input.deviceId, clock.nowMs());
+    if (!own) return fail("conflict_invalid");
+    const old = await blobs.get(storagePaths.current(pid));
+    if (old) await blobs.put(storagePaths.conflict(pid, meta.deviceId, meta.seq), old, "application/x-minik-island");
+    await blobs.put(storagePaths.current(pid), bytes, "application/x-minik-island");
     await blobs.delete(cpath);
+    const next: SaveMetaDoc = { ...own, seq: input.seq, vv: mergeVv(meta.vv, own.vv), storagePath: storagePaths.current(pid), updatedAt: clock.nowMs(), history: meta.history };
+    await db.set(paths.saveMeta(pid), next);
     await db.update(paths.device(pid, input.deviceId), { syncState: "ok", lastAckSeq: input.seq });
-    return ok({ seq: meta.seq });
-  }
-  const bytes = await blobs.get(cpath);
-  if (!bytes) return fail("conflict_expired");
-  const old = await blobs.get(storagePaths.current(pid));
-  const history = [{ seq: meta.seq, storagePath: storagePaths.history(pid, meta.seq) }, ...meta.history].slice(0, LIMITS.historyKeep);
-  if (old) await blobs.put(history[0]!.storagePath, old, "application/x-minik-island");
-  await blobs.put(storagePaths.current(pid), bytes, "application/x-minik-island");
-  await blobs.delete(cpath);
-  const vv = { ...meta.vv, [input.deviceId]: Math.max(meta.vv[input.deviceId] ?? 0, input.seq) };
-  const next: SaveMetaDoc = { seq: input.seq, vv, checksum: toHex(sha256(bytes)), storagePath: storagePaths.current(pid), updatedAt: clock.nowMs(), history };
-  await db.set(paths.saveMeta(pid), next);
-  await db.update(paths.device(pid, input.deviceId), { syncState: "ok", lastAckSeq: input.seq });
-  return ok({ seq: input.seq });
+    return ok({ seq: input.seq });
+  });
 }
 
-export async function backupList(env: Env, caller: Caller): Promise<Res<Array<{ seq: number }>>> {
-  const me = await requireProfile(env.deps, caller);
-  if (!me.ok) return me;
-  const meta = await env.deps.db.get<SaveMetaDoc>(paths.saveMeta(me.value.id));
-  return ok((meta?.history ?? []).map((h) => ({ seq: h.seq })));
-}
+const HISTORY_ID = /^history\/(\d+)$/;
+const CONFLICT_ID = /^conflict\/([0-9a-f-]{36})-(\d+)$/;
 
-export async function backupRestore(env: Env, caller: Caller, input: { seq: number }): Promise<Res<{ seq: number }>> {
-  const { db, blobs, clock } = env.deps;
+/** Yedekler = `history/` (son 3) + `conflict/` (secilmeyen dallar, 30 gun); her birinin ust verisi dosyadan uretilir (docs/40 s3.3 `CloudBackup`). */
+export async function backupList(env: Env, caller: Caller): Promise<Res<BackupListResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const { blobs, db, clock } = env.deps;
   const pid = me.value.id;
   const meta = await db.get<SaveMetaDoc>(paths.saveMeta(pid));
-  const entry = meta?.history.find((h) => h.seq === input.seq);
-  if (!meta || !entry) return fail("not_found");
-  const src = await blobs.get(entry.storagePath);
-  if (!src) return fail("not_found");
-  const cur = await blobs.get(storagePaths.current(pid));
-  // Mevcut kayit gecmise yazilir (geri alinabilir); gecmis tavani korunur.
-  const history = [{ seq: meta.seq, storagePath: storagePaths.history(pid, meta.seq) }, ...meta.history.filter((h) => h.seq !== input.seq)].slice(0, LIMITS.historyKeep);
-  if (cur) await blobs.put(history[0]!.storagePath, cur, "application/x-minik-island");
-  await blobs.put(storagePaths.current(pid), src, "application/x-minik-island");
-  await db.set(paths.saveMeta(pid), { ...meta, checksum: toHex(sha256(src)), updatedAt: clock.nowMs(), history } satisfies SaveMetaDoc);
-  return ok({ seq: meta.seq });
+  const items: BackupListResponse["items"] = [];
+  const add = async (id: string, path: string, deviceId: string): Promise<void> => {
+    const bytes = await blobs.get(path);
+    const m = bytes ? metaOfStoredSave(env, bytes, deviceId, clock.nowMs()) : null;
+    if (m) items.push({ id, meta: m });
+  };
+  for (const h of meta?.history ?? []) await add(`history/${h.seq}`, h.storagePath, h.deviceId);
+  for (const f of await blobs.list(`saves/${pid}/conflict/`)) {
+    const m = /\/conflict\/([0-9a-f-]{36})-(\d+)\.minik$/.exec(f.path);
+    if (m) await add(`conflict/${m[1]}-${m[2]}`, f.path, m[1]!);
+  }
+  return ok({ items });
+}
+
+/**
+ * Yedek geri yukleme: sunucu dosyalari DEGISTIRMEZ, yalniz indirme yolunu verir. Istemci dosyayi indirir, ayni
+ * dogrulayicidan gecirir, yerel yedek alir ve yeni baslangic olarak iter; boylece `vv` tekdurze artar (docs/40 s6 degismezler).
+ */
+export async function backupRestore(env: Env, caller: Caller, raw: unknown): Promise<Res<BackupRestoreResponse>> {
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  const parsed = BackupRestoreRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const { db, blobs } = env.deps;
+  const pid = me.value.id;
+  let path: string | undefined;
+  const h = HISTORY_ID.exec(parsed.data.id);
+  const c = CONFLICT_ID.exec(parsed.data.id);
+  if (h) path = (await db.get<SaveMetaDoc>(paths.saveMeta(pid)))?.history.find((e) => e.seq === Number(h[1]))?.storagePath;
+  else if (c) path = storagePaths.conflict(pid, c[1]!, Number(c[2]));
+  if (!path || !(await blobs.get(path))) return fail("not_found");
+  return ok({ path });
 }
 
 export const friendBlock = (env: Env, caller: Caller, input: { friendId: string }): Promise<Res<void>> => friendRemove(env, caller, { friendId: input.friendId, block: true });

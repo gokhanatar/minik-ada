@@ -3,10 +3,11 @@ import type { PlanBody } from "@minik/schema";
 import { creationFixture } from "@minik/testkit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MS } from "../config";
-import { caller, makeEnv, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
+import { caller, DEVICE_1, makeEnv, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { AccountDoc, ConsentDoc, IslandMetaDoc, ModerationQueueItem, PlayerDoc, PublishedPlanDoc } from "../types";
 import { storagePaths } from "./common";
-import { consentGrant, consentRevoke, onUserCreate, profileClaims, profileCreate } from "./account";
+import { AccountLinkResponse, type AccountLinkRequest } from "@minik/schema";
+import { accountLink, consentGrant, consentRevoke, onUserCreate, profileClaims, profileCreate } from "./account";
 import { planPublish } from "./plans";
 
 const UID = "uid-parent";
@@ -174,5 +175,50 @@ describe("planPublish", () => {
     const path = `plans-incoming/${PLAYER_B}/planAAAA9.minikplan`;
     await t.blobs.put(path, planFile("Ada"), "application/x-minik-plan");
     expect(await planPublish(t.env, path, "friends")).toMatchObject({ code: "consent_required" });
+  });
+});
+
+describe("accountLink (docs/40 s3.2 adim 3)", () => {
+  const link = (t: TestEnv, uid: string, o: Partial<AccountLinkRequest> & { requestId: string }) =>
+    accountLink(t.env, caller(uid, null), { playerId: PLAYER_A, deviceId: DEVICE_1, ...o });
+  async function profile(t: TestEnv): Promise<NonNullable<AccountLinkRequest["profile"]>> {
+    const wp = t.env.content.rule<{ adjectives: string[]; nouns: string[] }>("word-picker")!;
+    return { ageBand: "under_13", nick: { adjId: wp.adjectives[0]!, nounId: wp.nouns[0]! }, emblem: [1, 2, 3] };
+  }
+
+  it("kayit yok -> olusturur (rekeyed:false); ayni uid ikinci cihaz -> ayni profil, hadCloudSave bulut kaydina bagli; yanit ortak semani saglar", async () => {
+    const t = makeEnv();
+    await onUserCreate(t.env, { uid: UID });
+    const first = await link(t, UID, { requestId: "link0001", profile: await profile(t) });
+    expect(first).toEqual({ ok: true, value: { playerId: PLAYER_A, rekeyed: false, hadCloudSave: false } });
+    expect(await t.db.get<PlayerDoc>(`players/${PLAYER_A}`)).toMatchObject({ ownerUid: UID });
+    await t.db.set(`players/${PLAYER_A}/private/save`, { seq: 1 });
+    const second = await link(t, UID, { requestId: "link0002" });
+    expect(second).toEqual({ ok: true, value: { playerId: PLAYER_A, rekeyed: false, hadCloudSave: true } });
+    expect(AccountLinkResponse.parse((second as { value: unknown }).value)).toBeTruthy();
+    // Ayni istek tekrar: ilk sonuc.
+    expect(await link(t, UID, { requestId: "link0001", profile: await profile(t) })).toEqual(first);
+  });
+  it("baska uid'ye ait playerId -> kimlik cakismasi: yeni playerId, rekeyed:true", async () => {
+    const t = makeEnv();
+    await onUserCreate(t.env, { uid: UID });
+    await onUserCreate(t.env, { uid: "uid-b" });
+    await link(t, UID, { requestId: "link0003", profile: await profile(t) });
+    const r = await link(t, "uid-b", { requestId: "link0004", profile: await profile(t) });
+    expect(r).toMatchObject({ ok: true, value: { rekeyed: true, hadCloudSave: false } });
+    const pid = (r as { value: { playerId: string } }).value.playerId;
+    expect(pid).not.toBe(PLAYER_A);
+    expect(pid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(await t.db.get<PlayerDoc>(`players/${pid}`)).toMatchObject({ ownerUid: "uid-b" });
+    expect(await t.db.get<PlayerDoc>(`players/${PLAYER_A}`)).toMatchObject({ ownerUid: UID });
+  });
+  it("hesap/profil/bicim hatalari", async () => {
+    const t = makeEnv();
+    expect(await link(t, UID, { requestId: "link0005", profile: await profile(t) })).toMatchObject({ code: "no_account" });
+    await onUserCreate(t.env, { uid: UID });
+    expect(await link(t, UID, { requestId: "link0006" })).toMatchObject({ code: "profile_required" });
+    expect(await link(t, UID, { requestId: "link0007", playerId: "not-a-uuid" })).toMatchObject({ code: "bad_player_id" });
+    expect(await accountLink(t.env, caller(UID, null), { playerId: PLAYER_A, deviceId: DEVICE_1 })).toMatchObject({ code: "bad_request" });
+    expect(await accountLink(t.env, caller(UID, null, { appCheck: false }), {})).toMatchObject({ code: "app_check_required" });
   });
 });

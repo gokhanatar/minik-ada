@@ -9,6 +9,7 @@ import type { Unsubscribe } from "@minik/services";
 /** Çağrılabilir Function adları (docs/40 §3.10, docs/29 §3.8, docs/43 §3.9). Sunucu işi ayrıdır. */
 export type CallableName =
   | "accountLink"
+  | "profileActivate"
   | "consentGet"
   | "consentRequest"
   | "consentRevoke"
@@ -42,8 +43,8 @@ export interface CallPort {
 }
 
 export interface FilePort {
-  /** `meta.ticket`: yükleme bileti (Storage özel meta verisi, docs/40 §3.4 adım 2). */
-  put(path: string, bytes: Uint8Array, meta?: { contentType?: string; ticket?: string }): Promise<void>;
+  /** `path`: sunucunun bilette verdiği yükleme yolu (`UploadTicket.uploadPath`, docs/40 §3.4 adım 2); Storage kuralları sahibi ve boyutu denetler. */
+  put(path: string, bytes: Uint8Array, meta?: { contentType?: string }): Promise<void>;
   get(path: string, maxBytes: number): Promise<Uint8Array>;
 }
 
@@ -78,6 +79,8 @@ export interface AuthPort {
   linkParent(identity: ParentIdentity): Promise<{ uid: string; existing: boolean }>;
   signOut(): Promise<void>;
   onChange(fn: (uid: string | null) => void): Unsubscribe;
+  /** Kimlik belirtecini yeniler (sunucu özel talepleri yazdıktan sonra; ör. `profileActivate`). */
+  refreshToken?(): Promise<void>;
 }
 
 /** CDN getirme (içerik teslimi); tarayıcı `fetch` imzası. */

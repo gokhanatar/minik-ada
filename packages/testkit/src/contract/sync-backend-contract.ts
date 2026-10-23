@@ -23,6 +23,8 @@ export interface DeviceHandle {
 export type ContractSync = SyncService & { readonly backups: Uint8Array[] };
 
 export interface BackendHarness {
+  /** Bu koşunun oyuncu kimliği (UUID v4); yoksa `TEST_PLAYER`. Paylaşılan arka uçlarda (emülatör) her test temiz sunucu durumu için yeni kimlik kullanır. */
+  readonly playerId?: string;
   /** Bu cihazın senkron servisini, paylaşılan sunucuya bağlayarak üretir. */
   attach(deviceId: string, device: DeviceHandle, env: { content: ImportContent; contentVersion: string }): ContractSync;
   /** Test sonu temizlik (emülatörde oyuncu verisini siler). */
@@ -39,7 +41,7 @@ class Device {
     readonly deviceId: string,
     content: ContentDb,
   ) {
-    const root = createProfile({ playerId: TEST_PLAYER, deviceId, createdAt: 1_790_000_000_000, seed: 7, contentVersion: CV, appBuild: 1, manifestHash: "t" });
+    const root = createProfile({ playerId: harness.playerId ?? TEST_PLAYER, deviceId, createdAt: 1_790_000_000_000, seed: 7, contentVersion: CV, appBuild: 1, manifestHash: "t" });
     this.store = new Store(createRegistry(), root, { content });
     this.sync = harness.attach(deviceId, { getRoot: () => this.store.getRoot(), setRoot: (r) => (this.store = new Store(createRegistry(), r, { content })) }, { content, contentVersion: CV });
   }
@@ -150,6 +152,32 @@ export function syncBackendContract(name: string, make: () => Promise<BackendHar
       const backedUp = b.sync.backups.map((x) => importIsland(x, { content, contentVersion: CV })).map((r) => (r.ok ? encodePayload(r.snapshot) : null));
       expect(backedUp).toContainEqual(bOld);
       expect(b.sync.getState()).toBe("idle");
+    });
+
+    it("SYN-C18: yedek listesi üst veriyle gelir; eski yedeğin geri yüklenmesi onu yeni baş yapar (vv tekdüze), diğer cihaz çeker", async () => {
+      const { a, b } = await setup();
+      let firstSeq = 0;
+      let firstIsland: ReturnType<typeof island> | null = null;
+      for (let i = 0; i < 3; i++) {
+        a.change();
+        expect((await a.sync.syncNow("manual")).ok).toBe(true);
+        if (i === 0) {
+          firstSeq = a.root.meta.seq;
+          firstIsland = island(a.root);
+        }
+      }
+      const list = await a.sync.listCloudBackups();
+      expect(list.ok).toBe(true);
+      const items = list.ok ? list.value : [];
+      expect(items.length).toBeGreaterThanOrEqual(1);
+      for (const it of items) expect(it.meta.playerId).toBe(a.root.meta.playerId);
+      const old = items.find((x) => x.meta.seq === firstSeq);
+      expect(old, "ilk itme yedekler arasında").toBeDefined();
+      expect((await a.sync.restoreCloudBackup(old!.id)).ok).toBe(true);
+      expect(island(a.root)).toEqual(firstIsland);
+      expect(a.sync.getState()).toBe("idle");
+      expect(await b.sync.syncNow("launch")).toEqual({ ok: true, value: { status: "pulled" } });
+      expect(island(b.root)).toEqual(firstIsland);
     });
   });
 }

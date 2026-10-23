@@ -146,6 +146,27 @@ describe("FirebaseAccountService", () => {
     expect(n).toBe(1);
     expect(await a.requestDeletion("account", false)).toMatchObject({ ok: false });
   });
+
+  it("profil etkinleştirme: oturum yoksa sunucuya gitmez; varsa profileActivate + belirteç yenileme; hata fırlatmaz", async () => {
+    const off = stub({ uid: null });
+    expect(await make(off).activateProfile()).toEqual({ ok: true, value: "skipped" });
+    expect(off.log).toHaveLength(0);
+
+    const s = stub({ uid: "u1" });
+    let refreshed = 0;
+    s.rt.auth.refreshToken = async () => {
+      refreshed++;
+    };
+    s.replies.set("profileActivate", { pid: "p1", ab: "adult" });
+    expect(await make(s).activateProfile()).toEqual({ ok: true, value: "active" });
+    expect(s.log).toEqual([{ name: "profileActivate", data: { playerId: "p1" } }]);
+    expect(refreshed).toBe(1);
+
+    s.replies.set("profileActivate", new PortError("functions/permission-denied", "not_owner"));
+    const r = await make(s).activateProfile();
+    expect(r.ok).toBe(false);
+    expect(refreshed).toBe(1);
+  });
 });
 
 describe("FirebaseSocialService", () => {

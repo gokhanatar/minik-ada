@@ -31,3 +31,4 @@ export {
 export { Blueprint, Creation, CreationPartTuple, Drawing, PartBehavior, PartExtra, PartPattern, PlanBody, PlanEdge, PlanModule, PlanPartExtra, PlanPartRow, SocketEdge } from "./save-root";
 export * from "./content";
 export { EventInstance, EventsState } from "./save-root";
+export * from "./sync-wire";

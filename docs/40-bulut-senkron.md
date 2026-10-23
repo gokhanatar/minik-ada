@@ -99,7 +99,7 @@ type LinkOutcome = { playerId: PlayerId, rekeyed: boolean, hadCloudSave: boolean
 
 1. Uygulama ilk çevrim içi anahtarı açılana kadar Auth kullanmaz (onaysız kimlik oluşturulmaz).
 2. Ebeveyn kapısı + bildirim + VPC tamamlanınca: ebeveyn kimlik sağlayıcısıyla giriş -> `uid`.
-3. `accountLink` Function'ı: `{playerId, deviceId, saveMeta}` alır.
+3. `accountLink` Function'ı: `{requestId, playerId, deviceId, saveMeta?, profile?}` alır, `LinkOutcome` döner (tel biçimi §3.4.1). `profile` (`ageBand`, `nick{adjId,nounId}`, `emblem`) yalnızca yeni `players/{playerId}` belgesi yazılırken gerekir (kayıt yok ya da kimlik çakışması); yoksa `profile_required`.
    - `players/{playerId}` yok -> oluşturur (`ownerUid = uid`), `rekeyed: false`.
    - var ve `ownerUid == uid` -> aynı profil, ikinci cihaz; `hadCloudSave: true`.
    - var ve `ownerUid != uid` -> **kimlik çakışması**: sunucu yeni `playerId` üretir, `rekeyed: true` döner.
@@ -221,6 +221,26 @@ Aynı anda tek senkron; yenisi kuyruğa girer ve en son durumla birleşir (yaln�
 | `conflict` | doğal durakta çatışma kartı | "iki farklı ada var" |
 
 **Not (günlük tabanlı fark):** K9 komut günlüğünü senkron için de kullanılabilir kılar. 1.5'te bilinçli olarak kullanılmaz: sunucuda komut yeniden oynatma, maliyet ve hata yüzeyi ekler; tam dosya zaten küçüktür. Dosya boyutu veya çıkış trafiği bütçeyi aşarsa 2.0'da "son onaylı `seq`'ten bu yana günlük kuyruğu" yüklemesi eklenir; zarf ve `vv` buna uygundur.
+
+#### 3.4.1 Tel sözleşmesi (çağrılabilir yük biçimleri)
+
+Tek kaynak `packages/schema/src/sync-wire.ts` (Zod): istemci (`packages/services-firebase`), sunucu (`apps/server`) ve sahte sunucu (`packages/testkit/fake-server`) aynı şemaları kullanır; yük ayrıştırması her iki uçta yapılır, şemaya uymayan istek/yanıt hatadır (sessiz varsayılan yok). `SaveMeta` §3.3 ile aynı türdür. Tüm isteklerde `requestId` (8–64, `[A-Za-z0-9_-]`) idempotency anahtarıdır; oyuncu kimliği (`playerId`) istekte değil oturumdaki `pid` talebindedir (`syncBegin.meta.playerId` ona eşit olmalıdır).
+
+| Çağrı | İstek | Yanıt |
+|---|---|---|
+| `syncBegin` | `{requestId, meta: SaveMeta, appContentVersion, platform?}` | `{decision, ticket, downloadPath, server}` |
+| `syncResolve` | `{requestId, deviceId, seq, choice: "server" \| "local"}` | `{seq}` |
+| `backupList` | `{}` | `{items: [{id, meta: SaveMeta}]}` |
+| `backupRestore` | `{id}` | `{path}` |
+| `accountLink` | `{requestId, playerId, deviceId, saveMeta?, profile?}` | `{playerId, rekeyed, hadCloudSave}` |
+
+- **`decision`** adları §3.4 karar tablosundaki `cmp` sonuçlarıdır: `first` (sunucuda kayıt yok), `equal`, `ahead`, `behind`, `concurrent`; ek olarak `deferred` (sunucudaki kayıt daha yeni `contentVersion`/`saveVersion`'da, §5: ne it ne çek).
+- **`ticket`** = yükleme bileti `{uploadPath, checksum, maxBytes}` (adım 2): `first`, `ahead` ve `concurrent`'ta verilir; `uploadPath = saves/{playerId}/incoming/{deviceId}-{seq}.minik`, `checksum` istemcinin bildirdiği `meta.checksum`'dur ve yükleme bununla doğrulanır (uyuşmazsa `checksum_mismatch`, `current` etkilenmez). Diğer kararlarda `null`.
+- **`downloadPath`**: `behind` ve `concurrent`'ta sunucudaki `current` dosyasının yolu; `server`: sunucudaki güncel `SaveMeta` (çatışma kartı §3.5), kayıt yoksa `null`.
+- **`concurrent`'ta da yerel dal yüklenir**: sunucu dosyayı doğrular ve `conflict/{deviceId}-{seq}.minik` altına alır, `devices/{deviceId}.syncState = "conflict"` yazar (adım 5'). Böylece seçilmeyen dal hangi seçim yapılırsa yapılsın sunucuda 30 gün durur (§3.5 kural 2).
+- **`syncResolve.choice`** sunucu dilindedir: `server` = uzak dal kalır (arayüzdeki "remote"), `local` = yüklenmiş yerel dal baş olur. `seq` = yüklenmiş yerel dalın `seq`'idir. `local`: `conflict/`'taki dosya `current` olur, eski `current` `conflict/{eskiDeviceId}-{eskiSeq}.minik` altına taşınır, `vv` eleman bazında en büyük olur. `server`: `conflict/` dosyası silinmez (30 günde temizlenir). Hiçbir seçimde dal silinmez.
+- **Yedekler** = `history/` (son 3) + `conflict/` (30 gün). `id` opaktır: `history/{seq}` veya `conflict/{deviceId}-{seq}`; `meta` dosyadan türetilir. **`backupRestore` sunucuda dosya değiştirmez**, yalnızca indirme yolunu verir; istemci dosyayı indirir, §3.4 çekme doğrulayıcısından geçirir, yerel yedek alır ve sonucu yeni baş olarak iter (`seq` artar). Böylece `vv` tekdüze kalır (§6 değişmezler) ve diğer cihazlar normal `behind` yoluyla çeker.
+- **`platform`** (`ios|android|web`, varsayılan `web`) yalnızca `devices/{deviceId}.platform` içindir. Cihaz belgesine sunucu ayrıca son bileti (`ticketSeq`, `ticketChecksum`) yazar; yükleme bunlara karşı doğrulanır.
 
 ### 3.5 Çatışma ekranı
 
@@ -530,6 +550,8 @@ Bütçe aşımı izleme panosunda alarmdır; ilk önlem senkron aralığını uz
 
 ## 6. Test ve kabul ölçütleri
 
+**Tel sözleşmesi:** §3.4.1'deki yük biçimleri `packages/schema/src/sync-wire.ts` şemalarıyla tek yerde tanımlıdır; sahte sunucu da ham yükü aynı şemayla ayrıştırır, bu yüzden istemci-sunucu uyumsuzluğu emülatör olmadan da normal test takımında kırılır (`packages/services-firebase/src/wire.contract.test.ts`, `apps/server` işleyici testleri). Emülatör koşusunda her test yeni misafir `uid` + yeni `playerId` ile başlar (sunucu durumu testler arasında sızmaz).
+
 **Sözleşme testleri** (`packages/testkit`): her test `Null/Local`, `Fake` ve 1.5'te `Firebase` uygulamalarına karşı koşar; yetenek gerektiren testler yeteneği olmayan uygulamada "beklenen: unavailable/disabled" dalını doğrular.
 
 | Kimlik | Ölçüt |
@@ -556,6 +578,7 @@ Bütçe aşımı izleme panosunda alarmdır; ilk önlem senkron aralığını uz
 | SYN-C15 | Altın 1.0 kayıt arşivinin tamamı -> `accepted` |
 | SYN-C16 | İnci'si kazanılabilir toplamı aşan kayıt -> `accepted_flagged`, ada bayt-eşit, İnci kırpılmış |
 | SYN-C17 | Üç cihaz ayrışması -> her cihaz `current`'a karşı çözer; sonunda tek baş, kayıp yok (seçilmeyenler `conflict/`'ta) |
+| SYN-C18 | Yedek listesi `SaveMeta` ile gelir; eski yedeğin geri yüklenmesi onu yeni baş yapar (`vv` tekdüze), diğer cihaz `pulled` ile çeker (sunucuda dosya değişmez, tel biçimi §3.4.1) |
 
 **Özellik tabanlı:** rastgele {yerel değişiklik, it, çek, kopma, çöz} dizileri iki/üç sahte cihazda -> değişmezler: (a) hiçbir anlık görüntü sessizce kaybolmaz (her biri ya `current`'ın atasıdır ya `conflict/`'tadır ya yerel yedektedir), (b) `vv` tekdüze artar, (c) `current` her zaman geçerli kap.
 

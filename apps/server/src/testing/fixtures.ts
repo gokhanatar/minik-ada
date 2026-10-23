@@ -1,5 +1,5 @@
 import { createProfile, exportFullBackup, exportIsland } from "@minik/core";
-import type { SaveRoot } from "@minik/schema";
+import type { SaveRoot, SyncBeginRequest } from "@minik/schema";
 import { loadRepoContent } from "@minik/testkit";
 import type { Env } from "../handlers/common";
 import { ManualClock, memoryDeps } from "../memory";
@@ -129,4 +129,14 @@ export function fullSaveBytes(o: SaveOptions, exportedAt: number): Uint8Array {
 
 export function snapshotBytes(root: SaveRoot, exportedAt: number): Uint8Array {
   return exportIsland(root, { exportedAt, appVersion: "1.0.0", platform: "ios", includeDrawings: false });
+}
+
+/** Tel sozlesmesine uygun `syncBegin` istegi (docs/40 s3.4); alanlar gecersiz kilinabilir. */
+export function beginReq(o: { requestId: string; deviceId: string; seq: number; vv: Record<string, number>; playerId?: string; platform?: "ios" | "android" | "web"; appContentVersion?: string; checksum?: string }): SyncBeginRequest {
+  return {
+    requestId: o.requestId,
+    meta: { playerId: o.playerId ?? PLAYER_A, deviceId: o.deviceId, seq: o.seq, vv: o.vv, checksum: o.checksum ?? "c".repeat(64), size: 1000, saveVersion: 1, contentVersion: CV, as: 1, playTimeSec: 0, objectCount: 0, lastChangeAt: 0 },
+    appContentVersion: o.appContentVersion ?? CV,
+    ...(o.platform ? { platform: o.platform } : {}),
+  };
 }

@@ -96,6 +96,10 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
       }
     },
     signOut: () => wrap(() => signOut(auth)),
+    refreshToken: () =>
+      wrap(async () => {
+        await auth.currentUser?.getIdToken(true);
+      }),
     onChange: (fn) => onAuthStateChanged(auth, (u) => fn(u?.uid ?? null)),
   };
 
@@ -108,7 +112,6 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
       wrap(async () => {
         await uploadBytes(ref(storage, path), bytes, {
           ...(meta?.contentType ? { contentType: meta.contentType } : {}),
-          ...(meta?.ticket ? { customMetadata: { ticket: meta.ticket } } : {}),
         });
       }),
     get: (path, maxBytes) => wrap(async () => new Uint8Array(await getBytes(ref(storage, path), maxBytes))),

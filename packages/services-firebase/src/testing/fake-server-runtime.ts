@@ -1,5 +1,5 @@
 import type { FakeServer } from "@minik/testkit";
-import type { SaveMeta, ServiceResult } from "@minik/services";
+import type { ServiceResult } from "@minik/services";
 import { isObj } from "../errors";
 import { PortError, type AuthPort, type CallableName, type DocData, type DocPort, type FilePort, type Runtime } from "../ports";
 
@@ -44,38 +44,54 @@ class MemoryDocs implements DocPort {
 
 export class FakeServerRuntime implements Runtime {
   readonly docs = new MemoryDocs();
-  private readonly tickets = new Map<string, { requestId: string; meta: SaveMeta }>();
+  /** Çağıran bağlamı: gerçek sunucuda oturumun `pid` talebi; burada ilk `syncBegin`'den (ya da kurucudan) öğrenilir. */
+  private playerId: string | null;
   private clock = 1_790_000_000_000;
+  /** Yükleme yolu -> bileti isteyen `requestId` (sunucunun cihaz belgesine yazdığı `lastRequestId`). */
+  private readonly lastRequestId = new Map<string, string>();
 
-  constructor(private readonly server: FakeServer) {}
+  constructor(
+    private readonly server: FakeServer,
+    o: { playerId?: string; uid?: string } = {},
+  ) {
+    this.playerId = o.playerId ?? null;
+    this.uidValue = o.uid ?? "fake-uid";
+  }
+  private readonly uidValue: string;
 
   readonly auth: AuthPort = {
-    uid: () => "fake-uid",
+    uid: () => this.uidValue,
     isAnonymous: () => false,
-    ensureGuest: async () => "fake-uid",
-    linkParent: async () => ({ uid: "fake-uid", existing: false }),
+    ensureGuest: async () => this.uidValue,
+    linkParent: async () => ({ uid: this.uidValue, existing: false }),
     signOut: async () => {},
     onChange: () => () => {},
   };
 
+  private pid(): string {
+    if (!this.playerId) throw new PortError("failed-precondition", "no_active_profile");
+    return this.playerId;
+  }
+
+  /** Ham yük sunucuya OLDUĞU GİBİ gider (sunucu ortak şemayla ayrıştırır); yanıt da ham döner (istemci ayrıştırır). */
   readonly calls = {
     call: async (name: CallableName, data: unknown): Promise<unknown> => {
-      const d = isObj(data) ? data : {};
       switch (name) {
         case "syncBegin": {
-          const req = d as unknown as { requestId: string; meta: SaveMeta; appContentVersion: string };
-          const b = unwrap(await this.server.syncBegin(req));
-          if (b.ticket) this.tickets.set(b.ticket, { requestId: req.requestId, meta: req.meta });
-          return b;
+          const meta = isObj(data) && isObj(data["meta"]) ? data["meta"] : null;
+          if (meta && typeof meta["playerId"] === "string") this.playerId = meta["playerId"];
+          const res = unwrap(await this.server.syncBegin(data));
+          if (isObj(data) && typeof data["requestId"] === "string" && res.ticket) this.lastRequestId.set(res.ticket.uploadPath, data["requestId"]);
+          return res;
         }
-        case "syncResolve": {
-          unwrap(await this.server.chooseConflict(String(d["playerId"]), String(d["deviceId"]), d["choice"] === "remote" ? "remote" : "local"));
-          return {};
-        }
-        case "backupList": {
-          const ins = this.server.inspect(String(d["playerId"]));
-          return { items: [...ins.history, ...ins.conflict].map((s, i) => ({ id: `b-${i}`, meta: s.meta })) };
-        }
+        case "syncResolve":
+          return unwrap(await this.server.syncResolve(this.pid(), data));
+        case "backupList":
+          return unwrap(await this.server.backupList(this.pid()));
+        case "backupRestore":
+          return unwrap(await this.server.backupRestore(this.pid(), data));
+        case "accountLink":
+          return unwrap(await this.server.accountLink(this.uidValue, data));
         default:
           throw new PortError("unavailable", name);
       }
@@ -83,27 +99,22 @@ export class FakeServerRuntime implements Runtime {
   };
 
   readonly files: FilePort = {
-    put: async (path, bytes, meta) => {
+    put: async (path, bytes) => {
       const m = /^saves\/([^/]+)\/incoming\/([^/]+)-(\d+)\.minik$/.exec(path);
-      if (!m || !meta?.ticket) throw new PortError("unauthorized", path);
-      const t = this.tickets.get(meta.ticket);
-      const outcome = unwrap(await this.server.upload(meta.ticket, bytes));
+      if (!m) throw new PortError("unauthorized", path);
+      const outcome = unwrap(await this.server.upload(path, bytes));
       const [, pid, did] = m as unknown as [string, string, string];
-      const seq = t?.meta.seq ?? Number(m[3]);
+      const seq = Number(m[3]);
       // Sunucu tetikleyicisinin cihaz belgesine yazdığı sonuç (docs/40 §3.4 adım 5–6).
       this.docs.set(`players/${pid}/devices/${did}`, {
         lastSeq: seq,
         lastAckSeq: outcome === "conflict" ? 0 : seq,
         syncState: outcome === "conflict" ? "conflict" : "ok",
-        lastRequestId: t?.requestId ?? "",
+        lastRequestId: this.lastRequestId.get(path) ?? "",
         lastResult: outcome,
       });
     },
-    get: async (path) => {
-      const m = /^saves\/([^/]+)\/current\.minik$/.exec(path);
-      if (!m) throw new PortError("not-found", path);
-      return unwrap(await this.server.download(m[1]!));
-    },
+    get: async (path) => unwrap(await this.server.download(path)),
   };
 
   async fetchBytes(): Promise<Uint8Array> {

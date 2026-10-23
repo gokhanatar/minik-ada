@@ -1,6 +1,8 @@
+import { sha256, toHex } from "@minik/core";
 import { describe, expect, it } from "vitest";
+import { SyncBeginResponse } from "@minik/schema";
 import { LIMITS, MS } from "../config";
-import { caller, DEVICE_1, DEVICE_2, fullSaveBytes, makeEnv, PLAYER_A, seedPlayer, type TestEnv } from "../testing/fixtures";
+import { beginReq, caller, DEVICE_1, DEVICE_2, fullSaveBytes, makeEnv, PLAYER_A, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { DeviceDoc, IslandMetaDoc, PearlBalanceDoc, PlayerDoc, SaveMetaDoc } from "../types";
 import { storagePaths } from "./common";
 import { compareVectors, effectiveVisibility, onSaveUploaded, syncBegin } from "./sync";
@@ -13,10 +15,13 @@ async function setup(features: Array<"cloudSave" | "friendsVisit"> = ["cloudSave
   return t;
 }
 
-async function upload(t: TestEnv, o: { deviceId: string; seq: number; vv?: Record<string, number>; playerId?: string; metaDeviceId?: string }): Promise<string> {
+type UploadOpts = { deviceId: string; seq: number; vv?: Record<string, number>; playerId?: string; metaDeviceId?: string };
+function saveBytes(t: TestEnv, o: UploadOpts): Uint8Array {
+  return fullSaveBytes({ playerId: o.playerId ?? PLAYER_A, deviceId: o.metaDeviceId ?? o.deviceId, seq: o.seq, ...(o.vv ? { vv: o.vv } : {}), createdAt: t.clock.nowMs() - 20 * MS.day }, t.clock.nowMs());
+}
+async function upload(t: TestEnv, o: UploadOpts): Promise<string> {
   const path = storagePaths.incoming(PLAYER_A, o.deviceId, o.seq);
-  const bytes = fullSaveBytes({ playerId: o.playerId ?? PLAYER_A, deviceId: o.metaDeviceId ?? o.deviceId, seq: o.seq, ...(o.vv ? { vv: o.vv } : {}), createdAt: t.clock.nowMs() - 20 * MS.day }, t.clock.nowMs());
-  await t.blobs.put(path, bytes, "application/x-minik-island");
+  await t.blobs.put(path, saveBytes(t, o), "application/x-minik-island");
   return path;
 }
 
@@ -33,35 +38,55 @@ describe("surum vektoru", () => {
 describe("syncBegin", () => {
   it("onay yoksa reddeder; App Check ve aktif profil gerekir", async () => {
     const t = await setup([]);
-    const r = await syncBegin(t.env, caller(UID, PLAYER_A), { requestId: "r0000001", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 } });
+    const r = await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: "r0000001", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 } }));
     expect(r).toMatchObject({ ok: false, code: "consent_required" });
-    expect(await syncBegin(t.env, caller(UID, PLAYER_A, { appCheck: false }), { requestId: "r0000002", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} })).toMatchObject({ ok: false, code: "app_check_required" });
-    expect(await syncBegin(t.env, caller(UID, null), { requestId: "r0000003", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} })).toMatchObject({ ok: false, code: "no_active_profile" });
+    expect(await syncBegin(t.env, caller(UID, PLAYER_A, { appCheck: false }), beginReq({ requestId: "r0000002", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} }))).toMatchObject({ ok: false, code: "app_check_required" });
+    expect(await syncBegin(t.env, caller(UID, null), beginReq({ requestId: "r0000003", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} }))).toMatchObject({ ok: false, code: "no_active_profile" });
   });
   it("baskasinin profili icin bilet verilmez", async () => {
     const t = await setup();
-    const r = await syncBegin(t.env, caller("uid-other", PLAYER_A), { requestId: "r0000004", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} });
+    const r = await syncBegin(t.env, caller("uid-other", PLAYER_A), beginReq({ requestId: "r0000004", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} }));
     expect(r).toMatchObject({ ok: false, code: "not_owner" });
   });
-  it("ilk yukleme -> bilet; sunucuda kayit varken esit -> up_to_date; geride -> pull; eszamanli -> conflict", async () => {
+  it("ilk yukleme -> bilet; sunucuda kayit varken esit -> equal; geride -> behind; ileride -> ahead; eszamanli -> concurrent (+bilet)", async () => {
     const t = await setup();
-    const first = await syncBegin(t.env, caller(UID, PLAYER_A), { requestId: "r0000005", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 } });
-    expect(first).toMatchObject({ ok: true, value: { decision: "first", uploadPath: storagePaths.incoming(PLAYER_A, DEVICE_1, 1), maxBytes: LIMITS.saveMaxBytes } });
+    const first = await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: "r0000005", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: { [DEVICE_1]: 1 }, checksum: toHex(sha256(saveBytes(t, { deviceId: DEVICE_1, seq: 1 }))) }));
+    expect(first).toMatchObject({ ok: true, value: { decision: "first", ticket: { uploadPath: storagePaths.incoming(PLAYER_A, DEVICE_1, 1), checksum: toHex(sha256(saveBytes(t, { deviceId: DEVICE_1, seq: 1 }))), maxBytes: LIMITS.saveMaxBytes }, downloadPath: null, server: null } });
     await onSaveUploaded(t.env, await upload(t, { deviceId: DEVICE_1, seq: 1 }));
-    const d = async (vv: Record<string, number>, seq = 1) => (await syncBegin(t.env, caller(UID, PLAYER_A), { requestId: "r000" + Math.random().toString(36).slice(2, 8), deviceId: DEVICE_2, platform: "android", seq, vv })) as { ok: true; value: { decision: string; downloadPath: string | null } };
-    expect((await d({ [DEVICE_1]: 1 })).value.decision).toBe("up_to_date");
-    expect((await d({ [DEVICE_1]: 0 })).value).toMatchObject({ decision: "pull", downloadPath: storagePaths.current(PLAYER_A) });
-    expect((await d({ [DEVICE_1]: 2 })).value.decision).toBe("push");
-    expect((await d({ [DEVICE_2]: 1, [DEVICE_1]: 1 })).value.decision).toBe("push");
-    expect((await d({ [DEVICE_2]: 1 })).value.decision).toBe("conflict");
+    let n = 0;
+    // Her yanit tel sozlesmesini (istemci ve sahte sunucuyla ortak sema) saglamali.
+    const d = async (vv: Record<string, number>, seq = 1, extra: { appContentVersion?: string } = {}) => {
+      const r = await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: `r000b${++n}xx`, deviceId: DEVICE_2, platform: "android", seq, vv, ...extra }));
+      if (!r.ok) throw new Error(r.code);
+      return SyncBeginResponse.parse(r.value);
+    };
+    expect((await d({ [DEVICE_1]: 1 })).decision).toBe("equal");
+    expect(await d({ [DEVICE_1]: 0 })).toMatchObject({ decision: "behind", ticket: null, downloadPath: storagePaths.current(PLAYER_A), server: { seq: 1, deviceId: DEVICE_1, vv: { [DEVICE_1]: 1 } } });
+    expect(await d({ [DEVICE_1]: 2 })).toMatchObject({ decision: "ahead", ticket: { uploadPath: storagePaths.incoming(PLAYER_A, DEVICE_2, 1) } });
+    expect((await d({ [DEVICE_2]: 1, [DEVICE_1]: 1 })).decision).toBe("ahead");
+    expect(await d({ [DEVICE_2]: 1 })).toMatchObject({ decision: "concurrent", ticket: { uploadPath: storagePaths.incoming(PLAYER_A, DEVICE_2, 1) }, downloadPath: storagePaths.current(PLAYER_A) });
+  });
+  it("sunucudaki kayit daha yeni icerik surumundeyse deferred (bilet yok)", async () => {
+    const t = await setup();
+    await onSaveUploaded(t.env, await upload(t, { deviceId: DEVICE_1, seq: 1 }));
+    const r = await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: "r0000def", deviceId: DEVICE_2, seq: 1, vv: { [DEVICE_2]: 1 }, appContentVersion: "0.9.0" }));
+    expect(r).toMatchObject({ ok: true, value: { decision: "deferred", ticket: null, downloadPath: null } });
+  });
+  it("bozuk yuk ve baska oyuncunun ust verisi reddedilir; beklenen checksum'a uymayan yukleme reddedilir", async () => {
+    const t = await setup();
+    expect(await syncBegin(t.env, caller(UID, PLAYER_A), { requestId: "r0000bad", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} })).toMatchObject({ ok: false, code: "bad_request" });
+    expect(await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: "r0000oth", deviceId: DEVICE_1, seq: 1, vv: {}, playerId: "99999999-9999-4999-8999-999999999999" }))).toMatchObject({ ok: false, code: "not_owner" });
+    await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: "r0000chk", deviceId: DEVICE_1, seq: 1, vv: { [DEVICE_1]: 1 }, checksum: "f".repeat(64) }));
+    expect(await onSaveUploaded(t.env, await upload(t, { deviceId: DEVICE_1, seq: 1 }))).toMatchObject({ outcome: "rejected", reason: "checksum_mismatch" });
+    expect(await t.db.get(`players/${PLAYER_A}/private/save`)).toBeUndefined();
   });
   it("hiz siniri: saatte 30 istek", async () => {
     const t = await setup();
     let last: unknown;
-    for (let i = 0; i < 31; i++) last = await syncBegin(t.env, caller(UID, PLAYER_A), { requestId: `rl${String(i).padStart(6, "0")}`, deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} });
+    for (let i = 0; i < 31; i++) last = await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: `rl${String(i).padStart(6, "0")}`, deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} }));
     expect(last).toMatchObject({ ok: false, code: "rate_limited" });
     t.clock.advance(MS.hour + 1);
-    expect(await syncBegin(t.env, caller(UID, PLAYER_A), { requestId: "after0001", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} })).toMatchObject({ ok: true });
+    expect(await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: "after0001", deviceId: DEVICE_1, platform: "ios", seq: 1, vv: {} }))).toMatchObject({ ok: true });
   });
 });
 
@@ -73,7 +98,7 @@ describe("onSaveUploaded", () => {
     expect(r).toMatchObject({ outcome: "promoted", trust: "verified" });
     expect(await t.blobs.get(path)).toBeUndefined();
     expect(await t.blobs.get(storagePaths.current(PLAYER_A))).toBeDefined();
-    expect(await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`)).toMatchObject({ seq: 1, vv: { [DEVICE_1]: 1 } });
+    expect(await t.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`)).toMatchObject({ seq: 1, vv: { [DEVICE_1]: 1 }, playerId: PLAYER_A, deviceId: DEVICE_1, contentVersion: "1.0.0" });
     expect(await t.db.get<DeviceDoc>(`players/${PLAYER_A}/devices/${DEVICE_1}`)).toMatchObject({ lastAckSeq: 1, syncState: "ok" });
     expect(await t.db.get<PlayerDoc>(`players/${PLAYER_A}`)).toMatchObject({ trust: "verified" });
     expect(await t.db.get<PearlBalanceDoc>(`pearlLedger/${PLAYER_A}`)).toMatchObject({ balance: 0 });
