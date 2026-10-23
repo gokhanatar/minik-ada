@@ -16,6 +16,9 @@ Tüm İP-00..23, backend katmanı (kurulu, kapalı, deploy yok) + be-align, mini
 2. docs/66 sonu tam tarama.
 3. Kullanıcı telefonda deneyecek: Android debug APK hazırla + kurulum adımları; iOS Mac adımları `docs/store/ios-derleme-mac.md`.
 
+## Bulut oturumu notu (2026-10-23)
+Üç wip dalının son hali GitHub'da ("WIP: buluta taşıma öncesi ara kayıt", doğrulanmadı). Bulutta: `pnpm install`, dalı al, işi bitir, master'a birleştir, `node scripts/verify-all.mjs --push`. Bulutta yük sorunu yok; ajanlar paralel çalışabilir.
+
 ## Çalışma düzeni
 - En çok 3 ajan (makine yükü testleri öldürüyor). pnpm install sırayla: `node scripts/agent-worktree.mjs klasör:dal`.
 - Push yalnız `verify-all` yeşilse (vitest en çok 3 süreç).
