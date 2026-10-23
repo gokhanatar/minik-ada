@@ -16,9 +16,9 @@ export interface Finding {
 }
 
 /** docs/24 §3.3 tablosundan altın değerler. */
-const GOLDEN_AS: Record<number, number> = { 2: 174, 5: 906, 10: 3155, 15: 6545, 20: 10986, 21: 13175, 25: 26258, 28: 42683, 32: 79039, 36: 142271, 40: 250426 };
+const GOLDEN_AS: Record<number, number> = { 2: 174, 5: 906, 10: 3155, 15: 6545, 20: 10986, 21: 13157, 25: 26079, 28: 42219, 32: 77753, 36: 139194, 40: 243675 };
 /** docs/09 §3.4 Sikke sütunu (n = 0..31). */
-const GOLDEN_PARCEL = [200, 270, 360, 490, 660, 900, 1200, 1650, 2200, 3000, 4000, 5450, 7350, 9900, 13500, 18000, 24500, 33000, 44500, 60000, 81000, 110000, 145000, 200000, 270000, 365000, 490000, 660000, 890000, 1205000, 1625000, 2195000];
+const GOLDEN_PARCEL = [200, 270, 360, 490, 660, 900, 1200, 1650, 2200, 3000, 4000, 5450, 7350, 9900, 13500, 18000, 24500, 33000, 44500, 51000, 58500, 67500, 77500, 89000, 105000, 120000, 135000, 155000, 180000, 205000, 235000, 275000];
 /** docs/11 §3.3 malzemenin ilk erişildiği AS (D7). */
 const D7_FIRST: Record<string, number> = { odun: 1, tas: 1, lif: 1, kil: 1, tahta: 3, kumas: 5, tugla: 5, metal: 7, kristal: 13, cam: 14 };
 
@@ -126,7 +126,7 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
   const bandBad = cfg.quests.byBand.filter(([lo, hi, n]) => q10.filter((q) => q.as >= lo && q.as <= hi).length !== n);
   add("Görev dağılımı 20/22/17/1 (docs/27)", bandBad.length === 0 && q10.length === 60, `${q10.length} görev; ${bandBad.length === 0 ? "bantlar tutuyor" : `farklı bant: ${bandBad.map(([lo, hi]) => `${lo}-${hi}`).join(", ")}`}`);
   const tut = q10.slice(0, cfg.quests.tutorialCount).reduce((s, q) => s + q.sikke, 0);
-  add("Öğretici Sikke toplamı 1.050", tut === 1050, `${tut}`);
+  add("Öğretici Sikke toplamı 800 (+200 başlangıç)", tut === 800 && cfg.sikke.start === 200, `${tut} + ${cfg.sikke.start}`);
 
   // İçerik paketiyle tutarlılık.
   const cpBad = content.decor.filter((d) => d.cpValue !== cfg.cp.placeUnique[d.sizeClass]);

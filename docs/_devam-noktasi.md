@@ -1,25 +1,25 @@
-# Devam noktası (2026-10-23, ara verildi)
+# Devam noktası (2026-10-22, 14:00 durdurma)
 
 Plan: `docs/66-1.0-is-paketleri.md` (Dalga 4 sonda).
 
-## origin/master (doğrulanmış: 173 dosya, 3031 test, tüm kapılar yeşil)
-Tüm İP-00..23, backend katmanı (kurulu, kapalı, deploy yok) + be-align, mini oyunlar, kısa öğretici.
+## origin/master'da (doğrulanmış, 2755+ test yeşil)
+Tüm İP-00..17, İP-18 bina eylemleri, İP-20 geri dönüşüm kutusu, İP-22 hata ekranları, UX turları, büyük ada, varyantlar (1317 dekor), ekonomi döngüsü, öğretici (ilk sürüm), editör + Serbest/Usta, yaratıcılık 2 (baskı/Canlandır/desen/aç-değiştir), İP-21 Defter (43/36), İP-25 yayın kapanışı.
 
-## Yarım (ajanlar durduruldu; işleri dalda/klasörde)
-- `wip/eco2` (1f1e8a3 + klasör `.claude/worktrees/e-eco2` içinde commitlenmemiş docs işi olabilir): 12 alarmdan 6 kırmızı kaldı (A1-A5, A16). Kalan: en iyi ayarı sabitle, master'ı al, doğrula, docs/24-09-20-26 güncelle, kapanmayanları "bilinen açık" yaz.
-- `wip/ip24` (dd17c84, klasör `f-ip24`): check-icons, a11y testi, footprint, overflow tarayıcısı hazır. Kalan: sayfayı yeniden yükleyen düğmeyi bul, buttons.spec tüm yüzeyler, overflow tr + pseudo dilleri, footprint düğme kutusu %16,2 → bütçeye sok.
-- `wip/fs-fix` (klasör `g-fs`, commit yok): first-session e2e 2 test kırmızı; öğretici "geri al" adımında `.history` düğmesi görünmüyor (nesne seçili). Ürün kuralı: geri al açıldıktan sonra hep görünür.
-- Backend küçükleri: emülatör sözleşme "socket hang up"; istemci `profileActivate` çağırmıyor.
+## Yerel master'da ama DOĞRULANMADI (origin'e push edilmedi; yedek: `wip/master-unverified`)
+8 commit: be-client, be-admin, ip19 mini oyunlar, be-server birleşmeleri + birleştirme düzeltmeleri (müzik/deniz sayfası çakışması — mini oyun sürümü tutuldu, İnci 136; depcruise firebase kuralı server/admin'e izin). İLK İŞ: `git checkout master && git reset --hard origin/wip/master-unverified` (gerekirse) ve boş makinede tam doğrulama (content:build, typecheck, test, lint, i18n:check, check-scope, check-sdk, check-backend-security); yeşilse origin/master'a push.
 
-## Sonra
-1. Yukarıdakileri bitir, birleştir, `node scripts/verify-all.mjs --push`.
-2. docs/66 sonu tam tarama.
-3. Kullanıcı telefonda deneyecek: Android debug APK hazırla + kurulum adımları; iOS Mac adımları `docs/store/ios-derleme-mac.md`.
+## Yarım (wip/*)
+- `wip/ip23`: kısa öğretici (~8-10 dk çekirdek + bağlamsal ipuçları), başlangıç ağaç/kaya, çift başlangıç parası düzeltmesi, first-session e2e, sesli yönlendirme kararı.
+- `wip/eco2`: ekonomi dengesi 2. tur (12 kırmızı alarm, tam mod sim).
 
-## Bulut oturumu notu (2026-10-23)
-Üç wip dalının son hali GitHub'da ("WIP: buluta taşıma öncesi ara kayıt", doğrulanmadı). Bulutta: `pnpm install`, dalı al, işi bitir, master'a birleştir, `node scripts/verify-all.mjs --push`. Bulutta yük sorunu yok; ajanlar paralel çalışabilir.
+## Sıradaki
+1. Yukarıdaki doğrulama + push.
+2. wip/ip23 ve wip/eco2'yi bitir ve birleştir.
+3. İP-24 arayüz kapısı (taşma=0 testte kırmızı, tüm paneller, düğme tarayıcısı, HUD alan bütçesi).
+4. Backend hizalama: admin ↔ server moderationQueue alanları (priority/kind/status), istemci+sunucu emülatör sözleşme koşusu, Apple sertifika zinciri testi, build:functions.
+5. Bilinen küçükler: storage_view etkinliği reddediliyor; tanılama günlüğü dışa aktarma bağlanmadı; mini oyun görevleri yok; hesap bağlama yerel eklentisi yok; QR kamera tarama yok.
+6. En son tam tarama (docs/66 sonu).
 
 ## Çalışma düzeni
-- En çok 3 ajan (makine yükü testleri öldürüyor). pnpm install sırayla: `node scripts/agent-worktree.mjs klasör:dal`.
-- Push yalnız `verify-all` yeşilse (vitest en çok 3 süreç).
-- Kayıt satırı çakışmasında iki tarafı tut; içerik/ayar çakışmasında anlamsal birleştir.
+- Aynı anda en çok 4-5 ajan; pnpm install'ları sırayla ben yaparım; ajanlar yalnız kendi alan testlerini koşar; tam takımı ben koşarım; push yalnız tam doğrulama yeşilse.
+- Kayıt satırı çakışmalarında iki tarafı tut; içerik/ayar çakışmalarında anlamsal birleştir (kör birleştirme CatalogTile'ı bozmuştu).

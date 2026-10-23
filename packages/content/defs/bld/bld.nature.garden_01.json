@@ -147,7 +147,7 @@
       "capacity": {
         "beds": 3
       },
-      "cpValue": 120,
+      "cpValue": 85,
       "gather": [
         {
           "res": "res.raw.fiber_01",
@@ -316,7 +316,7 @@
         "beds": 4,
         "brush.kinds": 3
       },
-      "cpValue": 150,
+      "cpValue": 100,
       "gather": [
         {
           "res": "res.raw.fiber_01",
@@ -533,7 +533,7 @@
         "beds": 5,
         "brush.kinds": 5
       },
-      "cpValue": 200,
+      "cpValue": 95,
       "gather": [
         {
           "res": "res.raw.fiber_01",
@@ -730,7 +730,7 @@
         "beds": 6,
         "brush.kinds": 7
       },
-      "cpValue": 260,
+      "cpValue": 105,
       "needsSpec": true,
       "gather": [
         {
@@ -968,7 +968,7 @@
         "beds": 6,
         "brush.kinds": 8
       },
-      "cpValue": 340,
+      "cpValue": 280,
       "gather": [
         {
           "res": "res.raw.fiber_01",

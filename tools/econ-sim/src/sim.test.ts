@@ -40,7 +40,7 @@ describe("formüller core ve dokümanlarla aynı", () => {
   });
 
   it("parsel fiyatı docs/09 §3.4 tablosu", () => {
-    expect([0, 1, 4, 6, 10, 17, 21, 31].map((n) => parcelPrice(DEFAULT_CONFIG, n))).toEqual([200, 270, 660, 1200, 4000, 33000, 110000, 2195000]);
+    expect([0, 1, 4, 6, 10, 17, 21, 31].map((n) => parcelPrice(DEFAULT_CONFIG, n))).toEqual([200, 270, 660, 1200, 4000, 33000, 67500, 275000]);
   });
 
   it("yükseltme Sikke'si docs/11 §3.2 (D5)", () => {
@@ -48,12 +48,12 @@ describe("formüller core ve dokümanlarla aynı", () => {
   });
 
   it("yaratım, kopya ve yenilik çarpanları docs/24 §3.1-3.2", () => {
-    expect(creationCp(DEFAULT_CONFIG, 4, 12, 1)).toBe(30 + 12 + 10);
-    expect(creationCp(DEFAULT_CONFIG, 4, 12, 15)).toBe(26);
-    expect(creationCp(DEFAULT_CONFIG, 0, 4, 40)).toBe(6);
+    expect(creationCp(DEFAULT_CONFIG, 4, 12, 1)).toBe(65 + 20 + 10);
+    expect(creationCp(DEFAULT_CONFIG, 4, 12, 15)).toBe(47);
+    expect(creationCp(DEFAULT_CONFIG, 0, 4, 40)).toBe(13);
     expect(creationCp(DEFAULT_CONFIG, 0, 2, 1)).toBe(0);
     expect([0, 1, 2, 3].map((p) => copyCp(DEFAULT_CONFIG, 20, p))).toEqual([20, 10, 5, 0]);
-    expect(novelty(DEFAULT_CONFIG, 15, true)).toBe(3);
+    expect(novelty(DEFAULT_CONFIG, 15, true)).toBe(2);
     expect(novelty(DEFAULT_CONFIG, 3, true)).toBe(1);
     expect(novelty(DEFAULT_CONFIG, 15, false)).toBe(15);
   });
@@ -61,7 +61,7 @@ describe("formüller core ve dokümanlarla aynı", () => {
   it("varsayılan yapılandırmada statik denetimler temiz (kapsama ve içerik farkları hariç)", () => {
     const cat = buildCatalog(DEFAULT_CONFIG, content);
     const f = staticAudit(DEFAULT_CONFIG, cat, content).findings;
-    for (const rule of ["AS eşikleri = @minik/core", "AS eşikleri = docs/24 §3.3", "Parsel fiyatı = docs/09 §3.4", "%60 kuralı (docs/24 §3.9-4)", "Yakınsama şartı max_r sum 1/T < 1", "İlham tavanı kuralı", "Görev dağılımı 20/22/17/1 (docs/27)", "Öğretici Sikke toplamı 1.050"]) {
+    for (const rule of ["AS eşikleri = @minik/core", "AS eşikleri = docs/24 §3.3", "Parsel fiyatı = docs/09 §3.4", "%60 kuralı (docs/24 §3.9-4)", "Yakınsama şartı max_r sum 1/T < 1", "İlham tavanı kuralı", "Görev dağılımı 20/22/17/1 (docs/27)", "Öğretici Sikke toplamı 800 (+200 başlangıç)"]) {
       expect(f.find((x) => x.rule === rule)?.ok, rule).toBe(true);
     }
   });
@@ -118,10 +118,12 @@ describe("bozuk yapılandırma alarmları tetikler", () => {
     expect(alarmsFor(cfg, {})["A12"]!.durum).toBe("kirmizi");
   });
 
-  it("istek ödülü core coinReward ile aynı doğrusal kural", () => {
+  it("istek ödülü core coinReward ile aynı kural", () => {
     const cfg = cloneConfig();
     expect(cfg.income.requestBase).toBe(npc.REQUEST_COIN.base);
     expect(cfg.income.requestSlope).toBe(npc.REQUEST_COIN.slope);
+    expect(cfg.income.requestQuad).toBe(npc.REQUEST_COIN.quad);
+    expect(cfg.income.requestQuadFrom).toBe(npc.REQUEST_COIN.quadFrom);
     for (const as of [1, 6, 15, 25]) expect(requestSikke(cfg, as, 1)).toBe(npc.coinReward(as, 100));
   });
 
@@ -135,7 +137,7 @@ describe("bozuk yapılandırma alarmları tetikler", () => {
   it("bol İlham A10'u tetikler", () => {
     const cfg = cloneConfig();
     cfg.ilham.perUseBase = 200;
-    const aggs = { aktif: aggregate(cfg, "aktif", runs(cfg, "aktif", 8, 3)) };
+    const aggs = { aktif: aggregate(cfg, "aktif", runs(cfg, "aktif", 20, 3)) };
     expect(alarmsFor(cfg, aggs)["A10"]!.durum).toBe("kirmizi");
   }, 60000);
 

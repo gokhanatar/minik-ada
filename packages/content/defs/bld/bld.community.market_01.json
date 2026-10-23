@@ -174,7 +174,7 @@
       "capacity": {
         "sell.raw": 1
       },
-      "cpValue": 120
+      "cpValue": 85
     },
     {
       "level": 2,
@@ -339,7 +339,7 @@
       "capacity": {
         "shelf": 3
       },
-      "cpValue": 150
+      "cpValue": 100
     },
     {
       "level": 3,
@@ -557,7 +557,7 @@
         "shelf": 6,
         "sell.processed": 1
       },
-      "cpValue": 200
+      "cpValue": 95
     },
     {
       "level": 4,
@@ -744,7 +744,7 @@
       "capacity": {
         "shelf": 8
       },
-      "cpValue": 260,
+      "cpValue": 105,
       "needsSpec": true
     },
     {
@@ -973,7 +973,7 @@
         "shelf": 9,
         "traders": 3
       },
-      "cpValue": 340
+      "cpValue": 280
     }
   ],
   "specializations": [

@@ -84,23 +84,23 @@ Yuvarlama kuralı: 1.000'in altı 10'a; 10.000'in altı 50'ye; 100.000'in altı 
 | 21 | 16 | 24 | 24.500 | taş 36, tuğla 12 | |
 | 22 | 17 | 25 | 33.000 | metal 20, kumaş 10 | 1.0 parsel tavanı (AS 25); sonrası CP birikir, tavan yükselince geriye dönük işlenir |
 | 23 | 18 | 26 | 44.500 | kristal 8, cam 6 | |
-| 24 | 19 | 27 | 60.000 | proje KT4 | kilometre taşı |
-| 25 | 20 | 27 | 81.000 | odun 48, tuğla 16 | |
-| 26 | 21 | 28 | 110.000 | taş 48, cam 8 | 1.1 parsel tavanı (AS 28) |
-| 27 | 22 | 30 | 145.000 | metal 28, kumaş 14 | |
-| 28 | 23 | 31 | 200.000 | kristal 12, tahta 24 | |
-| 29 | 24 | 31 | 270.000 | proje KT5 | kilometre taşı |
-| 30 | 25 | 32 | 365.000 | kil 40, cam 10 | 1.2 parsel tavanı (AS 32) |
-| 31 | 26 | 33 | 490.000 | metal 36, tuğla 20 | |
-| 32 | 27 | 34 | 660.000 | kristal 16, kumaş 18 | |
-| 33 | 28 | 35 | 890.000 | tahta 40, cam 12 | 1.3 parsel tavanı (AS 36) |
-| 34 | 29 | 37 | 1.205.000 | proje KT6 | kilometre taşı |
-| 35 | 30 | 38 | 1.625.000 | tuğla 30, kristal 18 | |
-| 36 | 31 | 40 | 2.195.000 | cam 16, kristal 20 | 1.4 parsel tavanı (AS 40); son parsel: "ada tamam" töreni |
+| 24 | 19 | 27 | 51.000 | proje KT4 | kilometre taşı |
+| 25 | 20 | 27 | 58.500 | odun 48, tuğla 16 | |
+| 26 | 21 | 28 | 67.500 | taş 48, cam 8 | 1.1 parsel tavanı (AS 28) |
+| 27 | 22 | 30 | 77.500 | metal 28, kumaş 14 | |
+| 28 | 23 | 31 | 89.000 | kristal 12, tahta 24 | |
+| 29 | 24 | 31 | 105.000 | proje KT5 | kilometre taşı |
+| 30 | 25 | 32 | 120.000 | kil 40, cam 10 | 1.2 parsel tavanı (AS 32) |
+| 31 | 26 | 33 | 135.000 | metal 36, tuğla 20 | |
+| 32 | 27 | 34 | 155.000 | kristal 16, kumaş 18 | |
+| 33 | 28 | 35 | 180.000 | tahta 40, cam 12 | 1.3 parsel tavanı (AS 36) |
+| 34 | 29 | 37 | 205.000 | proje KT6 | kilometre taşı |
+| 35 | 30 | 38 | 235.000 | tuğla 30, kristal 18 | |
+| 36 | 31 | 40 | 275.000 | cam 16, kristal 20 | 1.4 parsel tavanı (AS 40); son parsel: "ada tamam" töreni |
 
-Toplam Sikke: 8.467.130. Malzeme miktarları, o AS'de erişilebilir Depo tavanını aşmaz (`docs/11` 3.3).
+Toplam Sikke: 1.924.630 (parçalı eğri; saf `200 * 1.35^n` 8.467.130 olurdu). Malzeme miktarları, o AS'de erişilebilir Depo tavanını aşmaz (`docs/11` 3.3).
 
-**Simülatör uyarısı:** plan formülü aynen uygulanmıştır. Son 8 parsel toplam maliyetin yaklaşık %90'ıdır ve 16 binanın tüm seviyelerinin toplamının (yaklaşık 283.000 Sikke) 30 katıdır. G0'da kapatıldı: `P(n) = 200 * 1.35^n` planda kalır; 8'deki aday eğri ve `docs/24` §8 parçalı formülü simülatörde sınanacak ADAY'dır, kazanan ADR ile kilitlenir.
+**Simülatör uyarısı:** saf `200 * 1.35^n` formülünde son 8 parsel toplam maliyetin yaklaşık %90'ıydı ve 16 binanın tüm seviyelerinin toplamının (yaklaşık 283.000 Sikke) 30 katıydı. Bu yüzden parçalı eğri uygulandı (`docs/24` §8 madde 4; içerik `rules/parcels.json` ve simülatör `parcel.useCandidate`): `P(n) = 200 * 1.35^n` (n <= 18), sonrası `P(18) * 1.15^(n-18)`; son parsel 275.000. Tablo bu eğriyle hesaplanmıştır.
 
 ### 3.5 Açma akışı (oyuncu gözünden)
 
@@ -258,9 +258,11 @@ Kıyı kurallı bir binanın su hücreleri açılmamış bir parselin denizinde 
 - Şablon testi: 8 şablon x 4 dönüş -> erişim korunur; tüm şablon nesneleri yerleştirme doğrulayıcıdan geçer.
 - Proje testi: her projede üç adım, kısmi teslim, uygulama kapat-aç, tamamla; ödül tek kez verilir.
 - Öldürme testi: `island.parcel.open` yazımının her adımında süreç öldürülür -> ya hiç harcanmamış ya parsel açık.
-- Ekonomi simülatörü: 5 profilde parsel sayısı hedef eğrinin +-%15 içinde (30 dk: 5, 1 saat: 6, 1 gün: 9, 7 gün: 12, 30 gün: 16, 90 gün: 22, 6 ay: 26; uzun ufuk koşusunda 1 yıl: 30–33, 2 yıl: 36; `docs/24` §3.12).
+- Ekonomi simülatörü (durum 2026-10-23: erken satırlar "Bilinen açık" altında, aşağıda): 5 profilde parsel sayısı hedef eğrinin +-%15 içinde (30 dk: 5, 1 saat: 6, 1 gün: 9, 7 gün: 12, 30 gün: 16, 90 gün: 22, 6 ay: 26; uzun ufuk koşusunda 1 yıl: 30–33, 2 yıl: 36; `docs/24` §3.12).
 - Metinsiz derleme: bot ilk parseli ve KT1'i yazı okumadan açar.
 - Kabul: parsel açılış animasyonu min cihazda kare düşürmeden oynar (chunk kurulumu animasyon başlamadan worker'da hazır).
+
+**Bilinen açık (simülatör 2026-10-23, `aktif` medyan toplam parsel).** Erken satırlar hedefin altında, geç satırlar üstünde: 30 dk 4 (hedef 5, -%20), 1 saat 4 (6, -%33), 1 gün 6 (9, -%33), 7 gün 8 (12, -%33); 30 gün 18 (16, +%13), 90 gün 25 (22, +%14), 6 ay 27 (26, +%4). Ekonomi alarmı değildir (A1-A17 parsel sayısını denetlemez), ama kabul ölçütünün +-%15 bandı ilk 7 günde tutmuyor. Olası neden (doğrulanmadı): ilk parseller `200 * 1.35^n` Sikke ve 1-2 malzeme ister; ilk saat/gün Sikke ve tuğla/tahta kapısı parsel hızını sınırlıyor, 30. günden sonra ise Sikke bolluğu (A5) fiyatı aşıyor ve aday eğrinin (n > 18 için 1,15) ucuz kuyruğu parselleri öne çekiyor. Olası çözüm: ilk 8 parselin tabanını düşürmek (ör. 200 -> 150) ve aday eğriyi 1,18'e çekmek (config `parcel.candidate`); A5 çözülünce geç taraf kendiliğinden yatışır. Hedef tabloyu (§6) esnetmek de seçenektir: ilk saatte 6 parsel, plan §3.2'nin 5-10 dk ritmine göre zaten iddialıdır.
 
 ## 7. Bağımlılıklar
 
@@ -284,4 +286,4 @@ Tümü ekonomi simülatörüyle doğrulanır.
 | Keşif eylemi | 3 dokunuş | |
 | Parsel şablonları | 8 adet, ağırlıklar 8/5/5/4/4/3/2/1 | |
 | Şablon geçiş güvencesi | kenar başına en az 2 yürünebilir hücre | |
-| Aday düzeltme eğrisi | `n <= 15` için 1.35, `n > 15` için 1.18 (son parsel yaklaşık 255.000, toplam yaklaşık 1,62 milyon) | G0'da kapatıldı: plan formülü `200 * 1.35^n` kalır; bu satır ve `docs/24` §8 parçalı formülü simülatörde sınanacak ADAY'dır, kazanan ADR ile kilitlenir |
+| Parçalı eğri | `n <= 18` için 1.35, `n > 18` için 1.15 (son parsel 275.000, toplam 1.924.630) | Uygulandı (eco2): içerik ve simülatör bu eğriyi kullanır; `n <= 15` / 1.18 adayı elendi (`config.parcel.candidate`) |

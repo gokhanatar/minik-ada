@@ -49,7 +49,7 @@ describe("bina kurma", () => {
     const obj = root.islands[0]!.objects[0]!;
     expect(root.idTable[obj[1]]).toBe(HOUSE);
     expect(state(s, HOUSE)).toEqual({ objectUid: obj[0], defIx: obj[1], level: 1 });
-    expect(root.islands[0]!.cp).toBe(120);
+    expect(root.islands[0]!.cp).toBe(85);
     expect(root.undo).toHaveLength(0); // kurma geri alınmaz (docs/46 §3.3)
     expect(root.inventory.effort?.total).toBe(5);
     const again = build(s, HOUSE, 80, 80);
@@ -87,7 +87,7 @@ describe("bina kurma", () => {
 });
 
 describe("bina yükseltme", () => {
-  it("Ev L2: AS 2 kapısı, malzeme + Sikke, CP +150, expectedLevel çift dokunuşu keser", () => {
+  it("Ev L2: AS 2 kapısı, malzeme + Sikke, CP +100, expectedLevel çift dokunuşu keser", () => {
     const s = newGameStore(content);
     build(s, HOUSE, 0, 0);
     grant(s, SIKKE, 160);
@@ -95,7 +95,10 @@ describe("bina yükseltme", () => {
     grant(s, STONE, 6);
     const early = upgrade(s, HOUSE, 1);
     expect(early.ok === false && early.code).toBe("locked"); // AS 1 < 2
-    expect(build(s, GARDEN, -80, 0).ok).toBe(true); // +120 CP -> AS 2
+    expect(build(s, GARDEN, -80, 0).ok).toBe(true); // 85 + 85 = 170 CP < 174 (AS 2 eşiği)
+    expect(s.getRoot().islands[0]!.level).toBe(1);
+    reachAs(s, 2);
+    expect(s.getRoot().islands[0]!.cp).toBe(AS_THRESHOLDS[2]);
     expect(s.getRoot().islands[0]!.level).toBe(2);
     const undoLen = s.getRoot().undo.length;
     expect(upgrade(s, HOUSE, 1).ok).toBe(true);
@@ -104,8 +107,8 @@ describe("bina yükseltme", () => {
     expect(economyBalance(root, SIKKE)).toBe(0);
     expect(economyBalance(root, WOOD)).toBe(0);
     expect(economyBalance(root, STONE)).toBe(0);
-    expect(root.islands[0]!.cp).toBe(390);
-    expect(root.islands[0]!.level).toBe(3);
+    expect(root.islands[0]!.cp).toBe(AS_THRESHOLDS[2]! + 100);
+    expect(root.islands[0]!.level).toBe(2);
     expect(root.undo).toHaveLength(undoLen); // yükseltme geri al yığınına girmez
     const twice = upgrade(s, HOUSE, 1);
     expect(twice.ok === false && twice.code).toBe("level_mismatch");

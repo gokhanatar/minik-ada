@@ -228,16 +228,19 @@ Oyun günü = 40 dakika (K16) = 8 **dilim** (her biri 5 dakika). Dilim -> evre e
 - Açık isteği olan ziyaretçi `Leaving` durumuna geçmez; adada kalır ve programına göre gezer.
 - Oyuncu oturumu kapatırsa açık istekler kayıtta durur.
 - İstekleri hiç yapmayan oyuncu hiçbir şey kaybetmez; üç açık istek dolunca yenisi üretilmez.
+- Yeni istek, oyuncunun her 20 Emek Puanında (EP) bir üretilir (docs/24 §3.8; eco2 turu 2'de 15 -> 20; istek Sikke gelirini kısmak için).
 
-**Ödül (öneri; docs/24 simülatörüyle doğrulanır):**
+**Ödül (öneri; docs/24 simülatörüyle doğrulanır; 2026-10-23 koşusunda A5 kırmızı, aşağıdaki "Bilinen açık" notuna bakın):**
 
 | Kalem | Değer |
 |---|---|
-| Sikke | `40 + 12 x AS`, istek türü çarpanı 0,8–1,5 |
+| Sikke | `40 + 12 x AS + 4 x max(0, AS - 10)^2`, istek türü çarpanı 0,8–1,5 |
 | CP | 40 (docs/06 §8 `cp.visitor_request`; ziyaretçi isteği plan §3.2'deki CP kaynağıdır; aynı şablonun art arda tekrarı azalan verim) |
 | Dostluk (sakin) | +1 puan |
 | Tarif | sakinin her 3. isteğinde, o sakinin tarif havuzundan sıradaki |
 | Eylem sayacı | +1 |
+
+**Bilinen açık (A5 Enflasyon).** Simülatörde Sikke gelirinin %75'i isteklerden gelir (hedef %55); cüzdan/en ucuz hedef oranı oynanan sürenin %89'unda 3'ün üstünde (eşik %20), AS 3-10 arasında 8 ardışık AS cüzdan `g(AS)`'den hızlı büyür. Neden: ödül `40 + 12 AS + 4 max(0, AS-10)^2` AS ile büyür, Sikke yutakları (yükseltme, tarif, parsel) sabit tablolardır. Denenenler: istek gelişi 15 -> 20 EP (%100 -> %89), taban/eğim düşürme (%91; core `coinReward` ile simülatör eşitliği testini bozar, uygulanmadı). Olası çözüm: AS başına istek Sikke kotası, `REQUEST_COIN` ve `g(AS)` tabanını birlikte düşürmek, tekrarlanabilir Sikke yutağı eklemek (ürün kararı, core değişikliği).
 
 "Ver" türünde verilen nesne/malzeme harcanır; "yerleştir" türünde nesne oyuncunun adasında kalır (istek, adayı güzelleştirmeye bahanedir).
 

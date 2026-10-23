@@ -164,7 +164,7 @@
       "capacity": {
         "fish.species": 6
       },
-      "cpValue": 120,
+      "cpValue": 85,
       "gather": [
         {
           "res": "res.raw.clay_01",
@@ -338,7 +338,7 @@
       "capacity": {
         "fish.species": 12
       },
-      "cpValue": 150,
+      "cpValue": 100,
       "gather": [
         {
           "res": "res.raw.clay_01",
@@ -564,7 +564,7 @@
       "capacity": {
         "fish.species": 18
       },
-      "cpValue": 200,
+      "cpValue": 95,
       "gather": [
         {
           "res": "res.raw.clay_01",
@@ -774,7 +774,7 @@
       "capacity": {
         "fish.species": 22
       },
-      "cpValue": 260,
+      "cpValue": 105,
       "needsSpec": true,
       "gather": [
         {
@@ -1026,7 +1026,7 @@
         "fish.species": 24,
         "aquarium": 8
       },
-      "cpValue": 340,
+      "cpValue": 280,
       "gather": [
         {
           "res": "res.raw.clay_01",

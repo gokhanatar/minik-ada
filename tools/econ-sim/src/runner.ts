@@ -1,6 +1,6 @@
 import { type Policy, type Profile, type SimConfig } from "./config";
 import { type Catalog } from "./catalog";
-import { grantPaidPack, harvest, setVersion, updateEvent } from "./engine";
+import { grantPaidPack, harvest, refreshUnlocks, setVersion, updateEvent } from "./engine";
 import { hasReachableNewGoal, step } from "./policy";
 import { charges, createState, OWNER_GARDEN, OWNER_ISKELE, OWNER_KORU, type SimState } from "./state";
 
@@ -161,6 +161,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
       if (v > s.vIx) setVersion(s, v);
     }
     updateEvent(s);
+    if (!opt.frozen && s.vIx > 0) refreshUnlocks(s); // sürüm içeriği damlaları (günlük)
     if (opt.profile.pays && day % cfg.paid.everyDays === 0) grantPaidPack(s, day === 0 ? cfg.paid.founderDecor : cfg.paid.monthlyDecor);
     const sessions = sessionsFor(s, day);
     s.dailyLeft = sessions.length > 0 ? cfg.income.dailyCount : 0;

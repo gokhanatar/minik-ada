@@ -713,9 +713,15 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
 // Genişleme kural dosyası `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
 
 /** `base * (num/den)^n`, ham değerin büyüklüğüne göre basamağa yarım yukarı yuvarlanır (tamsayı, BigInt). */
-export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number | undefined; step: number }[]): number {
-  const N = BigInt(base) * BigInt(num) ** BigInt(n);
-  const D = BigInt(den) ** BigInt(n);
+export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number | undefined; step: number }[], tail?: { from: number; num: number; den: number }): number {
+  // Kuyruk (parçalı eğri): n > from için büyüme katsayısı num/den yerine tail.num/tail.den (docs/24 §8 madde 4).
+  const head = tail && n > tail.from ? tail.from : n;
+  let N = BigInt(base) * BigInt(num) ** BigInt(head);
+  let D = BigInt(den) ** BigInt(head);
+  if (tail && n > tail.from) {
+    N *= BigInt(tail.num) ** BigInt(n - tail.from);
+    D *= BigInt(tail.den) ** BigInt(n - tail.from);
+  }
   const st = steps.find((s) => s.below === undefined || N < BigInt(s.below) * D) ?? steps[steps.length - 1]!;
   const step = BigInt(st.step);
   return Number(((2n * N + step * D) / (2n * step * D)) * step);
@@ -731,6 +737,7 @@ const ParcelRulesFile = z.looseObject({
     growthNum: PInt.min(1),
     growthDen: PInt.min(1),
     round: z.array(z.object({ below: PInt.optional(), step: PInt.min(1) })).min(1),
+    tail: z.object({ from: PInt.min(1), growthNum: PInt.min(1), growthDen: PInt.min(1) }).optional(),
   }),
   field: z.object({ min: PInt, max: PInt }),
   start: z.array(z.tuple([PInt, PInt])),
@@ -801,7 +808,7 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
     const where = `toplam ${r.total}`;
     if (r.total !== i + 5) bad(`${where}: satırlar 5'ten kesintisiz artmalı`);
     const n = r.total - 5;
-    const want = roundedPow(f.base, f.growthNum, f.growthDen, n, f.round);
+    const want = roundedPow(f.base, f.growthNum, f.growthDen, n, f.round, f.tail ? { from: f.tail.from, num: f.tail.growthNum, den: f.tail.growthDen } : undefined);
     if (r.sikke !== want) bad(`${where}: Sikke ${r.sikke} != P(${n}) = ${want}`);
     if (r.as < prevAs) bad(`${where}: AS kapısı azalamaz (${r.as} < ${prevAs})`);
     if (r.as > 40) bad(`${where}: AS kapısı 40'ı aşamaz`);

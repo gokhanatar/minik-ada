@@ -331,6 +331,8 @@ export interface VersionDef {
   requestTypes: number;
   quests: number;
   photoThemes: number;
+  /** Sürüm içeriğinin yayın gününden başlayarak eşit aralıkla açıldığı gün sayısı (haftalık damla); 0 = hepsi yayında. VARSAYIM. */
+  drip: number;
 }
 
 export interface Profile {
@@ -383,40 +385,44 @@ export const DEFAULT_CONFIG = {
    */
   useContent: true,
   /** docs/24 §3.3, plan §3.2:`CP(n) = round(50 n^1.8)` (n <= 20), `* 1.10^(n-20)` (n > 20). core ile eşitliği testte denetlenir. */
-  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.0985, max: 40 },
+  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.097, max: 40 },
   /** docs/24 §3.5: `g(AS) = 1.20^(AS-1)`, 5'e yuvarlama, başlangıç 200 Sikke. */
   sikke: { gBase: 1.18, round: 5, start: 200 },
+  /** qst.tutorial.house_01 onStart: Sikke 200 (yukarıda) + malzeme hediyesi. Başlangıçta ağaç/kaya yok; öğretici yeni profile 2 ağaç + 1 kaya ekler (`nodes.startTrees/startRocks`). */
+  start: { mats: "odun 28, tas 22, lif 16" },
   cp: {
-    buildingPlace: 120, // docs/24 §3.1
-    upgrade: [0, 0, 150, 200, 260, 340, 430, 530], // docs/24 §3.1 (L2..L7)
+    buildingPlace: 85, // docs/24 §3.1
+    upgrade: [0, 0, 100, 95, 105, 280, 330, 400], // docs/24 §3.1 (L2..L7)
     placeUnique: [15, 20, 30], // docs/24 §3.1 küçük/orta/büyük
     copyFactor: [1, 0.5, 0.25], // docs/24 §3.2 kural 2
     partFirst: 5, // docs/24 §3.1
-    creation: { base: 30, perNewType: 3, newTypeCap: 10, bigBonus: 10, bigAt: 10, minParts: 3, orderFactor: [[10, 1], [30, 0.5], [Infinity, 0.2]] as [number, number][], floor: 5 }, // docs/24 §3.1, §3.2 kural 3
+    creation: { base: 65, perNewType: 5, newTypeCap: 10, bigBonus: 10, bigAt: 10, minParts: 3, orderFactor: [[10, 1], [30, 0.5], [Infinity, 0.2]] as [number, number][], floor: 5 }, // docs/24 §3.1, §3.2 kural 3
     discovery: 30, // docs/24 §3.1
     page: 60, // docs/24 §3.1, docs/26 §3.4
     request: { cp: 15, quota: 6 }, // docs/24 §3.1, §3.2 kural 5
-    photo: { cp: 25, quota: 3 }, // docs/24 §3.1
+    photo: { cp: 30, quota: 3 }, // docs/24 §3.1
     museum: { cp: 10, slots: [0, 6, 10, 14, 18, 24, 24, 24] }, // docs/24 §3.1 (Müze L1..L5)
-    novelty: { fromAs: 21, repeatFactor: 0.2, minCp: 1 }, // docs/24 §3.2 kural 8
+    novelty: { fromAs: 21, repeatFactor: 0.15, minCp: 1 }, // docs/24 §3.2 kural 8
     /** İçerikteki `cpValue` yerine docs/24 boyut sınıfı CP'si kullanılsın mı (içerik yer tutucu; denetim raporunda listelenir). */
     useContentCpValue: false,
     /** Geç sürüm içerik CP ölçeği (plan §3.2 "eşik büyümesiyle orantılı"; docs/24 §8 açık karar 9 seçenek a). "esik" = adım(tavan_v)/adım(25). */
     lateScaleMode: "esik" as "esik" | "yok" | "sabit",
+    /** Sürüm içeriği CP ölçeğine sürüm başına çarpan ("esik" modunda); 1 = yalnızca eşik adımı oranı. */
+    lateBoost: { "1.0": 1, "1.1": 1.05, "1.2": 1.3, "1.3": 1.12, "1.4": 1.2 } as Record<VersionId, number>,
     lateScaleFixed: { "1.0": 1, "1.1": 1.5, "1.2": 2.5, "1.3": 4.5, "1.4": 8 } as Record<VersionId, number>,
   },
   effort: {
     // docs/24 §3.8 EP tablosu
     ep: { harvest: 1, place: 1, craftProcess: 1, craftItem: 2, activity: 2, minigame: 3, request: 3, discover: 3, research: 3, create: 5, createNoCp: 1, build: 5, expand: 5, photo: 2 },
-    regenCost: { odun: 6, tas: 6, lif: 6, kil: 8, metal: 10, kristal: 16 } as Partial<Record<Mat, number>>, // docs/24 §3.8
+    regenCost: { odun: 5, tas: 5, lif: 5, kil: 8, metal: 10, kristal: 16 } as Partial<Record<Mat, number>>, // docs/24 §3.8
     ilhamCharges: 6, // docs/24 §3.6
     ilhamRegen: 10, // docs/24 §3.6
-    requestSpawn: 15, // docs/24 §3.8
+    requestSpawn: 20, // docs/24 §3.8 (eco2 turu 2: 15 -> 20; A5 enflasyonunu kısar)
     shelfRefresh: 150, // docs/24 §3.10
   },
   ilham: {
     capByLibrary: [100, 120, 160, 200, 250, 300, 300, 300], // docs/24 §3.6
-    perUseBase: 4, // docs/24 §3.6
+    perUseBase: 2, // docs/24 §3.6
     /** Eğilim seviyesi = min(10, 1 + floor(etkinlik / n)). VARSAYIM (docs/12 sayısı yok). */
     egilimPerLevel: 30,
   },
@@ -432,7 +438,7 @@ export const DEFAULT_CONFIG = {
   baseValue: { odun: 2, tas: 2, lif: 2, kil: 3, metal: 6, kristal: 15, tahta: 5, tugla: 8, kumas: 7, cam: 20 } as Record<Mat, number>,
   market: { sellFactor: 0.25, buyFactor: 2, shelf: { common: 20, rare: 6, refined: 10 }, merchantPriceN: 2.5 }, // docs/24 §3.10
   /** docs/09 §3.4: `P(n) = 200 * 1.35^n` + kademeli yuvarlama; aday parçalı formül docs/24 §8 madde 4. */
-  parcel: { base: 200, growth: 1.35, candidate: { from: 15, growth: 1.18 }, useCandidate: false, start: 4 },
+  parcel: { base: 200, growth: 1.35, candidate: { from: 18, growth: 1.15 }, useCandidate: true, start: 4 },
   /** docs/11 §3.2 yükseltme `base * 1.6^(L-1)`, 10'a yuvarlama; L6/L7 malzemesi VARSAYIM (L5 x 1,5 / x 2). */
   building: { growth: 1.6, l6MatFactor: 1.5, l7MatFactor: 2, l7ResearchTier: 6 },
   buildings: BUILDINGS,
@@ -453,8 +459,8 @@ export const DEFAULT_CONFIG = {
     // docs/23 §3.3: İskele L1 2 kil yatağı (şarj 3, verim 1); L3 verim 2; L5 3 yatak.
     iskele: [null, { count: 2, max: 3, y: 1 }, { count: 2, max: 3, y: 1 }, { count: 2, max: 3, y: 2 }, { count: 2, max: 3, y: 2 }, { count: 3, max: 3, y: 2 }] as (NodeSpec | null)[],
     // docs/23 §3.3 doğal noktalar
-    startTrees: { count: 3, max: 4, y: 1 },
-    startRocks: { count: 2, max: 4, y: 1 },
+    startTrees: { count: 2, max: 4, y: 1 },
+    startRocks: { count: 1, max: 4, y: 1 },
     tree: { max: 4, y: 1 },
     rock: { max: 4, y: 1 },
     reed: { max: 3, y: 1 },
@@ -481,6 +487,8 @@ export const DEFAULT_CONFIG = {
     byBuilding: { ev: 4, atolye: 6, depo: 2, usta: 3, bahce: 5, koru: 4, hayvan: 2, iskele: 3, kutuphane: 2, lab: 2, gozlem: 2, muzik: 2, spor: 2, kafe: 3, pazar: 1, meydan: 1 } as Record<string, number>,
     /** Sentetik dekor kopya maliyeti (birim) boyuta göre. VARSAYIM. */
     copyUnits: [[2, 3], [4, 6], [8, 12]] as [number, number][],
+    /** Geç sürüm dekorunun birim maliyeti x (CP ölçeği)^pow; 0 = ölçeksiz. VARSAYIM. */
+    lateUnitPow: 1.1,
     /** Katalog tarifi `r5(80 * g(AS_şart) * n)`, n = nadirlik (boyuta göre). docs/24 §3.5; eşleme VARSAYIM. */
     recipeBase: 80,
     rarityBySize: [1, 1.5, 2.5],
@@ -532,7 +540,11 @@ export const DEFAULT_CONFIG = {
    */
   quests: {
     list: [
-      [1, 0], [1, 30], [1, 40], [1, 60], [2, 70], [2, 80], [2, 80], [3, 100], [4, 110], [4, 120, 0, 0, "tahta 3"], [4, 180], [5, 180],
+      // qst.tutorial.* (içerik): zincir house -> garden -> decor -> upgrade -> gather -> workshop -> craft_bench.
+      // [AS, Sikke, İnci, İlham, onStart, ödül malzemesi]; AS = zincirin gerçekleşebildiği en erken kapı (Ev L2 AS 2, Atölye AS 3).
+      // 7. alan: öğretici anlatım/animasyon süresi (sn); docs/61 §3.4 dakika dakika akış (ev 3. dk, bahçe 5., dekor 6., yükseltme 10., Atölye 12., tezgâh 15.).
+      [1, 80, 0, 0, "", "", 170], [1, 90, 0, 0, "", "", 60], [1, 100, 0, 0, "", "", 30], [2, 130, 0, 0, "", "odun 6", 60], [2, 100, 0, 0, "", "odun 6", 30], [3, 150, 0, 0, "", "odun 6", 60], [3, 150, 0, 0, "tahta 3", "", 60],
+      [3, 60], [4, 110], [4, 120, 0, 0, "tahta 3"], [4, 180], [5, 180],
       [6, 150], [6, 150, 0, 10], [7, 180], [8, 320], [9, 385, 5], [7, 180], [7, 180, 0, 10], [9, 385], [12, 670], [15, 1155, 5], [12, 445], [12, 670], [14, 640], [14, 640], [14, 965, 5],
       [5, 80], [5, 90], [6, 110], [7, 120], [8, 215], [8, 215], [12, 445], [18, 1995],
       [3, 45], [5, 125], [6, 150], [12, 445], [15, 770],
@@ -541,7 +553,7 @@ export const DEFAULT_CONFIG = {
       [4, 105], [7, 180], [8, 215], [9, 260], [12, 445], [15, 770],
       [8, 105, 0, 10], [8, 105],
     ] as (number | string)[][],
-    tutorialCount: 12,
+    tutorialCount: 7,
     /** docs/27 §3.7 dağılım denetimi: AS 1-5 / 6-9 / 10-15 / 16-25. */
     byBand: [[1, 5, 20], [6, 9, 22], [10, 15, 17], [16, 25, 1]] as [number, number, number][],
     /** 1.1+ görevleri (sakin öyküleri): Sikke k çarpanı dağılımı. VARSAYIM. */
@@ -551,8 +563,10 @@ export const DEFAULT_CONFIG = {
   },
   /** docs/24 §3.5 Sikke kaynakları. */
   income: {
-    requestBase: 40, // core `coinReward`: 40 + 12 x AS (docs/20 §3.5); sim ve core aynı doğrusal kuralı kullanır
+    requestBase: 40, // core `coinReward`: 40 + 12 x AS + 4 x max(0, AS - 10)^2 (docs/20 §3.5); sim ve core aynı kuralı kullanır
     requestSlope: 12,
+    requestQuad: 4,
+    requestQuadFrom: 10,
     zWeights: [[1, 0.5], [1.5, 0.35], [2, 0.15]] as [number, number][], // z dağılımı VARSAYIM
     questBase: 30,
     discovery: 60,
@@ -601,18 +615,18 @@ export const DEFAULT_CONFIG = {
     { id: "mimar", counter: "creations", tiers: [1, 4, 10] },
     { id: "parca_ustasi", counter: "partTypes", tiers: [8, 20, 35] },
     { id: "kasif", counter: "discoveries", tiers: [3, 8, 15] },
-    { id: "zanaatkar", counter: "recipes", tiers: [5, 12, 15], content: "ach.craft.crafter_01" },
-    { id: "iyi_komsu", counter: "requests", tiers: [5, 20, 44], content: "ach.social.neighbor_01" },
+    { id: "zanaatkar", counter: "recipes", tiers: [5, 10, 12], content: "ach.craft.crafter_01" },
+    { id: "iyi_komsu", counter: "requests", tiers: [5, 9, 12], content: "ach.social.neighbor_01" },
     { id: "fotografci", counter: "photos", tiers: [3, 8, 15] },
-    { id: "ada_buyuten", counter: "parcels", tiers: [5, 7, 9] },
+    { id: "ada_buyuten", counter: "parcels", tiers: [4, 6, 7] },
   ] as { id: string; counter: string; tiers: number[]; content?: string }[],
   versions: [
-    { id: "1.0", day: 0, asCap: 25, parcelCap: 22, decor: 0, extraPages: 0, discoveries: 0, partTypes: 0, requestTypes: 0, quests: 0, photoThemes: 0 },
+    { id: "1.0", day: 0, asCap: 25, parcelCap: 22, decor: 0, extraPages: 0, discoveries: 0, partTypes: 0, requestTypes: 0, quests: 0, photoThemes: 0, drip: 0 },
     // docs/54 §2: 1.1 6-9. hafta, 1.2 11-14. hafta; plan §10.2: 1.3 ~12. ay, 1.4 ~18. ay. İçerik adetleri VARSAYIM.
-    { id: "1.1", day: 52, asCap: 28, parcelCap: 26, decor: 100, extraPages: 6, discoveries: 12, partTypes: 10, requestTypes: 10, quests: 20, photoThemes: 0 },
-    { id: "1.2", day: 87, asCap: 32, parcelCap: 30, decor: 120, extraPages: 6, discoveries: 12, partTypes: 20, requestTypes: 10, quests: 20, photoThemes: 0 },
-    { id: "1.3", day: 365, asCap: 36, parcelCap: 33, decor: 200, extraPages: 12, discoveries: 16, partTypes: 15, requestTypes: 10, quests: 20, photoThemes: 0 },
-    { id: "1.4", day: 547, asCap: 40, parcelCap: 36, decor: 250, extraPages: 14, discoveries: 16, partTypes: 15, requestTypes: 10, quests: 20, photoThemes: 0 },
+    { id: "1.1", day: 45, asCap: 28, parcelCap: 26, decor: 100, extraPages: 6, discoveries: 12, partTypes: 10, requestTypes: 10, quests: 20, photoThemes: 0, drip: 40 },
+    { id: "1.2", day: 87, asCap: 32, parcelCap: 30, decor: 120, extraPages: 6, discoveries: 12, partTypes: 20, requestTypes: 10, quests: 20, photoThemes: 0, drip: 150 },
+    { id: "1.3", day: 365, asCap: 36, parcelCap: 33, decor: 200, extraPages: 12, discoveries: 16, partTypes: 15, requestTypes: 10, quests: 20, photoThemes: 0, drip: 120 },
+    { id: "1.4", day: 547, asCap: 40, parcelCap: 36, decor: 250, extraPages: 14, discoveries: 16, partTypes: 15, requestTypes: 10, quests: 20, photoThemes: 0, drip: 120 },
   ] as VersionDef[],
   /** docs/24 §3.1 sürüm başına kümülatif CP arzı hedefi (x1,2 kapsama). */
   supplyTarget: { "1.0": 31925, "1.1": 51800, "1.2": 96400, "1.3": 174500, "1.4": 308800 } as Record<VersionId, number>,
@@ -633,6 +647,8 @@ export const DEFAULT_CONFIG = {
     market: 15,
     overhead: 3,
     jitter: 0.5, // süre x [1 - j/2, 1 + j/2]
+    /** Eylem süresi çarpanı AS ile doğrusal artar: AS <= from[0] iken from[1], AS >= to[0] iken to[1]. Ada büyüdükçe yerleştirme/gezinme/okuma uzar (VARSAYIM; oynatma testiyle güncellenmeli). */
+    pace: { from: [5, 1], to: [14, 1.5] } as { from: [number, number]; to: [number, number] },
   },
   /** docs/24 §3.12 profiller. `gundelik30` plan §3.2 "günde ~30 dk" yorumudur (docs/24 §8 açık karar 10 duyarlılığı). */
   profiles: [

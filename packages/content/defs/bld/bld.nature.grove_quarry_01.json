@@ -169,7 +169,7 @@
           "id": "rcp.deco.stump_01"
         }
       ],
-      "cpValue": 120,
+      "cpValue": 85,
       "gather": [
         {
           "res": "res.raw.wood_01",
@@ -347,7 +347,7 @@
       "capacity": {
         "saplings": 3
       },
-      "cpValue": 150,
+      "cpValue": 100,
       "gather": [
         {
           "res": "res.raw.wood_01",
@@ -594,7 +594,7 @@
       "capacity": {
         "saplings": 3
       },
-      "cpValue": 200,
+      "cpValue": 95,
       "gather": [
         {
           "res": "res.raw.wood_01",
@@ -818,7 +818,7 @@
       "capacity": {
         "saplings": 4
       },
-      "cpValue": 260,
+      "cpValue": 105,
       "needsSpec": true,
       "gather": [
         {
@@ -1069,7 +1069,7 @@
       "capacity": {
         "saplings": 6
       },
-      "cpValue": 340,
+      "cpValue": 280,
       "gather": [
         {
           "res": "res.raw.wood_01",

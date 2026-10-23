@@ -105,7 +105,7 @@ export function estimates(s: SimState): Est {
 const unitSec = (est: Est, m: number): number => (m < 6 ? est.raw[m]! : est.ref[m - 6]!);
 
 /** Eksiklerin edinme süresi ve en büyük eksik birim. Tavan maliyeti aşıyorsa Infinity. */
-function acquisition(s: SimState, g: Goal, est: Est): void {
+export function acquisition(s: SimState, g: Goal, est: Est): void {
   let total = 0;
   let worst = -1;
   let worstT = 0;

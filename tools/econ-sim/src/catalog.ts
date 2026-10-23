@@ -96,6 +96,8 @@ export interface DDef {
   seat: boolean;
   /** Doğal kaynak noktası taşıyan dekor (içerik `gather`; ör. ağaç, kaya). */
   gather: GatherSpec | null;
+  /** Sürüm içeriğinin damla günü (`versions[].drip`); yoksa sürüm yayın gününden itibaren hepsi açık. */
+  avail?: number;
 }
 
 export interface CDef {
@@ -134,6 +136,8 @@ export type DiscCat = "marker" | "night" | "dayWeather" | "hidden" | "season" | 
 
 export interface XDef {
   ix: number;
+  /** Damla günü (`versions[].drip`). */
+  avail?: number;
   cat: DiscCat;
   gateAs: number;
   /** marker: kaçıncı işaretli parsel (0 tabanlı). */
@@ -163,12 +167,18 @@ export interface PDef {
 
 export interface QDef {
   ix: number;
+  /** Damla günü (`versions[].drip`). */
+  avail?: number;
   as: number;
   sikke: number;
   k: number;
   inci: number;
   ilham: number;
   onStart: Pairs;
+  /** Ödül malzemesi (alınınca verilir). */
+  rewardMats: Pairs;
+  /** Öğretici anlatım süresi (sn). */
+  wait: number;
   vIx: number;
   actions: number;
 }
@@ -222,7 +232,7 @@ export function lateScale(cfg: SimConfig, thr: readonly number[]): number[] {
   return cfg.versions.map((v, i) => {
     if (i === 0 || cfg.cp.lateScaleMode === "yok") return 1;
     if (cfg.cp.lateScaleMode === "sabit") return cfg.cp.lateScaleFixed[v.id] ?? 1;
-    return step(v.asCap) / step(cfg.versions[0]!.asCap);
+    return (step(v.asCap) / step(cfg.versions[0]!.asCap)) * (cfg.cp.lateBoost[v.id] ?? 1);
   });
 }
 
@@ -374,7 +384,8 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   }
   let sizeCursor = 0;
   const nextSize = (): 0 | 1 | 2 => sizePool[sizeCursor++ % Math.max(1, sizePool.length)] ?? 0;
-  const synthCost = (size: 0 | 1 | 2, gateAs: number, salt: number): Pairs => {
+  // _vIx: `cfg.catalog.lateUnitPow` ile geç sürüm birim ölçeği henüz bağlı değil (docs/24 "Bilinen açık"); ölçümler ölçeksizdir.
+  const synthCost = (size: 0 | 1 | 2, gateAs: number, salt: number, _vIx = 0): Pairs => {
     const [lo, hi] = cfg.catalog.copyUnits[size]!;
     const units = lo + (h(2, salt) % (hi - lo + 1));
     const avail = MAT_FIRST_AS.map((a, i) => (a <= gateAs ? i : -1)).filter((i) => i >= 0);
@@ -396,7 +407,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     const size = nextSize();
     salt++;
     const price = priceAs >= 0 ? recipePrice(cfg, priceAs, cfg.catalog.rarityBySize[size]!) : 0;
-    return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0, gather: null });
+    return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt, vIx), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0, gather: null });
   };
 
   // AS ödülü (docs/16 §3.2 "Ada Seviyesi ödülü"): AS atlayınca bedelsiz açılır; kalan adet AS 2..25 arasına yayılır.
@@ -523,11 +534,12 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     for (let i = 0; i < v.decor; i++) {
       const gate = lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.decor));
       const buy = h(7, vIx * 1000 + i) % 1000 < cfg.catalog.lateBuyShare * 1000;
-      synth(buy ? "lateBuy" : "lateFree", gate, vIx, buy ? gate : -1);
+      const ix = synth(buy ? "lateBuy" : "lateFree", gate, vIx, buy ? gate : -1);
+      decor[ix]!.avail = v.day + Math.floor((i * v.drip) / Math.max(1, v.decor));
     }
     for (let i = 0; i < v.discoveries; i++) {
       const gate = lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.discoveries));
-      addDisc({ cat: "late", gateAs: gate, markerSeq: -1, needsCondition: (i % 3) as 0 | 1 | 2, vIx, cp: dcp(vIx), mats: [], nodes: [], decor: [], partTypes: 0, recipe: -1 });
+      addDisc({ cat: "late", gateAs: gate, markerSeq: -1, needsCondition: (i % 3) as 0 | 1 | 2, vIx, cp: dcp(vIx), mats: [], nodes: [], decor: [], partTypes: 0, recipe: -1, avail: v.day + Math.floor((i * v.drip) / Math.max(1, v.discoveries)) });
     }
     partTypesByVersion.push(v.partTypes);
     familiesByVersion.push(Math.max(1, Math.round(v.partTypes / 5)));
@@ -578,14 +590,14 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   };
   // docs/27 §3.7 görev tablosu (1.0, 60 görev).
   cfg.quests.list.forEach((row, i) => {
-    const [as, sikke, inci, ilham, onStart] = row as [number, number, number?, number?, string?];
+    const [as, sikke, inci, ilham, onStart, rewardMats, wait] = row as [number, number, number?, number?, string?, string?, number?];
     const tutorial = i < cfg.quests.tutorialCount;
-    quests.push({ ix: quests.length, as, sikke, k: 0, inci: inci ?? 0, ilham: ilham ?? 0, onStart: onStart ? toPairs(parseCost(onStart)) : [], vIx: 0, actions: tutorial ? 2 : actions() });
+    quests.push({ ix: quests.length, as, sikke, k: 0, inci: inci ?? 0, ilham: ilham ?? 0, onStart: onStart ? toPairs(parseCost(onStart)) : [], rewardMats: rewardMats ? toPairs(parseCost(rewardMats)) : [], wait: wait ?? 0, vIx: 0, actions: tutorial ? 2 : actions() });
   });
   cfg.versions.forEach((v, vIx) => {
     if (vIx === 0) return;
     const lo = vIx <= 2 ? 9 : Math.max(1, cfg.versions[vIx - 1]!.asCap - 6);
-    for (let i = 0; i < v.quests; i++) quests.push({ ix: quests.length, as: lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.quests)), sikke: 0, k: kOf(), inci: 0, ilham: 0, onStart: [], vIx, actions: actions() });
+    for (let i = 0; i < v.quests; i++) quests.push({ ix: quests.length, as: lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.quests)), sikke: 0, k: kOf(), inci: 0, ilham: 0, onStart: [], rewardMats: [], wait: 0, vIx, actions: actions() });
   });
 
   // --- Ücretli paket dekorları (docs/24 §3.14: CP 0) ---

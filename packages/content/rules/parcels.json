@@ -1,5 +1,5 @@
 {
-  "$comment": "Genişleme kuralları (docs/09 §3.3-3.8, docs/24 §3.5). sikke = P(n) = 200 * 1.35^n, n = total - 5; yuvarlama ham değere göre: <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü -> 5.000 (yarım yukarı). Derleyici formülle karşılaştırır.",
+  "$comment": "Genişleme kuralları (docs/09 §3.3-3.8, docs/24 §3.5). sikke = P(n) = 200 * 1.35^n (n <= 18), sonrasi P(18) * 1.15^(n-18) (parçalı eğri, docs/24 §8 madde 4), n = total - 5; yuvarlama ham değere göre: <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü -> 5.000 (yarım yukarı). Derleyici formülle karşılaştırır.",
   "version": 1,
   "formula": {
     "base": 200,
@@ -21,7 +21,12 @@
       {
         "step": 5000
       }
-    ]
+    ],
+    "tail": {
+      "from": 18,
+      "growthNum": 23,
+      "growthDen": 20
+    }
   },
   "field": {
     "min": -3,
@@ -308,13 +313,13 @@
     {
       "total": 24,
       "as": 27,
-      "sikke": 60000,
+      "sikke": 51000,
       "milestone": "kt4"
     },
     {
       "total": 25,
       "as": 27,
-      "sikke": 81000,
+      "sikke": 58500,
       "materials": [
         {
           "id": "res.raw.wood_01",
@@ -329,7 +334,7 @@
     {
       "total": 26,
       "as": 28,
-      "sikke": 110000,
+      "sikke": 67500,
       "materials": [
         {
           "id": "res.raw.stone_01",
@@ -344,7 +349,7 @@
     {
       "total": 27,
       "as": 30,
-      "sikke": 145000,
+      "sikke": 77500,
       "materials": [
         {
           "id": "res.raw.metal_01",
@@ -359,7 +364,7 @@
     {
       "total": 28,
       "as": 31,
-      "sikke": 200000,
+      "sikke": 89000,
       "materials": [
         {
           "id": "res.raw.crystal_01",
@@ -374,13 +379,13 @@
     {
       "total": 29,
       "as": 31,
-      "sikke": 270000,
+      "sikke": 105000,
       "milestone": "kt5"
     },
     {
       "total": 30,
       "as": 32,
-      "sikke": 365000,
+      "sikke": 120000,
       "materials": [
         {
           "id": "res.raw.clay_01",
@@ -395,7 +400,7 @@
     {
       "total": 31,
       "as": 33,
-      "sikke": 490000,
+      "sikke": 135000,
       "materials": [
         {
           "id": "res.raw.metal_01",
@@ -410,7 +415,7 @@
     {
       "total": 32,
       "as": 34,
-      "sikke": 660000,
+      "sikke": 155000,
       "materials": [
         {
           "id": "res.raw.crystal_01",
@@ -425,7 +430,7 @@
     {
       "total": 33,
       "as": 35,
-      "sikke": 890000,
+      "sikke": 180000,
       "materials": [
         {
           "id": "res.proc.plank_01",
@@ -440,13 +445,13 @@
     {
       "total": 34,
       "as": 37,
-      "sikke": 1205000,
+      "sikke": 205000,
       "milestone": "kt6"
     },
     {
       "total": 35,
       "as": 38,
-      "sikke": 1625000,
+      "sikke": 235000,
       "materials": [
         {
           "id": "res.proc.brick_01",
@@ -461,7 +466,7 @@
     {
       "total": 36,
       "as": 40,
-      "sikke": 2195000,
+      "sikke": 275000,
       "materials": [
         {
           "id": "res.proc.glass_01",

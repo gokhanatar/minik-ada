@@ -89,7 +89,9 @@ function walkReq(r: Req | undefined, fn: (r: Req) => void): void {
 
 const SIZE: Record<string, 0 | 1 | 2> = { small: 0, medium: 1, large: 2 };
 
+/** `ECON_SIM_DEFS` ortam değişkeni, deneme için başka bir defs klasörü gösterir (varsayılan: depodaki paket). */
 export function defsDir(): string {
+  if (process.env["ECON_SIM_DEFS"]) return process.env["ECON_SIM_DEFS"];
   const here = dirname(fileURLToPath(import.meta.url));
   return join(here, "..", "..", "..", "packages", "content", "defs");
 }

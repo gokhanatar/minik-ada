@@ -54,20 +54,20 @@ function withBuildings(root: SaveRoot, list: [string, number][]): SaveRoot {
 const open = (root: SaveRoot) => root.islands[0]!.parcels.map((p) => `${p.px},${p.pz}`);
 
 describe("maliyet tablosu", () => {
-  it("P(n) = 200 * 1.35^n, yuvarlama: ham değer <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü 5.000 (yarım yukarı)", () => {
+  it("P(n) = 200 * 1.35^n (n <= 18), sonrası P(18) * 1.15^(n-18); yuvarlama: ham değer <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü 5.000 (yarım yukarı)", () => {
     expect(rules.rows).toHaveLength(32);
     let total = 0;
     rules.rows.forEach((r, n) => {
       expect(r.total).toBe(n + 5);
       // Bağımsız denetim: kayan noktalı formül, aynı basamak kuralıyla.
-      const raw = 200 * 1.35 ** n;
+      const raw = n <= 18 ? 200 * 1.35 ** n : 200 * 1.35 ** 18 * 1.15 ** (n - 18);
       const step = raw < 1000 ? 10 : raw < 10_000 ? 50 : raw < 100_000 ? 500 : 5000;
       expect(r.sikke).toBe(Math.round(raw / step) * step);
-      expect(r.sikke).toBe(roundedPow(200, 27, 20, n, [{ below: 1000, step: 10 }, { below: 10_000, step: 50 }, { below: 100_000, step: 500 }, { step: 5000 }]));
+      expect(r.sikke).toBe(roundedPow(200, 27, 20, n, [{ below: 1000, step: 10 }, { below: 10_000, step: 50 }, { below: 100_000, step: 500 }, { step: 5000 }], { from: 18, num: 23, den: 20 }));
       if (n > 0) expect(r.as).toBeGreaterThanOrEqual(rules.rows[n - 1]!.as);
       total += r.sikke;
     });
-    expect(total).toBe(8_467_130); // docs/09 §3.4
+    expect(total).toBe(1_924_630); // docs/09 §3.4
     expect(rules.rows.filter((r) => r.milestone).map((r) => r.total)).toEqual([9, 14, 19, 24, 29, 34]);
   });
 
