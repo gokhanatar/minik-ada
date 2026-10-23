@@ -385,7 +385,7 @@ export const DEFAULT_CONFIG = {
    */
   useContent: true,
   /** docs/24 §3.3, plan §3.2:`CP(n) = round(50 n^1.8)` (n <= 20), `* 1.10^(n-20)` (n > 20). core ile eşitliği testte denetlenir. */
-  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.0945, max: 40 },
+  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.097, max: 40 },
   /** docs/24 §3.5: `g(AS) = 1.20^(AS-1)`, 5'e yuvarlama, başlangıç 200 Sikke. */
   sikke: { gBase: 1.18, round: 5, start: 200 },
   /** qst.tutorial.house_01 onStart: Sikke 200 (yukarıda) + malzeme hediyesi. Başlangıçta ağaç/kaya yok; öğretici yeni profile 2 ağaç + 1 kaya ekler (`nodes.startTrees/startRocks`). */
@@ -417,7 +417,7 @@ export const DEFAULT_CONFIG = {
     regenCost: { odun: 5, tas: 5, lif: 5, kil: 8, metal: 10, kristal: 16 } as Partial<Record<Mat, number>>, // docs/24 §3.8
     ilhamCharges: 6, // docs/24 §3.6
     ilhamRegen: 10, // docs/24 §3.6
-    requestSpawn: 15, // docs/24 §3.8
+    requestSpawn: 20, // docs/24 §3.8 (eco2 turu 2: 15 -> 20; A5 enflasyonunu kısar)
     shelfRefresh: 150, // docs/24 §3.10
   },
   ilham: {
