@@ -241,6 +241,9 @@ function mount(ctx: GameContext): void {
       const st = stepState(r.player.flags, s.id);
       if (st !== "open" || s === p.active) queue.enqueue([...s.reveals, ...(st !== "open" ? s.revealNow : [])], flag);
     }
+    // Etkin adımın hedeflediği HUD öğesi aralığa takılmadan belirir (çocuk adımı yapabilmeli).
+    const need = p.active ? parseTarget(p.active.hints[0]?.target) : null;
+    if (need && need.kind === "ui" && need.key.startsWith("hud.") && !flag(need.key)) setFlag(queue.now(need.key, ctx.loop.playMs));
     if (p.active !== active) {
       active = p.active;
       ladder.reset();
