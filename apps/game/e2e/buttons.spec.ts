@@ -27,9 +27,17 @@ test.describe("düğme tarayıcısı", () => {
     await openGame(page, { lang: "tr", params: { tier: "low" } });
     await grantPlenty(page);
     const uids = await buildAll(page);
-    const list: Surface[] = surfaces(uids).filter((x) => only.length === 0 || only.includes(x.id));
+    // Yenilemeye yol açan yüzey en sona alınır: yenileme sonrası kurulan yeni oyunda uid'ler değişir, sonraki yüzeyler eski uid'lerle açılmasın.
+    const RELOAD_OK = new Set(["duraklat"]);
+    const list: Surface[] = surfaces(uids)
+      .filter((x) => only.length === 0 || only.includes(x.id))
+      .sort((a, b) => Number(RELOAD_OK.has(a.id)) - Number(RELOAD_OK.has(b.id)));
 
-    // Bilinçli sayfa yenileme (ör. "yeniden dene", silme sonrası): basış sonrası ana çerçeve gezinirse kaydedilir, oyun yeniden kurulur.
+    // Sayfayı yenileyen düğme çocuk oyununda hatadır, tek istisna: WebGL bağlamı kaybolunca çıkan "Duraklat" perdesinin
+    // "Yeniden dene" düğmesi (health.paused). Bağlam geri gelmediyse çocuğun çıkış yolu sayfayı yenilemektir
+    // (kayıt diskte güvende). Başka hiçbir yüzeyde yenileme olamaz: ayrıca hata sayılır.
+    const unexpectedReloads: string[] = [];
+    // Basış sonrası ana çerçeve gezinirse kaydedilir, oyun yeniden kurulur.
     let navigated = false;
     page.on("framenavigated", (f) => {
       if (f === page.mainFrame()) navigated = true;
@@ -101,6 +109,7 @@ test.describe("düğme tarayıcısı", () => {
         }
         if (navigated || !r) {
           reloads.push(who);
+          if (!RELOAD_OK.has(s0.id)) unexpectedReloads.push(`beklenmeyen sayfa yenileme: ${who}`);
           const fresh = await reboot();
           surface = fresh.find((x) => x.id === s0.id) ?? surface;
           await openClean(surface).catch(() => undefined);
@@ -116,10 +125,11 @@ test.describe("düğme tarayıcısı", () => {
     for (const d of dead) console.log(`  ölü: ${d}`);
     for (const d of covered) console.log(`  kaplanmış: ${d}`);
     for (const d of failures) console.log(`  hata: ${d}`);
-    for (const d of reloads) console.log(`  yeniden yükleme (bilinçli sayılır, incele): ${d}`);
+    for (const d of reloads) console.log(`  yeniden yükleme${RELOAD_OK.has(d.split(" ")[0]!) ? " (bilinçli: bağlam kaybı kurtarması)" : ""}: ${d}`);
     expect(s.errors, s.errors.join("\n")).toEqual([]);
     expect(failures, failures.join("\n")).toEqual([]);
     expect(covered, covered.join("\n")).toEqual([]);
     expect(dead, dead.join("\n")).toEqual([]);
+    expect(unexpectedReloads, unexpectedReloads.join("\n")).toEqual([]);
   });
 });

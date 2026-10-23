@@ -32,7 +32,8 @@
   function press(id: ToolId) {
     if (!view) return;
     if (INSTANT_TOOLS.includes(id)) {
-      tools.duplicate();
+      // Seçili parça yokken çoğaltılacak bir şey yok: düğme uykuda ("olmadı" geri bildirimi verir).
+      if (ready) tools.duplicate();
       return;
     }
     sheet = sheet === id ? null : id;
@@ -80,7 +81,7 @@
         {/each}
       </div>
       {#each visible as id (id)}
-        <button type="button" class="tb" class:on={sheet === id} aria-pressed={sheet === id} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
+        <button type="button" class="tb" class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
           <ToolGlyph kind={id} size={26} />
         </button>
       {/each}
@@ -90,7 +91,7 @@
         </button>
         {#if drawer}
           {#each MASTER_TOOLS as id (id)}
-            <button type="button" class="tb" class:on={sheet === id} aria-pressed={sheet === id} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
+            <button type="button" class="tb" class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
               <ToolGlyph kind={id} size={26} />
             </button>
           {/each}
@@ -403,6 +404,9 @@
     block-size: 38px;
     border-radius: 14px;
     box-shadow: none;
+  }
+  .tb.sleep {
+    opacity: 0.5;
   }
   .tb.on,
   .pb.on,

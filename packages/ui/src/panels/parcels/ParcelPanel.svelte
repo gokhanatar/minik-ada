@@ -58,10 +58,18 @@
     <ul class="cost">
       {#each v.cost as l (l.id)}
         <li class:have={enough(l)} class:miss={!enough(l)}>
-          <button type="button" class="costbtn" disabled={enough(l)} aria-label={m.t(enough(l) ? "ui.parcels.cost.have" : "ui.parcels.cost.miss", { name: nameOf(l.id), n: l.need })} onclick={(e) => m.openHelp(l.id, e.currentTarget)}>
+          <!-- Karşılanmış kalem bilgi satırıdır (basılacak bir şey yok): düğme değil, resim. Eksik kalem "nereden bulunur" düğmesidir. -->
+          <svelte:element
+            this={enough(l) ? "div" : "button"}
+            type={enough(l) ? undefined : "button"}
+            role={enough(l) ? "img" : undefined}
+            class="costbtn"
+            aria-label={m.t(enough(l) ? "ui.parcels.cost.have" : "ui.parcels.cost.miss", { name: nameOf(l.id), n: l.need })}
+            onclick={enough(l) ? undefined : (e: MouseEvent) => m.openHelp(l.id, e.currentTarget as Element)}
+          >
             <Icon id={iconOf(l.id)} size={40} mode={enough(l) ? "idle" : "missing"} />
             <b>{m.number(l.need)}</b>
-          </button>
+          </svelte:element>
         </li>
       {/each}
     </ul>
@@ -129,11 +137,10 @@
     background: none;
     color: inherit;
     font: inherit;
-    cursor: pointer;
     touch-action: manipulation;
   }
-  .costbtn:disabled {
-    cursor: default;
+  button.costbtn {
+    cursor: pointer;
   }
   .cost li.miss {
     opacity: 0.55;

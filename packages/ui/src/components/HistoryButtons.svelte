@@ -13,6 +13,8 @@
 
   const h = $derived(m.history);
   const size = $derived(m.easy ? 64 : 56);
+  // Arazi aracı modunun çubuğunda kendi geri al/yinele düğmeleri var: üstteki çift düğme gizlenir (iki katman üst üste binmesin).
+  const terrainMode = $derived(m.panels.some((p) => p.id === "terrain"));
   const showRedo = $derived(!m.easy || h.redoCount > 0);
 
   function label(key: string | null): string {
@@ -21,7 +23,7 @@
   }
 </script>
 
-{#if h.visible && m.sheet === "closed"}
+{#if h.visible && m.sheet === "closed" && !terrainMode}
   <div class="history">
     <div class="slot">
       <IconButton

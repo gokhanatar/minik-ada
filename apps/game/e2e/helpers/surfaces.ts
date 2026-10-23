@@ -32,6 +32,11 @@ export async function resetUi(page: Page): Promise<void> {
     // Ekonomi balonunun perdesi tıklamayı keser: önce kapat.
     await ev(page, (m) => m.ui.model.closeHelp?.());
     await waitFrames(page, 2);
+    // Ebeveyn kapısı penceresi (kabuk dışı, #ui altında sabit katman): açık kalırsa sonraki yüzeyleri örter; "çık" düğmesiyle kapatılır.
+    await page.evaluate(() => {
+      const gate = Array.from(document.querySelectorAll<HTMLElement>("#ui > div")).find((d) => d.style.zIndex === "30" && d.style.position === "fixed");
+      gate?.querySelector<HTMLButtonElement>(":scope > div > button")?.click();
+    });
     // Vazgeç basılamazsa (başka bir katman keserse) döngü yeniden dener; sonda hâlâ açıksa hata verir.
     if (await page.locator(sel.cancel).isVisible()) await page.locator(sel.cancel).click({ timeout: 4_000 }).catch(() => undefined);
     await ev(page, (m) => {
@@ -40,6 +45,8 @@ export async function resetUi(page: Page): Promise<void> {
       m.ui.model.closeHelp?.();
       if (m.ui.model.placement?.mode !== "none") m.ctx.ui.cancel?.();
       if (m.photo?.active) m.photo.toggle();
+      // Ziyaret kipi (Dünya > Keşfet "ziyaret et" düğmeleri) açık kalırsa editör ve mini oyunlar açılamaz: eve dön.
+      if (m.ctx.services?.visit?.active) m.ctx.services.visit.leave();
       if (m.ui.model.sheet !== "closed") m.ui.model.sheet = "closed";
       const w = window as unknown as H;
       w["__minikTerrain"]?.port?.exit?.();
@@ -207,9 +214,39 @@ export function surfaces(uids: Record<string, number>): Surface[] {
         await openEditor(p, "free");
         await addPart(p);
         await clickTool(p, FREE_TOOL_IDS.indexOf("image"));
-        await p.evaluate(() => document.querySelector<HTMLElement>(".minik-ui .tz .sheet .pb.big")?.click());
-        await waitFrames(p, 6);
-        expect(await panelIds(p), "resim tahtası açılmadı").toContain("editor.board");
+        // Yüklü makinede parça/araç geç hazır olabilir (düğme uykuda kalır): tahta açılana dek düğmeye yeniden basılır.
+        await expect
+          .poll(
+            async () => {
+              if ((await panelIds(p)).includes("editor.board")) return true;
+              // Tahta düğmesi uykudaysa (seçili tek parça yok) taze bir parça eklenip seçilir; sonra düğmeye basılır.
+              // Araç sayfası kapalıysa (önceki basış kapattı ya da açılış onu açıkken yeniden bastı) görsel aracına yeniden basılır.
+              if (!(await p.evaluate(() => !!document.querySelector(".minik-ui .tz .sheet .pb.big")))) await clickTool(p, FREE_TOOL_IDS.indexOf("image"));
+              const asleep = await p.evaluate(() => document.querySelector<HTMLElement>(".minik-ui .tz .sheet .pb.big")?.getAttribute("aria-disabled") === "true");
+              if (asleep) {
+                // Taslak dolduysa (önceki basışlar parça ekledi) son parça silinip yenisi eklenir: tahta tek seçili parça ister.
+                await p.evaluate(() => {
+                  const e = (window as unknown as H)["__minikEditor"];
+                  const s = e.session();
+                  const t = [...s.creation().parts].reverse().find((x: number[]) => (x[1] ?? -1) >= 0);
+                  if (t) {
+                    s.select(t[0]);
+                    e.port.remove();
+                  }
+                });
+                await addPart(p);
+              }
+              await p.evaluate(() => document.querySelector<HTMLElement>(".minik-ui .tz .sheet .pb.big")?.click());
+              await waitFrames(p, 6);
+              return (await panelIds(p)).includes("editor.board");
+            },
+            { message: "resim tahtası açılmadı", timeout: 30_000 },
+          )
+          .toBe(true)
+          .catch(async (e) => {
+            const info = await p.evaluate(() => `sayfa: ${document.querySelector(".minik-ui .tz .sheet")?.outerHTML.slice(0, 500) ?? "yok"} | açık araçlar: ${Array.from(document.querySelectorAll(".minik-ui .tz .tb.on")).map((e) => e.getAttribute("aria-label")).join(",")}`);
+            throw new Error(`${String(e).split("\n")[0]} | yığın: ${(await panelIds(p)).join(",")} | ${info}`);
+          });
       },
       needsButtons: true,
     },

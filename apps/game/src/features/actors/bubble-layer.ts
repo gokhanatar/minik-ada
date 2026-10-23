@@ -139,6 +139,12 @@ export class BubbleLayer {
         const cap = this.d.caption(s.key);
         b.cap.style.display = cap ? "block" : "none";
         if (cap && b.cap.textContent !== cap) b.cap.textContent = cap;
+        // Yazılı alt başlık ekran dışına taşmaz: balon kenara/dışına yaklaşınca başlık gizlenir (balonun kendisi dokunulabilir kalır).
+        if (cap) {
+          const half = b.cap.offsetWidth / 2;
+          const inside = s.x - half >= 0 && s.x + half <= this.root.clientWidth && s.y + size / 2 + 4 + b.cap.offsetHeight <= this.root.clientHeight && s.y - size / 2 >= 0;
+          if (!inside) b.cap.style.display = "none";
+        }
       }
     }
     for (const [k, b] of this.btns) {

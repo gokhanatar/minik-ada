@@ -158,7 +158,7 @@
 
     <div class="acts">
       <button type="button" class="b big" class:sleep={!v.canUndo} aria-disabled={!v.canUndo} aria-label={m.t("ui.board.undo")} onclick={() => v.canUndo && port.undo()}><ToolGlyph kind="undo" size={28} /></button>
-      <button type="button" class="b big" aria-label={m.t("ui.board.clear")} onclick={() => port.clear()}><ToolGlyph kind="trash" size={28} /></button>
+      <button type="button" class="b big" class:sleep={v.usedColors === 0} aria-disabled={v.usedColors === 0} aria-label={m.t("ui.board.clear")} onclick={() => v.usedColors > 0 && port.clear()}><ToolGlyph kind="trash" size={28} /></button>
       <button type="button" class="b big cancel" aria-label={m.t("ui.board.cancel")} onclick={() => port.cancel()}><ToolGlyph kind="close" size={30} /></button>
       <button type="button" class="b big confirm" aria-label={m.t("ui.board.confirm")} onclick={() => port.confirm()}><ToolGlyph kind="check" size={32} /></button>
     </div>

@@ -89,10 +89,10 @@
     </div>
     <div class="pad">
       {#each ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as d (d)}
-        <button type="button" class="key" data-key={d} onclick={() => key(d)}>{d}</button>
+        <button type="button" class="key" data-key={d} aria-disabled={input.length >= 4 ? "true" : undefined} onclick={() => key(d)}>{d}</button>
       {/each}
       <IconButton icon="act.undo" size={52} label={m.t("ui.save.wipe.erase")} onpress={() => (input = input.slice(0, -1))} />
-      <button type="button" class="key" data-key="0" onclick={() => key("0")}>0</button>
+      <button type="button" class="key" data-key="0" aria-disabled={input.length >= 4 ? "true" : undefined} onclick={() => key("0")}>0</button>
       <IconButton icon="act.confirm" size={52} variant="confirm" label={m.t("ui.icon.act.confirm")} sleep={input.length < 4} onpress={() => input.length === 4 && view.k === "confirm" && submit(view.code)} />
     </div>
   {:else if view.k === "busy"}

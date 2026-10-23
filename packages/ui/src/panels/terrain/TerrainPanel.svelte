@@ -110,6 +110,9 @@
     inset-inline: 8px;
     margin-inline: auto;
     max-inline-size: 560px;
+    /* Üstteki mod çipi ve çıkış düğmesine binmez: uzun etiketlerde çubuk kendi içinde kayar. */
+    max-block-size: calc(100% - 200px);
+    overflow-y: auto;
     display: grid;
     gap: 6px;
     padding: 8px;

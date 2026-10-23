@@ -69,8 +69,9 @@
     /* 0.75: küçülmüş dokunma hedefi de 48 dp kalır (64 x 0.75). */
     transform: scale(0.86);
     opacity: 0.6;
-    margin-block-end: -20px;
-    margin-inline-end: -16px;
+    /* Düzen kutusu küçülmüş görünüşe uyar: komşu düğmeyle aralık >= 8 dp kalır (ölçü: kutu 48 dp, 56 x 0.86). */
+    margin-block-end: -10px;
+    margin-inline-end: -8px;
   }
   .bubble:focus-visible {
     outline: 3px solid var(--accent);

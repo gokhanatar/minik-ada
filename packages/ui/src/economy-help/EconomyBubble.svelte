@@ -17,9 +17,13 @@
   const ts = $derived(Math.max(1, m.settings.textScale / 100));
   const tileW = $derived(Math.round(66 * (1 + 0.35 * (ts - 1))));
   const tileH = $derived(Math.round(100 + 24 * ts));
-  const W = $derived(grid ? Math.min(window.innerWidth - 16, Math.max(232, 3 * (tileW + 4) + 12)) : 232);
+  // Çok yollu para kartında dört sütun: satır sayısı azalır, balon dar ekranda alttan taşmaz.
+  const wantCols = $derived(ways.length > 6 ? 4 : 3);
+  const W = $derived(grid ? Math.min(window.innerWidth - 16, Math.max(232, wantCols * (tileW + 4) + 12)) : 232);
   const cols = $derived(Math.max(1, Math.floor((W - 16 + 4) / (tileW + 4))));
-  const size = $derived({ w: W, h: 16 + (grid ? Math.ceil(Math.max(1, ways.length) / cols) * tileH : Math.max(1, ways.length) * ROW) });
+  // Gerçek yükseklik ölçülür: uzun etiketler karoyu tahminden uzatırsa balon yeniden yerleşir ve görünümde kalır.
+  let boxH = $state(0);
+  const size = $derived({ w: W, h: Math.max(boxH, 16 + (grid ? Math.ceil(Math.max(1, ways.length) / cols) * tileH : Math.max(1, ways.length) * ROW)) });
   const place = $derived(help ? bubblePlace(help.anchor, size, { w: window.innerWidth, h: window.innerHeight }) : null);
 
   function iconOfId(id: string): { icon: string; tint: string | null } | null {
@@ -52,6 +56,7 @@
     class="bubble"
     class:above={!place.below}
     class:grid
+    bind:clientHeight={boxH}
     role="group"
     aria-label={m.t("ui.economy.title", { name: nameOf(help.id) })}
     style:left="{place.left}px"

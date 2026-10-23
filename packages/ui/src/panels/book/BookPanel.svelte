@@ -119,11 +119,13 @@
       <div class="cats" role="tablist" aria-label={m.t("ui.book.cats")}>
         {#each categories as c (c.kind)}
           <button type="button" class="cat" class:on={category?.kind === c.kind} role="tab" aria-selected={category?.kind === c.kind} aria-label={m.t("ui.book.cat.aria", { name: m.t(`ui.book.kind.${c.kind}`), found: c.found, total: c.total })} onclick={() => (kind = c.kind)}>
-            <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
-              <circle cx="32" cy="32" r={RING_R} class="track" />
-              <circle cx="32" cy="32" r={RING_R} class="fill" stroke-dasharray={ringDash(c.found, c.total)} />
-            </svg>
-            <Pic ref={c.pages[0]?.slots[0]?.ref ?? null} action="place" size={36} />
+            <span class="disc">
+              <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r={RING_R} class="track" />
+                <circle cx="32" cy="32" r={RING_R} class="fill" stroke-dasharray={ringDash(c.found, c.total)} />
+              </svg>
+              <Pic ref={c.pages[0]?.slots[0]?.ref ?? null} action="place" size={36} />
+            </span>
             <span class="mi-label" class:hidden={!m.settings.labels}>{m.t(`ui.book.kind.${c.kind}`)}</span>
           </button>
         {/each}
@@ -313,6 +315,7 @@
   .cat:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
+    border-radius: 16px;
   }
   .badge {
     position: absolute;
@@ -449,39 +452,40 @@
   .cats {
     display: flex;
     flex-wrap: wrap;
-    /* Etiket dairenin altına taşar (mutlak): sıra aralığı etiket yüksekliğini (2 satır) karşılar. */
-    gap: calc(8px + 32px * var(--ts, 1)) 8px;
+    /* Etiket dairenin altında akışın içindedir: kaç satır olursa olsun sıralar çakışmaz. */
+    gap: 8px;
     justify-content: center;
   }
   .cat {
-    position: relative;
     display: grid;
     justify-items: center;
-    align-content: center;
-    gap: 0;
+    align-content: start;
+    gap: 2px;
     min-inline-size: 64px;
-    min-block-size: 64px;
+    max-inline-size: 72px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: var(--paper);
-    box-shadow: var(--shadow);
+    background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
     pointer-events: auto;
     touch-action: manipulation;
   }
-  .cat .ring {
-    inset: 0;
+  .disc {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: var(--shadow);
   }
   .cat .mi-label {
-    position: absolute;
-    inset-block-start: 100%;
-    inline-size: max-content;
     max-inline-size: 72px;
   }
-  .cat.on {
+  .cat.on .disc {
     box-shadow: 0 0 0 3px var(--accent), var(--shadow);
   }
   .cat .fill {

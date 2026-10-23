@@ -226,7 +226,14 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
 
   const sel = new Map<string, HTMLButtonElement>();
   const mark3 = (group: string, chosen: string) => {
-    for (const [k, b] of sel) if (k.startsWith(`${group}:`)) b.style.outline = k === `${group}:${chosen}` ? "3px solid #E2705F" : "none";
+    for (const [k, b] of sel) {
+      if (!k.startsWith(`${group}:`)) continue;
+      const on = k === `${group}:${chosen}`;
+      b.style.outline = on ? "3px solid #E2705F" : "none";
+      // Seçili üye: ekran okuyucuya da bildirilir; zaten seçili olana basmak durumu değiştirmez.
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    }
   };
   for (const r of PHOTO_RATIO_LIST) {
     const k = ratioValue(r);

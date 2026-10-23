@@ -24,14 +24,16 @@
   const fill = $derived(pips(line.have, need, 8).filled / pips(line.have, need, 8).total);
 </script>
 
-<button
-  type="button"
+<!-- Tamamlanmış kalem bilgi satırıdır (basılacak bir şey yok): düğme değil, resim. Eksik kalem düğmedir. -->
+<svelte:element
+  this={ok ? "div" : "button"}
+  type={ok ? undefined : "button"}
+  role={ok ? "img" : undefined}
   class="need"
   class:miss={!ok}
   style:--tint={mat?.tint ?? "var(--accent-soft)"}
   aria-label={nameKey ? `${m.t(nameKey)} ${m.number(Math.min(line.have, need))}/${m.number(need)}` : `${m.number(Math.min(line.have, need))}/${m.number(need)}`}
-  disabled={ok}
-  onclick={(e) => !ok && m.openHelp(line.id, e.currentTarget, onmiss ? () => onmiss(line) : null)}
+  onclick={ok ? undefined : (e: MouseEvent) => m.openHelp(line.id, e.currentTarget as Element, onmiss ? () => onmiss(line) : null)}
 >
   <span class="pic">
     {#if jar}<Glyph kind="jar" size={40} tint="var(--ink-soft)" fill={ok ? 1 : fill} />
@@ -41,7 +43,7 @@
   </span>
   <Pips have={line.have} need={need} tint={ok ? "var(--valid)" : "var(--accent)"} />
   <span class="mi-label" class:hidden={!m.settings.labels} aria-hidden="true">{m.number(need)}</span>
-</button>
+</svelte:element>
 
 <style>
   .need {
@@ -58,7 +60,7 @@
     color: var(--ink);
     touch-action: manipulation;
   }
-  .need:not(:disabled) {
+  button.need {
     cursor: pointer;
   }
   .need.miss {
@@ -67,8 +69,5 @@
   }
   .need.miss .pic {
     opacity: 0.45;
-  }
-  .need:disabled {
-    color: var(--ink);
   }
 </style>

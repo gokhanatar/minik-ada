@@ -129,7 +129,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    /* 12 dp: sikke çipi sıçrarken/yazı tipi yüklenirken birkaç dp büyüse de komşu hedefle aralık >= 8 dp kalır. */
+    gap: 12px;
     min-block-size: 0;
   }
   .dock {
@@ -200,11 +201,8 @@
     transform: rotate(4deg);
   }
   .minik-ui :global(.mi-label) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
+    /* Satır sınırı yok: uzun/büyük metin kesilmez, kap büyür (taşma kapısı: kesilen etiket bulgudur). */
+    display: block;
     max-inline-size: 100%;
     font-family: var(--font-body, system-ui, sans-serif);
     font-size: max(var(--label-min, 11px), calc(13px * var(--ts) * var(--font-scale, 1)));

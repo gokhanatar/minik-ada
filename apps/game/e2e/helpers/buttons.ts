@@ -31,6 +31,9 @@ export function listButtons(page: Page): Promise<ButtonInfo[]> {
     const all = Array.from(host.querySelectorAll<HTMLElement>("button"));
     all.forEach((b, i) => {
       if (b.closest(".sr-only") || b.matches(".scrim, .veil")) return;
+      // Kapalı <details> içeriği çizilmez (geliştirici bölümleri gibi): kullanıcıya görünmez.
+      const det = b.closest("details");
+      if (det && !det.open && !b.closest("summary")) return;
       const r = b.getBoundingClientRect();
       const cs = getComputedStyle(b);
       if (r.width < 1 || r.height < 1 || cs.visibility === "hidden" || cs.display === "none") return;
@@ -55,10 +58,10 @@ export async function armProbe(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
     const m = w["__minik"];
-    const p = (w["__probe"] ??= { store: 0, events: 0, dom: 0, denied: 0, cam: 0, off: [] as Array<() => void> });
+    const p = (w["__probe"] ??= { store: 0, events: 0, dom: 0, denied: 0, cam: 0, snd: 0, off: [] as Array<() => void> });
     for (const f of p.off) f();
     p.off = [];
-    p.store = p.events = p.dom = p.denied = p.cam = 0;
+    p.store = p.events = p.dom = p.denied = p.cam = p.snd = 0;
     p.off.push(m.store.subscribe(() => p.store++));
     p.off.push(m.ctx.ui.onEvent(() => p.events++));
     const origSfx = m.ctx.ui.sfx;
@@ -67,6 +70,16 @@ export async function armProbe(page: Page): Promise<void> {
       return origSfx?.call(m.ctx.ui, cue);
     };
     p.off.push(() => (m.ctx.ui.sfx = origSfx));
+    // Oyun sesi (mini oyun pedleri/davul: yanlış ped yalnız kendi sesini çalar, tasarım gereği): "game." ipucu çalan düğme tepki vermiş sayılır.
+    const dir = m.ctx.audio?.director;
+    if (dir?.cue) {
+      const origCue = dir.cue;
+      dir.cue = (id: string, ...rest: unknown[]) => {
+        if (String(id).startsWith("game.")) p.snd++;
+        return origCue.call(dir, id, ...rest);
+      };
+      p.off.push(() => (dir.cue = origCue));
+    }
     const ui = document.querySelector("#ui")!;
     const AMBIENT = new Set(["mi-act", "is-act", "is-hold", "is-still", "mi-attention"]);
     const mo = new MutationObserver((list) => {
@@ -94,6 +107,7 @@ export interface Reaction {
   dom: number;
   denied: number;
   cam: number;
+  snd: number;
   shake: boolean;
 }
 
@@ -109,11 +123,11 @@ export async function readProbe(page: Page, at: { x: number; y: number }): Promi
     const moved = p.camBefore && now ? now.some((v: number, i: number) => Math.abs(v - p.camBefore[i]) > 1e-4) : false;
     const el = document.elementFromPoint(pt.x, pt.y)?.closest("button");
     const shake = !!el && el.getAnimations().length > 0 && el.getAttribute("aria-disabled") === "true";
-    return { store: p.store, events: p.events, dom: p.dom, denied: p.denied, cam: moved ? 1 : 0, shake };
+    return { store: p.store, events: p.events, dom: p.dom, denied: p.denied, cam: moved ? 1 : 0, snd: p.snd, shake };
   }, at);
 }
 
-export const reacted = (r: Reaction, disabled: boolean): boolean => (disabled ? r.denied > 0 || r.shake : r.store > 0 || r.events > 0 || r.dom > 0 || r.cam > 0 || r.denied > 0);
+export const reacted = (r: Reaction, disabled: boolean): boolean => (disabled ? r.denied > 0 || r.shake : r.store > 0 || r.events > 0 || r.dom > 0 || r.cam > 0 || r.denied > 0 || r.snd > 0);
 
 /**
  * Düğme merkezindeki durum: "ok" (düğme üstte), "gizli" (başka bir panelin/perdenin/kanvasın ya da kaydırma kabının
@@ -125,6 +139,24 @@ export function coverOf(page: Page, ix: number): Promise<string> {
     const b = host.querySelectorAll<HTMLElement>("button")[i];
     if (!b) return "gizli";
     b.scrollIntoView({ block: "center", inline: "center" });
+    // Yapışkan şerit (açık aile şeridi gibi) kabın üstüne yapışır: çocuk düğmeyi görmek için kabı kaydırır.
+    // Düğme şeridin altında kalıyorsa kap düğme şeridin altına inene kadar geri kaydırılır, sonra örtü sınanır.
+    for (let k = 0; k < 2; k++) {
+      const br = b.getBoundingClientRect();
+      const top = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2);
+      let sticky: Element | null = null;
+      for (let e: Element | null = top; e && e !== host; e = e.parentElement) {
+        if (getComputedStyle(e).position === "sticky") {
+          sticky = e;
+          break;
+        }
+      }
+      if (!sticky || sticky.contains(b)) break;
+      let sc: HTMLElement | null = sticky.parentElement;
+      while (sc && sc !== host && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      if (!sc || sc === host) break;
+      sc.scrollTop -= sticky.getBoundingClientRect().bottom - br.top + 4;
+    }
     const r = b.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;

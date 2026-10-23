@@ -110,10 +110,10 @@
         <output class="shown" dir="ltr" aria-label={m.t("settings.parent.gate.input")}>{input}</output>
         <div class="pad">
           {#each ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as d (d)}
-            <button type="button" data-key={d} onclick={() => digit(d)}>{d}</button>
+            <button type="button" data-key={d} aria-disabled={input.length >= 3 ? "true" : undefined} onclick={() => digit(d)}>{d}</button>
           {/each}
           <button type="button" class="ico" data-key="erase" aria-label={m.t("settings.parent.gate.erase")} onclick={() => (input = input.slice(0, -1))}><Icon id="undo" size={28} /></button>
-          <button type="button" data-key="0" onclick={() => digit("0")}>0</button>
+          <button type="button" data-key="0" aria-disabled={input.length >= 3 ? "true" : undefined} onclick={() => digit("0")}>0</button>
           <button type="button" class="ico ok" data-key="ok" aria-label={m.t("settings.parent.gate.ok")} onclick={submit}><Icon id="confirm" size={28} /></button>
         </div>
       {/if}

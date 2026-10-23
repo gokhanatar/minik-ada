@@ -44,6 +44,8 @@ interface Measure {
 }
 
 async function measure(page: Page): Promise<Measure> {
+  // Sonlu animasyonlar (sikke çipinin sıçraması, düğme basış ölçeği) bitmeden ölçülmez: ölçek kutuyu geçici büyütür ve ölçüm oynar.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
   return page.evaluate(() => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
