@@ -164,9 +164,15 @@ async function playCore(page: Page): Promise<void> {
   await page.locator(sel.undo).first().click();
   await waitStep(page, CORE[6]);
 
-  // 8) odun/taş topla
+  // 8) odun/taş topla. grantPlenty depoyu tavana kadar doldurur (storage_full, ürün kuralı doğru);
+  // toplama adımı için hata ayıklama stokunu boşalt.
   await page.evaluate(() => {
     const m = (window as unknown as { __minik: Handle }).__minik;
+    const r0 = m.store.getRoot() as unknown as Root & { inventory: { materials: Record<string, number> } };
+    for (const id of ["res.raw.wood_01", "res.raw.stone_01"]) {
+      const n = r0.inventory.materials[String(r0.idTable.indexOf(id))] ?? 0;
+      if (n > 0) m.store.dispatch({ type: "economy.spend", payload: { id, n, reason: "debug" } }, "debug");
+    }
     const r = m.store.getRoot();
     const tree = r.islands[0]!.objects.find((o) => r.idTable[o[1]!]?.startsWith("deco.plant."))!;
     m.store.dispatch({ type: "gather.collect", payload: { uid: tree[0], island: 0 } });
@@ -177,6 +183,9 @@ async function playCore(page: Page): Promise<void> {
 async function expectCoreDone(page: Page): Promise<void> {
   await waitFlag(page, "tut.core_done");
   await waitFlag(page, "hud.all");
+  // Seçili nesne varken alt çubuğun yerini yerleştirme çubuğu alır (tasarım gereği); seçimi onaylayıp kapat.
+  const done = page.locator(sel.confirm);
+  if (await done.isVisible()) await done.click();
   // Temel HUD açık: alt çubukta Kur ve Ben (Defter bağlamsal ipucuyla açılır); foto düğmesi görünür.
   await expect.poll(() => page.locator(sel.navButtons).count()).toBeGreaterThanOrEqual(2);
   await expect(page.locator("[data-photo-entry]")).toBeVisible();
