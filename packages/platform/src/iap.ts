@@ -199,7 +199,7 @@ export class StoreEntitlements {
 
   private async reconcile(r: Result<OwnedTransaction[], IapError>): Promise<RefreshOutcome> {
     const snap = r.ok ? { ok: true as const, txs: r.value.map((raw): MappedTx => ({ productId: raw.productId, state: raw.state, verified: raw.verified, txIdHash: hashTxId(raw.txId), purchasedAt: raw.purchasedAt, needsFinish: raw.needsFinish, raw })) } : { ok: false as const };
-    const res = reconcileEntitlements(this.host.getRoot(), snap, { store: this.iap.store, content: this.host.content, now: this.opts.now() });
+    const res = reconcileEntitlements(this.host.getRoot(), snap, { store: this.iap.store, content: this.host.content, now: this.opts.now(), absentRevokes: this.iap.store !== "appstore" });
     let changed = false;
     for (const c of res.commands) changed = this.host.dispatch(c).ok || changed;
     if (changed || res.finish.length) await this.opts.persist?.();

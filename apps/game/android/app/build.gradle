@@ -7,10 +7,22 @@ def gamePkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def (vMajor, vMinor, vPatch) = gamePkg.version.tokenize('.').collect { it as int }
 def minikVersionCode = vMajor * 1000000 + vMinor * 10000 + vPatch * 100 + (gamePkg.buildSeq as int)
 
+// Play lisans genel anahtarı (Play Console > Lisanslama): repoya YAZILMAZ. Sırayla ortam değişkeni
+// MINIK_PLAY_PUBLIC_KEY, sonra git'e girmeyen android/local.properties, sonra gradle.properties
+// (proje ya da kullanıcının ~/.gradle/gradle.properties). Biçim: Play'in verdiği base64 metni.
+def minikLocalProps = new Properties()
+def minikLocalFile = rootProject.file('local.properties')
+if (minikLocalFile.exists()) minikLocalFile.withInputStream { minikLocalProps.load(it) }
+def minikPlayKey = (System.getenv('MINIK_PLAY_PUBLIC_KEY') ?: minikLocalProps.getProperty('MINIK_PLAY_PUBLIC_KEY') ?: project.findProperty('MINIK_PLAY_PUBLIC_KEY') ?: '').toString().replaceAll('[^A-Za-z0-9+/=]', '')
+
 android {
     namespace = "com.minikada.game"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
+        buildConfigField "String", "MINIK_PLAY_PUBLIC_KEY", "\"${minikPlayKey}\""
         applicationId "com.minikada.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
@@ -32,6 +44,13 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+// Release derlemede anahtar yoksa satın almalar doğrulanamaz ve teslim edilmez: derlemeyi uyar.
+gradle.taskGraph.whenReady { graph ->
+    if (minikPlayKey.isEmpty() && graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }) {
+        logger.warn('UYARI: MINIK_PLAY_PUBLIC_KEY tanımlı değil. Release derlemede Play satın almaları doğrulanamaz (unverified) ve teslim edilmez. docs/store/iap-baglama.md')
     }
 }
 

@@ -13,7 +13,7 @@ import { Capacitor } from "@capacitor/core";
 import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";
 import { GestureMachine, PointerAdapter, THRESHOLDS_EASY, type Intent } from "@minik/input";
-import { FakeIap, fakeCatalog, FakeShare, IdbStorage, NativeIap, NativeShare, NativeStorage, ParentGate, ShareGateway, StoreEntitlements, storeHost, WebShare } from "@minik/platform";
+import { FakeIap, fakeCatalog, type FakeIapOptions, type OwnedTransaction, FakeShare, IdbStorage, NativeIap, NativeShare, NativeStorage, ParentGate, ShareGateway, StoreEntitlements, storeHost, WebShare } from "@minik/platform";
 import {
   AdaptiveQuality,
   BUDGET_MID,
@@ -73,6 +73,28 @@ const log: Log = {
     if (DEV) console.info(`[${sys}] ${ev}`, data ?? "");
   },
 };
+
+/** `?iapdev=1`: sahte mağazanın sahiplik tarafı yeniden yüklemede kalır (gerçek mağaza da hatırlar). */
+function fakeIapPersistence(): NonNullable<FakeIapOptions["persist"]> {
+  const KEY = "minik.fakeiap.v1";
+  return {
+    load() {
+      try {
+        const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+        return Array.isArray(v) ? (v as OwnedTransaction[]) : [];
+      } catch {
+        return [];
+      }
+    },
+    save(txs) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(txs));
+      } catch {
+        // Depolama kapalı: yalnızca bu oturumda bellekte kalır.
+      }
+    },
+  };
+}
 
 function pickStorage(): Storage {
   if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikStorage")) return new NativeStorage();
@@ -163,7 +185,7 @@ async function main(): Promise<void> {
   await save.start();
   // Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
   const iapDefs = (corePack as unknown as { defs: { id: string; priceTier?: string }[] }).defs.filter((d) => d.id.startsWith("iap."));
-  const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))));
+  const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))), params.get("iapdev") === "1" ? { persist: fakeIapPersistence() } : {});
   const entitlements = new StoreEntitlements(iap, storeHost(store), { now: () => Date.now(), persist: () => save.flush(), tzOffsetMin: () => -new Date().getTimezoneOffset() });
   void entitlements.start();
   document.addEventListener("visibilitychange", () => void (!document.hidden && entitlements.refresh()));

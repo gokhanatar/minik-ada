@@ -29,3 +29,4 @@ Bulut ortamı `dl.google.com` engelli: Android SDK inmez, APK bulutta derlenmez.
 ## Çalışma düzeni
 - Push yalnız `verify-all` yeşilse. Kayıt satırı çakışmasında iki tarafı tut; içerikte anlamsal birleştir.
 - Sığ klonda birleştirmeden önce `git fetch --depth=2000` (yoksa "unrelated histories").
+- iap (wip/iap): Play anahtarı BuildConfig'ten (repoda yok), belirteç yanma sırası, iOS/Android iade kuralı, `Minik-Test.storekit`, `e2e/store.spec.ts`; bağlama adımları `docs/store/iap-baglama.md`. Kotlin/Swift derlenmedi (SDK/Xcode yok).

@@ -15,6 +15,12 @@ export type FakeScenario = "success" | "cancel" | "pending" | "fail" | "unverifi
 export interface FakeIapOptions {
   /** Duvar saati (ms); işlem zamanı için. */
   now?: () => number;
+  /**
+   * Mağaza tarafı durumunun kalıcılığı (yalnızca geliştirme `?iapdev=1`): gerçek mağaza uygulama
+   * yeniden açılınca sahipliği hatırlar; bellekteki sahte mağaza hatırlamazsa açılış uzlaştırması
+   * yetkiyi "iade" sayıp düşürür. Testlerde verilmez.
+   */
+  persist?: { load(): OwnedTransaction[]; save(txs: OwnedTransaction[]): void };
 }
 
 export class FakeIap implements Iap {
@@ -35,6 +41,17 @@ export class FakeIap implements Iap {
   constructor(products: readonly StoreProduct[], opts: FakeIapOptions = {}) {
     this.products = new Map(products.map((p) => [p.id, p]));
     this.now = opts.now ?? (() => 1_790_000_000_000);
+    this.persist = opts.persist ?? null;
+    for (const tx of this.persist?.load() ?? []) {
+      this.txs.set(tx.productId, tx);
+      this.seq = Math.max(this.seq, Number(/(\d+)$/.exec(tx.txId)?.[1] ?? 0));
+    }
+  }
+
+  private readonly persist: FakeIapOptions["persist"] | null;
+
+  private commit(): void {
+    this.persist?.save([...this.txs.values()]);
   }
 
   // --- Senaryo enjeksiyonu ------------------------------------------------------------------
@@ -76,12 +93,16 @@ export class FakeIap implements Iap {
     if (tx?.state !== "pending") return;
     const done: OwnedTransaction = { ...tx, state: "purchased", purchasedAt: this.now(), needsFinish: true };
     this.txs.set(productId, done);
+    this.commit();
     this.emit(done);
   }
 
   /** Ebeveyn reddetti / süresi doldu: işlem kaybolur (bildirim yok; açılış uzlaştırması görür). */
   declinePending(productId: string): void {
-    if (this.txs.get(productId)?.state === "pending") this.txs.delete(productId);
+    if (this.txs.get(productId)?.state === "pending") {
+      this.txs.delete(productId);
+      this.commit();
+    }
   }
 
   /** İade/iptal: işlem sahiplik listesinden düşer; dinleyiciye iptal edilmiş olarak gelir. */
@@ -89,6 +110,7 @@ export class FakeIap implements Iap {
     const tx = this.txs.get(productId);
     if (!tx || tx.state !== "purchased") return;
     this.txs.delete(productId);
+    this.commit();
     this.emit({ ...tx, state: "revoked", needsFinish: false });
   }
 
@@ -96,6 +118,7 @@ export class FakeIap implements Iap {
   grantExternally(productId: string, ownership: OwnedTransaction["ownership"] = "purchased", notify = true): OwnedTransaction {
     const tx = this.newTx(productId, "purchased", ownership, true);
     this.txs.set(productId, tx);
+    this.commit();
     if (notify) this.emit(tx);
     return tx;
   }
@@ -123,10 +146,13 @@ export class FakeIap implements Iap {
   }
 
   async purchase(id: string, gate: GateToken): IapResult<PurchaseOutcome> {
-    if (!redeemGateToken(gate, "purchase")) return err({ code: "denied" });
+    // Belirteç yanma sırası (docs/25 §5): busy / kullanılamaz / çevrimdışı / not_found belirteci YAKMAZ;
+    // belirteç mağaza çağrısından hemen önce tüketilir.
     if (this.inFlight) return err({ code: "busy" });
+    if (!this.available) return err({ code: "unsupported" });
     if (!this.online) return err({ code: "offline" });
     if (!this.products.has(id)) return err({ code: "not_found" });
+    if (!redeemGateToken(gate, "purchase")) return err({ code: "denied" });
     this.inFlight = true;
     try {
       if (this.held) await this.held.promise;
@@ -138,7 +164,10 @@ export class FakeIap implements Iap {
         case "fail":
           return err({ code: "internal", detail: "fake_fail" });
         case "pending": {
-          if (have?.state !== "purchased") this.txs.set(id, this.newTx(id, "pending", "purchased", true));
+          if (have?.state !== "purchased") {
+            this.txs.set(id, this.newTx(id, "pending", "purchased", true));
+            this.commit();
+          }
           return ok({ kind: "pending", productId: id });
         }
         case "unverified":
@@ -148,6 +177,7 @@ export class FakeIap implements Iap {
           if (have?.state === "purchased") return ok({ kind: "purchased", tx: have });
           const tx = this.newTx(id, "purchased", "purchased", true);
           this.txs.set(id, tx);
+          this.commit();
           return ok({ kind: "purchased", tx });
         }
       }
@@ -172,6 +202,7 @@ export class FakeIap implements Iap {
       return err({ code: "internal", detail: "fake_finish_fail" });
     }
     for (const [k, tx] of this.txs) if (tx.txId === txId) this.txs.set(k, { ...tx, needsFinish: false });
+    this.commit();
     this.finished.push(txId);
     return ok(undefined);
   }

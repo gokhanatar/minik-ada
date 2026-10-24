@@ -38,6 +38,7 @@
 		6D1A00000000000000000002 /* MinikStoragePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinikStoragePlugin.swift; sourceTree = "<group>"; };
 		6D1A00000000000000000003 /* MinikIapPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinikIapPlugin.swift; sourceTree = "<group>"; };
 		6D1A00000000000000000004 /* Minik.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Minik.storekit; sourceTree = "<group>"; };
+		6D1A000000000000000000F1 /* Minik-Test.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Minik-Test.storekit"; sourceTree = "<group>"; };
 		6D1A00000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -77,6 +78,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				6D1A00000000000000000001 /* MainViewController.swift */,
 				6D1A00000000000000000004 /* Minik.storekit */,
+				6D1A000000000000000000F1 /* Minik-Test.storekit */,
 				6D1A00000000000000000005 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -136,6 +138,11 @@
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Automatic;
+						SystemCapabilities = {
+							com.apple.InAppPurchase = {
+								enabled = 1;
+							};
+						};
 					};
 				};
 			};

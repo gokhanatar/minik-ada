@@ -126,6 +126,30 @@ describe("reconcileEntitlements", () => {
     expect(reconcileEntitlements(s.getRoot(), { ok: false }, opts())).toEqual({ commands: [], finish: [] });
   });
 
+  it("doğrulanamayan işlem mevcut yetkiyi düşürmez (ör. Android'de anahtar eksik)", () => {
+    const s = newGameStore(content);
+    apply(s, [grant(FOUNDER)]);
+    const r = reconcileEntitlements(s.getRoot(), { ok: true, txs: [tx(FOUNDER, "purchased", { verified: false })] }, opts());
+    expect(r.commands).toEqual([]);
+    expect(r.finish).toEqual([]);
+  });
+
+  it("iOS (absentRevokes: false): listede olmamak geri alma değildir, açık revoked geri alır", () => {
+    const s = newGameStore(content);
+    apply(s, [grant(FOUNDER), grant(SEASIDE)]);
+    const o = { ...opts(), store: "appstore" as const, absentRevokes: false };
+    expect(reconcileEntitlements(s.getRoot(), { ok: true, txs: [] }, o).commands).toEqual([]);
+    const r = reconcileEntitlements(s.getRoot(), { ok: true, txs: [tx(SEASIDE, "revoked")] }, o);
+    expect(r.commands).toEqual([{ type: "wallet.revokeEntitlement", payload: { id: SEASIDE, reason: "revoked", at: T0 + 100 } }]);
+  });
+
+  it("Android/sahte (varsayılan): mağaza başarıyla yanıt verip ürün yoksa geri alınır", () => {
+    const s = newGameStore(content);
+    apply(s, [grant(FOUNDER)]);
+    const r = reconcileEntitlements(s.getRoot(), { ok: true, txs: [] }, opts());
+    expect(r.commands).toEqual([{ type: "wallet.revokeEntitlement", payload: { id: FOUNDER, reason: "refund", at: T0 + 100 } }]);
+  });
+
   it("doğrulanmamış işlem yok sayılır; aile paylaşımlı yetki verilir; reddedilen bekleyen temizlenir", () => {
     const s = newGameStore(content);
     apply(s, [pending(SEASIDE, true)]);
@@ -149,7 +173,11 @@ describe("reconcileEntitlements", () => {
           if (step === null) {
             if (owned.join() !== lastOwned.join()) return false;
           } else {
-            const want = [...new Set(step.filter((t) => t.verified && t.state === "purchased").map((t) => t.productId))].sort();
+            const buys = step.filter((t) => t.verified && t.state === "purchased").map((t) => t.productId);
+            const revokedNow = new Set(step.filter((t) => t.verified && t.state === "revoked").map((t) => t.productId));
+            // Doğrulanamayan işlem yetki vermez ama var olan yetkiyi de düşürmez (açık verified revoked hariç).
+            const kept = lastOwned.filter((id) => step.some((t) => !t.verified && t.productId === id) && !revokedNow.has(id));
+            const want = [...new Set([...buys, ...kept])].sort();
             if (owned.join() !== want.join()) return false;
           }
           lastOwned = owned;

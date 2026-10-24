@@ -1,0 +1,216 @@
+{
+  "identifier": "59A43394",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "79.99",
+      "familyShareable": true,
+      "internalID": "6717711317",
+      "localizations": [
+        {
+          "description": "Akşam ışıkları",
+          "displayName": "Akşam ışıkları",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.deco.evening_lights_01",
+      "referenceName": "iap.deco.evening_lights_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "79.99",
+      "familyShareable": true,
+      "internalID": "6730555461",
+      "localizations": [
+        {
+          "description": "Bahçe partisi",
+          "displayName": "Bahçe partisi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.deco.garden_party_01",
+      "referenceName": "iap.deco.garden_party_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "79.99",
+      "familyShareable": true,
+      "internalID": "6763825914",
+      "localizations": [
+        {
+          "description": "Deniz kenarı",
+          "displayName": "Deniz kenarı",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.deco.seaside_01",
+      "referenceName": "iap.deco.seaside_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": true,
+      "internalID": "6793865317",
+      "localizations": [
+        {
+          "description": "Kaşif kıyafeti",
+          "displayName": "Kaşif kıyafeti",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.outfit.explorer_01",
+      "referenceName": "iap.outfit.explorer_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": true,
+      "internalID": "6781083832",
+      "localizations": [
+        {
+          "description": "Bahçıvan kıyafeti",
+          "displayName": "Bahçıvan kıyafeti",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.outfit.gardener_01",
+      "referenceName": "iap.outfit.gardener_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": true,
+      "internalID": "6763669688",
+      "localizations": [
+        {
+          "description": "Yıldızlı kıyafet",
+          "displayName": "Yıldızlı kıyafet",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.outfit.starry_01",
+      "referenceName": "iap.outfit.starry_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "149.99",
+      "familyShareable": true,
+      "internalID": "6734626576",
+      "localizations": [
+        {
+          "description": "Kurucu paketi",
+          "displayName": "Kurucu paketi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.pack.founder_01",
+      "referenceName": "iap.pack.founder_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "59.99",
+      "familyShareable": true,
+      "internalID": "6779548131",
+      "localizations": [
+        {
+          "description": "Kemer parçaları",
+          "displayName": "Kemer parçaları",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.parts.arches_01",
+      "referenceName": "iap.parts.arches_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "59.99",
+      "familyShareable": true,
+      "internalID": "6760317186",
+      "localizations": [
+        {
+          "description": "Pastel kasaba",
+          "displayName": "Pastel kasaba",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.skin.pastel_town_01",
+      "referenceName": "iap.skin.pastel_town_01",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "59.99",
+      "familyShareable": true,
+      "internalID": "6777900580",
+      "localizations": [
+        {
+          "description": "Ahşap kulübe",
+          "displayName": "Ahşap kulübe",
+          "locale": "tr"
+        }
+      ],
+      "productID": "iap.skin.wood_cabin_01",
+      "referenceName": "iap.skin.wood_cabin_01",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_askToBuyEnabled": true,
+    "_billingGracePeriodEnabled": false,
+    "_billingIssuesEnabled": false,
+    "_failTransactionsEnabled": false,
+    "_locale": "tr",
+    "_storefront": "TUR",
+    "_storeKitErrors": [
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Load Products"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Purchase"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Verification"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "App Store Sync"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Subscription Status"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "App Transaction"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Manage Subscriptions Sheet"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Refund Request Sheet"
+      },
+      {
+        "current": null,
+        "enabled": false,
+        "name": "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

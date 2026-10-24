@@ -222,3 +222,31 @@ describe("FakeIap + StoreEntitlements", () => {
     expect((await r.ent.purchase(SEASIDE, r.token(), 0)).ok).toBe(true);
   });
 });
+
+describe("iade ve çevrimdışı uzlaştırma", () => {
+  it("mağazaya ulaşılamazken (önbellek) yetki geri alınmaz; mağaza yanıtlayıp ürün yoksa alınır", async () => {
+    const r = rig();
+    // Dinleyici yok (start çağrılmaz): iade bildirimi kaçırılmış gibi, yalnızca yenileme görür.
+    await r.ent.purchase(FOUNDER, r.token(), undefined);
+    r.iap.refund(FOUNDER);
+    r.iap.setOnline(false);
+    expect(await r.ent.refresh()).toEqual({ changed: false, source: "cache" });
+    expect(r.ent.has(FOUNDER)).toBe(true);
+    r.iap.setOnline(true);
+    expect(await r.ent.refresh()).toEqual({ changed: true, source: "store" });
+    expect(r.ent.has(FOUNDER)).toBe(false);
+    expect(purchaseRecord(r.store.getRoot(), FOUNDER)?.state).toBe("refunded");
+  });
+
+  it("iOS kipi: listede olmayan ürün geri alınmaz, revoked bildirimi geri alır", async () => {
+    const fake = new FakeIap(fakeCatalog([{ id: FOUNDER, tier: "K6" }]), { now: () => T0 });
+    const ios = Object.create(fake, { store: { value: "appstore" } }) as FakeIap;
+    const r = rig(undefined, ios);
+    await r.ent.start();
+    await r.ent.purchase(FOUNDER, r.token(), undefined);
+    expect(r.ent.has(FOUNDER)).toBe(true);
+    fake.refund(FOUNDER);
+    expect(r.ent.has(FOUNDER)).toBe(false);
+  });
+});
+

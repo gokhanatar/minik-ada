@@ -24,7 +24,7 @@ registerFeature({
       root: () => ctx.store.getRoot(),
       subscribe: (fn) => ctx.store.subscribe(() => fn()),
       content: ctx.content,
-      productIds: ctx.content.withPrefix("iap."),
+      productIds: ctx.content.withPrefix("iap"),
       now: () => Date.now(),
       tzOffsetMin: () => -new Date().getTimezoneOffset(),
       ...(iap ? { available: () => iap.isAvailable() } : {}),

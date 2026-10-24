@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { err, ok } from "@minik/core";
 import type { Iap, IapError, IapResult, IapStore, OwnedTransaction, PurchaseOutcome, StoreProduct } from "../iap";
-import { redeemGateToken, type GateToken } from "../parent-gate";
+import { isGateTokenValid, redeemGateToken, type GateToken } from "../parent-gate";
 
 /**
  * Yerel `Iap` (K12, docs/42 §3.5): ince özel eklenti `MinikIap`. Kaynak: packages/platform/native/
@@ -96,11 +96,16 @@ export class NativeIap implements Iap {
   }
 
   async purchase(id: string, gate: GateToken): IapResult<PurchaseOutcome> {
-    if (!redeemGateToken(gate, "purchase")) return err({ code: "denied" });
+    // Belirteç yanma sırası (docs/25 §5): busy ve kullanılamaz denetimleri belirteci YAKMAZ; belirteç
+    // mağaza çağrısından hemen önce tüketilir. Mağazanın kendi NOT_FOUND yanıtı belirteci yakmış olur
+    // (ürün bilgisi yerel kodda; çağrıdan önce JS tarafında bilinemez).
     if (this.inFlight) return err({ code: "busy" });
+    if (!Capacitor.isPluginAvailable("MinikIap")) return err({ code: "unsupported" });
+    if (!isGateTokenValid(gate, "purchase")) return err({ code: "denied" });
     this.inFlight = true;
     try {
       return await wrap(async (): Promise<PurchaseOutcome> => {
+        if (!redeemGateToken(gate, "purchase")) throw Object.assign(new Error("kapı"), { code: "CANCELLED" });
         const r = await plugin.purchase({ id });
         if (r.result === "cancelled") return { kind: "cancelled" };
         if (r.result === "pending") return { kind: "pending", productId: id };

@@ -206,6 +206,13 @@ export interface ReconcileOptions {
   content: ContentLookup;
   /** Uzlaştırma anı (duvar saati, ms); geri alma/bekleme kayıtlarının zamanı. */
   now: number;
+  /**
+   * Mağaza başarıyla yanıt verdi ama ürün listede yok: yetki geri alınsın mı? Varsayılan evet
+   * (Android `queryPurchasesAsync`, sahte mağaza). iOS'ta `currentEntitlements` iade/iptal edilmiş
+   * işlemi hiç listelemez ve yerel önbellekten de yanıt verebilir; orada yalnızca açık `revoked`
+   * işlemi (revocationDate) geri alma sayılır, bu yüzden `false` verilir (docs/25 §3.8).
+   */
+  absentRevokes?: boolean;
 }
 
 export interface ReconcileResult<T extends StoreTx = StoreTx> {
@@ -219,9 +226,15 @@ export function reconcileEntitlements<T extends StoreTx>(root: SaveRoot, snap: S
   const owned = new Map<string, T>();
   const pending = new Set<string>();
   const revoked = new Set<string>();
+  const unverified = new Set<string>();
   const finish: T[] = [];
   for (const tx of snap.txs) {
-    if (!tx.verified || !PRODUCT.test(tx.productId) || !productDef(opts.content, tx.productId)) continue;
+    if (!PRODUCT.test(tx.productId) || !productDef(opts.content, tx.productId)) continue;
+    // Doğrulanamayan işlem yetki vermez ama mevcut yetkiyi de düşürmez (ör. Android'de anahtar eksik).
+    if (!tx.verified) {
+      unverified.add(tx.productId);
+      continue;
+    }
     if (tx.state === "purchased") {
       const cur = owned.get(tx.productId);
       if (!cur || tx.purchasedAt < cur.purchasedAt) owned.set(tx.productId, tx);
@@ -239,6 +252,8 @@ export function reconcileEntitlements<T extends StoreTx>(root: SaveRoot, snap: S
       continue;
     }
     // Geri alınan ürün aynı yanıtta bekleyen olarak da görünebilir (iade sonrası yeniden Ask to Buy).
+    if (have && unverified.has(id) && !revoked.has(id)) continue;
+    if (have && !revoked.has(id) && opts.absentRevokes === false) continue;
     if (have) commands.push({ type: "wallet.revokeEntitlement", payload: { id, reason: revoked.has(id) ? "revoked" : "refund", at: opts.now } });
     const isPending = !have && purchaseRecord(root, id)?.state === "pending";
     if (pending.has(id) && !isPending) commands.push({ type: "wallet.markPending", payload: { id, pending: true, store: opts.store, at: opts.now } });

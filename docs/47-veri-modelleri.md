@@ -805,7 +805,7 @@ interface Theme extends ContentBase {
 
 ```ts
 interface Purchase extends ContentBase {
-  productId: string;                  // iki mağazada aynı ("minik.pack.founder_01")
+  productId: string;                  // iki mağazada aynı ("iap.pack.founder_01")
   type: "non_consumable";             // 1.0'da tek değer; "consumable" | "subscription" 1.5+
   grants: Reward[];                   // tam içerik listesi; mağazada aynen gösterilir
   section: "cosmetic" | "decor" | "theme" | "pet" | "creator" | "bundle" | "season" | "ticket";
@@ -818,7 +818,7 @@ interface Purchase extends ContentBase {
 
 ```json
 { "id": "iap.pack.founder_01", "ver": 1, "since": "1.0.0", "pack": "core", "tags": ["iap", "bundle"],
-  "nameKey": "iap.pack.founder_01.name", "origin": "paid", "productId": "minik.pack.founder_01",
+  "nameKey": "iap.pack.founder_01.name", "origin": "paid", "productId": "iap.pack.founder_01",
   "type": "non_consumable", "section": "bundle", "oneTime": true, "priceTier": "tier_5", "parentGate": true,
   "refundPolicy": "keep_placed",
   "grants": [ { "kind": "recipe", "id": "rcp.deco.founder_statue_01" }, { "kind": "cpart", "id": "cpart.hat.founder_01" },

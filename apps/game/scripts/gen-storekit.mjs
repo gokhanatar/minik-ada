@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(appDir, "..", "..");
 const defsDir = join(repo, "packages", "content", "defs", "iap");
-const out = join(appDir, "ios", "App", "App", "Minik.storekit");
+const outDir = join(appDir, "ios", "App", "App");
+const out = join(outDir, "Minik.storekit");
+const outTest = join(outDir, "Minik-Test.storekit");
 
 // docs/25 §fiyat kademeleri (packages/platform/src/web/fake-iap.ts ile aynı tablo).
 const TIER = { K1: "29.99", K2: "49.99", K3: "59.99", K4: "79.99", K5: "99.99", K6: "149.99", K7: "199.99" };
@@ -52,3 +54,24 @@ const config = {
 };
 writeFileSync(out, JSON.stringify(config, null, 2) + "\n");
 console.log(`storekit: ${products.length} ürün -> ${out}`);
+
+// Hata/Ask to Buy deneme yapılandırması: aynı ürünler; "Ask to Buy" açık (her satın alma onay bekler),
+// StoreKit hata enjeksiyonu alanları hazır ama kapalı (Xcode: Debug > StoreKit > Manage Transactions
+// ya da yapılandırma düzenleyicisinde "Errors" sekmesinden seçilir; `current` null = hata yok).
+// Şemada varsayılan Minik.storekit kalır; geçiş yolu docs/store/iap-baglama.md.
+const ERROR_NAMES = ["Load Products", "Purchase", "Verification", "App Store Sync", "Subscription Status", "App Transaction", "Manage Subscriptions Sheet", "Refund Request Sheet", "Offer Code Redeem Sheet"];
+const testConfig = {
+  ...config,
+  identifier: hex("minik-storekit-test", 8),
+  settings: {
+    _askToBuyEnabled: true,
+    _billingGracePeriodEnabled: false,
+    _billingIssuesEnabled: false,
+    _failTransactionsEnabled: false,
+    _locale: "tr",
+    _storefront: "TUR",
+    _storeKitErrors: ERROR_NAMES.map((name) => ({ current: null, enabled: false, name })),
+  },
+};
+writeFileSync(outTest, JSON.stringify(testConfig, null, 2) + "\n");
+console.log(`storekit: ${products.length} ürün (Ask to Buy açık) -> ${outTest}`);

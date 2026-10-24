@@ -242,12 +242,12 @@ Beklenen sonuç: App Store **4+**; Google Play **en düşük yaş derecesi** (IA
 
 ### 3.7 Ürün kataloğu ve kimlikler
 
-Kimlik kuralı: içerik kimliği `iap.<tür>.<isim>_nn` (küçük harf, ASCII, nokta ve alt çizgi) = `Purchase.id`; mağaza ürün kimliği `Purchase.productId` = `minik.<tür>.<isim>_nn` ve iki mağazada **aynı** (`docs/47` §4.1.15). İki kimlik de asla yeniden kullanılmaz.
+Kimlik kuralı: içerik kimliği `iap.<tür>.<isim>_nn` (küçük harf, ASCII, nokta ve alt çizgi) = `Purchase.id`; mağaza ürün kimliği `Purchase.productId` = içerik kimliğiyle **aynı** (`iap.<tür>.<isim>_nn`) ve iki mağazada da aynı (`docs/47` §4.1.15). İki kimlik de asla yeniden kullanılmaz.
 
 | Tür | Kimlik kalıbı | 1.0'da örnek | İçerik |
 |---|---|---|---|
 | Kurucu Paketi | `iap.pack.founder_01` | 1 ürün | Tek seferlik, iyi değerli başlangıç seti |
-| Tema dekor paketi | `iap.decor.<ad>_01` | 2 ürün | Bir temanın dekor ve mobilya tarifleri |
+| Tema dekor paketi | `iap.deco.<ad>_01` | 2 ürün | Bir temanın dekor ve mobilya tarifleri |
 | Kıyafet seti | `iap.outfit.<ad>_01` | 2 ürün | Karakter parçaları seti |
 | Bina kaplaması | `iap.skin.<ad>_01` | 1 ürün | Dış görünüm kaplaması seti |
 | Hayvan | `iap.pet.<ad>_01` | 1 ürün | Doğrudan fiyatlı, ne alındığı belli |
@@ -490,7 +490,7 @@ Gönderim kaydı (her mağaza gönderiminde doldurulur ve sürüm kontrolüne gi
   "kidsCategory": { "listed": false, "ageBand": null },
   "privacy": { "dataCollected": false, "tracking": false, "thirdPartySdks": [] },
   "permissions": ["photo_library_add"],
-  "products": ["iap.pack.founder_01", "iap.decor.garden_01"],
+  "products": ["iap.pack.founder_01", "iap.deco.garden_party_01"],
   "evidence": {
     "networkTrace": "evidence/1.0.0/network-60min.har",
     "sdkScan": "evidence/1.0.0/sdk-scan.txt",
@@ -509,7 +509,7 @@ Gönderim kaydı (her mağaza gönderiminde doldurulur ve sürüm kontrolüne gi
 {
   "id": "iap.pack.founder_01", "ver": 1, "since": "1.0.0", "pack": "core", "tags": ["iap", "bundle"],
   "nameKey": "iap.pack.founder_01.name", "origin": "paid",
-  "productId": "minik.pack.founder_01",
+  "productId": "iap.pack.founder_01",
   "type": "non_consumable", "section": "bundle", "oneTime": true, "priceTier": "tier_5",
   "parentGate": true, "refundPolicy": "keep_placed",
   "grants": [ { "kind": "recipe", "id": "rcp.deco.founder_fountain_01" },

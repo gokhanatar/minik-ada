@@ -3,6 +3,7 @@ package com.minikada.iap
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import android.util.Log
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -20,6 +21,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.minikada.game.BuildConfig
 import java.security.KeyFactory
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
@@ -29,8 +31,12 @@ import java.security.spec.X509EncodedKeySpec
  * Yalnızca tek seferlik (INAPP) tüketilmeyen ürünler; `consume` hiçbir zaman çağrılmaz, abonelik yok.
  * - Bağlantı koparsa üstel geri çekilmeyle yeniden bağlanır (1 sn -> 60 sn tavan); bekleyen satın
  *   almalar etkin (PENDING: nakit/ebeveyn onayı; yetki verilmez).
- * - Doğrulama yerel: durum PURCHASED, paket adı bizimki, yapılandırmada Play açık anahtarı varsa
- *   JSON + imza RSA ile denetlenir (anahtar parçalı verilebilir: `playPublicKeyParts`).
+ * - Doğrulama yerel: durum PURCHASED, paket adı bizimki ve JSON + imza Play lisans açık anahtarıyla
+ *   RSA denetimi. Anahtar repoda YOKTUR: `apps/game/android/app/build.gradle` onu derleme anında
+ *   `MINIK_PLAY_PUBLIC_KEY` ortam değişkeninden ya da git'e girmeyen `local.properties` /
+ *   `~/.gradle/gradle.properties` değerinden `BuildConfig.MINIK_PLAY_PUBLIC_KEY` alanına yazar.
+ *   Anahtar boşsa: release derlemede doğrulama BAŞARISIZ (alım teslim edilmez, JS `unverified` görür);
+ *   debug derlemede paket adı denetimiyle geçilir ve günlüğe uyarı yazılır.
  * - Acknowledge JS teslimi kalıcı yazdıktan SONRA `finish` ile istenir; yapılmazsa Play 3 gün içinde
  *   iade eder, bu yüzden JS her açılış ve ön plana dönüşte yeniden dener (`needsFinish`).
  * JS'e yalnızca işlem özeti geçer (packages/platform/src/capacitor/native-iap.ts).
@@ -124,15 +130,20 @@ class MinikIapPlugin : Plugin() {
 
     // --- Doğrulama ve özet ---------------------------------------------------------------------
 
-    private fun publicKey(): String? {
-        val parts = config.getArray("playPublicKeyParts", null)
-        if (parts != null && parts.isNotEmpty()) return parts.joinToString("")
-        return config.getString("playPublicKey", null)
-    }
+    private var warnedNoKey = false
 
     private fun verify(p: Purchase): Boolean {
         if (p.packageName != context.packageName) return false
-        val key = publicKey() ?: return true
+        val key = BuildConfig.MINIK_PLAY_PUBLIC_KEY
+        if (key.isEmpty()) {
+            // Release'de anahtarsız doğrulama olmaz; debug'da yalnızca paket adı denetimiyle izin verilir.
+            if (!BuildConfig.DEBUG) return false
+            if (!warnedNoKey) {
+                warnedNoKey = true
+                Log.w("MinikIap", "MINIK_PLAY_PUBLIC_KEY tanımlı değil: debug derlemede imza doğrulaması atlandı (yalnızca paket adı denetlendi).")
+            }
+            return true
+        }
         return try {
             val pub = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.decode(key, Base64.DEFAULT)))
             val sig = Signature.getInstance("SHA1withRSA")

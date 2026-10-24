@@ -104,6 +104,17 @@ public class MinikIapPlugin: CAPPlugin, CAPBridgedPlugin {
             guard tx.productType == .nonConsumable else { continue }
             out.append(summary(result, needsFinish: open.contains(tx.id)))
         }
+        // `currentEntitlements` iade/iptal edilmiş işlemi hiç listelemez. Geri alma yalnızca açık
+        // `revocationDate` ile yapılır (JS tarafı iOS'ta "listede yok"u geri alma saymaz), bu yüzden
+        // güncel sahipliği olmayan ürünlerin iptal edilmiş işlemleri ayrıca `revoked` olarak bildirilir.
+        let current = Set(out.compactMap { $0["productId"] as? String })
+        var reported = Set<String>()
+        for await result in Transaction.all {
+            guard case .verified(let tx) = result, tx.productType == .nonConsumable, tx.revocationDate != nil,
+                  !current.contains(tx.productID), !reported.contains(tx.productID) else { continue }
+            reported.insert(tx.productID)
+            out.append(summary(result, needsFinish: false))
+        }
         return out
     }
 

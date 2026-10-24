@@ -197,7 +197,7 @@ interface EntitlementService {
 | Aile Paylaşımı | `ownershipType = familyShared` kabul edilir (ürün paylaşıma açıksa) |
 | Geri yükleme | "Satın alımları geri yükle" düğmesi `AppStore.sync()` çağırır (kimlik sorabilir); olağan açılışta buna gerek yoktur |
 | İade / iptal | işlem `updates`'te iptal edilmiş olarak gelir veya `currentEntitlements`'tan düşer -> yetki `suspended` |
-| Kanıt | imzalı işlem gösterimi (`proof`) önbellekte saklanır; 1.5'te sunucuya sunulur |
+| Kanıt | imzalı işlem gösterimi (`proof`) 1.0'da **saklanmaz**: köprüden geçer, teslimden sonra atılır (kayda yalnızca işlem kimliği özeti girer). 1.5'te İnci için sunucu doğrulamasıyla birlikte taşınacak (sunucu işlemi mağazadan doğrular) |
 | JS'e geçen | yalnızca `OwnedTransaction` özeti; doğrulama yerel kodda yapılır |
 
 #### 3.5.2 Google Play Billing (Android) — yerel doğrulama
@@ -213,8 +213,8 @@ interface EntitlementService {
 | Tüketme | asla `consume` çağrılmaz (ürünler tüketilmeyen) |
 | Çoklu adet | kapalı |
 | İade / iptal | işlem sorgu sonucundan düşer -> yetki `suspended` |
-| Kanıt | satın alma belirteci önbellekte saklanır; 1.5'te sunucuya sunulur |
-| Açık anahtar | yerel kodda parçalı saklanır (gizlilik değil, temel özen) |
+| Kanıt | satın alma belirteci (`proof`) 1.0'da **saklanmaz**: köprüden geçer, teslimden sonra atılır. 1.5'te sunucu doğrulamasıyla (Play Developer API) birlikte taşınacak |
+| Açık anahtar | repoda YOK: derleme anında `MINIK_PLAY_PUBLIC_KEY` (ortam değişkeni, `local.properties` ya da `~/.gradle/gradle.properties`) ile `BuildConfig` alanına yazılır. Release'de boşsa doğrulama başarısız olur (`unverified`, teslim yok); debug'da paket adı denetimiyle geçilir ve uyarı yazılır |
 
 #### 3.5.3 Uzlaştırma kuralları (iki platformda aynı)
 
@@ -224,7 +224,8 @@ Girdi: mağazanın **başarılı** "sahip olunanlar" yanıtı `S`, yerel önbell
 |---|---|
 | `S`'de var, `C`'de yok | yetki eklenir (`active`), `finish`/acknowledge yapılır |
 | `S`'de var, `C`'de `suspended` | `active` yapılır |
-| `S`'de yok, `C`'de `active` | `suspended` yapılır (iade/iptal) |
+| `S`'de yok, `C`'de `active` | Android/sahte: `suspended` yapılır (iade/iptal; yalnızca mağaza **başarıyla** yanıtladıysa). iOS: yalnızca `S`'de açık `revoked` (`revocationDate`) varsa; yerel kod iptal edilmiş işlemleri `Transaction.all`'dan ayrıca bildirir |
+| `S`'de var ama imza doğrulanamadı | yetki verilmez, **var olan yetki düşürülmez** (ör. Android'de açık anahtar eksik); açık `revoked` varsa yine geri alınır |
 | `S`'de `pending` | yetki verilmez; `pending` kaydı tutulur |
 | Mağaza yanıtı **alınamadı** (ağ yok, hata, zaman aşımı) | **hiçbir yetki düşürülmez**; önbellek aynen geçerli |
 | Önbellek dosyası yok/bozuk/MAC tutmuyor | önbellek boş kabul edilir; mağaza yanıtı gelene kadar ücretli içerik `suspended` davranışında |
