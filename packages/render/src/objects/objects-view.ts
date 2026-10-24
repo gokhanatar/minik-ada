@@ -1,4 +1,7 @@
-import { Mesh, VertexBuffer, type Material, type Scene } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { ContentLookup, DomainEvent } from "@minik/core";
 import { colorSwaps, recolorMesh, type Detail, type Mesh as GeoMesh } from "@minik/geo";
 import type { IslandObjectTuple, SaveRoot } from "@minik/schema";

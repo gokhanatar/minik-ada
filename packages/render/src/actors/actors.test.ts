@@ -1,4 +1,6 @@
-import { NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { PET_TRI_CAP, TRI_CAP, type PartDef } from "@minik/character";
 import { npc } from "@minik/core";
 import { describe, expect, it } from "vitest";

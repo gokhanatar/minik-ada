@@ -1,4 +1,5 @@
-import type { AbstractEngine, Scene } from "@babylonjs/core";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { ContentDb } from "@minik/content";
 import type { Log, SaveManager, Storage, Store } from "@minik/core";
 import type { I18n } from "@minik/i18n";

@@ -1,4 +1,12 @@
-import { Camera, CreateScreenshotUsingRenderTargetAsync, Effect, PostProcess, TargetCamera, Texture, Vector3, type AbstractEngine, type Scene } from "@babylonjs/core";
+import { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { CreateScreenshotUsingRenderTargetAsync } from "@babylonjs/core/Misc/screenshotTools.js";
+import { Effect } from "@babylonjs/core/Materials/effect.js";
+import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
+import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { cameraPosition, type Vec3 } from "../camera/rig";
 import type { PhotoPose, PhotoRig } from "./photo-rig";
 import { filterMatrix, tiltMaxRadius, type PostSettings } from "./post";

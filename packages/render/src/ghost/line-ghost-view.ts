@@ -1,4 +1,9 @@
-import { Color3, FresnelParameters, Mesh, StandardMaterial, type BaseTexture, type Scene } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { FresnelParameters } from "@babylonjs/core/Materials/fresnelParameters.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Mesh as GeoMesh } from "@minik/geo";
 import { applyNodeTransform, setGeo } from "../objects/babylon-mesh";
 import type { TransformU } from "../objects/coords";

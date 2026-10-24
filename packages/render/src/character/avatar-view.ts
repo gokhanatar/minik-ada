@@ -1,4 +1,6 @@
-import type { Material, Mesh, Scene } from "@babylonjs/core";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { blendPose, compileClip, restPose, sampleClip, type CharacterMesh } from "@minik/character";
 import { CharacterAnimator, CharacterView, type BaseState } from "./character-view";
 import { CLIP_CHOP } from "./avatar-clips";

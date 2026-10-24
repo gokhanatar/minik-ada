@@ -1,4 +1,6 @@
-import { Mesh, type Material, type Scene } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Detail, Mesh as GeoMesh } from "@minik/geo";
 import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
 import { setGeo } from "../objects/babylon-mesh";

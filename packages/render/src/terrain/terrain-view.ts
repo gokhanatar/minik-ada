@@ -1,4 +1,7 @@
-import { Mesh, VertexData, type Material, type Scene } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { terrainOf } from "@minik/core";
 import { PARCEL_CELLS, type Island } from "@minik/schema";
 import type { Bounds } from "../camera/rig";
