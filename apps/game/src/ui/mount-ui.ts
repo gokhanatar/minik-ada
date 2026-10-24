@@ -2,7 +2,7 @@
 import type { ContentDb } from "@minik/content";
 import type { Log, Store } from "@minik/core";
 import type { I18n } from "@minik/i18n";
-import { mountUi, type CameraOp, type UiHandle } from "@minik/ui";
+import { mountUi, soonVisible, type CameraOp, type UiHandle } from "@minik/ui";
 import { createAppController, type GameController, type PlacementPort } from "./app-controller";
 import { buildCatalog } from "./catalog";
 import { loadIconSprite } from "./icons";
@@ -47,6 +47,8 @@ export async function mountGameUi(d: GameUiDeps): Promise<GameUi> {
     catalog: buildCatalog(d.content),
     icons: loadIconSprite(),
     thumbnails: null,
+    // "Yakında" yer tutucuları: VITE_SOON_FEATURES=0 gizler, VITE_ONLINE=1 gerçek katmanla değiştirir.
+    soon: () => soonVisible(import.meta.env),
     log: (sys, ev, data) => d.log.event(sys, ev, data),
   });
   return { ui, i18n, placement, controller };

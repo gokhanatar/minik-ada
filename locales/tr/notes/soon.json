@@ -1,0 +1,30 @@
+{
+  "ui.soon.badge": {
+    "context": "Balon ve rozet metni: özellik henüz hazır değil. Kısa tek sözcük.",
+    "maxLen": 12
+  },
+  "ui.soon.sync": {
+    "context": "Çevrim içi özellik yer tutucusu: ikonlu düğmenin ikincil etiketi ya da balon metni; ikon tek başına anlatır. Özellik henüz yok, basınca balon çıkar.",
+    "maxLen": 20
+  },
+  "ui.soon.guestbook": {
+    "context": "Çevrim içi özellik yer tutucusu: ikonlu düğmenin ikincil etiketi ya da balon metni; ikon tek başına anlatır. Özellik henüz yok, basınca balon çıkar.",
+    "maxLen": 24
+  },
+  "ui.soon.challenge": {
+    "context": "Çevrim içi özellik yer tutucusu: ikonlu düğmenin ikincil etiketi ya da balon metni; ikon tek başına anlatır. Özellik henüz yok, basınca balon çıkar.",
+    "maxLen": 20
+  },
+  "ui.soon.discover": {
+    "context": "Çevrim içi özellik yer tutucusu: ikonlu düğmenin ikincil etiketi ya da balon metni; ikon tek başına anlatır. Özellik henüz yok, basınca balon çıkar.",
+    "maxLen": 16
+  },
+  "ui.soon.publish": {
+    "context": "Çevrim içi özellik yer tutucusu: ikonlu düğmenin ikincil etiketi ya da balon metni; ikon tek başına anlatır. Özellik henüz yok, basınca balon çıkar.",
+    "maxLen": 20
+  },
+  "ui.soon.share": {
+    "context": "Çevrim içi özellik yer tutucusu: ikonlu düğmenin ikincil etiketi ya da balon metni; ikon tek başına anlatır. Özellik henüz yok, basınca balon çıkar.",
+    "maxLen": 24
+  }
+}

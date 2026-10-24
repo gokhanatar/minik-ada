@@ -83,3 +83,4 @@ export * as onlinePanel from "./panels/online/model";
 export { registerEconomyHelp, type EconomyHelpSource, type HelpWay, type WayKind } from "./economy-help/model";
 export { healthArt, type HealthArtId } from "./panels/health/art";
 export * as minigamePanel from "./panels/minigame/port";
+export { SOON_FEATURES, soonFeature, soonVisible, type SoonEnv, type SoonId } from "./soon";

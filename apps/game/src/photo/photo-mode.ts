@@ -42,6 +42,7 @@ import {
   type Vec3,
 } from "@minik/render";
 import type { Intent } from "@minik/input";
+import { iconSvg } from "@minik/ui";
 import cancelIcon from "../../../../assets/icons/svg/act-cancel.svg?url";
 import undoIcon from "../../../../assets/icons/svg/act-undo.svg?url";
 import photoIcon from "../../../../assets/icons/svg/hud-photo.svg?url";
@@ -79,6 +80,8 @@ export interface PhotoModeDeps {
   taskKey?: () => number | undefined;
   /** Ada nesneleri (çevrel küre + etiketler); karedeki konu etiketleri bundan çıkar. Verilmezse konu boş. */
   subjectTargets?: () => readonly SubjectTarget[];
+  /** "Yakında" yer tutucusu (çevrim içi paylaşım) görünsün mü; verilmezse görünmez. Ağ isteği yok. */
+  soon?: () => boolean;
 }
 
 export interface PhotoMode {
@@ -458,6 +461,31 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       }
     }, 60).dataset["photo"] = "card";
     btn(row, label("photo.ui.share"), SHARE_SVG, () => void shareCurrent(), 60).dataset["photo"] = "share";
+    if (d.soon?.()) {
+      // Çevrim içi paylaşım henüz yok: soluk düğme + filiz rozeti, basınca "Yakında" balonu (ağ yok).
+      const sb = btn(row, () => `${label("ui.soon.share")}, ${label("ui.soon.badge")}`, iconSvg("icon.world.share", null), () => {
+        balloon.style.display = balloon.style.display === "none" ? "flex" : "none";
+      }, 60);
+      sb.dataset["photo"] = "share-online";
+      sb.style.opacity = ".6";
+      sb.style.position = "relative";
+      const badge = document.createElement("span");
+      badge.innerHTML = iconSvg("icon.world.soon", null);
+      badge.style.cssText = "position:absolute;top:-6px;inset-inline-end:-6px;width:26px;height:26px;background:#FFFDF8;border-radius:50%;pointer-events:none";
+      sb.appendChild(badge);
+      const balloon = chip("display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:18px;background:#FFFDF8;pointer-events:none");
+      balloon.dataset["photo"] = "soon-balloon";
+      balloon.setAttribute("role", "status");
+      const bi = document.createElement("span");
+      bi.innerHTML = iconSvg("icon.world.soon", null);
+      bi.style.cssText = "width:32px;height:32px";
+      const bt = document.createElement("b");
+      const setTxt = () => (bt.textContent = label("ui.soon.badge"));
+      setTxt();
+      onLangChange(setTxt);
+      balloon.append(bi, bt);
+      wrap.appendChild(balloon);
+    }
     async function shareCurrent(): Promise<void> {
       if (d.share.needsGate()) {
         const tok = await askParentGate(d.host, d.gate, "share");

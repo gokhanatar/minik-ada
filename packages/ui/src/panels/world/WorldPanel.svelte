@@ -3,6 +3,7 @@
   import { useModel } from "../../context";
   import Icon from "../../components/Icon.svelte";
   import IconButton from "../../components/IconButton.svelte";
+  import SoonButton from "../../components/SoonButton.svelte";
   import Pic from "../book/Pic.svelte";
   import type { PanelProps } from "../registry";
   import ShopBody from "./ShopBody.svelte";
@@ -169,6 +170,9 @@
           {/if}
         {/if}
       </div>
+      {#if m.soonOn}
+        <div class="row" data-soon-row="plans"><SoonButton id="publish" size={TARGET} /></div>
+      {/if}
       {#if planNote}
         <p class="note" role="status">
           <Icon id={planNote === "imported" || planNote === "copied" ? "icon.book.done" : "icon.place.blocked"} size={24} />
@@ -224,6 +228,16 @@
   {:else}
     <div class="pane" data-pane={current}>
       <div class="empty" role="status"><Icon id={tabIcon(current)} size={72} /></div>
+    </div>
+  {/if}
+
+  {#if m.soonOn}
+    <div class="row soon-row" data-soon-row="online">
+      <SoonButton id="friends" size={TARGET} />
+      <SoonButton id="visits" size={TARGET} />
+      <SoonButton id="guestbook" size={TARGET} />
+      <SoonButton id="challenge" size={TARGET} />
+      <SoonButton id="discover" size={TARGET} />
     </div>
   {/if}
 </section>
@@ -352,6 +366,10 @@
     display: flex;
     justify-content: center;
     gap: 16px;
+  }
+  .soon-row {
+    flex-wrap: wrap;
+    padding-block-start: 24px;
   }
   .note {
     display: flex;

@@ -222,4 +222,6 @@ export interface UiDeps {
   thumbnails?: ThumbnailProvider | null;
   icons?: IconSprite | null;
   log?: UiLog;
+  /** "Yakında" yer tutucuları görünsün mü (derleme ayarı; yoksa görünür). Her açılışta okunur. */
+  soon?: () => boolean;
 }

@@ -73,6 +73,11 @@ export class UiModel {
   private lastBlueprints: unknown = null;
   private lastCreationsForPlans: unknown = null;
 
+  /** "Yakında" yer tutucuları görünsün mü (VITE_SOON_FEATURES, docs/64). */
+  get soonOn(): boolean {
+    return this.deps.soon ? this.deps.soon() : true;
+  }
+
   readonly itemsByRef: ReadonlyMap<string, CatalogItem>;
 
   constructor(readonly deps: UiDeps) {

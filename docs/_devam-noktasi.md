@@ -35,3 +35,6 @@ Bulut ortamı `dl.google.com` engelli: Android SDK inmez, APK bulutta derlenmez.
 ## Çalışma düzeni
 - Push yalnız `verify-all` yeşilse. Kayıt satırı çakışmasında iki tarafı tut; içerikte anlamsal birleştir.
 - Sığ klonda birleştirmeden önce `git fetch --depth=2000` (yoksa "unrelated histories").
+
+## wip/yakinda (bu dal, master'a birleşmedi)
+- Backend gerektiren girişler "Yakında" yer tutucusu: `SoonButton` (soluk + filiz rozeti, basınca balon), Dünya alt satırı, Ebeveyn "Diğer" (hesap, bulut yedek), foto incelemesi (çevrim içi paylaş), Plan sekmesi (yayınla). Ayar `VITE_SOON_FEATURES` (varsayılan açık; mağaza gönderimi "0"), `VITE_ONLINE=1` yer tutucuları kaldırır. Test: `e2e/yakinda.spec.ts`, `packages/ui/src/soon.test.ts`.

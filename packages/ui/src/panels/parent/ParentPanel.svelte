@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { useModel } from "../../context";
   import Icon from "../../components/Icon.svelte";
+  import SoonButton from "../../components/SoonButton.svelte";
   import { hasPanel, type PanelProps } from "../registry";
   import { groupCode, PARENT_ENTRIES, portOf, RELAXATIONS, selectSettingsData, SPEND_OPTIONS, toggleRelaxation, type GateQuestionView, type Relaxation } from "../settings/model";
 
@@ -167,6 +168,10 @@
           </button>
           {#if soon === e.id}<p class="small" id="soon-note" role="status">{m.t("settings.parent.entry.soon")}</p>{/if}
         {/each}
+        {#if m.soonOn}
+          <SoonButton id="account" row />
+          <SoonButton id="sync" row />
+        {/if}
       </div>
     </div>
   {/if}

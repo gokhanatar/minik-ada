@@ -89,6 +89,18 @@ else {
   }
 }
 
+// "Yakında" yer tutucuları (docs/64): görünür ama ağ/hesap kodu içermez; SDK ve ağ API'si yasak.
+const SOON_FILES = ["packages/ui/src/soon.ts", "packages/ui/src/components/SoonButton.svelte"];
+const NET = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|navigator\.onLine)\b|firebase|services-firebase|@capacitor/i;
+for (const f of SOON_FILES) {
+  if (!existsSync(join(root, f))) err(`yakında yer tutucusu dosyası yok: ${f}`);
+  else {
+    const code = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+    const m = NET.exec(code);
+    if (m) err(`yakında yer tutucusu ağ kodu içeremez: ${f} (${m[0]})`);
+  }
+}
+
 if (errors.length) {
   console.error(`check-scope: ${errors.length} sorun`);
   for (const e of errors) console.error("  " + e);

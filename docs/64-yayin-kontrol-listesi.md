@@ -280,6 +280,8 @@ Her ürün için tutulacak kayıt: içerik kimliği, mağaza ürün kimliği (`p
 7. Paylaşım yalnız işletim sisteminin paylaşım sayfasıyla yapılır; oyun içinde kullanıcı içeriği galerisi yoktur.
 8. İletişim e-postası.
 
+**"Yakında" yer tutucuları (derleme ayarı).** Sunucu gerektiren özellik girişleri geliştirme derlemesinde "Yakında" düğmesi olarak görünür (Dünya alt satırı, Ebeveyn alanı "Diğer", foto incelemesi). Mağaza gönderimi derlemesi `VITE_SOON_FEATURES=0` ile alınır: Apple 2.1 yer tutucu riski ve Kids denetimi (ayrıntı `docs/store/inceleme-notlari.md`). Denetim: `scripts/check-scope.mjs` yer tutucu dosyalarında ağ/SDK kodu arar; `scripts/check-bundle.mjs` firebase'in ilk pakete girmediğini doğrular.
+
 ### 3.10 Satın alma senaryo matrisi
 
 | # | Senaryo | Beklenen | iOS aracı | Android aracı |

@@ -39,6 +39,15 @@ Minik Ada is a fully offline island-building game designed for ages 4+.
 | 30 sn ekran kaydı: Ben -> kapı -> Mağaza -> satın alma -> geri yükle | İlk gönderim ve kapı nedeniyle ret sonrası (`docs/64` §5) |
 | Kapı sorusu örnek ekran görüntüsü | İlk gönderim |
 
+## "Yakında" yer tutucuları ve mağaza gönderimi
+
+Geliştirme derlemesinde sunucu gerektiren özellikler (hesap, bulut yedek, arkadaşlar, ziyaret, ziyaretçi defteri, haftalık yarış, keşfet, plan yayınla, çevrim içi paylaş) soluk düğme + filiz rozetiyle görünür; basınca yalnızca "Yakında" balonu çıkar. Bu düğmelerin ağ, hesap ya da veri kodu yoktur.
+
+- **Mağaza gönderimi için `VITE_SOON_FEATURES=0` ile derle.** Neden: App Store Kural 2.1 (tam olmayan uygulama / yer tutucu içerik) ve Kids Category incelemesi, basınca hiçbir şey yapmayan özellik düğmelerini ret sebebi sayabilir. Ayar "0" iken bu düğmelerin hiçbiri çizilmez; oyun metni 1. maddedeki "tamamen çevrimdışı" beyanıyla birebir tutar.
+- Varsayılan ("1" ya da tanımsız) iç sürümlerde ve ürün sahibi denemesinde açıktır.
+- `VITE_ONLINE=1` (gerçek çevrim içi katman) derlemesinde yer tutucular zaten kaybolur.
+- Gönderim komutu: `VITE_SOON_FEATURES=0 pnpm --filter ./apps/game build`.
+
 ## Bakım
 
 - Mağaza yolunda bir düğme ya da ekran değişirse bu belge ve ekran kaydı aynı sürümde güncellenir.

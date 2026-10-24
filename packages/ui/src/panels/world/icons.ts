@@ -81,4 +81,30 @@ export const WORLD_ICONS: readonly IconDef[] = [
     { k: "dome", x: 24, y: 22, d: 24, cut: 0.3, tone: "coral", v: 3 },
     { k: "disc", x: 24, y: 31, d: 8, tone: "paper", flat: true },
   ]),
+  // "Yakında" yer tutucuları (docs/66): filiz = daha çıkmadı; rozet ve balon ikonu.
+  icon("icon.world.soon", "bob", [
+    { k: "rbox", x: 12, y: 36, w: 24, h: 6, r: 3, tone: "clay" },
+    { k: "capsule", x1: 24, y1: 36, x2: 24, y2: 22, t: 4, tone: "grass", v: 3 },
+    { k: "leaf", x: 16, y: 18, w: 16, h: 9, rot: -25, tone: "grass", cls: "p-a" },
+    { k: "leaf", x: 32, y: 14, w: 16, h: 9, rot: 25, tone: "sprout", cls: "p-a" },
+  ]),
+  icon("icon.world.cloud", "bob", [
+    { k: "disc", x: 17, y: 28, d: 16, tone: "sky" },
+    { k: "disc", x: 28, y: 22, d: 20, tone: "sky", v: 1 },
+    { k: "disc", x: 34, y: 30, d: 14, tone: "sky" },
+    { k: "rbox", x: 12, y: 28, w: 28, h: 10, r: 5, tone: "sky" },
+  ]),
+  icon("icon.world.guestbook", "pop", [
+    { k: "rbox", x: 8, y: 6, w: 32, h: 36, r: 5, tone: "lilac", v: 1 },
+    { k: "rbox", x: 8, y: 6, w: 6, h: 36, r: 3, tone: "lilac", v: 3 },
+    { k: "disc", x: 27, y: 20, d: 12, tone: "honey" },
+    { k: "capsule", x1: 20, y1: 33, x2: 34, y2: 33, t: 3, tone: "paper", flat: true },
+  ]),
+  icon("icon.world.share", "pop", [
+    { k: "disc", x: 12, y: 24, d: 11, tone: "coral" },
+    { k: "disc", x: 35, y: 12, d: 11, tone: "sky" },
+    { k: "disc", x: 35, y: 36, d: 11, tone: "grass" },
+    { k: "capsule", x1: 12, y1: 24, x2: 35, y2: 12, t: 3, tone: "pebble", flat: true },
+    { k: "capsule", x1: 12, y1: 24, x2: 35, y2: 36, t: 3, tone: "pebble", flat: true },
+  ]),
 ];
