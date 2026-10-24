@@ -6,7 +6,7 @@
   /**
    * Geri al / yinele (plan §4.10): dokun = 1 adım; basılı tut = neyin geri alınacağını
    * gösteren balon (çekirdeğin `labelKey`'i). RTL'de ikonlar ve yerleri aynalanır (docs/45 §3.9).
-   * Kolay Yapı'da yinele yalnızca geri alınmış adım varken belirir (docs/14 §3.3).
+   * Yinele her kademede yalnızca geri alınmış adım varken belirir (docs/14 §3.3; HUD alan bütçesi %15).
    */
   const m = useModel();
   let bubble = $state<"undo" | "redo" | null>(null);
@@ -16,7 +16,7 @@
   const size = 56;
   // Arazi aracı modunun çubuğunda kendi geri al/yinele düğmeleri var: üstteki çift düğme gizlenir (iki katman üst üste binmesin).
   const terrainMode = $derived(m.panels.some((p) => p.id === "terrain"));
-  const showRedo = $derived(!m.easy || h.redoCount > 0);
+  const showRedo = $derived(h.redoCount > 0);
 
   function label(key: string | null): string {
     if (key && m.has(key)) return m.t(key);

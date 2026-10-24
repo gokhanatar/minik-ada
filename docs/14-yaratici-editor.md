@@ -114,7 +114,7 @@ Kademe düşürme kuralı: Serbest/Usta'da kurulmuş bir yaratım Kolay Yapı'da
 | Resim Tahtası | K, S, U | V | Boyanabilir yüzeyi olan parçada "fırça" düğmesi -> tam ekran tahta (§3.8) | aynı |
 | Canlandır | K, S, U | V (dön, sallan, zıpla); kalan 4 davranış AR "canlandırma" | Seçili parçada "yay" düğmesi -> davranış karoları; dokun = tak; ön izleme anında oynar | aynı |
 | Sil | K, S, U | V | Seçiliyken çöp düğmesi; veya parçayı alt şeritteki çöp kutusuna sürükle. Parça geri al ile döner (çöp kutusuna gitmez) | aynı |
-| Geri al / Yinele | K, S, U | V | Dokun = 1 adım. Basılı tut = son adımların resimli şeridi; bir resme dokun = oraya kadar geri al | aynı |
+| Geri al / Yinele | K, S, U | V | Dokun = 1 adım. Basılı tut = son adımların resimli şeridi; bir resme dokun = oraya kadar geri al. Yinele her kademede yalnızca geri alınmış adım varken belirir (HUD alan bütçesi %15) | aynı |
 | Fikir (İlham kartı) | K, S, U | V | Düğme -> kart çevrilir (§3.13) | aynı |
 | Mıknatıs | S, U | V | Kısa dokunuş: tümü aç/kapa. Uzun basış: ayrıntı (soket, yüzey, kılavuz, ızgara 1 / 1/2 / 1/4, açı 90/45/15/1) | ayrıntı paneli dokunuşla da açılır (çift düğme) |
 | Çoğalt | S, U (Kolay'da bağlamsal halkada) | A2 | Seçiliyken düğme: kopya, parmağın kolayca tutacağı 1 hücre ötede hayalet olarak çıkar ve seçili olur | aynı |

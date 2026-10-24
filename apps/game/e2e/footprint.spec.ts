@@ -123,12 +123,12 @@ test.describe("HUD alan bütçesi", () => {
     // Asıl ölçü düğme kutusu (etiketli): çocuk düğmeyi etiketiyle görür. Opak gövde bilgi amaçlı.
     if (idle.boxArea > BUDGET) problems.push(`boşta HUD alanı (etiketli düğme kutuları) %${(idle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
 
-    // Serbest kademe: Geri al yanında Yinele de hep görünür (Kolay Yapı'da yalnız geri alınca); bilgi olarak raporlanır.
+    // Serbest kademe: Yinele her kademede yalnız geri alınca belirir (docs/14 §3.3), bütçe aynen zorunlu.
     await setTier(page, "free");
     const freeIdle = await measure(page);
     report["bosta-free"] = { alan: freeIdle.area, kutuAlani: freeIdle.boxArea, dugme: freeIdle.boxes.length };
     console.log(`HUD alanı (boşta, serbest kademe): kutular %${(freeIdle.boxArea * 100).toFixed(1)}`);
-    if (freeIdle.boxArea > BUDGET) info.push(`boşta (serbest kademe) HUD alanı %${(freeIdle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
+    if (freeIdle.boxArea > BUDGET) problems.push(`boşta (serbest kademe) HUD alanı %${(freeIdle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
     await setTier(page, "easy");
 
     await grantPlenty(page);
