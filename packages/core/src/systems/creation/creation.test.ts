@@ -378,3 +378,73 @@ describe("kayıt bayt-eşitliği", () => {
     expect(encodePayload(parsed)).toEqual(bytes);
   });
 });
+
+describe("yaratım: Bitir ödülü (docs/24 §3.1-3.2, §3.8)", () => {
+  const cp = (s: Store) => s.getRoot().islands[0]!.cp;
+  const effort = (s: Store) => s.getRoot().inventory.effort?.total ?? 0;
+  const build = (s: Store, n: number, ref = BLOCK): number => {
+    const id = create(s);
+    for (let i = 0; i < n; i++) must(add(s, id, ref, [8 + (i % 7) * 16, Math.floor(i / 7) * 16, 64]));
+    return id;
+  };
+  const finish = (s: Store, id: number) => must(s.dispatch({ type: "creation.finish", payload: { creation: id } }));
+
+  it("3 parçalı ilk yaratım: 65 + yeni tür 5 (+ parça türü ilki 5) CP, 5 EP", () => {
+    const s = testStore(content);
+    const before = cp(s);
+    finish(s, build(s, 3));
+    expect(cp(s) - before).toBe(65 + 5 + 5);
+    expect(effort(s)).toBe(5);
+  });
+
+  it("3 parçadan azı CP vermez, 1 EP verir; yeniden bitirme ikinci ödül getirmez", () => {
+    const s = testStore(content);
+    const id = build(s, 2);
+    finish(s, id);
+    expect(cp(s)).toBe(0);
+    expect(effort(s)).toBe(1);
+    must(s.dispatch({ type: "creation.reopen", payload: { creation: id } }));
+    finish(s, id);
+    expect(effort(s)).toBe(1);
+  });
+
+  it("aynı parça çoklu kümesi 0 CP; düzenleyip yeniden bitirme CP vermez", () => {
+    const s = testStore(content);
+    finish(s, build(s, 3));
+    const c1 = cp(s);
+    const second = build(s, 3);
+    finish(s, second);
+    // yalnızca ilk kez görülen parça türü CP'si yok: tür zaten görülmüş, çoklu küme aynı
+    expect(cp(s)).toBe(c1);
+    must(s.dispatch({ type: "creation.reopen", payload: { creation: second } }));
+    must(add(s, second, BLOCK, [8, 16, 64]));
+    finish(s, second);
+    expect(cp(s)).toBe(c1);
+  });
+
+  it("farklı çoklu küme tam taban CP verir; 10+ parça +10; geri al CP'yi geri alır", () => {
+    const s = testStore(content);
+    finish(s, build(s, 3));
+    const c1 = cp(s);
+    finish(s, build(s, 10));
+    expect(cp(s) - c1).toBe(65 + 10);
+    const c2 = cp(s);
+    must(undo(s));
+    expect(cp(s)).toBe(c1);
+    must(redo(s));
+    expect(cp(s)).toBe(c2);
+  });
+
+  it("sıra çarpanı: 11. yaratımdan itibaren %50", () => {
+    const s = testStore(content);
+    const gains: number[] = [];
+    for (let k = 0; k < 12; k++) {
+      const before = cp(s);
+      finish(s, build(s, 3 + k));
+      gains.push(cp(s) - before);
+    }
+    expect(gains[0]).toBe(75);
+    expect(gains[9]).toBe(75);
+    expect(gains[10]).toBe(37);
+  });
+});

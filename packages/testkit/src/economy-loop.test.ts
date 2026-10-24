@@ -8,7 +8,7 @@ import { loadRepoContent, newFreshStore, newGameStore } from "./content-fixture"
 
 /**
  * Ekonomi döngüsü, baştan sona (docs/24, docs/61): yeni profil, yalnızca oyuncu komutları, gerçek içerik.
- * Hiçbir yerde `economy.grant`, `debug` kaynağı ya da kopya ödül yoktur (tek istisna: AS 4-5 arası "eco2 köprüsü", aşağıda); para ve malzeme yalnızca
+ * Hiçbir yerde `economy.grant`, `debug` kaynağı ya da kopya ödül yoktur; para ve malzeme yalnızca
  * oyunun kendi kazanç yollarından gelir. "Para kazanmanın yolu yok" çıkmazı bu testi kırar.
  */
 
@@ -127,6 +127,20 @@ class Player {
     }
     return false;
   }
+  /** Yaratım: `k`. yaratım, k + 3 blok (farklı parça çoklu kümesi); Bitir. Core CP/EP verir. */
+  makeCreation(k: number): { ok: true } | { ok: false; code: string } {
+    const before = this.s.getRoot().creations.length;
+    const c = this.do("creation.create", { maxParts: 40 });
+    if (!c.ok) return c;
+    const id = this.s.getRoot().creations[before]!.id;
+    for (let i = 0; i < k + 3; i++) {
+      const r = this.do("creation.addPart", { creation: id, ref: "part.prim.block_01", pos: [8 + (i % 7) * 16, Math.floor(i / 7) * 16, 64], yaw: 0 });
+      if (!r.ok) return r;
+    }
+    const f = this.do("creation.finish", { creation: id });
+    if (f.ok) this.claimAll();
+    return f;
+  }
   debugDecor(): string {
     const root = this.s.getRoot();
     const seen = new Set(root.islands[0]!.uniqueSeen.map((ix) => root.idTable[ix]));
@@ -159,6 +173,41 @@ class Player {
     return best?.id;
   }
 }
+
+describe("başlangıç parası: çift verilme yok (docs/66 satır 45, docs/24 §3.5)", () => {
+  type Reward = { kind: string; id?: string; n?: number }[];
+  const sikkeOf = (rw: Reward | undefined) => (rw ?? []).filter((r) => r.kind === "currency" && r.id === SIKKE).reduce((a, r) => a + (r.n ?? 0), 0);
+
+  it("yeni cüzdan boş; sandık ve öğretici adımları Sikke vermez; Sikke yalnızca ev görevinin onStart hediyesidir", () => {
+    const p = new Player(content);
+    expect(p.bal(SIKKE)).toBe(0);
+    expect(p.s.getRoot().wallet.ledger).toEqual([]);
+    // Öğretici adımları (sandık dahil) hepsi bitirilir: ödülleri yalnızca CP olabilir, Sikke 0.
+    for (const id of content.withPrefix("tut")) {
+      const d = content.get<{ id: string; reward?: { cp?: number; coins?: number } }>(id)!;
+      expect(d.reward?.coins ?? 0, id).toBe(0);
+      p.must("tutorial.finish", { id: d.id, state: "done", ...(d.reward?.cp ? { cp: d.reward.cp } : {}) });
+    }
+    // Hediye: öğretici akışıyla ev görevi başlar (onStart) ve 200 gelir; sandık + hediye = 400 olmaz.
+    expect(p.bal(SIKKE)).toBe(200);
+    p.build(HOUSE, [0, 0, 0]);
+    const house = content.get<{ onStart?: Reward; rewards?: Reward }>("qst.tutorial.house_01")!;
+    expect(sikkeOf(house.onStart)).toBe(200);
+    expect(p.bal(SIKKE)).toBe(sikkeOf(house.onStart) + sikkeOf(house.rewards));
+  });
+
+  it("öğretici görev zincirinin toplam Sikke'si planla aynı: hediye 200 + ödüller 800 = 1.000", () => {
+    let total = 0;
+    for (const id of content.withPrefix("qst").filter((id) => id.startsWith("qst.tutorial."))) {
+      const q = content.get<{ onStart?: Reward; rewards?: Reward }>(id)!;
+      total += sikkeOf(q.onStart) + sikkeOf(q.rewards);
+    }
+    expect(total).toBe(1000);
+    // Başka hiçbir öğretici görev/adım başlangıç parası vermez: Sikke veren onStart yalnızca ev görevinde.
+    const starters = content.withPrefix("qst").filter((id) => sikkeOf(content.get<{ onStart?: Reward }>(id)!.onStart) > 0);
+    expect(starters).toEqual(["qst.tutorial.house_01"]);
+  });
+});
 
 describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
   it("Ev, Bahçe, Atölye, Kafe kurulur; dekor alınır; yükseltme yapılır; çıkmaz yok", () => {
@@ -194,7 +243,7 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
     ];
     const missing = (cost: Record<string, number>) => Object.entries(cost).filter(([id, n]) => p.bal(id) < n);
     let guard = 0;
-    let bridges = 0;
+    let creations = 0;
     while (!goals.every((g) => g.done()) && guard++ < 400) {
       p.claimAll();
       const next = goals.find((g) => !g.done())!;
@@ -218,14 +267,9 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
       const { [SIKKE]: _skip, ...matsOnly } = cost;
       const d = p.cheapestNewDecor(matsOnly);
       if (d && p.place(d).ok) continue;
-      // eco2 köprüsü (BİLİNEN AÇIK, docs/24 §3.12): eco2 erken CP'yi düşürdü (bina 85, yükseltme 100/95/105); AS 4-5 arası
-      // fark simülatörde Yaratım/Foto/Keşif CP'sinden gelir, core'da bu CP kaynakları henüz bağlı değil. Bot malzemesi
-      // bitince çıkmaza girer. Köprü: eksik malzeme ve eksik CP elle verilir; en çok 2 kez (kötüleşirse test kırılır).
-      if (bridges < 2) {
-        bridges++;
-        for (const [id, n] of Object.entries(cost)) if (id !== SIKKE && p.bal(id) < n) p.must("economy.grant", { id, n: n - p.bal(id), reason: "test" });
-        const need = AS_THRESHOLDS[next.minAs]! - p.cp;
-        if (need > 0) p.s.dispatch({ type: "progression.markUnique", payload: { defIx: 900_000 + bridges, cp: need } }, "debug");
+      // Yaratıcı yol (docs/24 §3.1): dekor alınamıyorsa oyuncu yaratım bitirir; CP ve EP core'dan gelir.
+      if (creations < 6 && p.makeCreation(creations).ok) {
+        creations++;
         continue;
       }
       try {
@@ -237,7 +281,7 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
     }
     expect(goals.every((g) => g.done()), p.state()).toBe(true);
     expect(p.as).toBeGreaterThanOrEqual(5);
-    expect(bridges).toBeLessThanOrEqual(2);
+    expect(creations).toBeLessThanOrEqual(6);
     expect(p.commands).toBeLessThanOrEqual(220);
     // dekor alındı (benzersiz tür sayısı), bina var
     expect(p.s.getRoot().islands[0]!.uniqueSeen.length).toBeGreaterThanOrEqual(8);

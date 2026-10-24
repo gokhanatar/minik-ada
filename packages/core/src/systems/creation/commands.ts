@@ -5,6 +5,7 @@ import { freeTextAllowed } from "../../shared/child-mode";
 import { internId } from "../../shared/id-table";
 import { capTrash } from "../../shared/trash";
 import { isPickerPair, parsePickerText, pickerPool, pickerText } from "../../shared/word-picker";
+import { finishRewards } from "./rewards";
 import { creationIndex, defOfRef, FLAG, moduleDef, partDef, type PartDef } from "./defs";
 import { canonEdge, runEdit, sortEdges } from "./edit";
 import { partGeom } from "./geom";
@@ -776,6 +777,8 @@ export const creationFinish = makeHandler({
       putCreation(root, ix, nc),
       [ev("creation.finished", { creation: c.id, rev })],
       [cmd("creation.reopen", { creation: c.id, mode: "undo", rev: c.rev, space: c.space ?? null, bakedHash: c.bakedHash ?? null })],
+      // Ödül (docs/24 §3.1): geri al ile dönülen bitirme yeni ödül getirmez (CP zaten ters komutla geri gelir).
+      p.mode === "undo" ? undefined : finishRewards(root, nc),
     );
   },
 });
