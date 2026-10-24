@@ -81,7 +81,7 @@
         {/each}
       </div>
       {#each visible as id (id)}
-        <button type="button" class="tb" class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
+        <button type="button" class="tb" data-tool={id} class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
           <ToolGlyph kind={id} size={26} />
         </button>
       {/each}
@@ -91,7 +91,7 @@
         </button>
         {#if drawer}
           {#each MASTER_TOOLS as id (id)}
-            <button type="button" class="tb" class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
+            <button type="button" class="tb" data-tool={id} class:on={sheet === id} class:sleep={INSTANT_TOOLS.includes(id) && !ready} aria-pressed={sheet === id} aria-disabled={INSTANT_TOOLS.includes(id) && !ready ? "true" : undefined} aria-label={m.t(`ui.tools.tool.${id}`)} onclick={() => press(id)}>
               <ToolGlyph kind={id} size={26} />
             </button>
           {/each}

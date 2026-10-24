@@ -45,7 +45,7 @@
 </script>
 
 <div class="wrap" style:--tile={`${tile}px`}>
-<button type="button" class="tile" class:short={!cost.affordable && !locked} class:locked class:placed class:family aria-disabled={locked || placed} aria-label={aria} aria-expanded={family ? open : undefined} onclick={press}>
+<button type="button" class="tile" data-ref={item.ref} class:short={!cost.affordable && !locked} class:locked class:placed class:family aria-disabled={locked || placed} aria-label={aria} aria-expanded={family ? open : undefined} onclick={press}>
   <span class="thumb">
     {#if thumb}
       <img src={thumb} alt="" draggable="false" />

@@ -37,6 +37,7 @@ export interface PetSimInput {
 }
 
 export interface PetActor {
+  /** Sahip olunan hayvanda kayıt uid'i; dostluk yolundaki yabancıda `strangerUid(defIx)` (negatif). */
   uid: number;
   pet: string;
   species: string;
@@ -48,6 +49,10 @@ export interface PetActor {
   /** Kuş: karakterin omzunda. */
   onShoulder?: boolean;
 }
+
+/** Dostluk yolundaki (henüz edinilmemiş) hayvanın görünüm anahtarı: kayıt uid'i yoktur, negatif tanım indeksi. */
+export const strangerUid = (defIx: number): number => -(defIx + 1);
+export const strangerDefIx = (uid: number): number | null => (uid < 0 ? -uid - 1 : null);
 
 const BACK: Readonly<Record<0 | 1 | 2 | 3, Cell>> = { 0: [0, -1], 1: [-1, 0], 2: [0, 1], 3: [1, 0] };
 
@@ -110,7 +115,9 @@ const cheb = (a: Cell, b: Cell) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1]
 export function petPoses(root: SaveRoot, content: ContentLookup, input: PetSimInput = {}): PetActor[] {
   const islandIx = input.islandIx ?? 0;
   const active = activeOf(root, islandIx);
-  if (active.length === 0) return [];
+  // Dostluk yolunun 1. aşamasını geçmiş yabancılar da adada görünür (docs/21 §3.2 A2: yaklaşır, sevilmesine izin verir).
+  const strangers = root.pets.filter((p) => !p.owned && p.friendship.step >= 1);
+  if (active.length === 0 && strangers.length === 0) return [];
   const nav = input.nav ?? buildIslandNav(root, content, { islandIx });
   const fps = islandFootprints(root, content, islandIx);
   const home = homeCell(root, nav, fps, islandIx);
@@ -153,6 +160,23 @@ export function petPoses(root: SaveRoot, content: ContentLookup, input: PetSimIn
     const dx = (hash32(seed, 1) % (2 * ROAM_RADIUS + 1)) - ROAM_RADIUS;
     const dz = (hash32(seed, 2) % (2 * ROAM_RADIUS + 1)) - ROAM_RADIUS;
     const c = walkCell(nav, [home[0] + dx, home[1] + dz], flies);
+    out.push({ ...base, state: "Roam", cell: cellIx(nav.grid, c[0], c[1]) >= 0 ? c : home });
+  }
+  for (const e of strangers) {
+    const id = defIdOf(root, e);
+    const def = id ? petDef(content, id) : undefined;
+    if (!id || !def) continue;
+    const uid = strangerUid(e.defIx);
+    const base = { uid, pet: id, species: def.species };
+    if (night) {
+      out.push({ ...base, state: "Sleep", cell: home });
+      continue;
+    }
+    // Ev noktasının yakınında kalır (yabancı uzağa gitmez): 3 hücre çevresinde tohumlu gezinme.
+    const seed = hash32(uid, clock.dayCount * 64 + slot);
+    const dx = (hash32(seed, 1) % 7) - 3;
+    const dz = (hash32(seed, 2) % 7) - 3;
+    const c = walkCell(nav, [home[0] + dx, home[1] + dz], def.move.mode === "fly");
     out.push({ ...base, state: "Roam", cell: cellIx(nav.grid, c[0], c[1]) >= 0 ? c : home });
   }
   return out;

@@ -60,4 +60,23 @@ describe("hayvan sim", () => {
     expect(poses.find((x) => x.uid === cat.uid)!.state).toBe("Sleep");
     expect(poses.find((x) => x.uid === bird.uid)!.state).toBe("Follow");
   });
+
+  it("dostluk yolunun 1. aşamasını geçen yabancı hayvan adada görünür (negatif uid), sevilince yol ilerler", () => {
+    const s = newGameStore(content);
+    fundStore(s, 3000);
+    run(s, "progression.grantCp", { n: AS_THRESHOLDS[11]!, reason: "test" }, "system");
+    run(s, "building.build", { id: "bld.nature.pet_corner_01", pos: [0, 0, 0], yaw: 0 });
+    // Yol başlamadan yabancı görünmez.
+    expect(pet.petPoses(s.getRoot(), content)).toEqual([]);
+    run(s, "island.placeObject", { ref: "deco.prop.crate_01", pos: [96, 0, 0], yaw: 0 });
+    const poses = pet.petPoses(s.getRoot(), content);
+    const cat = poses.find((p) => p.pet === "pet.cat.tabby_01");
+    expect(cat).toBeDefined();
+    expect(cat!.uid).toBeLessThan(0);
+    const ix = s.getRoot().idTable.indexOf("pet.cat.tabby_01");
+    expect(pet.strangerDefIx(cat!.uid)).toBe(ix);
+    expect(pet.strangerUid(ix)).toBe(cat!.uid);
+    // Görünür yabancıya dokunuş (pet.interact) geçerlidir.
+    expect(s.dispatch({ type: "pet.interact", payload: { pet: "pet.cat.tabby_01", kind: "pet" } }).ok).toBe(true);
+  });
 });

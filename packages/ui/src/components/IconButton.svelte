@@ -82,6 +82,7 @@
   aria-pressed={pressed}
   aria-disabled={sleep ? "true" : undefined}
   data-tut={tut}
+  data-icon={icon}
   onclick={click}
   onpointerdown={down}
   onpointerup={up}

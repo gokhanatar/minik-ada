@@ -221,6 +221,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   const root = document.createElement("div");
   root.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:20";
   root.hidden = true;
+  root.dataset["photoRoot"] = "";
   const mask = chip("position:absolute;box-shadow:0 0 0 200vmax rgba(0,0,0,.6);border-radius:2px");
   const band = document.createElement("div");
   band.style.cssText = "position:absolute;left:0;right:0;background:rgba(255,253,248,.22);border-top:2px dashed rgba(255,253,248,.8);border-bottom:2px dashed rgba(255,253,248,.8);pointer-events:auto;touch-action:none";
@@ -313,6 +314,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     rig.preset(PHOTO_PRESETS[presetIx]!);
   });
   const shutter = btn(shutterRow, () => label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
+  shutter.dataset["photo"] = "shutter";
   // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir. Üst köşede: alt sağ köşe
   // yerleştirme şeridinin onay düğmesiyle çakışıyordu (e2e duman testi, 320x568 / 375x812).
   let entryLocked = false;
@@ -436,7 +438,8 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     const row = chip("display:flex;gap:16px;pointer-events:auto");
     wrap.append(view, row);
     root.appendChild(wrap);
-    btn(row, label("photo.ui.retake"), icon(undoIcon), () => wrap.remove(), 60);
+    wrap.dataset["photo"] = "review";
+    btn(row, label("photo.ui.retake"), icon(undoIcon), () => wrap.remove(), 60).dataset["photo"] = "retake";
     btn(row, label("photo.ui.card"), CARD_SVG, () => {
       if (templates.length === 0) return;
       tIx = (tIx + 1) % templates.length;
@@ -447,8 +450,8 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
         madeCards.add(id);
         d.store.dispatch({ type: "sharecard.record", payload: { template: id, ratio: s.ratio } });
       }
-    }, 60);
-    btn(row, label("photo.ui.share"), SHARE_SVG, () => void shareCurrent(), 60);
+    }, 60).dataset["photo"] = "card";
+    btn(row, label("photo.ui.share"), SHARE_SVG, () => void shareCurrent(), 60).dataset["photo"] = "share";
     async function shareCurrent(): Promise<void> {
       if (d.share.needsGate()) {
         const tok = await askParentGate(d.host, d.gate, "share");

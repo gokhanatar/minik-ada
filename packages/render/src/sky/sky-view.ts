@@ -8,6 +8,8 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+// `createInstance` (fener hâlesi) InstancedMesh yan etkisini ister; yalnız tip içe aktarımı ağaç sallamada onu düşürür.
+import "@babylonjs/core/Meshes/instancedMesh.js";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Vec3 } from "../camera/rig";

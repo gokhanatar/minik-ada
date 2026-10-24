@@ -17,6 +17,7 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
       return;
     }
     const wrap = document.createElement("div");
+    wrap.dataset["parentGate"] = "";
     wrap.style.cssText = "position:fixed;inset:0;z-index:30;pointer-events:auto;display:grid;place-items:center;background:rgba(74,63,58,.55)";
     const box = document.createElement("div");
     box.style.cssText = "background:#FBF5EA;color:#4A3F3A;border-radius:20px;padding:16px;width:min(320px,calc(100vw - 32px));font:600 16px system-ui,sans-serif;text-align:center";
@@ -24,8 +25,10 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
     title.textContent = t("parent_gate.title");
     title.style.cssText = "font-size:13px;color:#8C7F77;margin-bottom:6px";
     const q = document.createElement("div");
+    q.dataset["gateQuestion"] = "";
     q.style.cssText = "min-height:44px;margin-bottom:10px";
     const shown = document.createElement("div");
+    shown.dataset["gateInput"] = "";
     shown.style.cssText = "height:40px;border-radius:10px;background:#FFFDF8;border:2px solid #E9DFCF;font:700 22px system-ui;line-height:36px;margin-bottom:10px;letter-spacing:4px";
     const pad = document.createElement("div");
     pad.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:8px";
@@ -46,8 +49,9 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
     // Yanıt dolunca rakam tuşları uykuya geçer: basınca "olmadı" sallanması (dokununca hiçbir şey olmayan düğme kalmasın).
     const digitKeys: HTMLButtonElement[] = [];
     const syncFull = () => digitKeys.forEach((k) => (input.length >= 3 ? k.setAttribute("aria-disabled", "true") : k.removeAttribute("aria-disabled")));
-    const key = (content: string | { icon: string; aria: string }, fn: () => void, digit = false) => {
+    const key = (content: string | { icon: string; aria: string }, fn: () => void, digit = false, id = typeof content === "string" ? content : "") => {
       const b = document.createElement("button");
+      b.dataset["key"] = id;
       b.style.cssText = "height:52px;border:0;border-radius:12px;background:#FFFDF8;color:#4A3F3A;font:700 20px system-ui;display:grid;place-items:center";
       if (typeof content === "string") b.textContent = content;
       else {
@@ -66,16 +70,17 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
       pad.appendChild(b);
     };
     for (const d of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) key(d, () => input.length < 3 && (shown.textContent = input += d), true);
-    key({ icon: undoIcon, aria: label("photo.ui.erase") }, () => (shown.textContent = input = input.slice(0, -1)));
+    key({ icon: undoIcon, aria: label("photo.ui.erase") }, () => (shown.textContent = input = input.slice(0, -1)), false, "erase");
     key("0", () => input.length < 3 && (shown.textContent = input += "0"), true);
     key({ icon: confirmIcon, aria: label("photo.ui.ok") }, () => {
       const r = gate.answer(input);
       if (r.kind === "pass") done(r.token);
       else if (r.kind === "retry") setQuestion(r.question);
       else done(null);
-    });
+    }, false, "ok");
     const close = document.createElement("button");
     close.setAttribute("aria-label", label("photo.ui.exit"));
+    close.dataset["key"] = "close";
     close.style.cssText = "margin-top:10px;height:44px;width:44px;border:0;border-radius:22px;background:transparent";
     const ci = document.createElement("img");
     ci.src = cancelIcon;

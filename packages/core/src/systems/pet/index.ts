@@ -283,4 +283,4 @@ export const petReactions: readonly Reaction[] = [petReaction];
 
 export { activeOf, bondLevel, entryOf, PET_RULES, petIds, SLOT_BOND_LEVEL, visible } from "./model";
 export { advancePath, PATH_EVENT_MAP, PATH_STATE_TYPES } from "./path";
-export { petPoses, PET_SIM_TICK_MS, type PetActor, type PetSimInput, type PetSimState } from "./sim";
+export { petPoses, PET_SIM_TICK_MS, strangerDefIx, strangerUid, type PetActor, type PetSimInput, type PetSimState } from "./sim";

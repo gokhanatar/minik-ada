@@ -127,7 +127,7 @@
 
       <div class="actions" role="group" aria-label={m.t("ui.building.actions")}>
         {#each view.actions as a (a.key)}
-          <button type="button" class="action" class:locked={!a.open} class:shake={shaking === a.key} aria-label={actionLabel(a.key)} onclick={() => pressAction(a)} onanimationend={() => (shaking = null)}>
+          <button type="button" class="action" data-action={a.key} class:locked={!a.open} class:shake={shaking === a.key} aria-label={actionLabel(a.key)} onclick={() => pressAction(a)} onanimationend={() => (shaking = null)}>
             <Glyph kind={actionGlyph(a.key)} size={40} tint={a.open ? "var(--accent)" : "var(--ink-soft)"} />
             {#if !a.open}
               <span class="lv" aria-hidden="true">{#each Array(a.level) as _, i (i)}<span class="dot sm" class:on={i < view.level}></span>{/each}</span>

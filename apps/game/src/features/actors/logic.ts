@@ -89,7 +89,8 @@ export interface PetInput {
 export function petInputs(root: SaveRoot, content: ContentLookup, poses: readonly pet.PetActor[]): PetInput[] {
   return poses.map((p) => {
     const def = content.get<Pet>(p.pet);
-    const e = root.pets.find((x) => x.owned && x.uid === p.uid);
+    const sx = pet.strangerDefIx(p.uid);
+    const e = sx === null ? root.pets.find((x) => x.owned && x.uid === p.uid) : root.pets.find((x) => !x.owned && x.defIx === sx);
     const colors = e?.colors.length ? e.colors : (def?.defaultColors ?? []);
     const flies = def?.move.mode === "fly";
     return {
@@ -108,7 +109,8 @@ export function petInputs(root: SaveRoot, content: ContentLookup, poses: readonl
 
 /** Görünen (sahiplenilmemiş ama dostluk yolunda) ya da sahip olunan hayvanın tanımı; uid -> kimlik. */
 export function petIdOfUid(root: SaveRoot, uid: number): string | null {
-  const e = root.pets.find((x) => x.owned && x.uid === uid);
+  const sx = pet.strangerDefIx(uid);
+  const e = sx === null ? root.pets.find((x) => x.owned && x.uid === uid) : root.pets.find((x) => !x.owned && x.defIx === sx);
   return e ? (root.idTable[e.defIx] ?? null) : null;
 }
 

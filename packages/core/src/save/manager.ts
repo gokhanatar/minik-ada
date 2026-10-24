@@ -45,6 +45,8 @@ const concat = (parts: Uint8Array[]): Uint8Array => {
 
 export class SaveManager {
   private journalPath = "";
+  /** Geçerli günlüğün başlığı yazıldı mı (geçiş sürerken kayıtlar bellekte bekler). */
+  private journalReady = true;
   private readonly pending = new Map<string, Uint8Array[]>();
   private journalQueue: Promise<unknown> = Promise.resolve();
   private snapshotQueue: Promise<unknown> = Promise.resolve();
@@ -89,7 +91,11 @@ export class SaveManager {
   private async flushAll(): Promise<void> {
     for (const [path, parts] of [...this.pending.entries()]) {
       if (parts.length === 0) continue;
-      const bytes = concat(parts);
+      // Başlığı henüz yazılmamış yeni günlüğe eklenmez (başlıksız dosya okunamaz, kayıtlar kaybolurdu); başlıktan sonra yazılır.
+      if (path === this.journalPath && !this.journalReady) continue;
+      // Yazma sürerken gelen kayıtlar aynı diziye eklenir: yazılan adedi başta sabitle (sonradan okunursa yazılmamış kayıt düşerdi).
+      const n = parts.length;
+      const bytes = concat(parts.slice(0, n));
       let okWrite = false;
       for (let attempt = 0; attempt < 3 && !okWrite; attempt++) {
         const r = await this.storage.append(path, bytes, true);
@@ -101,7 +107,7 @@ export class SaveManager {
         return; // kayıtlar bellekte kalır; bir sonraki flush yeniden dener
       }
       this.health.journalFailing = false;
-      this.pending.set(path, this.pending.get(path)!.slice(parts.length));
+      this.pending.set(path, this.pending.get(path)!.slice(n));
     }
   }
 
@@ -137,11 +143,15 @@ export class SaveManager {
     const newPath = `${SLOT}/${journalName(S)}`;
     if (oldPath !== newPath) {
       this.journalPath = newPath;
+      this.journalReady = false;
       const header = encodeJournalHeader({ saveVersion: SAVE_VERSION, baseSeq: S, deviceId: root.meta.deviceId });
       const opened = this.journalQueue.then(async () => {
         await this.flushAll();
         const exists = await this.storage.stat(newPath);
         if (!exists.ok) await this.storage.write(newPath, header, true);
+        this.journalReady = true;
+        // Geçiş sırasında yeni günlüğe düşen kayıtlar şimdi yazılır.
+        await this.flushAll();
       });
       this.journalQueue = opened.catch(() => undefined);
       await opened;
