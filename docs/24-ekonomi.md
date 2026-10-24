@@ -62,8 +62,8 @@ CP **vermeyenler** (bilinçli): temel parçayı doğrudan adaya koymak, arazi bo
 | İstek | 24 AS * 6 * 15 | 2.160 |
 | Fotoğraf | 24 AS * 3 * 30 | 2.160 |
 | Müze | 1.1 binası; 1.0'da yok | 0 |
-| Yenilik çarpanı düşümü | AS 21-25 istek (450 -> 90) ve foto (450 -> 60), tekrarlanan tür varsayımıyla (§3.2 kural 8) | -750 |
-| **Toplam** | | **32.195** |
+| Yenilik çarpanı düşümü | AS 21-25 istek (450 -> 60) ve foto (450 -> 60), tekrarlanan tür varsayımıyla (§3.2 kural 8) | -780 |
+| **Toplam** | | **32.165** |
 
 AS 25 eşiği 26.079 CP -> kapsama oranı 1,23. Kural: **kapsama oranı >= 1,2** olmalı (her sürümün tavanı, o sürüme kadarki toplam CP arzının en çok %83'ünü istesin; hiçbir oyuncu tipi tek kanala mahkum olmasın) ve **tek kanalın payı <= %55** (bina payı burada %53). Eski 1,6 kuralı eski eşik eğrisine aitti; ömürlük ilerleme kararıyla (plan §3.2) tavana yakın AS'ler bilinçli olarak içeriğin büyük bölümünü görmeyi ister.
 
@@ -71,7 +71,7 @@ AS 25 eşiği 26.079 CP -> kapsama oranı 1,23. Kural: **kapsama oranı >= 1,2**
 
 | Sürüm | AS tavanı | Tavan eşiği (CP) | Kümülatif arz hedefi (x1,2) | Sürümün eklemesi gereken yeni CP |
 |---|---|---|---|---|
-| 1.0 | 25 | 26.079 | 32.195 (yukarıdaki tablo) | - |
+| 1.0 | 25 | 26.079 | 32.165 (yukarıdaki tablo) | - |
 | 1.1 | 28 | 42.219 | 51.800 | ~19.600 |
 | 1.2 | 32 | 77.753 | 96.400 | ~44.600 |
 | 1.3 | 36 | 139.194 | 174.500 | ~78.100 |
