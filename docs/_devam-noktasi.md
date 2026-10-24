@@ -1,25 +1,31 @@
-# Devam noktası (2026-10-22, 14:00 durdurma)
+# Devam noktası (2026-10-24)
 
-Plan: `docs/66-1.0-is-paketleri.md` (Dalga 4 sonda).
+Plan: `docs/66-1.0-is-paketleri.md`. Model düzeni: `CLAUDE.md` + `.claude/agents/`.
 
-## origin/master'da (doğrulanmış, 2755+ test yeşil)
-Tüm İP-00..17, İP-18 bina eylemleri, İP-20 geri dönüşüm kutusu, İP-22 hata ekranları, UX turları, büyük ada, varyantlar (1317 dekor), ekonomi döngüsü, öğretici (ilk sürüm), editör + Serbest/Usta, yaratıcılık 2 (baskı/Canlandır/desen/aç-değiştir), İP-21 Defter (43/36), İP-25 yayın kapanışı.
+## master (doğrulanmış: 176 dosya, 3069 test, tüm kapılar yeşil)
+Bulut oturumunda birleşenler:
+- fs-fix: geri al düğmeleri hep görünür (arazi modu hariç, kendi düğmeleri var).
+- eco2: 17 alarmdan 12 yeşil. Açık: A2, A3, A4, A5, A13 (docs/24 "Bilinen açık").
+- ip24: düğme tarayıcısı (1055 basış, 0 hata), taşma 5 dil 0 bulgu, HUD %14,6 / bütçe %15.
+- be-fix: emülatör proxy/Java düzeltmesi, `profileActivate`, tek sync sözleşmesi `packages/schema/src/sync-wire.ts`.
+- cp-fix: yaratım + foto CP core'da; başlangıç parası tek (200 + zincir 800).
+- e2e-fix: smoke/network/textless seçicileri.
+- doc24: foto CP 30, yenilik düşümü %15.
 
-## Yerel master'da ama DOĞRULANMADI (origin'e push edilmedi; yedek: `wip/master-unverified`)
-8 commit: be-client, be-admin, ip19 mini oyunlar, be-server birleşmeleri + birleştirme düzeltmeleri (müzik/deniz sayfası çakışması — mini oyun sürümü tutuldu, İnci 136; depcruise firebase kuralı server/admin'e izin). İLK İŞ: `git checkout master && git reset --hard origin/wip/master-unverified` (gerekirse) ve boş makinede tam doğrulama (content:build, typecheck, test, lint, i18n:check, check-scope, check-sdk, check-backend-security); yeşilse origin/master'a push.
+## Tam tarama (docs/66 sonu) sonucu
+- Otomatik: e2e 36/36 (store-shots ipad yükte bir kez zaman aşımı, tek başına yeşil), emülatör 42/42, sözleşme yeşil, econ-sim 5 bilinen kırmızı, zamanlayıcı denetimi temiz.
+- Eksik: tarayıcı oynanış maddelerinin çoğu için e2e yok (yükselt/zanaat/otur, editör+plan, foto+kapı, parsel, Kafe+Defter, Kütüphane/Pazar, gece+mevsim, arazi, hayvan, ayarlar, ebeveyn, tümü çevrimdışı).
+- Mac/cihaz maddeleri buluttan yapılamaz.
 
-## Yarım (wip/*)
-- `wip/ip23`: kısa öğretici (~8-10 dk çekirdek + bağlamsal ipuçları), başlangıç ağaç/kaya, çift başlangıç parası düzeltmesi, first-session e2e, sesli yönlendirme kararı.
-- `wip/eco2`: ekonomi dengesi 2. tur (12 kırmızı alarm, tam mod sim).
+## Açık işler
+1. `wip/bundle`: ilk JS paketi gzip 2,19 MB, bütçe 1,5 MB (docs/37 §3.12). Kod bölme + `scripts/check-bundle.mjs` kapısı. Bitince verify-all'a ekle.
+2. Eksik oynanış e2e testleri (yukarıdaki liste).
+3. Ürün kararı bekleyen: Serbest Atölye girişi yok; foto için AS 21+ yenilik çarpanı yok; bina kurulumu geri alınamaz.
+4. Telefon denemesi: `docs/store/android-telefon.md` (Windows), iOS `docs/store/ios-derleme-mac.md`.
 
-## Sıradaki
-1. Yukarıdaki doğrulama + push.
-2. wip/ip23 ve wip/eco2'yi bitir ve birleştir.
-3. İP-24 arayüz kapısı (taşma=0 testte kırmızı, tüm paneller, düğme tarayıcısı, HUD alan bütçesi).
-4. Backend hizalama: admin ↔ server moderationQueue alanları (priority/kind/status), istemci+sunucu emülatör sözleşme koşusu, Apple sertifika zinciri testi, build:functions.
-5. Bilinen küçükler: storage_view etkinliği reddediliyor; tanılama günlüğü dışa aktarma bağlanmadı; mini oyun görevleri yok; hesap bağlama yerel eklentisi yok; QR kamera tarama yok.
-6. En son tam tarama (docs/66 sonu).
+## Bulut notu
+Bulut ortamı `dl.google.com` engelli: Android SDK inmez, APK bulutta derlenmez.
 
 ## Çalışma düzeni
-- Aynı anda en çok 4-5 ajan; pnpm install'ları sırayla ben yaparım; ajanlar yalnız kendi alan testlerini koşar; tam takımı ben koşarım; push yalnız tam doğrulama yeşilse.
-- Kayıt satırı çakışmalarında iki tarafı tut; içerik/ayar çakışmalarında anlamsal birleştir (kör birleştirme CatalogTile'ı bozmuştu).
+- Push yalnız `verify-all` yeşilse. Kayıt satırı çakışmasında iki tarafı tut; içerikte anlamsal birleştir.
+- Sığ klonda birleştirmeden önce `git fetch --depth=2000` (yoksa "unrelated histories").
