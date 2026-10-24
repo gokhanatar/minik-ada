@@ -155,6 +155,12 @@
       </div>
     {/key}
 
+    {#if v.free}
+      <div class="freemark" role="img" aria-label={m.t("ui.editor.free")}>
+        <EditorGlyph kind="free" size={36} tint="var(--ink)" />
+      </div>
+    {/if}
+
     <div class="right">
       {#if !folded}
         <button type="button" class="plain64" aria-label={m.t("ui.editor.idea")} onclick={() => port.idea()}>
@@ -303,6 +309,18 @@
     border-radius: 20px;
     background: var(--paper);
     box-shadow: var(--shadow);
+    pointer-events: none;
+  }
+  .freemark {
+    position: absolute;
+    top: max(20px, env(safe-area-inset-top));
+    inset-inline-start: calc(50% + 44px);
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--paper, #fffdf8) 85%, transparent);
     pointer-events: none;
   }
   .jar.shake {

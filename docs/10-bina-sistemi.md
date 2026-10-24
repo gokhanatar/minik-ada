@@ -119,7 +119,7 @@ Kurma akışı:
 4. Onay -> `building.build` komutu (atomik: maliyet düşer + bina PLACED L1).
 5. "Kutudan çıkma" animasyonu (2–4 sn, atlanabilir); sakin tekneyle gelir (ilk kurulumda, `docs/20`).
 
-STORED binayı yeniden koymak bedelsizdir. Bina **silinemez**: "sil" eylemi bina için "sakla" olarak çalışır ve onay ister (plan 4.10'daki bina silme onayının karşılığı).
+Bina kurma ve yükseltme geri alınmaz (Sikke iadesi yok; docs/46 §3.3); bu yüzden 4. adımdaki onay son kapıdır. STORED binayı yeniden koymak bedelsizdir. Bina **silinemez**: "sil" eylemi bina için "sakla" olarak çalışır ve onay ister (plan 4.10'daki bina silme onayının karşılığı).
 
 STORED iken: binanın sakinleri beklemeye geçer, tarifleri kullanılamaz, Depo ve Kütüphane tavan katkısı **korunur** (saklamak cezalandırmaz; elde olan malzeme/İlham kaybolmaz).
 

@@ -57,7 +57,7 @@ Oyuncu, hazır parçalardan katalogda **olmayan** bir nesne kurar, ona ad/amblem
 | `module` | Bir yaratımın içinden "modül olarak düzenle" | Modülün kendi sahnesi | Yok | Üst yaratıma dön |
 | `remix` (aç-ve-değiştir) | Katalog nesnesinde "aç" | Nesnenin kaynak planı kopyalanmış halde | Yok | Kendi sürümün olarak kaydet |
 
-Hepsi aynı editördür; fark yalnızca giriş verisi, sahne boyutu ve çıkış eylemidir.
+Hepsi aynı editördür; fark yalnızca giriş verisi, sahne boyutu ve çıkış eylemidir. 1.0 uygulaması (Serbest Atölye): Atölye panelindeki "Serbest atölye" eylemi (AS 3) editörü `context: "free"` ile açar; ekranda ikonlu bir işaret görünür, Bitir ödülsüzdür ve adaya hayalet çıkarmaz, yaratım planda kalır. "Adaya taşı" = yaratımı ada bağlamında yeniden açıp Bitir demektir (kurallar o zaman işler). 16x16 ayrı deneme alanı ve 8 yan yana taslak sonraki sürümdür.
 
 **Maliyet kuralı (tek cümle):** editörde kurmak her zaman bedelsizdir; bir yaratımın **her kopyası adaya konurken** içindeki özel parçaların (§3.22, "malzemeli" sütunu) ve dekorların malzeme toplamı düşülür; temel parçalar 0'dır; adadan kaldırılan kopya malzemesinin %100'ünü iade eder.
 

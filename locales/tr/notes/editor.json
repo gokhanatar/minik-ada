@@ -267,5 +267,9 @@
   "ui.editor.pict.spark": {
     "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez. Amblem piktogramının adı.",
     "maxLen": 20
+  },
+  "ui.editor.free": {
+    "context": "Ekran okuyucu etiketi (aria-label); ekranda görünmez, yalnızca ikon vardır. Editör Serbest Atölye bağlamında açıkken gösterilen işaret: malzeme harcanmaz, ödül yok.",
+    "maxLen": 60
   }
 }

@@ -34,6 +34,11 @@ export const PANEL_RUNNERS: Readonly<Record<PanelTarget, Run>> = {
   terrain: emit("terrain.enter"),
   shop: open("shop"),
   editor: emit("editor.open"),
+  // Serbest Atölye (docs/14 §3.1, docs/24 §3.2 kural 7): aynı editör, ödülsüz bağlam.
+  "editor.free": (ctx, uid) => {
+    ctx.ui.emit("editor.open", { uid, context: "free" });
+    return true;
+  },
   photo: (ctx) => {
     if (!ctx.services.photo.active) ctx.services.photo.toggle();
     return true;

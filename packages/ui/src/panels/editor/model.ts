@@ -47,6 +47,8 @@ export interface EditorView {
   /** Desteksiz (mor) parça adedi. */
   orphans: number;
   canFinish: boolean;
+  /** Serbest Atölye oturumu (docs/24 §3.2 kural 7): panel görsel işaret çizer; Bitir ödülsüzdür. */
+  free?: boolean;
   blocked: FinishBlock | null;
   drag: DragKind;
   snap: SnapHint;

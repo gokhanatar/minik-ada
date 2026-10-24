@@ -122,7 +122,7 @@ Koru ve Taş Ocağı:
 2. **Eksiğe dokun:** kamera o malzemenin en yakın şarjlı noktasına gider. Şarjlı nokta yoksa en yakın boş noktaya gider ve 3.4-6'daki ipucunu oynatır. Malzeme işlenmişse ilgili istasyonu (Atölye, Laboratuvar) gösterir. Malzeme henüz açılmamışsa açan binanın silüetini ve AS rozetini gösterir.
 3. **İade:** nesne "sil" ile kaldırılınca malzemesinin %100'ü stoğa döner (işlenmiş malzeme işlenmiş olarak). "Sakla" iade etmez; nesne envanterde hazır kopya olarak bekler. Bina kaldırılamaz, yalnızca taşınır/saklanır.
 4. **İade ve tavan:** iade tavanı aşabilir (docs/24 §3.9-2).
-5. **Sikke iadesi yoktur:** tarif satın alma, parsel, bina kurma/yükseltme Sikke'si geri gelmez (yalnızca geri al penceresinde komut tersine çevrilir).
+5. **Sikke iadesi yoktur:** tarif satın alma, parsel, bina kurma/yükseltme Sikke'si geri gelmez. Geri al penceresi yalnızca geri alınabilir komutlar içindir; bina kurma/yükseltme geri alınmaz (docs/46 §3.3), Sikke iadesi de yoktur.
 6. **Geri Dönüşüm Kutusu:** silinen nesne 7 gün/200 öğe kutuda durur (plan §4.10). Kutudan geri yükleme, iade edilen malzemeyi yeniden harcar; yetmiyorsa nesne "hazır kopya" olarak bedelsiz geri gelir (oyuncu kazayla sildiği şeyi her zaman geri alabilmelidir) ve daha önce iade edilen malzeme stoktan düşülür (0'ın altına inmez).
 
 ### 3.6 Envanter modeli

@@ -20,7 +20,7 @@ Bulut oturumunda birleşenler:
 ## Açık işler
 1. `wip/bundle`: ilk JS paketi gzip 2,19 MB, bütçe 1,5 MB (docs/37 §3.12). Kod bölme + `scripts/check-bundle.mjs` kapısı. Bitince verify-all'a ekle.
 2. Eksik oynanış e2e testleri (yukarıdaki liste).
-3. Ürün kararı bekleyen: Serbest Atölye girişi yok; foto için AS 21+ yenilik çarpanı yok; bina kurulumu geri alınamaz.
+3. Ürün kararları kapandı: Serbest Atölye girişi (Atölye paneli, `context: "free"`), foto AS 21+ yenilik çarpanı (`taskKey` / baskın etiket), bina kurulumu geri alınmaz (belgeler düzeltildi). Kalan: oyun tarafında foto modu henüz etkin tema/görev ve konu etiketi göndermiyor (`PhotoModeDeps.taskKey` kancası hazır).
 4. Telefon denemesi: `docs/store/android-telefon.md` (Windows), iOS `docs/store/ios-derleme-mac.md`.
 
 ## Bulut notu

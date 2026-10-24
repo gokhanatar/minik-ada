@@ -306,7 +306,7 @@ Taşı, döndür, ölçekle, çoğalt, aynala, grupla/çöz, çoklu seçim (keme
 
 ### 4.10 Geri al / yinele / kaza önleme
 - Her kullanıcı jesti **tek bileşik komut** (20 nesneyi taşımak = 1 undo). Geçmiş: oturum başına 100 adım, editörde 200; mod değişse de korunur, uygulama kapanınca son 20 adım saklanır.
-- Silme → **Geri Dönüşüm Kutusu** (7 gün, 200 öğe). ≥10 parçalı yaratım, bina ve plan silme onay ister. Plan silme kutuya gider.
+- Silme → **Geri Dönüşüm Kutusu** (7 gün, 200 öğe). ≥10 parçalı yaratım, bina ve plan silme onay ister. Plan silme kutuya gider. İstisna: bina kurma/yükseltme/uzmanlaşma geri alınamaz, Sikke iadesi yoktur; kurmadan önceki onay adımı bunun güvencesidir (docs/46 §3.3).
 - "Bölgeyi temizle" gibi toplu işlemler: önizleme + otomatik güvenlik anlık görüntüsü.
 - Günlük otomatik ada yedeği (son 7) → Ayarlar'dan geri yükle.
 
