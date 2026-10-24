@@ -18,7 +18,8 @@ Bulut oturumunda birleşenler:
 - Mac/cihaz maddeleri buluttan yapılamaz.
 
 ## Açık işler
-1. `wip/bundle`: ilk JS paketi gzip 2,19 MB, bütçe 1,5 MB (docs/37 §3.12). Kod bölme + `scripts/check-bundle.mjs` kapısı. Bitince verify-all'a ekle.
+1. Paket boyutu kapandı: ilk paket gzip 1,12 MB (bütçe 1,5 MB), `scripts/check-bundle.mjs` oyun build'inde koşar. Kalan: editör/foto tembel yükleme (bütçe tuttuğu için ertelendi).
+5. IAP kapandı (kod): Play anahtarı BuildConfig'ten (repoda yok), belirteç yanma sırası, iOS/Android iade kuralı, `Minik-Test.storekit`, `e2e/store.spec.ts`, mağaza boş liste hatası. Bağlama adımları `docs/store/iap-baglama.md`. Kotlin/Swift bu ortamda derlenmedi (SDK/Xcode yok): ilk derleme Mac/Windows'ta.
 2. Eksik oynanış e2e testleri (yukarıdaki liste).
 3. Ürün kararları kapandı: Serbest Atölye girişi (Atölye paneli, `context: "free"`), foto AS 21+ yenilik çarpanı (`taskKey` / baskın etiket), bina kurulumu geri alınmaz (belgeler düzeltildi). Kalan: oyun tarafında foto modu henüz etkin tema/görev ve konu etiketi göndermiyor (`PhotoModeDeps.taskKey` kancası hazır).
 4. Telefon denemesi: `docs/store/android-telefon.md` (Windows), iOS `docs/store/ios-derleme-mac.md`.
@@ -29,4 +30,3 @@ Bulut ortamı `dl.google.com` engelli: Android SDK inmez, APK bulutta derlenmez.
 ## Çalışma düzeni
 - Push yalnız `verify-all` yeşilse. Kayıt satırı çakışmasında iki tarafı tut; içerikte anlamsal birleştir.
 - Sığ klonda birleştirmeden önce `git fetch --depth=2000` (yoksa "unrelated histories").
-- iap (wip/iap): Play anahtarı BuildConfig'ten (repoda yok), belirteç yanma sırası, iOS/Android iade kuralı, `Minik-Test.storekit`, `e2e/store.spec.ts`; bağlama adımları `docs/store/iap-baglama.md`. Kotlin/Swift derlenmedi (SDK/Xcode yok).
