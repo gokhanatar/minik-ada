@@ -119,6 +119,8 @@ export const sel = {
   nav: ".minik-ui .bottom-nav",
   navButtons: ".minik-ui .bottom-nav button",
   sheet: ".minik-ui .sheet",
+  // Kur sayfası açıkken alt çubuk (Kur düğmesi) bilerek yoktur (App.svelte: yalnız m.sheet === "closed"); sayfayı kendi Kapat düğmesi kapatır.
+  sheetClose: ".minik-ui .sheet .top .close button",
   tiles: ".minik-ui .sheet .tile",
   confirm: ".minik-ui .place .mi-btn-confirm",
   cancel: ".minik-ui .place .mi-btn-cancel",
@@ -134,7 +136,12 @@ export async function placeAndUndo(page: Page): Promise<{ before: number; placed
   const before = await objectCount(page);
   await page.locator(sel.navButtons).first().click();
   await expect(page.locator(sel.sheet)).toBeVisible();
+  // İlk kategori (Binalar) bina kutularıyla başlar; bina kurulumu bilerek geri alınamaz (building.build undoable: false,
+  // harcanan malzeme geri gelmez). Geri alınabilir yerleştirme için dekor kategorisini (2.) kullan; seçici yapısal kalır.
+  await page.locator(".minik-ui .sheet .cats button").nth(1).click();
   await page.locator(sel.tiles).first().click();
+  // Varyant ailesi başı yerleştirmez, seçenek şeridini açar: şeritteki ilk seçenek yerleştirilir.
+  if ((await page.locator(".minik-ui .sheet .strip").count()) > 0) await page.locator(".minik-ui .sheet .strip .tile").first().click();
   const confirm = page.locator(sel.confirm);
   await expect(confirm).toBeVisible();
   // Hayalet bazen geçersiz konumda doğar: ilk düzeltme düğmesi (en yakın geçerli yer) varsa uygula.
