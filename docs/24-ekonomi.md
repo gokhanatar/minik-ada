@@ -60,19 +60,19 @@ CP **vermeyenler** (bilinçli): temel parçayı doğrudan adaya koymak, arazi bo
 | Keşif | 40 * 30 | 1.200 |
 | Koleksiyon sayfası | 43 * 60 | 2.580 |
 | İstek | 24 AS * 6 * 15 | 2.160 |
-| Fotoğraf | 24 AS * 3 * 25 | 1.800 |
+| Fotoğraf | 24 AS * 3 * 30 | 2.160 |
 | Müze | 1.1 binası; 1.0'da yok | 0 |
-| Yenilik çarpanı düşümü | AS 21-25 istek (450 -> 90) ve foto (375 -> 75), tekrarlanan tür varsayımıyla (§3.2 kural 8) | -660 |
-| **Toplam** | | **31.925** |
+| Yenilik çarpanı düşümü | AS 21-25 istek (450 -> 90) ve foto (450 -> 60), tekrarlanan tür varsayımıyla (§3.2 kural 8) | -750 |
+| **Toplam** | | **32.195** |
 
-AS 25 eşiği 26.079 CP -> kapsama oranı 1,21. Kural: **kapsama oranı >= 1,2** olmalı (her sürümün tavanı, o sürüme kadarki toplam CP arzının en çok %83'ünü istesin; hiçbir oyuncu tipi tek kanala mahkum olmasın) ve **tek kanalın payı <= %55** (bina payı burada %54). Eski 1,6 kuralı eski eşik eğrisine aitti; ömürlük ilerleme kararıyla (plan §3.2) tavana yakın AS'ler bilinçli olarak içeriğin büyük bölümünü görmeyi ister.
+AS 25 eşiği 26.079 CP -> kapsama oranı 1,23. Kural: **kapsama oranı >= 1,2** olmalı (her sürümün tavanı, o sürüme kadarki toplam CP arzının en çok %83'ünü istesin; hiçbir oyuncu tipi tek kanala mahkum olmasın) ve **tek kanalın payı <= %55** (bina payı burada %53). Eski 1,6 kuralı eski eşik eğrisine aitti; ömürlük ilerleme kararıyla (plan §3.2) tavana yakın AS'ler bilinçli olarak içeriğin büyük bölümünü görmeyi ister.
 
 **Sürüm başına CP arzı hedefi (1.1-1.4; simülatörle doğrulanır).** Geç AS'ler yalnızca yeni içerikle beslenir; her sürüm, kendi tavan eşiğini kapsama oranı 1,2 ile karşılayacak kadar *yeni tür* CP getirmelidir:
 
 | Sürüm | AS tavanı | Tavan eşiği (CP) | Kümülatif arz hedefi (x1,2) | Sürümün eklemesi gereken yeni CP |
 |---|---|---|---|---|
-| 1.0 | 25 | 26.079 | 31.925 (yukarıdaki tablo) | - |
-| 1.1 | 28 | 42.219 | 51.800 | ~19.900 |
+| 1.0 | 25 | 26.079 | 32.195 (yukarıdaki tablo) | - |
+| 1.1 | 28 | 42.219 | 51.800 | ~19.600 |
 | 1.2 | 32 | 77.753 | 96.400 | ~44.600 |
 | 1.3 | 36 | 139.194 | 174.500 | ~78.100 |
 | 1.4 | 40 | 243.675 | 308.800 | ~134.300 |
@@ -186,8 +186,8 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 | An | CP kalemleri | Toplam | Hedef |
 |---|---|---|---|
 | 10 dk | Ev 120 + Bahçe 120 + 12 küçük dekor 180 | 420 | 361 (AS 3) |
-| 30 dk | + Atölye 120 + Ev L2 150 + 6 dekor 100 + ilk yaratım 45 + parça türleri 30 + ilk foto 25 + parsel keşfi 30 | 920 | 906 (AS 5) |
-| 60 dk | + Kafe 120 + Kütüphane 120 + Bahçe L2 150 + 10 dekor 190 + 3 istek 45 + 2 keşif 60 + Depo 120 | 1.725 | 1.660 (AS 7) |
+| 30 dk | + Atölye 120 + Ev L2 150 + 6 dekor 100 + ilk yaratım 45 + parça türleri 30 + ilk foto 30 + parsel keşfi 30 | 925 | 906 (AS 5) |
+| 60 dk | + Kafe 120 + Kütüphane 120 + Bahçe L2 150 + 10 dekor 190 + 3 istek 45 + 2 keşif 60 + Depo 120 | 1.730 | 1.660 (AS 7) |
 
 ### 3.5 Sikke: ölçek, kaynaklar, harcamalar
 
@@ -516,7 +516,7 @@ Denge değişiklikleri (docs/sim raporuna göre): İstek ödülü `r5((20 + 6 AS
                   "orderFactor": [[10, 1], [30, 0.5], [null, 0.2]], "floor": 5 },
     "discovery": 30, "collection.page": 60,
     "request": { "cp": 15, "perAsQuota": 6 },
-    "photo": { "cp": 25, "perAsQuota": 3 },
+    "photo": { "cp": 30, "perAsQuota": 3 },
     "museum": { "cp": 10, "slotsByLevel": [6, 10, 14, 18, 24] },
     "novelty": { "fromAs": 21, "repeatFactor": 0.2, "minCp": 1 }
   },
@@ -591,7 +591,7 @@ Hepsi ekonomi simülatörüyle doğrulanacaktır.
 
 | Sabit | Değer | Not |
 |---|---|---|
-| CP değerleri | §3.1 tablosu | Bina 120; yükseltme 150/200/260/340; nesne 15/20/30; parça 5; yaratım 30-70; keşif 30; sayfa 60; istek 15; foto 25; müze 10 |
+| CP değerleri | §3.1 tablosu | Bina 120; yükseltme 150/200/260/340; nesne 15/20/30; parça 5; yaratım 30-70; keşif 30; sayfa 60; istek 15; foto 30; müze 10 |
 | Kopya çarpanı | 1 / 0,5 / 0,25 / 0 | Plan "ilk 3 kopya azalan verim" |
 | Yaratım sıra çarpanı | 10'a kadar 1; 30'a kadar 0,5; sonra 0,2 | |
 | AS kotaları | istek 6, foto 3 | Takvim yerine AS'ye bağlı |
