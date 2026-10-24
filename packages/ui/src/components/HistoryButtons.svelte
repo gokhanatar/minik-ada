@@ -12,7 +12,8 @@
   let bubble = $state<"undo" | "redo" | null>(null);
 
   const h = $derived(m.history);
-  const size = $derived(m.easy ? 64 : 56);
+  // Karo (etiket kutunun içinde): HUD alan bütçesi için kutu 56 x 56 (Kolay Yapı dahil; hedef >= 48 dp).
+  const size = 56;
   // Arazi aracı modunun çubuğunda kendi geri al/yinele düğmeleri var: üstteki çift düğme gizlenir (iki katman üst üste binmesin).
   const terrainMode = $derived(m.panels.some((p) => p.id === "terrain"));
   const showRedo = $derived(!m.easy || h.redoCount > 0);
@@ -30,6 +31,7 @@
         icon="undo"
         tut="hud.undo"
         {size}
+        tile
         label={m.t("ui.icon.act.undo")}
         aria={m.t("a11y.history.undo", { action: label(h.undoKey) })}
         sleep={h.undoCount === 0}
@@ -45,6 +47,7 @@
         <IconButton
           icon="redo"
           {size}
+          tile
           label={m.t("ui.icon.act.redo")}
           aria={m.t("a11y.history.redo", { action: label(h.redoKey) })}
           sleep={h.redoCount === 0}

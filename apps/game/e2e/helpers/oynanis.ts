@@ -337,9 +337,9 @@ export async function finishCreation(page: Page): Promise<void> {
   await expectPanel(page, "editor", false);
 }
 
-/** Profil düğmesi -> Ayarlar paneli. */
+/** Profil düğmesi (yan "araçlar" grubunda) -> Ayarlar paneli. */
 export async function openSettings(page: Page): Promise<void> {
-  await page.locator('.minik-ui [data-tut="slot.profile"]').click();
+  await pressSlot(page, "profile");
   await expectPanel(page, "settings");
 }
 
@@ -390,8 +390,12 @@ export async function tapBubble(page: Page, key: string): Promise<void> {
   const b = page.locator(`.minik-actors-layer button[data-npc="${key}"]`);
   await expect(b).toBeVisible();
   await expect.poll(async () => (await b.boundingBox())?.width ?? 0).toBeGreaterThan(8);
-  // Balon düğmesi basış süresini kendi ölçer (650 ms üstü = "şimdi değil"): kare beklemeden hızlı tıklanır.
-  await b.click({ force: true });
+  // Balon düğmesi basış süresini kendi ölçer (650 ms üstü = "şimdi değil"): kare beklemeden hızlı dokunuş.
+  // Balon HUD'un altındadır (karakter bir HUD düğmesinin arkasında durabilir; düğme kazanır): olaylar doğrudan balona
+  // gönderilir, böylece oynanış testi ekrandaki yerleşime bağlı kalmaz (yerleşim düğme tarayıcısında sınanır).
+  const init = { pointerId: 1, pointerType: "touch", button: 0, bubbles: true };
+  await b.dispatchEvent("pointerdown", init);
+  await b.dispatchEvent("pointerup", init);
 }
 
 /** Ada kıyısına yakın (denizle <= 3 hücre) geçerli bir yere taşır (HAZIRLIK: hücre hücre dener). */

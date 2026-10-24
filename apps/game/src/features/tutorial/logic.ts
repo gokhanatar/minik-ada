@@ -178,6 +178,13 @@ export class Ladder {
  * HUD öğeleri: aynı anda en çok 1 yeni öğe, iki belirme arası en az `REVEAL_GAP_MS` oynanan süre
  * (docs/61 §3.3). `now` (adımın birincil öğesi) aralığa takılmaz ama sayacı sıfırlar.
  */
+/** Tüm adımların açtığı HUD bayrakları (atlama = bitirme: aynı bayraklar konur; sıra kararlı). */
+export function allRevealKeys(steps: readonly Tutorial[]): string[] {
+  const out = new Set<string>();
+  for (const s of steps) for (const k of [...s.reveals, ...s.revealNow]) out.add(k);
+  return [...out];
+}
+
 export class RevealQueue {
   private pending: string[] = [];
   private lastAt: number | null = null;

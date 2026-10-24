@@ -7,7 +7,7 @@ import { registerFeature, type GameContext } from "../../app/context";
 import { FlyLayer } from "../avatar/fly";
 import { groundHit } from "../avatar/ground";
 import { getServices } from "../services";
-import { allClosed, CAMERA_PASS_DELTA, CONTEXT_GAP_MS, CONTEXT_SHOW_SEC, CORE_DONE_FLAG, coreClosed, Ladder, loadSteps, parseTarget, plan, RevealQueue, rewardOf, stepState, uiSelectors, wantedProps, type Caps, type Finish, type HintTarget } from "./logic";
+import { allClosed, allRevealKeys, CAMERA_PASS_DELTA, CONTEXT_GAP_MS, CONTEXT_SHOW_SEC, CORE_DONE_FLAG, coreClosed, Ladder, loadSteps, parseTarget, plan, RevealQueue, rewardOf, stepState, uiSelectors, wantedProps, type Caps, type Finish, type HintTarget } from "./logic";
 import { Props, type PropSpec } from "./props";
 import { Wow } from "./wow";
 
@@ -42,10 +42,15 @@ function mount(ctx: GameContext): void {
   const flag = (k: string) => root().player.flags[k] === true;
   if (steps.length === 0 || !flag("tut.on") || flag("tut.off")) return;
   const setFlag = (key: string, value = true) => void ctx.store.dispatch({ type: "tutorial.flag", payload: { key, value } }, "system");
-  if (ctx.params.get("tut") === "0") {
+  // Atlama = bitirme: çekirdek bayrakları ve tüm adımların açtığı HUD öğeleri (Defter dahil) birlikte konur.
+  const skipAll = () => {
     setFlag("hud.all");
+    for (const k of allRevealKeys(steps)) setFlag(k);
     setFlag(CORE_DONE_FLAG);
     setFlag("tut.off");
+  };
+  if (ctx.params.get("tut") === "0") {
+    skipAll();
     return;
   }
   // Foto düğmesi çekirdek bitene dek gizli (ilk karede HUD boştur; docs/61 §3.3).
@@ -438,9 +443,7 @@ function mount(ctx: GameContext): void {
     },
     skip(all) {
       if (all) {
-        setFlag("hud.all");
-        setFlag(CORE_DONE_FLAG);
-        setFlag("tut.off");
+        skipAll();
         return;
       }
       const s = stepNow();

@@ -25,6 +25,19 @@ describe("GameLoop", () => {
     expect(loop.playMs).toBe(100_000);
   });
 
+  it("gerçek kare süresi en çok 250 ms; onFrame dt'si 0.1 sn'de kırpılır", () => {
+    const loop = new GameLoop();
+    const seen: number[] = [];
+    loop.onFrame((dt) => seen.push(dt));
+    loop.frame(0.05, 0);
+    expect(loop.frameElapsedMs).toBeCloseTo(50, 6);
+    loop.frame(0.2, 0);
+    expect(loop.frameElapsedMs).toBeCloseTo(200, 6);
+    loop.frame(5, 0);
+    expect(loop.frameElapsedMs).toBe(250);
+    expect(seen.map((x) => +x.toFixed(3))).toEqual([0.05, 0.1, 0.1]);
+  });
+
   it("hatalı kanca döngüyü durdurmaz", () => {
     const errors: string[] = [];
     const loop = new GameLoop((where) => errors.push(where));

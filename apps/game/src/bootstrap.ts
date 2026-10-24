@@ -55,6 +55,9 @@ import { recipeSource } from "./scene/recipes";
 import { mountGameUi } from "./ui/mount-ui";
 import { createVisitMode } from "./visit/visit-mode";
 import { createPhotoMode } from "./photo/photo-mode";
+import { photoTaskKey } from "./photo/task-key";
+import { photoSubjectTargets } from "./photo/targets";
+import { deviceDate } from "./features/world-time/events";
 import { playHaptic } from "./features/settings/haptics";
 import { bindPhotoI18n } from "./photo/strings";
 
@@ -288,6 +291,9 @@ async function main(): Promise<void> {
     gate: new ParentGate({ now: () => Date.now(), random: Math.random }),
     share: new ShareGateway(nativeShare.canShare("image") ? nativeShare : webShare.canShare("image") ? webShare : new FakeShare()),
     onToggle: () => placement.select(null),
+    // Yenilik anahtarı (docs/24 §3.2 kural 8): açık foto görevi ya da bu haftanın teması; konu etiketleri kadrajdan.
+    taskKey: () => photoTaskKey(store.getRoot(), content, deviceDate(new Date(), DEV ? params.get("date") : null)),
+    subjectTargets: () => photoSubjectTargets(store, content),
   });
   let bench: ReturnType<typeof benchRoot> | null = null;
   // Nesne dokunuşu yönlendirici: denetleyiciye dokunmadan, hayalet yokken önce özelliklere sorar.

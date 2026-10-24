@@ -39,6 +39,8 @@ const FLY_MS = 800;
 
 export class BubbleLayer {
   private readonly root: HTMLDivElement;
+  /** Ödül uçuşu: HUD'un üstünde, dokunmaya kapalı. */
+  private readonly fx: HTMLDivElement;
   private readonly btns = new Map<string, Btn>();
   private press: { key: string; t: number; x: number; y: number; done: boolean; id: number } | null = null;
   private readonly flies: Fly[] = [];
@@ -51,7 +53,13 @@ export class BubbleLayer {
     this.root = document.createElement("div");
     this.root.className = "minik-actors-layer";
     Object.assign(this.root.style, { position: "absolute", inset: "0", pointerEvents: "none", overflow: "hidden" });
-    host.appendChild(this.root);
+    // Balon düğmeleri HUD'un ALTINDA: dünyada yürüyen karakter ekrandaki düğmeyi (Araçlar, görev, alt çubuk) örtüp
+    // dokunuşu çalamaz; panel/perde de balonun üstündedir. Yalnız ödül uçuşu üstte çizilir.
+    host.insertBefore(this.root, host.firstChild);
+    this.fx = document.createElement("div");
+    this.fx.className = "minik-actors-fx";
+    Object.assign(this.fx.style, { position: "absolute", inset: "0", pointerEvents: "none", overflow: "hidden" });
+    host.appendChild(this.fx);
   }
 
   private make(key: string): Btn {
@@ -189,7 +197,7 @@ export class BubbleLayer {
     const add = (style: Partial<CSSStyleDeclaration>, to: { x: number; y: number }, delay: number) => {
       const el = document.createElement("div");
       Object.assign(el.style, { position: "absolute", left: "0", top: "0", pointerEvents: "none", opacity: "0" }, style);
-      this.root.appendChild(el);
+      this.fx.appendChild(el);
       this.flies.push({ el, from, to, t: 0, delay });
     };
     for (let i = 0; i < 3; i++) {
@@ -202,6 +210,7 @@ export class BubbleLayer {
     for (const f of this.flies) f.el.remove();
     this.flies.length = 0;
     this.root.remove();
+    this.fx.remove();
     this.btns.clear();
   }
 }

@@ -13,16 +13,16 @@
 <!-- Alt 4 düğme (plan §5.3): yeni oyuncuda yalnızca Kur ve Ben; Dünya AS 8'de. -->
 <nav class="bottom-nav" aria-label={m.t("a11y.nav.bar")}>
   {#if m.nav.build}
-    <IconButton icon="build" tut="hud.build" size={CORE} label={m.t("ui.icon.nav.build")} expanded={m.sheet !== "closed"} onpress={toggleBuild} />
+    <IconButton icon="build" tut="hud.build" size={CORE} tile label={m.t("ui.icon.nav.build")} expanded={m.sheet !== "closed"} onpress={toggleBuild} />
   {/if}
   {#if m.nav.me}
-    <IconButton icon="me" tut="hud.me" size={CORE} label={m.t("ui.icon.nav.me")} onpress={() => m.deps.controller.open("me")} />
+    <IconButton icon="me" tut="hud.me" size={CORE} tile label={m.t("ui.icon.nav.me")} onpress={() => m.deps.controller.open("me")} />
   {/if}
   {#if m.nav.book}
-    <IconButton icon="book" tut="hud.book" size={CORE} label={m.t("ui.icon.nav.book")} attention={m.bookDot} onpress={() => m.deps.controller.open("book")} />
+    <IconButton icon="book" tut="hud.book" size={CORE} tile label={m.t("ui.icon.nav.book")} attention={m.bookDot} onpress={() => m.deps.controller.open("book")} />
   {/if}
   {#if m.nav.world}
-    <IconButton icon="world" size={CORE} label={m.t("ui.icon.nav.world")} onpress={() => m.deps.controller.open("world")} />
+    <IconButton icon="world" size={CORE} tile label={m.t("ui.icon.nav.world")} onpress={() => m.deps.controller.open("world")} />
   {/if}
 </nav>
 

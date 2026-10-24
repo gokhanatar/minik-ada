@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { grantPlenty, openGame, sel, waitFrames, watch } from "./helpers/game";
 import { writeReport } from "./helpers/screenshot";
-import { resetUi, surfaces } from "./helpers/surfaces";
+import { resetUi, setTier, surfaces } from "./helpers/surfaces";
 
 /**
  * HUD alan bütçesi ve dokunma hedefleri (docs/66 İP-24; "düğmeler alanı kaplamaz"):
@@ -122,6 +122,14 @@ test.describe("HUD alan bütçesi", () => {
     console.log(`HUD alanı (boşta 320x568): opak gövde %${(idle.area * 100).toFixed(1)}, kutular %${(idle.boxArea * 100).toFixed(1)} / bütçe %${BUDGET * 100} (${idle.boxes.length} öğe)`);
     // Asıl ölçü düğme kutusu (etiketli): çocuk düğmeyi etiketiyle görür. Opak gövde bilgi amaçlı.
     if (idle.boxArea > BUDGET) problems.push(`boşta HUD alanı (etiketli düğme kutuları) %${(idle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
+
+    // Serbest kademe: Geri al yanında Yinele de hep görünür (Kolay Yapı'da yalnız geri alınca); bilgi olarak raporlanır.
+    await setTier(page, "free");
+    const freeIdle = await measure(page);
+    report["bosta-free"] = { alan: freeIdle.area, kutuAlani: freeIdle.boxArea, dugme: freeIdle.boxes.length };
+    console.log(`HUD alanı (boşta, serbest kademe): kutular %${(freeIdle.boxArea * 100).toFixed(1)}`);
+    if (freeIdle.boxArea > BUDGET) info.push(`boşta (serbest kademe) HUD alanı %${(freeIdle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
+    await setTier(page, "easy");
 
     await grantPlenty(page);
     await waitFrames(page, 6);

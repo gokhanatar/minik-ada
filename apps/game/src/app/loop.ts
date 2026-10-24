@@ -20,6 +20,7 @@ export class GameLoop {
   private acc = 0;
   private tickNo = 0;
   private play = 0;
+  private frameMs = 0;
 
   constructor(private readonly onError: (where: string, e: unknown) => void = () => {}) {}
 
@@ -31,6 +32,15 @@ export class GameLoop {
   onSimTick(fn: SimHook): () => void {
     this.simHooks.add(fn);
     return () => this.simHooks.delete(fn);
+  }
+
+  /**
+   * Bu karenin gerçek süresi (ms, en çok 250: oyun saatiyle aynı kırpma). `onFrame` dt'si 0.1 sn'de kırpılır
+   * (animasyon sıçramasın); yavaş cihazda hareketin oyun saatinden yavaş akmaması için yürüyüş gibi yol-izleyen
+   * işler bunu kullanır (3 kare/sn'de yürüyüş 2,5 kat hızlı akar; konum yolu izlediği için sıçrama olmaz).
+   */
+  get frameElapsedMs(): number {
+    return this.frameMs;
   }
 
   get ticks(): number {
@@ -53,7 +63,8 @@ export class GameLoop {
   /** Bir kare: `dtSec` ham kare süresi (saniye). */
   frame(dtSec: number, nowMs: number): void {
     const dt = Math.min(Math.max(dtSec, 0), 0.1);
-    this.play += Math.min(Math.max(dtSec, 0), 0.25) * 1000;
+    this.frameMs = Math.min(Math.max(dtSec, 0), 0.25) * 1000;
+    this.play += this.frameMs;
     for (const fn of this.frameHooks) this.run("frame", () => fn(dt, nowMs));
     this.acc = Math.min(this.acc + Math.max(dtSec, 0) * 1000, SIM_STEP_MS * MAX_CATCH_UP);
     while (this.acc >= SIM_STEP_MS) {

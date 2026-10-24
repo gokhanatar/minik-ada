@@ -130,10 +130,28 @@ export async function readProbe(page: Page, at: { x: number; y: number }): Promi
 export const reacted = (r: Reaction, disabled: boolean): boolean => (disabled ? r.denied > 0 || r.shake : r.store > 0 || r.events > 0 || r.dom > 0 || r.cam > 0 || r.denied > 0 || r.snd > 0);
 
 /**
+ * Sonlu animasyonların (panel kayması, sıçrama, giriş geçişi) bitmesini bekler. Panel açılırken kayan yüzü geçici olarak
+ * başka düğmelerin üstünden geçer: ölçüm animasyon bitmeden yapılırsa yük altında "kaplanmış" yanlış bulgusu çıkar.
+ * Sabit bekleme değil, gerçek animasyon sözleri; sonsuz döngüler (dikkat çekme) beklenmez. Bitişten sonra bir kare daha beklenir.
+ */
+export async function settleAnimations(page: Page): Promise<void> {
+  for (let k = 0; k < 4; k++) {
+    const n = await page.evaluate(async () => {
+      const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.playState !== "finished" && a.playState !== "idle");
+      await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      return finite.length;
+    });
+    if (n === 0) return;
+  }
+}
+
+/**
  * Düğme merkezindeki durum: "ok" (düğme üstte), "gizli" (başka bir panelin/perdenin/kanvasın ya da kaydırma kabının
  * arkasında: kullanıcıya görünmez, basılmaz), ya da kaplayan öğenin adı (aynı katmandaki bir öğe düğmeyi örtüyor: bulgu).
  */
-export function coverOf(page: Page, ix: number): Promise<string> {
+export async function coverOf(page: Page, ix: number): Promise<string> {
+  await settleAnimations(page);
   return page.evaluate((i) => {
     const host = document.querySelector("#ui")!;
     const b = host.querySelectorAll<HTMLElement>("button")[i];
@@ -185,6 +203,8 @@ export function coverOf(page: Page, ix: number): Promise<string> {
     // HUD/alt çubuk, açık bir panelin arkasında kalmış: görünmez.
     if (layer(hit) !== layer(b) && layer(hit)) return "gizli";
     if (hit.matches(".scrim, .veil")) return "gizli";
-    return `${hit.tagName.toLowerCase()}.${Array.from(hit.classList).filter((c) => !c.startsWith("svelte-")).slice(0, 2).join(".")}`;
+    const hb = hit.closest("button");
+    const name = hb ? ` "${hb.getAttribute("aria-label") ?? hb.textContent?.trim().slice(0, 20) ?? ""}" (${Array.from(hb.classList).join(".")}; ${hb.parentElement?.className ?? ""} @${Math.round(cx)},${Math.round(cy)})` : "";
+    return `${hit.tagName.toLowerCase()}.${Array.from(hit.classList).filter((c) => !c.startsWith("svelte-")).slice(0, 2).join(".")}${name}`;
   }, ix);
 }

@@ -237,6 +237,10 @@ test.describe("ilk oturum: atlama ve dayanıklılık @ilkoturum", () => {
     await page.mouse.up();
     await waitFlag(page, "tut.off");
     await expectCoreDone(page);
+    // Atlama = bitirme: Defter düğmesi de açılır (alt çubukta Kur, Ben, Defter).
+    await waitFlag(page, "hud.book");
+    await expect(page.locator(sel.navButtons)).toHaveCount(3);
+    await expect(page.locator('.minik-ui [data-tut="hud.book"]')).toBeVisible();
     await expect(page.locator("button.skip")).toHaveCount(0);
     expect(s.external).toEqual([]);
     expect(s.errors, s.errors.join("\n")).toEqual([]);

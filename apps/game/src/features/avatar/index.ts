@@ -305,8 +305,9 @@ function mount(ctx: GameContext): void {
   let y = groundY(brain.x, brain.z);
   view.faceDir(brain.fx, brain.fz, true);
   off.push(
-    ctx.loop.onFrame((dt) => {
-      const ms = dt * 1000;
+    ctx.loop.onFrame(() => {
+      // Yürüyüş ve etkinlik süresi gerçek kare süresiyle (en çok 250 ms) akar: yavaş cihazda karakter oyun saatinden yavaş kalmaz.
+      const ms = ctx.loop.frameElapsedMs;
       const hidden = ctx.services.visit.active;
       view.setVisible(!hidden);
       fly.frame(ms);

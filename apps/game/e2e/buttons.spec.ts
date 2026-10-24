@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { armProbe, coverOf, listButtons, reacted, readProbe } from "./helpers/buttons";
+import { armProbe, coverOf, settleAnimations, listButtons, reacted, readProbe } from "./helpers/buttons";
 import { grantPlenty, openGame, waitFrames, watch } from "./helpers/game";
 import { writeReport } from "./helpers/screenshot";
 import { buildAll, ev, resetUi, surfaces, type Surface } from "./helpers/surfaces";
@@ -62,6 +62,7 @@ test.describe("düğme tarayıcısı", () => {
       await resetUi(page);
       await surface.open(page);
       await waitFrames(page, 3);
+      await settleAnimations(page);
     };
 
     for (const s0 of list) {

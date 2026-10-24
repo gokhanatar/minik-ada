@@ -36,11 +36,33 @@ test.describe("oynanış 2 @oynanis", () => {
 
   test("6. foto + ebeveyn kapısı: foto modu -> çek -> kaydet; paylaşmak kapı ister (yanlış yanıt reddedilir)", async ({ page, baseURL }) => {
     const s = await boot(page, baseURL);
+    await richStart(page);
+    // Kadrajda konu olsun: bir Ev (etiketli nesne) kurulur.
+    await placeFromKur(page, HOUSE);
+    await deselect(page);
     const cp0 = await root(page, (r) => r.islands[0].cp as number);
+    // Foto kaydı yükünü yakala (konu etiketleri + yenilik anahtarı); komut yine olduğu gibi çalışır.
+    await ev(page, (m) => {
+      const w = window as unknown as Record<string, unknown>;
+      w["__photoRec"] = [];
+      const orig = m.store.dispatch.bind(m.store);
+      m.store.dispatch = (c: { type: string; payload: unknown }, ...rest: unknown[]) => {
+        if (c.type === "photo.record") (w["__photoRec"] as unknown[]).push(JSON.parse(JSON.stringify(c.payload)));
+        return orig(c, ...rest);
+      };
+    });
     await page.locator("[data-photo-entry] button").click();
     await expect(page.locator("[data-photo-root]")).toBeVisible();
     await page.locator('[data-photo="shutter"]').click();
     await expect(page.locator('[data-photo="review"]')).toBeVisible({ timeout: 90_000 });
+    // Yük: kadrajdaki nesnelerin etiketleri (geçerli biçim, en çok 32) ve etkin haftalık temanın anahtarı (>= 65536).
+    const rec = (await ev(page, () => (window as unknown as Record<string, unknown>)["__photoRec"])) as Array<{ kind: string; ratio: string; subjects: string[]; taskKey?: number }>;
+    expect(rec).toHaveLength(1);
+    expect(rec[0]!.kind).toBe("island");
+    expect(rec[0]!.subjects.length).toBeGreaterThan(0);
+    expect(rec[0]!.subjects.length).toBeLessThanOrEqual(32);
+    for (const t of rec[0]!.subjects) expect(t).toMatch(/^[a-z][a-z0-9_]{0,31}$/);
+    expect(rec[0]!.taskKey).toBeGreaterThanOrEqual(65536);
     // Kaydedildi: kayıt değeri (CP ve sayaç) artar.
     await expect.poll(() => root(page, (r) => r.islands[0].cp as number)).toBeGreaterThan(cp0);
 

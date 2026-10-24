@@ -168,6 +168,43 @@
     box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
   }
+  /* Karo (alt çubuk): taban + ikon + etiket tek 64 dp kutuda; ikon altı etiket kutuyu uzatmaz (HUD alan bütçesi, docs/66 İP-24). */
+  .minik-ui :global(.mi-btn.tile) {
+    box-sizing: border-box;
+    inline-size: var(--btn);
+    max-inline-size: none;
+    min-block-size: var(--btn);
+    justify-content: center;
+    gap: 0;
+    padding-block: 4px 3px;
+    padding-inline: 2px;
+    border-radius: 20px;
+    background: var(--paper);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  .minik-ui :global(.mi-btn.tile .mi-plate) {
+    inline-size: auto;
+    block-size: auto;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .minik-ui :global(.mi-btn.tile .mi-label) {
+    line-height: 1.1;
+  }
+  .minik-ui :global(.mi-btn.tile.sleep) {
+    filter: saturate(0.4);
+    opacity: 0.75;
+  }
+  .minik-ui :global(.mi-btn.tile.sleep .mi-plate) {
+    filter: none;
+    opacity: 1;
+    transform: none;
+  }
+  .minik-ui :global(.mi-btn.tile:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
   .minik-ui :global(.mi-btn:active .mi-plate) {
     transform: scale(0.92);
     transition-duration: 80ms;

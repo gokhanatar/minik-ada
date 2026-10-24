@@ -12,6 +12,8 @@
     size?: number;
     variant?: "plain" | "confirm" | "cancel" | "danger";
     sleep?: boolean;
+    /** Karo: etiket ikonla aynı tabanın içinde (alt çubuk; HUD alan bütçesi için kutu `size` x `size` kalır). */
+    tile?: boolean;
     attention?: boolean;
     armed?: boolean;
     expanded?: boolean | undefined;
@@ -23,7 +25,7 @@
     onhold?: ((active: boolean) => void) | undefined;
   }
 
-  let { icon, label = "", aria, size = 56, variant = "plain", sleep = false, attention = false, armed = false, expanded = undefined, pressed = undefined, tut = undefined, onpress, onhold }: Props = $props();
+  let { icon, label = "", aria, size = 56, variant = "plain", sleep = false, tile = false, attention = false, armed = false, expanded = undefined, pressed = undefined, tut = undefined, onpress, onhold }: Props = $props();
   const m = useModel();
 
   const HOLD_MS = 350;
@@ -75,6 +77,7 @@
   type="button"
   class="mi-btn mi-btn-{variant}"
   class:sleep
+  class:tile
   class:armed
   style:--btn={`${size}px`}
   aria-label={aria ?? label}
@@ -91,7 +94,7 @@
   oncontextmenu={(e) => e.preventDefault()}
 >
   <span class="mi-plate">
-    <Icon id={icon} size={Math.round(size * 0.62)} {act} hold={holding} mode={sleep ? "sleep" : attention ? "attention" : "idle"} />
+    <Icon id={icon} size={Math.round(size * (tile ? 0.5 : 0.62))} {act} hold={holding} mode={sleep ? "sleep" : attention ? "attention" : "idle"} />
   </span>
   <span class="mi-label" class:hidden={!m.settings.labels}>{label}</span>
 </button>

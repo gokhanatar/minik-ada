@@ -1,6 +1,6 @@
 import { loadRepoContent, newGameStore } from "../../../../../packages/testkit/src/content-fixture";
 import { describe, expect, it } from "vitest";
-import { allClosed, coreClosed, CORE_DONE_FLAG, Ladder, loadSteps, parseTarget, plan, REVEAL_GAP_MS, RevealQueue, stepNo, uiSelectors, wantedProps, type Caps } from "./logic";
+import { allClosed, allRevealKeys, coreClosed, CORE_DONE_FLAG, Ladder, loadSteps, parseTarget, plan, REVEAL_GAP_MS, RevealQueue, stepNo, uiSelectors, wantedProps, type Caps } from "./logic";
 
 const content = loadRepoContent();
 const steps = loadSteps(content);
@@ -176,6 +176,15 @@ describe("ipucu merdiveni", () => {
     const prev2 = l.idle;
     l.tick(1, false);
     expect(l.crossed(hints, prev2)).toEqual([]);
+  });
+});
+
+describe("atlama = bitirme", () => {
+  it("tüm adımların açtığı HUD bayrakları (Defter ve Geri al dahil) tekil ve geçerli", () => {
+    const keys = allRevealKeys(steps);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining(["hud.book", "hud.undo", "hud.build", "hud.me"]));
+    for (const k of keys) expect(k).toMatch(/^hud\.[a-z0-9_]+$/);
   });
 });
 

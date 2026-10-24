@@ -25,6 +25,7 @@ import {
   PhotoCamera,
   PhotoPostFx,
   PhotoRig,
+  PoseProjector,
   photoLight,
   pickCaptureSize,
   ratioValue,
@@ -46,6 +47,7 @@ import undoIcon from "../../../../assets/icons/svg/act-undo.svg?url";
 import photoIcon from "../../../../assets/icons/svg/hud-photo.svg?url";
 import markIcon from "../../../../assets/icons/svg/nav-island-home.svg?url";
 import { askParentGate } from "./gate-dialog";
+import { subjectsInFrame, type SubjectTarget } from "./subjects";
 import { label, onLangChange, t } from "./strings";
 
 /**
@@ -75,6 +77,8 @@ export interface PhotoModeDeps {
    * görev yoksa undefined. Verilmezse kare anahtarsız kaydedilir.
    */
   taskKey?: () => number | undefined;
+  /** Ada nesneleri (çevrel küre + etiketler); karedeki konu etiketleri bundan çıkar. Verilmezse konu boş. */
+  subjectTargets?: () => readonly SubjectTarget[];
 }
 
 export interface PhotoMode {
@@ -139,6 +143,7 @@ function chip(css: string): HTMLDivElement {
 export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   const rig = new PhotoRig(d.bounds(), d.terrainHeight);
   const cam = new PhotoCamera(d.scene, rig);
+  const projector = new PoseProjector();
   let fx: PhotoPostFx | null = null;
   let active = false;
   let busy = false;
@@ -414,7 +419,8 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       applyPost(raw.data, raw.w, raw.h, post());
       const photo = toCanvas(raw);
       const taskKey = d.taskKey?.();
-      d.store.dispatch({ type: "photo.record", payload: { kind: "island", ratio: s.ratio, subjects: [], ...(taskKey !== undefined ? { taskKey } : {}) } });
+      const subjects = d.subjectTargets ? subjectsInFrame(d.subjectTargets(), projector.set(pose, { width: d.canvas.clientWidth, height: d.canvas.clientHeight }, pose.fov), fr) : [];
+      d.store.dispatch({ type: "photo.record", payload: { kind: "island", ratio: s.ratio, subjects, ...(taskKey !== undefined ? { taskKey } : {}) } });
       shots++;
       review(photo);
     } catch (e) {

@@ -50,7 +50,7 @@
   .bubble {
     display: grid;
     justify-items: center;
-    gap: 2px;
+    gap: 0;
     padding: 0;
     border: 0;
     background: none;
@@ -143,6 +143,9 @@
     box-shadow: var(--shadow);
   }
   .dots {
+    /* Nokta dizisi yüzün alt kenarına biner: balon kutusu kısalır (HUD alan bütçesi). */
+    position: relative;
+    margin-block-start: -12px;
     display: inline-flex;
     gap: 3px;
     padding: 2px 5px;
@@ -161,6 +164,8 @@
     box-shadow: none;
   }
   .num {
+    position: relative;
+    margin-block-start: -12px;
     padding: 0 6px;
     border-radius: 8px;
     background: var(--paper);
