@@ -266,7 +266,7 @@ Bir nesnenin "karede" sayılması için:
 2. ekran izdüşümü kadraj alanının en az %2'si,
 3. merkezden kameraya ışın, başka bir katı nesnenin çarpışma kutusuna takılmıyor (kaba örtme testi).
 
-Karakter için "karede" = baş çerçevesi görüş hacminde. Görev ilerlemesi çekim anında hesaplanır, `PhotoMeta.tags` içine yazılır. Haftalık yaratıcı temanın (docs/28) foto görevi aynı koşul dilini kullanır; gönderim yoktur.
+Karakter için "karede" = baş çerçevesi görüş hacminde. Görev ilerlemesi çekim anında hesaplanır, `PhotoMeta.tags` içine yazılır. Haftalık yaratıcı temanın (docs/28) foto görevi aynı koşul dilini kullanır; gönderim yoktur. Foto CP yenilik anahtarı (docs/24 §3.2 kural 8): AS 21 ve sonrasında `photo.record` `taskKey` (haftalık tema / görev içerik indeksi) varsa onunla, yoksa karedeki baskın konu etiketiyle (en sık; eşitlikte sözlük sırasında ilki) anahtarlanır; daha önce CP almış anahtar 4 CP, yeni anahtar 30 CP verir. Foto modu etkin tema/görev biliyorsa `taskKey` gönderir, bilmiyorsa göndermez.
 
 ### 3.14 Yaratım portresi (Atölye)
 

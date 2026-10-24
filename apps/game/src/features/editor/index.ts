@@ -202,11 +202,13 @@ function mountEditor(ctx: GameContext): void {
         refresh();
         return;
       }
-      ctx.log.event("editor", "finished", { creation: id });
+      const free = session.free;
+      ctx.log.event("editor", "finished", { creation: id, free });
       close();
       ctx.audio.director.cue("build.place");
+      // Serbest Atölye: ödül yok, adaya hayalet yok; yaratım planda durur, adada yeniden açılıp bitirilince kurallar işler (docs/24 §3.2 kural 7).
       // Editörden çıkışta yaratım hayalet olarak elde (docs/61 tut.create.place_22).
-      ctx.ui.beginPlace(String(-id));
+      if (!free) ctx.ui.beginPlace(String(-id));
     },
     leave() {
       close();
@@ -250,6 +252,10 @@ function mountEditor(ctx: GameContext): void {
     const wsIx = root.idTable.indexOf("bld.home.workshop_01");
     return workshopMaxParts(ctx.content, wsIx < 0 ? 1 : (root.buildings.find((b) => b.defIx === wsIx)?.level ?? 1));
   };
+  const openOpts = (data: Record<string, unknown>): { creation?: number; context?: "island" | "free" } => ({
+    ...(typeof data["creation"] === "number" ? { creation: data["creation"] } : {}),
+    ...(data["context"] === "free" ? { context: "free" as const } : {}),
+  });
   const open = (opts: { creation?: number; context?: "island" | "free" } = {}): boolean => {
     if (session || blocked()) return false;
     ctx.placement.cancel();
@@ -432,7 +438,7 @@ function mountEditor(ctx: GameContext): void {
     ctx.ui.onEvent((ev) => {
       if (ev.type === "custom" && ev.name === "editor.open") {
         if (typeof ev.data["def"] === "string") openDef(ev.data["def"]);
-        else open(typeof ev.data["creation"] === "number" ? { creation: ev.data["creation"] } : {});
+        else open(openOpts(ev.data));
       } else if (ev.type === "panel.closed" && ev.id === PANEL) close();
       else if (ev.type === "panel.opened" && ev.id === PANEL && !ev.args["port"]) {
         // Kodla (port'suz) açıldıysa gerçek açılışa çevir.

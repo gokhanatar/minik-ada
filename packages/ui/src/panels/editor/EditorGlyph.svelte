@@ -1,7 +1,7 @@
 <script lang="ts">
   // Editöre özgü piktogramlar (prosedürel geometri; yazı/emoji yok, K14).
   interface Props {
-    kind: "parts" | "idea" | "jar" | "support" | "drop";
+    kind: "parts" | "idea" | "jar" | "support" | "drop" | "free";
     size?: number;
     tint?: string;
     /** Kavanoz doluluğu, 0..1. */
@@ -35,6 +35,12 @@
     <rect x="17" y="22" width="14" height="22" rx="3" fill="#b0886a" />
     <rect x="8" y="6" width="32" height="14" rx="4" fill="#8678cf" opacity="0.85" />
     <path d="M24 44 V26" stroke="white" stroke-width="2" opacity="0.6" />
+  {:else if kind === "free"}
+    <!-- Serbest Atölye: deneme tahtası (yarım dolu kum havuzu + ucu açık kurdele); ödül yok işareti olarak çizgili çerçeve -->
+    <rect x="5" y="9" width="38" height="30" rx="7" fill="var(--paper, #fffdf8)" stroke={tint} stroke-width="3" stroke-dasharray="6 5" />
+    <rect x="12" y="24" width="10" height="10" rx="2.5" fill="#5b95d6" />
+    <rect x="23" y="17" width="10" height="10" rx="2.5" fill="#e8975a" />
+    <circle cx="33" cy="31" r="4.5" fill="#e0b354" />
   {:else}
     <rect x="8" y="38" width="32" height="5" rx="2.5" fill="#cfc8bd" />
     <rect x="15" y="8" width="18" height="14" rx="4" fill="#8678cf" opacity="0.85" />

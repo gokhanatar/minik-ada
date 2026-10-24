@@ -6,7 +6,7 @@
  * virgül = sırayla tercih), "defer" 1.1'e ertelenir (docs/adr/0007) ve panelde çizilmez.
  */
 
-export const PANEL_TARGETS = ["me", "sky", "terrain", "shop", "editor", "photo", "world.theme", "world.event", "world.map", "book.quests", "book.collection", "minigame.fish", "minigame.shell", "minigame.rhythm", "minigame.pads", "minigame.studio"] as const;
+export const PANEL_TARGETS = ["me", "sky", "terrain", "shop", "editor", "editor.free", "photo", "world.theme", "world.event", "world.map", "book.quests", "book.collection", "minigame.fish", "minigame.shell", "minigame.rhythm", "minigame.pads", "minigame.studio"] as const;
 export const VIEW_TARGETS = ["craft", "research", "market", "skin", "specialize"] as const;
 
 export type BuildingActionRoute =
@@ -78,7 +78,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   // Atölye
   craft: "view:craft",
   creation_editor: "panel:editor",
-  free_workshop: "panel:editor",
+  free_workshop: "panel:editor.free",
   drawing_board: "panel:editor",
   duplicate_mirror: "panel:editor",
   blueprint_save: "panel:editor",

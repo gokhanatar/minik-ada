@@ -70,6 +70,11 @@ export interface PhotoModeDeps {
   share: ShareGateway;
   /** Foto moduna girerken/çıkarken (yerleştirme seçimini bırakmak vb.). */
   onToggle?: (active: boolean) => void;
+  /**
+   * Etkin haftalık tema / görevin içerik indeksi (docs/24 §3.2 kural 8, AS 21+ yenilik anahtarı); etkin tema ya da
+   * görev yoksa undefined. Verilmezse kare anahtarsız kaydedilir.
+   */
+  taskKey?: () => number | undefined;
 }
 
 export interface PhotoMode {
@@ -406,7 +411,8 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       const raw = await capturePhoto(d.engine, cam, fx, pose, size, d.canvas.clientHeight, fr.h);
       applyPost(raw.data, raw.w, raw.h, post());
       const photo = toCanvas(raw);
-      d.store.dispatch({ type: "photo.record", payload: { kind: "island", ratio: s.ratio, subjects: [] } });
+      const taskKey = d.taskKey?.();
+      d.store.dispatch({ type: "photo.record", payload: { kind: "island", ratio: s.ratio, subjects: [], ...(taskKey !== undefined ? { taskKey } : {}) } });
       shots++;
       review(photo);
     } catch (e) {

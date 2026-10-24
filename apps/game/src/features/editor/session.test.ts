@@ -168,6 +168,26 @@ describe("Kolay Yapı oturumu", () => {
     expect(run()).toBeGreaterThan(base);
   });
 
+  it("Serbest Atölye: görünüm işareti, malzeme ve CP değişmez; adada yeniden açıp bitirince ödül gelir", () => {
+    const store = newGameStore(content);
+    fundStore(store);
+    const before = store.getRoot();
+    const s = EditorSession.open({ store, content, maxParts: 40, context: "free" })!;
+    expect(s.free).toBe(true);
+    expect(s.view().free).toBe(true);
+    for (let i = 0; i < 4; i++) s.tapAdd("block");
+    expect(s.finish(null)).toBe(s.id);
+    const after = store.getRoot();
+    expect(after.islands[0]!.cp).toBe(before.islands[0]!.cp);
+    expect(after.inventory).toEqual(before.inventory);
+    // Adaya taşıma: ada bağlamında yeniden açıp bitirmek kuralları uygular.
+    const isle = EditorSession.open({ store, content, maxParts: 40 }, { creation: s.id })!;
+    expect(isle.free).toBe(false);
+    expect(isle.view().free).toBe(false);
+    expect(isle.finish(null)).toBe(s.id);
+    expect(store.getRoot().islands[0]!.cp).toBeGreaterThan(before.islands[0]!.cp);
+  });
+
   it("bitmiş yaratım yeniden açılır (creation.reopen)", () => {
     const { store, s } = open();
     s.tapAdd("block");

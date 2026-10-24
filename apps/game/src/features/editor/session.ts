@@ -188,6 +188,11 @@ export class EditorSession {
     return this.creation().parts.find((t) => t[0] === pid);
   }
 
+  /** Serbest Atölye oturumu mu (Bitir ödülsüz, adaya hayalet yok). */
+  get free(): boolean {
+    return this.d.context === "free";
+  }
+
   isFull(): boolean {
     const c = this.creation();
     return c.parts.length >= c.maxParts;
@@ -220,6 +225,7 @@ export class EditorSession {
       canRedo: this.redoN > 0,
       orphans,
       canFinish: blocked === null,
+      free: this.free,
       blocked,
       drag: this.drag,
       snap: this.snap,
