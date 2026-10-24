@@ -51,8 +51,8 @@ test.describe("metinsiz derleme", () => {
     expect(audit.noIcon, audit.noIcon.join("\n")).toEqual([]);
     expect(audit.letters, `metinsiz pakette görünür metin: ${audit.letters.join(" | ")}`).toEqual([]);
 
-    // Kur sayfasını kapat; akışı baştan, yalnız yapısal seçicilerle yürüt.
-    await page.locator(sel.navButtons).first().click();
+    // Kur sayfasını kendi Kapat düğmesiyle kapat (açıkken alt çubuk yok); akışı baştan, yalnız yapısal seçicilerle yürüt.
+    await page.locator(sel.sheetClose).first().click();
     const flow = await placeAndUndo(page);
     expect(flow.placed).toBe(flow.before + 1);
     expect(flow.after).toBe(flow.before);

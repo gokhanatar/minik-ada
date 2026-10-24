@@ -16,7 +16,7 @@ test("oturum boyunca dış istek 0", async ({ page, baseURL }) => {
     await cat.click();
     await waitFrames(page, 2);
   }
-  await page.locator(sel.navButtons).first().click();
+  await page.locator(sel.sheetClose).first().click();
   await placeAndUndo(page);
   await page.evaluate(() => {
     const m = (window as unknown as { __minik: MinikHandle & { rig: { toggleOverview(): void } } }).__minik;
