@@ -1,4 +1,8 @@
-import { Mesh, VertexBuffer, type Material, type Scene, type TransformNode } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Mesh as GeoMesh } from "@minik/geo";
 import { M_PER_U, type TransformU } from "./coords";
 import { flippedIndices } from "./merge";

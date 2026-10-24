@@ -1,4 +1,7 @@
-import { Mesh, VertexBuffer, type Material, type Scene } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { concatBuffers, type Buffers } from "./decimate";
 import { maskRanges } from "./merge";
 import { pickRegionSize, regionOfChunk, MAX_REGIONS } from "./regions";

@@ -1,4 +1,14 @@
-import { AbstractEngine, Color3, Color4, DirectionalLight, Engine, HemisphericLight, Scene, SceneInstrumentation, ShadowGenerator, Vector3, WebGPUEngine } from "@babylonjs/core";
+import "./babylon-effects";
+import { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
+import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine.js";
 import { Capacitor } from "@capacitor/core";
 import { ContentDb, type ContentPack } from "@minik/content";
 import { createProfile, createRegistry, loadProfile, SaveManager, Store, type Log, type Storage } from "@minik/core";

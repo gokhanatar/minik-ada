@@ -1,4 +1,16 @@
-import { ArcRotateCamera, Color3, DirectionalLight, HemisphericLight, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type Camera, type Light, type Material, Matrix, type Scene } from "@babylonjs/core";
+import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector.js";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import type { Light } from "@babylonjs/core/Lights/light.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { flatPartOf, flattenCreation, type FlatMotion, type FlatPart, type PartGeom, type PartXf } from "@minik/core";
 import { bounds } from "@minik/geo";
 import { buildPrintAtlas, geoToBabylon, CreationBaker, M_PER_U, mergeOverlays, mergePlaced, OverlayMaterials, overlayMesh, partOverlays, previewMatrix, type NodeFrame, type PartRecipes, type PrintAtlas } from "@minik/render";

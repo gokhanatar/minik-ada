@@ -1,4 +1,13 @@
-import { ArcRotateCamera, Camera, Color3, Color4, CreateScreenshotUsingRenderTargetAsync, DirectionalLight, EngineStore, HemisphericLight, Scene, Vector3, type AbstractEngine } from "@babylonjs/core";
+import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
+import { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { CreateScreenshotUsingRenderTargetAsync } from "@babylonjs/core/Misc/screenshotTools.js";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { EngineStore } from "@babylonjs/core/Engines/engineStore.js";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
 import { compileOutfit, idle, restPose, type OutfitInput, type Slot } from "@minik/character";
 import { CharacterView, createPaletteMaterial } from "@minik/render";
 

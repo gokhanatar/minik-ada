@@ -1,4 +1,4 @@
-import type { Material } from "@babylonjs/core";
+import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Intent, Point } from "@minik/input";
 import { avatarKey, AvatarView, compileAvatar, createPaletteMaterial, PoseProjector, type ShadowCasters } from "@minik/render";
 import type { SaveRoot } from "@minik/schema";

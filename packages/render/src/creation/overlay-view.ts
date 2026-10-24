@@ -1,4 +1,11 @@
-import { Color3, Constants, Material, Mesh, RawTexture, StandardMaterial, VertexBuffer, type Scene } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { patternMask, PATTERN_KINDS, PATTERN_MASK_PX, PRINT_ATLAS_PX, type OverlayGeo } from "./overlay";
 
 /**

@@ -1,4 +1,5 @@
-import { Mesh, type Scene } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { ContentLookup } from "@minik/core";
 import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
 import { buildPrintAtlas, printFace } from "../creation/overlay";

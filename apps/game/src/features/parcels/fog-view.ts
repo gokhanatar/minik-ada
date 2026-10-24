@@ -1,4 +1,11 @@
-import { Color3, Constants, MeshBuilder, StandardMaterial, Vector3, type LinesMesh, type Mesh, type Scene } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { PARCEL_CELLS } from "@minik/schema";
 import type { FrontierParcel, OpenDiscovery } from "./model";
 

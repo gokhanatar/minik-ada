@@ -1,4 +1,9 @@
-import { Color3, Color4, Scene, Vector3, type AbstractEngine, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import { world, type Store } from "@minik/core";
 import { neutralFileName, type ParentGate, type ShareGateway } from "@minik/platform";
 import {

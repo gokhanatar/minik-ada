@@ -1,4 +1,8 @@
-import { Color3, Constants, RawTexture, StandardMaterial, type Scene } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { ATLAS_PX, buildPaletteAtlas } from "@minik/geo";
 
 /**

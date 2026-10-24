@@ -1,4 +1,8 @@
-import { RenderTargetTexture, type AbstractMesh, type Observer, type Scene, type ShadowGenerator } from "@babylonjs/core";
+import { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import type { Observer } from "@babylonjs/core/Misc/observable.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 
 /**
  * Gölge düşürenler (ADR 0001, docs/37 §3.7): her kare yalnızca görüş alanındaki uygun mesh'ler

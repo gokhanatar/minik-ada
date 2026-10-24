@@ -1,4 +1,9 @@
-import { Matrix, TransformNode, Vector3, Viewport, type Material, type Mesh, type Scene } from "@babylonjs/core";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { Viewport } from "@babylonjs/core/Maths/math.viewport.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { buildPetBody, compileOutfit, petSpeciesOf, type CharacterMesh, type PetClip, type PetMesh } from "@minik/character";
 import { npc as coreNpc } from "@minik/core";
 import { cylinder, merge, paint, roundedBox, toneColor, translate, wedge, type Mesh as GeoMesh } from "@minik/geo";

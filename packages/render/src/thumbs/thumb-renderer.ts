@@ -1,4 +1,13 @@
-import { Camera, Color3, Color4, DirectionalLight, Engine, FreeCamera, HemisphericLight, Vector3, Scene, type Mesh, type StandardMaterial } from "@babylonjs/core";
+import { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { bounds, type Mesh as GeoMesh } from "@minik/geo";
 import { createPaletteMaterial } from "../materials";
 import { geoToBabylon } from "../objects/babylon-mesh";

@@ -1,18 +1,15 @@
-import {
-  Color3,
-  Color4,
-  Constants,
-  DynamicTexture,
-  MeshBuilder,
-  ParticleSystem,
-  Scene,
-  StandardMaterial,
-  Vector3,
-  type DirectionalLight,
-  type HemisphericLight,
-  type InstancedMesh,
-  type Mesh,
-} from "@babylonjs/core";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Vec3 } from "../camera/rig";
 import { lampThreshold, mixLook, type SkyLook, type SkyWeather } from "./sky-light";
 

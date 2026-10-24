@@ -1,4 +1,5 @@
-import type { DirectionalLight, HemisphericLight } from "@babylonjs/core";
+import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 import { world, type Store } from "@minik/core";
 import { DIAL_BLEND_SEC, particleRate, PHASE_BLEND_SEC, SkyView, skyLook } from "@minik/render";
 import { registerFeature, type GameContext } from "../../app/context";

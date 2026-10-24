@@ -1,4 +1,12 @@
-import { Bone, Matrix, Mesh, Quaternion, Skeleton, Space, TransformNode, Vector3, VertexData, type Material, type Scene } from "@babylonjs/core";
+import { Bone } from "@babylonjs/core/Bones/bone.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { Skeleton } from "@babylonjs/core/Bones/skeleton.js";
+import { Space } from "@babylonjs/core/Maths/math.axis.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { AB_PER_M, petPose, petRestPose, type PetClip, type PetMesh, type PetPose } from "@minik/character";
 
 /**

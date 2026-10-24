@@ -1,4 +1,4 @@
-import type { StandardMaterial } from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { resolveParams, runRecipe, type Mesh as GeoMesh } from "@minik/geo";
 import { GhostView, M_PER_U, type TransformU } from "@minik/render";
 import type { SaveRoot } from "@minik/schema";

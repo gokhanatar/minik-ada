@@ -1,4 +1,12 @@
-import { Color3, Constants, FresnelParameters, Mesh, RawTexture, StandardMaterial, VertexData, type BaseTexture, type Scene } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { FresnelParameters } from "@babylonjs/core/Materials/fresnelParameters.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { PlacementStatus } from "@minik/core";
 import type { Mesh as GeoMesh } from "@minik/geo";
 import { applyNodeTransform, setGeo } from "../objects/babylon-mesh";

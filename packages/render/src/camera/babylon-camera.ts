@@ -1,4 +1,6 @@
-import { TargetCamera, Vector3, type Scene } from "@babylonjs/core";
+import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { extractPlanes, makePlanes } from "../perf/frustum";
 import { cameraPosition, type CameraRig, type Vec3 } from "./rig";
 
