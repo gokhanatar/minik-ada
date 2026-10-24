@@ -78,6 +78,8 @@ export interface SessionDeps {
   content: ContentDb;
   /** Yeni taslak için bütçe (Atölye seviyesi). */
   maxParts: number;
+  /** "free": Serbest Atölye'den açıldı; Bitir CP/EP vermez (docs/24 §3.2 kural 7). Varsayılan "island". */
+  context?: "island" | "free";
   /** Kameranın editör koordinatındaki konumu (U); "dokun-ekle" kameraya bakan yüzü seçer. */
   cameraPos?: () => Vec3 | null;
   log?: (ev: string, data: Record<string, string | number | boolean>) => void;
@@ -550,7 +552,7 @@ export class EditorSession {
     const names = emblem ?? v.suggest;
     const r1 = this.d.store.dispatch({ type: "creation.rename", payload: { creation: this.id, emblem: names.map(E.emblemId) } });
     if (!r1.ok) this.d.log?.("emblem_rejected", { code: r1.code });
-    const r2 = this.d.store.dispatch({ type: "creation.finish", payload: { creation: this.id } });
+    const r2 = this.d.store.dispatch({ type: "creation.finish", payload: { creation: this.id, context: this.d.context ?? "island" } });
     if (!r2.ok) {
       this.d.log?.("finish_rejected", { code: r2.code });
       this.bump();

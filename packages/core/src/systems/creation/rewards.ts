@@ -1,8 +1,10 @@
 import type { Creation, SaveRoot } from "@minik/schema";
 import type { Command } from "../../commands/types";
+import type { ContentLookup } from "../../ports";
 
 /**
- * Yaratım tamamlama ödülü (docs/24 §3.1 `cp.creation.finish`, `cp.part.first`; §3.2 kural 3-4; §3.8 EP).
+ * Yaratım tamamlama ödülü (docs/24 §3.1 `cp.creation.finish`; §3.2 kural 3-4, 7-8; §3.8 EP). Yeni parça türü
+ * yalnızca finish formülündeki `5*yeniTür` terimiyle sayılır (ayrı `cp.part.first` ödülü yok: çift sayım olmasın).
  * Durum ayrı alan istemez: ada `uniqueSeen` kümesi (CP "kimlik başına bir kez", docs/06 §6) anahtar aralıklarına
  * bölünür. Ödül `progression.markUnique` / `gather.effort` türetilmiş komutlarıyla gelir; geri al ters komutlarını
  * kendiliğinden toplar.
@@ -12,13 +14,17 @@ import type { Command } from "../../commands/types";
 const KEY_DONE = 1_000_000;
 /** Yaratım için EP bir kez verildi. */
 const KEY_EP = 1_500_000;
-/** Bitmiş bir yaratımda ilk kez kullanılan parça türü (anahtar = idTable indeksi). */
+/** Bitmiş bir yaratımda ilk kez kullanılan parça türü (anahtar = idTable indeksi); CP'si finish formülündedir. */
 const KEY_PART = 2_000_000;
+/** Yenilik çarpanı için CP almış yaratım benzerlik sınıfları (baskın parça ailesi + boyut sınıfı), [2^29, 2^30). */
+const KEY_CLASS = 2 ** 29;
 /** CP almış parça çoklu kümesi özeti (kopya denetimi) ve CP veren yaratım sayacı. */
 const KEY_HASH = 2 ** 30;
 
 export const CREATION_MIN_PARTS = 3;
-const PART_FIRST_CP = 5;
+/** Yenilik çarpanı AS 21'de başlar; tekrar eden sınıf taban CP'nin %15'ini verir (kural 8). */
+const NOVELTY_FROM_AS = 21;
+const NOVELTY_REPEAT_PCT = 15;
 
 function fnv(s: string): number {
   let h = 0x811c9dc5;
@@ -43,7 +49,31 @@ function orderScaled(base: number, order: number): number {
   return Math.max(5, Math.floor((base * pct) / 100));
 }
 
-export function finishRewards(root: SaveRoot, c: Creation, island = 0): Command[] {
+/** Benzerlik sınıfı anahtarı: baskın parça ailesi (eşitlikte ada göre ilki) + boyut sınıfı (<10, <25, 25+ parça). */
+function classKey(root: SaveRoot, content: ContentLookup, c: Creation): number {
+  const n = new Map<string, number>();
+  for (const t of c.parts) {
+    if (t[1] < 0) continue;
+    const id = root.idTable[t[1]];
+    const fam = (id ? content.get<{ family?: string }>(id)?.family : undefined) ?? "none";
+    n.set(fam, (n.get(fam) ?? 0) + 1);
+  }
+  let best = "none";
+  let bc = 0;
+  for (const [f, k] of [...n.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (k > bc) {
+    best = f;
+    bc = k;
+  }
+  const size = c.parts.length < 10 ? 0 : c.parts.length < 25 ? 1 : 2;
+  return KEY_CLASS + (fnv(best) & 0xfffff) * 4 + size;
+}
+
+/**
+ * `context`: "free" (Serbest Atölye) ise hiçbir ödül yok (kural 7); yaratım adaya taşınıp ada bağlamında
+ * bitirilince kurallar uygulanır.
+ */
+export function finishRewards(root: SaveRoot, c: Creation, content: ContentLookup, context: "island" | "free" = "island", island = 0): Command[] {
+  if (context === "free") return [];
   const isl = root.islands[island];
   if (!isl) return [];
   const seen = new Set(isl.uniqueSeen);
@@ -74,9 +104,14 @@ export function finishRewards(root: SaveRoot, c: Creation, island = 0): Command[
     const order = [...seen].filter((k) => k >= KEY_HASH).length + 1;
     const base = 65 + 5 * Math.min(fresh.length, 10) + (c.parts.length >= 10 ? 10 : 0);
     cp = orderScaled(base, order);
+    const cls = classKey(root, content, c);
+    // Yenilik çarpanı (kural 8): AS 21+ ve sınıf daha önce CP aldıysa taban CP'nin %15'i, alt sınır 1.
+    if (isl.level >= NOVELTY_FROM_AS && seen.has(cls)) cp = Math.max(1, Math.floor((cp * NOVELTY_REPEAT_PCT) / 100));
     out.push(mark(multisetKey(c), cp));
+    if (!seen.has(cls)) out.push(mark(cls, 0));
   }
-  for (const r of fresh) out.push(mark(KEY_PART + r, PART_FIRST_CP));
+  // Türler yalnızca "görüldü" diye işaretlenir; CP'leri finish formülünde sayıldı.
+  for (const r of fresh) out.push(mark(KEY_PART + r, 0));
   if (cp > 0) out.push(ep(5));
   else epOnce(1);
   return out;

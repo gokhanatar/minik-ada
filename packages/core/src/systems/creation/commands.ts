@@ -730,7 +730,8 @@ export const creationSetPattern = makeHandler({
 
 // --- creation.finish / reopen --------------------------------------------------------
 
-const Finish = z.object({ creation: Uid, mode: Mode, rev: int().min(0).optional() });
+/** `context`: "free" = Serbest Atölye'den bitirme (CP/EP yok, docs/24 §3.2 kural 7); varsayılan "island". */
+const Finish = z.object({ creation: Uid, mode: Mode, rev: int().min(0).optional(), context: z.enum(["island", "free"]).default("island") });
 
 /** Bitir ön koşulları (docs/14 §3.17.1): >= 1 parça, yetim yok, bütçeler içinde. Tam yeniden kurma ile. */
 export function finishIssue(root: SaveRoot, ctx: Ctx, c: Creation): Reject | null {
@@ -778,7 +779,7 @@ export const creationFinish = makeHandler({
       [ev("creation.finished", { creation: c.id, rev })],
       [cmd("creation.reopen", { creation: c.id, mode: "undo", rev: c.rev, space: c.space ?? null, bakedHash: c.bakedHash ?? null })],
       // Ödül (docs/24 §3.1): geri al ile dönülen bitirme yeni ödül getirmez (CP zaten ters komutla geri gelir).
-      p.mode === "undo" ? undefined : finishRewards(root, nc),
+      p.mode === "undo" ? undefined : finishRewards(root, nc, ctx.content, p.context),
     );
   },
 });

@@ -38,12 +38,12 @@ CP kümülatif ve monotondur (yalnızca artar). Her satır bir "kanal"dır; kana
 | `cp.building.upgrade` | Yükseltme L2 / L3 / L4 / L5 | 100 / 95 / 105 / 280 | Seviye başına 1 kez. Uzmanlaşma değiştirme 0. (L6 / L7, 1.1: 330 / 400) |
 | `cp.place.unique` | Katalog nesnesini (dekor, mobilya, özel parça) ilk kez adaya yerleştirmek | küçük 15 / orta 20 / büyük 30 | Boyut sınıfı ayak izinden: 1 hücre = küçük, 2-4 = orta, 5+ = büyük. Zirve kuralı (§3.2). |
 | `cp.place.copy` | Aynı nesnenin 2. ve 3. kopyası | taban CP'nin %50'si, %25'i | 4. kopyadan itibaren 0. Yuvarlama aşağı. |
-| `cp.part.first` | Bir yapı parçası türünü bitmiş bir yaratımda ilk kez kullanmak | 5 | Parça türü başına 1 kez. Temel (bedelsiz) parçalar dahil; kopya 0. |
-| `cp.creation.finish` | Yaratım tamamlamak ("Bitir") | `65 + 5*min(yeniTur,10) + 10*[parca >= 10]` (65-125) | Sıra çarpanı ve kopya denetimi (§3.2). En az 3 parça. |
+| `cp.part.first` | Bir yapı parçası türünü bitmiş bir yaratımda ilk kez kullanmak | 5 | **Ayrı ödül değildir; `cp.creation.finish` formülündeki `5*yeniTür` terimidir** (tek sayım, çift sayım yok). Parça türü başına 1 kez. Temel (bedelsiz) parçalar dahil; kopya 0. Kanal payı raporlarında "parça türü" satırı olarak izlenir. |
+| `cp.creation.finish` | Yaratım tamamlamak ("Bitir") | `65 + 5*min(yeniTur,10) + 10*[parca >= 10]` (65-125); yeni parça türü CP'si bu formülün içindedir | Sıra çarpanı, kopya denetimi ve AS 21+ yenilik çarpanı (§3.2). En az 3 parça. Serbest Atölye bağlamında 0 (§3.2 kural 7). |
 | `cp.discovery` | Keşif (parsel işareti, gece/hava keşfi, gizli nesne) | 30 | Keşif kimliği başına 1 kez. |
 | `cp.collection.page` | Ada Defteri sayfası tamamlamak | 60 | Sayfa başına 1 kez (docs/26). |
 | `cp.request` | Ziyaretçi isteğini tamamlamak | 15 | AS kotası: her AS'de ilk 6 istek CP verir (§3.2). |
-| `cp.photo` | Fotoğraf görevi (görev balonundaki foto görevi, haftalık tema) | 30 | AS kotası: her AS'de ilk 3. |
+| `cp.photo` | Fotoğraf görevi (görev balonundaki foto görevi, haftalık tema) | 30 | AS kotası: her AS'de kaydedilen ilk 3 kare (core: `photo.record`, `kind` `island`/`visit`; `atelier` karesi sayılmaz). |
 | `cp.museum` | Müze'de benzersiz öğe sergilemek | 10 | Öğe başına 1 kez; sergi yuvası Müze seviyesiyle 6/10/14/18/24. |
 
 CP **vermeyenler** (bilinçli): temel parçayı doğrudan adaya koymak, arazi boyama/yükseklik, taşıma, döndürme, renk değiştirme, kıyafet değiştirme, Pazar alım-satımı, ücretli paket içerikleri, görev ödülleri (görevler CP'yi yalnızca yukarıdaki kanallar üzerinden dolaylı verir), Serbest Atölye'deki her şey.
@@ -55,8 +55,8 @@ CP **vermeyenler** (bilinçli): temel parçayı doğrudan adaya koymak, arazi bo
 | Bina (16 bina, docs/11 seviye kapılarına göre) | 16 bina L5 (16 * 1.070) | 17.120 |
 | Benzersiz nesne | 180 nesne, ortalama 19 | 3.420 |
 | Kopyalar | benzersizin %75'i | 2.565 |
-| Parça türü | 60 * 5 | 300 |
-| Yaratım | 10 tam + 20 yarım + 20 düşük | 1.440 |
+| Parça türü (yaratım formülünün `5*yeniTür` terimi) | 60 * 5 | 300 |
+| Yaratım (parça türü terimi hariç) | 10 tam + 20 yarım + 20 düşük | 1.440 |
 | Keşif | 40 * 30 | 1.200 |
 | Koleksiyon sayfası | 43 * 60 | 2.580 |
 | İstek | 24 AS * 6 * 15 | 2.160 |
@@ -87,8 +87,8 @@ Kaynak: L6/L7 (24 bina x 960 = 23.040), 1.1-1.2 binaları, yeni koleksiyon kitap
 4. **Yaratım kopya denetimi.** Yaratımın parça çoklu kümesinin (`assetId` + adet, konumdan bağımsız) hash'i daha önce CP almış bir yaratımla aynıysa 0 CP. Var olan yaratımı düzenlemek CP vermez; "kendi sürümün olarak kaydet" yeni yaratımdır ama hash aynıysa 0.
 5. **AS kotası.** Tekrarlanabilir kanallar (`cp.request`, `cp.photo`) her AS'de sınırlı sayıda CP verir (6 ve 3). Kota AS atlayınca sıfırlanır; takvimle ilgisi yoktur. Kota dolunca eylem yine Sikke/ödül verir, yalnızca CP vermez.
 6. **Ücretli içerik.** `source: "iap"` etiketli her varlığın CP değeri 0'dır ve koleksiyon sayfalarına sayılmaz (§3.14).
-7. **Serbest Atölye.** Orada yapılan hiçbir şey CP/EP/malzeme üretmez ya da harcamaz; yaratım adaya taşınıp "Bitir" komutu ada bağlamında çalışınca kurallar uygulanır.
-8. **Yenilik çarpanı (AS 21 ve sonrası; plan §3.2).** Oyuncu AS 20'yi geçtikten sonra her CP olayına bir *kaynak türü* anahtarı atanır: `cp.request` -> istek türü (`requestTypeId`); `cp.photo` -> foto görevi / tema kimliği; `cp.creation.finish` -> yaratım benzerlik sınıfı (baskın parça ailesi + boyut sınıfı); `cp.place.copy` -> her zaman tekrar sayılır. Anahtar kayıtta daha önce CP almışsa (AS 20 öncesi dahil) olay **taban CP'nin %15'ini** verir (aşağı yuvarlama, alt sınır 1); yeni anahtar tam CP verir. Doğası gereği tek seferlik kanallar (`cp.building.*`, `cp.place.unique`, `cp.part.first`, `cp.discovery`, `cp.collection.page`, `cp.museum`) zaten yenidir, çarpandan etkilenmez. Çarpan diğer kurallarla (kopya, sıra, kota) çarpımsal uygulanır. Böylece geç oyunda seviye öğütmeyle değil yenilikle gelir; zamanlayıcı yoktur (K15).
+7. **Serbest Atölye.** Orada yapılan hiçbir şey CP/EP/malzeme üretmez ya da harcamaz; yaratım adaya taşınıp "Bitir" komutu ada bağlamında çalışınca kurallar uygulanır. Core: `creation.finish` yükündeki `context` (`"island"` varsayılan | `"free"`); `"free"` ise ödül komutu üretilmez ve yaratım değerlendirilmiş sayılmaz (adada bitirince ödül gelir). Foto: `photo.record` `kind: "atelier"` CP vermez ve kota harcamaz.
+8. **Yenilik çarpanı (AS 21 ve sonrası; plan §3.2).** Oyuncu AS 20'yi geçtikten sonra her CP olayına bir *kaynak türü* anahtarı atanır: `cp.request` -> istek türü (`requestTypeId`); `cp.photo` -> foto görevi / tema kimliği; `cp.creation.finish` -> yaratım benzerlik sınıfı (baskın parça ailesi + boyut sınıfı); `cp.place.copy` -> her zaman tekrar sayılır. Anahtar kayıtta daha önce CP almışsa (AS 20 öncesi dahil) olay **taban CP'nin %15'ini** verir (aşağı yuvarlama, alt sınır 1); yeni anahtar tam CP verir. Core uygulaması (yaratım): sınıf anahtarı = baskın parça ailesi (içerik `family`) + boyut sınıfı (<10 / <25 / 25+ parça); CP veren her yaratım sınıfını `uniqueSeen`e yazar; `level >= 21` ve sınıf görülmüşse `max(1, floor(CP * 15 / 100))`, sıra çarpanından sonra. `cp.photo` için foto görevi/tema kimliği kayıtta yok; çarpan foto için henüz uygulanmaz. Doğası gereği tek seferlik kanallar (`cp.building.*`, `cp.place.unique`, `cp.part.first`, `cp.discovery`, `cp.collection.page`, `cp.museum`) zaten yenidir, çarpandan etkilenmez. Çarpan diğer kurallarla (kopya, sıra, kota) çarpımsal uygulanır. Böylece geç oyunda seviye öğütmeyle değil yenilikle gelir; zamanlayıcı yoktur (K15).
 
 ### 3.3 AS eşik tablosu (1-40)
 
@@ -222,7 +222,7 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 
 Örnek değerler (tablo §3.3'teki g ile): istek ödülü AS 5 = 60, AS 12 = 225, AS 18 = 665, AS 25 = 2.385. Parsel: n=1 270, n=5 895, n=10 4.020, n=18 44.365. Parsel başına gereken istek sayısı: AS 5'te 4,5; AS 12'de 4,0; AS 18'de 6,0; AS 25'te 18,6. 1.0 aralığında kabul edilebilir; n > 18 için bkz. §8 madde 4 (simülatör adayı).
 
-**İlk saat Sikke bütçesi (el hesabı):** harcama = Bahçe 180 + Atölye 260 + Ev L2 320 + ilk parsel 270 + Depo 310 + Kafe 375 + Kütüphane 450 = 2.165. Gelir = başlangıç 200 + öğretici görevler (12 görev, toplam 1.050) + bina görevleri 400 + 3 keşif 330 + 5 istek 400 = 2.380. Fark +215: oyuncu ilk saatte Sikke yüzünden takılmaz, biriktiremez de.
+**İlk saat Sikke bütçesi (el hesabı):** harcama = Bahçe 180 + Atölye 260 + Ev L2 320 + ilk parsel 270 + Depo 310 + Kafe 375 + Kütüphane 450 = 2.165. Gelir = başlangıç 200 + öğretici görevler (7 görev, toplam 800 Sikke; zincir `onStart` 200 ile 1.000) + bina görevleri 400 + 3 keşif 330 + 5 istek 400 = 2.130. Fark -35: ilk saatte Sikke hedefe çok yakın, kıt; bina görevleri ve istek ödülleri sırayı kurtarır (A13 sınırda, §3.12).
 
 **Tavan:** Sikke'nin tavanı yoktur (plan §3.8). Gösterim: 10.000'den sonra kısaltma ("12,3 B", "2,9 Mn"); çocuk için birincil gösterim dolan kese piktogramıdır (docs/19, plan §5.4).
 
@@ -436,7 +436,7 @@ Her profil şu politikalarla ayrı ayrı koşturulur: `dengeli` (varsayılan), `
 
 Alarm dışı açıklar (2026-10-23):
 
-- **Core CP kaynakları: Yaratım kapandı (2026-10-24), Foto açık.** `creation.finish` artık türetilmiş komutlarla CP ve EP üretir (`packages/core/src/systems/creation/rewards.ts`): `65 + 5*min(yeniTür,10) + 10*[parça >= 10]` (en az 3 parça), sıra çarpanı 1-10 %100 / 11-30 %50 / 31+ %20 (alt sınır 5), aynı parça çoklu kümesi 0 CP, yaratım başına tek değerlendirme (aç-bitir döngüsü ikinci ödül vermez), parça türü ilki +5 (`cp.part.first`), EP 5 (CP vermeyen yaratım 1, bir kez). Durum `uniqueSeen` anahtar aralıklarında tutulur; geri al CP'yi geri alır. Keşif (30 CP + 3 EP) `expansion` içinde zaten bağlıydı. `economy-loop.test.ts` "eco2 köprüsü" kaldırıldı; bot dekor bitince yaratım bitirir. **Açık:** `cp.photo` (foto görevi, AS başına 3) bağlı değil, çünkü içerikte foto görevi tanımı yok (yalnızca öğretici); görev-foto bağı ve AS kotası ürün kararı ister. Yenilik çarpanı (AS 21+, kural 8) yaratım için uygulanmadı.
+- **Core CP kaynakları: Yaratım ve Foto kapandı (2026-10-24).** `creation.finish` artık türetilmiş komutlarla CP ve EP üretir (`packages/core/src/systems/creation/rewards.ts`): `65 + 5*min(yeniTür,10) + 10*[parça >= 10]` (en az 3 parça), sıra çarpanı 1-10 %100 / 11-30 %50 / 31+ %20 (alt sınır 5), aynı parça çoklu kümesi 0 CP, yaratım başına tek değerlendirme (aç-bitir döngüsü ikinci ödül vermez), yeni parça türü yalnızca formüldeki `5*yeniTür` olarak sayılır (ayrı `cp.part.first` ödülü kaldırıldı, çift sayım giderildi), AS 21+ yenilik çarpanı uygulanır (sınıf = baskın aile + boyut), `creation.finish.context = "free"` ödül vermez, EP 5 (CP vermeyen yaratım 1, bir kez). Durum `uniqueSeen` anahtar aralıklarında tutulur; geri al CP'yi geri alır. Keşif (30 CP + 3 EP) `expansion` içinde zaten bağlıydı. `economy-loop.test.ts` "eco2 köprüsü" kaldırıldı; bot dekor bitince yaratım bitirir. `cp.photo`: her AS'de kaydedilen ilk 3 kare 30 CP (`photo.record`; yuva anahtarı `AS*4 + sıra`, AS değişince kota kendiliğinden sıfırlanır; `atelier` sayılmaz). **Açık:** foto için yenilik çarpanı (AS 21+) yok, çünkü kayıtta foto görevi/tema kimliği tutulmuyor; Serbest Atölye'den bitirme girişi oyunda henüz yok (editör oturumu `context` alır, giriş eklenince `"free"` gönderir). Simülatör: ayrı `cp.part.first` verimi kaldırıldı (`engine.creation`). Sonrası ölçüm (2026-10-24, `standart`, aynı tohum): yine 5 kırmızı (A2, A3, A4, A5, A13), yeni kırmızı yok. Değişenler: A3 aktif AS < 10 p90 14,9 -> 10,6 dk (eşik 10); A4 son/ilk 2 sa hızı 0,71 -> 0,81; A5 oran > 3 süresi %89 -> %92; A16 gündelik AS 40 medyan 43,7 -> 55,5. ay (yeşil, üst sınır 60; çift sayım kalkıp tür CP'si ve foto kotası ağırlaşınca gündelik profil yavaşladı, izlenmeli); A17 tekrar payı %8 -> %7.
 - **`catalog.lateUnitPow` bağlı değil.** Geç sürüm dekorunun birim maliyet ölçeği (`synthCost` dördüncü parametresi) uygulanmıyor; ölçümler ölçeksizdir. Bağlanırsa A15 ve A8 yeniden ölçülmeli.
 - Sürüm içeriği damlası (`versions[].drip`, `avail`) simülatörde çalışır; A2 çözümü için en doğal ayar noktasıdır.
 

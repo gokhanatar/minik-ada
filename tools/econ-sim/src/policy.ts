@@ -246,7 +246,6 @@ export function enumerateGoals(s: SimState): Goal[] {
       const unused = Math.max(0, total - s.creationClasses.size);
       v = v * (unused / Math.max(1, total)) + v * s.cfg.cp.novelty.repeatFactor * (1 - unused / Math.max(1, total));
     }
-    v += newT * s.cfg.cp.partFirst;
     add("creation", 0, 0, 0, NONE, v, (p.creationSec[0] + p.creationSec[1]) / 2, w.creation, false);
   }
   // Fotoğraf görevi (AS kotası).

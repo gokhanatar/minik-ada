@@ -389,11 +389,11 @@ describe("yaratım: Bitir ödülü (docs/24 §3.1-3.2, §3.8)", () => {
   };
   const finish = (s: Store, id: number) => must(s.dispatch({ type: "creation.finish", payload: { creation: id } }));
 
-  it("3 parçalı ilk yaratım: 65 + yeni tür 5 (+ parça türü ilki 5) CP, 5 EP", () => {
+  it("3 parçalı ilk yaratım: 65 + yeni tür 5 CP (tür tek sayılır), 5 EP", () => {
     const s = testStore(content);
     const before = cp(s);
     finish(s, build(s, 3));
-    expect(cp(s) - before).toBe(65 + 5 + 5);
+    expect(cp(s) - before).toBe(65 + 5);
     expect(effort(s)).toBe(5);
   });
 
@@ -443,8 +443,79 @@ describe("yaratım: Bitir ödülü (docs/24 §3.1-3.2, §3.8)", () => {
       finish(s, build(s, 3 + k));
       gains.push(cp(s) - before);
     }
-    expect(gains[0]).toBe(75);
+    expect(gains[0]).toBe(70);
     expect(gains[9]).toBe(75);
     expect(gains[10]).toBe(37);
+  });
+
+  it("çift sayım yok: her yeni tür toplamda 5 CP; ikinci türle 65 + 10", () => {
+    const s = testStore(content);
+    const id = create(s);
+    must(add(s, id, BLOCK, [8, 0, 64]));
+    must(add(s, id, BLOCK, [24, 0, 64]));
+    must(add(s, id, POST, [64, 0, 8]));
+    const before = cp(s);
+    finish(s, id);
+    expect(cp(s) - before).toBe(65 + 5 * 2);
+    // Türler görüldü: yeni çoklu küme, yeni tür yok -> yalnızca taban.
+    const b2 = cp(s);
+    finish(s, build(s, 4));
+    expect(cp(s) - b2).toBe(65);
+  });
+
+  it("Serbest Atölye bağlamı CP ve EP vermez; adada bitirince ödül gelir (kural 7)", () => {
+    const s = testStore(content);
+    const id = build(s, 3);
+    must(s.dispatch({ type: "creation.finish", payload: { creation: id, context: "free" } }));
+    expect(cp(s)).toBe(0);
+    expect(effort(s)).toBe(0);
+    must(s.dispatch({ type: "creation.reopen", payload: { creation: id } }));
+    finish(s, id);
+    expect(cp(s)).toBe(70);
+    expect(effort(s)).toBe(5);
+  });
+
+  describe("yenilik çarpanı (kural 8, AS 21+)", () => {
+    const atLevel = (s: Store, level: number): void => {
+      const r = s.getRoot();
+      s.reset({ ...r, islands: r.islands.map((i, k) => (k === 0 ? { ...i, level } : i)) });
+    };
+    const withFamily = {
+      get: <T>(id: string) => (id === PANEL ? ({ ...(content.get(id) as object), family: "wall" } as T) : content.get<T>(id)),
+      rule: content.rule,
+    };
+
+    it("AS 20'de aynı sınıf tam CP; AS 21'de tekrar sınıf taban CP'nin %15'i (aşağı yuvarlama)", () => {
+      const s = testStore(content);
+      finish(s, build(s, 3));
+      atLevel(s, 20);
+      const b = cp(s);
+      finish(s, build(s, 4));
+      expect(cp(s) - b).toBe(65);
+      atLevel(s, 21);
+      const b2 = cp(s);
+      finish(s, build(s, 5));
+      expect(cp(s) - b2).toBe(Math.floor((65 * 15) / 100));
+    });
+
+    it("AS 21'de yeni sınıf (başka aile / boyut sınıfı) tam CP verir; 10+ parça farklı boyut sınıfıdır", () => {
+      const s = testStore(withFamily);
+      finish(s, build(s, 3));
+      atLevel(s, 21);
+      const b = cp(s);
+      finish(s, build(s, 12));
+      expect(cp(s) - b).toBe(65 + 10 + 0);
+    });
+
+    it("geri al çarpanlı CP'yi de geri alır", () => {
+      const s = testStore(content);
+      finish(s, build(s, 3));
+      atLevel(s, 21);
+      const b = cp(s);
+      finish(s, build(s, 4));
+      expect(cp(s)).toBe(b + 9);
+      must(undo(s));
+      expect(cp(s)).toBe(b);
+    });
   });
 });

@@ -155,6 +155,19 @@ describe("Kolay Yapı oturumu", () => {
     expect(store.getRoot().creations[0]!.emblem).toHaveLength(3);
   });
 
+  it("Bitir bağlamı: Serbest Atölye'de CP/EP yok, adada var (docs/24 §3.2 kural 7)", () => {
+    const run = (context?: "island" | "free") => {
+      const store = newGameStore(content);
+      fundStore(store);
+      const s = EditorSession.open({ store, content, maxParts: 40, ...(context ? { context } : {}) })!;
+      for (let i = 0; i < 4; i++) s.tapAdd("block");
+      expect(s.finish(null)).toBe(s.id);
+      return store.getRoot().islands[0]!.cp;
+    };
+    const base = run("free");
+    expect(run()).toBeGreaterThan(base);
+  });
+
   it("bitmiş yaratım yeniden açılır (creation.reopen)", () => {
     const { store, s } = open();
     s.tapAdd("block");

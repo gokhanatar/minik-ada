@@ -250,13 +250,13 @@ function mountEditor(ctx: GameContext): void {
     const wsIx = root.idTable.indexOf("bld.home.workshop_01");
     return workshopMaxParts(ctx.content, wsIx < 0 ? 1 : (root.buildings.find((b) => b.defIx === wsIx)?.level ?? 1));
   };
-  const open = (opts: { creation?: number } = {}): boolean => {
+  const open = (opts: { creation?: number; context?: "island" | "free" } = {}): boolean => {
     if (session || blocked()) return false;
     ctx.placement.cancel();
     ctx.placement.select(null);
     const st = stageOf();
     const s = EditorSession.open(
-      { store: ctx.store, content: ctx.content, maxParts: workshopParts(), cameraPos: () => st.cameraPosU(), log: (ev, data) => ctx.log.event("editor", ev, data) },
+      { store: ctx.store, content: ctx.content, maxParts: workshopParts(), context: opts.context ?? "island", cameraPos: () => st.cameraPosU(), log: (ev, data) => ctx.log.event("editor", ev, data) },
       opts,
     );
     if (!s) return false;

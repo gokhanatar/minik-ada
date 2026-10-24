@@ -740,11 +740,8 @@ export function creation(s: SimState): number {
   const cls = s.rng.int(0, Math.max(0, s.families - 1)) * 3 + sizeClass;
   const got = grantCp(s, "cp.creation.finish", base, `cre:${cls}`);
   s.creationClasses.add(cls);
-  for (let i = 0; i < newTypes; i++) {
-    const late = s.partTypesUsed >= s.partTypes10;
-    s.partTypesUsed++;
-    grantCp(s, "cp.part.first", Math.round(s.cfg.cp.partFirst * (late ? s.cat.scale[s.vIx]! : 1)), null);
-  }
+  // Yeni tür CP'si yalnızca finish formülündedir (5 * yeniTür); ayrı cp.part.first ödülü yok (çift sayım olmasın).
+  s.partTypesUsed += newTypes;
   if (got > 0) s.creations++;
   addEp(s, got > 0 ? s.cfg.effort.ep.create : s.cfg.effort.ep.createNoCp, "create");
   return sec;

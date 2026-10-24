@@ -46,3 +46,46 @@ describe("foto kayıt komutları", () => {
     expect(s.dispatch({ type: "sharecard.record", payload: { template: "deco.seat.bench_01", ratio: "1:1" } }).ok).toBe(false);
   });
 });
+
+describe("foto CP (docs/24 §3.1 cp.photo, AS kotası 3)", () => {
+  const shoot = (s: ReturnType<typeof newStore>, kind: "island" | "visit" | "atelier" = "island") =>
+    s.dispatch({ type: "photo.record", payload: { kind, ratio: "1:1", subjects: [] } });
+  const cp = (s: ReturnType<typeof newStore>) => s.getRoot().islands[0]!.cp;
+
+  it("AS başına ilk 3 kare 30 CP verir, 4. ve sonrası vermez", () => {
+    const s = newStore();
+    const gains: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const b = cp(s);
+      expect(shoot(s).ok).toBe(true);
+      gains.push(cp(s) - b);
+    }
+    expect(gains).toEqual([30, 30, 30, 0, 0]);
+    expect(s.getRoot().collections.counters?.["photo_take"]).toBe(5);
+  });
+
+  it("AS değişince kota sıfırlanır (tamsayı yuva anahtarları)", () => {
+    const s = newStore();
+    for (let i = 0; i < 3; i++) shoot(s);
+    const r = s.getRoot();
+    s.reset({ ...r, islands: r.islands.map((i, k) => (k === 0 ? { ...i, level: i.level + 1 } : i)) });
+    const b = cp(s);
+    shoot(s);
+    expect(cp(s) - b).toBe(30);
+  });
+
+  it("Serbest Atölye karesi (atelier) CP vermez ve kota harcamaz", () => {
+    const s = newStore();
+    shoot(s, "atelier");
+    expect(cp(s)).toBe(0);
+    for (let i = 0; i < 3; i++) shoot(s);
+    expect(cp(s)).toBe(90);
+  });
+
+  it("foto komutu geri al yığınına girmez", () => {
+    const s = newStore();
+    const before = s.getRoot().undo.length;
+    shoot(s);
+    expect(s.getRoot().undo.length).toBe(before);
+  });
+});
