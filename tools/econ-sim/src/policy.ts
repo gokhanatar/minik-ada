@@ -35,6 +35,8 @@ import {
   requestCost,
   sellSurplus,
   unitBuyPrice,
+  buyCosmetic,
+  cosmeticPrice,
 } from "./engine";
 import { copyCp, creationCp, requestSikke } from "./formulas";
 import { avgYield, cap, charges, ilhamCap, lvl, UNIT_ILHAM, UNIT_SIKKE, unitOfMat, type SimState } from "./state";
@@ -371,6 +373,15 @@ export function step(s: SimState): number {
     if (g.sikke > 0 && g.sikke < cheapestSikke) cheapestSikke = g.sikke;
     if (!bestAll || g.score > bestAll.score) bestAll = g;
   }
+  // Sürüm tavanındayken CP işe yaramaz: bot öğütmeyi (düşük CP'li hedef) bırakıp yeni şey açan en ucuz hedefe yönelir (açık projeyi izleyen çocuk).
+  if (bestAll && !bestAll.unlock && (s.as >= s.asCap || s.as >= s.cfg.policy.chaseFromAs) && bestAll.value < s.cfg.policy.grindValue) {
+    let pick: Goal | null = null;
+    for (const g of goals) if (g.unlock && Number.isFinite(g.acq) && (!pick || g.acq < pick.acq)) pick = g;
+    if (pick) {
+      pick.score = bestAll.score * 2;
+      bestAll = pick;
+    }
+  }
   // Karşılanabilir hedeflerden, en iyi hedefin ihtiyacını yemeyenler (kaynak ayırma).
   let bestAff: Goal | null = null;
   for (const g of goals) {
@@ -379,6 +390,17 @@ export function step(s: SimState): number {
     // CP'si tükenmiş yaratım ara iş olarak seçilmez (EP'si toplamaya göre çok düşük).
     if (g.kind === "creation" && g !== bestAll && g.value < 25) continue;
     if (!bestAff || g.score > bestAff.score) bestAff = g;
+  }
+  // Pazar kozmetik paketi: cüzdan hedeflere yetecek kadar kalıyorsa al (tüketilen, tekrar alınabilir yutak).
+  const cos = s.cfg.cosmetics;
+  if (cos.enabled && p.w.market > 0 && s.cosLeft > 0 && lvl(s, "pazar") >= cos.minPazarLevel) {
+    const price = cosmeticPrice(s);
+    // Yakın hedeflerin (malzemesi `horizonSec` içinde hazır olacak) Sikke'si cüzdanda kalır; uzak hedef cüzdanı tutmaz.
+    let near = 0;
+    for (const g of goals) if (g.unlock && Number.isFinite(g.acq) && g.acq <= cos.horizonSec && g.sikke > near) near = g.sikke;
+    const reserve = Math.max(Number.isFinite(cheapestSikke) ? cheapestSikke * cos.reserveMul : 0, near);
+    const n = Math.min(s.cosLeft, Math.floor(s.cosBudget / price), Math.floor((s.sikke - reserve) / price));
+    if (n >= 1) return buyCosmetic(s, n);
   }
   const before = s.t;
   let blockedUnit = -1;

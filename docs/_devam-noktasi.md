@@ -16,7 +16,7 @@ Bulut oturumunda birleşenler:
 - Ekonomi: 17 alarmdan 14 yeşil (A4, A13 kapandı). Rapor `docs/sim/rapor-2026-10-24.md`.
 
 ## Açık işler
-1. Ekonomi A2, A3, A5 (docs/24 §3.12 "Bilinen açık"). Karar: A5 için Pazar'da tekrarlanabilir kozmetik harcama (veri), A2/A3 için mevcut renk/varyant/tarif açılımlarını daha çok AS adımına yay (veri). Parsel sayısı docs/09 §6 hedefinin dışında (1. gün 6, 30. gün 13; hedef 9 ve 16).
+1. Ekonomi (`wip/eco4`): 17 alarmdan 16'sı yeşil (rapor `docs/sim/rapor-2026-10-25.md`); kırmızı yalnız A5 (oran > 3 süresi %84; ardışık AS 8). A2/A3 ara açılımlarla kapandı (`granular`, 1.0'ın 858 adımı 947 dekor varyantı kilidine dağıtıldı: `unlock: progress_gte`, çekirdek `locked`). A5: Pazar kozmetik paketleri (4 `res.proc.*` + `rcp.cosm.*`) var ve simülatörde modelli; payı artırmak A6/A8/A16'yı bozuyor, kök neden ve deney tablosu docs/24 §3.12 "Bilinen açık". Kalan işler: (a) A5 için ürün kararı (bayat odun/tuğla bekleyen yükseltmelerin hızlanması ya da ölçüt tanımı), (b) parsel sayıları hâlâ hedef dışı (1. gün 6, 30. gün 13; hedef 9 ve 16; docs/09 §6 "Bilinen açık"), (c) 1.1+ sürüm paketleri ara açılım adedini taşımalı (445 / 1.383 / 1.260 / 3.126; docs/54), (d) kilitli varyantın arayüzde gösterimi (şu an yalnız çekirdek reddi; varyant şeridi arayüzde bağlı değil).
 2. Editör/foto tembel yükleme (bütçe tuttuğu için ertelendi).
 3. Cihaz: iOS/Android ilk yerel derleme, 30 fps / bellek ölçümü, sandbox satın alma.
 

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.prop.umbrella_08.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19335
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

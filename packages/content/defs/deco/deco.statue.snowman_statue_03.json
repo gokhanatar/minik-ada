@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.statue.snowman_statue_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2950
+  },
   "kind": "decoration",
   "category": "statue",
   "geo": {

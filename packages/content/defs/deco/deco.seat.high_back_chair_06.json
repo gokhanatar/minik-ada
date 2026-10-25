@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.seat.high_back_chair_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 13885
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

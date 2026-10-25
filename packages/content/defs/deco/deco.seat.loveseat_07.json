@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.seat.loveseat_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17985
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

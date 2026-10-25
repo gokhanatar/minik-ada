@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.rose_bush_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16685
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

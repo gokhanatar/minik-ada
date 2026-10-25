@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.play.basket_hoop_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 5172
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

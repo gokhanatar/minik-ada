@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.play.telescope_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17085
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

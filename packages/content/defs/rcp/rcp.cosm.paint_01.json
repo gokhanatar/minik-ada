@@ -1,0 +1,27 @@
+{
+  "id": "rcp.cosm.paint_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "cosmetic"
+  ],
+  "nameKey": "item.rcp.cosm.paint_01.name",
+  "origin": "base",
+  "station": "bld.community.market_01",
+  "stationLevel": 3,
+  "inputs": [
+    {
+      "id": "res.proc.paint_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.sign.chalk_board_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

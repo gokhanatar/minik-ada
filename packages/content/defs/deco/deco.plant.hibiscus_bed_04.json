@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.plant.hibiscus_bed_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4776
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

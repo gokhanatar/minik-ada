@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.rug.fringe_kilim_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17535
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

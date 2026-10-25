@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.prop.toy_ball_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 9335
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

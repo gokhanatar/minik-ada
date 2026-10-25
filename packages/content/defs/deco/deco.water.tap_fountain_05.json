@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.water.tap_fountain_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10760
+  },
   "kind": "decoration",
   "category": "water",
   "geo": {

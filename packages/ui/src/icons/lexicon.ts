@@ -245,6 +245,10 @@ const ENTRIES: IconEntry[] = [
   ]),
   material("cloth", [{ k: "disc", x: 18, y: 27, d: 20, tone: "lilac" }, { k: "wave", x: 26, y: 27, len: 16, amp: 4, periods: 1, t: 8, tone: "lilac", v: 3 }]),
   material("glass", [{ k: "rbox", x: 12, y: 8, w: 24, h: 32, r: 3, tone: "lagoon", v: 1 }, { k: "capsule", x1: 18, y1: 15, x2: 24, y2: 21, t: 3, tone: "paper", flat: true }]),
+  material("paint", [{ k: "rbox", x: 11, y: 16, w: 26, h: 24, r: 6, tone: "lagoon", v: 1 }, { k: "rbox", x: 11, y: 14, w: 26, h: 6, r: 3, tone: "paper", flat: true }, { k: "disc", x: 24, y: 29, d: 11, tone: "coral" }]),
+  material("pattern", [{ k: "rbox", x: 9, y: 11, w: 30, h: 26, r: 5, tone: "lilac" }, { k: "capsule", x1: 15, y1: 17, x2: 33, y2: 17, t: 3, tone: "paper", flat: true }, { k: "capsule", x1: 15, y1: 24, x2: 33, y2: 24, t: 3, tone: "paper", flat: true }, { k: "capsule", x1: 15, y1: 31, x2: 33, y2: 31, t: 3, tone: "paper", flat: true }]),
+  material("seedpack", [{ k: "rbox", x: 12, y: 10, w: 24, h: 30, r: 4, tone: "paper" }, { k: "leaf", x: 24, y: 24, w: 12, h: 7, rot: -35, tone: "grass" }, { k: "disc", x: 20, y: 32, d: 4, tone: "clay", flat: true }, { k: "disc", x: 28, y: 33, d: 4, tone: "clay", flat: true }]),
+  material("petal", [sparkle(24, 24, 22, { tone: "coral" }), { k: "disc", x: 24, y: 24, d: 8, tone: "honey" }]),
 
   // M. Genel durum
   e("icon.st.missing", "none", [{ k: "disc", x: 24, y: 22, d: 26, tone: "inkSoft", dash: true }, { k: "ring", x: 24, y: 40, d: 9, t: 2.5, tone: "inkSoft", flat: true }]),

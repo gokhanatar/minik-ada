@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.nature.starfish_mound_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 740
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

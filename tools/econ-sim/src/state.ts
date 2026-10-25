@@ -24,7 +24,7 @@ export interface OpenRequest {
   event: boolean;
 }
 
-export type UnlockKind = "as" | "bina" | "seviye" | "parsel" | "arastirma" | "tarif" | "sayfa" | "hayvan" | "kesif" | "aile" | "proje" | "hikaye";
+export type UnlockKind = "as" | "bina" | "seviye" | "parsel" | "arastirma" | "tarif" | "sayfa" | "hayvan" | "kesif" | "aile" | "proje" | "hikaye" | "ara";
 
 export interface UnlockEvent {
   t: number;
@@ -137,6 +137,10 @@ export interface SimState {
   accShelf: number;
   ep: number;
   shelf: number[];
+  /** Bu raf döngüsünde kalan kozmetik birim. */
+  cosLeft: number;
+  /** Kozmetik bütçesi: kazanılan Sikke'nin `share` oranı birikir, alım bundan düşer. */
+  cosBudget: number;
   noveltyKeys: Set<string>;
   photoWeeksUsed: number;
   activities: number;
@@ -152,6 +156,8 @@ export interface SimState {
   paidOwned: number;
   pageRewardNext: number;
   log: UnlockEvent[];
+  /** Ara açılım imleci (`cat.granular` dizini). */
+  granularIx: number;
   stats: SimStats;
   /** Botun o anki hedefi için ayrılmış malzeme (yan eylemler bunu yemez). */
   reserve: [number, number][];
@@ -240,7 +246,10 @@ export function createState(cfg: SimConfig, cat: Catalog, policy: Policy, profil
     accShelf: 0,
     ep: 0,
     shelf: new Array<number>(N_MATS).fill(0),
+    cosLeft: 0,
+    cosBudget: 0,
     noveltyKeys: new Set(),
+    granularIx: 0,
     photoWeeksUsed: 0,
     activities: 0,
     charParts: cfg.pages.charStart,

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.bar_stool_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2378
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

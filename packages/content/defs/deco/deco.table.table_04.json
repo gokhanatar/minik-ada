@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.table.table_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6734
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

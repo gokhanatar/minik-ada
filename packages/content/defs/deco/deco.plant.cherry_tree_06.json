@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.cherry_tree_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 12310
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

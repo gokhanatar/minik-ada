@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.sign.flag_pole_08.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19460
+  },
   "kind": "decoration",
   "category": "sign",
   "geo": {

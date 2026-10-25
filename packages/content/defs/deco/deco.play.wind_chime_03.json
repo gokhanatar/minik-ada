@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.play.wind_chime_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1828
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

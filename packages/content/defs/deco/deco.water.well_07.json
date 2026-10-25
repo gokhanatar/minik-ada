@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.water.well_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 18860
+  },
   "kind": "decoration",
   "category": "water",
   "geo": {

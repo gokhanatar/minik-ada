@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.deck_lounger_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17835
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

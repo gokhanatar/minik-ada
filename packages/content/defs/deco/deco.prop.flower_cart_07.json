@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.prop.flower_cart_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17185
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

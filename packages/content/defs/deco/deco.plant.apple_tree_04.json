@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.apple_tree_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4534
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.sign.chalk_board_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10110
+  },
   "kind": "decoration",
   "category": "sign",
   "geo": {

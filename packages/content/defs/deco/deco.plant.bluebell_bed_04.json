@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.plant.bluebell_bed_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4578
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

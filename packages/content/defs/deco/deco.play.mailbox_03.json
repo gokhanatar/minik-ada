@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.play.mailbox_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1696
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

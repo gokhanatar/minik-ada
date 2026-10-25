@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.barrel_side_table_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10410
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

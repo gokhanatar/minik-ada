@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.low_coffee_table_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3126
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

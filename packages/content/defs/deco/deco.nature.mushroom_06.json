@@ -10,6 +10,10 @@
   ],
   "nameKey": "item.deco.nature.mushroom_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 11710
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

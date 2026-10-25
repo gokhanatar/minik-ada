@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.mushroom_ground_lamp_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3896
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

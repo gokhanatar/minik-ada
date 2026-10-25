@@ -1,0 +1,27 @@
+{
+  "id": "rcp.cosm.seedpack_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "craft",
+    "cosmetic"
+  ],
+  "nameKey": "item.rcp.cosm.seedpack_01.name",
+  "origin": "base",
+  "station": "bld.community.market_01",
+  "stationLevel": 3,
+  "inputs": [
+    {
+      "id": "res.proc.seedpack_01",
+      "n": 1
+    }
+  ],
+  "output": {
+    "kind": "placeable",
+    "id": "deco.plant.daisy_bed_01",
+    "n": 1
+  },
+  "consume": "per_copy",
+  "refund": 100
+}

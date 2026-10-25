@@ -25,6 +25,7 @@ export interface RunResult {
   days: number;
   asByDay: Uint8Array;
   cpByDay: Float64Array;
+  epByDay: Float64Array;
   hoursByDay: Float64Array;
   sikkeByDay: Float64Array;
   parcelsByDay: Uint8Array;
@@ -66,7 +67,7 @@ export interface RunResult {
   capDay: number[];
   capDays: number[];
   as40Day: number;
-  final: { as: number; cp: number; sikke: number; parcels: number; pages: number; research: number; discoveries: number; inci: number; netHours: number; unique: number; creations: number };
+  final: { as: number; cp: number; sikke: number; parcels: number; pages: number; research: number; discoveries: number; inci: number; netHours: number; unique: number; creations: number; ep: number };
 }
 
 function sessionsFor(s: SimState, day: number): number[] {
@@ -100,6 +101,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     days: D,
     asByDay: new Uint8Array(D),
     cpByDay: new Float64Array(D),
+    epByDay: new Float64Array(D),
     hoursByDay: new Float64Array(D),
     sikkeByDay: new Float64Array(D),
     parcelsByDay: new Uint8Array(D),
@@ -140,7 +142,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     capDay: cfg.versions.map(() => -1),
     capDays: cfg.versions.map(() => 0),
     as40Day: -1,
-    final: { as: 1, cp: 0, sikke: 0, parcels: 0, pages: 0, research: 0, discoveries: 0, inci: 0, netHours: 0, unique: 0, creations: 0 },
+    final: { as: 1, cp: 0, sikke: 0, parcels: 0, pages: 0, research: 0, discoveries: 0, inci: 0, netHours: 0, unique: 0, creations: 0, ep: 0 },
   };
   let ti = 0;
   let pi = 0;
@@ -182,6 +184,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     // Gün sonu örnekleri.
     r.asByDay[day] = s.as;
     r.cpByDay[day] = s.cp;
+    r.epByDay[day] = s.ep;
     r.hoursByDay[day] = s.t / 3600;
     r.sikkeByDay[day] = s.sikke;
     r.parcelsByDay[day] = s.parcels;
@@ -257,6 +260,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     discoveries: s.discoveries,
     inci: s.inci,
     netHours: s.t / 3600,
+    ep: s.ep,
     unique: s.uniqueDecorTotal,
     creations: s.creations,
   };

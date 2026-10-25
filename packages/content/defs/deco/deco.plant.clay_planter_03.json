@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.clay_planter_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1160
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

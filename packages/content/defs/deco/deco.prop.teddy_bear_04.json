@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.prop.teddy_bear_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 5568
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

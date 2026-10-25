@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.round_side_table_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10635
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

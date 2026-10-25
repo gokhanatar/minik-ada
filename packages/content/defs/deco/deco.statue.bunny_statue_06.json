@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.statue.bunny_statue_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 14310
+  },
   "kind": "decoration",
   "category": "statue",
   "geo": {

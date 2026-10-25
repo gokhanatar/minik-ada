@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.nature.mossy_rock_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7685
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

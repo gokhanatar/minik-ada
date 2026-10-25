@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.log_bench_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 13935
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

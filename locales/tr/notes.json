@@ -4371,5 +4371,57 @@
   "item.rcp.deco.balance_beam_01.name": {
     "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır. Dekor tarifi: \"Denge kütüğü\" nesnesini üreten tarif.",
     "maxLen": 20
+  },
+  "item.res.proc.paint_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.cosm.paint_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.pattern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.cosm.pattern_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.seedpack_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.cosm.seedpack_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.res.proc.petal_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "item.rcp.cosm.petal_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "col.material.cosmetic_01.name": {
+    "context": "İçerik adı: katalog karosunun altında ve ekran okuyucuda; en çok 2 satır.",
+    "maxLen": 20
+  },
+  "ui.icon.res.paint": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.paint). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.pattern": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.pattern). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.seedpack": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.seedpack). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
+  },
+  "ui.icon.res.petal": {
+    "context": "İkon düğmesinin altındaki ikincil etiket (icon.res.petal). İkon tek başına anlatır; etiket kapatılabilir.",
+    "maxLen": 14
   }
 }

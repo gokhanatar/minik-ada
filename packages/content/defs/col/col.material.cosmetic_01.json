@@ -1,0 +1,29 @@
+{
+  "id": "col.material.cosmetic_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "collection",
+    "material"
+  ],
+  "nameKey": "col.material.cosmetic_01.name",
+  "origin": "base",
+  "kind": "material",
+  "entries": [
+    {
+      "ref": "res.proc.paint_01"
+    },
+    {
+      "ref": "res.proc.pattern_01"
+    },
+    {
+      "ref": "res.proc.seedpack_01"
+    },
+    {
+      "ref": "res.proc.petal_01"
+    }
+  ],
+  "rewards": [],
+  "frozen": false
+}

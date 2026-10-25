@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.dining_table_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 14460
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

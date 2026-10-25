@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.path.plank_path_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8010
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

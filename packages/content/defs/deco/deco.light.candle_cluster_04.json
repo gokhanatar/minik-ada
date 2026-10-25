@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.light.candle_cluster_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3786
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

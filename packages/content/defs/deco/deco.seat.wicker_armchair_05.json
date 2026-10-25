@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.seat.wicker_armchair_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10085
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

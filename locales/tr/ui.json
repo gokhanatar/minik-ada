@@ -165,5 +165,9 @@
   "photo.ui.watermark": "Filigran",
   "photo.ui.preset": "Kadraj",
   "photo.ui.ok": "Tamam",
-  "photo.ui.erase": "Sil"
+  "photo.ui.erase": "Sil",
+  "ui.icon.res.paint": "Boya paketi",
+  "ui.icon.res.pattern": "Desen kalıbı",
+  "ui.icon.res.seedpack": "Tohum paketi",
+  "ui.icon.res.petal": "Çiçek paketi"
 }

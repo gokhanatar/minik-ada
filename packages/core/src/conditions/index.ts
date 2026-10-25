@@ -109,6 +109,11 @@ export function countPlaced(root: SaveRoot, content: ContentLookup, f: PlacedFil
   return n;
 }
 
+/** İlerleme puanı (docs/24 §3.12 ara açılımlar): Emek Puanı toplamı + CP / 5 (aşağı yuvarlı). Oynadıkça artar; saatle değil (K15). */
+export function progressOf(root: SaveRoot, island: number): number {
+  return (root.inventory.effort?.total ?? 0) + Math.floor((root.islands[island]?.cp ?? 0) / 5);
+}
+
 function hasDefIx(list: unknown, root: SaveRoot, id: string): boolean {
   const ix = idIndex(root, id);
   return ix >= 0 && arr(list).includes(ix);
@@ -149,6 +154,8 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
     }
     case "parcels_gte":
       return (root.islands[island]?.parcels.length ?? 0) >= c.value;
+    case "progress_gte":
+      return progressOf(root, island) >= c.value;
     case "placed":
       return countPlaced(root, content, { id: c.id, tag: c.tag, zoneTag: c.zoneTag, skipBuildings: c.skipBuildings, skipGather: c.skipGather }, island) >= c.count;
     case "creations_gte": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.fern_bush_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16385
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

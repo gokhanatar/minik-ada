@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.oil_lamp_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7438
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.play.soccer_goal_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1784
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

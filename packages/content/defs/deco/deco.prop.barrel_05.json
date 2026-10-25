@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.prop.barrel_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 9110
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

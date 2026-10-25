@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.rug.patchwork_rug_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 13585
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

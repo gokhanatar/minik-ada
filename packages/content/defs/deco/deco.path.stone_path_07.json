@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.path.stone_path_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16135
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

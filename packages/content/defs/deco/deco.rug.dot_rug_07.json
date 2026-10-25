@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.rug.dot_rug_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17485
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

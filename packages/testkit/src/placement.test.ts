@@ -18,6 +18,12 @@ const fundProcessed = (s: Store) => {
   for (const id of ["res.proc.plank_01", "res.proc.cloth_01", "res.proc.brick_01", "res.proc.glass_01"]) s.dispatch({ type: "economy.grant", payload: { id, n: 50, reason: "test" } }, "system");
 };
 
+/** Varyant seçenekleri ara açılım eşiğiyle kilitlidir (docs/24 §3.12); QA botu önce ilerleme puanını doldurur. */
+const openVariant = (s: Store, id: string) => {
+  if (!content.get<{ variantOf?: string }>(id)?.variantOf) return;
+  for (let i = 0; i < 21; i++) s.dispatch({ type: "gather.effort", payload: { n: 1000, cat: "place", island: 0 } }, "system");
+};
+
 describe("yerleştirme", () => {
   it("geçerli yerleştirme tarifi uygular, ilk kopyada CP verir; kaldırma %100 iade eder", () => {
     const s = newGameStore(content);
@@ -124,6 +130,33 @@ describe("yerleştirme", () => {
   });
 });
 
+describe("ara açılım: kilitli varyant", () => {
+  it("kilitli varyant ilerleme eşiği geçilene dek yerleştirilemez; aile kökü ve ilk varyant baştan açıktır", () => {
+    const locked = content.withPrefix("deco").filter((id) => (content.get<{ unlock?: { type: string } }>(id)?.unlock?.type ?? "") === "progress_gte");
+    expect(locked.length).toBeGreaterThan(900);
+    const id = locked.find((x) => content.get<{ spatial: { placementRule: string } }>(x)!.spatial.placementRule === "ground" && content.get<{ unlock: { value: number } }>(x)!.unlock.value > 5000)!;
+    expect(id).toBeDefined();
+    const need = (content.get<{ unlock: { value: number } }>(id)!.unlock).value;
+    const s = newGameStore(content);
+    fundStore(s);
+    fundProcessed(s);
+    const r = place(s, id, 0, 0);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe("locked");
+    for (let n = 0; n < need; n += 1000) s.dispatch({ type: "gather.effort", payload: { n: Math.min(1000, need - n), cat: "place", island: 0 } }, "system");
+    const r2 = place(s, id, 0, 0);
+    expect(r2.ok, `${id} ${JSON.stringify(r2)} ${JSON.stringify(s.getRoot().inventory.effort)}`).toBe(true);
+    // Her ailenin ilk varyantı kilitsizdir (kök + 1 seçenek baştan).
+    const families = new Set(content.withPrefix("deco").map((x) => content.get<{ variantOf?: string }>(x)?.variantOf).filter((x): x is string => !!x));
+    for (const root of families) {
+      const open = content.withPrefix("deco").filter((x) => content.get<{ variantOf?: string; unlock?: unknown }>(x)?.variantOf === root && !content.get<{ unlock?: unknown }>(x)?.unlock);
+      expect(open.length, root).toBeGreaterThanOrEqual(1);
+    }
+    // En geç eşik 1.0 sürümünün sonunu (AS 25, P 20.304) aşmaz.
+    for (const x of locked) expect(content.get<{ unlock: { value: number } }>(x)!.unlock.value).toBeLessThanOrEqual(20_304);
+  });
+});
+
 describe("QA botu (G4): her nesne x her izinli dönüş", () => {
   it("boş adada merkezde her dönüşte geçerli; yerleştir-kaldır ekonomiyi değiştirmez", () => {
     const failures: string[] = [];
@@ -133,6 +166,7 @@ describe("QA botu (G4): her nesne x her izinli dönüş", () => {
         const s = newGameStore(content);
         fundStore(s);
         fundProcessed(s);
+        openVariant(s, id);
         const before = JSON.stringify(s.getRoot().wallet.currencies) + JSON.stringify(s.getRoot().inventory.materials);
         const r = place(s, id, 0, 0, yaw);
         if (!r.ok) {
@@ -153,6 +187,7 @@ describe("QA botu (G4): her nesne x her izinli dönüş", () => {
       const s = newGameStore(content);
       fundStore(s);
       fundProcessed(s);
+      openVariant(s, id);
       place(s, id, 0, 0);
       const v = validatePlacement(s.getRoot(), content, { ref: id, transform: { pos: [0, 0, 0], yaw: 0, scale: [4, 4, 4] } });
       expect(["INTERSECTING", "OVERLAPPING", "OCCUPIED", "WARNING", "VALID"]).toContain(v.status);

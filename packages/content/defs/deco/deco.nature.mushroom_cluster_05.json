@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.nature.mushroom_cluster_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7735
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

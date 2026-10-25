@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.poppy_bed_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1410
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

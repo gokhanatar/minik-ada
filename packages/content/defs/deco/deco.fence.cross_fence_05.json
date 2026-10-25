@@ -15,6 +15,10 @@
   ],
   "nameKey": "item.deco.fence.cross_fence_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7086
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

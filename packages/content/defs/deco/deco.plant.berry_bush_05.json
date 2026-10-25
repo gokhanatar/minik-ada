@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.berry_bush_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8160
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

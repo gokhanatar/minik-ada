@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.play.balance_beam_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1608
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

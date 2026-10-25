@@ -10,6 +10,10 @@
   ],
   "nameKey": "item.deco.plant.bush_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8235
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

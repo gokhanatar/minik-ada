@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.open_bookshelf_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6668
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

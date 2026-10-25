@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.play.music_box_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 12960
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

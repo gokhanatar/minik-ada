@@ -38,6 +38,8 @@ export type Condition =
   | { type: "collection_page"; id: string; page: number }
   | { type: "affinity_gte"; affinity: z.infer<typeof AffinityId>; value: number }
   | { type: "parcels_gte"; value: number }
+  /** İlerleme puanı: Emek Puanı toplamı + CP / 5 (docs/24 §3.12 ara açılımlar). */
+  | { type: "progress_gte"; value: number }
   | { type: "placed"; tag?: string; id?: string; count: number; zoneTag?: string; skipBuildings?: boolean; skipGather?: boolean }
   | { type: "creations_gte"; value: number; minParts?: number }
   | { type: "pet_owned"; id: string }
@@ -61,6 +63,7 @@ export const Condition: z.ZodType<Condition> = z.lazy(() =>
     z.object({ type: z.literal("collection_page"), id: ContentId, page: int().min(0) }),
     z.object({ type: z.literal("affinity_gte"), affinity: AffinityId, value: int().min(1).max(10) }),
     z.object({ type: z.literal("parcels_gte"), value: int().min(1) }),
+    z.object({ type: z.literal("progress_gte"), value: int().min(1) }),
     z.object({ type: z.literal("placed"), tag: Tag.optional(), id: ContentId.optional(), count: int().min(1), zoneTag: Tag.optional(), skipBuildings: z.boolean().optional(), skipGather: z.boolean().optional() }),
     z.object({ type: z.literal("creations_gte"), value: int().min(1), minParts: int().min(1).optional() }),
     z.object({ type: z.literal("pet_owned"), id: ContentId }),

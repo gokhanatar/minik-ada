@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.tropical_hammock_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6228
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

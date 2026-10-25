@@ -108,6 +108,7 @@ Her sayfa: 60 CP + İnci sütunundaki miktar + özel ödül. Toplam: 2.580 CP, 1
 | 29 | Bina | Merak (İskele, Gözlemevi, Usta Kulübesi, Laboratuvar) | 4 | 3 | Güneş saati (dekor; zaman göstermez, gölgesi Gök Kadranı'nı izler) |
 | 30 | Bina | Şenlik (Pazar, Meydan, Müzik Stüdyosu, Spor Sahası) | 4 | 4 | Meydan çeşmesi (büyük dekor) |
 | 31 | Malzeme | Malzemeler | 10 | 2 | Malzeme sandığı (dekor) |
+| - | Malzeme | Süs malzemeleri (Boya paketi, Desen kalıbı, Tohum paketi, Çiçek paketi; eco4, `col.material.cosmetic_01`) | 4 | - | **Ödülsüz sayfa** (43 ödüllü sayfa ve 136 İnci toplamı korunur, V-K09; her `res` tam bir sayfada olmalı). Pazar kozmetik yutağı: docs/24 §3.10 |
 | 32 | Tema | Temalar ve Zeminler (2 ada teması + 6 zemin boyası) | 8 | 2 | Özel zemin boyası: çiçekli çim |
 | 33 | Müzik | Gündüz Plakları | 6 | 4 | Gramofon (Canlandır: ses) |
 | 34 | Müzik | Gece Plakları | 6 | 4 | Ada müziği katmanı: ninni |

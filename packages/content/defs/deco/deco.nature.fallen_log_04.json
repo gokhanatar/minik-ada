@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.nature.fallen_log_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4072
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

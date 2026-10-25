@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.seat.floor_cushion_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 13835
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

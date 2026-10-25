@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.play.bird_feeder_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8885
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.garden_swing_seat_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 9860
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.sign.pennant_pole_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6360
+  },
   "kind": "decoration",
   "category": "sign",
   "geo": {

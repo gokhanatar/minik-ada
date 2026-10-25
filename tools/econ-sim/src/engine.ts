@@ -60,6 +60,7 @@ export function earn(s: SimState, n0: number, reason: string, exempt = false): v
   const n = mul === undefined ? n0 : Math.max(0, r5(n0 * mul));
   if (n <= 0) return;
   s.sikke += n;
+  s.cosBudget += n * s.cfg.cosmetics.share;
   s.stats.sikkeIn[reason] = (s.stats.sikkeIn[reason] ?? 0) + n;
 }
 
@@ -109,7 +110,18 @@ export function grantCp(s: SimState, ch: Channel, base: number, key: string | nu
     else s.stats.cpNovel21 += n;
   }
   recomputeAs(s);
+  drainGranular(s);
   return n;
+}
+
+/** Ara açılımlar: EP eşiği geçilmiş ve sürüm AS tavanı yetiyorsa açılım olayı yazar (aynı kare tek olay). */
+export function drainGranular(s: SimState): void {
+  const g = s.cat.granular;
+  const p = s.ep + s.cfg.granular.cpWeight * s.cp;
+  while (s.granularIx < g.length && p >= g[s.granularIx]!.ep && g[s.granularIx]!.minCap <= s.asCap) {
+    s.granularIx++;
+    if (s.t > 0) logUnlock(s, "ara");
+  }
 }
 
 export function recomputeAs(s: SimState): void {
@@ -230,6 +242,7 @@ export function addEp(s: SimState, e: number, cat: EpCat, harvested = -1): void 
   if (e <= 0) return;
   const eff = s.cfg.effort;
   s.ep += e;
+  drainGranular(s);
   for (const r of RAWS) {
     if (cat === "harvest" && r === harvested) continue; // tür kendini yenileyemez
     if (s.nodes[r]!.length === 0) continue; // core applyEffort: noktası olmayan tür birikim almaz
@@ -254,7 +267,7 @@ export function addEp(s: SimState, e: number, cat: EpCat, harvested = -1): void 
     spawnRequest(s);
     s.accReq -= eff.requestSpawn;
   }
-  if (lvl(s, "pazar") >= 2) {
+  if (lvl(s, "pazar") >= Math.min(2, s.cfg.cosmetics.enabled ? s.cfg.cosmetics.minPazarLevel : 2)) {
     s.accShelf += e;
     while (s.accShelf >= eff.shelfRefresh) {
       refreshShelf(s);
@@ -284,6 +297,20 @@ export function addEp(s: SimState, e: number, cat: EpCat, harvested = -1): void 
 function refreshShelf(s: SimState): void {
   const sh = s.cfg.market.shelf;
   for (let m = 0; m < N_MATS; m++) s.shelf[m] = m <= 3 ? sh.common : m <= 5 ? sh.rare : sh.refined;
+  s.cosLeft = s.cfg.cosmetics.products * s.cfg.cosmetics.perCycle;
+}
+
+/** Kozmetik paketin birim fiyatı (AS'ye göre; en az 5). */
+export const cosmeticPrice = (s: SimState): number => Math.max(5, r5(s.cfg.cosmetics.unitBase * gScale(s.cfg, s.as)));
+
+/** Kozmetik paket al ve kullan: tek ziyarette `n` birim (tüketilir; CP yok, EP = zanaat). */
+export function buyCosmetic(s: SimState, n: number): number {
+  const price = cosmeticPrice(s);
+  s.cosLeft -= n;
+  s.cosBudget -= price * n;
+  pay(s, price * n, "kozmetik");
+  addEp(s, s.cfg.effort.ep.craftItem * n, "craft");
+  return spend(s, s.cfg.times.market + s.cfg.times.craftUnit * n);
 }
 
 // ---------------------------------------------------------------- istekler (docs/20 §3.5)
@@ -969,6 +996,7 @@ export function setVersion(s: SimState, vIx: number): void {
   }
   // docs/24 §3.3: tavan yükselince birikmiş CP geriye dönük işlenir.
   recomputeAs(s);
+  drainGranular(s);
   refreshUnlocks(s);
 }
 

@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.water.water_stone_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 14835
+  },
   "kind": "decoration",
   "category": "water",
   "geo": {

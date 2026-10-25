@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.rug.geo_kilim_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 5766
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.path.star_tile_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 12085
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

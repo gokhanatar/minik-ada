@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.statue.whale_statue_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10385
+  },
   "kind": "decoration",
   "category": "statue",
   "geo": {

@@ -14,6 +14,10 @@
   ],
   "nameKey": "item.deco.fence.brick_wall_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 120
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

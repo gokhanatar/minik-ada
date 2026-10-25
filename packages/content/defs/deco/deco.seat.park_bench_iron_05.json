@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.park_bench_iron_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 9985
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

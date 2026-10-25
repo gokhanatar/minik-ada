@@ -142,7 +142,13 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         else if (rd?.category !== it.category) issues.push({ rule: "V-P13", file, id, message: "varyant ailesiyle aynı kategoride olmalı" });
         if (prefix === "deco" && (it as Decoration).cpValue !== 0) issues.push({ rule: "V-P13", file, id, message: "varyant CP vermez (cpValue 0): aile kökü bir kez sayılır" });
         if (it.bakedColors && it.bakedColors.length !== it.colorChannels) issues.push({ rule: "V-P13", file, id, message: "bakedColors uzunluğu colorChannels'a eşit olmalı" });
-      } else if (it.bakedColors) issues.push({ rule: "V-P13", file, id, message: "bakedColors yalnızca varyantta olur" });
+        // Ara açılım (docs/24 §3.12): varyant seçeneği yalnızca ilerleme eşiğiyle kilitlenir ve eşik 1.0 sürümünün sonunu (AS 25, P 20.304) aşmaz.
+        const un = it.unlock as { type?: string; value?: number } | undefined;
+        if (un && (un.type !== "progress_gte" || (un.value ?? 0) > 20_304)) issues.push({ rule: "V-U01", file, id, message: "varyant kilidi yalnızca progress_gte olabilir ve 20.304'ü aşmaz" });
+      } else {
+        if (it.bakedColors) issues.push({ rule: "V-P13", file, id, message: "bakedColors yalnızca varyantta olur" });
+        if (JSON.stringify(it.unlock ?? {}).includes('"progress_gte"')) issues.push({ rule: "V-U01", file, id, message: "progress_gte yalnızca varyantta kullanılır (ailenin kökü her zaman açık)" });
+      }
       if (it.sourcePlan) {
         // Aç ve değiştir (docs/14 §3.11): kaynak plan yapı parçalarından kurulu, <= 40 parça, modülsüz.
         const pl = PlanBody.safeParse(it.sourcePlan);

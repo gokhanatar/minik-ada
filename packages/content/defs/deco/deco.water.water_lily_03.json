@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.water.water_lily_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3324
+  },
   "kind": "decoration",
   "category": "water",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.sign.flower_arch_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6316
+  },
   "kind": "decoration",
   "category": "sign",
   "geo": {

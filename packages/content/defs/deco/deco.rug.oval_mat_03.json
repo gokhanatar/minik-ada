@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.rug.oval_mat_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2246
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

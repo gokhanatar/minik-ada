@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.work_bench_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 18685
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

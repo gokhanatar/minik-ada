@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.play.kite_pole_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 5194
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

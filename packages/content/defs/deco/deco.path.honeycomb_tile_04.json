@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.path.honeycomb_tile_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4358
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

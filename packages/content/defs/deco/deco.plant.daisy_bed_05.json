@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.daisy_bed_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8335
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

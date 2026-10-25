@@ -31,7 +31,8 @@ export function unlockTotal10(cfg: SimConfig, cat: Catalog): number {
   const recipes = cat.recipes.filter((r) => r.kind !== "process").length + cat.decor.filter((d) => d.vIx === 0 && (d.source === "as" || d.source === "request")).length;
   const pages = cat.pages.filter((p) => p.vIx === 0).length;
   const disc = cat.disc.filter((x) => x.vIx === 0).length;
-  return cap - 1 + levels + parcels + kts + research + recipes + pages + 3 + disc + 3;
+  const granular = cat.granular.filter((g) => g.minCap <= cap).length;
+  return granular + cap - 1 + levels + parcels + kts + research + recipes + pages + 3 + disc + 3;
 }
 
 function arg(name: string): string | undefined {

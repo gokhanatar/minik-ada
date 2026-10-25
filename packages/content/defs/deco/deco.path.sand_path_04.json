@@ -14,6 +14,10 @@
   ],
   "nameKey": "item.deco.path.sand_path_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4446
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

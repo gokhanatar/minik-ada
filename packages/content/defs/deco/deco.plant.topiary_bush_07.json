@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.plant.topiary_bush_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16735
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

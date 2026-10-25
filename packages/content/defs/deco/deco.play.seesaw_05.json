@@ -10,6 +10,10 @@
   ],
   "nameKey": "item.deco.play.seesaw_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8985
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

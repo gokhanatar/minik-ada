@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.hyacinth_bed_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1280
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

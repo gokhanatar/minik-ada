@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.nature.crystal_rock_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7560
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

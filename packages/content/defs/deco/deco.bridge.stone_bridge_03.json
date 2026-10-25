@@ -14,6 +14,10 @@
   ],
   "nameKey": "item.deco.bridge.stone_bridge_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 20
+  },
   "kind": "decoration",
   "category": "bridge",
   "geo": {

@@ -77,11 +77,11 @@
     "decor": 1317,
     "characterParts": 120,
     "pets": 3,
-    "recipes": 220,
+    "recipes": 224,
     "quests": 64,
     "events": 2,
     "npcs": 8,
-    "collections": 45,
+    "collections": 46,
     "research": 32
   },
   "flagsOff": [

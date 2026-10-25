@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.garden_stone_lamp_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3808
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

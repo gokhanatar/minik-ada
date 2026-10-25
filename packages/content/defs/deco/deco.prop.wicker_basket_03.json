@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.prop.wicker_basket_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2114
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

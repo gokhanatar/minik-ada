@@ -1,0 +1,28 @@
+{
+  "id": "res.proc.paint_01",
+  "ver": 1,
+  "since": "1.0.0",
+  "pack": "core",
+  "tags": [
+    "processed",
+    "market",
+    "cosmetic",
+    "paint"
+  ],
+  "nameKey": "item.res.proc.paint_01.name",
+  "origin": "base",
+  "class": "processed",
+  "caps": [
+    12,
+    24,
+    40,
+    60,
+    90,
+    120
+  ],
+  "sellCoin": 5,
+  "buyLimitPerCycle": 48,
+  "geo": {
+    "recipe": "res.proc.glass"
+  }
+}

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.rug.picnic_cloth_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17635
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

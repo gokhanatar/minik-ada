@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.water.water_reed_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10810
+  },
   "kind": "decoration",
   "category": "water",
   "geo": {

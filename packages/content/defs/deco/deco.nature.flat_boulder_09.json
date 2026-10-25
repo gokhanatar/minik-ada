@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.nature.flat_boulder_09.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19835
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

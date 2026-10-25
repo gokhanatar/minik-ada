@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.cafe_round_table_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6536
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

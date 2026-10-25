@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.bamboo_torch_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7284
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

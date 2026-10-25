@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.plant.birch_tree_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16210
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

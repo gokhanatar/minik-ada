@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.oak_tree_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 8535
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

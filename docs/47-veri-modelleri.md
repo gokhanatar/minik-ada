@@ -142,6 +142,7 @@ type Condition =
   | { type: "collection_page"; id: ContentId; page: number }
   | { type: "affinity_gte"; affinity: AffinityId; value: number }   // 1..10
   | { type: "parcels_gte"; value: number }
+  | { type: "progress_gte"; value: number }         // Emek Puanı toplamı + floor(CP / 5) >=; yalnızca dekor varyantı kilidi (ara açılım, docs/24 §3.12)
   | { type: "placed"; tag?: string; id?: ContentId; count: number; zoneTag?: string } // şu an adada duran
   | { type: "creations_gte"; value: number; minParts?: number }
   | { type: "pet_owned"; id: ContentId }

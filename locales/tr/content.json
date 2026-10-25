@@ -917,5 +917,14 @@
   "item.deco.play.sandbox_01.name": "Kum havuzu",
   "item.rcp.deco.sandbox_01.name": "Kum havuzu tarifi",
   "item.deco.play.balance_beam_01.name": "Denge kütüğü",
-  "item.rcp.deco.balance_beam_01.name": "Denge kütüğü tarifi"
+  "item.rcp.deco.balance_beam_01.name": "Denge kütüğü tarifi",
+  "item.res.proc.paint_01.name": "Boya paketi",
+  "item.rcp.cosm.paint_01.name": "Boyalı tabela",
+  "item.res.proc.pattern_01.name": "Desen kalıbı",
+  "item.rcp.cosm.pattern_01.name": "Desenli halı",
+  "item.res.proc.seedpack_01.name": "Tohum paketi",
+  "item.rcp.cosm.seedpack_01.name": "Papatya tarhı",
+  "item.res.proc.petal_01.name": "Çiçek paketi",
+  "item.rcp.cosm.petal_01.name": "Paket çiçeği",
+  "col.material.cosmetic_01.name": "Süs malzemeleri"
 }

@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.table.garden_shelf_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3060
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

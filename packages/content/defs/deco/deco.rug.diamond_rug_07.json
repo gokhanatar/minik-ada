@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.rug.diamond_rug_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17460
+  },
   "kind": "decoration",
   "category": "rug",
   "geo": {

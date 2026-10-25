@@ -15,6 +15,10 @@
   ],
   "nameKey": "item.deco.fence.adobe_wall_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3478
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

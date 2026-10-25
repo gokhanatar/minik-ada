@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.sign.entry_arch_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6272
+  },
   "kind": "decoration",
   "category": "sign",
   "geo": {

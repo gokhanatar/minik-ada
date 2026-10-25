@@ -10,6 +10,7 @@
 - Yeni sürüm eski oyuncudan bir şey geri almaz: hiçbir içerik silinmez, hiçbir ücretsiz özellik ücretli olmaz, kayıt her zaman ileri taşınır (geçiş zinciri, `docs/39`).
 - K15 ve K20 tüm sürümlerde geçerlidir: zamanlayıcı yok; yaratıcılık paraya ya da öğütmeye kilitlenmez.
 - Çevrim içi açıldıktan sonra da oyun çevrim içi kapalıyken eksiksiz çalışır (plan §7.10 sözleşmesi).
+- **Ara açılım yazım yükü (docs/24 §3.12, eco4).** Her içerik sürümü, ilerleme puanı (Emek Puanı + CP / 5) adımlarında açılan küçük "yeni seçilebilir şey" getirir (renk, desen, dekor varyantı, parça türü; `unlock: progress_gte`). Simülatörün A2/A3 yeşili için gereken adet: 1.0 = 858 (gerçek içerikte karşılandı: 947 varyant kilidi), 1.1 = 445, 1.2 = 1.383, 1.3 = 1.260, 1.4 = 3.126 (toplam 7.072). Sürüm paketi bu adedi karşılamıyorsa A2/A3 kırmızıya döner; adım başına birden çok varyant sayılabilir (1.0'da 1,1).
 
 ## 2. Kararlar
 

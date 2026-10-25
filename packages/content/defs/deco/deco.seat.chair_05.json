@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.seat.chair_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 9785
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

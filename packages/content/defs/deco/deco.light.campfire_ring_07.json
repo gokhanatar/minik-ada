@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.campfire_ring_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 15285
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

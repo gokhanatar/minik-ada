@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.nature.gravel_pile_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4116
+  },
   "kind": "decoration",
   "category": "nature",
   "geo": {

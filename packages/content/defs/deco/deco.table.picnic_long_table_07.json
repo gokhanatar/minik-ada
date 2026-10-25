@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.picnic_long_table_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 18610
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

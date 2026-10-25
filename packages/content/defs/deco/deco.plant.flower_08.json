@@ -10,6 +10,10 @@
   ],
   "nameKey": "item.deco.plant.flower_08.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19260
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

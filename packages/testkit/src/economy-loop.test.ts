@@ -352,6 +352,34 @@ describe("ekonomi döngüsü: ileri kazanç ve harcama yolları", () => {
     expect(bal(s, SIKKE)).toBe(c - offer.price);
   });
 
+  it("Pazar kozmetik paketi: AS'ye göre fiyatlı, tekrar alınır, tarifle tüketilir (A5 yutağı)", () => {
+    const s = setup(17);
+    ok(s, "building.build", { id: "bld.community.market_01", pos: [80, 0, 0], yaw: 0 });
+    ok(s, "building.upgrade", { id: "bld.community.market_01", expectedLevel: 1 });
+    // L3 "sipariş": II. kademe araştırma ister (Kütüphane L2, Yaşam dalı).
+    ok(s, "building.build", { id: "bld.knowledge.library_01", pos: [0, 0, -80], yaw: 0 });
+    ok(s, "building.upgrade", { id: "bld.knowledge.library_01", expectedLevel: 1 });
+    s.dispatch({ type: "economy.grant", payload: { id: ILHAM, n: 400, reason: "test" } } as never, "system");
+    ok(s, "research.unlock", { id: "research.yasam.bulusma_01" });
+    ok(s, "research.unlock", { id: "research.yasam.istek_01" });
+    ok(s, "building.upgrade", { id: "bld.community.market_01", expectedLevel: 2 });
+    const PAINT = "res.proc.paint_01";
+    const unit = market.buyUnit(content, s.getRoot(), PAINT);
+    // 5 * g(17) * 2: AS'ye göre ölçeklenir (docs/24 §3.5, §3.10).
+    expect(unit).toBeGreaterThan(market.buyUnit(content, setup(5).getRoot(), PAINT));
+    const before = bal(s, SIKKE);
+    ok(s, "market.buy", { id: PAINT, n: 3 });
+    expect(bal(s, SIKKE)).toBe(before - unit * 3);
+    expect(bal(s, PAINT)).toBe(3);
+    // Tekrar alınabilir: aynı döngüde ikinci alım da geçer; raf sınırı döngü başına 48.
+    ok(s, "market.buy", { id: PAINT, n: 2 });
+    const r = s.dispatch({ type: "market.buy", payload: { id: PAINT, n: 48 } } as never);
+    expect(r.ok).toBe(false);
+    // Paket tarifle tüketilir; ödeme avantajı yok (yalnızca Sikke).
+    ok(s, "craft.make", { recipe: "rcp.cosm.paint_01", qty: 1 });
+    expect(bal(s, PAINT)).toBe(4);
+  });
+
   it("parsel: AS kapısı ve bedel Sikke + malzeme harcar; keşif Sikke kazandırır", () => {
     const s = setup(5);
     const before = bal(s, SIKKE);

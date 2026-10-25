@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.fence.picket_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 7174
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

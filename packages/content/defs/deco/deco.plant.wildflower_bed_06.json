@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.wildflower_bed_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 12785
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

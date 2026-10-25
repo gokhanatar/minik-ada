@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.sign.shop_sign_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2840
+  },
   "kind": "decoration",
   "category": "sign",
   "geo": {

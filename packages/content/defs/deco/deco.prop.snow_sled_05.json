@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.prop.snow_sled_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 9260
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

@@ -15,6 +15,10 @@
   ],
   "nameKey": "item.deco.fence.flower_hedge_09.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19635
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

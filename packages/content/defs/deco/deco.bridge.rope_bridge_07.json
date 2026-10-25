@@ -15,6 +15,10 @@
   ],
   "nameKey": "item.deco.bridge.rope_bridge_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 14885
+  },
   "kind": "decoration",
   "category": "bridge",
   "geo": {

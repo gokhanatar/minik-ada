@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.lavender_bush_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 4842
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

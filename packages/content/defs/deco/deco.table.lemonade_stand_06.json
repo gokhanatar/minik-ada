@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.table.lemonade_stand_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 14510
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

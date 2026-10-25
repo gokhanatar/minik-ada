@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.willow_tree_08.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19310
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

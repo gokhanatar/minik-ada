@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.fence.garden_gate_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3588
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

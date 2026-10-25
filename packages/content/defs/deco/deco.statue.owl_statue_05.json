@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.statue.owl_statue_05.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 10335
+  },
   "kind": "decoration",
   "category": "statue",
   "geo": {

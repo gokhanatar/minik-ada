@@ -14,6 +14,10 @@
   ],
   "nameKey": "item.deco.fence.rope_fence_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 11185
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

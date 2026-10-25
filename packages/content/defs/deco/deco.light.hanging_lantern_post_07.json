@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.hanging_lantern_post_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 15360
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

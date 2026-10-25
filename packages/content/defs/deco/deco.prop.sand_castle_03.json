@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.prop.sand_castle_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1982
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

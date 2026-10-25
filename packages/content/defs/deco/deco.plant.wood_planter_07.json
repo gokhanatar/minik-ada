@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.plant.wood_planter_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16835
+  },
   "kind": "decoration",
   "category": "plant",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.hook_paper_lantern_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 400
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.play.swing_frame_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17060
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

@@ -84,6 +84,14 @@ describe("koşul dili: durum tipleri", () => {
     expect(ev(r, { type: "as_gte", value: 8 })).toBe(false);
   });
 
+  it("progress_gte: Emek Puanı + CP / 5", () => {
+    let r = base();
+    expect(ev(r, { type: "progress_gte", value: 1 })).toBe(false);
+    r = { ...r, inventory: { ...r.inventory, effort: { total: 30, work: 0, acc: {} } }, islands: r.islands.map((i) => ({ ...i, cp: 99 })) };
+    expect(ev(r, { type: "progress_gte", value: 49 })).toBe(true);
+    expect(ev(r, { type: "progress_gte", value: 50 })).toBe(false);
+  });
+
   it("building: kurulu, seviye, uzmanlık", () => {
     let r = base();
     const c: Condition = { type: "building", id: "bld.home.house_01" };

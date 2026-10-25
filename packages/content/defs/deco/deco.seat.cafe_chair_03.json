@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.cafe_chair_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2422
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

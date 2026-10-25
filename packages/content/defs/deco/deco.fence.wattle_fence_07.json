@@ -15,6 +15,10 @@
   ],
   "nameKey": "item.deco.fence.wattle_fence_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 15235
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

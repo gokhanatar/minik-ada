@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.writing_desk_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 3258
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

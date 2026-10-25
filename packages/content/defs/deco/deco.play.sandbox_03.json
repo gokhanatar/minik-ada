@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.play.sandbox_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1740
+  },
   "kind": "decoration",
   "category": "play",
   "geo": {

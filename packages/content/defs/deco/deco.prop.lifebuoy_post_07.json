@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.prop.lifebuoy_post_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17210
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

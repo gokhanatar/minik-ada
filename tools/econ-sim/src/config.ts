@@ -437,6 +437,15 @@ export const DEFAULT_CONFIG = {
   /** docs/23 §3.2 taban değer `v` (içerik `sellCoin` ile denetlenir). */
   baseValue: { odun: 2, tas: 2, lif: 2, kil: 3, metal: 6, kristal: 15, tahta: 5, tugla: 8, kumas: 7, cam: 20 } as Record<Mat, number>,
   market: { botBuysRefined: false, sellFactor: 0.25, buyFactor: 2, shelf: { common: 20, rare: 6, refined: 10 }, merchantPriceN: 2.5 }, // docs/24 §3.10
+  /**
+   * Pazar kozmetik ürünleri (eco4, A5 yutağı): AS'ye göre fiyatlanan, tekrar alınabilen, tüketilen paketler
+   * (boya paleti, desen kalıbı, tohum/çiçek paketi). Birim fiyat `r5(unitBase * g(AS))`; raf her `shelfRefresh` EP'de
+   * yenilenir, ürün başına `perCycle` birim. Ödeme avantajı yok, CP yok (tüketim EP verir). Bot, kazandığı Sikke'nin `share`
+   * kadarını bu paketlere harcar; en ucuz açık hedefin `reserveMul` katı ve `horizonSec` içinde hazır olacak hedeflerin
+   * Sikke'si cüzdanda kalır (gündelik profil de alır). `share` A5 ile A6/A8/A16 arasındaki dengeyi kurar (docs/24 §3.12 "Bilinen açık").
+   * İçerik karşılığı: `packages/content/defs/res/res.cosm.*` + `rules/market.json` `cosmetics`.
+   */
+  cosmetics: { enabled: true, minPazarLevel: 3, products: 4, perCycle: 48, unitBase: 10, reserveMul: 1.5, horizonSec: 900, share: 0.07 },
   /** docs/09 §3.4: `P(n) = 200 * 1.35^n` + kademeli yuvarlama; aday parçalı formül docs/24 §8 madde 4. */
   parcel: { base: 200, growth: 1.35, candidate: { from: 18, growth: 1.15 }, useCandidate: true, start: 4 },
   /** docs/11 §3.2 yükseltme `base * 1.6^(L-1)`, 10'a yuvarlama; L6/L7 malzemesi VARSAYIM (L5 x 1,5 / x 2). */
@@ -496,6 +505,24 @@ export const DEFAULT_CONFIG = {
     rarityBySize: [1, 1.5, 2.5],
     /** Geç sürüm dekorlarının satın alınan payı (katalog tarifi). VARSAYIM. */
     lateBuyShare: 0.5,
+  },
+  /** Bot politikası. `grindValue`: sürüm tavanındayken ya da AS `chaseFromAs` ve üstünde en iyi hedefin CP değeri bunun altındaysa (öğütme) bot en ucuz yeni-şey hedefine yönelir (açık projeyi izleyen çocuk; yoksa A2 "açık ama yavaş hedef" pencereleri sahte çıkar). */
+  policy: { grindValue: 30, chaseFromAs: 38 },
+  /**
+   * Ara açılımlar (eco4; renk, desen, dekor varyantı, parça türü). Kural: ilerleme puanı (Emek Puanı + 0,2 x CP;
+   * oynadıkça artar, K15) her `epPerStep` kadar artınca küçük bir açılım ("yeni seçilebilir şey") gelir;
+   * açılımın sürüm kapısı `refPath` (aktif/dengeli medyan P -> AS) ile eşlenir: o AS tavanlı sürüm yayınlanmadan açılmaz (AS'ye bağlı değildir: kozmetik, güç vermez).
+   * Neden CP tek başına değil: toplama oturumu 0 CP verir (A2 pencereleri), EP her eylemde artar; ikisi birlikte sayılınca
+   * oyun süresi ile açılım aralığı orantılı kalır. İçerik karşılığı: `packages/content/rules/unlock-steps.json`.
+   */
+  granular: {
+    enabled: true,
+    /** İlerleme puanı `P = EP + cpWeight * CP`: toplama oturumu CP vermez, yaratım oturumu EP vermez; ikisini birlikte sayınca aralık oyun süresiyle orantılı kalır. */
+    cpWeight: 0.2,
+    /** [AS üst sınırı (dahil değil), adımlar arası P]. */
+    epPerStep: [[10, 20], [20, 22], [37, 25], [41, 14]] as [number, number][],
+    /** Sürüm kapısı yolu: [kümülatif P, AS]. AS 1-31 aktif/dengeli medyan ölçümüdür; 32+ sürüm yayın günlerinin P'sine (g87 26k, g365 60k, g547 97k, g729 143k) dayanır: her sürümün adımı, aktif oyuncuyu bir sonraki sürüme taşıyacak kadar uzar. */
+    refPath: [[0, 1], [300, 4], [1300, 10], [2873, 15], [5995, 19], [8899, 21], [16099, 23], [20304, 25], [27812, 27], [35023, 29], [48153, 31], [66000, 32], [72000, 33], [78000, 34], [86000, 35], [97500, 36], [106000, 37], [116000, 38], [127000, 39], [145000, 40]] as [number, number][],
   },
   /** docs/26 §3.4 sayfa tablosu (43 ödüllü sayfa); kaynak sayaç eşlemesi simülatör modelidir. */
   pages: {

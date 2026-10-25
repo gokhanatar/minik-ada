@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.prop.watering_can_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 13385
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.water.bird_bath_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 18735
+  },
   "kind": "decoration",
   "category": "water",
   "geo": {

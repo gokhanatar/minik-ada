@@ -13,6 +13,10 @@
   ],
   "nameKey": "item.deco.path.pattern_tile_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 16010
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

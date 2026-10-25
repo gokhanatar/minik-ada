@@ -16,6 +16,10 @@
   ],
   "nameKey": "item.deco.fence.riverstone_wall_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 11160
+  },
   "kind": "decoration",
   "category": "fence",
   "geo": {

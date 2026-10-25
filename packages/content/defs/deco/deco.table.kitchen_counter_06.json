@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.table.kitchen_counter_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 14510
+  },
   "kind": "decoration",
   "category": "table",
   "geo": {

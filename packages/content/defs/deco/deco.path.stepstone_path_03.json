@@ -14,6 +14,10 @@
   ],
   "nameKey": "item.deco.path.stepstone_path_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 980
+  },
   "kind": "decoration",
   "category": "path",
   "geo": {

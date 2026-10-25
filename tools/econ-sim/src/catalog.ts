@@ -206,6 +206,8 @@ export interface Catalog {
   marketDecor: number[];
   /** `binaId:seviye` -> o seviyenin açtığı dekor dizinleri. */
   levelDecor: Map<string, number[]>;
+  /** Ara açılımlar (EP eşiği artan sırada; `minCap`: görünmesi için gereken sürüm AS tavanı). */
+  granular: { ep: number; minCap: number }[];
 }
 
 /** "odun 3, tas 2" biçimli maliyet metni. */
@@ -634,7 +636,37 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     requestDecor,
     marketDecor,
     levelDecor,
+    granular: granularSteps(cfg),
   };
+}
+
+/** Ara açılım yolu: `refPath` üzerinde AS'nin doğrusal enterpolasyonu (EP -> AS). */
+export function refAs(path: readonly (readonly [number, number])[], ep: number): number {
+  for (let i = 1; i < path.length; i++) {
+    const [e1, a1] = path[i]!;
+    if (ep <= e1) {
+      const [e0, a0] = path[i - 1]!;
+      return a0 + ((a1 - a0) * (ep - e0)) / Math.max(1, e1 - e0);
+    }
+  }
+  return path[path.length - 1]![1];
+}
+
+/** Ara açılım dizisi: `epPerStep` aralıklarıyla artan EP eşikleri; sürüm kapısı yoldan (AS tavanı, tam sayıya yukarı yuvarlı). */
+export function granularSteps(cfg: SimConfig): { ep: number; minCap: number }[] {
+  const g = cfg.granular;
+  const out: { ep: number; minCap: number }[] = [];
+  if (!g.enabled) return out;
+  const end = g.refPath[g.refPath.length - 1]![0];
+  let ep = 0;
+  for (;;) {
+    const as = refAs(g.refPath, ep);
+    const per = g.epPerStep.find(([upTo]) => as < upTo)?.[1] ?? g.epPerStep[g.epPerStep.length - 1]![1];
+    ep += per;
+    if (ep > end) break;
+    out.push({ ep, minCap: Math.max(2, Math.ceil(refAs(g.refPath, ep))) });
+  }
+  return out;
 }
 
 /** Bir bina seviyesinin açtığı sentetik dekorlar. */

@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.light.string_lights_06.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 11535
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

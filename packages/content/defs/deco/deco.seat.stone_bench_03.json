@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.seat.stone_bench_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 2664
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

@@ -1,7 +1,8 @@
-import { ColorIx, ContentId, Deg, int, ScaleQ, U, Uid, type IslandObjectTuple, type SaveRoot } from "@minik/schema";
+import { ColorIx, ContentId, Deg, int, ScaleQ, U, Uid, type Condition, type IslandObjectTuple, type SaveRoot } from "@minik/schema";
 import { z } from "zod";
 import type { Command, CommandHandler, Ctx, DomainEvent } from "../../commands/types";
 import { reject } from "../../commands/types";
+import { evalCondition } from "../../conditions";
 import { internId } from "../../shared/id-table";
 import { capTrash } from "../../shared/trash";
 import { CONFIRMABLE, CREATION_REF, spatialOf, validatePlacement } from "./validate";
@@ -77,6 +78,8 @@ interface RecipeDef {
 }
 interface PlaceableDef {
   recipe?: string;
+  variantOf?: string;
+  unlock?: Condition;
   free?: boolean;
   cpValue?: number;
   defaultColors?: number[];
@@ -191,6 +194,11 @@ export const islandPlaceObject: CommandHandler<Place> = {
     }
     const sp = spatialOf(ctx.content, p.ref, undefined, root);
     if (!sp) return reject("unknown_ref", p.ref);
+    // Ara açılım (docs/24 §3.12): varyant seçeneği (renk/desen) ilerleme eşiği geçilene dek seçilemez.
+    if (p.mode === "normal" && cid === null) {
+      const vd = ctx.content.get<PlaceableDef>(p.ref);
+      if (vd?.variantOf && vd.unlock && !evalCondition(root, vd.unlock, ctx.content, { island: p.island })) return reject("locked", p.ref);
+    }
     if (p.mode === "normal" && island.detail.used + sp.cost > island.detail.cap) return reject("budget_full", String(island.detail.cap));
     if (p.mode === "undo" && (!p.uid || root.islands.some((i) => i.objects.some((o) => o[0] === p.uid)))) return reject("bad_undo_uid");
     const v = validatePlacement(root, ctx.content, { ref: p.ref, transform: { pos: p.pos, yaw: p.yaw, scale: p.scale } }, { islandIx: p.island, fast: true });

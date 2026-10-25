@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.light.street_lamp_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 15510
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {

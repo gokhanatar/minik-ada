@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.prop.book_stack_03.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 1872
+  },
   "kind": "decoration",
   "category": "prop",
   "geo": {

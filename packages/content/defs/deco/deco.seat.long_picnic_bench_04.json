@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.long_picnic_bench_04.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 6118
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

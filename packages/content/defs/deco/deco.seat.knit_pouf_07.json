@@ -12,6 +12,10 @@
   ],
   "nameKey": "item.deco.seat.knit_pouf_07.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 17910
+  },
   "kind": "decoration",
   "category": "seat",
   "geo": {

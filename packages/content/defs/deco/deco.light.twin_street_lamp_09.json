@@ -11,6 +11,10 @@
   ],
   "nameKey": "item.deco.light.twin_street_lamp_09.name",
   "origin": "base",
+  "unlock": {
+    "type": "progress_gte",
+    "value": 19785
+  },
   "kind": "decoration",
   "category": "light",
   "geo": {
