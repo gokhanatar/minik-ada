@@ -52,7 +52,11 @@ export type DocData = Readonly<Record<string, unknown>>;
 
 export interface DocPort {
   get(path: string): Promise<DocData | null>;
-  list(path: string): Promise<{ id: string; data: DocData }[]>;
+  /**
+   * Koleksiyonu listeler. `where` (tek `==` süzgeci) Güvenlik Kuralları'nın izin verdiği sorgular içindir
+   * (ör. `friendRequests` yalnızca kendi profilini içeren belgeleri okutur; süzgeçsiz liste reddedilir).
+   */
+  list(path: string, where?: { field: string; value: string | number | boolean }): Promise<{ id: string; data: DocData }[]>;
   watch(path: string, onData: (d: DocData | null) => void): Unsubscribe;
   watchList(path: string, onData: (items: { id: string; data: DocData }[]) => void): Unsubscribe;
 }

@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./contract": "./src/contract/sync-backend-contract.ts"
+    "./contract": "./src/contract/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

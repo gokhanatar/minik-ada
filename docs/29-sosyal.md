@@ -395,10 +395,32 @@ Tam şemalar docs/47. Aşağıdakiler 1.0'da **tanımlı ve boş** durur.
 **Eşleşme belirteci (QR içeriği, 1.5)**
 
 ```json
-{ "v": 1, "t": "pair", "pid": "kJ3…(22 kr, rastgele)", "exp": 0 }
+{ "v": 1, "t": "pair", "pid": "kJ3…(rastgele eşleşme belgesi kimliği)", "tok": "…(tek kullanımlık belirteç)", "exp": 0 }
 ```
 
-QR'da oyuncu kimliği, takma ad veya amblem **bulunmaz**; yalnızca sunucudaki kısa ömürlü eşleşme belgesinin kimliği bulunur.
+QR'da oyuncu kimliği, takma ad veya amblem **bulunmaz**; yalnızca sunucudaki kısa ömürlü eşleşme belgesinin kimliği (`pid`) ve tek kullanımlık belirteç (`tok`; sunucuda yalnızca özeti saklanır) bulunur. `exp` ms damgasıdır; geçerlilik sunucuda 120 sn.
+
+**Tel sözleşmesi (docs/40 §3.10; `packages/schema/src/social-wire.ts`)**
+
+| Çağrı | İstek | Yanıt |
+|---|---|---|
+| `pairingCreate` | `{}` | `{pairingId, token, expiresAt}` (QR içeriği bundan üretilir) |
+| `pairingRedeem` | `{pairingId, token}` | `{host: {nick, emblem, snapshotVer, thumbPath}, mark: [0..11 ×3]}` |
+| `pairingConfirm` | `{pairingId, mark}` | `{requestId, fromPlayerId}` |
+| `parentCodeCreate` | `{}` | `{code (8 kr), expiresAt}` |
+| `parentCodeRedeem` | `{code}` | `{requestId, host}` |
+| `friendResolve` | `{requestId, approve}` | `{state}` |
+| `friendRemove` / `friendBlock` | `{friendId, block}` / `{friendId}` | `{}` |
+| `visitRecord` | `{hostId, snapshotVer}` | `{}` |
+| `stickerLeave` | `{hostId, sticker (0..7), cell, targetUid?}` | `{id}` |
+| `stickerDismiss` | `{reactionId}` | `{}` |
+| `report` | `{targetType: island\|plan\|profile, targetId, category: offensive\|bothering\|impersonation\|other, note?}` | `{id}` |
+
+- Servis arayüzündeki `confirmGlyphs: string[]` eşleşme işaretinin piktogram dizinleridir: onluk sayı dizgesi (`"0"`..`"11"`), tam 3 tane. `redeemPairingToken` önizlemesi (`host`, `mark`) arayüze döner; kodu giren profilin kimliği isteğin `fromPlayerId`'sidir.
+- Çıkartma bir yere bırakılır (§3.10 madde 2): `cell` zorunludur (zemin hücresi 0..65535), nesneye bırakılıyorsa `targetUid`. Konum seçimi olmayan arayüz `cell: 0` gönderir.
+- Bekleyen istekler `friendRequests/{id}` belgelerindedir (yalnızca iki tarafın profili okur); istemci `fromPlayerId == ben` ve `toPlayerId == ben` için iki ayrı sorgu yapar, kendi ebeveyn onayı (`parentOk`) henüz verilmemiş `pending_parent` olanları listeler. `players/{p}/friends` yalnızca `active` arkadaşları taşır.
+- Kota: aynı ziyaretçi aynı adaya günde en çok 3 çıkartma (sunucu); kota aşımı `rejected` (`failed-precondition`). Çıkartma işlemi belgeyi kendisi işler (`viaCallable`), Firestore tetikleyicisi ikinci kez saymaz.
+- Şikâyet kategorileri docs/33 §3.5'in dört resimli seçeneğidir (§4'teki `hurtful | inappropriate` adları eski taslaktı).
 
 `Visit.at` ve `Friend.since` 1.0'da cihaz saatinden yazılır, 1.5'te sunucu damgasıyla değiştirilir.
 

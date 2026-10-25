@@ -426,6 +426,8 @@ depolama snapshots/{p}/*:
 | `deleteProfile`, `exportData` | çağrılabilir + zamanlanmış | docs/33 §3.12 |
 | `cleanup*` | zamanlanmış | `incoming`, `conflict`, `pending`, `pairings`, `idempotency`, eski cihaz girişleri |
 
+**Tel sözleşmesi (tek kaynak, Zod):** `packages/schema/src/` altında `sync-wire.ts` (senkron, `accountLink`), `account-wire.ts` (`profileActivate`, `consentGet/Request/Revoke`), `social-wire.ts` (`pairing*`, `parentCode*`, `friendResolve/Remove/Block`, `visitRecord`, `stickerLeave/Dismiss`, `report`), `purchase-wire.ts` (`purchaseVerify`), `wire-errors.ts` (neden -> HTTPS hata sınıfı). İstemci, sunucu ve sahte sunucu aynı şemayı kullanır; istekler `.strict()` (fazladan alan `bad_request`). Onay alanları docs/33 §4 adlarıyladır (`friendsVisit`, `receiveStickers`, `publishPlans`); istemci servis arayüzündeki kısa adlara kendi tarafında eşler. Gövdesiz başarı boş nesne `{}` döner. Sosyal çağrıların çoğu doğal olarak idempotenttir (`friendRemove`, `stickerDismiss`) ya da kota ile sınırlıdır; `requestId` zorunluluğu yalnızca `accountLink`, `syncBegin`, `syncResolve`, `purchaseVerify` içindir (diğerleri için açık iş: `pairingCreate`/`parentCodeCreate`/`stickerLeave` yeniden denemesi yeni belge açar, kota tavanı sınırlar). Ortak sözleşme testleri `packages/testkit/src/contract/*` altındadır ve (a) sahte sunucuya, (b) Firebase bağdaştırıcısına, (c) emülatöre aynen koşar (`pnpm --filter @minik/server test:contract`).
+
 Function'lar `packages/core` doğrulayıcılarını doğrudan içe aktarır (saf TS). `apps/server/` 1.0'da boştur; yalnızca bu taslak vardır.
 
 **Özellik bayrakları** (1.0: `flags.json` + derleme zamanı; 1.5: `config/flags` aynı anahtarlar)

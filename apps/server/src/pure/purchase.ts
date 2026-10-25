@@ -67,16 +67,5 @@ export function txKey(store: Store, txId: string): string {
   return `${store}_${toHex(sha256(new TextEncoder().encode(txId))).slice(0, 40)}`;
 }
 
-/** Play kanitı: `{"productId":"...","token":"..."}` JSON metni. */
-export function parsePlayProof(proof: string): { productId: string; token: string } | null {
-  try {
-    const v: unknown = JSON.parse(proof);
-    if (v !== null && typeof v === "object") {
-      const o = v as { productId?: unknown; token?: unknown };
-      if (typeof o.productId === "string" && typeof o.token === "string" && o.token.length > 0 && o.token.length < 2048) return { productId: o.productId, token: o.token };
-    }
-  } catch {
-    /* gecersiz JSON */
-  }
-  return null;
-}
+/** Play kaniti: `{"productId","token","signature"?}` JSON metni; bicim `@minik/schema` tel sozlesmesindedir. */
+export { parsePlayProof } from "@minik/schema";

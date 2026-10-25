@@ -7,44 +7,47 @@ export const DEFAULT_TIMEOUT_MS = 5_000;
 export function mapError(e: unknown): ServiceResult<never> {
   const code = e instanceof PortError ? e.code : typeof (e as { code?: unknown })?.code === "string" ? (e as { code: string }).code : "internal";
   const c = code.replace(/^(functions|auth|storage|firestore|app-check)\//, "");
+  // Sunucu nedeni (`HttpsError.message` = `fail()` kodu, ör. `tx_owned_by_other`): ayrintida kalir, sinif `code`'dan gelir.
+  const first = e instanceof Error ? (e.message.split(" ")[0] ?? "") : "";
+  const detail = /^[a-z][a-z0-9_]{2,47}$/.test(first) && first !== c ? first : code;
   switch (c) {
     case "unavailable":
     case "network-request-failed":
     case "retry-limit-exceeded":
-      return sErr("offline", code, true);
+      return sErr("offline", detail, true);
     case "deadline-exceeded":
     case "timeout":
-      return sErr("timeout", code, true);
+      return sErr("timeout", detail, true);
     case "permission-denied":
     case "unauthenticated":
     case "unauthorized":
     case "forbidden":
     case "denied":
-      return sErr("denied", code);
+      return detail === "consent_required" ? sErr("consent_required", detail) : sErr("denied", detail);
     case "invalid-argument":
     case "invalid":
     case "invalid-checksum":
     case "out-of-range":
-      return sErr("invalid", code);
+      return sErr("invalid", detail);
     case "not-found":
     case "object-not-found":
-      return sErr("not_found", code);
+      return sErr("not_found", detail);
     case "resource-exhausted":
     case "quota-exceeded":
     case "rate_limited":
-      return sErr("rate_limited", code, true);
+      return sErr("rate_limited", detail, true);
     case "aborted":
     case "already-exists":
     case "failed-precondition":
     case "conflict":
-      return sErr("conflict", code);
+      return sErr("conflict", detail);
     case "consent_required":
-      return sErr("consent_required", code);
+      return sErr("consent_required", detail);
     case "appCheck/token-error":
     case "fetch-status-error":
-      return sErr("unavailable", code);
+      return sErr("unavailable", detail);
     default:
-      return sErr("internal", code, true);
+      return sErr("internal", detail, true);
   }
 }
 

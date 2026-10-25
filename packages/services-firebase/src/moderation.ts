@@ -1,5 +1,6 @@
-import type { NameStatus } from "@minik/schema";
+import { ReportCategoryWire, ReportResponse, type NameStatus, type ReportRequest } from "@minik/schema";
 import { sErr, sOk, type LocalModerationService, type ModerationService, type ServiceResult } from "@minik/services";
+import { callWire } from "./call-wire";
 import { guarded, isObj } from "./errors";
 import type { Runtime } from "./ports";
 
@@ -46,7 +47,11 @@ export class FirebaseModerationService implements ModerationService {
   }
   async report(target: { kind: "island" | "creation" | "name"; id: string }, reason: string): Promise<ServiceResult<void>> {
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
-    const r = await guarded(() => this.d.runtime.calls.call("report", { playerId: this.d.playerId(), target, reason }));
+    // Tel sözleşmesi (docs/33 §3.5, `social-wire`): hedef türü + kimlik + dört resimli kategoriden biri.
+    // Servis arayüzündeki `creation` (yayımlanmış plan) -> `plan`, `name` (ad/profil) -> `profile`.
+    const category = ReportCategoryWire.safeParse(reason);
+    const request: ReportRequest = { targetType: target.kind === "island" ? "island" : target.kind === "creation" ? "plan" : "profile", targetId: target.id, category: category.success ? category.data : "other" };
+    const r = await callWire(this.d.runtime, "report", request, ReportResponse);
     return r.ok ? sOk(undefined) : r;
   }
   async status(pubId: string): Promise<ServiceResult<NameStatus>> {

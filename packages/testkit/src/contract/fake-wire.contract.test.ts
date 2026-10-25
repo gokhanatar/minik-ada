@@ -1,0 +1,45 @@
+import { randomUUID } from "node:crypto";
+import { loadRepoContent } from "../content-fixture";
+import { FakeServer } from "../fake-server";
+import { accountBackendContract } from "./account-backend-contract";
+import { purchaseBackendContract } from "./purchase-backend-contract";
+import { socialBackendContract } from "./social-backend-contract";
+import { WireCallError, type WireGuest, type WireHarness } from "./wire-harness";
+import type { ConsentFeaturesWire } from "@minik/schema";
+
+/** Sahte sunucu referans uygulamadır: hesap/sosyal/satın alma sözleşmesi önce burada yeşil olur (doğrudan `FakeServer.call`). */
+function fakeHarness(): WireHarness {
+  const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0" });
+  return {
+    advanceTime: (ms) => server.world.advance(ms),
+    async guest(): Promise<WireGuest> {
+      const uid = `uid-${randomUUID()}`;
+      return {
+        uid,
+        async call(name, data) {
+          const out = await server.call({ uid, playerId: server.world.activeProfile(uid), appCheck: true }, name, data);
+          if (!out.ok) throw new WireCallError(out.http, out.reason);
+          return out.value;
+        },
+        async grantConsent(playerId: string, features: ConsentFeaturesWire) {
+          const r = server.world.grantConsent(uid, playerId, features);
+          if (!r.ok) throw new Error(r.code);
+        },
+        async refreshClaims() {},
+        async friends(playerId) {
+          return server.world.friendsOf(playerId);
+        },
+        async inbox(playerId) {
+          return server.world.inboxOf(playerId);
+        },
+        async wallet(playerId) {
+          return server.world.walletOf(playerId);
+        },
+      };
+    },
+  };
+}
+
+accountBackendContract("sahte sunucu", fakeHarness);
+socialBackendContract("sahte sunucu", fakeHarness);
+purchaseBackendContract("sahte sunucu", fakeHarness);

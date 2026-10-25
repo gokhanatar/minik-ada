@@ -118,9 +118,11 @@ describe("FirebaseAccountService", () => {
     const a = make(s, consent);
     const states: string[] = [];
     a.onChange((x) => states.push(x));
-    s.replies.set("consentRequest", { state: "pending", features: { cloudSave: true, friends: false, stickers: false, publish: false } });
+    s.replies.set("consentRequest", { state: "pending_verification" });
     const c = await a.requestConsent({ cloudSave: true, friends: false, stickers: false, publish: false });
     expect(c.ok && c.value.state).toBe("pending");
+    // Tel sözleşmesi adları (docs/33 §4): servis `friends` -> `friendsVisit`.
+    expect(s.log[0]).toEqual({ name: "consentRequest", data: { playerId: "p1", features: { cloudSave: true, friendsVisit: false, receiveStickers: false, publishPlans: false } } });
     expect(a.getState()).toBe("guest");
     s.replies.set("accountLink", { playerId: "p2", rekeyed: true, hadCloudSave: true });
     const l = await a.linkWithParent("apple");
@@ -186,14 +188,23 @@ describe("FirebaseSocialService", () => {
   it("QR eşleşmesi: oluştur -> kullan -> doğrula; hata fırlatmaz", async () => {
     const s = stub();
     const soc = make(s);
-    s.replies.set("pairingCreate", { payload: "mnk:abc" });
-    s.replies.set("pairingRedeem", { pairingId: "pr1" });
-    s.replies.set("pairingConfirm", { id: "r1", fromPlayerId: "p9" });
-    expect(await soc.createPairingToken()).toEqual({ ok: true, value: { payload: "mnk:abc" } });
-    expect(await soc.redeemPairingToken("mnk:abc")).toEqual({ ok: true, value: { pairingId: "pr1" } });
-    expect(await soc.confirmPairing("pr1", ["a", "b", "c"])).toEqual({ ok: true, value: { id: "r1", fromPlayerId: "p9" } });
-    s.replies.set("pairingConfirm", new PortError("functions/invalid-argument"));
+    const host = { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3], snapshotVer: 0, thumbPath: null };
+    s.replies.set("pairingCreate", { pairingId: "pr1", token: "tok1", expiresAt: 9 });
+    s.replies.set("pairingRedeem", { host, mark: [4, 5, 6] });
+    s.replies.set("pairingConfirm", { requestId: "r1", fromPlayerId: "p9" });
+    const created = await soc.createPairingToken();
+    expect(created.ok).toBe(true);
+    const payload = created.ok ? created.value.payload : "";
+    // QR içeriği oyuncu kimliği/ad taşımaz (docs/29 §4): yalnızca eşleşme belgesi kimliği + belirteç.
+    expect(JSON.parse(payload)).toEqual({ v: 1, t: "pair", pid: "pr1", tok: "tok1", exp: 9 });
+    expect(await soc.redeemPairingToken(payload)).toEqual({ ok: true, value: { pairingId: "pr1", mark: [4, 5, 6], host: { nick: host.nick, emblem: [1, 2, 3] } } });
+    expect(s.log[1]).toEqual({ name: "pairingRedeem", data: { pairingId: "pr1", token: "tok1" } });
+    expect(await soc.redeemPairingToken("mnk:abc")).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(await soc.confirmPairing("pr1", ["4", "5", "6"])).toEqual({ ok: true, value: { id: "r1", fromPlayerId: "p9" } });
+    expect(s.log[2]).toEqual({ name: "pairingConfirm", data: { pairingId: "pr1", mark: [4, 5, 6] } });
     expect(await soc.confirmPairing("pr1", ["a", "b", "x"])).toMatchObject({ ok: false, error: { code: "invalid" } });
+    s.replies.set("pairingConfirm", new PortError("functions/invalid-argument"));
+    expect(await soc.confirmPairing("pr1", ["4", "5", "6"])).toMatchObject({ ok: false, error: { code: "invalid" } });
   });
 
   it("çıkartma yalnızca hazır kümeden (0..7), uzak ada ve onayla", async () => {

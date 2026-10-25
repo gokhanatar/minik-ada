@@ -257,7 +257,17 @@ Girdi: mağazanın **başarılı** "sahip olunanlar" yanıtı `S`, yerel önbell
 
 #### 3.5.4 Sunucu tarafı doğrulama (1.5 hedef)
 
-- `purchaseVerify({requestId, platform, proof})` çağrılabilir Function (docs/40 §3.10).
+- `purchaseVerify({requestId, platform, proof})` çağrılabilir Function (docs/40 §3.10). **Tel sözleşmesi tek yerdedir:** `packages/schema/src/purchase-wire.ts` (Zod); istemci (`services-firebase`), sunucu (`apps/server`) ve sahte sunucu (`testkit/fake-server`) aynı şemayı kullanır. `platform`: `appstore | play` (sahte mağaza `fake` sunucuya gitmez: kanıtı yoktur). `proof`: iOS = `jwsRepresentation` (üç base64url parça); Android = JSON metni `{"productId","token","signature"?}` (`token` = Play `purchaseToken`; `signature` isteğe bağlıdır, sunucu yetkili kaynak olarak Play Developer API'ye sorar). Yanıt: `{status: delivered | already_delivered | pending | refunded, productId, pearls, balance}`.
+- **İstemci tarafı (yalnızca `VITE_ONLINE`; 1.0 varsayılan derlemesi etkilenmez):** mağaza işlemi yerelde doğrulanır, yetki yazılıp kayıt kalıcılaştırılır, SONRA `proof` bellekten sunucuya sunulur (`StoreEntitlements.setVerifier`). `proof` kayda, önbelleğe, günlüğe ve analitiğe yazılmaz (yukarıdaki 1.0 kuralı aynen geçerli). Karar üç değerlidir:
+
+  | Karar | Ne zaman | Yerel yetki | İşlem (`finish`/acknowledge) |
+  |---|---|---|---|
+  | `confirmed` | `delivered`, `already_delivered` | kalır | bitirilir |
+  | `retry` | ağ yok, zaman aşımı, hız sınırı, mağaza erişilemez (`unavailable`), `pending`, hesap durumu hataları (`no_active_profile`, `not_owner`, `app_check_required`, `consent_required`), istek biçim hatası (`bad_request*`: istemci hatası oyuncunun hakkını düşürmemeli) | **korunur** | bitirilmez; her açılış/ön plana dönüşte yeniden sunulur |
+  | `denied` | `refunded`; `tx_owned_by_other`; geçersiz kanıt/ürün (`bad_jws`, `bad_chain`, `bad_signature`, `bundle_mismatch`, `bad_payload`, `tx_mismatch`, `tx_not_found`, `unknown_product`, `bad_proof`) | verilmez / **geri alınır** (iade kuralıyla aynı yol: yetki `suspended`, yerleştirilmişler kalır) | bitirilmez; aynı oturumda yeniden yetki verilmez |
+
+- **İdempotency:** istemci `requestId`'yi işlemden türetir (`pv-` + özet(mağaza, işlem kimliği, kanıt)); aynı işlem her yeniden sunuşta aynı kimliği taşır, ham işlem kimliği ve kanıt tel üzerinde okunmaz. Kanıt özete girer: iade sonrası imzalı işlem değişir, yeni kimlik çıkar ve sunucunun 24 saatlik önbelleği iadeyi gizlemez. Sunucu ayrıca işlem düzeyinde tekildir (`purchases/{mağaza_özet}`), `requestId` farklı olsa da ikinci teslim olmaz.
+- **Hata sınıfları** (`packages/schema/src/wire-errors.ts`, bağlayıcı ve sahte sunucu aynı fonksiyonu kullanır): `permission-denied` (yetki/sahiplik/onay), `invalid-argument` (biçim ve geçersiz kanıt), `unavailable` (`store_unavailable`), `resource-exhausted` (`rate_limited`), diğerleri `failed-precondition`. İstemci sunucu nedenini (`HttpsError.message`) `ServiceError.detail` olarak okur.
 - iOS: imzalı işlem sunucuda doğrulanır ve App Store Server API ile teyit edilir. Android: satın alma belirteci Play Developer API ile sorgulanır.
 - Teslim idempotenttir: anahtar `originalTxId` / satın alma belirteci; aynı işlem iki kez teslim edilmez (`purchases/{txId}`).
 - **Tüketilen ürünler (İnci paketi):** sıra = mağaza ödemesi -> sunucu doğrulaması -> sunucu cüzdana yazar -> istemci ancak bundan sonra işlemi bitirir/tüketir. Sunucu yanıtı gelmeden işlem bitirilmez; açılışta bitmemiş işlemler yeniden sunulur.

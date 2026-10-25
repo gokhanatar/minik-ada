@@ -7,6 +7,7 @@ Bulut oturumunda birleşenler:
 - Geri al düğmeleri hep görünür (arazi modu hariç); Yinele her kademede yalnız geri alınca.
 - Arayüz kapısı: düğme tarayıcısı (0 ölü/kaplı), taşma 5 dil 0 bulgu, HUD %14,9 / bütçe %15 (Defter dahil, her kademe).
 - Backend (kapalı, deploy yok): emülatör düzeltmesi, `profileActivate`, tek sync sözleşmesi `packages/schema/src/sync-wire.ts`.
+- Backend B1 (`wip/be-b1`, `VITE_ONLINE` arkasında): tek tel sözleşmesi hesap/onay/sosyal/satın alma (`packages/schema/src/{account,social,purchase}-wire.ts`, `wire-errors.ts`); `purchaseVerify` istemci/sunucu uyumu (kanıt bellekte, karar `confirmed/retry/denied`); ortak sözleşme testleri `packages/testkit/src/contract/*` (sahte sunucu, Firebase bağdaştırıcısı, emülatör: `test:contract` 82 test). Açık: `moderationCheck` istemci/sunucu yük biçimi (docs/33), sosyal çağrılarda `requestId` (docs/40 §3.10).
 - CP: yaratım + foto core'da; foto AS 21+ yenilik anahtarı (`taskKey` / kadraj konu etiketleri); başlangıç parası tek.
 - Paket: ilk paket gzip 1,12 MB (bütçe 1,5 MB), `scripts/check-bundle.mjs` build'de.
 - IAP: StoreKit 2 + Play Billing altyapısı tam (anahtar repoda yok, iade kuralı, kapı sırası, `Minik-Test.storekit`, `e2e/store.spec.ts`). Bağlama: `docs/store/iap-baglama.md`. Kotlin/Swift bu ortamda derlenmedi.

@@ -76,6 +76,10 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     platform: platform(),
   });
   replaceServices(services);
+  // Satın alma: mağaza işlemleri yerelde doğrulanıp teslim edildikten SONRA sunucuya sunulur (docs/42 §3.5.4). Kanıt
+  // (iOS JWS / Android belirteci) yalnızca bu çağrı boyunca bellekten geçer. `retry` -> yerel hak korunur, işlem
+  // bitirilmez, sonraki açılışta yeniden sunulur; `denied` -> yetki geri alınır.
+  ctx.services.entitlements.setVerifier(async (tx) => fbm.purchaseVerdict(await services.entitlements.verifyTransaction(tx)));
   await services.start().catch((e: unknown) => ctx.log.event("online", "start_failed", { err: String(e) }));
 
   const env: OnlineEnv = {
@@ -114,10 +118,13 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   // İkisi de oyunu bekletmez; hata yalnızca günlüğe yazılır (çevrimdışı öncelikli).
   void activateProfileSafely(services.account, ctx.log).then(() => {
     if (flagOn("online.sync")) void services.sync.syncNow("launch");
+    // Profil etkinleşti (sunucu talepleri hazır): bitmemiş mağaza işlemlerini sunucuya yeniden sun.
+    void ctx.services.entitlements.refresh();
   });
 
   return () => {
     for (const off of offs) off();
+    ctx.services.entitlements.setVerifier(null);
     setOnlineHost(null);
     services.dispose();
     void runtime.dispose();

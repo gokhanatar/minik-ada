@@ -371,7 +371,7 @@ Cevap yoksa: 1.5 yalnızca **bulut kayıt** ile açılır (sosyal anahtarlar kap
   "Report": {
     "reportId": "rp_…",
     "ref": { "kind": "snapshot", "ownerId": "p_…", "snapshotVer": 12 },
-    "category": "hurtful | inappropriate | impersonation | other",
+    "category": "offensive | bothering | impersonation | other",
     "context": "visit",
     "reporterId": "p_…",
     "weight": 1.0,

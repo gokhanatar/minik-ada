@@ -106,6 +106,8 @@ export interface ReactionDoc {
   state: "new" | "collected";
   createdAt: unknown;
   createdAtMs?: Ms;
+  /** `stickerLeave` cagrilabilir islemi olusturdu ve kendisi isledi; tetikleyici yeniden islemez (kota iki kez harcanmaz). Kurallar bu alana izin vermez: istemci yazamaz. */
+  viaCallable?: true;
 }
 
 export interface VisitDoc {

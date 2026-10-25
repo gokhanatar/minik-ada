@@ -1,3 +1,4 @@
+import { ConsentGetResponse } from "@minik/schema";
 import { sha256, toHex } from "@minik/core";
 import { describe, expect, it } from "vitest";
 import { MS, STICKER_IDS } from "../config";
@@ -5,6 +6,7 @@ import { beginReq, caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER
 import type { DeviceDoc, PlayerDoc, SaveMetaDoc } from "../types";
 import { storagePaths } from "./common";
 import { accountDelete, analyticsIngest, backupList, backupRestore, consentGet, consentRequest, moderationCheck, report, stickerDismiss, stickerLeave, syncResolve, visibilitySet, visitRecord } from "./client-api";
+import { onReactionCreated } from "./social";
 import { onSaveUploaded, syncBegin } from "./sync";
 import { BackupListResponse, BackupRestoreResponse, SyncResolveResponse } from "@minik/schema";
 
@@ -98,10 +100,15 @@ describe("onay, silme, gorunurluk", () => {
     const t = makeEnv();
     await seedPlayer(t, { uid: "u-a", pid: PLAYER_A, features: [] });
     expect(await consentGet(t.env, A(t))).toMatchObject({ ok: true, value: { state: "none" } });
-    expect(await consentRequest(t.env, A(t), { features: { cloudSave: true } })).toEqual({ ok: true, value: { state: "pending_verification" } });
-    expect(await consentGet(t.env, A(t))).toMatchObject({ value: { state: "pending_verification", features: {} } });
+    expect(await consentRequest(t.env, A(t), { playerId: PLAYER_A, features: { cloudSave: true } })).toEqual({ ok: true, value: { state: "pending_verification" } });
+    // Tel bicimi: tum onay anahtarlari tam (eksik = false); istek alani (`requested`) disari cikmaz.
+    const pending = await consentGet(t.env, A(t), { playerId: PLAYER_A });
+    expect(pending).toMatchObject({ ok: true, value: { state: "pending_verification", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false } } });
+    expect(ConsentGetResponse.safeParse(pending.ok ? pending.value : null).success).toBe(true);
+    expect(await consentGet(t.env, A(t), { playerId: PLAYER_B })).toMatchObject({ ok: false, code: "not_owner" });
+    expect(await consentRequest(t.env, A(t), { features: {} })).toMatchObject({ ok: false, code: "bad_request" });
     const g = await world();
-    expect(await consentRequest(g.env, A(g), {})).toEqual({ ok: true, value: { state: "granted" } });
+    expect(await consentRequest(g.env, A(g), { playerId: PLAYER_A, features: {} })).toEqual({ ok: true, value: { state: "granted" } });
   });
   it("accountDelete gizler ve 30 gun penceresi kurar", async () => {
     const t = await world();
@@ -133,6 +140,11 @@ describe("ziyaret, cikartma, sikayet, suzgec, analitik", () => {
     expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toMatchObject({ sticker: 0, fromPlayerId: PLAYER_B });
     expect((await t.db.get<{ stickerId: string }>(`reactions/${s.value.id}`))?.stickerId).toBe(STICKER_IDS[0]);
     expect(await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 99, cell: 4 })).toMatchObject({ code: "bad_sticker" });
+    // Tetikleyici cagrilabilir islemin belgesini yeniden islemez: gunluk kota iki kez harcanmaz (emulator sozlesmesinde bulundu).
+    expect(await onReactionCreated(t.env, s.value.id)).toBe("kept");
+    for (let i = 0; i < 2; i++) expect(await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 1, cell: i })).toMatchObject({ ok: true });
+    expect(await onReactionCreated(t.env, s.value.id)).toBe("kept");
+    expect(await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 1, cell: 9 })).toMatchObject({ ok: false, code: "rejected" });
     expect(await stickerDismiss(t.env, B(t), { reactionId: s.value.id })).toMatchObject({ code: "not_found" });
     expect(await stickerDismiss(t.env, A(t), { reactionId: s.value.id })).toEqual({ ok: true, value: undefined });
     expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toBeUndefined();

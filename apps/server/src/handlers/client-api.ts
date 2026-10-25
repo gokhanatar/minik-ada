@@ -1,6 +1,23 @@
 import { sha256, toHex } from "@minik/core";
-import { BackupRestoreRequest, SyncResolveRequest, type BackupListResponse, type BackupRestoreResponse, type SyncResolveResponse } from "@minik/schema";
-import { STICKER_IDS, VISIBILITIES, type ConsentFeature, type Visibility } from "../config";
+import {
+  BackupRestoreRequest,
+  ConsentGetRequest,
+  ConsentRequestRequest,
+  FriendBlockRequest,
+  ReportRequest,
+  StickerDismissRequest,
+  StickerLeaveRequest,
+  SyncResolveRequest,
+  VisitRecordRequest,
+  type BackupListResponse,
+  type BackupRestoreResponse,
+  type ConsentGetResponse,
+  type ConsentRequestResponse,
+  type ReportResponse,
+  type StickerLeaveResponse,
+  type SyncResolveResponse,
+} from "@minik/schema";
+import { CONSENT_FEATURES, STICKER_IDS, VISIBILITIES, type ConsentFeature, type Visibility } from "../config";
 import { fail, ok, type Caller, type Res } from "../ports";
 import { checkNameServer } from "../pure/moderation";
 import type { ConsentDoc, DeletionRequestDoc, DeviceDoc, PlayerDoc, ReactionDoc, ReportDoc, SaveMetaDoc, VisitDoc } from "../types";
@@ -15,17 +32,31 @@ import { mergeVv, metaOfStoredSave } from "./sync";
  * Adlar ve yollar istemciyle birebir; kurallar tarafindaki yazma yetkisi degismez (hepsi Admin SDK).
  */
 
-export async function consentGet(env: Env, caller: Caller): Promise<Res<ConsentDoc | null>> {
+export async function consentGet(env: Env, caller: Caller, raw?: unknown): Promise<Res<ConsentGetResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
-  return ok((await env.deps.db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id))) ?? null);
+  // Istek aktif profili adlandirir; belirteçteki `pid` ile ayni olmali (baska profilin onayi okunamaz).
+  if (raw !== undefined) {
+    const parsed = ConsentGetRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    if (parsed.data.playerId !== me.value.id) return fail("not_owner");
+  }
+  const doc = await env.deps.db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id));
+  if (!doc) return ok(null);
+  // Tel bicimi: eksik anahtarlar `false`; sunucuya ozgu alanlar (`requested`) cikmaz.
+  const features = Object.fromEntries(CONSENT_FEATURES.map((f) => [f, doc.features[f] === true])) as Record<ConsentFeature, boolean>;
+  return ok({ state: doc.state, features, policyVersion: doc.policyVersion, method: doc.method, at: doc.at });
 }
 
 /** Onay baslatma: dogrulanabilir ebeveyn onayi (VPC) bekleme durumu. `granted` yalniz webhook ile gelir. */
-export async function consentRequest(env: Env, caller: Caller, input: { features?: Partial<Record<ConsentFeature, boolean>>; method?: string }): Promise<Res<{ state: ConsentDoc["state"] }>> {
+export async function consentRequest(env: Env, caller: Caller, raw: unknown): Promise<Res<ConsentRequestResponse>> {
   const { db, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = ConsentRequestRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  if (parsed.data.playerId !== me.value.id) return fail("not_owner");
+  const input = parsed.data;
   const cur = await db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id));
   if (cur?.state === "granted") return ok({ state: "granted" });
   const doc: ConsentDoc & { requested: unknown } = { state: "pending_verification", features: {}, policyVersion: cur?.policyVersion ?? "0", method: String(input.method ?? "pending").slice(0, 32), at: clock.nowMs(), requested: input.features ?? {} };
@@ -125,14 +156,20 @@ export async function backupRestore(env: Env, caller: Caller, raw: unknown): Pro
   return ok({ path });
 }
 
-export const friendBlock = (env: Env, caller: Caller, input: { friendId: string }): Promise<Res<void>> => friendRemove(env, caller, { friendId: input.friendId, block: true });
+export async function friendBlock(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
+  const parsed = FriendBlockRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  return friendRemove(env, caller, { friendId: parsed.data.friendId, block: true });
+}
 
-export async function visitRecord(env: Env, caller: Caller, input: { hostId: string; snapshotVer: number }): Promise<Res<void>> {
+export async function visitRecord(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const { db, clock, ids } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
   if (!(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
-  if (typeof input.hostId !== "string" || !Number.isInteger(input.snapshotVer) || input.snapshotVer < 0) return fail("bad_request");
+  const parsed = VisitRecordRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
   const id = ids.random(10);
   await db.set(`visits/${id}`, { visitorId: me.value.id, hostId: input.hostId, snapshotVer: input.snapshotVer, at: clock.nowMs() } satisfies VisitDoc);
   const r = await onVisitCreated(env, id);
@@ -140,27 +177,31 @@ export async function visitRecord(env: Env, caller: Caller, input: { hostId: str
 }
 
 /** `sticker`: `STICKER_IDS` sirasi (istemci sozlesmesi). Tepki hem `reactions` hem sahibin `inbox` kutusuna yazilir. */
-export async function stickerLeave(env: Env, caller: Caller, input: { hostId: string; sticker: number; cell: number; targetUid?: number }): Promise<Res<{ id: string }>> {
+export async function stickerLeave(env: Env, caller: Caller, raw: unknown): Promise<Res<StickerLeaveResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = StickerLeaveRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
   const stickerId = STICKER_IDS[input.sticker];
   if (stickerId === undefined) return fail("bad_sticker");
-  if (!Number.isInteger(input.cell) || input.cell < 0 || input.cell >= 65536) return fail("bad_request");
-  if (input.targetUid !== undefined && (!Number.isInteger(input.targetUid) || input.targetUid < 0)) return fail("bad_request");
   if (!(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
   const id = ids.random(10);
-  const doc: ReactionDoc = { fromPlayerId: me.value.id, toPlayerId: input.hostId, stickerId, cell: input.cell, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}), state: "new", createdAt: clock.nowMs() };
+  const doc: ReactionDoc = { fromPlayerId: me.value.id, toPlayerId: input.hostId, stickerId, cell: input.cell, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}), state: "new", createdAt: clock.nowMs(), viaCallable: true };
   await db.set(`reactions/${id}`, doc);
-  if ((await onReactionCreated(env, id)) !== "kept") return fail("rejected");
+  if ((await onReactionCreated(env, id, { fromCallable: true })) !== "kept") return fail("rejected");
   await db.set(`players/${input.hostId}/inbox/${id}`, { reactionId: id, fromPlayerId: me.value.id, sticker: input.sticker, cell: input.cell, state: "new", at: clock.nowMs() });
   return ok({ id });
 }
 
-export async function stickerDismiss(env: Env, caller: Caller, input: { reactionId: string }): Promise<Res<void>> {
+export async function stickerDismiss(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const { db } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = StickerDismissRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
   const r = await db.get<ReactionDoc>(`reactions/${input.reactionId}`);
   if (!r || r.toPlayerId !== me.value.id) return fail("not_found");
   await db.delete(`reactions/${input.reactionId}`);
@@ -189,10 +230,13 @@ export function moderationCheck(env: Env, caller: Caller, input: { text: string 
   return ok({ allowed: v.ok, code: v.ok ? null : v.code });
 }
 
-export async function report(env: Env, caller: Caller, input: { targetType: ReportDoc["targetType"]; targetId: string; category: ReportDoc["category"]; note?: string }): Promise<Res<{ id: string }>> {
+export async function report(env: Env, caller: Caller, raw: unknown): Promise<Res<ReportResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = ReportRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
   const id = ids.random(10);
   const doc: ReportDoc = { reporterPid: me.value.id, targetType: input.targetType, targetId: input.targetId, category: input.category, ...(input.note !== undefined ? { note: input.note } : {}), createdAt: clock.nowMs() };
   await db.set(`reports/${id}`, doc);
