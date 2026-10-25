@@ -466,6 +466,20 @@ eco4 deney tablosu (aktif/dengeli 180 gün, 30-100 koşu, aynı tohum; "Sikke pa
 | Gelir x0,5 (istek) + kozmetik | %17-24 | %43-69 | A6 kırmızı |
 | Parsel tablosu: erken satırlarda odun azaltma (docs/09 §3.4 satır 5-8) | - | - | 1. gün parsel 6 -> 8, ama gündelik İyi Komşu 12 isteğe 38. günde varır (A11 kırmızı); simülatör Sikke formülüne ve AS kapısına duyarsız (parsel sayıları değişmedi) |
 
+eco4 ikinci tur: malzeme darboğazı kolu (yol a; aktif/dengeli `standart`, aynı tohum; taban: %84 / ardışık 8). Bayat hedeflerin gerçek engeli ölçüldü: oran > 3 süresinin payları Depo L2 (odun 16) ~570-860 dk, Bahçe L3 (tahta 6, odun 16) ~250-430 dk, Ev L4 (tuğla 10) ~310 dk; AS 2-19 aralığı %100, AS 20+ kısmen. Denenenler:
+
+| Kol | Oran > 3 | Ardışık AS | Diğer alarmlar |
+|---|---|---|---|
+| L2-L4 bina bedeli: tuğla/tahta x0,7 | %75 | 8 | A8 kırmızı (donuk AS 24) |
+| L2-L4 odun x0,5, tuğla/tahta x0,6, kumaş x0,7 | %60 | 8 | A2, A8 kırmızı (gündelik/donuk kenar değerleri) |
+| L2-L4 odun x0,4 (+ taş x0,8) | %57 | 4 | A1 (eğri çok hızlı), A8, A15 kırmızı |
+| Tahta tarifi 2 odun -> 2 tahta (docs/22 #1) | %89 | **4** | yalnız A5 kırmızı; ama `craft.test` 4 test ve docs/22 değişir |
+| Tuğla tarifi 2 kil + 1 taş -> 2 tuğla | %84 | 8 | A15 kırmızı |
+| Koru odun verimi +1 (her seviye) | %87 | 4 | A8, A11 kırmızı (gürültü kenarında) |
+| Parsel satır 5-8 odun azaltma + tahta x2 | %89 | 4 | 1. gün parsel 8, A11 (İyi Komşu 12 isteğe >30. gün) kırmızı |
+
+Okuma: malzeme bedeli ve arzı oran > 3 süresini en çok %90 -> %57'ye indirir ve her denemede eğri/kenar alarmlardan (A1, A2, A8, A15) biri bozulur; oran <= %20 için gereken, cüzdanın en ucuz açık hedefin 3 katına inmesidir, yani Sikke'nin bağlayıcı olması (A6'yı bozar). Tek başına yeterli kol yok; tahta tarifi çıktısını ikiye katlamak ardışık-AS ölçütünü (4 < 5) kapatır ve diğer alarmları yeşil bırakır, ama oran payını kapatmaz; oyun içeriğini (docs/22, `craft.test`) A5'i kapatmadan değiştirmemek için uygulanmadı. Parsel sayıları da aynı kolla (satır 5-8 odunu) yalnız 1. günü 8'e çeker; 7. ve 30. gün Usta Kulübesi/KT1 ve bot önceliğine bağlı kaldı.
+
 Sonuç: A5 ve A6 aynı kolu çekiyor; Sikke birimi tek başına bağlayıcı olmadan oran <= 3 sağlanamıyor, çünkü açık hedef listesindeki eski, düşük fiyatlı yükseltmeler (odun/tuğla bekleyen) cüzdana göre çok ucuz kalıyor. Çözüm ürün kararı: (a) AS 10-19 odun/tuğla bekleyen yükseltmelerin hızla tamamlanması (kaynak noktası sayısı: Bahçe/Koru L2-L3; ilk 3 saatte odun payı) ya da (b) A5 ölçütünün "en ucuz açık hedefi" malzemesi hazır hedeflerle sınırlaması (eşik değişmez, tanım değişir). Kozmetik yutak veri olarak hazırdır ve simülatörde modellidir; payı yükseltmek A5'i kapatmaz, A6 / A8 / A16'yı bozar.
 
 Alarm dışı açıklar (2026-10-23):
