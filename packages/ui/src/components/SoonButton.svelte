@@ -23,13 +23,38 @@
   let box: HTMLElement | undefined = $state();
 
   const press = () => (shown = !shown);
+
+  /**
+   * Balonu panelden çıkarıp kabuk köküne (`.minik-ui`, ekranı kaplayan üst katman) taşır ve görünür alana
+   * sıkıştırır: kırpan panel ya da ekran kenarı balonu kesmez (8 px kenar payı; fiziksel koordinat, RTL'de de doğru).
+   * Önce düğmenin üstüne, sığmazsa altına konur.
+   */
+  const MARGIN = 8;
+  function place(node: HTMLElement, anchor: HTMLElement | undefined) {
+    const host = (anchor?.closest(".minik-ui") as HTMLElement | null) ?? document.body;
+    host.appendChild(node);
+    const a = anchor?.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    node.style.maxWidth = `${Math.max(0, vw - 2 * MARGIN)}px`;
+    const w = node.offsetWidth;
+    const h = node.offsetHeight;
+    const cx = a ? a.left + a.width / 2 : vw / 2;
+    const left = Math.min(Math.max(cx - w / 2, MARGIN), Math.max(MARGIN, vw - w - MARGIN));
+    let top = a ? a.top - h - 6 : MARGIN;
+    if (a && top < MARGIN) top = a.bottom + 6;
+    top = Math.min(Math.max(top, MARGIN), Math.max(MARGIN, vh - h - MARGIN));
+    node.style.left = `${left}px`;
+    node.style.top = `${top}px`;
+    return { destroy: () => node.remove() };
+  }
   // Balon dışında bir yere dokunulunca kapanır (zamanlayıcı yok).
   function away(e: PointerEvent) {
     if (shown && box && !box.contains(e.target as Node)) shown = false;
   }
 </script>
 
-<svelte:window onpointerdown={away} />
+<svelte:window onpointerdown={away} onresize={() => (shown = false)} />
 
 {#if m.soonOn}
   <span class="soon" class:row bind:this={box} data-soon={id}>
@@ -44,7 +69,7 @@
       <span class="badge corner" aria-hidden="true"><Icon id="icon.world.soon" size={Math.round(size * 0.4)} /></span>
     {/if}
     {#if shown}
-      <span class="balloon" id="soon-b-{id}" role="status" data-soon-balloon>
+      <span class="balloon" id="soon-b-{id}" role="status" data-soon-balloon use:place={box}>
         <Icon id="icon.world.soon" size={32} />
         <b>{m.t("ui.soon.badge")}</b>
       </span>
@@ -102,29 +127,22 @@
   .wide :global(.mi-icon) {
     opacity: 0.55;
   }
+  /* Kabuk köküne taşınır (action); konum ve boyut sınırı action'da hesaplanır. */
   .balloon {
-    position: absolute;
-    z-index: 5;
-    inset-block-end: 100%;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
+    position: fixed;
+    z-index: 60;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-block-end: 6px;
     padding: 6px 12px;
-    white-space: nowrap;
     border: 2px solid var(--line);
     border-radius: 18px;
     background: var(--paper);
     color: var(--ink);
+    font-weight: 700;
     box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
     pointer-events: none;
-  }
-  .row .balloon {
-    inset-block-end: auto;
-    inset-block-start: 100%;
-    margin-block: 6px 0;
   }
   :global(.minik-ui.hc) .wide,
   :global(.minik-ui.hc) .balloon {
