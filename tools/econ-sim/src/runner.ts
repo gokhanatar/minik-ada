@@ -17,6 +17,8 @@ export interface RunOptions {
   /** Sürüm takvimini 1.0'da dondur (A8: 1.0 içeriğiyle AS 25). */
   frozen?: boolean;
   minuteSamples?: boolean;
+  /** Tanılama: koşu bitince son durum. */
+  onState?: (s: SimState) => void;
 }
 
 export interface RunResult {
@@ -264,6 +266,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     unique: s.uniqueDecorTotal,
     creations: s.creations,
   };
+  opt.onState?.(s);
   return r;
 }
 

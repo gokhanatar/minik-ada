@@ -54,20 +54,30 @@ function withBuildings(root: SaveRoot, list: [string, number][]): SaveRoot {
 const open = (root: SaveRoot) => root.islands[0]!.parcels.map((p) => `${p.px},${p.pz}`);
 
 describe("maliyet tablosu", () => {
-  it("P(n) = 200 * 1.35^n (n <= 18), sonrası P(18) * 1.15^(n-18); yuvarlama: ham değer <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü 5.000 (yarım yukarı)", () => {
+  it("P(n) = 200 * 1.35^n (n <= 18), sonrası P(18) * 1.15^(n-18); n = 2..14 Sikke geçersiz kılması (formula.overrides); yuvarlama: ham değer <1.000 -> 10, <10.000 -> 50, <100.000 -> 500, üstü 5.000 (yarım yukarı)", () => {
     expect(rules.rows).toHaveLength(32);
+    const overrides = (rules as unknown as { formula: { overrides: Record<string, number> } }).formula.overrides;
+    expect(Object.keys(overrides).map(Number)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     let total = 0;
     rules.rows.forEach((r, n) => {
       expect(r.total).toBe(n + 5);
       // Bağımsız denetim: kayan noktalı formül, aynı basamak kuralıyla.
       const raw = n <= 18 ? 200 * 1.35 ** n : 200 * 1.35 ** 18 * 1.15 ** (n - 18);
       const step = raw < 1000 ? 10 : raw < 10_000 ? 50 : raw < 100_000 ? 500 : 5000;
-      expect(r.sikke).toBe(Math.round(raw / step) * step);
-      expect(r.sikke).toBe(roundedPow(200, 27, 20, n, [{ below: 1000, step: 10 }, { below: 10_000, step: 50 }, { below: 100_000, step: 500 }, { step: 5000 }], { from: 18, num: 23, den: 20 }));
-      if (n > 0) expect(r.as).toBeGreaterThanOrEqual(rules.rows[n - 1]!.as);
+      const formula = Math.round(raw / step) * step;
+      expect(roundedPow(200, 27, 20, n, [{ below: 1000, step: 10 }, { below: 10_000, step: 50 }, { below: 100_000, step: 500 }, { step: 5000 }], { from: 18, num: 23, den: 20 })).toBe(formula);
+      if (overrides[String(n)] !== undefined) {
+        // Odun/taş bedeli Sikke'ye kaydırıldı: geçersiz kılma formülden yüksek.
+        expect(r.sikke).toBe(overrides[String(n)]);
+        expect(r.sikke).toBeGreaterThan(formula);
+      } else expect(r.sikke).toBe(formula);
+      if (n > 0) {
+        expect(r.as).toBeGreaterThanOrEqual(rules.rows[n - 1]!.as);
+        expect(r.sikke).toBeGreaterThanOrEqual(rules.rows[n - 1]!.sikke);
+      }
       total += r.sikke;
     });
-    expect(total).toBe(1_924_630); // docs/09 §3.4
+    expect(total).toBe(1_966_110); // docs/09 §3.4
     expect(rules.rows.filter((r) => r.milestone).map((r) => r.total)).toEqual([9, 14, 19, 24, 29, 34]);
   });
 
@@ -126,7 +136,7 @@ describe("parsel açma", () => {
     fund(s, 1000, 50);
     expect(unlock(s, 1, 0)).toMatchObject({ ok: false, code: "as_gate" });
     setAs(s, 4);
-    const before = { sikke: economyBalance(s.getRoot(), SIKKE), wood: economyBalance(s.getRoot(), "res.raw.wood_01"), stone: economyBalance(s.getRoot(), "res.raw.stone_01") };
+    const before = { sikke: economyBalance(s.getRoot(), SIKKE), wood: economyBalance(s.getRoot(), "res.raw.wood_01"), stone: economyBalance(s.getRoot(), "res.raw.stone_01"), fiber: economyBalance(s.getRoot(), "res.raw.fiber_01") };
     const r = unlock(s, 1, 0);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -135,9 +145,10 @@ describe("parsel açma", () => {
     const root = s.getRoot();
     expect(root.islands[0]!.parcels.at(-1)).toMatchObject({ px: 1, pz: 0, order: 4 });
     expect(economyBalance(root, SIKKE)).toBe(before.sikke - 200);
-    expect(economyBalance(root, "res.raw.wood_01")).toBe(before.wood - 6);
-    expect(economyBalance(root, "res.raw.stone_01")).toBe(before.stone - 4);
-    // Sıradaki açılışın fiyatı konuma değil sıraya bağlı: 270 + odun 8 + taş 6 (AS 6).
+    expect(economyBalance(root, "res.raw.wood_01")).toBe(before.wood); // odun bedeli yok (parsel1b: odun isteklere kalır)
+    expect(economyBalance(root, "res.raw.stone_01")).toBe(before.stone - 2);
+    expect(economyBalance(root, "res.raw.fiber_01")).toBe(before.fiber - 2);
+    // Sıradaki açılışın fiyatı konuma değil sıraya bağlı: 270 + taş 3 + lif 2 (AS 6).
     expect(expansion.nextRow(root, rules)).toMatchObject({ total: 6, as: 6, sikke: 270 });
   });
 
@@ -263,15 +274,16 @@ describe("kilometre taşı projesi (KT1)", () => {
 
     s.reset(withBuildings(s.getRoot(), [["bld.home.master_hut_01", 1]]));
     const wood = economyBalance(s.getRoot(), "res.raw.wood_01");
-    expect(deliver("res.raw.wood_01", 5).ok).toBe(true);
-    expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(wood - 5);
+    expect(deliver("res.raw.wood_01", 3).ok).toBe(true);
+    expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(wood - 3);
     expect(expansion.milestoneStatus(s.getRoot(), rules, "kt1")).toBe("ACTIVE");
-    expect(deliver("res.raw.wood_01", 16)).toMatchObject({ ok: false, code: "over_delivery" });
+    expect(deliver("res.raw.wood_01", 4)).toMatchObject({ ok: false, code: "over_delivery" });
     expect(deliver("res.raw.metal_01", 1)).toMatchObject({ ok: false, code: "not_needed" });
     expect(s.dispatch({ type: "expansion.advance", payload: { key: "kt1", step: 0 } })).toMatchObject({ ok: false, code: "wrong_step" });
-    expect(deliver("res.raw.wood_01", 15).ok).toBe(true);
-    expect(deliver("res.raw.stone_01", 16).ok).toBe(true);
-    const last = deliver("res.proc.plank_01", 6);
+    expect(deliver("res.raw.wood_01", 3).ok).toBe(true);
+    expect(deliver("res.raw.stone_01", 14).ok).toBe(true);
+    expect(deliver("res.raw.fiber_01", 10).ok).toBe(true);
+    const last = deliver("res.proc.plank_01", 2);
     expect(last.ok && last.events.some((e) => e.type === "expansion.stepDone")).toBe(true);
     expect(expansion.milestoneOf(s.getRoot(), "kt1")).toMatchObject({ step: 1 });
 
@@ -279,7 +291,7 @@ describe("kilometre taşı projesi (KT1)", () => {
     s.reset(withBuildings(s.getRoot(), [["bld.home.workshop_01", 1]]));
     const plank = economyBalance(s.getRoot(), "res.proc.plank_01");
     expect(s.dispatch({ type: "expansion.advance", payload: { key: "kt1", step: 1 } }).ok).toBe(true);
-    expect(economyBalance(s.getRoot(), "res.proc.plank_01")).toBe(plank - 4);
+    expect(economyBalance(s.getRoot(), "res.proc.plank_01")).toBe(plank - 2);
     expect(s.dispatch({ type: "expansion.advance", payload: { key: "kt1", step: 1 } })).toMatchObject({ ok: false, code: "step_mismatch" });
     const ready = s.dispatch({ type: "expansion.advance", payload: { key: "kt1", step: 2 } });
     expect(ready.ok && ready.events.some((e) => e.type === "expansion.milestoneReady")).toBe(true);
@@ -289,7 +301,7 @@ describe("kilometre taşı projesi (KT1)", () => {
     const woodNow = economyBalance(s.getRoot(), "res.raw.wood_01");
     const r = unlock(s, 0, 1);
     expect(r.ok && r.events.some((e) => e.type === "expansion.milestoneDone")).toBe(true);
-    expect(economyBalance(s.getRoot(), SIKKE)).toBe(sikke - 660);
+    expect(economyBalance(s.getRoot(), SIKKE)).toBe(sikke - 1650);
     expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(woodNow);
     expect(expansion.milestoneStatus(s.getRoot(), rules, "kt1")).toBe("DONE");
   });

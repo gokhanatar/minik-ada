@@ -65,21 +65,21 @@ Yuvarlama kuralı: 1.000'in altı 10'a; 10.000'in altı 50'ye; 100.000'in altı 
 | Toplam parsel | n | AS kapısı | Sikke `P(n)` | Malzeme | Not |
 |---|---|---|---|---|---|
 | 1–4 | — | 1 | 0 | — | başlangıç |
-| 5 | 0 | 4 | 200 | odun 6, taş 4 | öğretici içinde (20–30. dk) |
-| 6 | 1 | 6 | 270 | odun 8, taş 6 | |
-| 7 | 2 | 8 | 360 | odun 10, taş 8 | |
-| 8 | 3 | 9 | 490 | odun 12, lif 8 | |
-| 9 | 4 | 11 | 660 | proje KT1 | kilometre taşı |
-| 10 | 5 | 12 | 900 | taş 14, tahta 4 | |
-| 11 | 6 | 13 | 1.200 | odun 16, kil 8 | |
-| 12 | 7 | 14 | 1.650 | taş 18, tahta 6 | |
-| 13 | 8 | 15 | 2.200 | metal 8, tahta 8 | |
-| 14 | 9 | 16 | 3.000 | proje KT2 | kilometre taşı |
-| 15 | 10 | 18 | 4.000 | odun 24, tuğla 6 | |
-| 16 | 11 | 19 | 5.450 | taş 24, metal 10 | |
-| 17 | 12 | 20 | 7.350 | lif 24, kumaş 6 | |
-| 18 | 13 | 21 | 9.900 | metal 14, tuğla 8 | |
-| 19 | 14 | 22 | 13.500 | proje KT3 | kilometre taşı |
+| 5 | 0 | 4 | 200 | taş 2, lif 2 | öğretici içinde (20–30. dk) |
+| 6 | 1 | 6 | 270 | taş 3, lif 2 | |
+| 7 | 2 | 8 | 690 | taş 4, lif 4 | |
+| 8 | 3 | 9 | 1.100 | taş 5, lif 6 | |
+| 9 | 4 | 11 | 1.650 | proje KT1 | kilometre taşı |
+| 10 | 5 | 12 | 2.450 | taş 8, tahta 2 | |
+| 11 | 6 | 13 | 3.450 | odun 8, kil 5 | |
+| 12 | 7 | 14 | 4.600 | taş 10, tahta 3 | |
+| 13 | 8 | 15 | 5.950 | metal 5, tahta 4 | |
+| 14 | 9 | 16 | 7.500 | proje KT2 | kilometre taşı |
+| 15 | 10 | 18 | 9.250 | odun 12, tuğla 4 | |
+| 16 | 11 | 19 | 11.000 | taş 24, metal 10 | |
+| 17 | 12 | 20 | 13.000 | lif 24, kumaş 6 | |
+| 18 | 13 | 21 | 15.000 | metal 14, tuğla 8 | |
+| 19 | 14 | 22 | 16.500 | proje KT3 | kilometre taşı |
 | 20 | 15 | 23 | 18.000 | kristal 6, tahta 12 | |
 | 21 | 16 | 24 | 24.500 | taş 36, tuğla 12 | |
 | 22 | 17 | 25 | 33.000 | metal 20, kumaş 10 | 1.0 parsel tavanı (AS 25); sonrası CP birikir, tavan yükselince geriye dönük işlenir |
@@ -98,9 +98,9 @@ Yuvarlama kuralı: 1.000'in altı 10'a; 10.000'in altı 50'ye; 100.000'in altı 
 | 35 | 30 | 38 | 235.000 | tuğla 30, kristal 18 | |
 | 36 | 31 | 40 | 275.000 | cam 16, kristal 20 | 1.4 parsel tavanı (AS 40); son parsel: "ada tamam" töreni |
 
-Toplam Sikke: 1.924.630 (parçalı eğri; saf `200 * 1.35^n` 8.467.130 olurdu). Malzeme miktarları, o AS'de erişilebilir Depo tavanını aşmaz (`docs/11` 3.3).
+Toplam Sikke: 1.966.110 (parçalı eğri ve n = 2..14 geçersiz kılması; saf `200 * 1.35^n` 8.467.130 olurdu; geçersiz kılmasız parçalı eğri 1.924.630 idi). Malzeme miktarları, o AS'de erişilebilir Depo tavanını aşmaz (`docs/11` 3.3).
 
-**Simülatör uyarısı:** saf `200 * 1.35^n` formülünde son 8 parsel toplam maliyetin yaklaşık %90'ıydı ve 16 binanın tüm seviyelerinin toplamının (yaklaşık 283.000 Sikke) 30 katıydı. Bu yüzden parçalı eğri uygulandı (`docs/24` §8 madde 4; içerik `rules/parcels.json` ve simülatör `parcel.useCandidate`): `P(n) = 200 * 1.35^n` (n <= 18), sonrası `P(18) * 1.15^(n-18)`; son parsel 275.000. Tablo bu eğriyle hesaplanmıştır.
+**Simülatör uyarısı:** saf `200 * 1.35^n` formülünde son 8 parsel toplam maliyetin yaklaşık %90'ıydı ve 16 binanın tüm seviyelerinin toplamının (yaklaşık 283.000 Sikke) 30 katıydı. Bu yüzden parçalı eğri uygulandı (`docs/24` §8 madde 4; içerik `rules/parcels.json` ve simülatör `parcel.useCandidate`): `P(n) = 200 * 1.35^n` (n <= 18), sonrası `P(18) * 1.15^(n-18)`; son parsel 275.000. Tablo bu eğriyle hesaplanmıştır; **istisna (parsel1b, 2026-10-25):** n = 2..14 satırlarında Sikke formülden yüksektir (`rules/parcels.json` `formula.overrides`; 270 ve 18.000 formül değerindedir) ve 5-15. satırlarda odun/taş bedeli aşağı çekilmiştir (aşağıda). Gerekçe: simülatörde odun ve taş bağlayıcı birimdir, Sikke ise AS 4-20 arasında bollaşır (cüzdan 1. günde ~15.000, 20. günde ~100.000; `docs/24` §3.12 A5); parsel bedelini odundan Sikke'ye kaydırmak odunu isteklere ve binalara bırakır (A11) ve parseli yeni bir Sikke yutağı yapar. Satır 5'in Sikke'si (200) öğretici akışına bağlı olduğundan, satır 6'nınki (270) ilk saat bütçesine bağlı olduğundan değişmedi (`docs/24` §3.5 el hesabı).
 
 ### 3.5 Açma akışı (oyuncu gözünden)
 
@@ -148,7 +148,7 @@ Proje bitince oyuncu **herhangi bir sınır parselini** seçer; `P(n)` Sikke öd
 
 | Proje | Toplam parsel | AS | Usta Kulübesi | Malzeme teslimi | Atölye bileşeni | Simge yapı (ayak izi) | Açtığı imkân |
 |---|---|---|---|---|---|---|---|
-| KT1 Eski Köprü | 9 | 11 | L1 | odun 20, taş 16, tahta 6 | köprü kirişi | taş kemerli köprü (2x4) | `deco.bridge.*` köprü ailesi; su üstünden yürüyerek geçiş |
+| KT1 Eski Köprü | 9 | 11 | L1 | odun 6, taş 14, lif 10, tahta 2 | köprü kirişi (tahta 2) | taş kemerli köprü (2x4) | `deco.bridge.*` köprü ailesi; su üstünden yürüyerek geçiş |
 | KT2 Pınar | 14 | 16 | L2 | taş 30, metal 12, tuğla 10 | pınar oluğu | taş pınar havuzu (3x3) | arazi **su fırçası** (`docs/17`), gölet süsleri |
 | KT3 Eski Fener | 19 | 19 | L3 | metal 24, cam 8, tahta 20 | fener merceği | deniz feneri (3x3, yüksek) | gece dönen ışık huzmesi; "fener" aydınlatma ailesi |
 | KT4 Yel Değirmeni | 24 | 21 | L3 | tahta 36, kumaş 20, metal 24 | kanat mili | yel değirmeni (3x3) | değirmen/kanat/dişli parça ailesi; Canlandır için "rüzgârla dön" davranışı |
@@ -252,17 +252,29 @@ Kıyı kurallı bir binanın su hücreleri açılmamış bir parselin denizinde 
 
 ## 6. Test ve kabul ölçütleri
 
-- Tablo testi: 32 satır formül + yuvarlama kuralıyla birebir; AS kapıları azalmayan.
+- Tablo testi: 32 satır formül + yuvarlama kuralıyla (n = 2..14 için `formula.overrides` ile) birebir; AS kapıları ve Sikke azalmayan.
 - Özellik tabanlı: rastgele açma sırası -> açık parseller her zaman kenar bağlantılı tek bileşen; `openedCount == OPEN sayısı`.
 - Dağıtım testi: 10.000 rastgele `islandSeed` -> her adada tam 10 işaret (4/3/3), halka dağılımı 2/1/7, kısıtlar sağlanır.
 - Şablon testi: 8 şablon x 4 dönüş -> erişim korunur; tüm şablon nesneleri yerleştirme doğrulayıcıdan geçer.
 - Proje testi: her projede üç adım, kısmi teslim, uygulama kapat-aç, tamamla; ödül tek kez verilir.
 - Öldürme testi: `island.parcel.open` yazımının her adımında süreç öldürülür -> ya hiç harcanmamış ya parsel açık.
-- Ekonomi simülatörü (durum 2026-10-23: erken satırlar "Bilinen açık" altında, aşağıda): 5 profilde parsel sayısı hedef eğrinin +-%15 içinde (30 dk: 5, 1 saat: 6, 1 gün: 9, 7 gün: 12, 30 gün: 16, 90 gün: 22, 6 ay: 26; uzun ufuk koşusunda 1 yıl: 30–33, 2 yıl: 36; `docs/24` §3.12).
+- Ekonomi simülatörü (durum 2026-10-25, parsel1b: kapandı; `docs/sim/rapor-2026-10-25-parsel.md`): `aktif` profilinde parsel sayısı hedef eğrinin +-%15 içinde (30 dk: 5, 1 saat: 6, 1 gün: 9, 7 gün: 12, 30 gün: 16, 90 gün: 22, 6 ay: 26; uzun ufuk koşusunda 1 yıl: 30–33, 2 yıl: 36; `docs/24` §3.12).
 - Metinsiz derleme: bot ilk parseli ve KT1'i yazı okumadan açar.
 - Kabul: parsel açılış animasyonu min cihazda kare düşürmeden oynar (chunk kurulumu animasyon başlamadan worker'da hazır).
 
-**Bilinen açık (simülatör 2026-10-25 eco4, `aktif` medyan toplam parsel).** Erken ve orta satırlar hedefin altında, geç satırlar bandın üst ucunda: 30 dk 4 (hedef 5, -%20), 1 saat 4 (6, -%33), 1 gün 6 (9, -%33), 7 gün 8 (12, -%33), 30 gün 13 (16, -%19); 90 gün 25 (22, +%14), 6 ay 27 (26, +%4). Ekonomi alarmı değildir (A1-A17 parsel sayısını denetlemez). eco4'te denendi ve bırakıldı: (1) AS kapıları 1-2 basamak öne çekildi, Sikke formülü ve kapılar simülatörde etkisiz (sayılar değişmedi): parsel sayısını belirleyen şey malzeme (odun) ve bot önceliğidir, kapı ya da Sikke değil; (2) satır 5-8 odunu yarıya indirmek 1. günü 6 -> 8 yapar, ama gündelik oyuncuyu istek ödevinden alıkoyar (İyi Komşu 12 isteğe 38. günde varır; A11 kırmızı), bu yüzden veri değişmedi; (3) Usta Kulübesi (AS 10) bot tarafından AS 15'te kurulur, KT1 ancak ondan sonra açılır (7. gün 8 -> 12 için ön koşul): bot ağırlıkları (parsel/KT değeri, Usta kurulum önceliği) birlikte denendi: parsel sayıları hedef bandına girer (1 saat 6, 1 gün 8, 7 gün 13, 30 gün 18), ama aynı turda A13, A4, A8, A11 kırmızıya döndü (etkenler ayrıştırılamadı), bu yüzden alınmadı. eco4 ikinci tur: tahta tarifi x2, Koru odun verimi +1 ve satır 5-8 odun azaltması birlikte/ayrı denendi; 1. gün 6 -> 8 olur, 7. gün (8) ve 30. gün (19, üst bant 18,4) düzelmez, A11 bozulur (docs/24 §3.12 ikinci tur tablosu). Çözüm ürün kararı: Usta Kulübesi'nin öğreticiye/göreve bağlanması (bot AS 10'da kurar) ve İyi Komşu eşiğinin 12 -> 8 olması birlikte; ya da hedef tablosunun (§6) bu satırlarda +-%35'e esnetilmesi.
+**Simülatör sonucu (2026-10-25, parsel1b; `aktif` medyan toplam parsel, `standart`).** Eski "Bilinen açık" kapandı:
+
+| Satır | Hedef | Önce | Sonra | Sapma (sonra) |
+|---|---|---|---|---|
+| 30 dk | 5 | 4 (-%20) | 5 | %0 |
+| 1 saat | 6 | 4 (-%33) | 6 | %0 |
+| 1 gün | 9 | 6 (-%33) | 8 | -%11 |
+| 7 gün | 12 | 8 (-%33) | 11 | -%8 |
+| 30 gün | 16 | 13 (-%19) | 18 | +%13 |
+| 90 gün | 22 | 25 (+%14) | 25 | +%14 |
+| 6 ay | 26 | 27 (+%4) | 27 | +%4 |
+
+17 alarmdan 16'sı yeşil (yalnız A5 kırmızı, oran > 3 süresi %84 -> %81). Ne değişti: (1) satır 5-8, 10-13 ve 15'te odun/taş bedeli yarı yarıya ya da daha fazla düştü, satır 5-8 odunsuz (taş + lif), Sikke n = 2..14'te formülün 1,2-2,9 katına çıktı (3.4 tablosu); (2) KT1 teslimi odun 20, taş 16, tahta 6 + bileşen tahta 4 yerine odun 6, taş 14, lif 10, tahta 2 + bileşen tahta 2; (3) bot oyuncu gibi davranır: ilk 3 parselde "yeni alan" değeri, KT1 kartı ve Usta Kulübesi engeli görününce Usta'yı kurma/yükseltme önceliği (`config.policy.parcelBoost`, `ktBoost`, `ustaBoost`; VARSAYIM). Kök neden: simülatörde ham birimlerin her biri ~64 sn oyun süresine eşittir (odun = taş = lif); parsel bedeli süredir. İlk saatte süre AS'yi büyüten kalemlere gider (A13: 60. dk p25 AS 7), bu yüzden 5. ve 6. parselin ham bedeli 4-5 birime indi. 1.-7. günde cüzdan 15.000 Sikke civarında kalır, Sikke yalnız fiyat cüzdanı aşınca bağlar: 7. ve 30. günü Sikke ile tutmak A2/A8'i bozdu (aşağıda). Denenip bırakılanlar: n = 2..17 Sikke 40.000'e kadar (30. gün 17 olur ama A2 ve A8 kırmızı), KT'nin tümüne bot desteği (A15 kırmızı: 1.2 içerik kuraklığı 88 -> 235 gün), tüm parsellere bot desteği (A4 ve A8 kırmızı), Usta desteği olmadan (7. gün 8). Bant içi ama kenarda: 1. gün -%11, 30. gün +%13, 90. gün +%14 (hedef değişmedi).
 
 ## 7. Bağımlılıklar
 
@@ -286,4 +298,4 @@ Tümü ekonomi simülatörüyle doğrulanır.
 | Keşif eylemi | 3 dokunuş | |
 | Parsel şablonları | 8 adet, ağırlıklar 8/5/5/4/4/3/2/1 | |
 | Şablon geçiş güvencesi | kenar başına en az 2 yürünebilir hücre | |
-| Parçalı eğri | `n <= 18` için 1.35, `n > 18` için 1.15 (son parsel 275.000, toplam 1.924.630) | Uygulandı (eco2): içerik ve simülatör bu eğriyi kullanır; `n <= 15` / 1.18 adayı elendi (`config.parcel.candidate`) |
+| Parçalı eğri | `n <= 18` için 1.35, `n > 18` için 1.15 (son parsel 275.000, toplam 1.966.110; n = 2..14 `formula.overrides`) | Uygulandı (eco2): içerik ve simülatör bu eğriyi kullanır; `n <= 15` / 1.18 adayı elendi (`config.parcel.candidate`) |

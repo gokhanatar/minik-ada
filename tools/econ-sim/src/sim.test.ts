@@ -76,8 +76,8 @@ describe("formüller core ve dokümanlarla aynı", () => {
     }
   });
 
-  it("parsel fiyatı docs/09 §3.4 tablosu", () => {
-    expect([0, 1, 4, 6, 10, 17, 21, 31].map((n) => parcelPrice(DEFAULT_CONFIG, n))).toEqual([200, 270, 660, 1200, 4000, 33000, 67500, 275000]);
+  it("parsel fiyatı docs/09 §3.4 tablosu (n = 2..14 geçersiz kılma)", () => {
+    expect([0, 1, 4, 6, 10, 17, 21, 31].map((n) => parcelPrice(DEFAULT_CONFIG, n))).toEqual([200, 270, 1650, 3450, 9250, 33000, 67500, 275000]);
   });
 
   it("yükseltme Sikke'si docs/11 §3.2 (D5)", () => {

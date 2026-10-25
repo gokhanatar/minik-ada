@@ -167,6 +167,10 @@ export function enumerateGoals(s: SimState): Goal[] {
     out.push({ kind, ref, sikke, ilham, mats, value, time, w: weight, unlock, acq: 0, unit: -1, score: 0 });
   };
 
+  // Sıradaki parsel bir kilometre taşıysa ve Usta Kulübesi yetmiyorsa, oyuncu engeli görür (KT kartı "Usta Kulübesi gerekli") ve onu kurar/yükseltir.
+  const np = nextParcel(s);
+  const ktRow = np.row?.kt && s.parcels < s.parcelCap && !s.ktDone[np.row.kt - 1] ? s.cfg.milestones[np.row.kt - 1]! : undefined;
+  const ustaBlock = ktRow !== undefined && lvl(s, "usta") < ktRow.ustaLevel;
   // Binalar ve yükseltmeler.
   for (const b of cat.buildings) {
     const L = s.bld[b.ix]! + 1;
@@ -176,20 +180,20 @@ export function enumerateGoals(s: SimState): Goal[] {
     let econ = ECON.has(b.id) ? 1.5 : 1;
     // Stok tavana dayanmışsa Depo öncelik kazanır (docs/23 §3.4: dolu depoda toplama yok).
     if (b.id === "depo" && s.mats.some((v, m) => v >= cap(s, m) * 0.9)) econ += 2.5;
-    add("build", b.ix, lv.sikke, 0, lv.mats, lv.cp + ub * econ, L === 1 ? T.build : T.upgrade, L === 1 ? w.build : w.upgrade, true);
+    const block = ustaBlock && b.id === "usta" && L <= ktRow!.ustaLevel ? s.cfg.policy.ustaBoost : 0;
+    add("build", b.ix, lv.sikke, 0, lv.mats, lv.cp + ub * econ + block, L === 1 ? T.build : T.upgrade, L === 1 ? w.build : w.upgrade, true);
   }
   // Parsel ve kilometre taşı (docs/09 §3.3, §3.7).
-  const np = nextParcel(s);
   if (np.row && s.parcels < s.parcelCap) {
     const kt = np.row.kt;
     if (kt && !s.ktDone[kt - 1]) {
       const m = s.cfg.milestones[kt - 1]!;
       if (lvl(s, "usta") >= m.ustaLevel) {
         const mats = [...parcelCost({ mats: m.deliver }), ...parcelCost({ mats: m.component })];
-        add("kt", kt - 1, 0, 0, merge(mats), ub * 0.5 + (m.partTypes > 0 ? ub * 0.5 : 0) + 10, T.parcel * 2, w.parcel, true);
+        add("kt", kt - 1, 0, 0, merge(mats), ub * 0.5 + (m.partTypes > 0 ? ub * 0.5 : 0) + 10 + (kt <= s.cfg.policy.ktBoostN ? s.cfg.policy.ktBoost : 0), T.parcel * 2, w.parcel, true);
       }
     } else if (s.as >= np.row.as) {
-      add("parcel", np.n, np.price, 0, parcelCost(np.row), ub + 30, T.parcel, w.parcel, true);
+      add("parcel", np.n, np.price, 0, parcelCost(np.row), ub + 30 + (np.n < s.cfg.policy.parcelBoostN ? s.cfg.policy.parcelBoost : 0), T.parcel, w.parcel, true);
     }
   }
   // Araştırma (docs/65 §3.1 ön koşullar).

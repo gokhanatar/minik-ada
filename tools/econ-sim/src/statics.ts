@@ -17,8 +17,8 @@ export interface Finding {
 
 /** docs/24 §3.3 tablosundan altın değerler. */
 const GOLDEN_AS: Record<number, number> = { 2: 174, 5: 906, 10: 3155, 15: 6545, 20: 10986, 21: 13157, 25: 26079, 28: 42219, 32: 77753, 36: 139194, 40: 243675 };
-/** docs/09 §3.4 Sikke sütunu (n = 0..31). */
-const GOLDEN_PARCEL = [200, 270, 360, 490, 660, 900, 1200, 1650, 2200, 3000, 4000, 5450, 7350, 9900, 13500, 18000, 24500, 33000, 44500, 51000, 58500, 67500, 77500, 89000, 105000, 120000, 135000, 155000, 180000, 205000, 235000, 275000];
+/** docs/09 §3.4 Sikke sütunu (n = 0..31; n = 2..14 `formula.overrides`, odun/taş bedeli Sikke'ye kaydırıldı). */
+const GOLDEN_PARCEL = [200, 270, 690, 1100, 1650, 2450, 3450, 4600, 5950, 7500, 9250, 11000, 13000, 15000, 16500, 18000, 24500, 33000, 44500, 51000, 58500, 67500, 77500, 89000, 105000, 120000, 135000, 155000, 180000, 205000, 235000, 275000];
 /** docs/11 §3.3 malzemenin ilk erişildiği AS (D7). */
 const D7_FIRST: Record<string, number> = { odun: 1, tas: 1, lif: 1, kil: 1, tahta: 3, kumas: 5, tugla: 5, metal: 7, kristal: 13, cam: 14 };
 

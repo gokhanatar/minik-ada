@@ -273,17 +273,17 @@ const RESEARCH: ResearchDef[] = (() => {
 
 /** docs/09 §3.4 maliyet tablosu (toplam parsel 5..36). Sikke formülden üretilir (`parcel`). */
 const PARCELS: ParcelRow[] = [
-  { total: 5, as: 4, mats: c("odun 6, tas 4") },
-  { total: 6, as: 6, mats: c("odun 8, tas 6") },
-  { total: 7, as: 8, mats: c("odun 10, tas 8") },
-  { total: 8, as: 9, mats: c("odun 12, lif 8") },
+  { total: 5, as: 4, mats: c("tas 2, lif 2") },
+  { total: 6, as: 6, mats: c("tas 3, lif 2") },
+  { total: 7, as: 8, mats: c("tas 4, lif 4") },
+  { total: 8, as: 9, mats: c("tas 5, lif 6") },
   { total: 9, as: 11, mats: {}, kt: 1 },
-  { total: 10, as: 12, mats: c("tas 14, tahta 4") },
-  { total: 11, as: 13, mats: c("odun 16, kil 8") },
-  { total: 12, as: 14, mats: c("tas 18, tahta 6") },
-  { total: 13, as: 15, mats: c("metal 8, tahta 8") },
+  { total: 10, as: 12, mats: c("tas 8, tahta 2") },
+  { total: 11, as: 13, mats: c("odun 8, kil 5") },
+  { total: 12, as: 14, mats: c("tas 10, tahta 3") },
+  { total: 13, as: 15, mats: c("metal 5, tahta 4") },
   { total: 14, as: 16, mats: {}, kt: 2 },
-  { total: 15, as: 18, mats: c("odun 24, tugla 6") },
+  { total: 15, as: 18, mats: c("odun 12, tugla 4") },
   { total: 16, as: 19, mats: c("tas 24, metal 10") },
   { total: 17, as: 20, mats: c("lif 24, kumas 6") },
   { total: 18, as: 21, mats: c("metal 14, tugla 8") },
@@ -309,7 +309,7 @@ const PARCELS: ParcelRow[] = [
 
 /** docs/09 §3.7 kilometre taşı projeleri. Bileşen maliyeti VARSAYIM (dokümanda yok). */
 const MILESTONES: MilestoneDef[] = [
-  { kt: 1, total: 9, as: 11, ustaLevel: 1, deliver: c("odun 20, tas 16, tahta 6"), component: c("tahta 4"), partTypes: 2 },
+  { kt: 1, total: 9, as: 11, ustaLevel: 1, deliver: c("odun 6, tas 14, lif 10, tahta 2"), component: c("tahta 2"), partTypes: 2 },
   { kt: 2, total: 14, as: 16, ustaLevel: 2, deliver: c("tas 30, metal 12, tugla 10"), component: c("tugla 4"), partTypes: 0 },
   { kt: 3, total: 19, as: 19, ustaLevel: 3, deliver: c("metal 24, cam 8, tahta 20"), component: c("cam 2, metal 2"), partTypes: 2 },
   { kt: 4, total: 24, as: 21, ustaLevel: 3, deliver: c("tahta 36, kumas 20, metal 24"), component: c("tahta 6, metal 2"), partTypes: 3 },
@@ -446,8 +446,11 @@ export const DEFAULT_CONFIG = {
    * İçerik karşılığı: `packages/content/defs/res/res.cosm.*` + `rules/market.json` `cosmetics`.
    */
   cosmetics: { enabled: true, minPazarLevel: 3, products: 4, perCycle: 48, unitBase: 10, reserveMul: 1.5, horizonSec: 900, share: 0.07 },
-  /** docs/09 §3.4: `P(n) = 200 * 1.35^n` + kademeli yuvarlama; aday parçalı formül docs/24 §8 madde 4. */
-  parcel: { base: 200, growth: 1.35, candidate: { from: 18, growth: 1.15 }, useCandidate: true, start: 4 },
+  /**
+   * docs/09 §3.4: `P(n) = 200 * 1.35^n` + kademeli yuvarlama; aday parçalı formül docs/24 §8 madde 4.
+   * `adjust`: n -> Sikke (parsel1b, erken/orta satır takası: odun/taş bedeli düştü, Sikke arttı; içerik `rules/parcels.json` `formula.overrides`).
+   */
+  parcel: { base: 200, growth: 1.35, candidate: { from: 18, growth: 1.15 }, useCandidate: true, start: 4, adjust: {2:690,3:1100,4:1650,5:2450,6:3450,7:4600,8:5950,9:7500,10:9250,11:11000,12:13000,13:15000,14:16500} as Record<number, number> },
   /** docs/11 §3.2 yükseltme `base * 1.6^(L-1)`, 10'a yuvarlama; L6/L7 malzemesi VARSAYIM (L5 x 1,5 / x 2). */
   building: { priceBeta: 0, growth: 1.6, l6MatFactor: 1.5, l7MatFactor: 2, l7ResearchTier: 6, l6Gate: { off: 18, floor: 28, cap: 38 }, l7Gate: { off: 22, floor: 32, cap: 40 } },
   buildings: BUILDINGS,
@@ -506,8 +509,12 @@ export const DEFAULT_CONFIG = {
     /** Geç sürüm dekorlarının satın alınan payı (katalog tarifi). VARSAYIM. */
     lateBuyShare: 0.5,
   },
-  /** Bot politikası. `grindValue`: sürüm tavanındayken ya da AS `chaseFromAs` ve üstünde en iyi hedefin CP değeri bunun altındaysa (öğütme) bot en ucuz yeni-şey hedefine yönelir (açık projeyi izleyen çocuk; yoksa A2 "açık ama yavaş hedef" pencereleri sahte çıkar). */
-  policy: { grindValue: 30, chaseFromAs: 38 },
+  /**
+   * Bot politikası. Parsel yönelimi (parsel1b; bot oyuncu gibi davranır): `parcelBoost`: ilk `parcelBoostN` parselde (yeni alan, yeni toplama noktası; öğretici akışı 5. parseli 28. dk'da açtırır)
+   * parsel hedefinin değerine eklenen puan; `ktBoost`: ilk `ktBoostN` kilometre taşı projesi (KT1 kartı "Usta Kulübesi gerekli" diye görünür; oyuncu projeyi başlatır);
+   * `ustaBoost`: sıradaki parsel KT ise ve Usta Kulübesi yetmiyorsa Usta kurulum/yükseltme değerine eklenen puan (görünür engeli kaldırır). Hepsi VARSAYIM.
+   * `grindValue`: sürüm tavanındayken ya da AS `chaseFromAs` ve üstünde en iyi hedefin CP değeri bunun altındaysa (öğütme) bot en ucuz yeni-şey hedefine yönelir (açık projeyi izleyen çocuk; yoksa A2 "açık ama yavaş hedef" pencereleri sahte çıkar). */
+  policy: { grindValue: 30, chaseFromAs: 38, parcelBoostN: 3, parcelBoost: 100, ktBoost: 300, ktBoostN: 1, ustaBoost: 1500 },
   /**
    * Ara açılımlar (eco4; renk, desen, dekor varyantı, parça türü). Kural: ilerleme puanı (Emek Puanı + 0,2 x CP;
    * oynadıkça artar, K15) her `epPerStep` kadar artınca küçük bir açılım ("yeni seçilebilir şey") gelir;
