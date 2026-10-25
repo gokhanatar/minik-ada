@@ -127,6 +127,7 @@
     "docs/adr/0006-ip11-kesintiler.md",
     "docs/adr/0007-ip18-bina-eylem-erteleme.md",
     "docs/adr/0008-backend-firebase.md",
-    "docs/adr/0009-sesli-yonlendirme-kayitsiz.md"
+    "docs/adr/0009-sesli-yonlendirme-kayitsiz.md",
+    "docs/adr/0010-karma-kitle.md"
   ]
 }
