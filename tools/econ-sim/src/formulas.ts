@@ -44,6 +44,8 @@ export function parcelRound(x: number): number {
 /** docs/09 §3.4: `P(n) = 200 * 1.35^n`; aday parçalı eğri (docs/24 §8 madde 4) yapılandırmayla. */
 export function parcelPrice(cfg: SimConfig, n: number): number {
   const p = cfg.parcel;
+  const adj = p.adjust?.[n];
+  if (adj !== undefined) return adj;
   if (p.useCandidate && n > p.candidate.from) {
     const knee = p.base * Math.pow(p.growth, p.candidate.from);
     return parcelRound(knee * Math.pow(p.candidate.growth, n - p.candidate.from));

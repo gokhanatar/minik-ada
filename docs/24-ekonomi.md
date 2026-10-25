@@ -211,7 +211,7 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 
 | Harcama | Formül | Not | Hedef pay |
 |---|---|---|---|
-| Parsel | `P(n) = 200 * 1.35^n` (n <= 18), sonrası `P(18) * 1.15^(n-18)` (parçalı eğri, §8 madde 4 kabul edildi; son parsel 275.000) | + 1-2 malzeme + AS tavanı; her 5. parselde kilometre taşı projesi (docs/09) | %50 |
+| Parsel | `P(n) = 200 * 1.35^n` (n <= 18), sonrası `P(18) * 1.15^(n-18)` (parçalı eğri, §8 madde 4 kabul edildi; son parsel 275.000); n = 2..14'te Sikke formülden yüksek (parsel1b, docs/09 §3.4: odun/taş bedeli Sikke'ye kaydırıldı) | + 1-2 malzeme + AS tavanı; her 5. parselde kilometre taşı projesi (docs/09) | %50 |
 | Bina kurma | `r5(150 * g(aç))` + malzeme | Ev bedelsiz | %12 |
 | Bina yükseltme | `base * 1.6^(L-1)`, `base = r5(200 * g(aç))` | + malzeme + AS kapısı + araştırma şartı (docs/11) | %10 |
 | Katalog tarifi | `r5(80 * g(AS_şart) * n)`, n = nadirlik 1 / 1,5 / 2,5 | Tarif bir kez alınır; kopya malzeme harcar | %13 |
@@ -220,7 +220,7 @@ Bu iki sütun çelişir: 2 x 10 dk profilde 4-5 yıl hedefi ancak geç oyunda sa
 | Uzmanlaşma değiştirme | `r5(2000 * g(AS))` | İlk seçim bedelsiz | %1 |
 | Anı Dükkânı | docs/28 | Geçmiş etkinlik eşyaları | %2 |
 
-Örnek değerler (tablo §3.3'teki g ile): istek ödülü AS 5 = 60, AS 12 = 225, AS 18 = 665, AS 25 = 2.385. Parsel: n=1 270, n=5 895, n=10 4.020, n=18 44.365. Parsel başına gereken istek sayısı: AS 5'te 4,5; AS 12'de 4,0; AS 18'de 6,0; AS 25'te 18,6. 1.0 aralığında kabul edilebilir; n > 18 için bkz. §8 madde 4 (simülatör adayı).
+Örnek değerler (tablo §3.3'teki g ile): istek ödülü AS 5 = 60, AS 12 = 225, AS 18 = 665, AS 25 = 2.385. Parsel: n=1 270, n=5 2.450 (formül 895), n=10 9.250 (formül 4.020), n=18 44.365 (n=2..14 `formula.overrides`, docs/09 §3.4, parsel1b). Parsel başına gereken istek sayısı: AS 5'te 4,5; AS 12'de 10,9 (önce 4,0); AS 18'de 13,9 (önce 6,0); AS 25'te 18,6. 1.0 aralığında kabul edilebilir; n > 18 için bkz. §8 madde 4 (simülatör adayı).
 
 **İlk saat Sikke bütçesi (el hesabı):** harcama = Bahçe 180 + Atölye 260 + Ev L2 320 + ilk parsel 270 + Depo 310 + Kafe 375 + Kütüphane 450 = 2.165. Gelir = başlangıç 200 + öğretici görevler (7 görev, toplam 800 Sikke; zincir `onStart` 200 ile 1.000) + bina görevleri 400 + 3 keşif 330 + 5 istek 400 = 2.130. Fark -35: ilk saatte Sikke hedefe çok yakın, kıt; bina görevleri ve istek ödülleri sırayı kurtarır (A13 sınırda, §3.12).
 
@@ -424,7 +424,7 @@ Her profil şu politikalarla ayrı ayrı koşturulur: `dengeli` (varsayılan), `
 | A16 | Ömürlük hedef | `aktif/dengeli` AS 40'a 20. aydan önce veya 28. aydan sonra; `gundelik/dengeli` AS 40'a 42. aydan önce veya 60. aydan sonra ulaşıyor |
 | A17 | Öğütmeyle seviye | `eniyileyici` politikada AS 21+ kazanılan CP'nin > %10'u tekrar (yenilik çarpanlı) olaylardan geliyor; yenilik çarpanı işlemiyor demektir |
 
-**Simülatör durumu (2026-10-25 eco4, `standart` mod, tohum 20261001; rapor `docs/sim/rapor-2026-10-25.md`).** 17 alarmdan 16'sı yeşil; kırmızı yalnız A5 (kök neden ve sayılar "Bilinen açık"ta). Bu turda kapananlar:
+**Simülatör durumu (2026-10-25 eco4 + parsel1b, `standart` mod, tohum 20261001; rapor `docs/sim/rapor-2026-10-25-parsel.md`, öncesi `docs/sim/rapor-2026-10-25.md`).** 17 alarmdan 16'sı yeşil; kırmızı yalnız A5 (kök neden ve sayılar "Bilinen açık"ta). Bu turda kapananlar:
 
 - **A3 (öğütme duvarı) ve A2 (48 saat ilerleme yok): ara açılımlar.** Kök neden iki ayrı şeydi. (1) Açılım yoğunluğu: eco3'te anlamlı açılım yalnız bina, araştırma, tarif, AS atlama gibi seyrek olaylardı; renk, desen, dekor varyantı ve parça türü açılım sayılmıyordu. Şimdi her ilerleme puanı adımında (`P = Emek Puanı + 0,2 x CP`; AS < 10 için 20, 10-19 için 22, 20-36 için 25, 37+ için 14 puan) küçük bir açılım ("yeni seçilebilir şey") gelir; adımın sürüm kapısı `granular.refPath` ile eşlenir (o AS tavanlı sürüm yayınlanmadan açılmaz, AS'ye bağlı değildir: kozmetik, güç vermez). Toplam 7.072 adım (5 yılda ~3,9 / gün): 1.0 = 858, 1.1 = 445, 1.2 = 1.383, 1.3 = 1.260, 1.4 = 3.126. Neden CP tek başına değil: malzeme toplama oturumu 0 CP verir (CP/saat 230-1.300 arasında oynar, 20 dakikalık bir pencerede 0 CP gelebilir); Emek Puanı her eylemde artar; ikisi birlikte sayılınca aralık oyun süresiyle orantılı kalır. Ölçüm: A3 aktif AS < 10 / 10-19 / 20+ p90 12,6 / 23,1 / 88,6 -> 6,8 / 6,2 / 9,6 dk (gündelik 13,7 / 21,3 / 35,2 -> 6,9 / 6,6 / 7,9). (2) Sahte "açık ama yavaş hedef" penceresi: AS 39-40'ta gündelik bot, yalnızca CP'si düşük "öğütme" hedeflerini (kopya, yaratım) seçip tek yeni-şey hedefini (parsel kilometre taşı, ~3 sa malzeme) hiç tamamlamıyordu; hedef "açık" sayıldığı için tükenmiş günler pencereye giriyordu (uzun gündelik 875 pencere). Bot sürüm tavanındayken ya da AS >= 38'de CP değeri < 30 olan hedefler arasında en ucuz yeni-şey hedefine yönelir (`policy.grindValue`, `chaseFromAs`; açık projeyi izleyen çocuk). Ölçüm: A2 gündelik %100 -> %1 koşu (22,4 -> 0,0 pencere), aktif %91 -> %0, uzun gündelik %100 -> %7 (875 -> 0,1).
 - **Veri karşılığı (içerik).** 1.0'ın 858 adımı gerçek içerikte dekor varyantlarına dağıtıldı: `defs/deco` içindeki 1.124 varyanttan her ailenin ilk varyantı (177) baştan açık, kalan 947'si `unlock: { type: "progress_gte", value }` ile kilitli (eşikler 1-20.285, en çok 1,1 varyant / adım; üretici `tools/econ-sim/src/gen-unlock-steps.ts`, çıktısı deterministik). Yeni koşul `progress_gte` (Emek Puanı toplamı + floor(CP / 5), docs/47); çekirdek yerleştirme kilitli varyantı `locked` ile reddeder (`placement`); derleyici V-U01: yalnızca varyantta ve 20.304'ü (AS 25) aşmayan eşik. İçerik sayısı değişmedi (yeni dekor tanımı yok). **Yazım yükü (sürüm içeriği):** 1.1+ sürümlerinin her biri yukarıdaki adım sayısını (445 / 1.383 / 1.260 / 3.126) varyant, renk, desen ya da parça türü olarak getirmelidir; gerçek içerikte bu hacim henüz yoktur (docs/54).
@@ -434,7 +434,7 @@ Her profil şu politikalarla ayrı ayrı koşturulur: `dengeli` (varsayılan), `
 
 **Önceki tur (2026-10-24 eco3, rapor `docs/sim/rapor-2026-10-24.md`).** 17 alarmdan 14'ü yeşil, 3'ü kırmızı (A2, A3, A5). Tur başında 5 kırmızıydı (A2, A3, A4, A5, A13). Bu turda kapananlar:
 
-- **A4 (kök neden: simülatörün şarj bedeli).** Simülatör odun/taş/lif `T`'sini 5 alıyordu; içerik düğümleri (`packages/content/defs`) ve §3.8 tablosu 6'dır. Simülatör 6'ya eşitlendi: maraton AS 16 -> 13, son/ilk 2 sa açılım hızı 0,81 -> 0,17, tüketilen açılım %20 -> %9. Yani ölçümler oyundan ~%20 hızlıydı; artık oyunla aynı. Yan etki (alarm dışı): parsel sayısı 1. günde 7 -> 6, 30. günde 17 -> 13 (docs/09 §6 hedefi 9 ve 16; ±%15 dışında, izlenmeli); A3 aktif AS < 10 ve 10-19 p90 10,6/20,5 -> 12,6/23,1 dk.
+- **A4 (kök neden: simülatörün şarj bedeli).** Simülatör odun/taş/lif `T`'sini 5 alıyordu; içerik düğümleri (`packages/content/defs`) ve §3.8 tablosu 6'dır. Simülatör 6'ya eşitlendi: maraton AS 16 -> 13, son/ilk 2 sa açılım hızı 0,81 -> 0,17, tüketilen açılım %20 -> %9. Yani ölçümler oyundan ~%20 hızlıydı; artık oyunla aynı. Yan etki (alarm dışı): parsel sayısı 1. günde 7 -> 6, 30. günde 17 -> 13 (docs/09 §6 hedefi 9 ve 16; ±%15 dışında; parsel1b ile kapandı, aşağıda); A3 aktif AS < 10 ve 10-19 p90 10,6/20,5 -> 12,6/23,1 dk.
 - **A13 (ilk saat eğrisi).** AS 6 ve 7 eşikleri %6 ve %10 düşürüldü (core `AS_THRESHOLDS`, §3.3 tablosu): 60. dk p25 AS 6 -> 7; 10 ve 30. dk aynı, AS 8+ eşikleri değişmedi. Neden eşik: 60. dk'da CP ~1.560 idi (hedef 1.660); ilk saat odunla sınırlı (başlangıç odun +20 -> 30. dk AS 6, A1 kırmızı) ve yaratım CP'sine çok duyarlı (taban 85 -> %52, 100 -> %89 koşu AS 7'de), ama yaratım CP'si tüm oyunu değiştiriyor.
 - **A16/A15 payı.** `catalog.lateGateBack` 6 -> 8 (1.1+ içeriğinin AS kapısı aralığı [önceki tavan - 8, yeni tavan]): gündelik AS 40 57,5 -> 47,7. ay (üst sınır 60), 1.2 içerik kuraklığı 117 -> 91 gün (sınır 120), gündelik A2 pencereleri 30 -> 22.
 
@@ -444,7 +444,7 @@ Her profil şu politikalarla ayrı ayrı koşturulur: `dengeli` (varsayılan), `
 
 #### Bilinen açık
 
-Tek alarm kapanmadı: **A5 Enflasyon** (oran > 3 süresi %84, hedef <= %20; cüzdanın g(AS)'den hızlı büyüdüğü ardışık AS 8 (AS 3-10), hedef < 5). `standart`, aktif/dengeli.
+Tek alarm kapanmadı: **A5 Enflasyon** (oran > 3 süresi %84; parsel1b sonrası %81 (hafif iyileşti, kapanmadı), hedef <= %20; cüzdanın g(AS)'den hızlı büyüdüğü ardışık AS 8 (AS 3-10), hedef < 5). `standart`, aktif/dengeli.
 
 | Neden | Sayı |
 |---|---|
@@ -464,7 +464,7 @@ eco4 deney tablosu (aktif/dengeli 180 gün, 30-100 koşu, aynı tohum; "Sikke pa
 | **Kozmetik, gelirin %7'si (eco4 varsayılanı)** | **%84** | **%6** | 16 alarm yeşil |
 | Bayat hedefi yaşa göre öne alan bot (`ageBoost`, geri alındı), yutaksız | %27-35 | %18-20 | donuk AS 22 (A8), aktif AS 40'a varmaz (A16), A4, A10, A11, A14, A15 kırmızı |
 | Gelir x0,5 (istek) + kozmetik | %17-24 | %43-69 | A6 kırmızı |
-| Parsel tablosu: erken satırlarda odun azaltma (docs/09 §3.4 satır 5-8) | - | - | 1. gün parsel 6 -> 8, ama gündelik İyi Komşu 12 isteğe 38. günde varır (A11 kırmızı); simülatör Sikke formülüne ve AS kapısına duyarsız (parsel sayıları değişmedi) |
+| Parsel tablosu: erken satırlarda odun azaltma (docs/09 §3.4 satır 5-8) | - | - | 1. gün parsel 6 -> 8, ama gündelik İyi Komşu 12 isteğe 38. günde varır (A11 kırmızı); simülatör Sikke formülüne ve AS kapısına duyarsız (parsel sayıları değişmedi). **Çözüldü: parsel1b (aşağıda)** |
 
 eco4 ikinci tur: malzeme darboğazı kolu (yol a; aktif/dengeli `standart`, aynı tohum; taban: %84 / ardışık 8). Bayat hedeflerin gerçek engeli ölçüldü: oran > 3 süresinin payları Depo L2 (odun 16) ~570-860 dk, Bahçe L3 (tahta 6, odun 16) ~250-430 dk, Ev L4 (tuğla 10) ~310 dk; AS 2-19 aralığı %100, AS 20+ kısmen. Denenenler:
 
@@ -477,10 +477,33 @@ eco4 ikinci tur: malzeme darboğazı kolu (yol a; aktif/dengeli `standart`, ayn�
 | Tuğla tarifi 2 kil + 1 taş -> 2 tuğla | %84 | 8 | A15 kırmızı |
 | Koru odun verimi +1 (her seviye) | %87 | 4 | A8, A11 kırmızı (gürültü kenarında) |
 | Parsel satır 5-8 odun azaltma + tahta x2 | %89 | 4 | 1. gün parsel 8, A11 (İyi Komşu 12 isteğe >30. gün) kırmızı |
+| **Parsel1b (aşağıda): parsel bedeli odundan Sikke'ye + bot yönelimi** | **%81** | 8 | 16 alarm yeşil (A5 hariç hepsi); 5 parsel kontrol noktası bantta |
 
 Okuma: malzeme bedeli ve arzı oran > 3 süresini en çok %90 -> %57'ye indirir ve her denemede eğri/kenar alarmlardan (A1, A2, A8, A15) biri bozulur; oran <= %20 için gereken, cüzdanın en ucuz açık hedefin 3 katına inmesidir, yani Sikke'nin bağlayıcı olması (A6'yı bozar). Tek başına yeterli kol yok; tahta tarifi çıktısını ikiye katlamak ardışık-AS ölçütünü (4 < 5) kapatır ve diğer alarmları yeşil bırakır, ama oran payını kapatmaz; oyun içeriğini (docs/22, `craft.test`) A5'i kapatmadan değiştirmemek için uygulanmadı. Parsel sayıları da aynı kolla (satır 5-8 odunu) yalnız 1. günü 8'e çeker; 7. ve 30. gün Usta Kulübesi/KT1 ve bot önceliğine bağlı kaldı.
 
 Sonuç: A5 ve A6 aynı kolu çekiyor; Sikke birimi tek başına bağlayıcı olmadan oran <= 3 sağlanamıyor, çünkü açık hedef listesindeki eski, düşük fiyatlı yükseltmeler (odun/tuğla bekleyen) cüzdana göre çok ucuz kalıyor. Çözüm ürün kararı: (a) AS 10-19 odun/tuğla bekleyen yükseltmelerin hızla tamamlanması (kaynak noktası sayısı: Bahçe/Koru L2-L3; ilk 3 saatte odun payı) ya da (b) A5 ölçütünün "en ucuz açık hedefi" malzemesi hazır hedeflerle sınırlaması (eşik değişmez, tanım değişir). Kozmetik yutak veri olarak hazırdır ve simülatörde modellidir; payı yükseltmek A5'i kapatmaz, A6 / A8 / A16'yı bozar.
+
+**Parsel sayıları (parsel1b, 2026-10-25): docs/09 §6 hedefleri tuttu.** Önceki "alarm dışı açık" (docs/09 §6 "Bilinen açık"): 30 dk 4, 1 saat 4, 1 gün 6, 7 gün 8, 30 gün 13. Kök neden ölçümü: (a) botun parsel hedefi CP vermediği için değeri (`ub + 30` = 90) bina/yükseltme hedeflerinin (CP 100-300) altında kalıyor; ham bedel düşünce bile 5. parsel ~128. dakikada açılıyor, destek olmadan KT1 7. günde bitmiyor; (b) ham birim (odun = taş = lif) ~64 sn oyun süresi; bir parselin 10-20 birimlik bedeli 10-20 dakika toplama demek, ilk saatte bu süre AS'ye gidiyor (A13); (c) Usta Kulübesi (AS 10) bot tarafından 6 saatte bile kurulmuyor, KT1 (odun 20 + tahta 10 = ~40 odun) 13 saatte tamamlanmıyordu; (d) Sikke 1.-10. günde ~15.000 civarında bollaşıyor, bu yüzden Sikke fiyatı yalnızca cüzdanı aşınca bağlar. Uygulanan:
+
+| Kol | Değer | Neden |
+|---|---|---|
+| Ham bedel (satır 5-8, 10-13, 15) | satır 5-8 odunsuz (taş + lif), 5. parsel taş 2 + lif 2; satır 10-15 yarıya | 1 saat / 1 gün sayıları; A13 60. dk AS 7 |
+| Sikke n = 2..14 | 690 / 1.100 / 1.650 / 2.450 / 3.450 / 4.600 / 5.950 / 7.500 / 9.250 / 11.000 / 13.000 / 15.000 / 16.500 (formül 360-13.500) | odun ve taşı isteklere/binalara bırakır; A11'i korur (Sikke bağlayıcı olunca bot istek karşılar); mid-game Sikke yutağı |
+| KT1 teslimi | odun 6, taş 14, lif 10, tahta 2 + bileşen tahta 2 (önce odun 20, taş 16, tahta 6 + tahta 4) | 7. gün |
+| Bot (VARSAYIM) | `policy.parcelBoost` 100 (ilk 3 parsel), `ktBoost` 300 (yalnız KT1), `ustaBoost` 1500 (KT için Usta yetmiyorsa) | bot oyuncu gibi: yeni alan çekimi, görünür KT kartı, "Usta Kulübesi gerekli" engelini kaldırma |
+
+Önce -> sonra (`aktif`): 30 dk 4 -> 5, 1 saat 4 -> 6, 1 gün 6 -> 8, 7 gün 8 -> 11, 30 gün 13 -> 18, 90 gün 25 -> 25, 6 ay 27 -> 27 (hedef 5 / 6 / 9 / 12 / 16 / 22 / 26). Denenip bırakılan kollar (aynı tohum, alarm bozulması):
+
+| Kol | Parsel (30 dk / 1 sa / 1 g / 7 g / 30 g) | Bozulan |
+|---|---|---|
+| Yalnız ham bedel (bot desteksiz, Sikke formül) | 5 / 5 / 8 / 8 / 18 | A5, A8, A11 kırmızı (gündelik 30. günde 9 istek) |
+| + bot desteği tüm parsellere (ilk 3 ile sınırsız) ve tüm KT'lere | 5 / 6 / 8 / 12 / 19 | A4 (maraton AS 16, son/ilk 2 sa 1,04), A8, A11, A15 |
+| Yalnız KT desteği 200, tüm KT'lere (KT1 ile sınırsız) | 5 / 5 / 8 / 10 / 19 | A8, A11, A15 (1.2 içerik kuraklığı 88 -> 235 gün: parseller AS kapısına erken varıyor, bot bekliyor) |
+| Sikke n = 2..17 plato 16.000-44.000 | 5 / 6 / 8 / 11 / 17 | A2 (aktif %10-26 koşuda 48 saat açılımsız pencere), A8 (donuk AS 24,5) |
+| Sikke n = 2..14 tam ölçek (800-17.500; seçilen değerlerin ~1,3 katı) | 5 / 6 / 8 / 11 / 18 | A8 (donuk dengeli AS 24,5 < 25) |
+| Ham bedel + Sikke 60.000 (n >= 9) | 5 / 6 / 8 / 11 / 14 | 30. günde Sikke ancak cüzdanı aşan fiyatla bağlıyor (cüzdan 20. günde ~100.000) |
+
+Okuma: 30. gün (47,5 sa) AS kapısıyla sınırlı (AS 22'de 19. parsel); 16 hedefi için Sikke ya da malzeme bağlayıcı olmalı, ama Sikke bağlandığında (60.000) 14'e düşüyor. Çözüm 18 (üst bant 18,4). 1. gün 8 (alt bant 7,65): 9. parsel KT1'dir ve KT1 ancak ~7. saatte biter. Bunlar gelecek içerik ayarında (KT1 bileşeni, 11-15. satır) ince ayar konusudur; alarm eşikleri ve docs/09 hedefleri değişmedi.
 
 Alarm dışı açıklar (2026-10-23):
 

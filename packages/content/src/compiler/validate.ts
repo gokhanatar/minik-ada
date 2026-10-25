@@ -758,6 +758,8 @@ const ParcelRulesFile = z.looseObject({
     growthDen: PInt.min(1),
     round: z.array(z.object({ below: PInt.optional(), step: PInt.min(1) })).min(1),
     tail: z.object({ from: PInt.min(1), growthNum: PInt.min(1), growthDen: PInt.min(1) }).optional(),
+    /** Erken/orta satırlar için n -> Sikke geçersiz kılma (odun/taş bedeli Sikke'ye kaydırıldı, docs/09 §3.4). */
+    overrides: z.record(z.string(), PInt.min(1)).optional(),
   }),
   field: z.object({ min: PInt, max: PInt }),
   start: z.array(z.tuple([PInt, PInt])),
@@ -824,12 +826,16 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
   const cells = (d.field.max - d.field.min + 1) ** 2;
   if (d.cap > 36 || d.cap > cells) bad(`parsel tavanı ${d.cap} > min(36, alan ${cells})`);
   let prevAs = 0;
+  let prevSikke = 0;
   d.rows.forEach((r, i) => {
     const where = `toplam ${r.total}`;
     if (r.total !== i + 5) bad(`${where}: satırlar 5'ten kesintisiz artmalı`);
     const n = r.total - 5;
-    const want = roundedPow(f.base, f.growthNum, f.growthDen, n, f.round, f.tail ? { from: f.tail.from, num: f.tail.growthNum, den: f.tail.growthDen } : undefined);
+    const formulaP = roundedPow(f.base, f.growthNum, f.growthDen, n, f.round, f.tail ? { from: f.tail.from, num: f.tail.growthNum, den: f.tail.growthDen } : undefined);
+    const want = f.overrides?.[String(n)] ?? formulaP;
     if (r.sikke !== want) bad(`${where}: Sikke ${r.sikke} != P(${n}) = ${want}`);
+    if (prevSikke > 0 && r.sikke < prevSikke) bad(`${where}: Sikke azalamaz (${r.sikke} < ${prevSikke})`);
+    prevSikke = r.sikke;
     if (r.as < prevAs) bad(`${where}: AS kapısı azalamaz (${r.as} < ${prevAs})`);
     if (r.as > 40) bad(`${where}: AS kapısı 40'ı aşamaz`);
     prevAs = r.as;
