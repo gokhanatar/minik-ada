@@ -1,6 +1,6 @@
 import { MATS, type Cost, type Mat, type SimConfig } from "./config";
 import type { SimContent } from "./content";
-import { asThresholds, l6Gate, l7Gate, recipePrice, upgradeSikke } from "./formulas";
+import { asThresholds, gScale, l6Gate, l7Gate, recipePrice, round10, upgradeSikke } from "./formulas";
 import { hash32 } from "./rng";
 
 /**
@@ -277,10 +277,13 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
       const cpBase = cl && cl.cp > 0 ? cl.cp : L === 1 ? cfg.cp.buildingPlace : cfg.cp.upgrade[L]!;
       const mats = cl ? toPairs(cl.mats) : toPairs(l.mats);
       const gather = cl && cl.gather.length > 0 ? cl.gather.map((g) => ({ mat: MI[g.mat], slots: g.slots, max: g.max, y: g.y })) : fallbackGather(b.id, L);
-      return { L, as, tier, sikke: cl ? cl.sikke : l.sikke, mats, cp: Math.round(cpBase * scale[since]!), since, gather, fromContent: !!cl };
+      const rawSikke = cl ? cl.sikke : l.sikke;
+      // Yükseltme bedeli kapı AS'sine göre ölçeklenir: eski binanın geç seviyesi, açıldığı AS'nin fiyatında kalmasın (docs/24 §3.5, A5).
+      const sikke = L >= 3 && rawSikke > 0 ? round10(rawSikke * Math.pow(gScale(cfg, as) / gScale(cfg, Math.min(as, b.acilis)), cfg.building.priceBeta)) : rawSikke;
+      return { L, as, tier, sikke, mats, cp: Math.round(cpBase * scale[since]!), since, gather, fromContent: !!cl };
     });
     for (const L of [6, 7]) {
-      const gate = L === 6 ? l6Gate(b.acilis) : l7Gate(b.acilis);
+      const gate = L === 6 ? l6Gate(cfg, b.acilis) : l7Gate(cfg, b.acilis);
       const since = versionIndexForGate(cfg, gate, Math.max(1, vIx));
       const f = L === 6 ? cfg.building.l6MatFactor : cfg.building.l7MatFactor;
       const mats: Pairs = levels[4]!.mats.map(([m, q]) => [m, Math.min(Math.round(q * f), Math.floor(capFor(cfg, m, 5) * cfg.storage.maxCostShare))]);
@@ -530,7 +533,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
       return;
     }
     const prevCap = cfg.versions[vIx - 1]!.asCap;
-    const lo = Math.max(1, prevCap - 6);
+    const lo = Math.max(1, prevCap - cfg.catalog.lateGateBack);
     for (let i = 0; i < v.decor; i++) {
       const gate = lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.decor));
       const buy = h(7, vIx * 1000 + i) % 1000 < cfg.catalog.lateBuyShare * 1000;
@@ -570,8 +573,9 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   addPage("card", pg.cards);
   cfg.versions.forEach((v, vIx) => {
     if (vIx === 0) return;
-    const decorPages = Math.floor(v.decor / pg.decorPerPage);
-    for (let k = 0; k < decorPages; k++) addPage("lateDecor", pg.decorPerPage * (k + 1), vIx, vIx);
+    const perPage = pg.lateDecorPerPage;
+    const decorPages = Math.floor(v.decor / perPage);
+    for (let k = 0; k < decorPages; k++) addPage("lateDecor", perPage * (k + 1), vIx, vIx);
     const per = Math.max(1, Math.ceil(v.discoveries / Math.max(1, v.extraPages)));
     for (let k = 0; k < v.extraPages; k++) addPage("lateDisc", Math.min(v.discoveries, per * (k + 1)), vIx, vIx);
   });
@@ -596,7 +600,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   });
   cfg.versions.forEach((v, vIx) => {
     if (vIx === 0) return;
-    const lo = vIx <= 2 ? 9 : Math.max(1, cfg.versions[vIx - 1]!.asCap - 6);
+    const lo = vIx <= 2 ? 9 : Math.max(1, cfg.versions[vIx - 1]!.asCap - cfg.catalog.lateGateBack);
     for (let i = 0; i < v.quests; i++) quests.push({ ix: quests.length, as: lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.quests)), sikke: 0, k: kOf(), inci: 0, ilham: 0, onStart: [], rewardMats: [], wait: 0, vIx, actions: actions() });
   });
 
