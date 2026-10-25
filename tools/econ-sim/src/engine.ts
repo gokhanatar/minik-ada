@@ -55,7 +55,9 @@ export function spend(s: SimState, base: number): number {
 
 // ---------------------------------------------------------------- birimler
 
-export function earn(s: SimState, n: number, reason: string): void {
+export function earn(s: SimState, n0: number, reason: string, exempt = false): void {
+  const mul = exempt ? undefined : s.cfg.income.mul[reason];
+  const n = mul === undefined ? n0 : Math.max(0, r5(n0 * mul));
   if (n <= 0) return;
   s.sikke += n;
   s.stats.sikkeIn[reason] = (s.stats.sikkeIn[reason] ?? 0) + n;
@@ -878,7 +880,7 @@ export function claimableQuests(s: SimState): number[] {
 export function claimQuest(s: SimState, q: number): number {
   const def = s.cat.quests[q]!;
   s.quests[q] = 2;
-  earn(s, def.sikke > 0 || def.k === 0 ? def.sikke : questSikke(s.cfg, def.as, def.k), "gorev");
+  earn(s, def.sikke > 0 || def.k === 0 ? def.sikke : questSikke(s.cfg, def.as, def.k), "gorev", q < s.cfg.quests.tutorialCount);
   if (def.ilham > 0) s.ilham = Math.min(ilhamCap(s), s.ilham + def.ilham);
   giveMats(s, def.rewardMats);
   s.t += def.wait; // öğretici anlatımı: aynı sürede başka eylem yapılmaz

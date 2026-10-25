@@ -7,10 +7,11 @@ import type { SimConfig } from "./config";
 
 /** docs/24 §3.3: kümülatif CP eşikleri; dizin = AS (0 ve 1 -> 0). */
 export function asThresholds(cfg: SimConfig): number[] {
-  const { base, exp, lateFrom, lateGrowth, max } = cfg.as;
+  const { base, exp, lateFrom, lateGrowth, max, early } = cfg.as;
   const t: number[] = [0, 0];
   for (let n = 2; n <= max; n++) {
-    const b = base * Math.pow(n, exp);
+    const e = early[n] ?? 1;
+    const b = base * Math.pow(n, exp) * e;
     t.push(Math.round(n > lateFrom ? b * Math.pow(lateGrowth, n - lateFrom) : b));
   }
   return t;
@@ -54,8 +55,8 @@ export function parcelPrice(cfg: SimConfig, n: number): number {
 export const upgradeSikke = (cfg: SimConfig, base: number, level: number): number => round10(base * Math.pow(cfg.building.growth, level - 1));
 
 /** docs/24 §3.3: L6/L7 kapıları. */
-export const l6Gate = (acilis: number): number => Math.min(Math.max(acilis + 18, 28), 38);
-export const l7Gate = (acilis: number): number => Math.min(Math.max(acilis + 22, 32), 40);
+export const l6Gate = (cfg: SimConfig, acilis: number): number => Math.min(Math.max(acilis + cfg.building.l6Gate.off, cfg.building.l6Gate.floor), cfg.building.l6Gate.cap);
+export const l7Gate = (cfg: SimConfig, acilis: number): number => Math.min(Math.max(acilis + cfg.building.l7Gate.off, cfg.building.l7Gate.floor), cfg.building.l7Gate.cap);
 
 /** docs/24 §3.1, §3.2 kural 3: yaratım CP'si (sıra çarpanı ve alt sınır dahil). `order` 1 tabanlı. */
 export function creationCp(cfg: SimConfig, newTypes: number, parts: number, order: number): number {

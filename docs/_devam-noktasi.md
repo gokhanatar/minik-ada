@@ -12,6 +12,9 @@ Bulut oturumunda birleşenler:
 - e2e-fix: smoke/network/textless seçicileri.
 - doc24: foto CP 30, yenilik düşümü %15.
 
+## wip/eco3 (bu dal, master'a birleşmedi)
+- eco3: 17 alarmdan 14 yeşil; A4 (simülatör şarj bedeli 5 -> 6, içerikle eşit) ve A13 (AS 6/7 eşikleri x0,94/x0,90) kapandı. Açık: A2, A3, A5; kök nedenler ve denenenler docs/24 "Bilinen açık", rapor docs/sim/rapor-2026-10-24.md.
+
 ## Tam tarama (docs/66 sonu) sonucu
 - Otomatik: e2e 36/36 (store-shots ipad yükte bir kez zaman aşımı, tek başına yeşil), emülatör 42/42, sözleşme yeşil, econ-sim 5 bilinen kırmızı, zamanlayıcı denetimi temiz.
 - Eksik: tarayıcı oynanış maddelerinin çoğu için e2e yok (yükselt/zanaat/otur, editör+plan, foto+kapı, parsel, Kafe+Defter, Kütüphane/Pazar, gece+mevsim, arazi, hayvan, ayarlar, ebeveyn, tümü çevrimdışı).

@@ -299,7 +299,10 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
     p.must("npc.offerRequest", {});
     const bubble = npc.npcOpenRequests(p.s.getRoot(), content)[0]!;
     expect(bubble).toBeDefined();
+    // Ödül AS'ye bağlıdır; yerleştirme CP'si AS'yi yükseltebilir: beklenen ödül tamamlama anındaki balondan okunur.
+    const rewardNow = (): number => npc.npcOpenRequests(p.s.getRoot(), content).find((r) => r.rid === bubble.rid)!.reward.coin;
     let before = p.bal(SIKKE);
+    let expected = rewardNow();
     // istenen şey: bedeli karşılanana dek toplanır (şarj yoksa istek bekler, çıkmaz değil)
     let done = p.do("npc.completeRequest", { rid: bubble.rid });
     for (let i = 0; i < 30 && !done.ok; i++) {
@@ -308,10 +311,11 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
       const spot = near[i % near.length]!;
       if (!p.do("island.placeObject", { ref: bubble.picture, pos: spot, yaw: 0 }).ok) p.gather();
       before = p.bal(SIKKE);
+      expected = rewardNow();
       done = p.do("npc.completeRequest", { rid: bubble.rid });
     }
     expect(done, `${bubble.id} ${bubble.picture} ${p.state()}`).toEqual({ ok: true });
-    expect(p.bal(SIKKE)).toBe(before + bubble.reward.coin);
+    expect(p.bal(SIKKE)).toBe(before + expected);
   });
 });
 

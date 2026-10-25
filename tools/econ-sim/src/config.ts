@@ -384,8 +384,8 @@ export const DEFAULT_CONFIG = {
    * içerikte olmayanlar (1.1-1.2 binaları, L6/L7, sentetik katalog) aşağıdaki doküman değerleridir.
    */
   useContent: true,
-  /** docs/24 §3.3, plan §3.2:`CP(n) = round(50 n^1.8)` (n <= 20), `* 1.10^(n-20)` (n > 20). core ile eşitliği testte denetlenir. */
-  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.097, max: 40 },
+  /** docs/24 §3.3, plan §3.2: `CP(n) = round(50 n^1.8 * early[n])` (n <= 20), `* lateGrowth^(n-20)` (n > 20). `early`: ilk saat eğrisi (AS 6 ve 7 eşikleri düşük; A13). core ile eşitliği testte denetlenir. */
+  as: { base: 50, exp: 1.8, lateFrom: 20, lateGrowth: 1.097, max: 40, early: { 6: 0.94, 7: 0.9 } as Record<number, number> },
   /** docs/24 §3.5: `g(AS) = 1.20^(AS-1)`, 5'e yuvarlama, başlangıç 200 Sikke. */
   sikke: { gBase: 1.18, round: 5, start: 200 },
   /** qst.tutorial.house_01 onStart: Sikke 200 (yukarıda) + malzeme hediyesi. Başlangıçta ağaç/kaya yok; öğretici yeni profile 2 ağaç + 1 kaya ekler (`nodes.startTrees/startRocks`). */
@@ -414,7 +414,7 @@ export const DEFAULT_CONFIG = {
   effort: {
     // docs/24 §3.8 EP tablosu
     ep: { harvest: 1, place: 1, craftProcess: 1, craftItem: 2, activity: 2, minigame: 3, request: 3, discover: 3, research: 3, create: 5, createNoCp: 1, build: 5, expand: 5, photo: 2 },
-    regenCost: { odun: 5, tas: 5, lif: 5, kil: 8, metal: 10, kristal: 16 } as Partial<Record<Mat, number>>, // docs/24 §3.8
+    regenCost: { odun: 6, tas: 6, lif: 6, kil: 8, metal: 10, kristal: 16 } as Partial<Record<Mat, number>>, // docs/24 §3.8; içerik düğümleriyle (packages/content/defs/bld, deco) aynı: odun/taş/lif 6 (2026-10-24'e dek 5'ti, oyundan hızlıydı)
     ilhamCharges: 6, // docs/24 §3.6
     ilhamRegen: 10, // docs/24 §3.6
     requestSpawn: 20, // docs/24 §3.8 (eco2 turu 2: 15 -> 20; A5 enflasyonunu kısar)
@@ -436,11 +436,11 @@ export const DEFAULT_CONFIG = {
   },
   /** docs/23 §3.2 taban değer `v` (içerik `sellCoin` ile denetlenir). */
   baseValue: { odun: 2, tas: 2, lif: 2, kil: 3, metal: 6, kristal: 15, tahta: 5, tugla: 8, kumas: 7, cam: 20 } as Record<Mat, number>,
-  market: { sellFactor: 0.25, buyFactor: 2, shelf: { common: 20, rare: 6, refined: 10 }, merchantPriceN: 2.5 }, // docs/24 §3.10
+  market: { botBuysRefined: false, sellFactor: 0.25, buyFactor: 2, shelf: { common: 20, rare: 6, refined: 10 }, merchantPriceN: 2.5 }, // docs/24 §3.10
   /** docs/09 §3.4: `P(n) = 200 * 1.35^n` + kademeli yuvarlama; aday parçalı formül docs/24 §8 madde 4. */
   parcel: { base: 200, growth: 1.35, candidate: { from: 18, growth: 1.15 }, useCandidate: true, start: 4 },
   /** docs/11 §3.2 yükseltme `base * 1.6^(L-1)`, 10'a yuvarlama; L6/L7 malzemesi VARSAYIM (L5 x 1,5 / x 2). */
-  building: { growth: 1.6, l6MatFactor: 1.5, l7MatFactor: 2, l7ResearchTier: 6 },
+  building: { priceBeta: 0, growth: 1.6, l6MatFactor: 1.5, l7MatFactor: 2, l7ResearchTier: 6, l6Gate: { off: 18, floor: 28, cap: 38 }, l7Gate: { off: 22, floor: 32, cap: 40 } },
   buildings: BUILDINGS,
   /** docs/23 §3.3 bina noktaları (içerikte tanımlı binalarda içerik geçerlidir). */
   nodes: {
@@ -489,6 +489,8 @@ export const DEFAULT_CONFIG = {
     copyUnits: [[2, 3], [4, 6], [8, 12]] as [number, number][],
     /** Geç sürüm dekorunun birim maliyeti x (CP ölçeği)^pow; 0 = ölçeksiz. VARSAYIM. */
     lateUnitPow: 1.1,
+    /** Sürüm içeriğinin en düşük AS kapısı = önceki sürüm tavanı - bu değer. */
+    lateGateBack: 8,
     /** Katalog tarifi `r5(80 * g(AS_şart) * n)`, n = nadirlik (boyuta göre). docs/24 §3.5; eşleme VARSAYIM. */
     recipeBase: 80,
     rarityBySize: [1, 1.5, 2.5],
@@ -499,6 +501,8 @@ export const DEFAULT_CONFIG = {
   pages: {
     decorPages: 15,
     decorPerPage: 12,
+    /** Sürüm dekor sayfası başına yeni dekor (1.1+). */
+    lateDecorPerPage: 12,
     charPages: 10,
     charPerPage: 12,
     /** Karakter parçası edinimi: başlangıç + AS başına + kıyafet tarifi (docs/26: 120 parça). VARSAYIM. */
@@ -575,6 +579,8 @@ export const DEFAULT_CONFIG = {
     dailyFromAs: 6, // docs/24 §3.3 AS 6 "günlük 3 öneri"
     minigame: 3,
     eventToken: 3,
+    /** Kaynak başına Sikke çarpanı (ayar kolu; öğretici görevleri hariç). */
+    mul: {} as Record<string, number>,
   },
   /** Ziyaretçi isteği türleri (docs/20 §3.5). Maliyet ve süre VARSAYIM. */
   requests: {

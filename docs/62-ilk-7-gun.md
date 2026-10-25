@@ -44,7 +44,7 @@
 | O6 | G6 | 15 -> 16 | 13 – 19 saat | 13 | Uzmanlaşma, tema bölgesi etiketi |
 | O7 | G7 | 16 -> 17 | 19 – 26 saat | 14 | Haftalık yaratıcı tema; Defter yaratımlar sayfası (Ada Günlüğü 1.1'de gelir) |
 
-AS eşikleri (`50 * n^1.8`, n <= 20 bölgesi): AS 7 = 1.660, AS 10 = 3.155, AS 11 = 3.745, AS 13 = 5.059, AS 14 = 5.781, AS 15 = 6.545, AS 16 = 7.352, AS 17 = 8.199 CP. Blok başına ortalama CP hızı 130–750 CP/saat, yavaşlayan eğri (`docs/24` §3.4; simülatörle doğrulanır).
+AS eşikleri (`50 * n^1.8`, n <= 20 bölgesi; AS 6 ve 7 için ilk saat çarpanı x0,94 / x0,90, `docs/24` §3.3): AS 7 = 1.494, AS 10 = 3.155, AS 11 = 3.745, AS 13 = 5.059, AS 14 = 5.781, AS 15 = 6.545, AS 16 = 7.352, AS 17 = 8.199 CP. Blok başına ortalama CP hızı 130–750 CP/saat, yavaşlayan eğri (`docs/24` §3.4; simülatörle doğrulanır).
 
 ### 3.2 Yeni sistem tanıtım kalıbı (yazısız)
 

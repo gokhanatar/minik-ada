@@ -96,7 +96,9 @@ export function estimates(s: SimState): Est {
     }
     let t = s.cfg.times.craftUnit;
     for (const [i, q] of rc.inputs) t += q * raw[i]!;
-    ref.push(t / rc.outN);
+    t /= rc.outN;
+    if (s.cfg.market.botBuysRefined && pazar >= 2 && s.policy.w.market > 0 && s.shelf[m]! > 0) t = Math.min(t, unitBuyPrice(s, m) * sikke + 1);
+    ref.push(t);
   }
   const ilham = (s.cfg.activity.sec + s.cfg.effort.ilhamRegen * secPerEp) / ilhamPerUse(s);
   return { secPerEp, raw, ref, sikke, ilham };
@@ -474,6 +476,11 @@ function acquireMat(s: SimState, m: number, g: Goal, depth: number): number {
       if (s.sikke >= price * Math.max(1, need) + g.sikke) return marketBuy(s, m, Math.max(1, need));
     }
     return genericEp(s, m, false);
+  }
+  if (s.cfg.market.botBuysRefined && s.policy.w.market > 0 && lvl(s, "pazar") >= 2 && s.shelf[m]! > 0) {
+    const price = unitBuyPrice(s, m);
+    const n = Math.min(Math.max(1, need), s.shelf[m]!);
+    if (s.sikke >= price * n + g.sikke) return marketBuy(s, m, n);
   }
   const rc = s.cat.recipes.find((r) => r.id === PROCESS_OF[m]);
   if (!rc || !s.recipeUnlocked[rc.ix] || depth > 1) return genericEp(s, -1, false);

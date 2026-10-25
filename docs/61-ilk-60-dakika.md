@@ -198,7 +198,7 @@ Sütunlar: **Oyuncu** (ne yapar), **İkon**, **Animasyon** (öğretim), **Ses ve
 
 ### 3.6 CP ve kaynak bütçesi
 
-Değerler `docs/06` §8 önerileridir; ekonomi simülatörüyle doğrulanır. AS eşikleri `50 * n^1.8` (n <= 20 bölgesi; n > 20 için `docs/24` §3.3): AS 2 = 174, AS 3 = 361, AS 4 = 606, AS 5 = 906, AS 6 = 1.258, AS 7 = 1.660.
+Değerler `docs/06` §8 önerileridir; ekonomi simülatörüyle doğrulanır. AS eşikleri `50 * n^1.8` (n <= 20 bölgesi; n > 20 için `docs/24` §3.3): AS 2 = 174, AS 3 = 361, AS 4 = 606, AS 5 = 906, AS 6 = 1.182, AS 7 = 1.494 (AS 6 ve 7 için ilk saat çarpanı x0,94 / x0,90).
 
 | Blok | CP kalemleri | Blok toplamı | Kümülatif | AS |
 |---|---|---|---|---|
@@ -209,7 +209,7 @@ Değerler `docs/06` §8 önerileridir; ekonomi simülatörüyle doğrulanır. AS
 | 30–45 | Kafe 150 + 2 istek 80 + 4 dekor 60 + 2. yaratım 90 + yerleşim 20 | 400 | 1.335 | 6 |
 | 45–60 | Kütüphane 150 + istek 40 + 6. parsel keşfi 50 + Bahçe L2 110 + 3 dekor 45 | 395 | 1.730 | 7 |
 
-Pay: AS 5'te 29 CP, AS 7'de 70 CP. Pay dardır; simülatörde "yavaş oyuncu" profili (dekorların yarısını yerleştiren) AS 7'ye en geç 75. dakikada ulaşmalıdır (§8).
+Pay: AS 5'te 29 CP, AS 7'de 236 CP (AS 7 eşiği 1.494). AS 5'te pay dardır; simülatörde "yavaş oyuncu" profili (dekorların yarısını yerleştiren) AS 7'ye en geç 75. dakikada ulaşmalıdır (§8).
 
 Kaynak garantileri:
 
