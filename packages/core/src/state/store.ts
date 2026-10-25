@@ -114,6 +114,15 @@ export class Store {
     return () => this.stateListeners.delete(fn);
   }
 
+  /**
+   * Yalnızca bulut senkron onayı: eşzamanlama üst verisini (`meta.sync`: sürüm vektörü, son gönderilen `seq`) yazar. Komut değildir;
+   * içeriğe, geri al/yinele yığınlarına ve oturum durumuna dokunmaz (oyuncu itme sürerken oynamış olabilir).
+   */
+  setSyncMeta(sync: SaveRoot["meta"]["sync"]): void {
+    this.state = this.prepare({ ...this.state, root: { ...this.state.root, meta: { ...this.state.root.meta, sync } } });
+    for (const fn of this.stateListeners) fn(this.state);
+  }
+
   /** Yalnızca yükleme/içe aktarma: depoyu yeni köke sıfırlar (komut değildir). */
   reset(root: SaveRoot): void {
     this.state = this.prepare({ root, session: { redo: { island: [], editor: [] } } });

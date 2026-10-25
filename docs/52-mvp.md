@@ -328,7 +328,7 @@ Plan §16'daki tanımın ölçülebilir biçimi. Her satır "kanıt" olmadan tam
 | D11 | İçerik doğrulayıcı | `pnpm content:build` | 0 hata |
 | D12 | Yerleşim taraması | 6 ekran x 5 dil paketi x metin ölçeği %150 | 0 taşma/kırpma/üst üste binme |
 | D13 | Dil paketi ekleme kanıtı | Deneme dil klasörü eklenir | Kod değişmeden oyun o dilde açılır |
-| D14 | Zamanlayıcı yok | Kod taraması + arayüz taraması (sayaç/saat bileşeni). K15 muafiyeti: İnci harcamasında 3 dk geri al penceresi ve ebeveyn kapısında 3 yanlışta 30 sn bekleme güvenlik gecikmesidir, bu testte muaf tutulur | 0 |
+| D14 | Zamanlayıcı yok | Kod taraması + arayüz taraması (sayaç/saat bileşeni). K15 muafiyeti: İnci harcamasında 3 dk geri al penceresi ve ebeveyn kapısında 3 yanlışta 30 sn bekleme ve çevrim içi hesap silmede 30 gün geri alma penceresi güvenlik gecikmesidir, bu testte muaf tutulur | 0 |
 | D15 | Satın alma kenar senaryoları | İki mağazada sandbox: iptal, bekleyen, iade, geri yükleme, çift dokunma, aile paylaşımı (yalnızca iOS) | Hepsi yeşil |
 | D16 | Çocuk Modu, ebeveyn kapısı, "verilerimi sil" | Elle senaryo + Playwright | Çalışır; kapısız satın alma/dış bağlantı yolu 0 |
 | D17 | Ekonomi simülatörü | 5 profil x 180 gün + uzun ufuk koşusu (`docs/24` §3.12) | Hedef eğri +-%15; "48 saat ilerleme yok" alarmı 0; A1–A17 yeşil |

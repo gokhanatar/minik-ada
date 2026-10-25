@@ -6,17 +6,19 @@ import cancelIcon from "../../../../../assets/icons/svg/act-cancel.svg?url";
 import { askParentGate } from "../../photo/gate-dialog";
 import { label } from "../../photo/strings";
 import { APP_VERSION } from "../../ui/locales";
+import { saveMinikFile } from "../save/file-io";
 import { applyImport } from "../save/lifecycle";
 import { flagOn, getLocalDeps, getServices, replaceServices } from "../services";
 import { activateProfileSafely } from "./activate";
 import { ageGateStore, decideGate, type KeyValueStore } from "./age-gate";
 import { cdnBase, readAudienceMode, readFirebaseConfig } from "./config";
-import { setOnlineHost, type OnlinePanelName } from "./host";
+import { setOnlineHost, type OnlineParentEntry, type OnlinePanelName } from "./host";
+import { classifyRootUpdate } from "./device-root";
 import { createParentIdentitySource } from "./parent-identity";
 import { buildProfile } from "./profile";
 import { qrModules } from "./qr";
 import { canScanQr, scanQr } from "./scan";
-import { accountSource, ageGateSource, conflictSource, friendsSource, visitsSource, type OnlineEnv } from "./sources";
+import { accountSource, ageGateSource, backupsSource, conflictSource, consentSource, dataRightsSource, friendsSource, parentFriendsSource, reportSource, visitsSource, type OnlineEnv, type ReportTarget } from "./sources";
 
 /**
  * Çevrim içi katmanı kurar (yalnızca `VITE_ONLINE=1` derlemesinde ve `online` bayrağı açıkken,
@@ -62,7 +64,10 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   const device = {
     getRoot: (): SaveRoot => staged ?? ctx.store.getRoot(),
     setRoot: (r: SaveRoot): void => {
-      staged = r;
+      // Gönderim onayı yalnızca eşzamanlama üst verisini yazar (sayfa yenilenmez); çekme / geri yükleme aşamalanır (`device-root.ts`).
+      const u = classifyRootUpdate(ctx.store.getRoot(), r, staged !== null);
+      if (u.kind === "sync_meta") ctx.store.setSyncMeta(u.sync);
+      else staged = u.root;
     },
   };
   const commitStaged = async () => {
@@ -106,19 +111,65 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   ctx.services.entitlements.setVerifier(async (tx) => fbm.purchaseVerdict(await services.entitlements.verifyTransaction(tx)));
   await services.start().catch((e: unknown) => ctx.log.event("online", "start_failed", { err: String(e) }));
 
+  // Uzak (arkadaş) ada ziyareti: HUD'da raporla / engelle düğmeleri yalnızca bu sürede vardır (çocuk güvenliği: kolay erişim).
+  let remote: { ownerId: string; snapshotVer: number } | null = null;
+  let reportOff: (() => void) | null = null;
+  const panelNames = { agegate: "online.agegate", consent: "online.consent", report: "online.report" } as const;
+
   const env: OnlineEnv = {
     services: () => getServices() ?? services,
     gate: async (scope: GateScope) => (await askParentGate(ctx.uiHost, gate, scope)) !== null,
+    gateFresh: async (scope: GateScope) => (await askParentGate(ctx.uiHost, gate, scope)) !== null,
     qr: qrModules,
-    enterVisit: (bytes) => ctx.services.visit.enterFile(bytes),
+    enterVisit: (bytes) => {
+      const ok = ctx.services.visit.enterFile(bytes);
+      // Ziyaret başlayınca adayı örten paneller (Dünya vb.) kapanır; çıkış HUD'daki eve dön düğmesiyledir. Çağıran panel kendini
+      // kapattıktan SONRA kalanlar kapansın diye bir sonraki turda.
+      if (ok) {
+        setTimeout(() => {
+          for (let i = 0; i < 8 && ctx.ui.panels.list.length > 0; i++) ctx.ui.close();
+        }, 0);
+      }
+      return ok;
+    },
     flag: flagOn,
     audienceMode,
     ageGate,
     locale: () => ctx.i18n.lang,
-    openPanel: (panel, source) => ctx.ui.open(panel === "agegate" ? "online.agegate" : "online.consent", { source }),
+    openPanel: (panel, source) => ctx.ui.open(panelNames[panel], { source }),
+    applyRestored: () => commitStaged(),
+    saveExport: (bytes, fileName) => saveMinikFile(bytes, fileName, "application/zip"),
+    afterStop: () => services.social.dispose(),
+    afterGrant: () => services.social.start(),
+    onRemoteVisit: (ref) => {
+      remote = ref;
+    },
+    leaveVisit: () => ctx.services.visit.leave(),
     // Kamera taraması: yalnızca bayrak açıkken ve tarayıcıda BarcodeDetector varsa (yoksa düğme çizilmez).
     canScan: flagOn("online.scan") && canScanQr(),
     scan: () => scanQr(ctx.uiHost, label("photo.ui.exit"), cancelIcon),
+  };
+
+  const parentEntries = (): readonly OnlineParentEntry[] => {
+    const out: OnlineParentEntry[] = [];
+    if (flagOn("online.account")) out.push("consent", "data");
+    if (flagOn("online.friends")) out.push("friends");
+    if (flagOn("online.sync")) out.push("backups");
+    const order: OnlineParentEntry[] = ["consent", "friends", "backups", "data"];
+    return order.filter((e) => out.includes(e));
+  };
+  /** Ebeveyn alanından açılan alt paneller: üstteki kapı belirteci hâlâ geçerliyse hafif eylemler yeniden sormaz. */
+  const openParent = (entry: OnlineParentEntry, gateOpen: () => boolean) => {
+    const e: OnlineEnv = { ...env, gate: async (scope) => gateOpen() || (await env.gate(scope)) };
+    const go = () => {
+      if (entry === "consent") ctx.ui.open("online.consent", { source: consentSource(e) });
+      else if (entry === "friends") ctx.ui.open("online.parent.friends", { source: parentFriendsSource(e) });
+      else if (entry === "backups") ctx.ui.open("online.parent.backups", { source: backupsSource(e) });
+      else ctx.ui.open("online.parent.data", { source: dataRightsSource(e) });
+    };
+    // Çevrim içi bir özellik İLK KEZ açılırken tarafsız yaş ekranı (kids kipinde atlanır): ebeveyn girişleri de aynı kapıdan geçer.
+    if (decideGate(audienceMode, ageGate.read()).need) ctx.ui.open("online.agegate", { source: ageGateSource(e, go) });
+    else go();
   };
 
   const openNow = (panel: OnlinePanelName) => {
@@ -133,7 +184,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     if (d.need) ctx.ui.open("online.agegate", { source: ageGateSource(env, () => openNow(panel)) });
     else openNow(panel);
   };
-  setOnlineHost({ open });
+  setOnlineHost({ open, parentEntries, openParent });
 
   // Çatışma kartı: ayrışma tespit edilince bir sonraki doğal durakta (açık panel yokken) bir kez.
   let wantConflict = false;
@@ -142,6 +193,18 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     services.sync.onStateChange((s) => {
       if (s === "conflict" && !deferred) wantConflict = true;
     }),
+    ctx.loop.onFrame(() => {
+      // Uzak ziyaret bitince (eve dön, engelle, yan etki) raporla düğmesi kalkar.
+      if (!ctx.services.visit.active) {
+        remote = null;
+        reportOff?.();
+        reportOff = null;
+      } else if (remote && !reportOff) {
+        const target: ReportTarget = { kind: "island", ownerId: remote.ownerId, snapshotVer: remote.snapshotVer };
+        reportOff = ctx.ui.hudSlots.add({ id: "visit.report", area: "top", icon: "icon.place.warning", labelKey: "ui.online.report.title", order: 6, press: () => ctx.ui.open("online.report", { source: reportSource(env, target) }) });
+      }
+    }),
+    () => reportOff?.(),
     ctx.loop.onSimTick(() => {
       if (wantConflict && ctx.ui.panels.list.length === 0 && !ctx.services.visit.active) {
         wantConflict = false;

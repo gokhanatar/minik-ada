@@ -3,6 +3,7 @@ import {
   Listeners,
   sErr,
   sOk,
+  type BlockedPlayer,
   type Friend,
   type FriendRequest,
   type IslandCard,
@@ -11,6 +12,7 @@ import {
   type OpenedSnapshot,
   type PairingPreview,
   type Page,
+  type PlayerCard,
   type Reaction,
   type ServiceResult,
   type SnapshotRef,
@@ -22,8 +24,12 @@ import {
 } from "@minik/services";
 import type { ConsentGate } from "./consent";
 import {
+  BlockListResponse,
   decodePairingPayload,
+  EmptyRequest,
   EmptyResponse,
+  FriendListResponse,
+  FriendRequestListResponse,
   encodePairingPayload,
   FriendResolveResponse,
   PairingConfirmResponse,
@@ -32,7 +38,9 @@ import {
   ParentCodeCreateResponse,
   ParentCodeRedeemResponse,
   StickerLeaveResponse,
+  type BlockRemoveRequest,
   type FriendBlockRequest,
+  type ProfileCardWire,
   type FriendRemoveRequest,
   type FriendResolveRequest,
   type PairingConfirmRequest,
@@ -69,6 +77,9 @@ export interface FirebaseSocialDeps {
 }
 
 const consentErr = <T>(): ServiceResult<T> => sErr("consent_required");
+
+/** Tel kartı -> servis kartı (ham ad yok; `nickText` yalnızca sunucu yetişkin izleyiciye gönderdiyse vardır). */
+const cardOf = (c: ProfileCardWire): PlayerCard => ({ nick: { adjId: c.nick.adjId, nounId: c.nick.nounId }, emblem: [c.emblem[0], c.emblem[1], c.emblem[2]], ...(c.nickText ? { nickText: c.nickText } : {}) });
 
 export class FirebaseSocialService implements SocialService {
   private readonly listeners = new Listeners<SocialEvent>();
@@ -140,8 +151,14 @@ export class FirebaseSocialService implements SocialService {
     return sOk({ ref, snapshot: res.snapshot, report: res.report, snapshotHash: toHex(sha256(dl.value)).slice(0, 16), bytes: dl.value });
   }
 
+  /**
+   * Aktif arkadaşlar. Önce sunucu (`friendList`: kartlı; ebeveyn alanı için); ulaşılamazsa yerel belge listesi (kartsız).
+   * Onay yoksa boş.
+   */
   async listFriends(): Promise<ServiceResult<Friend[]>> {
     if (!this.friendsOk()) return sOk([]);
+    const wire = await callWire(this.d.runtime, "friendList", {} satisfies EmptyRequest, FriendListResponse);
+    if (wire.ok) return sOk(wire.value.items.map((f) => ({ playerId: f.friendId, addedVia: f.addedVia, status: "active" as const, card: f.card ? cardOf(f.card) : null })));
     const r = await guarded(() => this.d.runtime.docs.list(paths.friends(this.d.playerId())));
     if (!r.ok) return r;
     return sOk(
@@ -198,10 +215,30 @@ export class FirebaseSocialService implements SocialService {
     return r.ok ? sOk({ id: r.value.requestId, fromPlayerId: this.d.playerId() }) : r;
   }
 
+  /**
+   * Bekleyen arkadaşlık istekleri (ebeveyn alanı). Önce sunucu (`friendRequestList`: karşı kart, taraf, onay durumu);
+   * ulaşılamazsa belge sorgusu (kendi tarafı henüz onaylamamış olanlar, kartsız).
+   */
   async listPendingRequests(): Promise<ServiceResult<FriendRequest[]>> {
     if (!this.friendsOk()) return sOk([]);
+    const wire = await callWire(this.d.runtime, "friendRequestList", {} satisfies EmptyRequest, FriendRequestListResponse);
+    if (wire.ok) {
+      const me = this.d.playerId();
+      return sOk(
+        wire.value.items.map((i) => ({
+          id: i.requestId,
+          fromPlayerId: i.side === "from" ? me : "",
+          other: cardOf(i.other),
+          side: i.side,
+          mineApproved: i.mineApproved,
+          theirApproved: i.theirApproved,
+          needsParent: i.needsParent,
+          expiresAt: i.expiresAt,
+        })),
+      );
+    }
     const me = this.d.playerId();
-    // Bekleyen istekler `friendRequests/{id}` belgelerindedir (yalnızca iki tarafın profili okuyabilir); iki yönlü sorgu.
+    // Bekleyen istekler `friendRequests/{id}` belgelerindedir (yalnızca iki tarafın onaylı profili okuyabilir); iki yönlü sorgu.
     const [from, to] = await Promise.all([
       guarded(() => this.d.runtime.docs.list(paths.friendRequests, { field: "fromPlayerId", value: me })),
       guarded(() => this.d.runtime.docs.list(paths.friendRequests, { field: "toPlayerId", value: me })),
@@ -212,7 +249,7 @@ export class FirebaseSocialService implements SocialService {
       const parentOk = isObj(x.data["parentOk"]) ? x.data["parentOk"] : {};
       const fromId = str(x.data["fromPlayerId"]);
       // Kendi ebeveynim henüz onaylamadıysa bekleyen listemde.
-      return x.data["state"] === "pending_parent" && parentOk[x.side] !== true && fromId ? [{ id: x.id, fromPlayerId: fromId }] : [];
+      return x.data["state"] === "pending_parent" && parentOk[x.side] !== true && fromId ? [{ id: x.id, fromPlayerId: fromId, side: x.side, mineApproved: false }] : [];
     });
     return sOk(items);
   }
@@ -229,6 +266,18 @@ export class FirebaseSocialService implements SocialService {
   async blockPlayer(playerId: string): Promise<ServiceResult<void>> {
     const request: FriendBlockRequest = { friendId: playerId };
     const r = await this.callFriends("friendBlock", request, EmptyResponse);
+    return r.ok ? sOk(undefined) : r;
+  }
+
+  async listBlocked(): Promise<ServiceResult<BlockedPlayer[]>> {
+    if (this.d.runtime.auth.uid() === null) return sOk([]);
+    const r = await callWire(this.d.runtime, "blockList", {} satisfies EmptyRequest, BlockListResponse);
+    return r.ok ? sOk(r.value.items.map((b) => ({ playerId: b.playerId, at: b.at, card: b.card ? cardOf(b.card) : null }))) : r;
+  }
+  async unblockPlayer(playerId: string): Promise<ServiceResult<void>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    const request: BlockRemoveRequest = { playerId };
+    const r = await callWire(this.d.runtime, "blockRemove", request, EmptyResponse);
     return r.ok ? sOk(undefined) : r;
   }
 
@@ -284,7 +333,8 @@ export class FirebaseSocialService implements SocialService {
       .sort((a, b) => (a.id < b.id ? -1 : 1))
       .flatMap((x) => {
         const sticker = num(x.data["sticker"]);
-        return sticker === undefined ? [] : [{ id: x.id, sticker, seen: x.data["state"] === "seen" }];
+        const from = str(x.data["fromPlayerId"]);
+        return sticker === undefined ? [] : [{ id: x.id, sticker, seen: x.data["state"] === "seen", ...(from ? { fromPlayerId: from } : {}) }];
       });
     return sOk({ items, cursor: items.length > 0 ? items[items.length - 1]!.id : (sinceCursor ?? null) });
   }

@@ -131,6 +131,14 @@ export interface SupportInfo {
   lines: readonly SupportLine[];
 }
 
+/** Ebeveyn alanındaki çevrim içi girişler (B3): yalnızca çevrim içi katman kuruluysa ve bayrak açıksa sunulur. */
+export type OnlineParentEntry = "consent" | "friends" | "backups" | "data";
+export interface OnlineParentPort {
+  entries(): readonly OnlineParentEntry[];
+  /** `gateOpen`: ebeveyn alanının kapı belirteci hâlâ geçerli mi (alt panel yeniden sormasın). */
+  open(entry: OnlineParentEntry, gateOpen: () => boolean): void;
+}
+
 export interface SettingsPort {
   /** Keşfedilen dil paketleri. */
   locales(): readonly LocaleOption[];
@@ -149,6 +157,8 @@ export interface SettingsPort {
   /** Tek dokunuşla sıfırla: gevşetmeler boşalır, harcama sınırı varsayılandan gevşekse varsayılana iner. */
   resetProtections(): DispatchResult;
   supportInfo(): SupportInfo;
+  /** Çevrim içi ebeveyn girişleri; katman kurulu değilse (varsayılan 1.0 derlemesi) yoktur. */
+  readonly online?: OnlineParentPort | undefined;
 }
 
 /** Panel argümanından port (tip denetimi yapısal; yoksa null). */

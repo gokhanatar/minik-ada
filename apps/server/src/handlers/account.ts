@@ -250,5 +250,15 @@ export async function consentRevoke(env: Env, input: { uid: string; playerId: st
   await db.update(paths.player(input.playerId), { visibility: "private" });
   const isl = await db.get<IslandMetaDoc>(paths.island(input.playerId));
   if (isl) await db.update(paths.island(input.playerId), { visibility: "private", status: "hidden" });
+  // Onay geri cekilince bekleyen arkadaslik istekleri sessizce duser (onaysiz taraf arkadaslik kuramaz; docs/29 s3.12) ve
+  // bu profilin acik ebeveyn kodlari kullanilamaz olur. Mevcut arkadasliklar silinmez (yerel onbellek istemcide silinir).
+  for (const f of ["fromPlayerId", "toPlayerId"] as const) {
+    for (const r of await db.query("friendRequests", [{ field: f, op: "==", value: input.playerId }, { field: "state", op: "==", value: "pending_parent" }], 200)) {
+      await db.update(`friendRequests/${r.id}`, { state: "declined" });
+    }
+  }
+  for (const c of await db.query("parentCodes", [{ field: "playerId", op: "==", value: input.playerId }, { field: "used", op: "==", value: false }], 200)) {
+    await db.update(`parentCodes/${c.id}`, { used: true });
+  }
   return ok(undefined);
 }

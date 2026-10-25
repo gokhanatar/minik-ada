@@ -17,17 +17,17 @@ interface ShareNav {
 // İndirme bağlantısı bir sonraki dışa aktarmada serbest bırakılır (zamanlayıcı yok).
 let lastUrl: string | null = null;
 
-export async function saveMinikFile(bytes: Uint8Array, fileName: string): Promise<SaveOutcome> {
-  const blob = new Blob([bytes as BlobPart], { type: MINIK_MIME });
+export async function saveMinikFile(bytes: Uint8Array, fileName: string, mime: string = MINIK_MIME): Promise<SaveOutcome> {
+  const blob = new Blob([bytes as BlobPart], { type: mime });
   const native = new NativeShare();
   if (native.canShare("file")) {
     // Yerel paylaşım eklentisi türden bağımsız dosya yazar; arayüz yalnızca görsel türü adlandırır.
-    const r = await native.shareImage({ data: blob, mime: MINIK_MIME as ShareImageInput["mime"], fileName });
+    const r = await native.shareImage({ data: blob, mime: mime as ShareImageInput["mime"], fileName });
     if (r.ok) return r.value === "dismissed" ? "cancelled" : "shared";
   }
   const nav = navigator as Navigator & ShareNav;
   if (typeof File !== "undefined" && typeof nav.share === "function" && typeof nav.canShare === "function") {
-    const file = new File([blob], fileName, { type: MINIK_MIME });
+    const file = new File([blob], fileName, { type: mime });
     if (nav.canShare({ files: [file] })) {
       try {
         await nav.share({ files: [file] });

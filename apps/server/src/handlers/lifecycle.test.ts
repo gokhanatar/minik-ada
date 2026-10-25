@@ -146,7 +146,7 @@ describe("exportData", () => {
     const files = unzipSync((await t.blobs.get(r.value.path))!);
     expect(Object.keys(files).sort()).toEqual(["README.txt", "data.json", "save/current.minik"]);
     const json = JSON.parse(new TextDecoder().decode(files["data.json"]!));
-    expect(json.friendCount).toBe(1);
+    expect(json.counts.friends).toBe(1);
     expect(JSON.stringify(json)).not.toContain(PLAYER_B);
     expect(await exportData(t.env, caller(UID, PLAYER_A), { requestId: "exp00001" })).toEqual(r);
   });

@@ -358,5 +358,233 @@
   "ui.online.note.vpc_unavailable": {
     "context": "Ekran okuyucu etiketi veya durum bildirimi; ekranda görünmez ya da kısa not. Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı).",
     "maxLen": 66
+  },
+  "ui.online.friends.waiting_parent": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Bekleyen arkadaşlık isteği, kabul/ret Ebeveyn alanındadır.",
+    "maxLen": 36
+  },
+  "ui.online.visits.dismiss": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 27
+  },
+  "ui.online.pf.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ebeveyn alanı paneli başlığı ve ekran okuyucu etiketi.",
+    "maxLen": 23
+  },
+  "ui.online.pf.disabled": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 45
+  },
+  "ui.online.pf.pending": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Bölüm başlığı.",
+    "maxLen": 27
+  },
+  "ui.online.pf.none_pending": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 28
+  },
+  "ui.online.pf.waiting_other": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 45
+  },
+  "ui.online.pf.friends": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Bölüm başlığı.",
+    "maxLen": 20
+  },
+  "ui.online.pf.none_friends": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 27
+  },
+  "ui.online.pf.block": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Arkadaşlıktan çıkarır ve aynı profille yeniden eşleşmeyi kapatır.",
+    "maxLen": 17
+  },
+  "ui.online.pf.blocked": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Bölüm başlığı.",
+    "maxLen": 23
+  },
+  "ui.online.pf.none_blocked": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 24
+  },
+  "ui.online.pf.unblock": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Yalnızca Ebeveyn alanında bulunur.",
+    "maxLen": 23
+  },
+  "ui.online.backups.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ebeveyn alanı paneli başlığı ve ekran okuyucu etiketi.",
+    "maxLen": 25
+  },
+  "ui.online.backups.disabled": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 47
+  },
+  "ui.online.backups.lead": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 98
+  },
+  "ui.online.backups.empty": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 25
+  },
+  "ui.online.backups.item.this": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Yer tutucular: Ada Seviyesi sayısı ve nesne sayısı.",
+    "maxLen": 69
+  },
+  "ui.online.backups.item.other": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Yer tutucular: Ada Seviyesi sayısı ve nesne sayısı.",
+    "maxLen": 74
+  },
+  "ui.online.backups.restore": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 20
+  },
+  "ui.online.backups.confirm": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Onay adımı.",
+    "maxLen": 26
+  },
+  "ui.online.backups.cancel": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 16
+  },
+  "ui.online.backups.ask": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Geri yükleme onay uyarısı.",
+    "maxLen": 113
+  },
+  "ui.online.data.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ebeveyn alanı paneli başlığı ve ekran okuyucu etiketi (veri hakları).",
+    "maxLen": 19
+  },
+  "ui.online.data.review": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Bölüm başlığı.",
+    "maxLen": 23
+  },
+  "ui.online.data.empty": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 24
+  },
+  "ui.online.data.count.friends": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 21
+  },
+  "ui.online.data.count.pendingRequests": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 28
+  },
+  "ui.online.data.count.blocked": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 24
+  },
+  "ui.online.data.count.visitsMade": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 21
+  },
+  "ui.online.data.count.stickersReceived": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 22
+  },
+  "ui.online.data.count.reportsFiled": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 19
+  },
+  "ui.online.data.count.plansPublished": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 18
+  },
+  "ui.online.data.count.backups": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {n} sayıdır.",
+    "maxLen": 19
+  },
+  "ui.online.data.export": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 22
+  },
+  "ui.online.data.stop": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Onayı geri çeker ve bulut yedeği durdurur; oyun bu cihazda sürer.",
+    "maxLen": 29
+  },
+  "ui.online.data.stopped": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 62
+  },
+  "ui.online.data.delete": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Bölüm başlığı.",
+    "maxLen": 20
+  },
+  "ui.online.data.delete_ask": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 20
+  },
+  "ui.online.data.delete_lead": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Silme onayı uyarısı.",
+    "maxLen": 134
+  },
+  "ui.online.data.code": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 21
+  },
+  "ui.online.data.type": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 20
+  },
+  "ui.online.data.delete_do": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Onay adımı.",
+    "maxLen": 19
+  },
+  "ui.online.data.deleting": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. {day} tarihtir; geri sayım gösterilmez.",
+    "maxLen": 107
+  },
+  "ui.online.data.undo": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 25
+  },
+  "ui.online.report.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Rapor paneli başlığı ve ekran okuyucu etiketi; çocuk da anlayacak kadar düz.",
+    "maxLen": 24
+  },
+  "ui.online.report.lead": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 39
+  },
+  "ui.online.report.offensive": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Hazır şikâyet kategorisi.",
+    "maxLen": 32
+  },
+  "ui.online.report.bothering": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Hazır şikâyet kategorisi.",
+    "maxLen": 30
+  },
+  "ui.online.report.block": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir.",
+    "maxLen": 17
+  },
+  "ui.online.report.note": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Yalnızca yetişkin profilde çıkan isteğe bağlı not alanı.",
+    "maxLen": 29
+  },
+  "ui.online.report.thanks": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 35
+  },
+  "ui.online.report.blocked": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 20
+  },
+  "ui.online.report.tell": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Çocuğa yardım isteme yönlendirmesi.",
+    "maxLen": 27
+  },
+  "ui.online.note.window_closed": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 33
+  },
+  "ui.online.note.wrong_code": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 22
+  },
+  "ui.online.note.not_owner": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni.",
+    "maxLen": 42
   }
 }

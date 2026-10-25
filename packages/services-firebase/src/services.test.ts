@@ -453,3 +453,159 @@ describe("FirstPartyAnalytics", () => {
     expect(s.log.map((l) => (l.data as { events: unknown[] }).events.length)).toEqual([200, 200, 50]);
   });
 });
+
+describe("ebeveyn alanı: sosyal listeler, engel, veri hakları (B3)", () => {
+  const local = () => new LocalSocialService({ content: {} as never, contentVersion: "1", samples: [] });
+  const social = (s = stub(), consent = granted()) => new FirebaseSocialService({ runtime: s.rt, consent, local: local(), playerId: () => "p1", content: {} as never, contentVersion: "1" });
+  const card = { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3], snapshotVer: 0, thumbPath: null };
+
+  it("bekleyen istekler sunucudan kartla gelir; ağ yoksa belge sorgusuna düşer (kartsız, yalnız onaylanmamışlar)", async () => {
+    const s = stub();
+    s.replies.set("friendRequestList", { items: [{ requestId: "r1", via: "qr", side: "from", mineApproved: false, theirApproved: true, needsParent: true, expiresAt: 99, other: { ...card, nickText: "Ayşe" } }] });
+    const soc = social(s);
+    const r = await soc.listPendingRequests();
+    expect(r).toEqual({ ok: true, value: [{ id: "r1", fromPlayerId: "p1", other: { nick: card.nick, emblem: [1, 2, 3], nickText: "Ayşe" }, side: "from", mineApproved: false, theirApproved: true, needsParent: true, expiresAt: 99 }] });
+    expect(s.log[0]).toEqual({ name: "friendRequestList", data: {} });
+    // Sunucu yanıtı sözleşmeye uymazsa servis hatası değil belge yoluna düşer.
+    s.replies.set("friendRequestList", { items: [{ requestId: "r1" }] });
+    expect(await soc.listPendingRequests()).toEqual({ ok: true, value: [] });
+    // Onay yoksa sunucuya gidilmez.
+    const closed = stub();
+    expect(await social(closed, granted({ friends: false })).listPendingRequests()).toEqual({ ok: true, value: [] });
+    expect(closed.log).toHaveLength(0);
+  });
+
+  it("arkadaşlar kartla gelir; sunucu yoksa belge listesine düşer", async () => {
+    const s = stub();
+    s.replies.set("friendList", { items: [{ friendId: "f1", addedVia: "code", at: 5, card }, { friendId: "f2", addedVia: "qr", at: 6, card: null }] });
+    const soc = social(s);
+    expect(await soc.listFriends()).toEqual({
+      ok: true,
+      value: [
+        { playerId: "f1", addedVia: "code", status: "active", card: { nick: card.nick, emblem: [1, 2, 3] } },
+        { playerId: "f2", addedVia: "qr", status: "active", card: null },
+      ],
+    });
+    s.replies.set("friendList", new PortError("functions/unavailable"));
+    expect(await soc.listFriends()).toEqual({ ok: true, value: [] });
+  });
+
+  it("engellenenler listelenir, kaldırılır (ebeveyn alanı); çevrimdışıyken boş / unavailable", async () => {
+    const s = stub();
+    s.replies.set("blockList", { items: [{ playerId: "b1", at: 7, card }] });
+    s.replies.set("blockRemove", {});
+    const soc = social(s);
+    expect(await soc.listBlocked()).toEqual({ ok: true, value: [{ playerId: "b1", at: 7, card: { nick: card.nick, emblem: [1, 2, 3] } }] });
+    expect(await soc.unblockPlayer("b1")).toEqual({ ok: true, value: undefined });
+    expect(s.log[1]).toEqual({ name: "blockRemove", data: { playerId: "b1" } });
+    const off = stub({ uid: null });
+    expect(await social(off).listBlocked()).toEqual({ ok: true, value: [] });
+    expect(await social(off).unblockPlayer("b1")).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    s.replies.set("blockList", { items: [{ playerId: "b1" }] });
+    expect(await soc.listBlocked()).toMatchObject({ ok: false, error: { code: "internal" } });
+  });
+
+  it("gelen çıkartmalarda gönderen kimliği vardır (raporla / engelle için)", async () => {
+    const s = stub();
+    s.rt.docs.list = async () => [{ id: "i1", data: { sticker: 2, state: "new", fromPlayerId: "k1" } }, { id: "i2", data: { sticker: 3, state: "new" } }];
+    expect(await social(s).listReceivedStickers()).toEqual({ ok: true, value: { items: [{ id: "i1", sticker: 2, seen: false, fromPlayerId: "k1" }, { id: "i2", sticker: 3, seen: false }], cursor: "i2" } });
+  });
+
+  it("şikâyet: hazır kategori, profil hedefi, not yalnızca verilirse ve 200 karakterle sınırlı", async () => {
+    const s = stub();
+    s.replies.set("report", { id: "x1" });
+    const m = new FirebaseModerationService({ runtime: s.rt, local: new LocalModerationService(), playerId: () => "p1" });
+    expect(await m.report({ kind: "profile", id: "k1" }, "bothering")).toEqual({ ok: true, value: undefined });
+    expect(s.log[0]!.data).toMatchObject({ targetType: "profile", targetId: "k1", category: "bothering" });
+    expect(s.log[0]!.data).not.toHaveProperty("note");
+    await m.report({ kind: "island", id: "h:3" }, "offensive", "n".repeat(300));
+    expect(s.log[1]!.data).toMatchObject({ targetType: "island", targetId: "h:3", category: "offensive", note: "n".repeat(200) });
+    await m.report({ kind: "island", id: "h:3" }, "garip-kategori");
+    expect(s.log[2]!.data).toMatchObject({ category: "other" });
+    expect(await new FirebaseModerationService({ runtime: stub({ uid: null }).rt, local: new LocalModerationService(), playerId: () => "p1" }).report({ kind: "profile", id: "k" }, "other")).toMatchObject({ ok: false });
+  });
+
+  const account = (s = stub()) => new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent: new ConsentCache(), parentIdentity: async () => null });
+  const summary = {
+    profile: { ageBand: "under_13", createdAt: 1, visibility: "private", card },
+    consent: { state: "granted", features: { cloudSave: true, friendsVisit: true, receiveStickers: false, publishPlans: false }, policyVersion: "1", method: "test", at: 1 },
+    counts: { friends: 1, pendingRequests: 0, blocked: 0, visitsMade: 2, stickersReceived: 3, reportsFiled: 0, plansPublished: 0, backups: 2 },
+    hasCloudSave: true,
+  };
+
+  it("veriyi incele: sunucu özeti tel şemasıyla; bozuk yanıt internal; oturum yoksa unavailable", async () => {
+    const s = stub();
+    s.replies.set("dataSummary", summary);
+    expect(await account(s).reviewData()).toEqual({ ok: true, value: summary });
+    expect(s.log[0]).toEqual({ name: "dataSummary", data: {} });
+    s.replies.set("dataSummary", { profile: {} });
+    expect(await account(s).reviewData()).toMatchObject({ ok: false, error: { code: "internal" } });
+    expect(await account(stub({ uid: null })).reviewData()).toMatchObject({ ok: false, error: { code: "unavailable" } });
+  });
+
+  it("dışa aktar: requestId ile paket oluşturulur ve indirilir; hız sınırı ve ağ hataları fırlatmaz", async () => {
+    const s = stub();
+    s.replies.set("exportData", { path: "exports/u1/exp-1.zip", bytes: 4 });
+    s.bytes.set("exports/u1/exp-1.zip", new Uint8Array([1, 2, 3, 4]));
+    const r = await account(s).exportRemoteData();
+    expect(r).toEqual({ ok: true, value: { fileName: "exp-1.zip", bytes: new Uint8Array([1, 2, 3, 4]) } });
+    expect(s.log[0]).toEqual({ name: "exportData", data: { requestId: expect.stringMatching(/^exp-[A-Za-z0-9_-]{8,}$/) } });
+    s.replies.set("exportData", new PortError("functions/resource-exhausted", "rate_limited"));
+    expect(await account(s).exportRemoteData()).toMatchObject({ ok: false, error: { code: "rate_limited" } });
+    s.replies.set("exportData", { path: "exports/u1/yok.zip", bytes: 1 });
+    expect(await account(s).exportRemoteData()).toMatchObject({ ok: false });
+    expect(await account(stub({ uid: null })).exportRemoteData()).toMatchObject({ ok: false, error: { code: "unavailable" } });
+  });
+
+  it("hesabı sil: requestId ile istek, pencere (executeAfter) döner; geri alma requestId ile; durum hesap belgesinden", async () => {
+    const s = stub();
+    s.replies.set("accountDelete", { requestId: "del-1", executeAfter: 2_592_000_000 });
+    s.replies.set("deletionCancel", { ok: true });
+    const a = account(s);
+    const states: string[] = [];
+    a.onChange((x) => states.push(x));
+    expect(await a.requestDeletion("account", false)).toEqual({ ok: true, value: { id: "del-1", scope: "account", local: false, executeAfter: 2_592_000_000 } });
+    expect(s.log[0]).toEqual({ name: "accountDelete", data: { requestId: expect.stringMatching(/^del-[A-Za-z0-9_-]{8,}$/) } });
+    expect(a.getState()).toBe("deletion_pending");
+    expect(await a.cancelDeletion("del-1")).toEqual({ ok: true, value: undefined });
+    expect(s.log[1]).toEqual({ name: "deletionCancel", data: { requestId: "del-1" } });
+    expect(a.getState()).not.toBe("deletion_pending");
+    // `immediate` istemciden pencereyi kısaltamaz: istek gövdesinde yoktur.
+    await a.requestDeletion("account", true);
+    expect(s.log[2]!.data).not.toHaveProperty("immediate");
+    // Yeniden açılışta durum belgeden okunur.
+    s.docs.set("accounts/u1", { profiles: ["p1"], deletion: { state: "requested", requestId: "del-1" } });
+    s.docs.set("deletionRequests/del-1", { uid: "u1", state: "requested", executeAfter: 55 });
+    expect(await a.getDeletionStatus()).toEqual({ ok: true, value: { state: "requested", requestId: "del-1", executeAfter: 55 } });
+    s.docs.set("accounts/u1", { profiles: ["p1"], deletion: { state: "none", requestId: null } });
+    expect(await a.getDeletionStatus()).toEqual({ ok: true, value: { state: "none", requestId: null, executeAfter: null } });
+    expect(await account(stub({ uid: null })).getDeletionStatus()).toEqual({ ok: true, value: { state: "none", requestId: null, executeAfter: null } });
+  });
+
+  it("hesap bağlama: hesap belgesi henüz yazılmadıysa (no_account) yeni requestId ile yeniden denenir; başka hata hemen döner", async () => {
+    const s = stub({ uid: "u1" });
+    const seen: string[] = [];
+    let left = 2;
+    s.rt.calls.call = async (name, data) => {
+      if (name !== "accountLink") throw new PortError("unavailable", name);
+      seen.push((data as { requestId: string }).requestId);
+      if (left-- > 0) throw new PortError("functions/failed-precondition", "no_account");
+      return { playerId: "p1", rekeyed: false, hadCloudSave: false };
+    };
+    // `linkWithParent` onay ister: onay verilmiş sayılır.
+    const consent = new ConsentCache();
+    consent.set({ state: "granted", features: { cloudSave: true, friends: false, stickers: false, publish: false } });
+    const b = new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent, parentIdentity: async (provider) => ({ provider, idToken: "t" }) });
+    expect(await b.linkWithParent("google")).toEqual({ ok: true, value: { playerId: "p1", rekeyed: false, hadCloudSave: false } });
+    expect(seen).toHaveLength(3);
+    expect(new Set(seen).size).toBe(3);
+    // Başka bir sunucu reddi yeniden denenmez.
+    seen.length = 0;
+    s.rt.calls.call = async (_n, data) => {
+      seen.push((data as { requestId: string }).requestId);
+      throw new PortError("functions/permission-denied", "app_check_required");
+    };
+    expect(await b.linkWithParent("google")).toMatchObject({ ok: false, error: { code: "denied" } });
+    expect(seen).toHaveLength(1);
+  });
+});

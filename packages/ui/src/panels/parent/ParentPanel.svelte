@@ -87,6 +87,9 @@
     if (hasPanel(id)) m.deps.controller.open(id, id === "trash" ? { ...args, parent: true } : args);
     else soon = id;
   }
+  // Çevrim içi girişler (B3): katman kurulu değilse (varsayılan derleme) hiç çizilmez.
+  const online = $derived(open ? (port?.online ?? null) : null);
+  const onlineEntries = $derived(online ? online.entries() : []);
   const support = $derived.by(() => {
     void root;
     return open ? (port?.supportInfo() ?? null) : null;
@@ -173,6 +176,17 @@
           <SoonButton id="sync" row />
         {/if}
       </div>
+
+      {#if online && onlineEntries.length > 0}
+        <h3 id="p-online">{m.t("settings.parent.section.online")}</h3>
+        <div class="group" role="group" aria-labelledby="p-online">
+          {#each onlineEntries as id (id)}
+            <button type="button" class="wide-btn" data-entry="online.{id}" onclick={() => online.open(id, () => port?.gate.isOpen() ?? false)}>
+              <span>{m.t(`settings.parent.online.${id}`)}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </section>

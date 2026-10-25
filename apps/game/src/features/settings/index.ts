@@ -1,6 +1,7 @@
 import { matchLocale } from "@minik/i18n";
 import { ParentGate } from "@minik/platform";
 import { registerFeature, type GameContext } from "../../app/context";
+import { getOnlineHost } from "../online/host";
 import { createSettingsPort, type SettingsPortHandle } from "./port";
 import { topErrorCodes, type DiagStatus, type DiagSummary, type Platform } from "./support-code";
 
@@ -65,6 +66,11 @@ export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortH
     i18n: ctx.i18n,
     deviceLocale: (available) => matchLocale(navigator.languages ?? [navigator.language], [...available]),
     localeName: displayNames,
+    // Çevrim içi ebeveyn girişleri: katman kurulu değilse (varsayılan derleme) yok.
+    online: () => {
+      const h = getOnlineHost();
+      return h ? { entries: () => h.parentEntries(), open: (entry, gateOpen) => h.openParent(entry, gateOpen) } : null;
+    },
     diag,
     diagLines: (d) => [
       { key: "settings.parent.support.build", args: { build: d.appBuild } },

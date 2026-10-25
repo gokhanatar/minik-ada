@@ -258,5 +258,25 @@
   "settings.parent.entry.soon": {
     "context": "Henüz kurulmamış bölüme dokununca.",
     "maxLen": 40
+  },
+  "settings.parent.section.online": {
+    "context": "Ebeveyn alanı: çevrim içi girişler başlığı.",
+    "maxLen": 20
+  },
+  "settings.parent.online.consent": {
+    "context": "Ebeveyn alanı: çevrim içi izinler paneli girişi.",
+    "maxLen": 28
+  },
+  "settings.parent.online.friends": {
+    "context": "Ebeveyn alanı: arkadaşlık istekleri, arkadaşlar ve engellenenler paneli girişi.",
+    "maxLen": 23
+  },
+  "settings.parent.online.backups": {
+    "context": "Ebeveyn alanı: bulut yedekleri paneli girişi.",
+    "maxLen": 25
+  },
+  "settings.parent.online.data": {
+    "context": "Ebeveyn alanı: veri hakları (incele, indir, durdur, sil) paneli girişi.",
+    "maxLen": 19
   }
 }

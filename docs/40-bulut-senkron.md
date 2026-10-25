@@ -265,7 +265,7 @@ Alt satır: "Sonra karar ver" (`deferConflict`): oyun yerelde sürer, senkron du
 **Kurallar**
 
 1. Hiçbir kart önceden seçili değildir; "önerilen" rozeti yoktur (yanlış yönlendirme riski). Yalnızca nesnel göstergeler vardır.
-2. Seçim ebeveyn kapısı **gerektirmez** (çocuk bir kartı seçebilmelidir) ama geri alınabilir: seçilmeyen sürüm hem sunucuda (`conflict/`, 30 gün) hem yerelde ("çatışma yedeği", yedek yuvası sayılmaz) saklanır; Ebeveyn alanı -> Yedekler'den geri yüklenir.
+2. (Yedek ekranı için bkz. aşağıdaki "Bulut yedekleri ekranı".) Seçim ebeveyn kapısı **gerektirmez** (çocuk bir kartı seçebilmelidir) ama geri alınabilir: seçilmeyen sürüm hem sunucuda (`conflict/`, 30 gün) hem yerelde ("çatışma yedeği", yedek yuvası sayılmaz) saklanır; Ebeveyn alanı -> Yedekler'den geri yüklenir.
 3. Seçim sonrası: seçilen dal yeni baş olur; `vv = elemanBazındaEnBüyük(iki vv)`; bu cihazın `seq`'i 1 artar; sonuç hemen itilir.
 4. Sunucu-otoriter alanlar (İnci, yetkiler) seçimden etkilenmez; her iki kartta aynıdır ve kartta gösterilmez.
 5. Seçim anında uygulama kapanırsa: seçim komutu atomiktir; ya uygulanmıştır ya uygulanmamıştır; açılışta çatışma durumu yeniden değerlendirilir.

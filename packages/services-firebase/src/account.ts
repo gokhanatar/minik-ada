@@ -8,33 +8,44 @@ import {
   type ConsentFeatures,
   type ConsentRecord,
   type ConsentRequestOptions,
+  type DataReview,
+  type DeletionStatus,
   type DeletionTicket,
   type ExportTicket,
   type LinkOutcome,
   type LinkProvider,
   type ProfileCard,
+  type RemoteExport,
   type SaveMeta,
   type ServiceResult,
   type Unsubscribe,
 } from "@minik/services";
 import {
+  AccountDeleteResponse,
   AccountLinkResponse,
   ConsentGetResponse,
   ConsentRequestResponse,
   ConsentScopesResponse,
+  DataSummaryResponse,
+  EmptyRequest,
+  ExportDataResponse,
   OkResponse,
   ProfileActivateResponse,
+  type AccountDeleteRequest,
   type AccountLinkProfile,
   type AccountLinkRequest,
   type ConsentGetRequest,
   type ConsentRequestRequest,
   type ConsentRevokeRequest,
   type ConsentScopesRequest,
+  type DeletionCancelRequest,
+  type ExportDataRequest,
   type ProfileActivateRequest,
 } from "@minik/schema";
 import { callWire } from "./call-wire";
 import { ConsentCache, featuresToWire, NO_CONSENT, recordFromWire } from "./consent";
-import { guarded, isObj, str } from "./errors";
+import { guarded, isObj, num, str } from "./errors";
+import { newRequestId } from "./request-id";
 import type { ParentIdentitySource, Runtime } from "./ports";
 
 /**
@@ -42,6 +53,10 @@ import type { ParentIdentitySource, Runtime } from "./ports";
  * `requestConsent` / `linkWithParent` ile BAŞLAR (onaysız kimlik oluşturulmaz). Sunucu `accountLink`
  * ile `playerId` çakışmasını çözer; `rekeyed` ise çağıran `account.rekey` komutunu uygular.
  */
+
+/** `accountLink` ilk çağrısında hesap belgesi henüz yazılmamış olabilir (`no_account`): yeniden deneme sayısı ve aralığı. */
+const NO_ACCOUNT_RETRIES = 12;
+const NO_ACCOUNT_DELAY_MS = 400;
 
 export interface FirebaseAccountDeps {
   runtime: Runtime;
@@ -110,7 +125,19 @@ export class FirebaseAccountService implements AccountService {
       ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
       ...(this.d.profile ? { profile: this.d.profile() } : {}),
     };
-    const raw = await rt.calls.call("accountLink", request);
+    // Hesap belgesini Auth tetikleyicisi (`accountOnCreate`) eşzamansız yazar: yeni misafir kimlikten hemen sonraki ilk çağrı
+    // `no_account` dönebilir. Başarısız sonuç önbelleğe alınmaz; kısa aralıkla birkaç kez (yeni requestId ile) yeniden denenir.
+    let raw: unknown;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        raw = await rt.calls.call("accountLink", attempt === 0 ? request : { ...request, requestId: `${request.requestId}-${attempt}`.slice(0, 64) });
+        break;
+      } catch (e) {
+        const noAccount = e instanceof Error && e.message.split(" ")[0] === "no_account";
+        if (!noAccount || attempt >= NO_ACCOUNT_RETRIES) throw e;
+        await new Promise((r) => setTimeout(r, NO_ACCOUNT_DELAY_MS));
+      }
+    }
     const parsed = AccountLinkResponse.safeParse(raw);
     if (!parsed.success) throw Object.assign(new Error("accountLink"), { code: "internal" });
     const { playerId, rekeyed, hadCloudSave } = parsed.data;
@@ -241,40 +268,73 @@ export class FirebaseAccountService implements AccountService {
     return r.ok ? sOk(undefined) : r;
   }
 
-  async requestDeletion(scope: "profile" | "account", immediate: boolean): Promise<ServiceResult<DeletionTicket>> {
+  /**
+   * Silme (docs/33 §3.12). `profile`: yerel veri silinir (uygulama bağlar); sunucu profili hesabı silmeyle birlikte gider.
+   * `account`: sunucu hesabı silme isteği (`accountDelete`): 30 gün geri alma penceresi; bu sürede profiller başkalarına
+   * görünmez. Zaten bekleyen bir silme varsa AYNI istek döner. `immediate` yalnızca e-posta onayı bağlantısıyla hızlanır
+   * (istemci pencereyi kısaltamaz; bayrak yok sayılır).
+   */
+  async requestDeletion(scope: "profile" | "account", _immediate = false): Promise<ServiceResult<DeletionTicket>> {
     if (scope === "profile") this.d.onDeleteProfile?.();
     if (this.d.runtime.auth.uid() === null) {
       return scope === "account" ? sErr("unavailable") : sOk({ id: "local-profile", scope, local: true });
     }
-    const r = await guarded(() => this.d.runtime.calls.call("accountDelete", { playerId: this.identity.playerId, scope, immediate }));
-    if (!r.ok) {
-      // Yerel silme yine de yapıldı; sunucu isteği sonra yinelenebilir.
-      return scope === "profile" ? sOk({ id: "local-profile", scope, local: true }) : r;
-    }
-    const id = isObj(r.value) ? (str(r.value["id"]) ?? "pending") : "pending";
-    if (scope === "account" && !immediate) {
-      this.deletionPending = true;
-      this.emit();
-    }
-    return sOk({ id, scope, local: scope === "profile" });
+    if (scope === "profile") return sOk({ id: "local-profile", scope, local: true });
+    const request: AccountDeleteRequest = { requestId: newRequestId("del") };
+    const r = await callWire(this.d.runtime, "accountDelete", request, AccountDeleteResponse);
+    if (!r.ok) return r;
+    this.deletionPending = true;
+    this.emit();
+    return sOk({ id: r.value.requestId, scope, local: false, executeAfter: r.value.executeAfter });
   }
 
   async cancelDeletion(ticketId: string): Promise<ServiceResult<void>> {
-    const r = await guarded(async () => {
-      await this.d.runtime.calls.call("deletionCancel", { id: ticketId });
-    });
+    const request: DeletionCancelRequest = { requestId: ticketId };
+    const r = await callWire(this.d.runtime, "deletionCancel", request, OkResponse);
     if (r.ok) {
       this.deletionPending = false;
       this.emit();
     }
-    return r;
+    return r.ok ? sOk(undefined) : r;
   }
 
+  async getDeletionStatus(): Promise<ServiceResult<DeletionStatus>> {
+    const uid = this.d.runtime.auth.uid();
+    const none: DeletionStatus = { state: "none", requestId: null, executeAfter: null };
+    if (uid === null) return sOk(none);
+    const acc = await guarded(() => this.d.runtime.docs.get(`accounts/${uid}`));
+    if (!acc.ok) return acc;
+    const del = acc.value?.["deletion"];
+    const requestId = isObj(del) && del["state"] === "requested" ? str(del["requestId"]) : undefined;
+    this.deletionPending = requestId !== undefined;
+    this.emit();
+    if (!requestId) return sOk(none);
+    const doc = await guarded(() => this.d.runtime.docs.get(`deletionRequests/${requestId}`));
+    if (!doc.ok) return doc;
+    return sOk({ state: "requested", requestId, executeAfter: doc.value ? (num(doc.value["executeAfter"]) ?? null) : null });
+  }
+
+  /** Yerel `.minik` dışa aktarma akışı bağlanır; sunucu verisi için `exportRemoteData` kullanılır. */
   async requestDataExport(): Promise<ServiceResult<ExportTicket>> {
     this.d.onExport?.();
-    if (this.d.runtime.auth.uid() === null || this.getState() === "guest") return sOk({ kind: "local_file" });
-    const r = await guarded(() => this.d.runtime.calls.call("exportData", { playerId: this.identity.playerId }));
-    return r.ok ? sOk({ kind: "remote" as const }) : sOk({ kind: "local_file" as const });
+    return sOk({ kind: this.d.runtime.auth.uid() === null || this.getState() === "guest" ? ("local_file" as const) : ("remote" as const) });
+  }
+
+  async reviewData(): Promise<ServiceResult<DataReview>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    return callWire(this.d.runtime, "dataSummary", {} satisfies EmptyRequest, DataSummaryResponse);
+  }
+
+  /** Sunucu veri paketini (zip) oluşturur ve indirir. Günde en çok 2 farklı istek; aynı istek yeniden denenebilir. */
+  async exportRemoteData(): Promise<ServiceResult<RemoteExport>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    const request: ExportDataRequest = { requestId: newRequestId("exp") };
+    const made = await callWire(this.d.runtime, "exportData", request, ExportDataResponse, 60_000);
+    if (!made.ok) return made;
+    const path = made.value.path;
+    const dl = await guarded(() => this.d.runtime.files.get(path, 16 * 1024 * 1024), 60_000);
+    if (!dl.ok) return dl;
+    return sOk({ fileName: path.slice(path.lastIndexOf("/") + 1), bytes: dl.value });
   }
 
   onChange(listener: (s: AccountState) => void): Unsubscribe {

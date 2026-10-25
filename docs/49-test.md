@@ -21,7 +21,7 @@
 | K9 | komut dizisi üreteci tüm özellik testlerinin girdisi |
 | K0, K12 | uçak modunda tam oynanış testi; ağ izleme testi (cihazdan veri çıkmıyor) |
 | K14, K18 | metinsiz derleme testi; çocuk oynatma testleri (docs/50) |
-| K15 | "0 zamanlayıcı" statik denetimi + bot oynanışında bekleme ekranı olmadığının doğrulanması. Muaf (güvenlik gecikmesi, zamanlayıcı sayılmaz): İnci harcamasında 3 dk geri al penceresi, ebeveyn kapısında 3 yanlışta 30 sn bekleme |
+| K15 | "0 zamanlayıcı" statik denetimi + bot oynanışında bekleme ekranı olmadığının doğrulanması. Muaf (güvenlik gecikmesi, zamanlayıcı sayılmaz): İnci harcamasında 3 dk geri al penceresi, ebeveyn kapısında 3 yanlışta 30 sn bekleme, çevrim içi hesap silmede 30 gün geri alma penceresi |
 | K17 | sahte diller (`pseudo-long`, `pseudo-rtl`, `pseudo-cjk`, `empty`) ile yerleşim taraması |
 | K19 | yasak karakter taraması + ikon kalite kapıları |
 | K20 | "temel parçalarla malzeme bitmesi imkânsız" özellik testi |

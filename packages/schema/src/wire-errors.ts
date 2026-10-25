@@ -18,6 +18,7 @@ const PERMISSION = new Set([
   "public_not_allowed",
   "tx_owned_by_other",
   "scope_not_verified",
+  "parent_approval_required",
 ]);
 
 /**

@@ -22,7 +22,10 @@ class MemoryDocs implements DocPort {
   private readonly data = new Map<string, DocData>();
   private readonly watchers = new Map<string, Set<(d: DocData | null) => void>>();
 
-  constructor(private readonly server: FakeServer) {}
+  constructor(
+    private readonly server: FakeServer,
+    private readonly uid: string = "fake-uid",
+  ) {}
 
   set(path: string, d: DocData): void {
     this.data.set(path, d);
@@ -31,13 +34,17 @@ class MemoryDocs implements DocPort {
   async get(path: string) {
     const wallet = /^players\/([^/]+)\/private\/wallet$/.exec(path);
     if (wallet) return { ...this.server.world.walletOf(wallet[1]!), updatedAt: 0 };
+    // Hesap ve silme belgeleri (sahibi okur): silme durumu ebeveyn alanında gösterilir.
+    if (path === `accounts/${this.uid}`) return this.server.world.accountDoc(this.uid);
+    const del = /^deletionRequests\/([^/]+)$/.exec(path);
+    if (del) return this.server.world.deletionDoc(this.uid, del[1]!);
     return this.data.get(path) ?? null;
   }
   async list(path: string, where?: { field: string; value: string | number | boolean }) {
     const friends = /^players\/([^/]+)\/friends$/.exec(path);
     if (friends) return this.server.world.friendsOf(friends[1]!).map((f) => ({ id: f.id, data: { playerId: f.id, addedVia: "qr", status: f.status } }));
     const inbox = /^players\/([^/]+)\/inbox$/.exec(path);
-    if (inbox) return this.server.world.inboxOf(inbox[1]!).map((x) => ({ id: x.id, data: { sticker: x.sticker, state: "new" } }));
+    if (inbox) return this.server.world.inboxOf(inbox[1]!).map((x) => ({ id: x.id, data: { sticker: x.sticker, state: "new", ...(x.from ? { fromPlayerId: x.from } : {}) } }));
     if (path === "friendRequests" && where && typeof where.value === "string" && (where.field === "fromPlayerId" || where.field === "toPlayerId")) {
       return this.server.world.requestsOf(where.value, where.field === "fromPlayerId" ? "from" : "to").map((r) => ({ id: r.id, data: { fromPlayerId: r.fromPlayerId, toPlayerId: r.toPlayerId, state: r.state, parentOk: r.parentOk } }));
     }
@@ -71,7 +78,7 @@ export class FakeServerRuntime implements Runtime {
   ) {
     this.playerId = o.playerId ?? null;
     this.uidValue = o.uid ?? "fake-uid";
-    this.docs = new MemoryDocs(server);
+    this.docs = new MemoryDocs(server, this.uidValue);
   }
   private readonly uidValue: string;
 
@@ -133,7 +140,12 @@ export class FakeServerRuntime implements Runtime {
         lastResult: outcome,
       });
     },
-    get: async (path) => unwrap(await this.server.download(path)),
+    get: async (path) => {
+      // Veri indirme paketi (`exports/{uid}/...`): yalnızca sahibine (Storage kuralı); sahte paket.
+      const pack = /^exports\/([^/]+)\//.test(path) ? this.server.world.exportBytes(path) : null;
+      if (pack) return pack;
+      return unwrap(await this.server.download(path));
+    },
   };
 
   async fetchBytes(): Promise<Uint8Array> {

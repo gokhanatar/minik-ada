@@ -4,8 +4,15 @@
  */
 export type OnlinePanelName = "account" | "friends" | "visits";
 
+/** Ebeveyn alanındaki çevrim içi girişler (B3): hepsi ebeveyn kapısı arkasından açılır, çocuk HUD'ında yoktur. */
+export type OnlineParentEntry = "consent" | "friends" | "backups" | "data";
+
 export interface OnlineHost {
   open(panel: OnlinePanelName): void;
+  /** Bayraklara göre sunulabilen ebeveyn girişleri. */
+  parentEntries(): readonly OnlineParentEntry[];
+  /** `gateOpen`: ebeveyn alanının kapı belirteci hâlâ geçerli mi (alt panel hafif eylemlerde yeniden sormaz). */
+  openParent(entry: OnlineParentEntry, gateOpen: () => boolean): void;
 }
 
 let host: OnlineHost | null = null;

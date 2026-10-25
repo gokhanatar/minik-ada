@@ -1,6 +1,6 @@
 # KVKK / GDPR / COPPA uyum listesi
 
-> Tasarım girdisidir, hukuki görüş değildir. Kapı: 1.5 öncesi hukuk incelemesi (`docs/33` §3.10). Durum kolonu: Tasarlandı (belge/kural var), Kodlandı (B2: kod + test var, `VITE_ONLINE` arkasında), Kodlanacak (1.5), Hukuk (görüş bekler).
+> Tasarım girdisidir, hukuki görüş değildir. Kapı: 1.5 öncesi hukuk incelemesi (`docs/33` §3.10). Durum kolonu: Tasarlandı (belge/kural var), Kodlandı (B2/B3: kod + test var, `VITE_ONLINE` arkasında), Kodlanacak (1.5), Hukuk (görüş bekler).
 
 ## 1. Ortak ilkeler
 
@@ -24,8 +24,8 @@
 | C-01 | Doğrulanabilir ebeveyn onayı | Evet | Makul çaba | Açık rıza, veli | `ebeveyn-onayi-vpc.md`; `ConsentRecord`; `VpcProvider` arayüzü + emülatör uygulaması + gerçek sağlayıcı iskeleti (B2) | Kodlandı (sağlayıcı seçimi ve yöntem: Hukuk) |
 | C-02 | Onay olmadan veri yok | Evet | Evet | Evet | Kurallar `consent()`; Functions girişinde `hasConsent()`; 13 altı onaysız hiçbir sosyal/yayın/analitik çağrısı geçmez (ACC-W17, `age-consent.test.ts`, kural testleri) | Kodlandı |
 | C-03 | Üçüncü kişiye ifşa için ayrı onay | Evet | Evet | Evet | "Arkadaşlar ve ziyaret" ayrı anahtar | Tasarlandı |
-| C-04 | Ebeveynin inceleme, silme, toplamayı durdurma hakkı | Evet | md. 15, 17, 18 | md. 11 | Ebeveyn paneli: dışa aktar, sil, anahtar kapat | Kodlanacak |
-| C-05 | Onayın geri alınması | Her an | md. 7(3) | Her an | E-posta bağlantısı + panel; geri alınca çevrim içi kapanır, yerel oyun sürer | Kodlanacak |
+| C-04 | Ebeveynin inceleme, silme, toplamayı durdurma hakkı | Evet | md. 15, 17, 18 | md. 11 | Ebeveyn paneli (Çevrim içi -> Verilerim): `dataSummary` ile incele, `exportData` ile zip indir/paylaş, çevrim içini durdur, `accountDelete` ile sil (4 haneli sayı + taze kapı, 30 gün geri alma, `deletionCancel`); sözleşme RGT-W01..W05 (3 arka uç), kural testleri, `online-ebeveyn.spec.ts` (B3) | Kodlandı (e-posta onay bağlantısıyla hızlı silme: sunucu hazır, e-posta gönderimi Hukuk/Ops) |
+| C-05 | Onayın geri alınması | Her an | md. 7(3) | Her an | Panel (Verilerim -> Çevrim içini durdur) ve izin paneli "Onayı geri çek": `consentRevoke`; geri alınca bekleyen arkadaşlık istekleri düşer, yedek listesi/geri yükleme (Storage kuralı + işleyici) ve sosyal çağrılar kapanır, bulut senkron durur, yerel oyun sürer; E-posta bağlantısı ile geri çekme: Kodlanacak | Kodlandı (panel); e-posta bağlantısı Kodlanacak |
 | C-06 | Çocuktan gereğinden fazla bilgi istememe | Evet | Evet | Evet | Serbest metin, sohbet, foto yok; takma ad = kapalı kümeden sıfat + isim | Tasarlandı |
 | C-07 | Davranışsal reklam / profilleme yasağı | Evet | md. 22, 8 | Evet | Reklam ve izleme yok | Tasarlandı |
 | C-08 | Çocuk dostu dil | - | md. 12(1) | md. 10 | Resimli özet; yazı okumadan anlaşılır | Tasarlandı |
@@ -34,6 +34,8 @@
 | C-11 | Ülkeye göre ebeveyn izni yaşı | 13 (COPPA) | md. 8: 13-16 ülkeye göre | TR: temkinli 18 | `age-policy.ts` `CONSENT_AGE_BY_COUNTRY`; bilinmeyen ülke 18; sunucuda `consentModeFor` | Kodlandı; değerler Hukuk |
 | C-12 | Kids Category / karma kitle kipi | Evet | Evet | Evet | `audienceMode` (`VITE_AUDIENCE_MODE`, `MINIK_AUDIENCE_MODE`): `kids` herkese 13 altı kuralları; tanınmayan değer `kids` | Kodlandı; mağaza kararı ürün sahibi |
 | C-13 | Çocuk yüzeyinde serbest metin yok (takma ad) | Evet | Evet | Evet | 13 altı ve 13-17 kapalı küme; yetişkin serbest metin + sunucu ad süzgeci; yetişkin takma adı 13 altı izleyiciye gönderilmez | Kodlandı |
+| C-14 | Her arkadaşlık tek tek doğrulanabilir ebeveyn onayı (karşı taraf hangi bant olursa olsun) | Evet (ifşa) | Makul çaba | Temkinli | `friendResolve`: onaylayan tarafta `friendsVisit` onayı (`consent_required`), ebeveyn gereken tarafta VPC doğrulamalı onay (`parent_approval_required`), etkinleştirmede yeniden denetim; `firestore.rules` `friends`/`friendRequests` yazımı kapalı, onaysız okuma kapalı; SOC-W17..W22, `parent-area.test.ts`, kural testleri | Kodlandı; yetişkin ↔ 13 altı ilişkisine izin: Hukuk |
+| C-15 | Raporla / engelle çocuk için kolay, not alanı yok (13 altı) | - | - | - | Ziyaret HUD'unda ve gelen çıkartmada "bir şey yanlış" paneli (hazır kategoriler + engelle, kapı yok); sunucu `kids` kipi dahil geçerli banda göre notu saklamaz; engelleri yalnız ebeveyn alanı kaldırır | Kodlandı |
 
 ## 3. Veri sahibi hakları
 

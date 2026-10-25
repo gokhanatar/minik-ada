@@ -25,6 +25,14 @@ export type CallableName =
   | "friendResolve"
   | "friendRemove"
   | "friendBlock"
+  | "friendRequestList"
+  | "friendList"
+  | "blockList"
+  | "blockRemove"
+  | "dataSummary"
+  | "exportData"
+  | "accountDelete"
+  | "deletionCancel"
   | "visitRecord"
   | "stickerLeave"
   | "stickerDismiss"
@@ -87,7 +95,7 @@ export interface Actor {
 }
 
 /** `requestId` zorunlu sosyal çağrılar (docs/40 §3.10; `social-wire`). */
-export const REQUEST_ID_CALLS: ReadonlySet<CallableName> = new Set(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report"]);
+export const REQUEST_ID_CALLS: ReadonlySet<CallableName> = new Set(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report", "exportData", "accountDelete", "deletionCancel"]);
 
 export function requestId(tag: string): string {
   return `${tag}-${randomUUID().replace(/-/g, "").slice(0, 16)}`;

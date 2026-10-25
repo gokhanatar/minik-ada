@@ -87,6 +87,7 @@ export interface RequestRow {
 
 export interface FriendsView {
   friends: readonly FriendRow[];
+  /** Karşı ebeveyn onayı bekleyen istekler (yalnızca gösterge: kabul/ret Ebeveyn alanındadır). */
   pending: readonly RequestRow[];
   /** Gösterilen QR (modül matrisi) ve eşleşme yükü; yoksa null. */
   qr: { size: number; modules: readonly boolean[]; payload: string } | null;
@@ -102,9 +103,6 @@ export interface FriendsSource extends OnlineSourceBase<FriendsView> {
   redeem(payload: string): Promise<OnlineResult>;
   scan(): Promise<OnlineResult>;
   redeemParentCode(code: string): Promise<OnlineResult>;
-  /** Ebeveyn kapısı sonrası kabul / ret. */
-  resolve(requestId: string, decision: "approve" | "decline"): Promise<OnlineResult>;
-  remove(playerId: string): Promise<OnlineResult>;
 }
 
 export interface VisitRow {
@@ -121,11 +119,17 @@ export interface VisitsView {
   stickers: number;
   /** Alınan, henüz görülmemiş tepki sayısı. */
   received: number;
+  /** Gelen çıkartmalar (raporla / kaldır). */
+  inbox: readonly InboxRow[];
 }
 
 export interface VisitsSource extends OnlineSourceBase<VisitsView> {
   visit(ownerId: string): Promise<OnlineResult>;
   leaveSticker(ownerId: string, sticker: number): Promise<OnlineResult>;
+  /** Gelen çıkartmayı raporla: rapor panelini açar (ebeveyn kapısı gerekmez). */
+  reportSticker(reactionId: string): void;
+  /** Gelen çıkartmayı kaldır. */
+  dismissSticker(reactionId: string): Promise<OnlineResult>;
 }
 
 export function isSource<V>(x: unknown): x is OnlineSourceBase<V> {
@@ -195,4 +199,135 @@ export interface ConsentSource extends OnlineSourceBase<ConsentView> {
   refresh(): Promise<OnlineResult>;
   /** Onayı geri çek (her an). */
   revoke(): Promise<OnlineResult>;
+}
+
+// ---- Ebeveyn alanı (B3): arkadaşlıklar, yedekler, veri hakları, raporla/engelle -----------------------------------
+
+/** Ebeveyn alanındaki çevrim içi girişler. Hepsi ebeveyn kapısı arkasından açılır; çocuk HUD'ında yoktur. */
+export type ParentEntryId = "consent" | "friends" | "backups" | "data";
+
+/** Profil kartı (docs/29 §3.7): amblem (3 nokta) + kapalı kümeden takma ad kimlikleri. Ham ad yoktur. */
+export interface CardView {
+  adjId: string;
+  nounId: string;
+  emblem: readonly [number, number, number];
+  /** Yalnızca yetişkin izleyiciye gelen serbest takma ad; 13 altı izleyiciye sunucu göndermez. */
+  nickText?: string;
+}
+
+export interface ParentRequestRow {
+  id: string;
+  card: CardView;
+  via: "qr" | "code";
+  /** Bu tarafın ebeveyni onayladı mı / karşı taraf onayladı mı. */
+  mineApproved: boolean;
+  theirApproved: boolean;
+  /** Bu taraf için doğrulanabilir ebeveyn izni gerekir (13 altı; ülke eşiği altındaki 13-17). */
+  needsParent: boolean;
+}
+
+export interface ParentPlayerRow {
+  playerId: string;
+  card: CardView | null;
+}
+
+export interface ParentFriendsView {
+  /** Arkadaşlar kapsamı açık mı (kapalıyken liste yoktur; izin panelinden açılır). */
+  enabled: boolean;
+  loaded: boolean;
+  pending: readonly ParentRequestRow[];
+  friends: readonly ParentPlayerRow[];
+  blocked: readonly ParentPlayerRow[];
+}
+
+/** Ebeveyn kapısı sonrası: her arkadaşlık tek tek kabul/ret; mevcut arkadaşı kaldır/engelle; engeli kaldır (docs/29 §3.8). */
+export interface ParentFriendsSource extends OnlineSourceBase<ParentFriendsView> {
+  refresh(): Promise<OnlineResult>;
+  resolve(requestId: string, decision: "approve" | "decline"): Promise<OnlineResult>;
+  remove(playerId: string): Promise<OnlineResult>;
+  block(playerId: string): Promise<OnlineResult>;
+  unblock(playerId: string): Promise<OnlineResult>;
+}
+
+/** Bulut yedek satırı (docs/40 §3.3 `CloudBackup`): Çatışma ekranıyla aynı nesnel göstergeler. */
+export interface BackupRow {
+  id: string;
+  /** `history`: önceki sürüm; `conflict`: seçilmeyen dal (30 gün). */
+  kind: "history" | "conflict";
+  device: "this" | "other";
+  as: number;
+  playTimeSec: number;
+  objectCount: number;
+  /** Son değişiklik (ms). */
+  at: number;
+}
+
+export interface BackupsView {
+  /** Bulut yedek kapsamı açık mı. */
+  enabled: boolean;
+  loaded: boolean;
+  items: readonly BackupRow[];
+}
+
+export interface BackupsSource extends OnlineSourceBase<BackupsView> {
+  refresh(): Promise<OnlineResult>;
+  /** Taze ebeveyn kapısı; şimdiki ada önce bu cihazda yedeklenir, sonra seçilen yedek yeni baş olur. */
+  restore(id: string): Promise<OnlineResult>;
+}
+
+export type ConsentStateName = ConsentStateView;
+
+export interface DataRightsView {
+  loaded: boolean;
+  /** Sunucudan özet alınamadıysa (çevrimdışı vb.) hata kodu. */
+  error: string | null;
+  /** Çevrim içi onay şu an açık mı (durdurma yalnızca açıkken anlamlı). */
+  consent: ConsentStateView;
+  ageBand: AgeBandView | null;
+  counts: { friends: number; pendingRequests: number; blocked: number; visitsMade: number; stickersReceived: number; reportsFiled: number; plansPublished: number; backups: number } | null;
+  hasCloudSave: boolean;
+  /** Bekleyen hesap silme: `executeAfter` (ms) kalıcı silmenin başlayacağı gün (geri sayım gösterilmez, K15). */
+  deletion: { state: "none" | "requested"; executeAfter: number | null };
+  /** Silme onayı için ekranda gösterilen 4 haneli sayı (basılmadıysa null). */
+  confirmCode: string | null;
+}
+
+export interface DataRightsSource extends OnlineSourceBase<DataRightsView> {
+  refresh(): Promise<OnlineResult>;
+  /** Sunucu veri paketini indirir ve paylaşır/kaydeder. */
+  exportData(): Promise<OnlineResult>;
+  /** Onayı geri çek + bulut senkron durdur; yerel oyun sürer. */
+  stopOnline(): Promise<OnlineResult>;
+  /** Silme onay sayısını gösterir. */
+  beginDelete(): void;
+  cancelBeginDelete(): void;
+  /** Taze ebeveyn kapısı + doğru sayı: hesabı siler (30 gün geri alma penceresi). */
+  deleteAccount(typed: string): Promise<OnlineResult>;
+  /** Bekleyen silmeyi pencere içinde geri al. */
+  cancelDeletion(): Promise<OnlineResult>;
+}
+
+/** Raporla / engelle (docs/33 §3.5): çocuk için ebeveyn kapısı gerekmez; hazır kategoriler, 13 altında not alanı yok. */
+export type ReportCategoryName = "offensive" | "bothering";
+export const REPORT_CATEGORIES_UI: readonly ReportCategoryName[] = ["offensive", "bothering"];
+
+export interface ReportView {
+  target: "island" | "sticker";
+  /** İsteğe bağlı 200 karakterlik not yalnızca yetişkin profilde sorulur. */
+  allowNote: boolean;
+  /** Raporlanan zaten gönderildi mi (teşekkür + "büyüğüne de söyle" gösterilir). */
+  sent: boolean;
+  blocked: boolean;
+}
+
+export interface ReportSource extends OnlineSourceBase<ReportView> {
+  report(category: ReportCategoryName, note?: string): Promise<OnlineResult>;
+  block(): Promise<OnlineResult>;
+}
+
+/** Gelen çıkartma satırı (Ziyaret panelinde): raporla ya da kaldır. */
+export interface InboxRow {
+  id: string;
+  sticker: number;
+  fromPlayerId: string | null;
 }

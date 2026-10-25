@@ -3,7 +3,7 @@ import { fail, ok, toMs, type Caller, type Res } from "../ports";
 import { checkNameServer, evaluateReports, hitRate, updateHitRate, type ReportEvidence } from "../pure/moderation";
 import type { IslandMetaDoc, ModerationDecisionDoc, ModerationQueueItem, PlayerDoc, PublishedPlanDoc, ReportDoc, ReviewStatus } from "../types";
 import { buildQueueDoc, priorityFor } from "../shared/moderation-queue";
-import { paths, rateLimit, storagePaths, type Env } from "./common";
+import { bandOf, paths, rateLimit, storagePaths, type Env } from "./common";
 
 type Target = ReportDoc["targetType"];
 const statsPath = (pid: string) => `players/${pid}/private/reportStats`;
@@ -55,8 +55,8 @@ export async function onReportCreated(env: Env, reportId: string): Promise<Repor
     await db.delete(path);
     return "ignored";
   }
-  // Cocuk profilinde serbest not yok (docs/33 s3.5).
-  if (r.note !== undefined && reporter.ageBand !== "adult") await db.update(path, { note: null });
+  // Cocuk profilinde serbest not yok (docs/33 s3.5); `kids` kipinde herkes 13 alti sayilir (gecerli bant).
+  if (r.note !== undefined && bandOf(env, reporter) !== "adult") await db.update(path, { note: null });
   await db.update(path, { createdAtMs: toMs(r.createdAt) || clock.nowMs() });
 
   const rl = await rateLimit(env.deps, "report", r.reporterPid);

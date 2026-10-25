@@ -4,6 +4,7 @@ import { FakeServer } from "../fake-server";
 import { accountBackendContract } from "./account-backend-contract";
 import { audienceKidsContract } from "./audience-contract";
 import { purchaseBackendContract } from "./purchase-backend-contract";
+import { rightsBackendContract } from "./rights-backend-contract";
 import { socialBackendContract } from "./social-backend-contract";
 import { WireCallError, type WebhookOptions, type WireGuest, type WireHarness } from "./wire-harness";
 import type { ConsentFeaturesWire } from "@minik/schema";
@@ -31,7 +32,7 @@ function fakeHarness(audienceMode?: "kids"): WireHarness {
           return server.world.friendsOf(playerId);
         },
         async inbox(playerId) {
-          return server.world.inboxOf(playerId);
+          return server.world.inboxOf(playerId).map((x) => ({ id: x.id, sticker: x.sticker }));
         },
         async wallet(playerId) {
           return server.world.walletOf(playerId);
@@ -44,4 +45,5 @@ function fakeHarness(audienceMode?: "kids"): WireHarness {
 accountBackendContract("sahte sunucu", fakeHarness);
 socialBackendContract("sahte sunucu", fakeHarness);
 purchaseBackendContract("sahte sunucu", fakeHarness);
+rightsBackendContract("sahte sunucu", fakeHarness);
 audienceKidsContract("sahte sunucu", () => fakeHarness("kids"));

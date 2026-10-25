@@ -1,9 +1,10 @@
 import { zipSync, strToU8 } from "fflate";
+import { EmptyRequest, ExportDataRequest, type DataSummaryResponse, type ExportDataResponse } from "@minik/schema";
 import { DELETION, MS, RETENTION } from "../config";
 import { fail, ok, toMs, type Caller, type Res } from "../ports";
 import { accountBlobPrefixes, COLLECTION_POLICY, playerBlobPrefixes } from "../pure/deletion";
-import type { AccountDoc, ConsentDoc, DeletionRequestDoc, DeletionScope, PlayerDoc, ProfileCard, PublishedPlanDoc } from "../types";
-import { idempotent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
+import type { AccountDoc, ConsentDoc, DeletionRequestDoc, DeletionScope, FriendDoc, PlayerDoc, ProfileCard, PublishedPlanDoc, ReactionDoc, ReportDoc, SaveMetaDoc } from "../types";
+import { bandOf, idempotent, isRequestId, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
 
 const reqPath = (id: string) => `deletionRequests/${id}`;
 
@@ -15,6 +16,9 @@ export async function onDeletionRequested(env: Env, requestId: string): Promise<
   const { db, clock } = env.deps;
   const r = await db.get<DeletionRequestDoc>(reqPath(requestId));
   if (!r || r.state !== "requested") return fail("invalid");
+  // Cagrilabilir islem (`accountDelete`) belgeyi olusturup kendisi isler; Firestore tetikleyicisi ayni belgeyi ikinci kez
+  // isleyip pencereyi/hiz sinirini yeniden harcamaz.
+  if (r.executeAfter !== undefined) return ok({ executeAfter: r.executeAfter });
   const reject = async (code: string): Promise<Res<{ executeAfter: number }>> => {
     await db.delete(reqPath(requestId));
     return fail(code);
@@ -136,28 +140,74 @@ export async function processDeletions(env: Env): Promise<number> {
   return done;
 }
 
-/** `exportData`: kullanici verisi indirme paketi (zip). Baskalarinin verisi icermez. */
-export async function exportData(env: Env, caller: Caller, input: { requestId: string }): Promise<Res<{ path: string; bytes: number }>> {
+/** Profilin sunucudaki verisinin sayilari (inceleme ozeti ve indirme dokumu ortak kullanir). Baskasinin verisi icermez. */
+async function countsOf(env: Env, pid: string): Promise<DataSummaryResponse["counts"]> {
+  const { db, blobs } = env.deps;
+  const n = async (col: string, field: string, extra: Array<{ field: string; op: "=="; value: unknown }> = []): Promise<number> => (await db.query(col, [{ field, op: "==", value: pid }, ...extra], 1000)).length;
+  const meta = await db.get<SaveMetaDoc>(paths.saveMeta(pid));
+  const conflicts = (await blobs.list(`saves/${pid}/conflict/`)).length;
+  const pendingOut = await n("friendRequests", "fromPlayerId", [{ field: "state", op: "==", value: "pending_parent" }]);
+  const pendingIn = await n("friendRequests", "toPlayerId", [{ field: "state", op: "==", value: "pending_parent" }]);
+  return {
+    friends: (await db.query<FriendDoc>(`players/${pid}/friends`, [{ field: "status", op: "==", value: "active" }], 1000)).length,
+    pendingRequests: pendingOut + pendingIn,
+    blocked: (await db.query(`players/${pid}/blocks`, [], 1000)).length,
+    visitsMade: await n("visits", "visitorId"),
+    stickersReceived: (await db.query<ReactionDoc>("reactions", [{ field: "toPlayerId", op: "==", value: pid }], 1000)).length,
+    reportsFiled: (await db.query<ReportDoc>("reports", [{ field: "reporterPid", op: "==", value: pid }], 1000)).length,
+    plansPublished: await n("publishedBlueprints", "ownerId"),
+    backups: (meta?.history.length ?? 0) + conflicts,
+  };
+}
+
+/**
+ * Ebeveyn alani "veriyi incele" (docs/33 s3.12, uyum C-04): sunucudaki profilin ozeti. Onay geri cekilmis olsa bile calisir
+ * (inceleme hakki onaya bagli degildir); yalnizca sahip. Baskalarinin verisi (arkadas kartlari, ziyaretci kimlikleri) yok.
+ */
+export async function dataSummary(env: Env, caller: Caller, raw?: unknown): Promise<Res<DataSummaryResponse>> {
+  const { db } = env.deps;
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+  const pid = me.value.id;
+  const card = await db.get<ProfileCard>(paths.profile(pid));
+  const consent = await db.get<ConsentDoc>(paths.consent(caller.uid, pid));
+  const features = { cloudSave: consent?.features.cloudSave === true, friendsVisit: consent?.features.friendsVisit === true, receiveStickers: consent?.features.receiveStickers === true, publishPlans: consent?.features.publishPlans === true };
+  return ok({
+    profile: { ageBand: bandOf(env, me.value), createdAt: me.value.createdAt, visibility: me.value.visibility, card: card ? { nick: card.nick, emblem: card.emblem, snapshotVer: card.snapshotVer, thumbPath: card.thumbPath, ...(card.nickText ? { nickText: card.nickText } : {}) } : null },
+    consent: consent ? { state: consent.state, features, policyVersion: consent.policyVersion, method: consent.method, at: consent.at } : null,
+    counts: await countsOf(env, pid),
+    hasCloudSave: (await db.get(paths.saveMeta(pid))) !== undefined,
+  });
+}
+
+/**
+ * `exportData`: kullanici verisi indirme paketi (zip). Baskalarinin verisi icermez. Onay geri cekilmis olsa bile calisir
+ * (erisim/tasinabilirlik hakki). Hiz siniri ayni `requestId` yeniden denemesinde harcanmaz.
+ */
+export async function exportData(env: Env, caller: Caller, raw: unknown): Promise<Res<ExportDataResponse>> {
   const { db, blobs, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
-  const rl = await rateLimit(env.deps, "exportData", caller.uid);
-  if (!rl.ok) return rl;
-  return idempotent(env.deps, caller.uid, input.requestId, async () => {
+  const parsed = ExportDataRequest.safeParse(raw);
+  if (!parsed.success) return fail(isRequestId((raw as { requestId?: unknown } | null)?.requestId) ? "bad_request" : "bad_request_id");
+  const input = parsed.data;
+  return idempotent<ExportDataResponse>(env.deps, caller.uid, input.requestId, async () => {
+    const rl = await rateLimit(env.deps, "exportData", caller.uid);
+    if (!rl.ok) return rl;
     const pid = me.value.id;
     const acc = await db.get<AccountDoc>(paths.account(caller.uid));
     const consent = await db.get<ConsentDoc>(paths.consent(caller.uid, pid));
     const card = await db.get<ProfileCard>(paths.profile(pid));
-    const friends = await db.query(`players/${pid}/friends`);
     const wallet = await db.get(paths.pearlBalance(pid));
     const ents = await db.get(paths.entitlements(pid));
     const dump = {
       exportedAt: clock.nowMs(),
       account: acc ? { locale: acc.locale, policyVersion: acc.policyVersion, createdAt: acc.createdAt } : null,
-      player: { id: pid, ageBand: me.value.ageBand, createdAt: me.value.createdAt, visibility: me.value.visibility },
+      player: { id: pid, ageBand: bandOf(env, me.value), createdAt: me.value.createdAt, visibility: me.value.visibility },
       profile: card,
       consent,
-      friendCount: friends.length,
+      counts: await countsOf(env, pid),
       pearls: wallet,
       entitlements: ents,
     };

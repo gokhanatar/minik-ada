@@ -1,7 +1,7 @@
 import type { GateScope } from "@minik/platform";
 import type { AudienceMode } from "@minik/schema";
 import type { onlinePanel as O } from "@minik/ui";
-import type { ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
+import type { CloudBackup, ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, PlayerCard, Reaction, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
 import { AGE_WHEEL, decideGate, resultFromAge, type AgeGateStore } from "./age-gate";
 
 /**
@@ -28,8 +28,25 @@ export interface OnlineEnv {
   ageGate: AgeGateStore;
   /** Etkin dil (`tr-TR` gibi bölge varsa ülke eşiği için kaba ülke çıkarılır). */
   locale(): string;
-  /** Çevrim içi paneli aç (yaş ekranı ve ebeveyn onayı panelleri dahil). */
-  openPanel(panel: "agegate" | "consent", source: unknown): void;
+  /** Çevrim içi paneli aç (yaş ekranı, ebeveyn onayı ve rapor panelleri dahil). */
+  openPanel(panel: "agegate" | "consent" | "report", source: unknown): void;
+  /**
+   * Taze ebeveyn kapısı (üstteki ebeveyn alanı belirteci yok sayılır): geri yükleme ve hesap silme gibi geri dönüşü zor
+   * eylemler için. `gate` ise hafif eylemlerde ebeveyn alanındaki geçerli belirteci kabul eder.
+   */
+  gateFresh(scope: GateScope): Promise<boolean>;
+  /** Geri yüklenen kök bir sonraki doğal durakta uygulanırdı; hemen uygula (şimdiki ada ÖNCE yerel yedeğe alınır, sayfa yenilenir). */
+  applyRestored(): Promise<void>;
+  /** Veri paketini (zip) kaydet / paylaş. */
+  saveExport(bytes: Uint8Array, fileName: string): Promise<"shared" | "saved" | "cancelled" | "failed">;
+  /** Çevrim içi durduruldu (onay geri çekildi): dinleyiciler kapanır; yerel oyun sürer. */
+  afterStop(): void;
+  /** Onay verildi (yeniden verildi): arkadaş / gelen kutusu dinleyicileri yeniden başlar. */
+  afterGrant?(): void;
+  /** Uzak (arkadaş) ada ziyaret edildi: HUD'da raporla/engelle düğmeleri çıkar. */
+  onRemoteVisit(ref: { ownerId: string; snapshotVer: number }): void;
+  /** Ziyaretten eve dön. */
+  leaveVisit(): void;
 }
 
 const STICKERS = 8;
@@ -186,7 +203,8 @@ export function friendsSource(env: OnlineEnv): O.FriendsSource {
   return {
     view: () => ({
       friends: friends.map((f) => ({ playerId: f.playerId, glyphs: [], status: f.status })),
-      pending: pending.map((p) => ({ id: p.id, fromPlayerId: p.fromPlayerId })),
+      // Çocuk tarafında yalnızca ebeveyn onayı BEKLEYENLER (kendi ebeveyni onaylamamış olanlar) gösterge olarak çıkar.
+      pending: pending.filter((p) => p.mineApproved !== true).map((p) => ({ id: p.id, fromPlayerId: p.fromPlayerId })),
       qr,
       parentCode,
       canScan: env.canScan,
@@ -236,18 +254,6 @@ export function friendsSource(env: OnlineEnv): O.FriendsSource {
       void refresh();
       return out(r);
     },
-    async resolve(requestId, decision) {
-      if (!(await env.gate("settings"))) return denied;
-      const r = await env.services().social.resolveRequest(requestId, decision);
-      await refresh();
-      return out(r);
-    },
-    async remove(playerId) {
-      if (!(await env.gate("settings"))) return denied;
-      const r = await env.services().social.removeFriend(playerId);
-      await refresh();
-      return out(r);
-    },
   };
 }
 
@@ -256,6 +262,7 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
   const refs = new Map<string, Extract<SnapshotRef, { source: "remote" }>>();
   let islands: O.VisitRow[] = [];
   let received = 0;
+  let inbox: Reaction[] = [];
 
   const refresh = async () => {
     const s = env.services().social;
@@ -271,13 +278,16 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
       islands = rows;
     }
     const st = await s.listReceivedStickers();
-    if (st.ok) received = st.value.items.filter((x) => !x.seen).length;
+    if (st.ok) {
+      received = st.value.items.filter((x) => !x.seen).length;
+      inbox = st.value.items;
+    }
     sig.notify();
   };
   void refresh();
 
   return {
-    view: () => ({ islands, stickers: env.services().social.capabilities().stickers ? STICKERS : 0, received }),
+    view: () => ({ islands, stickers: env.services().social.capabilities().stickers ? STICKERS : 0, received, inbox: inbox.map((r) => ({ id: r.id, sticker: r.sticker, fromPlayerId: r.fromPlayerId ?? null })) }),
     subscribe(fn) {
       const offs = [sig.subscribe(fn), env.services().social.onChange(() => void refresh())];
       return () => offs.forEach((off) => off());
@@ -290,7 +300,18 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
       if (!opened.ok) return out(opened);
       if (!opened.value.bytes || !env.enterVisit(opened.value.bytes)) return { ok: false, code: "invalid" };
       void s.recordVisit(ref);
+      env.onRemoteVisit({ ownerId: ref.ownerId, snapshotVer: ref.snapshotVer });
       return { ok: true };
+    },
+    reportSticker(reactionId) {
+      const r = inbox.find((x) => x.id === reactionId);
+      if (!r?.fromPlayerId) return;
+      env.openPanel("report", reportSource(env, { kind: "sticker", reactionId, fromPlayerId: r.fromPlayerId, after: () => void refresh() }));
+    },
+    async dismissSticker(reactionId) {
+      const r = await env.services().social.dismissSticker(reactionId);
+      await refresh();
+      return out(r);
     },
     async leaveSticker(ownerId, sticker) {
       const ref = refs.get(ownerId);
@@ -335,6 +356,7 @@ export function consentSource(env: OnlineEnv): O.ConsentSource {
   const apply = (r: ConsentRecord): void => {
     state = r.state;
     scopes = r.state === "granted" ? flagsOf(r.features) : NO_SCOPES;
+    if (r.state === "granted") env.afterGrant?.();
     pendingUntil = r.vpc ? r.vpc.expiresAt : r.state === "pending" ? pendingUntil : null;
     sig.notify();
   };
@@ -386,10 +408,244 @@ export function consentSource(env: OnlineEnv): O.ConsentSource {
           state = "revoked";
           scopes = NO_SCOPES;
           pendingUntil = null;
+          env.afterStop();
           sig.notify();
         }
         return res;
       });
+    },
+  };
+}
+
+// ---- Ebeveyn alanı (B3) -------------------------------------------------------------------------------------------
+
+const cardView = (c: PlayerCard | null | undefined): O.CardView | null => (c ? { adjId: c.nick.adjId, nounId: c.nick.nounId, emblem: [c.emblem[0], c.emblem[1], c.emblem[2]], ...(c.nickText ? { nickText: c.nickText } : {}) } : null);
+const firstError = (rs: ReadonlyArray<ServiceResult<unknown>>): O.OnlineResult => {
+  for (const r of rs) if (!r.ok) return { ok: false, code: r.error.code };
+  return { ok: true };
+};
+
+/**
+ * Ebeveyn alanı: arkadaşlıklar (docs/29 §3.8, ADR 0010). HER arkadaşlık tek tek kabul/ret; mevcut arkadaşı kaldır/engelle; engellenenler
+ * listelenir ve YALNIZCA burada kaldırılır. Sunucu otoriterdir (onaysız / ebeveyn doğrulaması olmayan taraf onaylayamaz); bu kaynak yalnızca
+ * ister. Eylemler ebeveyn kapısı arkasındadır (ebeveyn alanı belirteci geçerliyse yeniden sorulmaz).
+ */
+export function parentFriendsSource(env: OnlineEnv): O.ParentFriendsSource {
+  const sig = new Signal();
+  let view: O.ParentFriendsView = { enabled: false, loaded: false, pending: [], friends: [], blocked: [] };
+
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const s = env.services().social;
+    const enabled = s.capabilities().friends;
+    const [p, f, b] = await Promise.all([enabled ? s.listPendingRequests() : Promise.resolve({ ok: true as const, value: [] as FriendRequest[] }), enabled ? s.listFriends() : Promise.resolve({ ok: true as const, value: [] as Friend[] }), s.listBlocked()]);
+    view = {
+      enabled,
+      loaded: true,
+      pending: p.ok
+        ? p.value.flatMap((r) => {
+            const card = cardView(r.other);
+            return card ? [{ id: r.id, card, via: "qr" as const, mineApproved: r.mineApproved === true, theirApproved: r.theirApproved === true, needsParent: r.needsParent === true }] : [];
+          })
+        : view.pending,
+      friends: f.ok ? f.value.filter((x) => x.status === "active").map((x) => ({ playerId: x.playerId, card: cardView(x.card) })) : view.friends,
+      blocked: b.ok ? b.value.map((x) => ({ playerId: x.playerId, card: cardView(x.card) })) : view.blocked,
+    };
+    sig.notify();
+    return firstError([p, f, b]);
+  };
+  void refresh();
+  const act = async (fn: () => Promise<ServiceResult<unknown>>): Promise<O.OnlineResult> => {
+    if (!(await env.gate("settings"))) return denied;
+    const r = await fn();
+    await refresh();
+    return out(r);
+  };
+  return {
+    view: () => view,
+    subscribe(fn) {
+      const offs = [sig.subscribe(fn), env.services().social.onChange(() => void refresh())];
+      return () => offs.forEach((off) => off());
+    },
+    refresh,
+    resolve: (id, decision) => act(() => env.services().social.resolveRequest(id, decision)),
+    remove: (playerId) => act(() => env.services().social.removeFriend(playerId)),
+    block: (playerId) => act(() => env.services().social.blockPlayer(playerId)),
+    unblock: (playerId) => act(() => env.services().social.unblockPlayer(playerId)),
+  };
+}
+
+/**
+ * Ebeveyn alanı: bulut yedekleri. Liste Çatışma ekranıyla aynı nesnel göstergeleri taşır. Geri yükleme TAZE ebeveyn kapısı ister
+ * (çocuk dokunuşu yetmez); servis yedeği indirir, doğrular ve yeni baş olarak iter; `applyRestored` şimdiki adayı ÖNCE yerel yedeğe alıp
+ * uygular. Sunucu dosyaları değiştirmez (docs/40 §6 değişmezler).
+ */
+export function backupsSource(env: OnlineEnv): O.BackupsSource {
+  const sig = new Signal();
+  let view: O.BackupsView = { enabled: false, loaded: false, items: [] };
+  const rows = (items: CloudBackup[]): O.BackupRow[] => {
+    const me = env.services().account.getLocalIdentity().deviceId;
+    return items
+      .map((b) => ({
+        id: b.id,
+        kind: b.id.startsWith("conflict/") ? ("conflict" as const) : ("history" as const),
+        device: b.meta.deviceId === me ? ("this" as const) : ("other" as const),
+        as: b.meta.as,
+        playTimeSec: b.meta.playTimeSec,
+        objectCount: b.meta.objectCount,
+        at: b.meta.lastChangeAt,
+      }))
+      .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
+  };
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const c = await env.services().account.getConsent();
+    const enabled = c.ok && c.value.state === "granted" && c.value.features.cloudSave;
+    if (!enabled) {
+      view = { enabled: false, loaded: true, items: [] };
+      sig.notify();
+      return { ok: true };
+    }
+    const l = await env.services().sync.listCloudBackups();
+    view = { enabled: true, loaded: true, items: l.ok ? rows(l.value) : view.items };
+    sig.notify();
+    return out(l);
+  };
+  void refresh();
+  return {
+    view: () => view,
+    subscribe: (fn) => sig.subscribe(fn),
+    refresh,
+    async restore(id) {
+      if (!(await env.gateFresh("settings"))) return denied;
+      const r = await env.services().sync.restoreCloudBackup(id);
+      if (!r.ok) return out(r);
+      await env.applyRestored();
+      await refresh();
+      return { ok: true };
+    },
+  };
+}
+
+const randomCode = (): string => String(1000 + Math.floor(Math.random() * 9000));
+
+/**
+ * Ebeveyn alanı: veri hakları (uyum C-04, C-05; docs/33 §3.12). Veriyi incele (sunucu özeti), dışa aktar (zip indir/paylaş), çevrim içini durdur
+ * (onay geri çekilir, bulut senkron durur, yerel oyun sürer), hesabı sil (ekrandaki 4 haneli sayı + TAZE ebeveyn kapısı; 30 gün geri alma penceresi).
+ * Haklar onaydan bağımsız çalışır.
+ */
+export function dataRightsSource(env: OnlineEnv): O.DataRightsSource {
+  const sig = new Signal();
+  let view: O.DataRightsView = { loaded: false, error: null, consent: "none", ageBand: null, counts: null, hasCloudSave: false, deletion: { state: "none", executeAfter: null }, confirmCode: null };
+  const set = (patch: Partial<O.DataRightsView>) => {
+    view = { ...view, ...patch };
+    sig.notify();
+  };
+  let deletionId: string | null = null;
+
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const acc = env.services().account;
+    const [sum, del, con] = await Promise.all([acc.reviewData(), acc.getDeletionStatus(), acc.getConsent()]);
+    const g = decideGate(env.audienceMode, env.ageGate.read());
+    deletionId = del.ok ? del.value.requestId : deletionId;
+    set({
+      loaded: true,
+      error: sum.ok ? null : sum.error.code,
+      consent: con.ok ? con.value.state : view.consent,
+      ageBand: g.need ? null : g.band,
+      counts: sum.ok ? sum.value.counts : null,
+      hasCloudSave: sum.ok ? sum.value.hasCloudSave : false,
+      deletion: del.ok ? { state: del.value.state, executeAfter: del.value.executeAfter } : view.deletion,
+    });
+    // Bekleyen silmede profil gizlidir: özetin reddi hata sayılmaz.
+    if (view.deletion.state === "requested") return { ok: true };
+    return firstError([sum]);
+  };
+  void refresh();
+  return {
+    view: () => view,
+    subscribe: (fn) => sig.subscribe(fn),
+    refresh,
+    async exportData() {
+      if (!(await env.gate("import_export"))) return denied;
+      const r = await env.services().account.exportRemoteData();
+      if (!r.ok) return out(r);
+      const saved = await env.saveExport(r.value.bytes, r.value.fileName);
+      return saved === "failed" ? { ok: false, code: "failed" } : saved === "cancelled" ? { ok: false, code: "cancelled" } : { ok: true };
+    },
+    async stopOnline() {
+      if (!(await env.gate("settings"))) return denied;
+      const r = await env.services().account.revokeConsent();
+      if (r.ok) env.afterStop();
+      await refresh();
+      return out(r);
+    },
+    beginDelete() {
+      set({ confirmCode: randomCode() });
+    },
+    cancelBeginDelete() {
+      set({ confirmCode: null });
+    },
+    async deleteAccount(typed) {
+      if (view.confirmCode === null || typed !== view.confirmCode) return { ok: false, code: "wrong_code" };
+      if (!(await env.gateFresh("settings"))) return denied;
+      const r = await env.services().account.requestDeletion("account", false);
+      if (r.ok) {
+        deletionId = r.value.id;
+        set({ confirmCode: null, deletion: { state: "requested", executeAfter: r.value.executeAfter ?? null } });
+      }
+      return out(r);
+    },
+    async cancelDeletion() {
+      if (!(await env.gate("settings"))) return denied;
+      if (!deletionId) return { ok: false, code: "not_found" };
+      const r = await env.services().account.cancelDeletion(deletionId);
+      if (r.ok) set({ deletion: { state: "none", executeAfter: null } });
+      await refresh();
+      return out(r);
+    },
+  };
+}
+
+export type ReportTarget =
+  | { kind: "island"; ownerId: string; snapshotVer: number; after?: () => void }
+  | { kind: "sticker"; reactionId: string; fromPlayerId: string; after?: () => void };
+
+/**
+ * Raporla / engelle (docs/33 §3.5). Çocuk için ebeveyn kapısı GEREKMEZ; yalnızca hazır kategoriler (serbest metin yok), isteğe bağlı 200
+ * karakterlik not yalnızca yetişkin profilde. Rapor edilen içerik raporlayanın gözünden hemen gizlenir (çıkartma kaldırılır; ada engelle ile
+ * evden çıkarılır). Engel yalnızca Ebeveyn alanından kaldırılır.
+ */
+export function reportSource(env: OnlineEnv, target: ReportTarget): O.ReportSource {
+  const sig = new Signal();
+  let sent = false;
+  let blocked = false;
+  const g = decideGate(env.audienceMode, env.ageGate.read());
+  const allowNote = env.audienceMode !== "kids" && !g.need && g.band === "adult";
+  const done = () => {
+    sig.notify();
+    target.after?.();
+  };
+  const targetPlayer = target.kind === "island" ? target.ownerId : target.fromPlayerId;
+  return {
+    view: () => ({ target: target.kind, allowNote, sent, blocked }),
+    subscribe: (fn) => sig.subscribe(fn),
+    async report(category, note) {
+      const mod = env.services().moderation;
+      const text = allowNote ? note?.trim() || undefined : undefined;
+      const r = target.kind === "island" ? await mod.report({ kind: "island", id: `${target.ownerId}:${target.snapshotVer}` }, category, text) : await mod.report({ kind: "profile", id: target.fromPlayerId }, category, text);
+      if (!r.ok) return out(r);
+      // Raporlanan çıkartma raporlayanın gözünden hemen kalkar.
+      if (target.kind === "sticker") await env.services().social.dismissSticker(target.reactionId);
+      sent = true;
+      done();
+      return { ok: true };
+    },
+    async block() {
+      const r = await env.services().social.blockPlayer(targetPlayer);
+      if (!r.ok) return out(r);
+      blocked = true;
+      if (target.kind === "island") env.leaveVisit();
+      done();
+      return { ok: true };
     },
   };
 }

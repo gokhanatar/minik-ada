@@ -140,3 +140,47 @@ export const ReportRequest = z
 export type ReportRequest = z.infer<typeof ReportRequest>;
 export const ReportResponse = z.object({ id: Id }).strict();
 export type ReportResponse = z.infer<typeof ReportResponse>;
+
+// ---- Ebeveyn alanı: bekleyen istekler, arkadaş listesi, engellenenler (docs/29 §3.8, B3) ------------------------------------
+
+/** Gövdesiz istek: boş nesne (callable `undefined` göndermez). */
+export const EmptyRequest = z.object({}).strict();
+export type EmptyRequest = z.infer<typeof EmptyRequest>;
+
+/**
+ * `friendRequestList({})`: çağıran profilin bekleyen arkadaşlık istekleri (kendi tarafı henüz onaylamamış ya da karşı tarafı
+ * bekleyen). Karşı profilin kartı SUNUCUDAN gelir (bekleyen isteğin kartı Güvenlik Kuralları ile okunamaz). `needsParent`:
+ * çağıran taraf için doğrulanabilir ebeveyn izni gerekir (13 altı; ülke eşiğinin altındaki 13-17). Yetişkin serbest takma adı
+ * 13 altı izleyiciye gönderilmez.
+ */
+export const FriendRequestItemWire = z
+  .object({
+    requestId: Id,
+    via: z.enum(["qr", "code"]),
+    side: z.enum(["from", "to"]),
+    mineApproved: z.boolean(),
+    theirApproved: z.boolean(),
+    needsParent: z.boolean(),
+    expiresAt: z.number().nonnegative(),
+    other: ProfileCardWire,
+  })
+  .strict();
+export type FriendRequestItemWire = z.infer<typeof FriendRequestItemWire>;
+export const FriendRequestListResponse = z.object({ items: z.array(FriendRequestItemWire) }).strict();
+export type FriendRequestListResponse = z.infer<typeof FriendRequestListResponse>;
+
+/** `friendList({})`: aktif arkadaşlar + kartları (kart yoksa `null`: profil gizli/silinmiş). */
+export const FriendItemWire = z.object({ friendId: Id, addedVia: z.enum(["qr", "code"]), at: z.number().nonnegative(), card: ProfileCardWire.nullable() }).strict();
+export type FriendItemWire = z.infer<typeof FriendItemWire>;
+export const FriendListResponse = z.object({ items: z.array(FriendItemWire) }).strict();
+export type FriendListResponse = z.infer<typeof FriendListResponse>;
+
+/** `blockList({})`: engellenen profiller (yalnızca ebeveyn alanında görünür/kaldırılır, docs/29 §3.8). */
+export const BlockItemWire = z.object({ playerId: Id, at: z.number().nonnegative(), card: ProfileCardWire.nullable() }).strict();
+export type BlockItemWire = z.infer<typeof BlockItemWire>;
+export const BlockListResponse = z.object({ items: z.array(BlockItemWire) }).strict();
+export type BlockListResponse = z.infer<typeof BlockListResponse>;
+
+/** `blockRemove({playerId})`: engeli kaldırır (yeniden eşleşme mümkün olur; arkadaşlık geri gelmez). */
+export const BlockRemoveRequest = z.object({ playerId: Id }).strict();
+export type BlockRemoveRequest = z.infer<typeof BlockRemoveRequest>;

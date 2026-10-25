@@ -1,8 +1,13 @@
 import { nameFilter, sha256, toHex, type ContentLookup } from "@minik/core";
 import {
+  AccountDeleteRequest,
   AccountLinkRequest,
+  BlockRemoveRequest,
   classifyWireError,
   consentModeFor,
+  DeletionCancelRequest,
+  EmptyRequest,
+  ExportDataRequest,
   ConsentGetRequest,
   ConsentRequestRequest,
   ConsentRevokeRequest,
@@ -28,7 +33,11 @@ import {
   type AccountLinkResponse,
   type AgeBandWire,
   type AudienceMode,
+  type BlockListResponse,
   type ConsentSessionWire,
+  type DataSummaryResponse,
+  type FriendListResponse,
+  type FriendRequestListResponse,
   type ConsentFeaturesWire,
   type ConsentRecordWire,
   type FriendRequestState,
@@ -66,11 +75,13 @@ const RATE = {
   stickerPerHostPerDay: { limit: 3, windowMs: 86_400_000 },
   purchaseVerify: { limit: 30, windowMs: 3_600_000 },
   report: { limit: 10, windowMs: 86_400_000 },
+  exportData: { limit: 2, windowMs: 86_400_000 },
 } as const;
 type RateName = keyof typeof RATE;
 const PAIRING_TTL = { token: 120_000, parentCode: 48 * 3_600_000, request: 14 * 86_400_000 } as const;
 const FRIEND_CAP = { child: 50, adult: 100, pending: 10 } as const;
 const PROFILES_PER_ACCOUNT = 4;
+const DELETION_GRACE = 30 * 86_400_000;
 const STICKERS = 8;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 8;
@@ -101,6 +112,7 @@ interface RequestRec {
   via: "qr" | "code";
   state: FriendRequestState;
   parentOk: { from: boolean; to: boolean };
+  approvedBy: { from?: string; to?: string };
   expiresAt: number;
 }
 interface ReactionRec {
@@ -125,6 +137,7 @@ interface PurchaseRec {
   refunded: boolean;
 }
 
+const isRequestId = (v: unknown): boolean => typeof v === "string" && REQUEST_ID.test(v);
 const hash = (s: string): string => toHex(sha256(new TextEncoder().encode(s)));
 
 /** Mağaza kanıtı (sahte mağaza): testkit `contract/fake-store.ts` ile aynı biçim. */
@@ -165,8 +178,11 @@ export class FakeWorld {
   private readonly pairings = new Map<string, PairingRec>();
   private readonly codes = new Map<string, { playerId: string; expiresAt: number; used: boolean }>();
   private readonly requests = new Map<string, RequestRec>();
-  private readonly friends = new Map<string, Map<string, { via: "qr" | "code"; status: "active" }>>();
-  private readonly blocks = new Set<string>();
+  private readonly friends = new Map<string, Map<string, { via: "qr" | "code"; status: "active"; at: number }>>();
+  private readonly blocks = new Map<string, number>();
+  /** Hesap silme istekleri (uid basina tek bekleyen): pencere 30 gun (`DELETION_GRACE`). */
+  private readonly deletions = new Map<string, { requestId: string; executeAfter: number; state: "requested" | "cancelled" }>();
+  private readonly exportFiles = new Map<string, Uint8Array>();
   private readonly reactions = new Map<string, ReactionRec>();
   private readonly inbox = new Map<string, Map<string, { sticker: number; state: "new" }>>();
   private readonly visits: { visitor: string; host: string; snapshotVer: number }[] = [];
@@ -174,7 +190,7 @@ export class FakeWorld {
   private readonly purchases = new Map<string, PurchaseRec>();
   private readonly wallets = new Map<string, WalletRec>();
 
-  constructor(private readonly o: { content: ContentLookup; hasCloudSave: (playerId: string) => boolean; audienceMode?: AudienceMode }) {}
+  constructor(private readonly o: { content: ContentLookup; hasCloudSave: (playerId: string) => boolean; backupCount?: (playerId: string) => number; audienceMode?: AudienceMode }) {}
 
   private get mode(): AudienceMode {
     return this.o.audienceMode ?? "mixed";
@@ -254,6 +270,10 @@ export class FakeWorld {
   }
   private blocked(a: string, b: string): boolean {
     return this.blocks.has(`${a}>${b}`) || this.blocks.has(`${b}>${a}`);
+  }
+  /** Bu profilin arkadaslik onayini kim verir (`consentModeFor`): 13 alti ve esik alti 13-17 icin dogrulanmis ebeveyn. */
+  private needsParent(p: PlayerRec): boolean {
+    return consentModeFor(this.bandOf(p), p.country) === "parent";
   }
 
   // ---- hesap ----------------------------------------------------------------------------------------------------
@@ -477,6 +497,9 @@ export class FakeWorld {
     const prev = this.consents.get(`${c.uid}/${parsed.data.playerId}`);
     this.consents.set(`${c.uid}/${parsed.data.playerId}`, { state: "revoked", features: { ...FakeWorld.NO }, policyVersion: prev?.policyVersion ?? "0", method: prev?.method ?? "none", at: this.clockMs });
     this.consentExtra.delete(`${c.uid}/${parsed.data.playerId}`);
+    // Onay geri cekilince bekleyen arkadaslik istekleri sessizce duser; acik ebeveyn kodlari kullanilamaz olur.
+    for (const r of this.requests.values()) if ((r.from === parsed.data.playerId || r.to === parsed.data.playerId) && r.state === "pending_parent") r.state = "declined";
+    for (const code of this.codes.values()) if (code.playerId === parsed.data.playerId) code.used = true;
     return ok({ ok: true });
   }
 
@@ -561,7 +584,7 @@ export class FakeWorld {
         if (!cap.ok) return cap;
       }
       const requestId = this.random(10);
-      this.requests.set(requestId, { from: p.guest, to: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, expiresAt: this.clockMs + PAIRING_TTL.request });
+      this.requests.set(requestId, { from: p.guest, to: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, approvedBy: {}, expiresAt: this.clockMs + PAIRING_TTL.request });
       p.state = "confirmed";
       return ok({ requestId, fromPlayerId: p.guest });
     });
@@ -604,12 +627,13 @@ export class FakeWorld {
         if (!cap.ok) return cap;
       }
       const requestId = this.random(10);
-      this.requests.set(requestId, { from: me.value.id, to: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, expiresAt: this.clockMs + PAIRING_TTL.request });
+      this.requests.set(requestId, { from: me.value.id, to: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, approvedBy: {}, expiresAt: this.clockMs + PAIRING_TTL.request });
       doc.used = true;
       return ok({ requestId, host: this.cardFor(host.card, viewer) });
     });
   }
 
+  /** Sunucu `friendResolve` ile ayni: HER arkadaslik tek tek; ebeveyn izni gereken tarafta dogrulanmis ebeveyn onayi (`parent_approval_required`). */
   friendResolve(c: FakeCaller, raw: unknown): R<{ state: FriendRequestState }> {
     if (!c.appCheck) return fail("app_check_required");
     const parsed = FriendResolveRequest.safeParse(raw);
@@ -629,20 +653,185 @@ export class FakeWorld {
       r.state = "declined";
       return ok({ state: "declined" });
     }
-    r.parentOk[side] = true;
-    if (r.parentOk.from && r.parentOk.to) {
-      this.setFriend(r.from, r.to, r.via);
-      this.setFriend(r.to, r.from, r.via);
-      r.state = "active";
-      return ok({ state: "active" });
+    if (from.deleted || to.deleted) return fail("request_invalid");
+    const mine = side === "from" ? from : to;
+    const myId = side === "from" ? r.from : r.to;
+    const myConsent = this.consents.get(`${c.uid}/${myId}`);
+    if (myConsent?.state !== "granted" || myConsent.features.friendsVisit !== true) return fail("consent_required");
+    const parentVerified = (rec: ConsentRecordWire | undefined): boolean => rec?.state === "granted" && rec.features.friendsVisit === true && !rec.method.startsWith("self_");
+    if (this.needsParent(mine) && !parentVerified(myConsent)) return fail("parent_approval_required");
+    const parentOk = { ...r.parentOk, [side]: true };
+    const approvedBy = { ...r.approvedBy, [side]: c.uid };
+    if (!(parentOk.from && parentOk.to)) {
+      r.parentOk = parentOk;
+      r.approvedBy = approvedBy;
+      return ok({ state: "pending_parent" });
     }
-    return ok({ state: "pending_parent" });
+    for (const [sd, pd, pid] of [["from", from, r.from], ["to", to, r.to]] as const) {
+      const cons = this.consents.get(`${pd.ownerUid}/${pid}`);
+      if (cons?.state !== "granted" || cons.features.friendsVisit !== true) return fail(sd === side ? "consent_required" : "request_invalid");
+      if (this.needsParent(pd) && (approvedBy[sd] !== pd.ownerUid || !parentVerified(cons))) return fail("parent_approval_required");
+    }
+    if (this.blocked(r.from, r.to)) return fail("request_invalid");
+    r.parentOk = parentOk;
+    r.approvedBy = approvedBy;
+    this.setFriend(r.from, r.to, r.via);
+    this.setFriend(r.to, r.from, r.via);
+    r.state = "active";
+    return ok({ state: "active" });
+  }
+
+  private cardOrNull(pid: string, viewer: AgeBandWire): ProfileCardWire | null {
+    const p = this.players.get(pid);
+    return p && !p.deleted ? this.cardFor(p.card, viewer) : null;
+  }
+
+  friendRequestList(c: FakeCaller, raw: unknown): R<FriendRequestListResponse> {
+    const me = this.eligible(c);
+    if (!me.ok) return me;
+    if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+    const viewer = this.bandOf(me.value.p);
+    const needs = this.needsParent(me.value.p);
+    const items: FriendRequestListResponse["items"] = [];
+    for (const [requestId, r] of this.requests) {
+      if (r.state !== "pending_parent" || this.clockMs > r.expiresAt) continue;
+      const side = r.from === me.value.id ? "from" : r.to === me.value.id ? "to" : null;
+      if (!side) continue;
+      const other = this.cardOrNull(side === "from" ? r.to : r.from, viewer);
+      if (!other) continue;
+      items.push({ requestId, via: r.via, side, mineApproved: r.parentOk[side], theirApproved: r.parentOk[side === "from" ? "to" : "from"], needsParent: needs, expiresAt: r.expiresAt, other });
+    }
+    items.sort((a, b) => a.expiresAt - b.expiresAt || (a.requestId < b.requestId ? -1 : 1));
+    return ok({ items });
+  }
+
+  friendList(c: FakeCaller, raw: unknown): R<FriendListResponse> {
+    const me = this.eligible(c);
+    if (!me.ok) return me;
+    if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+    const viewer = this.bandOf(me.value.p);
+    const items = [...(this.friends.get(me.value.id) ?? [])].map(([friendId, f]) => ({ friendId, addedVia: f.via, at: f.at, card: this.cardOrNull(friendId, viewer) }));
+    return ok({ items });
+  }
+
+  blockList(c: FakeCaller, raw: unknown): R<BlockListResponse> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+    const viewer = this.bandOf(me.value.p);
+    const items: BlockListResponse["items"] = [];
+    for (const [key, at] of this.blocks) {
+      const [owner, other] = key.split(">") as [string, string];
+      if (owner === me.value.id) items.push({ playerId: other, at, card: this.cardOrNull(other, viewer) });
+    }
+    return ok({ items });
+  }
+
+  blockRemove(c: FakeCaller, raw: unknown): R<undefined> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = BlockRemoveRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    this.blocks.delete(`${me.value.id}>${parsed.data.playerId}`);
+    return ok(undefined);
+  }
+
+  // ---- veri haklari (docs/33 s3.12) -----------------------------------------------------------------------------------
+
+  private counts(pid: string): DataSummaryResponse["counts"] {
+    return {
+      friends: this.friends.get(pid)?.size ?? 0,
+      pendingRequests: [...this.requests.values()].filter((r) => (r.from === pid || r.to === pid) && r.state === "pending_parent").length,
+      blocked: [...this.blocks.keys()].filter((k) => k.startsWith(`${pid}>`)).length,
+      visitsMade: this.visits.filter((v) => v.visitor === pid).length,
+      stickersReceived: this.inbox.get(pid)?.size ?? 0,
+      reportsFiled: this.reports.filter((r) => r.reporter === pid).length,
+      plansPublished: 0,
+      backups: this.o.backupCount?.(pid) ?? 0,
+    };
+  }
+
+  dataSummary(c: FakeCaller, raw: unknown): R<DataSummaryResponse> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+    const rec = this.consents.get(`${c.uid}/${me.value.id}`);
+    return ok({
+      profile: { ageBand: this.bandOf(me.value.p), createdAt: 0, visibility: "private", card: this.cardFor(me.value.p.card, this.bandOf(me.value.p)) },
+      consent: rec ? { ...rec, features: { ...rec.features } } : null,
+      counts: this.counts(me.value.id),
+      hasCloudSave: this.o.hasCloudSave(me.value.id),
+    });
+  }
+
+  /** Sahte indirme paketi (gercek sunucu zip yazar; istemci icerigi yorumlamaz). Yol gercek sunucuyla ayni bicimde. */
+  async exportData(c: FakeCaller, raw: unknown): Promise<R<{ path: string; bytes: number }>> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = ExportDataRequest.safeParse(raw);
+    if (!parsed.success) return fail(isRequestId((raw as { requestId?: unknown } | null)?.requestId) ? "bad_request" : "bad_request_id");
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      const rl = this.rate("exportData", c.uid);
+      if (!rl.ok) return rl;
+      const body = new TextEncoder().encode(JSON.stringify({ exportedAt: this.clockMs, player: { id: me.value.id, ageBand: this.bandOf(me.value.p) }, counts: this.counts(me.value.id) }));
+      const path = `exports/${c.uid}/${parsed.data.requestId}.zip`;
+      this.exportFiles.set(path, body);
+      return ok({ path, bytes: body.length });
+    });
+  }
+
+  /** Depolama okumasi (sahte): indirme paketi. */
+  exportBytes(path: string): Uint8Array | null {
+    return this.exportFiles.get(path)?.slice() ?? null;
+  }
+
+  /** Hesap belgesi okumasi (sahibi okur): silme durumu. */
+  accountDoc(uid: string): { profiles: string[]; deletion: { state: "none" | "requested"; requestId: string | null } } {
+    const d = this.deletions.get(uid);
+    return { profiles: [...(this.accounts.get(uid) ?? [])], deletion: d?.state === "requested" ? { state: "requested", requestId: d.requestId } : { state: "none", requestId: null } };
+  }
+  deletionDoc(uid: string, requestId: string): { uid: string; state: string; executeAfter: number } | null {
+    const d = this.deletions.get(uid);
+    return d && d.requestId === requestId ? { uid, state: d.state, executeAfter: d.executeAfter } : null;
+  }
+
+  /** Sunucu `accountDelete` ile ayni: bekleyen silme varsa AYNI istek doner (pencere uzamaz); tum profiller gizlenir. */
+  accountDelete(c: FakeCaller, raw: unknown): R<{ requestId: string; executeAfter: number }> {
+    if (!c.appCheck) return fail("app_check_required");
+    const parsed = AccountDeleteRequest.safeParse(raw);
+    if (!parsed.success) return fail(isRequestId((raw as { requestId?: unknown } | null)?.requestId) ? "bad_request" : "bad_request_id");
+    const acc = this.accounts.get(c.uid);
+    if (!acc) return fail("no_account");
+    const cur = this.deletions.get(c.uid);
+    if (cur?.state === "requested") return ok({ requestId: cur.requestId, executeAfter: cur.executeAfter });
+    const executeAfter = this.clockMs + DELETION_GRACE;
+    this.deletions.set(c.uid, { requestId: parsed.data.requestId, executeAfter, state: "requested" });
+    for (const pid of acc) {
+      const p = this.players.get(pid);
+      if (p) p.deleted = true;
+    }
+    return ok({ requestId: parsed.data.requestId, executeAfter });
+  }
+
+  deletionCancel(c: FakeCaller, raw: unknown): R<{ ok: true }> {
+    if (!c.appCheck) return fail("app_check_required");
+    const parsed = DeletionCancelRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const d = this.deletions.get(c.uid);
+    if (!d || d.requestId !== parsed.data.requestId || d.state !== "requested") return fail("invalid");
+    if (this.clockMs >= d.executeAfter) return fail("window_closed");
+    d.state = "cancelled";
+    for (const pid of this.accounts.get(c.uid) ?? []) {
+      const p = this.players.get(pid);
+      if (p) p.deleted = false;
+    }
+    return ok({ ok: true });
   }
 
   private setFriend(owner: string, other: string, via: "qr" | "code"): void {
     let m = this.friends.get(owner);
     if (!m) this.friends.set(owner, (m = new Map()));
-    m.set(other, { via, status: "active" });
+    m.set(other, { via, status: "active", at: this.clockMs });
   }
 
   friendRemove(c: FakeCaller, raw: unknown): R<undefined> {
@@ -654,7 +843,7 @@ export class FakeWorld {
     this.friends.get(me.value.id)?.delete(friendId);
     this.friends.get(friendId)?.delete(me.value.id);
     if (block) {
-      this.blocks.add(`${me.value.id}>${friendId}`);
+      this.blocks.set(`${me.value.id}>${friendId}`, this.clockMs);
       // Engellenen profilin bırakılmış çıkartmaları silinir.
       for (const [id, r] of this.reactions) if (r.to === me.value.id && r.from === friendId) this.dropReaction(id);
     }
@@ -825,8 +1014,11 @@ export class FakeWorld {
   friendsOf(pid: string): { id: string; status: string }[] {
     return [...(this.friends.get(pid) ?? [])].map(([id, f]) => ({ id, status: f.status })).sort((a, b) => (a.id < b.id ? -1 : 1));
   }
-  inboxOf(pid: string): { id: string; sticker: number }[] {
-    return [...(this.inbox.get(pid) ?? [])].map(([id, r]) => ({ id, sticker: r.sticker }));
+  inboxOf(pid: string): { id: string; sticker: number; from?: string }[] {
+    return [...(this.inbox.get(pid) ?? [])].map(([id, r]) => {
+      const from = this.reactions.get(id)?.from;
+      return { id, sticker: r.sticker, ...(from ? { from } : {}) };
+    });
   }
   requestsOf(pid: string, where: "from" | "to"): { id: string; state: FriendRequestState; fromPlayerId: string; toPlayerId: string; parentOk: { from: boolean; to: boolean } }[] {
     return [...this.requests]
@@ -880,6 +1072,22 @@ export class FakeWorld {
         return this.friendRemove(c, raw);
       case "friendBlock":
         return this.friendBlock(c, raw);
+      case "friendRequestList":
+        return this.friendRequestList(c, raw);
+      case "friendList":
+        return this.friendList(c, raw);
+      case "blockList":
+        return this.blockList(c, raw);
+      case "blockRemove":
+        return this.blockRemove(c, raw);
+      case "dataSummary":
+        return this.dataSummary(c, raw);
+      case "exportData":
+        return this.exportData(c, raw);
+      case "accountDelete":
+        return this.accountDelete(c, raw);
+      case "deletionCancel":
+        return this.deletionCancel(c, raw);
       case "visitRecord":
         return this.visitRecord(c, raw);
       case "stickerLeave":

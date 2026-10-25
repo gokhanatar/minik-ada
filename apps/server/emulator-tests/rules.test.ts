@@ -213,6 +213,52 @@ describe("Firestore: arkadaslik yalnizca sunucuyla (QR / kod eslesmesi); yabanci
   });
 });
 
+describe("Firestore: 13 alti arkadaslik ebeveyn onayi (B3): istemci arkadaslik kuramaz/onaylayamaz; onaysiz istek okunmaz", () => {
+  const seedPending = async (): Promise<void> => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      // N (onaysiz cocuk) <-> K: bekleyen istek; K <-> AD (yetiskin) bekleyen istek (13 alti <-> yetiskin).
+      await setDoc(doc(db, "friendRequests/frN"), { fromPlayerId: P.N, toPlayerId: P.K, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: 1, expiresAt: 2 });
+      await setDoc(doc(db, "friendRequests/frAd"), { fromPlayerId: P.AD, toPlayerId: P.K, via: "code", state: "pending_parent", parentOk: { from: true, to: false }, approvedBy: { from: U.AD }, createdAt: 1, expiresAt: 2 });
+    });
+  };
+  it("onaysiz profil (state none) kendi bekleyen istegini bile okuyamaz; onayli taraf okur", async () => {
+    await seedPending();
+    await assertFails(getDoc(doc(asChild("N").firestore(), "friendRequests/frN")));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), "friendRequests/frN")));
+    // Sorgu da (taraf sorgusu) onaysiz profil icin reddedilir.
+    await assertFails(getDocs(query(collection(asChild("N").firestore(), "friendRequests"), where("fromPlayerId", "==", P.N))));
+    await assertSucceeds(getDocs(query(collection(asChild("K").firestore(), "friendRequests"), where("toPlayerId", "==", P.K))));
+  });
+  it("bekleyen istege ebeveyn onayi istemciden yazilamaz (parentOk/approvedBy/state): 13 altinin her arkadasligi sunucuda onaylanir", async () => {
+    await seedPending();
+    for (const who of ["K", "N", "S"] as const) {
+      const d = doc(asChild(who).firestore(), "friendRequests/frN");
+      await assertFails(updateDoc(d, { parentOk: { from: true, to: true } }));
+      await assertFails(updateDoc(d, { state: "active" }));
+      await assertFails(updateDoc(d, { approvedBy: { from: U[who], to: U[who] } }));
+      await assertFails(deleteDoc(d));
+    }
+    // Yetiskin karsi taraf da 13 alti adina onay yazamaz.
+    await assertFails(updateDoc(doc(asAdult().firestore(), "friendRequests/frAd"), { parentOk: { from: true, to: true }, state: "active" }));
+  });
+  it("arkadas belgesi (iki yonlu) istemciden kurulamaz: onaylanmis K bile, yetiskin bile", async () => {
+    await seedPending();
+    await assertFails(setDoc(doc(asChild("K").firestore(), `players/${P.K}/friends/${P.N}`), { playerId: P.N, addedVia: "qr", status: "active", at: 1 }));
+    await assertFails(setDoc(doc(asChild("N").firestore(), `players/${P.N}/friends/${P.K}`), { playerId: P.K, addedVia: "qr", status: "active", at: 1 }));
+    await assertFails(setDoc(doc(asAdult().firestore(), `players/${P.AD}/friends/${P.K}`), { playerId: P.K, addedVia: "code", status: "active", at: 1 }));
+    await assertFails(setDoc(doc(asAdult().firestore(), `players/${P.K}/friends/${P.AD}`), { playerId: P.AD, addedVia: "code", status: "active", at: 1 }));
+  });
+  it("engelleme listesi: yalniz sahibi okur; kimse yazamaz/silemez (engeli yalniz ebeveyn alanindaki Function kaldirir)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `players/${P.K}/blocks/${P.S}`), { at: 1 })));
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), `players/${P.K}/blocks/${P.S}`)));
+    await assertFails(getDoc(doc(asChild("S").firestore(), `players/${P.K}/blocks/${P.S}`)));
+    await assertFails(deleteDoc(doc(asChild("K").firestore(), `players/${P.K}/blocks/${P.S}`)));
+    await assertFails(deleteDoc(doc(asChild("S").firestore(), `players/${P.K}/blocks/${P.S}`)));
+    await assertFails(setDoc(doc(asChild("S").firestore(), `players/${P.S}/blocks/${P.K}`), { at: 1 }));
+  });
+});
+
 describe("Firestore: tepki (reactions) istemci olusturmasina kapali; yalniz stickerLeave islemi", () => {
   const good = () => ({ fromPlayerId: P.F, toPlayerId: P.K, stickerId: "social.sticker.cozy_01", cell: 7, state: "new", createdAt: serverTimestamp() });
   it("gecerli gorunen cikartma bile dogrudan olusturulamaz (arkadas, onayli, dogru sekil)", async () => {
@@ -336,6 +382,13 @@ describe("Firestore: silme istegi (tek dokunusla, 30 gun pencere sunucuda)", () 
     await assertFails(setDoc(doc(db, "deletionRequests/b8"), { ...req(), executeAfter: 1 }));
     await assertFails(setDoc(doc(anon().firestore(), "deletionRequests/b9"), req()));
   });
+  it("silme hakki onaya bagli degil: onaysiz (state none) profil sahibi de hesap/profil silme istegi olusturur", async () => {
+    const mine = { uid: U.N, scope: "profile", playerId: P.N, immediate: false, state: "requested", createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(asChild("N").firestore(), "deletionRequests/nn1"), mine));
+    await assertSucceeds(setDoc(doc(asChild("N").firestore(), "deletionRequests/nn2"), { ...mine, scope: "account", playerId: null }));
+    // Baskasinin profili icin yine olusturamaz.
+    await assertFails(setDoc(doc(asChild("N").firestore(), "deletionRequests/nn3"), { ...mine, playerId: P.K }));
+  });
   it("baskasi okuyamaz; kimse guncelleyemez/silemez (iptal Function ile)", async () => {
     await assertFails(getDoc(doc(asChild("S").firestore(), "deletionRequests/del1")));
     await assertFails(updateDoc(doc(asChild("K").firestore(), "deletionRequests/del1"), { state: "cancelled" }));
@@ -378,6 +431,34 @@ describe("Storage: kayit yukleme kutusu", () => {
       await assertFails(getBytes(ref(asChild("F").storage(), p)));
       await assertFails(uploadBytes(ref(asChild("K").storage(), p), bytes(4), { contentType: "application/x-minik-island" }));
     }
+  });
+});
+
+describe("Storage: bulut yedegi geri yukleme yetkisi (B3)", () => {
+  it("yedek (history/conflict) yalniz sahibi ve bulut kaydi onayi varken okunur; onay geri cekilince okunmaz; baskasi okuyamaz", async () => {
+    const files = [`saves/${P.K}/history/3.minik`, `saves/${P.K}/conflict/${SAVE_NAME}`];
+    for (const f of files) await putAdmin(f);
+    const setConsent = (state: string, cloudSave: boolean) =>
+      env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `accounts/${U.K}/consents/${P.K}`), { state, features: { cloudSave, friendsVisit: true, receiveStickers: true, publishPlans: false }, policyVersion: "1", method: "t", at: 1 })));
+    for (const f of files) await assertSucceeds(getBytes(ref(asChild("K").storage(), f)));
+    await setConsent("granted", false);
+    for (const f of files) await assertFails(getBytes(ref(asChild("K").storage(), f)));
+    await setConsent("revoked", true);
+    for (const f of files) await assertFails(getBytes(ref(asChild("K").storage(), f)));
+    await setConsent("granted", true);
+    for (const f of files) {
+      await assertSucceeds(getBytes(ref(asChild("K").storage(), f)));
+      await assertFails(getBytes(ref(asChild("S").storage(), f)));
+      await assertFails(getBytes(ref(anon().storage(), f)));
+      // Geri yukleme sunucuda indirme yolu verir; istemci yedek dosyasini degistiremez/silemez.
+      await assertFails(uploadBytes(ref(asChild("K").storage(), f), bytes(4), { contentType: "application/x-minik-island" }));
+    }
+  });
+  it("veri indirme paketi onay geri cekilmis olsa da yalniz sahibine acik (erisim hakki onaya bagli degil)", async () => {
+    await putAdmin(`exports/${U.K}/e1.zip`, "application/zip");
+    await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `accounts/${U.K}/consents/${P.K}`), { state: "revoked", features: {}, policyVersion: "1", method: "t", at: 1 })));
+    await assertSucceeds(getBytes(ref(asChild("K").storage(), `exports/${U.K}/e1.zip`)));
+    await assertFails(getBytes(ref(asChild("S").storage(), `exports/${U.K}/e1.zip`)));
   });
 });
 

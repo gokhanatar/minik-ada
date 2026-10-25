@@ -76,7 +76,7 @@ export class FakeServer {
   readonly world: FakeWorld;
 
   constructor(private readonly o: FakeServerOptions) {
-    this.world = new FakeWorld({ content: o.content, hasCloudSave: (pid) => this.players.get(pid)?.current != null, ...(o.audienceMode ? { audienceMode: o.audienceMode } : {}) });
+    this.world = new FakeWorld({ content: o.content, hasCloudSave: (pid) => this.players.get(pid)?.current != null, backupCount: (pid) => (this.players.get(pid)?.history.length ?? 0) + (this.players.get(pid)?.conflict.length ?? 0), ...(o.audienceMode ? { audienceMode: o.audienceMode } : {}) });
   }
 
   /**

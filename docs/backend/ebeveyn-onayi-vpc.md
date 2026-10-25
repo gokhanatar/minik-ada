@@ -136,7 +136,10 @@ Tek kaynak: `packages/schema/src/age-policy.ts` (istemci, sunucu, sahte sunucu a
 | `reactions` istemciden oluşturulamaz (yalnız `stickerLeave`) | `firestore.rules` |
 | `public` yalnız `ab == adult` talebi + doğrulanmış yetişkin | kurallar + `visibilitySet` |
 | `requestId` idempotency (belge oluşturan sosyal çağrılar) | `idempotent()` (`pairing*`, `parentCode*`, `visitRecord`, `stickerLeave`, `report`) |
-| Yetişkin serbest takma ad 13 altı izleyiciye gönderilmez | `cardOf()` |
+| Yetişkin serbest takma ad 13 altı izleyiciye gönderilmez | `cardOf()` (arkadaş/istek/engel listeleri dahil) |
+| **Her** arkadaşlık tek tek ebeveyn onayı (B3): onaylayan tarafta `friendsVisit` onayı; ebeveyn gereken tarafta VPC doğrulamalı onay (kişinin kendi `self_*` onayı sayılmaz); etkinleştirmede yeniden denetim (`approvedBy`, karşı onay, engel) | `friendResolve` (`consent_required`, `parent_approval_required`, `request_invalid`) + `firestore.rules` (`friends`/`friendRequests` yazımı kapalı, onaysız profil istek okuyamaz) |
+| Onay geri çekilince bekleyen istekler düşer, ebeveyn kodları kullanılamaz, bulut yedeği kapanır | `consentRevoke`; `backupList`/`backupRestore` `cloudSave` onayı; `storage.rules` `history/` ve `conflict/` okuması |
+| Veri hakları onaydan bağımsız (inceleme, dışa aktarma, silme) | `dataSummary`, `exportData`, `accountDelete`, `deletionCancel` yalnız profil sahipliği ister |
 
 ## 11. Açık kalanlar
 

@@ -1,5 +1,6 @@
 import { sha256, toHex } from "@minik/core";
 import {
+  AccountDeleteRequest,
   BackupRestoreRequest,
   ConsentGetRequest,
   ConsentRequestRequest,
@@ -13,6 +14,7 @@ import {
   SyncResolveRequest,
   VisitRecordRequest,
   type BackupListResponse,
+  type AccountDeleteResponse,
   type BackupRestoreResponse,
   type ConsentGetResponse,
   type ConsentRequestResponse,
@@ -29,7 +31,7 @@ import { checkNameServer } from "../pure/moderation";
 import type { AccountDoc, ConsentDoc, DeletionRequestDoc, DeviceDoc, IslandMetaDoc, PlayerDoc, ReactionDoc, ReportDoc, SaveMetaDoc, VisitDoc } from "../types";
 import { VpcUnavailableError } from "../vpc/provider";
 import { consentReconcile } from "./account";
-import { bandOf, hasConsent, idempotent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
+import { bandOf, hasConsent, idempotent, isRequestId, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
 import { onDeletionRequested } from "./lifecycle";
 import { onReportCreated } from "./moderation";
 import { friendRemove, onReactionCreated, onVisitCreated } from "./social";
@@ -163,10 +165,22 @@ export async function consentScopes(env: Env, caller: Caller, raw: unknown): Pro
   return ok(wireRecord(next));
 }
 
-export async function accountDelete(env: Env, caller: Caller, input: { requestId: string }): Promise<Res<{ requestId: string; executeAfter: number }>> {
+/**
+ * Hesabi sil (docs/33 s3.12): tum profiller 30 gun geri alma penceresiyle silinir; pencere boyunca baskalarina gorunmez.
+ * Zaten bekleyen silme varsa AYNI istek doner (pencere uzamaz, ikinci belge acilmaz). Ebeveyn kapisi + onay ekrani istemcide.
+ */
+export async function accountDelete(env: Env, caller: Caller, raw: unknown): Promise<Res<AccountDeleteResponse>> {
   const { db, clock } = env.deps;
   if (!caller.appCheck) return fail("app_check_required");
-  if (!/^[A-Za-z0-9_-]{8,64}$/.test(input.requestId)) return fail("bad_request_id");
+  const parsed = AccountDeleteRequest.safeParse(raw);
+  if (!parsed.success) return fail(isRequestId((raw as { requestId?: unknown } | null)?.requestId) ? "bad_request" : "bad_request_id");
+  const input = parsed.data;
+  const acc = await db.get<AccountDoc>(paths.account(caller.uid));
+  if (!acc) return fail("no_account");
+  if (acc.deletion.state === "requested" && acc.deletion.requestId) {
+    const pending = await db.get<DeletionRequestDoc>(`deletionRequests/${acc.deletion.requestId}`);
+    if (pending?.state === "requested" && pending.executeAfter !== undefined) return ok({ requestId: acc.deletion.requestId, executeAfter: pending.executeAfter });
+  }
   const req: DeletionRequestDoc = { uid: caller.uid, scope: "account", playerId: null, immediate: false, state: "requested", createdAt: clock.nowMs() };
   await db.set(`deletionRequests/${input.requestId}`, req);
   const r = await onDeletionRequested(env, input.requestId);
@@ -218,6 +232,8 @@ const CONFLICT_ID = /^conflict\/([0-9a-f-]{36})-(\d+)$/;
 export async function backupList(env: Env, caller: Caller): Promise<Res<BackupListResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  // Bulut yedegi onayi geri cekilmisse (cevrim ici durduruldu) yedek listesi/geri yukleme de kapanir (C-05).
+  if (!(await hasConsent(env.deps, caller.uid, me.value.id, "cloudSave"))) return fail("consent_required");
   const { blobs, db, clock } = env.deps;
   const pid = me.value.id;
   const meta = await db.get<SaveMetaDoc>(paths.saveMeta(pid));
@@ -246,6 +262,7 @@ export async function backupRestore(env: Env, caller: Caller, raw: unknown): Pro
   if (!parsed.success) return fail("bad_request");
   const { db, blobs } = env.deps;
   const pid = me.value.id;
+  if (!(await hasConsent(env.deps, caller.uid, pid, "cloudSave"))) return fail("consent_required");
   let path: string | undefined;
   const h = HISTORY_ID.exec(parsed.data.id);
   const c = CONFLICT_ID.exec(parsed.data.id);

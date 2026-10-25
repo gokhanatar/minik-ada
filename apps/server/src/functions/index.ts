@@ -19,7 +19,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onObjectFinalized } from "firebase-functions/v2/storage";
 import { GoogleAuth } from "google-auth-library";
 import { randomBytes } from "node:crypto";
-import { classifyWireError, ConsentRevokeRequest, parseAudienceMode, ProfileActivateRequest, type OkResponse } from "@minik/schema";
+import { classifyWireError, ConsentRevokeRequest, DeletionCancelRequest, parseAudienceMode, ProfileActivateRequest, type OkResponse } from "@minik/schema";
 import { AppleVerifier } from "../adapters/apple";
 import { FirestoreDb, StorageBlobs } from "../adapters/firestore-db";
 import { emulatorVerifiers, fakeStoreAllowed } from "../adapters/emulator-store";
@@ -204,6 +204,11 @@ export const parentCodeCreate = onCall(callableOpts, async (req) => unwrap(await
 export const parentCodeRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeRedeem(env(), caller(req), data(req))));
 export const friendResolve = onCall(callableOpts, async (req) => unwrap(await h_social.friendResolve(env(), caller(req), data(req))));
 export const friendRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_social.friendRemove(env(), caller(req), data(req))));
+// Ebeveyn alani (B3): bekleyen istekler, arkadaslar, engellenenler (kartlar sunucudan gelir); engeli kaldirma.
+export const friendRequestList = onCall(callableOpts, async (req) => unwrap(await h_social.friendRequestList(env(), caller(req), data(req))));
+export const friendList = onCall(callableOpts, async (req) => unwrap(await h_social.friendList(env(), caller(req), data(req))));
+export const blockList = onCall(callableOpts, async (req) => unwrap(await h_social.blockList(env(), caller(req), data(req))));
+export const blockRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_social.blockRemove(env(), caller(req), data(req))));
 // `reactions` istemci tarafindan DOGRUDAN olusturulamaz (kurallar kapali): tek yol `stickerLeave` cagrilabilir islemi; tetikleyici yok.
 export const visitCreated = onDocumentCreated({ region: REGION, document: "visits/{id}" }, async (e) => void (await h_social.onVisitCreated(env(), e.params["id"]!)));
 
@@ -240,8 +245,10 @@ export const playNotification = onMessagePublished({ region: REGION, topic: "min
 // --- silme ve disa aktarma -----------------------------------------------------------------------------------
 export const deletionRequested = onDocumentCreated({ region: REGION, document: "deletionRequests/{id}" }, async (e) => void (await h_lifecycle.onDeletionRequested(env(), e.params["id"]!)));
 export const deletionCancel = onCall(callableOpts, async (req) => {
-  unwrap(await h_lifecycle.deletionCancel(env(), caller(req), data<{ requestId: string }>(req).requestId));
-  return { ok: true };
+  const parsed = DeletionCancelRequest.safeParse(req.data ?? {});
+  if (!parsed.success) throw new HttpsError("invalid-argument", "bad_request");
+  unwrap(await h_lifecycle.deletionCancel(env(), caller(req), parsed.data.requestId));
+  return { ok: true } satisfies OkResponse;
 });
 /** E-postadaki "hemen ve kalici sil" baglantisi: HMAC imzali (`uid`, `requestId`, `sig`). */
 export const deletionExpediteLink = onRequest({ region: REGION, secrets: [DELETE_LINK_SECRET] }, async (req, res) => {
@@ -257,6 +264,7 @@ export const deletionExpediteLink = onRequest({ region: REGION, secrets: [DELETE
   res.status(r.ok ? 200 : 400).send(r.ok ? "ok" : r.code);
 });
 export const exportData = onCall(strictOpts, async (req) => unwrap(await h_lifecycle.exportData(env(), caller(req), data(req))));
+export const dataSummary = onCall(callableOpts, async (req) => unwrap(await h_lifecycle.dataSummary(env(), caller(req), data(req))));
 
 // --- zamanlanmis isler --------------------------------------------------------------------------------------
 export const cleanupDaily = onSchedule({ region: REGION, schedule: "every day 03:30", timeZone: "Europe/Istanbul" }, async () => void log.info("cleanup", { ...(await h_lifecycle.runCleanup(env())) }));

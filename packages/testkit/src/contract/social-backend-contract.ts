@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import {
+  BlockListResponse,
   EmptyResponse,
+  FriendListResponse,
+  FriendRequestListResponse,
   FriendResolveResponse,
   PairingConfirmResponse,
   PairingCreateResponse,
@@ -292,6 +295,149 @@ export function socialBackendContract(name: string, make: () => Promise<WireHarn
       const codeForChild = ParentCodeCreateResponse.parse(await child.call("parentCodeCreate", {}));
       const seenByHost = ParentCodeRedeemResponse.parse(await host.call("parentCodeRedeem", { code: codeForChild.code }));
       expect(seenByHost.host).not.toHaveProperty("nickText");
+    });
+
+    // ---- Ebeveyn alanı (B3): her 13 altı arkadaşlığı tek tek ebeveyn onayı, bekleyen istek listesi, engel yönetimi ----------
+
+    it("SOC-W17: 13 altı: HER arkadaşlık tek tek onaylanır (bir isteğin onayı diğerine geçmez); tek taraf onayı arkadaşlık kurmaz", async () => {
+      const h = await make();
+      const a = await onboard(h);
+      const b = await onboard(h);
+      const c = await onboard(h);
+      const r1 = (await pair(a, b)).requestId;
+      const r2 = (await pair(a, c)).requestId;
+      expect(FriendResolveResponse.parse(await resolve(a, r1, true))).toEqual({ state: "pending_parent" });
+      // c tarafı onaylasa da a-c isteğini a'nın ebeveyni onaylamadı: r1 onayı r2'ye geçmez.
+      expect(FriendResolveResponse.parse(await resolve(c, r2, true))).toEqual({ state: "pending_parent" });
+      expect(await friendIds(a)).toEqual([]);
+      expect(FriendResolveResponse.parse(await resolve(b, r1, true))).toEqual({ state: "active" });
+      expect(await friendIds(a)).toEqual([b.playerId]);
+      expect(await friendIds(c)).toEqual([]);
+      expect(FriendResolveResponse.parse(await resolve(a, r2, true))).toEqual({ state: "active" });
+      expect(await friendIds(a)).toEqual([b.playerId, c.playerId].sort());
+    });
+
+    it("SOC-W18: onay geri çekilince bekleyen istekler düşer; onaysız profil istek listesini göremez ve onaylayamaz", async () => {
+      const h = await make();
+      const a = await onboard(h);
+      const b = await onboard(h);
+      const { requestId } = await pair(a, b);
+      expect(FriendResolveResponse.parse(await resolve(a, requestId, true))).toEqual({ state: "pending_parent" });
+      expect((await b.call("consentRevoke", { playerId: b.playerId })) as object).toEqual({ ok: true });
+      // Onaysız taraf: liste ve onay kapalı; isteğin kendisi düşmüştür.
+      await expectFail(b.call("friendRequestList", {}), "permission-denied", "consent_required");
+      await expectFail(resolve(b, requestId, true), "failed-precondition", "request_invalid");
+      expect(FriendRequestListResponse.parse(await a.call("friendRequestList", {})).items).toEqual([]);
+      expect(await friendIds(a)).toEqual([]);
+      expect(await friendIds(b)).toEqual([]);
+    });
+
+    it("SOC-W19: yetişkin ile 13 altı: yetişkin tek başına arkadaşlık kuramaz (çocuğun ebeveyni de onaylar); çocuğa serbest takma ad gösterilmez; yetişkin yalnız hazır çıkartma bırakır", async () => {
+      const h = await make();
+      const adult = await onboard(h, { profile: { ageBand: "adult", nickText: "Deniz Kaptan" } });
+      const child = await onboard(h);
+      const code = ParentCodeCreateResponse.parse(await adult.call("parentCodeCreate", {})).code;
+      const redeemed = ParentCodeRedeemResponse.parse(await child.call("parentCodeRedeem", { code }));
+      expect(redeemed.host).not.toHaveProperty("nickText");
+      expect(FriendResolveResponse.parse(await resolve(adult, redeemed.requestId, true))).toEqual({ state: "pending_parent" });
+      expect(await friendIds(adult)).toEqual([]);
+      // Çocuğun ebeveyn alanı: bekleyen istek, çocuk tarafı için ebeveyn onayı gerekir, yetişkin zaten onayladı, serbest ad yok.
+      const forChild = FriendRequestListResponse.parse(await child.call("friendRequestList", {})).items;
+      expect(forChild).toHaveLength(1);
+      expect(forChild[0]).toMatchObject({ requestId: redeemed.requestId, via: "code", side: "from", mineApproved: false, theirApproved: true, needsParent: true });
+      expect(forChild[0]!.other).not.toHaveProperty("nickText");
+      expect(forChild[0]!.other.nick).toEqual({ adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" });
+      const forAdult = FriendRequestListResponse.parse(await adult.call("friendRequestList", {})).items;
+      expect(forAdult[0]).toMatchObject({ side: "to", mineApproved: true, theirApproved: false, needsParent: false });
+      expect(FriendResolveResponse.parse(await resolve(child, redeemed.requestId, true))).toEqual({ state: "active" });
+      expect(FriendRequestListResponse.parse(await child.call("friendRequestList", {})).items).toEqual([]);
+      // Arkadaş listesi kartları: çocuk yetişkinin serbest adını görmez, yetişkin çocuğun kartını görür.
+      const childSees = FriendListResponse.parse(await child.call("friendList", {})).items;
+      expect(childSees).toHaveLength(1);
+      expect(childSees[0]!.card).not.toHaveProperty("nickText");
+      expect(FriendListResponse.parse(await adult.call("friendList", {})).items.map((f) => f.friendId)).toEqual([child.playerId]);
+      // Yetişkin çocuğun adasına YALNIZ hazır kümeden çıkartma bırakır.
+      const left = StickerLeaveResponse.parse(await adult.call("stickerLeave", { hostId: child.playerId, sticker: 2, cell: 3 }));
+      expect(await child.guest.inbox(child.playerId)).toEqual([{ id: left.id, sticker: 2 }]);
+      await expectFail(adult.call("stickerLeave", { hostId: child.playerId, sticker: 8, cell: 0 }), "invalid-argument", "bad_sticker");
+      await expectFail(adult.guest.call("stickerLeave", { requestId: requestId("st"), hostId: child.playerId, sticker: 1, cell: 0, text: "merhaba" }), "invalid-argument", "bad_request");
+    });
+
+    it("SOC-W20: 13-17: yerel izin yaşının altında ebeveyn onayı şart (TR 18), üstünde kendi onayı yeter (US 13); ebeveyn izni olmadan arkadaşlık başlamaz", async () => {
+      const h = await make();
+      // TR (eşik 18): 16_17 profil ebeveyn izni ister; VPC sonucu gelmeden arkadaşlık başlatamaz.
+      const trTeen = await onboard(h, { consent: null, profile: { ageBand: "16_17", country: "TR" } });
+      expect(await trTeen.call("consentRequest", { playerId: trTeen.playerId, features: { friendsVisit: true } })).toMatchObject({ state: "pending_verification" });
+      await expectFail(trTeen.call("pairingCreate", {}), "permission-denied", "consent_required");
+      await expectFail(trTeen.call("friendRequestList", {}), "permission-denied", "consent_required");
+      // US (eşik 13): 16_17 profil kendi onayını verir ve yetişkinle arkadaşlığı kendi onayıyla kurar.
+      const usTeen = await onboard(h, { consent: null, profile: { ageBand: "16_17", country: "US" } });
+      expect(await usTeen.call("consentRequest", { playerId: usTeen.playerId, features: { friendsVisit: true } })).toEqual({ state: "granted" });
+      const adult = await onboard(h, { profile: { ageBand: "adult" } });
+      const { requestId: rid } = await pair(adult, usTeen);
+      expect(FriendRequestListResponse.parse(await usTeen.call("friendRequestList", {})).items[0]).toMatchObject({ needsParent: false });
+      expect(FriendRequestListResponse.parse(await adult.call("friendRequestList", {})).items[0]).toMatchObject({ needsParent: false });
+      expect(FriendResolveResponse.parse(await resolve(usTeen, rid, true))).toEqual({ state: "pending_parent" });
+      expect(FriendResolveResponse.parse(await resolve(adult, rid, true))).toEqual({ state: "active" });
+      // Ebeveyn izniyle (VPC) açılmış TR genci için istek listesi `needsParent: true`.
+      const trVerified = await onboard(h, { profile: { ageBand: "16_17", country: "TR" } });
+      const peer = await onboard(h);
+      await pair(peer, trVerified);
+      expect(FriendRequestListResponse.parse(await trVerified.call("friendRequestList", {})).items[0]).toMatchObject({ needsParent: true });
+    });
+
+    it("SOC-W21: ebeveyn alanı listeleri: bekleyen istek (karşı kart), arkadaşlar (kartlı), engellenenler (kartlı); engel kaldırılır, arkadaşlık geri gelmez", async () => {
+      const h = await make();
+      const a = await onboard(h);
+      const b = await onboard(h);
+      expect(FriendRequestListResponse.parse(await a.call("friendRequestList", {})).items).toEqual([]);
+      const { requestId } = await pair(a, b);
+      const pending = FriendRequestListResponse.parse(await b.call("friendRequestList", {})).items;
+      expect(pending).toHaveLength(1);
+      expect(pending[0]).toMatchObject({ requestId, via: "qr", side: "from", mineApproved: false, theirApproved: false, needsParent: true });
+      expect(pending[0]!.expiresAt).toBeGreaterThan(0);
+      expect(pending[0]!.other.nick).toEqual({ adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" });
+      // Üçüncü hesap istekleri göremez.
+      const c = await onboard(h);
+      expect(FriendRequestListResponse.parse(await c.call("friendRequestList", {})).items).toEqual([]);
+      await resolve(a, requestId, true);
+      await resolve(b, requestId, true);
+      const friends = FriendListResponse.parse(await a.call("friendList", {})).items;
+      expect(friends.map((f) => f.friendId)).toEqual([b.playerId]);
+      expect(friends[0]).toMatchObject({ addedVia: "qr" });
+      expect(friends[0]!.card?.emblem).toEqual([1, 2, 3]);
+      // Engelle: arkadaşlık düşer, engel listesinde kartıyla görünür; kaldırınca liste boşalır ama arkadaşlık geri gelmez.
+      await a.call("friendBlock", { friendId: b.playerId });
+      expect(FriendListResponse.parse(await a.call("friendList", {})).items).toEqual([]);
+      const blocked = BlockListResponse.parse(await a.call("blockList", {})).items;
+      expect(blocked).toHaveLength(1);
+      expect(blocked[0]).toMatchObject({ playerId: b.playerId });
+      expect(blocked[0]!.card?.nick).toEqual({ adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" });
+      // Engelliyken yeniden eşleşme kapalı; kaldırınca açılır.
+      const code = ParentCodeCreateResponse.parse(await a.call("parentCodeCreate", {})).code;
+      await expectFail(b.call("parentCodeRedeem", { code }), "failed-precondition", "code_invalid");
+      expect(EmptyResponse.parse(await a.call("blockRemove", { playerId: b.playerId }))).toEqual({});
+      expect(BlockListResponse.parse(await a.call("blockList", {})).items).toEqual([]);
+      expect(await friendIds(a)).toEqual([]);
+      const code2 = ParentCodeCreateResponse.parse(await a.call("parentCodeCreate", {})).code;
+      ParentCodeRedeemResponse.parse(await b.call("parentCodeRedeem", { code: code2 }));
+      // Başkasının engelini kaldıramaz; biçim dışı yük reddedilir.
+      await expectFail(a.call("blockRemove", {}), "invalid-argument", "bad_request");
+      await expectFail(a.call("blockList", { x: 1 }), "invalid-argument", "bad_request");
+    });
+
+    it("SOC-W22: şikâyet ve engel çocuk için ebeveyn kapısı gerektirmez; hazır kategoriler (offensive, bothering) ve profil hedefi kabul edilir", async () => {
+      const h = await make();
+      const a = await onboard(h);
+      const b = await onboard(h);
+      await befriend(a, b);
+      for (const category of ["offensive", "bothering"] as const) {
+        expect(ReportResponse.parse(await b.call("report", { targetType: "profile", targetId: a.playerId, category })).id.length).toBeGreaterThan(0);
+      }
+      // Ada hedefi `sahip:sürüm` biçiminde; not 13 altında sunucuda saklanmaz (istek yine de geçer).
+      ReportResponse.parse(await b.call("report", { targetType: "island", targetId: `${a.playerId}:1`, category: "offensive", note: "kaba" }));
+      expect(EmptyResponse.parse(await b.call("friendBlock", { friendId: a.playerId }))).toEqual({});
+      expect(await friendIds(a)).toEqual([]);
     });
   });
 }

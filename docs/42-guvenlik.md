@@ -109,6 +109,7 @@ Kabul edilen riskler (1.0): T1, T2, T3, T20. Bunlar ADR'de kayıtlıdır; 1.5'te
 | `purchase` kapsamı | **tek kullanımlık**; her satın alma yeni kapı ister; oturumla devralınmaz |
 | `delete_data` kapsamı | tek kullanımlık + ek onay kodu (docs/33 §3.12) |
 | Diğer kapsamlar | oturum içinde yeniden kullanılabilir |
+| Çevrim içi ebeveyn alanı (B3) | Ebeveyn alanı açıkken alt panellerde hafif eylemler (arkadaşlık kabul/ret/kaldır/engelle/engeli kaldır, veri indirme, çevrim içini durdurma) belirteci yeniden sormaz; **geri dönüşü zor** eylemler (bulut yedeği geri yükleme, hesabı silme) her seferinde **taze kapı** ister. Raporla ve engelle kapı **istemez** (çocuğun yardım istemesi engellenmez); engeli kaldırmak yalnızca ebeveyn alanındadır |
 | Saklama | yalnızca bellekte; kayda, günlüğe, analitiğe yazılmaz |
 | Zorlama | kapı gerektiren komutlar (`settings.relaxations.*`, `iap.purchase`, `share.*`, `import.*`, `export.*`) geçerli belirteç olmadan komut doğrulayıcıda reddedilir (arayüz atlansa bile) |
 
@@ -382,6 +383,7 @@ Tüm ayrıştırıcılar: istisna fırlatmaz (`Result` döner), tavan üstü bel
 | Hız sınırları | uç nokta başına, profil + cihaz + IP kovaları; aşımda `rate_limited`; sayılar docs/29, docs/33, docs/40 |
 | İdempotency | belge oluşturan/durum tüketen her çağrıda `requestId` (`accountLink`, `syncBegin`, `syncResolve`, `purchaseVerify`, `pairing*`, `parentCode*`, `visitRecord`, `stickerLeave`, `report`); doğal idempotent olanlarda (`friendResolve/Remove/Block`, `stickerDismiss`) yok |
 | Girdi doğrulama | Functions girişinde Zod; `core` doğrulayıcıları |
+| Arkadaşlık onayı (B3) | 13 altının (ve ülke eşiği altındaki 13-17'nin) HER arkadaşlığı `friendResolve` içinde doğrulanabilir ebeveyn izniyle tek tek onaylanır; `friends` / `friendRequests` istemci yazımına kapalı, onaysız profil istek okuyamaz (docs/29 §3.8) |
 | Eşleşme belirteçleri | 128 bit rastgele, kısa ömür, tek kullanım; QR'da kimlik yok (docs/29 §4) |
 | Ziyaret/derin bağlantı belirteçleri | tahmin edilemez, iptal edilebilir (plan §13 madde 88) |
 | Kötüye kullanım | hesap yaşı şartları, şikâyet ağırlıkları, yaptırım merdiveni (docs/33) |

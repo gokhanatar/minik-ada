@@ -63,5 +63,10 @@
   "settings.parent.entry.backup": "Yedekle ve geri yükle",
   "settings.parent.entry.wipe": "Verilerimi sil",
   "settings.parent.entry.shop": "Mağaza",
-  "settings.parent.entry.soon": "Bu bölüm henüz hazır değil"
+  "settings.parent.entry.soon": "Bu bölüm henüz hazır değil",
+  "settings.parent.section.online": "Çevrim içi",
+  "settings.parent.online.consent": "Çevrim içi izinler",
+  "settings.parent.online.friends": "Arkadaşlıklar",
+  "settings.parent.online.backups": "Bulut yedekleri",
+  "settings.parent.online.data": "Verilerim"
 }

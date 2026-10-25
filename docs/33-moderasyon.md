@@ -173,6 +173,8 @@ Kurallar:
 | Aynı arkadaş kümesinden gelen şikâyetler | tek şikâyet sayılır |
 | Otomatik gizleme sonrası | inceleme SLA'sı ağır kategori süresine çekilir; haksızsa içerik geri açılır, şikâyetçilerin isabet puanı düşer |
 
+**Arayüz (B3):** ziyaret edilen adada HUD'da "bir şey yanlış" düğmesi (yalnızca uzak ziyaretteyken) ve Ziyaret panelinde gelen çıkartmanın yanında aynı düğme; panel iki resimli kategori (`offensive`, `bothering`) + **engelle** sunar, kalan iki kategori (`impersonation`, `other`) sunucu şemasında durur. Çocuk profilinde ebeveyn kapısı yoktur, not alanı yoktur; yetişkinde isteğe bağlı 200 karakterlik not çıkar (istemci yalnızca yetişkin bandında gönderir, sunucu `kids` kipi dahil geçerli banda bakar ve 13 altında notu saklamaz). Engellenenler listesi ve engeli kaldırma yalnızca Ebeveyn alanındadır (docs/29 §3.8).
+
 ### 3.6 Hız sınırları ve yayın şartları (1.5 hedef)
 
 | Eylem | Sınır |
@@ -320,6 +322,17 @@ Bu liste tasarım girdisidir, hukuki görüş değildir. 1.5 başlamadan önce �
 | Hesabı sil | tüm profiller + Auth kaydı; aynı 30 gün penceresi |
 | Hemen ve kalıcı sil | 30 gün penceresinden feragat; onay e-postasıyla; 72 saat içinde kalıcı |
 | Verilerimi indir | kayıt dosyası (`.minik`) + profil ve onay özetinin okunabilir dökümü |
+
+**Ebeveyn paneli veri hakları (B3, uyum C-04, C-05):** Ebeveyn alanı -> Çevrim içi -> **Verilerim**:
+
+| Hak | Uygulama |
+|---|---|
+| Veriyi incele | `dataSummary`: profil kartı, onay kaydı ve yalnızca **sayılar** (arkadaş, bekleyen istek, engellenen, ziyaret, çıkartma, rapor, plan, yedek); başkasının verisi yok. Onay geri çekilmiş olsa da çalışır |
+| Dışa aktar | `exportData({requestId})`: zip (README, `data.json`, `save/current.minik`) Storage'a yazılır, istemci indirip paylaşır/kaydeder (`.minik` "içe aktar" ile açılır). Günde en çok 2 farklı istek; aynı `requestId` yeniden denemesi kota harcamaz |
+| Çevrim içini durdur | `consentRevoke` + bulut senkron durur + dinleyiciler kapanır; yedek listesi/geri yükleme kapanır (Storage kuralı `cloudSave` onayı ister); yerel oyun sürer; sunucu verisi 30 gün sonra silinir |
+| Hesabı sil | ekrandaki 4 haneli sayıyı yazma + **taze** ebeveyn kapısı (üstteki ebeveyn alanı belirteci yetmez) + `accountDelete({requestId})`; tüm profiller hemen başkalarına gizlenir, **30 gün geri alma penceresi** (`executeAfter`), sonra kalıcı silme. Bekleyen silme varken ikinci istek AYNI pencereyi döner (uzamaz). Panel kalıcı silme **gününü** gösterir (geri sayım yok), "silmeyi geri al" `deletionCancel({requestId})`. Hemen/kalıcı silme istemciden kısaltılamaz (yalnızca e-posta onayı bağlantısı) |
+
+K15: 30 gün geri alma penceresi bir **güvenlik gecikmesidir** (ebeveyn kapısındaki 30 sn bekleme ve İnci 3 dk geri al penceresi gibi), oynanış zamanlayıcısı değildir ve K15 "0 zamanlayıcı" ölçütünde muaftır; çocuk HUD'ında görünmez, ebeveyn alanında geri sayım olarak değil tarih olarak gösterilir.
 
 Silme bir Cloud Function işidir; her koleksiyon ve Storage yolu için silme adımı `deletionManifest` listesinde tanımlıdır. Yeni koleksiyon eklendiğinde listeye eklenmezse CI kural testi kırılır.
 

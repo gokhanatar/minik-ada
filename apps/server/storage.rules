@@ -52,12 +52,14 @@ service firebase.storage {
       allow read: if isMe(p);
       allow write: if false;
     }
+    // Yedek geri yukleme (history/ ve conflict/): yalniz sahibi VE bulut kaydi onayi varken. Onay geri cekilince (cevrim ici
+    // durduruldu) yedekler okunamaz; veri 30 gun sonra silinir, sahibi yine de `exports/` paketini indirebilir.
     match /saves/{p}/history/{file} {
-      allow read: if isMe(p);
+      allow read: if isMe(p) && consent(p, 'cloudSave');
       allow write: if false;
     }
     match /saves/{p}/conflict/{file} {
-      allow read: if isMe(p);
+      allow read: if isMe(p) && consent(p, 'cloudSave');
       allow write: if false;
     }
 

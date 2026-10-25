@@ -126,8 +126,12 @@ service cloud.firestore {
 
     // --- arkadaslik: yalnizca QR / ebeveyn kodu eslesmesi (Function), istemci istek YAZAMAZ ------------
 
+    // Arkadaslik (istek ve `friends` belgeleri) YALNIZCA sunucuyla kurulur: `friendResolve` her arkadaslik icin onaylayan tarafin
+    // `friendsVisit` onayini (13 alti: dogrulanmis ebeveyn izni) denetler. Istemci istegi yazamaz/onaylayamaz; onaysiz profil
+    // bekleyen istegi bile okuyamaz.
     match /friendRequests/{id} {
-      allow read: if isMe(resource.data.fromPlayerId) || isMe(resource.data.toPlayerId);
+      allow read: if (isMe(resource.data.fromPlayerId) && consent(resource.data.fromPlayerId, 'friendsVisit'))
+        || (isMe(resource.data.toPlayerId) && consent(resource.data.toPlayerId, 'friendsVisit'));
       allow write: if false;
     }
     match /pairings/{id} {

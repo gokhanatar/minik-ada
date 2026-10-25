@@ -83,7 +83,7 @@ Brifin dört "feda etme" cümlesinin sütun karşılığı:
 | Sınama soruları | (a) Oyuncu 30 gün girmezse bu özellik yüzünden bir şey kaybeder mi? (b) Yanlış dokunuşun geri alınamayan bir bedeli var mı? (c) Özellik "yapmazsan kaçar" duygusu üretiyor mu? (d) Bir gösterge zamanla **azalıyor** mu? |
 | Evet örneği | Günlük 3 öneri: atlanınca kayıp yok, birikmez, seri sayılmaz |
 | Hayır örneği | "7 gün üst üste gir" ödül takvimi; solan bitkiler; süreli indirim sayacı |
-| Ölçüt | Oyunda 0 zamanlayıcı ve 0 sayaç (DoD; K15 muafiyeti: İnci harcamasında 3 dk geri al penceresi ve ebeveyn kapısında 3 yanlışta 30 sn bekleme "güvenlik gecikmesi"dir, bu testte sayılmaz); "30 gün yokluk" bot senaryosunda kayıt öncesi ve sonrası envanter, CP, koleksiyon bayt-eşit (etkinlik penceresi dışında) |
+| Ölçüt | Oyunda 0 zamanlayıcı ve 0 sayaç (DoD; K15 muafiyeti: İnci harcamasında 3 dk geri al penceresi ve ebeveyn kapısında 3 yanlışta 30 sn bekleme ve çevrim içi hesap silmede 30 gün geri alma penceresi "güvenlik gecikmesi"dir, bu testte sayılmaz); "30 gün yokluk" bot senaryosunda kayıt öncesi ve sonrası envanter, CP, koleksiyon bayt-eşit (etkinlik penceresi dışında) |
 
 #### Sütun 5 — İlk günden mobil bütçe
 

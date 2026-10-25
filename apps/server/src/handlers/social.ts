@@ -1,5 +1,8 @@
 import { sha256, toHex } from "@minik/core";
 import {
+  BlockRemoveRequest,
+  consentModeFor,
+  EmptyRequest,
   FriendRemoveRequest,
   FriendResolveRequest,
   PairingConfirmRequest,
@@ -7,6 +10,9 @@ import {
   PairingRedeemRequest,
   ParentCodeCreateRequest,
   ParentCodeRedeemRequest,
+  type BlockListResponse,
+  type FriendListResponse,
+  type FriendRequestListResponse,
   type FriendResolveResponse,
   type PairingConfirmResponse,
   type PairingCreateResponse,
@@ -17,7 +23,7 @@ import {
 } from "@minik/schema";
 import { LIMITS, PAIRING, STICKER_IDS, type AgeBand } from "../config";
 import { fail, ok, toMs, type Caller, type Deps, type Res } from "../ports";
-import type { FriendDoc, FriendRequestDoc, ParentCodeDoc, PairingDoc, PlayerDoc, ProfileCard, ReactionDoc, VisitDoc } from "../types";
+import type { ConsentDoc, FriendDoc, FriendRequestDoc, ParentCodeDoc, PairingDoc, PlayerDoc, ProfileCard, ReactionDoc, VisitDoc } from "../types";
 import { bandOf, hasConsent, idempotent, paths, rateLimit, requireProfile, type Env } from "./common";
 
 const enc = new TextEncoder();
@@ -201,9 +207,21 @@ export async function parentCodeRedeem(env: Env, caller: Caller, raw: unknown): 
   });
 }
 
+type Side = "from" | "to";
+
+/** Bu profilin arkadaslik onayini kim verir: 13 alti (ve esik alti 13-17) dogrulanmis ebeveyn; digerleri kendisi (B2 `consentModeFor`). */
+const needsParent = (env: Env, p: PlayerDoc): boolean => consentModeFor(bandOf(env, p), p.country) === "parent";
+
+/** Tel disi: kisinin KENDI onayi (`self_*`) ebeveyn gereken profilde gecerli ebeveyn izni sayilmaz. */
+const parentVerified = (c: ConsentDoc | undefined): boolean => c?.state === "granted" && c.features.friendsVisit === true && !String(c.method).startsWith("self_");
+
 /**
- * Ebeveyn onayi/reddi (istemcide ebeveyn kapisi arkasinda). Iki taraf da onaylarsa `Friend` iki tarafta
- * `active`. Red sessizdir: karsi tarafa bilgi gitmez, istek 14 gun sonra temizlenir.
+ * Ebeveyn onayi/reddi (istemcide ebeveyn kapisi arkasinda). HER arkadaslik tek tek onaylanir (docs/29 s3.8, ADR 0010):
+ *  - Onaylayan, kendi taraf profilinde `friendsVisit` onayi OLMADAN onaylayamaz (`consent_required`).
+ *  - Ebeveyn izni gereken taraf (13 alti; esik alti 13-17) icin onay, dogrulanmis ebeveyn izni kaydina dayanmalidir
+ *    (`parent_approval_required`); karsi taraf hangi bant olursa olsun (yetiskin dahil) bu kural degismez.
+ *  - Iki taraf da onaylarsa `Friend` iki tarafta `active`; etkinlestirme ani tum kosullari yeniden denetler.
+ * Red sessizdir: karsi tarafa bilgi gitmez, istek 14 gun sonra temizlenir. Red her zaman serbesttir.
  */
 export async function friendResolve(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendResolveResponse>> {
   const { db, clock } = env.deps;
@@ -221,23 +239,108 @@ export async function friendResolve(env: Env, caller: Caller, raw: unknown): Pro
     const from = await tx.get<PlayerDoc>(paths.player(r.fromPlayerId));
     const to = await tx.get<PlayerDoc>(paths.player(r.toPlayerId));
     if (!from || !to) return fail("request_invalid");
-    const side = from.ownerUid === caller.uid ? "from" : to.ownerUid === caller.uid ? "to" : null;
+    const side: Side | null = from.ownerUid === caller.uid ? "from" : to.ownerUid === caller.uid ? "to" : null;
     if (side === null) return fail("not_party");
     if (!input.approve) {
       tx.update(requestPath(input.requestId), { state: "declined" });
       return ok({ state: "declined" });
     }
+    if (from.deleted === true || to.deleted === true) return fail("request_invalid");
+    const mine = side === "from" ? from : to;
+    const myId = side === "from" ? r.fromPlayerId : r.toPlayerId;
+    const myConsent = await tx.get<ConsentDoc>(paths.consent(caller.uid, myId));
+    // Onaysiz hicbir arkadaslik islemi yok (C-02); ebeveyn izni gereken tarafta onay VPC dogrulamali olmali.
+    if (myConsent?.state !== "granted" || myConsent.features.friendsVisit !== true) return fail("consent_required");
+    if (needsParent(env, mine) && !parentVerified(myConsent)) return fail("parent_approval_required");
     const parentOk = { ...r.parentOk, [side]: true };
-    if (parentOk.from && parentOk.to) {
-      const now = clock.nowMs();
-      tx.set(paths.friend(r.fromPlayerId, r.toPlayerId), { playerId: r.toPlayerId, addedVia: r.via, status: "active", at: now } satisfies FriendDoc);
-      tx.set(paths.friend(r.toPlayerId, r.fromPlayerId), { playerId: r.fromPlayerId, addedVia: r.via, status: "active", at: now } satisfies FriendDoc);
-      tx.update(requestPath(input.requestId), { parentOk, state: "active" });
-      return ok({ state: "active" });
+    const approvedBy = { ...(r.approvedBy ?? {}), [side]: caller.uid };
+    if (!(parentOk.from && parentOk.to)) {
+      tx.update(requestPath(input.requestId), { parentOk, approvedBy });
+      return ok({ state: "pending_parent" });
     }
-    tx.update(requestPath(input.requestId), { parentOk });
-    return ok({ state: "pending_parent" });
+    // Etkinlestirme: kosullar bu anda yeniden denetlenir (ilk onaydan sonra baska taraf onayini geri cekmis, engellemis olabilir).
+    for (const [sd, pd, pid] of [["from", from, r.fromPlayerId], ["to", to, r.toPlayerId]] as const) {
+      const c = sd === side ? myConsent : await tx.get<ConsentDoc>(paths.consent(pd.ownerUid, pid));
+      if (c?.state !== "granted" || c.features.friendsVisit !== true) return fail(sd === side ? "consent_required" : "request_invalid");
+      if (needsParent(env, pd) && (approvedBy[sd] !== pd.ownerUid || !parentVerified(c))) return fail("parent_approval_required");
+    }
+    if (await blocked(env.deps, r.fromPlayerId, r.toPlayerId)) return fail("request_invalid");
+    const now = clock.nowMs();
+    tx.set(paths.friend(r.fromPlayerId, r.toPlayerId), { playerId: r.toPlayerId, addedVia: r.via, status: "active", at: now } satisfies FriendDoc);
+    tx.set(paths.friend(r.toPlayerId, r.fromPlayerId), { playerId: r.fromPlayerId, addedVia: r.via, status: "active", at: now } satisfies FriendDoc);
+    tx.update(requestPath(input.requestId), { parentOk, approvedBy, state: "active" });
+    return ok({ state: "active" });
   });
+}
+
+const cardFor = async (deps: Deps, pid: string, viewer: AgeBand): Promise<ProfileCard | null> => {
+  const card = await deps.db.get<ProfileCard & { hidden?: boolean }>(paths.profile(pid));
+  return card && card.hidden !== true ? cardOf(card, viewer) : null;
+};
+
+/**
+ * Ebeveyn alani: bekleyen arkadaslik istekleri (kabul/ret listesi). Karsi profilin karti burada gelir (bekleyen istek
+ * karti Guvenlik Kurallariyla okunamaz). Yetiskin serbest takma adi 13 alti izleyiciye gonderilmez.
+ */
+export async function friendRequestList(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendRequestListResponse>> {
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+  const { db, clock } = env.deps;
+  const pid = me.value.id;
+  const viewer = bandOf(env, me.value);
+  const [out, inc] = await Promise.all([
+    db.query<FriendRequestDoc>("friendRequests", [{ field: "fromPlayerId", op: "==", value: pid }, { field: "state", op: "==", value: "pending_parent" }], 100),
+    db.query<FriendRequestDoc>("friendRequests", [{ field: "toPlayerId", op: "==", value: pid }, { field: "state", op: "==", value: "pending_parent" }], 100),
+  ]);
+  const items: FriendRequestListResponse["items"] = [];
+  const mineNeeds = needsParent(env, me.value);
+  for (const [side, rows] of [["from", out], ["to", inc]] as const) {
+    for (const { id, data: r } of rows) {
+      if (clock.nowMs() > r.expiresAt) continue;
+      const otherId = side === "from" ? r.toPlayerId : r.fromPlayerId;
+      const other = await cardFor(env.deps, otherId, viewer);
+      if (!other) continue;
+      const theirSide: Side = side === "from" ? "to" : "from";
+      items.push({ requestId: id, via: r.via, side, mineApproved: r.parentOk[side], theirApproved: r.parentOk[theirSide], needsParent: mineNeeds, expiresAt: r.expiresAt, other });
+    }
+  }
+  items.sort((a, b) => a.expiresAt - b.expiresAt || (a.requestId < b.requestId ? -1 : 1));
+  return ok({ items });
+}
+
+/** Ebeveyn alani: aktif arkadaslar + kartlari (kaldir/engelle icin). */
+export async function friendList(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendListResponse>> {
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+  const viewer = bandOf(env, me.value);
+  const rows = await env.deps.db.query<FriendDoc>(`players/${me.value.id}/friends`, [{ field: "status", op: "==", value: "active" }], 200);
+  const items: FriendListResponse["items"] = [];
+  for (const { id, data } of rows) items.push({ friendId: id, addedVia: data.addedVia, at: data.at, card: await cardFor(env.deps, id, viewer) });
+  return ok({ items });
+}
+
+/** Ebeveyn alani: engellenen profiller. Onay gerekmez (engeli yonetmek korumadir). */
+export async function blockList(env: Env, caller: Caller, raw: unknown): Promise<Res<BlockListResponse>> {
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  if (!EmptyRequest.safeParse(raw ?? {}).success) return fail("bad_request");
+  const viewer = bandOf(env, me.value);
+  const rows = await env.deps.db.query<{ at: number }>(`players/${me.value.id}/blocks`, [], 200);
+  const items: BlockListResponse["items"] = [];
+  for (const { id, data } of rows) items.push({ playerId: id, at: data.at, card: await cardFor(env.deps, id, viewer) });
+  return ok({ items });
+}
+
+/** Engeli kaldirir (yalnizca ebeveyn alanindan, docs/29 s3.8). Arkadaslik geri gelmez; yeniden eslesme mumkun olur. */
+export async function blockRemove(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  const parsed = BlockRemoveRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  await env.deps.db.delete(paths.block(me.value.id, parsed.data.playerId));
+  return ok(undefined);
 }
 
 /** Arkadas silme tek tarafli ve aninda; engelleme yeniden eslesmeyi kalici kapatir (docs/29 s3.8). */

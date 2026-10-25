@@ -34,15 +34,39 @@ export interface OpenedSnapshot {
   bytes?: Uint8Array;
 }
 
+/** Karşı profilin kartı (docs/29 §3.8): amblem + takma ad kimlikleri; ham ad yok. `nickText` yalnızca yetişkin izleyiciye (ADR 0010). */
+export interface PlayerCard {
+  nick: { adjId: string; nounId: string };
+  emblem: readonly [number, number, number];
+  nickText?: string;
+}
+
 export interface Friend {
   playerId: string;
   addedVia: "qr" | "code";
   status: "pending_parent" | "active" | "blocked";
+  /** Sunucudan gelen kart (çevrim içi uygulamalar doldurur; ebeveyn alanı için). */
+  card?: PlayerCard | null;
 }
 
 export interface FriendRequest {
   id: string;
   fromPlayerId: string;
+  /** Ebeveyn alanı alanları (çevrim içi uygulamalar doldurur). */
+  other?: PlayerCard;
+  side?: "from" | "to";
+  /** Bu tarafın ebeveyn onayı verildi mi / karşı taraf onayladı mı. */
+  mineApproved?: boolean;
+  theirApproved?: boolean;
+  /** Bu taraf için doğrulanabilir ebeveyn izni gerekir (13 altı; ülke eşiği altındaki 13-17). */
+  needsParent?: boolean;
+  expiresAt?: number;
+}
+
+export interface BlockedPlayer {
+  playerId: string;
+  at: number;
+  card: PlayerCard | null;
 }
 
 /** QR taranınca görünen önizleme (docs/29 §3.8 adım 2-3): ev sahibinin amblemi + takma adı ve eşleşme işareti. */
@@ -57,6 +81,8 @@ export interface Reaction {
   id: string;
   sticker: number;
   seen: boolean;
+  /** Gönderen profil (raporla / engelle için; çevrim içi uygulamalar doldurur). */
+  fromPlayerId?: string;
 }
 
 export interface Visit {
@@ -92,6 +118,9 @@ export interface SocialService {
   resolveRequest(requestId: string, decision: "approve" | "decline"): Promise<ServiceResult<void>>;
   removeFriend(friendId: string): Promise<ServiceResult<void>>;
   blockPlayer(playerId: string): Promise<ServiceResult<void>>;
+  /** Engellenen profiller (ebeveyn alanı). Engeli yalnızca `unblockPlayer` kaldırır. */
+  listBlocked(): Promise<ServiceResult<BlockedPlayer[]>>;
+  unblockPlayer(playerId: string): Promise<ServiceResult<void>>;
   getFriendIsland(friendId: string): Promise<ServiceResult<IslandCard>>;
   recordVisit(target: SnapshotRef): Promise<ServiceResult<Visit>>;
   /** `cell`/`targetUid`: çıkartmanın bırakıldığı yer (docs/29 §3.10 madde 2); verilmezse zemin hücresi 0. */
@@ -187,6 +216,12 @@ export class LocalSocialService implements SocialService {
     return now(UNAVAILABLE);
   }
   blockPlayer(_playerId: string): Promise<ServiceResult<void>> {
+    return now(UNAVAILABLE);
+  }
+  listBlocked(): Promise<ServiceResult<BlockedPlayer[]>> {
+    return now(sOk([]));
+  }
+  unblockPlayer(_playerId: string): Promise<ServiceResult<void>> {
     return now(UNAVAILABLE);
   }
   getFriendIsland(_friendId: string): Promise<ServiceResult<IslandCard>> {

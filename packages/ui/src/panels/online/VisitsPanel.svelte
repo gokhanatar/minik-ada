@@ -28,6 +28,13 @@
     if (r.ok) close();
     else note = r.code;
   }
+  async function dismiss(id: string) {
+    if (!source || busy) return;
+    busy = true;
+    const r = await source.dismissSticker(id);
+    busy = false;
+    note = r.ok ? "done" : r.code;
+  }
   async function stick(ownerId: string, n: number) {
     if (!source || busy) return;
     busy = true;
@@ -71,6 +78,19 @@
     {/if}
     {#if view.received > 0}
       <p class="note" role="status"><Icon id="icon.book.sticker" size={24} /><b dir="ltr">{m.number(view.received)}</b></p>
+    {/if}
+    {#if view.inbox.length > 0}
+      <!-- Gelen çıkartmalar: kaldır ya da raporla (ebeveyn kapısı gerekmez; docs/33 §3.5). Üzerinde yazı yoktur. -->
+      <ul class="inbox" data-inbox>
+        {#each view.inbox as r (r.id)}
+          <li class="in" data-reaction={r.id}>
+            <Icon id="icon.book.sticker" size={40} />
+            <span class="mi-label" class:hidden={!m.settings.labels}>{m.t(`ui.online.sticker.${r.sticker}`)}</span>
+            <IconButton icon="icon.place.warning" size={48} label={m.t("ui.online.report.title")} sleep={busy} onpress={() => source.reportSticker(r.id)} />
+            <IconButton icon="icon.act.delete" size={48} label={m.t("ui.online.visits.dismiss")} sleep={busy} onpress={() => dismiss(r.id)} />
+          </li>
+        {/each}
+      </ul>
     {/if}
     {#if note}
       <p class="note" role="status"><Icon id={note === "done" ? "icon.book.done" : "icon.place.blocked"} size={24} /> {m.has(`ui.online.note.${note}`) ? m.t(`ui.online.note.${note}`) : m.t("ui.online.note.generic")}</p>
@@ -152,6 +172,25 @@
   .row {
     display: flex;
     justify-content: center;
+  }
+  .inbox {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .in {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 18px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+  .in .mi-label {
+    flex: 1;
   }
   .note {
     display: flex;

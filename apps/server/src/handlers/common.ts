@@ -91,6 +91,9 @@ export async function rateLimit(deps: Deps, name: RateLimitName, key: string): P
   });
 }
 
+/** `requestId` bicimi (docs/40 s3.10): 8-64 karakter, harf/rakam/`_`/`-`. Dizge olmayan deger gecersizdir. */
+export const isRequestId = (v: unknown): boolean => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+
 /** `requestId` anahtarli idempotency: ayni istek ikinci kez calismaz, ilk sonuc doner (docs/40 s3.10). */
 export async function idempotent<T>(deps: Deps, uid: string, requestId: string, fn: () => Promise<Res<T>>, cacheable: (v: T) => boolean = () => true): Promise<Res<T>> {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return fail("bad_request_id");

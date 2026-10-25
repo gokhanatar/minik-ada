@@ -17,7 +17,7 @@ export function readFirebaseConfig(env: BuildEnv): FirebaseRuntimeConfig | null 
   if (!apiKey || !projectId || !appId) return null;
   const emulator = s(env["VITE_FIREBASE_EMULATOR"]) === "1";
   const siteKey = s(env["VITE_APPCHECK_SITE_KEY"]);
-  // Emülatörde hata ayıklama belirteci; gerçek projede reCAPTCHA Enterprise anahtarı ZORUNLU.
+  // Emülatörde yerel sahte belirteç (ağa çıkmaz); gerçek projede reCAPTCHA Enterprise anahtarı ZORUNLU.
   if (!emulator && !siteKey) return null;
   const host = s(env["VITE_FIREBASE_EMULATOR_HOST"]);
   return {
@@ -28,10 +28,23 @@ export function readFirebaseConfig(env: BuildEnv): FirebaseRuntimeConfig | null 
       storageBucket: s(env["VITE_FIREBASE_STORAGE_BUCKET"]) || `${projectId}.appspot.com`,
       appId,
     },
-    appCheck: emulator ? { provider: "debug" } : { provider: "recaptcha_enterprise", siteKey },
+    appCheck: emulator ? { provider: "custom", getToken: async () => emulatorAppCheckToken(projectId, Date.now()) } : { provider: "recaptcha_enterprise", siteKey },
     ...(s(env["VITE_FIREBASE_REGION"]) ? { region: s(env["VITE_FIREBASE_REGION"]) } : {}),
     ...(emulator ? { emulator: host ? { host } : {} } : {}),
   };
+}
+
+const b64url = (o: unknown): string => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+/**
+ * YALNIZCA emülatör: ağa çıkmayan, imzasız JWT biçimli App Check belirteci (emülatör imzayı doğrulamaz, yalnızca belirtecin varlığını
+ * ister). Gerçek projede kullanılmaz (`readFirebaseConfig` yalnız `VITE_FIREBASE_EMULATOR=1` iken seçer); gerçek App Check
+ * hata ayıklama sağlayıcısı dış ağa çıkardı, e2e'de dış istek sıfır olmalıdır.
+ */
+export function emulatorAppCheckToken(projectId: string, nowMs: number): { token: string; expireTimeMillis: number } {
+  const now = Math.floor(nowMs / 1000);
+  const token = `${b64url({ alg: "RS256", typ: "JWT" })}.${b64url({ iss: `https://firebaseappcheck.googleapis.com/${projectId}`, sub: "emulator", aud: [`projects/${projectId}`], iat: now, exp: now + 3600 })}.sig`;
+  return { token, expireTimeMillis: nowMs + 3_600_000 };
 }
 
 export const cdnBase = (env: BuildEnv): string => s(env["VITE_CONTENT_CDN"]).replace(/\/+$/, "");

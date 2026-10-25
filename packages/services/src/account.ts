@@ -1,3 +1,4 @@
+import type { DataSummaryResponse } from "@minik/schema";
 import { Listeners, now, sOk, UNAVAILABLE, type ServiceResult, type Unsubscribe } from "./result";
 
 /** Hesap (docs/40 §3.2). 1.0: yalnızca yerel `playerId` + `deviceId`; bağlama yok (K0). */
@@ -40,6 +41,24 @@ export interface DeletionTicket {
   scope: "profile" | "account";
   /** Yerel silme akışı uygulamada başlatıldı mı (docs/33 §3.12). */
   local: boolean;
+  /** Sunucu silmesinde kalıcı silmenin başlayacağı an (ms): bundan önce geri alınabilir (30 gün pencere). */
+  executeAfter?: number;
+}
+
+/** Bekleyen hesap silme (sunucu): pencere içinde `cancelDeletion(requestId)` ile geri alınır. */
+export interface DeletionStatus {
+  state: "none" | "requested";
+  requestId: string | null;
+  executeAfter: number | null;
+}
+
+/** Sunucudaki verinin özeti (ebeveyn alanı "veriyi incele"); tel sözleşmesiyle aynı tür. */
+export type DataReview = DataSummaryResponse;
+
+/** Sunucudan indirilen veri paketi (zip): ebeveyn kapısı sonrası paylaşılır/kaydedilir. */
+export interface RemoteExport {
+  fileName: string;
+  bytes: Uint8Array;
 }
 
 export interface ExportTicket {
@@ -71,6 +90,12 @@ export interface AccountService {
   requestDeletion(scope: "profile" | "account", immediate: boolean): Promise<ServiceResult<DeletionTicket>>;
   cancelDeletion(ticketId: string): Promise<ServiceResult<void>>;
   requestDataExport(): Promise<ServiceResult<ExportTicket>>;
+  /** Sunucudaki verinin özeti (uyum C-04). Yerel uygulama: `unavailable`. */
+  reviewData(): Promise<ServiceResult<DataReview>>;
+  /** Sunucu veri paketini (zip) oluşturur ve indirir (uyum C-04). Yerel uygulama: `unavailable`. */
+  exportRemoteData(): Promise<ServiceResult<RemoteExport>>;
+  /** Bekleyen hesap silme durumu (sunucu belgesinden). Yerel uygulama: her zaman `none`. */
+  getDeletionStatus(): Promise<ServiceResult<DeletionStatus>>;
   onChange(listener: (s: AccountState) => void): Unsubscribe;
 }
 
@@ -137,6 +162,15 @@ export class LocalAccountService implements AccountService {
   requestDataExport(): Promise<ServiceResult<ExportTicket>> {
     this.deps.onExport?.();
     return now(sOk({ kind: "local_file" }));
+  }
+  reviewData(): Promise<ServiceResult<DataReview>> {
+    return now(UNAVAILABLE);
+  }
+  exportRemoteData(): Promise<ServiceResult<RemoteExport>> {
+    return now(UNAVAILABLE);
+  }
+  getDeletionStatus(): Promise<ServiceResult<DeletionStatus>> {
+    return now(sOk({ state: "none" as const, requestId: null, executeAfter: null }));
   }
   onChange(listener: (s: AccountState) => void): Unsubscribe {
     return this.listeners.add(listener);

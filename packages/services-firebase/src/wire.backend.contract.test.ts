@@ -4,6 +4,7 @@ import {
   accountBackendContract,
   audienceKidsContract,
   purchaseBackendContract,
+  rightsBackendContract,
   socialBackendContract,
   WireCallError,
   type WebhookOptions,
@@ -87,10 +88,12 @@ function emulatorHarness(): WireHarness {
 accountBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 socialBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 purchaseBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
+rightsBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 
 audienceKidsContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", () => fakeAdapterHarness("kids"));
 
 accountBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 socialBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 purchaseBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
+rightsBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 

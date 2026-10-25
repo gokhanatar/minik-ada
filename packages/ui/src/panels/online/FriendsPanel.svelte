@@ -80,12 +80,13 @@
     </div>
 
     {#if view.pending.length > 0}
+      <!-- Kabul/ret yalnızca Ebeveyn alanındadır (docs/29 §3.8): burada bekleyen isteklerin yalnızca göstergesi var. -->
       <ul class="list" data-pending>
         {#each view.pending as p (p.id)}
-          <li class="row2" aria-label={m.t("ui.online.friends.pending.aria")}>
+          <li class="row2" aria-label={m.t("ui.online.friends.pending.aria")} data-waiting>
             <Icon id="icon.world.friends" size={40} />
-            <IconButton icon="confirm" size={TARGET} variant="confirm" label={m.t("ui.online.friends.approve")} attention sleep={busy} onpress={() => run(() => source.resolve(p.id, "approve"))} />
-            <IconButton icon="icon.act.cancel" size={TARGET} variant="cancel" label={m.t("ui.online.friends.decline")} sleep={busy} onpress={() => run(() => source.resolve(p.id, "decline"))} />
+            <Icon id="icon.st.locked" size={32} />
+            <span class="mi-label" class:hidden={!m.settings.labels}>{m.t("ui.online.friends.waiting_parent")}</span>
           </li>
         {/each}
       </ul>
@@ -97,7 +98,6 @@
           <li class="row2" data-status={f.status} aria-label={m.t("ui.online.friends.friend.aria")}>
             <Icon id="icon.world.friends" size={40} />
             <span class="glyphs" aria-hidden="true">{#each f.glyphs as g}<Icon id={g} size={28} />{/each}</span>
-            <IconButton icon="icon.act.delete" size={TARGET} variant="danger" label={m.t("ui.online.friends.remove")} sleep={busy} onpress={() => run(() => source.remove(f.playerId))} />
           </li>
         {/each}
       </ul>

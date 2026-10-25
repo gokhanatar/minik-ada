@@ -8,7 +8,8 @@
     "build:functions": "node scripts/build-functions.mjs",
     "emulators": "firebase emulators:start --project minik-dev",
     "test:emulator": "node scripts/run-emulator-tests.mjs",
-    "test:contract": "node scripts/run-contract-tests.mjs"
+    "test:contract": "node scripts/run-contract-tests.mjs",
+    "test:e2e-online": "node scripts/run-online-e2e.mjs"
   },
   "dependencies": {
     "@minik/core": "workspace:*",

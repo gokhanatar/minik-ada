@@ -1,6 +1,6 @@
 import { childMode, idIndex, type Store } from "@minik/core";
 import { isGateTokenValid, type GateToken, type ParentGate } from "@minik/platform";
-import type { DispatchResult, LocaleOption, SettingsPort, SupportInfo } from "@minik/ui";
+import type { DispatchResult, LocaleOption, OnlineParentPort, SettingsPort, SupportInfo } from "@minik/ui";
 import { encodeSupportCode, type DiagSummary } from "./support-code";
 
 /**
@@ -28,6 +28,8 @@ export interface SettingsPortDeps {
   diag(): DiagSummary;
   /** Destek ekranındaki ek özet satırları (yalnızca sayaç/durum). */
   diagLines?(d: DiagSummary): SupportInfo["lines"];
+  /** Çevrim içi ebeveyn girişleri (yalnızca `VITE_ONLINE=1` derlemesinde katman kurulunca); her okumada yeniden sorulur. */
+  online?(): OnlineParentPort | null;
 }
 
 export interface SettingsPortHandle extends SettingsPort {
@@ -43,6 +45,9 @@ export function createSettingsPort(d: SettingsPortDeps): SettingsPortHandle {
   const set = (patch: Record<string, unknown>, gated: boolean) => res(d.store.dispatch({ type: "settings.set", payload: { set: patch, ...(gated ? { gate: "settings" } : {}) } }));
 
   return {
+    get online() {
+      return d.online?.() ?? undefined;
+    },
     locales(): LocaleOption[] {
       return d.i18n.available().map((code) => ({ code, name: d.localeName(code) }));
     },

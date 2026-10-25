@@ -89,6 +89,11 @@ export interface FriendRequestDoc {
   via: "qr" | "code";
   state: FriendRequestState;
   parentOk: { from: boolean; to: boolean };
+  /**
+   * Her tarafın onayını veren hesap (`uid`): ebeveyn izni gereken tarafta etkinleştirme, onayın o profilin SAHİBİ ve
+   * doğrulanmış ebeveyn izni olan hesaptan geldiğini yeniden denetler (savunma katmanı; yalnız sunucu yazar).
+   */
+  approvedBy?: { from?: string; to?: string };
   createdAt: Ms;
   expiresAt: Ms;
 }

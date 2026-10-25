@@ -38,12 +38,14 @@ export class FirebaseModerationService implements ModerationService {
   async checkDrawing(_id: string): Promise<ServiceResult<NameStatus>> {
     return this.d.runtime.auth.uid() === null ? sOk("local_ok") : sErr("unavailable");
   }
-  async report(target: { kind: "island" | "creation" | "name"; id: string }, reason: string): Promise<ServiceResult<void>> {
+  async report(target: { kind: "island" | "creation" | "name" | "profile"; id: string }, reason: string, note?: string): Promise<ServiceResult<void>> {
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
     // Tel sözleşmesi (docs/33 §3.5, `social-wire`): hedef türü + kimlik + dört resimli kategoriden biri.
     // Servis arayüzündeki `creation` (yayımlanmış plan) -> `plan`, `name` (ad/profil) -> `profile`.
     const category = ReportCategoryWire.safeParse(reason);
-    const request: ReportRequest = { requestId: newRequestId("rp"), targetType: target.kind === "island" ? "island" : target.kind === "creation" ? "plan" : "profile", targetId: target.id, category: category.success ? category.data : "other" };
+    // Not yalnızca isteğe bağlı ve en çok 200 karakter; 13 altında sunucu saklamaz (arayüz zaten sormaz).
+    const text = note?.trim().slice(0, 200);
+    const request: ReportRequest = { requestId: newRequestId("rp"), targetType: target.kind === "island" ? "island" : target.kind === "creation" ? "plan" : "profile", targetId: target.id, category: category.success ? category.data : "other", ...(text ? { note: text } : {}) };
     const r = await callWire(this.d.runtime, "report", request, ReportResponse);
     return r.ok ? sOk(undefined) : r;
   }
