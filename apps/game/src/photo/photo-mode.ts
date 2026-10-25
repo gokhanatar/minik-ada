@@ -82,6 +82,12 @@ export interface PhotoModeDeps {
   subjectTargets?: () => readonly SubjectTarget[];
   /** "Yakında" yer tutucusu (çevrim içi paylaşım) görünsün mü; verilmezse görünmez. Ağ isteği yok. */
   soon?: () => boolean;
+  /**
+   * Çevrim içi paylaşım (docs/30 §3.9): katman kurulu ve yayın bayrağı açıksa gerçek akışı açan işlev, aksi halde null.
+   * 1.5'te fotoğrafın kendisi sunucuya GİTMEZ (fotoğraf UGC yüzeyi yok, docs/32); çevrim içi paylaşım = arkadaşlara plan yayını
+   * (Dünya > Planlar > Yayınla). Dış ağa açık bağlantı yoktur.
+   */
+  online?: () => (() => void) | null;
 }
 
 export interface PhotoMode {
@@ -461,6 +467,15 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       }
     }, 60).dataset["photo"] = "card";
     btn(row, label("photo.ui.share"), SHARE_SVG, () => void shareCurrent(), 60).dataset["photo"] = "share";
+    const goOnline = d.soon?.() ? null : (d.online?.() ?? null);
+    if (goOnline) {
+      // Gerçek akış: foto modundan çıkılır (kabuk arayüz geri gelir), sonra plan yayını paneli açılır.
+      btn(row, label("ui.online.publish.title"), iconSvg("icon.world.share", null), () => {
+        wrap.remove();
+        toggle();
+        goOnline();
+      }, 60).dataset["photo"] = "share-online";
+    }
     if (d.soon?.()) {
       // Çevrim içi paylaşım henüz yok: soluk düğme + filiz rozeti, basınca "Yakında" balonu (ağ yok).
       const sb = btn(row, () => `${label("ui.soon.share")}, ${label("ui.soon.badge")}`, iconSvg("icon.world.share", null), () => {

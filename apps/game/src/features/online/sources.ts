@@ -1,7 +1,7 @@
 import type { GateScope } from "@minik/platform";
 import type { AudienceMode } from "@minik/schema";
 import type { onlinePanel as O } from "@minik/ui";
-import type { CloudBackup, ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, PlayerCard, Reaction, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
+import type { CloudBackup, ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, PlayerCard, PublishedPlan, Reaction, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
 import { AGE_WHEEL, decideGate, resultFromAge, type AgeGateStore } from "./age-gate";
 
 /**
@@ -47,6 +47,10 @@ export interface OnlineEnv {
   onRemoteVisit(ref: { ownerId: string; snapshotVer: number }): void;
   /** Ziyaretten eve dön. */
   leaveVisit(): void;
+  /** Yerel plan rafı (yayın adayları; küçük resim ref'i yereldir ve sunucuya gitmez). */
+  planShelf(): readonly O.PublishCandidate[];
+  /** Plan dosyası (`MNKP` zarfı). `withName` false ise ad çıkarılır (yalnızca amblem). Taslak/bilinmeyen plan: null. */
+  planFile(id: number, withName: boolean): Uint8Array | null;
 }
 
 const STICKERS = 8;
@@ -378,7 +382,7 @@ export function consentSource(env: OnlineEnv): O.ConsentSource {
         mode: g.need ? "parent" : g.rules.consent,
         state,
         scopes,
-        offered: { cloudSave: env.flag("online.sync"), friends: social, stickers: social, publish: false },
+        offered: { cloudSave: env.flag("online.sync"), friends: social, stickers: social, publish: env.flag("online.publish") },
         pendingUntil,
         band: g.need ? null : g.band,
       };
@@ -646,6 +650,160 @@ export function reportSource(env: OnlineEnv, target: ReportTarget): O.ReportSour
       if (target.kind === "island") env.leaveVisit();
       done();
       return { ok: true };
+    },
+  };
+}
+
+// ---- Plan yayını (B4) ----------------------------------------------------------------------------------------------
+
+/** Yükleme sonrası sunucu belgesini yoklama: sıklık ve toplam süre (tetikleyici saniyeler içinde biter). */
+const PUBLISH_POLL_MS = 1500;
+const PUBLISH_POLL_MAX = 20;
+
+/**
+ * Plan yayını (docs/30 §3.9, docs/32, docs/33 §3.4/§3.6). Kaynak yalnızca ister; kararı SUNUCU verir:
+ *  - 13 altı: yayın izni (doğrulanmış ebeveyn izni kapsamı `publishPlans`) + ebeveyn kapısı (`share`); ad yok (yalnız amblem).
+ *  - 13-17: kapalı küme, ad yok; yetişkin: serbest ad, önce `moderationCheck` (sunucu süzgeci), sonra insan incelemesi.
+ *  - Küçük resim yereldir (önizleme); sunucuya hiç gitmez. Durum: bekliyor / yayında / reddedildi (bildirim yok, Dünya'da durum).
+ */
+export function publishSource(env: OnlineEnv): O.PublishSource {
+  const sig = new Signal();
+  let published: PublishedPlan[] = [];
+  let loaded = false;
+  /** Yüklendi ama sunucu belgesi henüz görünmeyen planlar (bekliyor gibi gösterilir) + yerel küçük resim. */
+  const local = new Map<string, { thumbRef: string | null; name: string | null; parts: number; polls: number }>();
+  const thumbs = new Map<string, string | null>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const mode = (): { closed: boolean; gate: boolean } => {
+    const g = decideGate(env.audienceMode, env.ageGate.read());
+    const band = g.need ? "under_13" : g.band;
+    return { closed: band !== "adult", gate: band === "under_13" };
+  };
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const r = await env.services().social.listPublishedPlans();
+    if (r.ok) {
+      published = r.value;
+      for (const p of r.value) local.delete(p.planId);
+      loaded = true;
+    }
+    sig.notify();
+    return out(r);
+  };
+  const poll = (): void => {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void refresh().then(() => {
+        for (const [id, l] of [...local]) {
+          if (++l.polls > PUBLISH_POLL_MAX) local.delete(id);
+        }
+        if (local.size > 0) poll();
+        else sig.notify();
+      });
+    }, PUBLISH_POLL_MS);
+  };
+  void refresh();
+
+  const status = (s: PublishedPlan["status"]): O.PublishStatusView => (s === "approved" ? "approved" : s === "rejected" ? "rejected" : "pending");
+  return {
+    view: () => {
+      const md = mode();
+      const rows: O.PublishedRow[] = [
+        ...[...local].map(([planId, l]) => ({ planId, status: "pending" as const, name: l.name, parts: l.parts, reason: null, thumbRef: l.thumbRef, uploading: true })),
+        ...published.map((p) => ({ planId: p.planId, status: status(p.status), name: p.name ?? null, parts: p.parts, reason: p.status === "rejected" ? (p.reason ?? "review") : null, thumbRef: thumbs.get(p.planId) ?? null, uploading: false })),
+      ];
+      return { enabled: env.services().social.capabilities().publishPlans, loaded, nameMode: md.closed ? "closed" : "free", needsGate: md.gate, candidates: env.planShelf(), published: rows };
+    },
+    subscribe(fn) {
+      return sig.subscribe(fn);
+    },
+    refresh,
+    async publish(id, opts) {
+      const social = env.services().social;
+      if (!social.capabilities().publishPlans) return { ok: false, code: "consent_required" };
+      const cand = env.planShelf().find((c) => c.id === id);
+      if (!cand || cand.draft) return { ok: false, code: "invalid" };
+      const md = mode();
+      const useName = !md.closed && opts.withName && cand.name !== null;
+      // 13 altı: ebeveyn kapısı (dışarı çıkan içerik; docs/30 §3.2, ADR 0010).
+      if (md.gate && !(await env.gate("share"))) return denied;
+      // Yetişkin serbest adı: sunucu ad süzgeci önce sorulur (reddedilen ad hiç yüklenmez; kategori gösterilmez).
+      if (useName) {
+        const c = await env.services().moderation.checkName(cand.name!, env.locale());
+        if (!c.ok) return out(c);
+        if (c.value === "local_blocked" || c.value === "rejected") return { ok: false, code: "name_blocked" };
+      }
+      const file = env.planFile(id, useName);
+      if (!file) return { ok: false, code: "invalid" };
+      const r = await social.publishPlan({ file });
+      if (!r.ok) return out(r);
+      local.set(r.value.planId, { thumbRef: cand.thumbRef, name: useName ? cand.name : null, parts: cand.parts, polls: 0 });
+      thumbs.set(r.value.planId, cand.thumbRef);
+      sig.notify();
+      poll();
+      return { ok: true };
+    },
+    async unpublish(planId) {
+      const r = await env.services().social.unpublishPlan(planId);
+      if (r.ok) local.delete(planId);
+      await refresh();
+      return out(r);
+    },
+    async openConsent() {
+      if (!(await env.gate("settings"))) return denied;
+      env.openPanel("consent", consentSource(env));
+      return { ok: true };
+    },
+  };
+}
+
+// ---- Ziyaretçi defteri (B4) ----------------------------------------------------------------------------------------
+
+/**
+ * Ziyaretçi defteri (docs/29 §3.10): adana bırakılan çıkartmalar. Gönderen kartı arkadaş listesinden gelir (sunucu kartı BANT kuralına
+ * göre süzer: 13 altı izleyiciye yetişkinin serbest adı gitmez); arkadaşlığı biten göndericinin kartı yoktur (silüet). Kaldır ve raporla
+ * ebeveyn kapısı istemez (docs/33 §3.5); rapor edilen çıkartma defterden hemen kalkar.
+ */
+export function guestbookSource(env: OnlineEnv): O.GuestbookSource {
+  const sig = new Signal();
+  let items: Reaction[] = [];
+  const cards = new Map<string, PlayerCard | null>();
+  let loaded = false;
+
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const s = env.services().social;
+    const [f, st] = await Promise.all([s.listFriends(), s.listReceivedStickers()]);
+    if (f.ok) for (const x of f.value) cards.set(x.playerId, x.card ?? null);
+    if (st.ok) items = st.value.items;
+    loaded = true;
+    sig.notify();
+    return firstError([st]);
+  };
+  void refresh();
+
+  return {
+    view: () => ({
+      enabled: env.services().social.capabilities().stickers,
+      loaded,
+      items: [...items]
+        .sort((a, b) => (b.at ?? 0) - (a.at ?? 0) || (a.id < b.id ? -1 : 1))
+        .map((r) => ({ id: r.id, sticker: r.sticker, fromPlayerId: r.fromPlayerId ?? null, card: cardView(r.fromPlayerId ? cards.get(r.fromPlayerId) : null), at: r.at ?? null })),
+    }),
+    subscribe(fn) {
+      const offs = [sig.subscribe(fn), env.services().social.onChange(() => void refresh())];
+      return () => offs.forEach((off) => off());
+    },
+    refresh,
+    async remove(id) {
+      const r = await env.services().social.dismissSticker(id);
+      await refresh();
+      return out(r);
+    },
+    report(id) {
+      const r = items.find((x) => x.id === id);
+      if (!r?.fromPlayerId) return;
+      env.openPanel("report", reportSource(env, { kind: "sticker", reactionId: id, fromPlayerId: r.fromPlayerId, after: () => void refresh() }));
     },
   };
 }

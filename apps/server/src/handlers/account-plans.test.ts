@@ -8,7 +8,9 @@ import type { AccountDoc, ConsentDoc, IslandMetaDoc, ModerationQueueItem, Player
 import { storagePaths } from "./common";
 import { AccountLinkResponse, type AccountLinkRequest } from "@minik/schema";
 import { accountLink, consentGrant, consentRevoke, onUserCreate, profileClaims, profileCreate } from "./account";
-import { planPublish } from "./plans";
+import { moderationDecide } from "./moderation";
+import { planList, planPublish, planUnpublish } from "./plans";
+import { makeFriends } from "../testing/fixtures";
 
 const UID = "uid-parent";
 
@@ -127,14 +129,66 @@ describe("planPublish", () => {
     return path;
   };
 
-  it("arkadas kitlesi: dogrulanir, otomatik onaylanir, onayli yola tasinir, kutu bosalir", async () => {
+  it("arkadas kitlesi (13 alti, adsiz): dogrulanir, otomatik onaylanir, onayli yola tasinir, kutu bosalir", async () => {
     const t = await setup();
-    const path = await put(t, "planAAAA1", planFile("Mavi Kule"));
+    const path = await put(t, "planAAAA1", planFile(null));
     const r = await planPublish(t.env, path, "friends");
     expect(r).toEqual({ ok: true, value: { planId: "planAAAA1", status: "approved" } });
     expect(await t.blobs.get(path)).toBeUndefined();
     expect(await t.blobs.get(storagePaths.plan("planAAAA1"))).toBeDefined();
-    expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planAAAA1")).toMatchObject({ ownerId: PLAYER_A, status: "approved", audience: "friends", name: { text: "Mavi Kule" } });
+    expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planAAAA1")).toMatchObject({ ownerId: PLAYER_A, status: "approved", audience: "friends", name: {} });
+  });
+  it("kapali kume: 13 alti ve 13-17 plan ADI yayinlayamaz (name_not_allowed); kids kipinde yetiskin de 13 alti sayilir", async () => {
+    const child = await setup();
+    expect(await planPublish(child.env, await put(child, "planCCCC1", planFile("Mavi Kule")), "friends")).toMatchObject({ ok: false, code: "name_not_allowed" });
+    expect(await child.blobs.get(storagePaths.planIncoming(PLAYER_A, "planCCCC1"))).toBeUndefined();
+    expect(await child.db.get<PublishedPlanDoc>("publishedBlueprints/planCCCC1")).toMatchObject({ status: "rejected", reason: "name_not_allowed" });
+    const teen = makeEnv();
+    await seedPlayer(teen, { uid: UID, pid: PLAYER_A, ageBand: "13_15", features: ["publishPlans"] });
+    expect(await planPublish(teen.env, await put(teen, "planCCCC2", planFile("Mavi Kule")), "friends")).toMatchObject({ code: "name_not_allowed" });
+    const kids = makeEnv({ audienceMode: "kids" });
+    await seedPlayer(kids, { uid: UID, pid: PLAYER_A, ageBand: "adult", features: ["publishPlans"], adultVerified: true });
+    expect(await planPublish(kids.env, await put(kids, "planCCCC3", planFile("Mavi Kule")), "friends")).toMatchObject({ code: "name_not_allowed" });
+    expect(await planPublish(kids.env, await put(kids, "planCCCC4", planFile("Mavi Kule")), "public")).toMatchObject({ code: "public_not_allowed" });
+  });
+  it("yetiskinin serbest adi insan incelemesine duser (pending + kuyruk); moderator onaylayinca yayinda, reddedince reddedildi", async () => {
+    const t = await setup({ ageBand: "adult" });
+    expect(await planPublish(t.env, await put(t, "planDDDD1", planFile("Mavi Kule")), "friends")).toEqual({ ok: true, value: { planId: "planDDDD1", status: "pending" } });
+    expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planDDDD1")).toMatchObject({ status: "pending", nameStatus: "pending" });
+    const q = await t.db.get<ModerationQueueItem>("moderationQueue/plan_planDDDD1");
+    expect(q).toMatchObject({ targetType: "plan", reason: "name_pending", state: "open", audience: "friends", ownerAgeBand: "adult", text: "Mavi Kule" });
+    const mod = { ...caller("uid-mod", null), moderator: true };
+    expect(await moderationDecide(t.env, mod, { queueId: "plan_planDDDD1", decision: "approve" })).toEqual({ ok: true, value: { status: "approved" } });
+    expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planDDDD1")).toMatchObject({ status: "approved", nameStatus: "approved" });
+    expect(await planPublish(t.env, await put(t, "planDDDD2", planFile("Mavi Kule")), "friends")).toMatchObject({ ok: true, value: { status: "pending" } });
+    await moderationDecide(t.env, mod, { queueId: "plan_planDDDD2", decision: "reject", rule: "offensive" });
+    expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planDDDD2")).toMatchObject({ status: "rejected", nameStatus: "rejected" });
+  });
+  it("adsiz yetiskin plani arkadas kitlesinde otomatik yayinda (kuyruk yok)", async () => {
+    const t = await setup({ ageBand: "adult" });
+    expect(await planPublish(t.env, await put(t, "planDDDD3", planFile(null)), "friends")).toMatchObject({ ok: true, value: { status: "approved" } });
+    expect(await t.db.query("moderationQueue")).toEqual([]);
+  });
+  it("planId baska profilin planiyla cakisirsa belge ele gecirilmez (plan_id_taken); ayni yukleme tekrar islenirse kota harcanmaz", async () => {
+    const t = await setup();
+    await seedPlayer(t, { uid: "uid-b", pid: PLAYER_B, features: ["publishPlans"] });
+    expect((await planPublish(t.env, await put(t, "planEEEE1", planFile(null)), "friends")).ok).toBe(true);
+    const before = await t.db.get<PublishedPlanDoc>("publishedBlueprints/planEEEE1");
+    const stolen = `plans-incoming/${PLAYER_B}/planEEEE1.minikplan`;
+    await t.blobs.put(stolen, planFile(null), "application/x-minik-plan");
+    expect(await planPublish(t.env, stolen, "friends")).toMatchObject({ ok: false, code: "plan_id_taken" });
+    expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planEEEE1")).toEqual(before);
+    expect(await t.blobs.get(stolen)).toBeUndefined();
+    // Tetikleyici yeniden denemesi: mevcut sonuc, 6. istek de ratelimit yemez.
+    for (let i = 0; i < 4; i++) expect((await planPublish(t.env, await put(t, `planEEEF${i}`, planFile(null)), "friends")).ok).toBe(true);
+    const again = await put(t, "planEEEE1", planFile(null));
+    expect(await planPublish(t.env, again, "friends")).toEqual({ ok: true, value: { planId: "planEEEE1", status: "approved" } });
+    expect((await planPublish(t.env, await put(t, "planEEEG1", planFile(null)), "friends")).ok).toBe(false);
+  });
+  it("emulatorde asgari hesap yasi kapatilabilir (planMinAgeMs); uretimde 7 gun", async () => {
+    const young = await setup({ days: 0 });
+    young.env.planMinAgeMs = 0;
+    expect((await planPublish(young.env, await put(young, "planFFFF1", planFile(null)), "friends")).ok).toBe(true);
   });
   it("cocuk profili herkese acik yayinlayamaz; yetiskin 'public' insan incelemesine duser", async () => {
     const child = await setup();
@@ -151,11 +205,11 @@ describe("planPublish", () => {
     const young = await setup({ days: 2 });
     expect(await planPublish(young.env, await put(young, "planAAAA5", planFile("Ada")), "friends")).toMatchObject({ code: "account_too_new" });
     const t = await setup();
-    for (let i = 0; i < 5; i++) expect((await planPublish(t.env, await put(t, `planBBBB${i}`, planFile("Ada")), "friends")).ok).toBe(true);
-    expect(await planPublish(t.env, await put(t, "planBBBB9", planFile("Ada")), "friends")).toMatchObject({ code: "rate_limited" });
+    for (let i = 0; i < 5; i++) expect((await planPublish(t.env, await put(t, `planBBBB${i}`, planFile(null)), "friends")).ok).toBe(true);
+    expect(await planPublish(t.env, await put(t, "planBBBB9", planFile(null)), "friends")).toMatchObject({ code: "rate_limited" });
   });
   it("yasakli ad / bozuk dosya / yanlis yol reddedilir ve kutudan silinir", async () => {
-    const t = await setup();
+    const t = await setup({ ageBand: "adult" });
     t.env.extraLists = { exact: ["yasakli"] };
     const bad = await put(t, "planAAAA6", planFile("yasakli"));
     expect(await planPublish(t.env, bad, "friends")).toMatchObject({ code: "name_blocked" });
@@ -220,5 +274,84 @@ describe("accountLink (docs/40 s3.2 adim 3)", () => {
     expect(await link(t, UID, { requestId: "link0007", playerId: "not-a-uuid" })).toMatchObject({ code: "bad_player_id" });
     expect(await accountLink(t.env, caller(UID, null), { playerId: PLAYER_A, deviceId: DEVICE_1 })).toMatchObject({ code: "bad_request" });
     expect(await accountLink(t.env, caller(UID, null, { appCheck: false }), {})).toMatchObject({ code: "app_check_required" });
+  });
+});
+
+describe("planList / planUnpublish (B4)", () => {
+  async function two(): Promise<{ t: TestEnv; put: (pid: string, id: string, bytes: Uint8Array) => Promise<string> }> {
+    const t = makeEnv();
+    await seedPlayer(t, { uid: UID, pid: PLAYER_A, ageBand: "adult", features: ["publishPlans", "friendsVisit"], adultVerified: true });
+    await seedPlayer(t, { uid: "uid-b", pid: PLAYER_B, ageBand: "under_13", features: ["publishPlans", "friendsVisit"] });
+    const put = async (pid: string, id: string, bytes: Uint8Array): Promise<string> => {
+      const path = storagePaths.planIncoming(pid, id);
+      await t.blobs.put(path, bytes, "application/x-minik-plan");
+      return path;
+    };
+    return { t, put };
+  }
+
+  it("mine: her durum + ret KATEGORISI (ham kod degil); baska profilin plani gorunmez; onay gerekmez", async () => {
+    const { t, put } = await two();
+    await planPublish(t.env, await put(PLAYER_A, "planGGGG1", planFile("Mavi Kule")), "friends");
+    await planPublish(t.env, await put(PLAYER_A, "planGGGG2", planFile(null)), "friends");
+    await planPublish(t.env, await put(PLAYER_A, "planGGGG3", new Uint8Array([1, 2, 3])), "friends");
+    await planPublish(t.env, await put(PLAYER_B, "planGGGG4", planFile(null)), "friends");
+    const r = await planList(t.env, caller(UID, PLAYER_A), { scope: "mine" });
+    expect(r.ok && r.value.items.map((i) => [i.planId, i.status, i.reason ?? null]).sort()).toEqual([
+      ["planGGGG1", "pending", null],
+      ["planGGGG2", "approved", null],
+      ["planGGGG3", "rejected", "plan"],
+    ]);
+    expect(r.ok && r.value.items.find((i) => i.planId === "planGGGG1")?.name).toBe("Mavi Kule");
+    // onay geri cekilse de sahibi kendi planlarini gorur ve geri cekebilir
+    await t.db.set(`accounts/${UID}/consents/${PLAYER_A}`, { state: "revoked", features: {}, policyVersion: "1", method: "test", at: 1 });
+    expect((await planList(t.env, caller(UID, PLAYER_A), { scope: "mine" })).ok).toBe(true);
+    expect(await planList(t.env, caller(UID, PLAYER_A), { scope: "x" })).toMatchObject({ ok: false, code: "bad_request" });
+    expect(await planList(t.env, caller(UID, PLAYER_A, { appCheck: false }), { scope: "mine" })).toMatchObject({ ok: false });
+  });
+
+  it("friends: yalniz aktif arkadasin ONAYLI plani; bekleyen/reddedilen/yabanci gorunmez; 13 alti izleyiciye serbest ad gitmez", async () => {
+    const { t, put } = await two();
+    await planPublish(t.env, await put(PLAYER_A, "planHHHH1", planFile("Mavi Kule")), "friends");
+    await moderationDecide(t.env, { ...caller("uid-mod", null), moderator: true }, { queueId: "plan_planHHHH1", decision: "approve" });
+    await planPublish(t.env, await put(PLAYER_A, "planHHHH2", planFile("Bekleyen")), "friends");
+    await planPublish(t.env, await put(PLAYER_A, "planHHHH3", planFile(null)), "friends");
+    // Arkadas degil: hicbir sey yok.
+    const none = await planList(t.env, caller("uid-b", PLAYER_B), { scope: "friends" });
+    expect(none).toEqual({ ok: true, value: { items: [] } });
+    await makeFriends(t, PLAYER_A, PLAYER_B);
+    const asChild = await planList(t.env, caller("uid-b", PLAYER_B), { scope: "friends" });
+    expect(asChild.ok && asChild.value.items.map((i) => i.planId).sort()).toEqual(["planHHHH1", "planHHHH3"]);
+    expect(asChild.ok && asChild.value.items.every((i) => i.name === undefined && i.owner !== undefined)).toBe(true);
+    // Onay yok -> consent_required.
+    await t.db.set(`accounts/uid-b/consents/${PLAYER_B}`, { state: "revoked", features: {}, policyVersion: "1", method: "test", at: 1 });
+    expect(await planList(t.env, caller("uid-b", PLAYER_B), { scope: "friends" })).toMatchObject({ ok: false, code: "consent_required" });
+  });
+
+  it("friends: yetiskin izleyiciye ad gider; moderator reddettigi plan hic gorunmez", async () => {
+    const { t, put } = await two();
+    await seedPlayer(t, { uid: "uid-c", pid: "7d3e4cbf-2b5f-4c9d-9e33-4a0b8f6c3d92", ageBand: "adult", features: ["publishPlans", "friendsVisit"], adultVerified: true });
+    const C = "7d3e4cbf-2b5f-4c9d-9e33-4a0b8f6c3d92";
+    await makeFriends(t, PLAYER_A, C);
+    await planPublish(t.env, await put(PLAYER_A, "planIIII1", planFile("Mavi Kule")), "friends");
+    await planPublish(t.env, await put(PLAYER_A, "planIIII2", planFile("Kotu")), "friends");
+    const mod = { ...caller("uid-mod", null), moderator: true };
+    await moderationDecide(t.env, mod, { queueId: "plan_planIIII1", decision: "approve" });
+    await moderationDecide(t.env, mod, { queueId: "plan_planIIII2", decision: "reject", rule: "offensive" });
+    const r = await planList(t.env, caller("uid-c", C), { scope: "friends" });
+    expect(r.ok && r.value.items.map((i) => [i.planId, i.name])).toEqual([["planIIII1", "Mavi Kule"]]);
+  });
+
+  it("planUnpublish: yalniz sahibi; blob, belge ve acik inceleme kaydi silinir; baskasi not_found", async () => {
+    const { t, put } = await two();
+    await planPublish(t.env, await put(PLAYER_A, "planJJJJ1", planFile("Mavi Kule")), "friends");
+    expect(await t.db.get("moderationQueue/plan_planJJJJ1")).toBeDefined();
+    expect(await planUnpublish(t.env, caller("uid-b", PLAYER_B), { planId: "planJJJJ1" })).toMatchObject({ ok: false, code: "not_found" });
+    expect(await planUnpublish(t.env, caller(UID, PLAYER_A), { planId: "x" })).toMatchObject({ ok: false, code: "bad_request" });
+    expect(await planUnpublish(t.env, caller(UID, PLAYER_A), { planId: "planJJJJ1" })).toEqual({ ok: true, value: undefined });
+    expect(await t.db.get("publishedBlueprints/planJJJJ1")).toBeUndefined();
+    expect(await t.db.get("moderationQueue/plan_planJJJJ1")).toBeUndefined();
+    expect(await t.blobs.get(storagePaths.plan("planJJJJ1"))).toBeUndefined();
+    expect(await planUnpublish(t.env, caller(UID, PLAYER_A), { planId: "planJJJJ1" })).toMatchObject({ ok: false, code: "not_found" });
   });
 });

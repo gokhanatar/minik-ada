@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ConflictInfo, SaveMeta, Services } from "../../../../../packages/services/src/index";
 import { ageGateStore } from "./age-gate";
-import { accountSource, ageGateSource, backupsSource, conflictSource, conflictView, consentSource, dataRightsSource, friendsSource, parentFriendsSource, reportSource, visitsSource, type OnlineEnv } from "./sources";
+import { accountSource, ageGateSource, backupsSource, conflictSource, conflictView, consentSource, dataRightsSource, friendsSource, guestbookSource, parentFriendsSource, publishSource, reportSource, visitsSource, type OnlineEnv } from "./sources";
 
 const meta = (over: Partial<SaveMeta> = {}): SaveMeta => ({
   playerId: "p",
@@ -33,7 +33,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(Object.keys(v)).toEqual(["local", "remote"]);
   });
 
-  function env(calls: string[], over: { gate?: boolean; gateFresh?: boolean; save?: "shared" | "saved" | "cancelled" | "failed"; svc?: Record<string, Record<string, unknown>>; scan?: () => Promise<string | null>; mode?: "mixed" | "kids"; band?: { band: "under_13" | "13_15" | "16_17" | "adult"; country: string | null }; accountState?: string; consent?: Record<string, unknown> } = {}): OnlineEnv {
+  function env(calls: string[], over: { gate?: boolean; gateFresh?: boolean; save?: "shared" | "saved" | "cancelled" | "failed"; svc?: Record<string, Record<string, unknown>>; scan?: () => Promise<string | null>; mode?: "mixed" | "kids"; band?: { band: "under_13" | "13_15" | "16_17" | "adult"; country: string | null }; accountState?: string; consent?: Record<string, unknown>; shelf?: ReturnType<OnlineEnv["planShelf"]>; planFile?: OnlineEnv["planFile"] } = {}): OnlineEnv {
     const gateStore = ageGateStore(null);
     if (over.band) gateStore.write({ v: 1, ...over.band });
     const services = {
@@ -108,6 +108,8 @@ describe("çevrim içi panel kaynakları", () => {
       openPanel: (panel, src) => calls.push(`open:${panel}:${typeof src}`),
       canScan: over.scan !== undefined,
       ...(over.scan ? { scan: over.scan } : {}),
+      planShelf: () => over.shelf ?? [],
+      planFile: over.planFile ?? ((id, withName) => (id === 1 ? new Uint8Array([withName ? 1 : 0, 9]) : null)),
     };
   }
 
@@ -431,5 +433,154 @@ describe("çevrim içi panel kaynakları", () => {
     src.reportSticker("yok");
     expect(await src.dismissSticker("re1")).toEqual({ ok: true });
     expect(calls).toContain("dismiss:re1");
+  });
+});
+
+describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
+  const ok = <T,>(value: T) => ({ ok: true as const, value });
+  const shelf = [
+    { id: 1, name: "Mavi Kule", parts: 9, thumbRef: "-5", draft: false },
+    { id: 2, name: null, parts: 3, thumbRef: null, draft: true },
+  ];
+  type Env = Parameters<typeof publishSource>[0];
+
+  function build(calls: string[], over: Parameters<typeof baseEnv>[1] = {}, social: Record<string, unknown> = {}) {
+    return baseEnv(calls, { shelf, ...over, svc: { social: { capabilities: () => ({ publishPlans: true, stickers: true }), listPublishedPlans: async () => ok([]), ...social }, moderation: { checkName: async (t: string) => (calls.push(`check:${t}`), ok("approved")) }, ...(over.svc ?? {}) } });
+  }
+  // `env` yardımcısı üstteki describe içinde tanımlı; burada aynı şekli yeniden kurmak yerine ince bir sarmalayıcı kullanırız.
+  function baseEnv(calls: string[], over: Record<string, unknown>): Env {
+    const store = ageGateStore(null);
+    if (over["band"]) store.write({ v: 1, ...(over["band"] as { band: "under_13" | "13_15" | "16_17" | "adult"; country: string | null }) });
+    const services = { account: { getConsent: async () => ok({ state: "granted", features: {} }), getState: () => "linked", onChange: () => () => {} }, sync: { getState: () => "idle", onStateChange: () => () => {} }, ...(over["svc"] as object) } as unknown as Services;
+    return {
+      services: () => services,
+      gate: async (scope) => (calls.push(`gate:${scope}`), (over["gate"] as boolean | undefined) ?? true),
+      gateFresh: async () => true,
+      applyRestored: async () => {},
+      saveExport: async () => "saved",
+      afterStop: () => {},
+      onRemoteVisit: () => {},
+      leaveVisit: () => {},
+      qr: async () => ({ size: 0, modules: [] }),
+      enterVisit: () => true,
+      flag: () => true,
+      audienceMode: (over["mode"] as "mixed" | "kids" | undefined) ?? "mixed",
+      ageGate: store,
+      locale: () => "tr-TR",
+      openPanel: (panel, src) => calls.push(`open:${panel}:${typeof src}`),
+      canScan: false,
+      planShelf: () => (over["shelf"] as ReturnType<Env["planShelf"]>) ?? [],
+      planFile: (id, withName) => (id === 1 ? new Uint8Array([withName ? 1 : 0]) : null),
+    };
+  }
+
+  it("13 altı: yayın izni ve ebeveyn kapısı şart; ad hiç sorulmaz/gitmez (yalnız amblem); kapı geçilmezse yükleme olmaz", async () => {
+    const calls: string[] = [];
+    const uploaded: Array<{ size: number; first: number }> = [];
+    const social = { publishPlan: async ({ file }: { file: Uint8Array }) => (uploaded.push({ size: file.length, first: file[0]! }), ok({ planId: "pl-AAAAAAAA" })) };
+    const noGate = publishSource(build(calls, { band: { band: "under_13", country: null }, gate: false }, social));
+    expect(noGate.view()).toMatchObject({ enabled: true, nameMode: "closed", needsGate: true });
+    expect(await noGate.publish(1, { withName: true })).toEqual({ ok: false, code: "denied" });
+    expect(uploaded).toEqual([]);
+    const src = publishSource(build(calls, { band: { band: "under_13", country: null } }, social));
+    expect(await src.publish(1, { withName: true })).toEqual({ ok: true });
+    // Ad istense bile 13 altında çıkarılır; sunucu ad sormadı (kapalı küme).
+    expect(uploaded).toEqual([{ size: 1, first: 0 }]);
+    expect(calls).toContain("gate:share");
+    expect(calls.some((c) => c.startsWith("check:"))).toBe(false);
+    // Taslak ve bilinmeyen plan yayınlanmaz.
+    expect(await src.publish(2, { withName: false })).toEqual({ ok: false, code: "invalid" });
+    expect(await src.publish(99, { withName: false })).toEqual({ ok: false, code: "invalid" });
+  });
+
+  it("izin yoksa (kapasite kapalı) yükleme yok; izin paneli yalnızca ebeveyn kapısıyla açılır", async () => {
+    const calls: string[] = [];
+    const src = publishSource(build(calls, { band: { band: "adult", country: null } }, { capabilities: () => ({ publishPlans: false, stickers: false }), publishPlan: async () => (calls.push("UPLOAD"), ok({ planId: "x" })) }));
+    expect(src.view().enabled).toBe(false);
+    expect(await src.publish(1, { withName: false })).toEqual({ ok: false, code: "consent_required" });
+    expect(calls).not.toContain("UPLOAD");
+    expect(await src.openConsent()).toEqual({ ok: true });
+    expect(calls).toEqual(["gate:settings", "open:consent:object"]);
+    const closed = publishSource(build([], { band: { band: "adult", country: null }, gate: false }, { capabilities: () => ({ publishPlans: false }) }));
+    expect(await closed.openConsent()).toEqual({ ok: false, code: "denied" });
+  });
+
+  it("yetişkin: serbest ad önce sunucu süzgecine sorulur; reddedilen ad yüklenmez; ad istenmezse adsız gider; kapı sorulmaz", async () => {
+    const calls: string[] = [];
+    const sent: number[] = [];
+    const social = { publishPlan: async ({ file }: { file: Uint8Array }) => (sent.push(file[0]!), ok({ planId: "pl-BBBBBBBB" })) };
+    const adult = { band: "adult" as const, country: null };
+    const src = publishSource(build(calls, { band: adult }, social));
+    expect(src.view()).toMatchObject({ nameMode: "free", needsGate: false });
+    expect(await src.publish(1, { withName: true })).toEqual({ ok: true });
+    expect(calls).toEqual(["check:Mavi Kule"]);
+    expect(sent).toEqual([1]);
+    expect(await src.publish(1, { withName: false })).toEqual({ ok: true });
+    expect(sent).toEqual([1, 0]);
+    const blocked = publishSource(build([], { band: adult, svc: { moderation: { checkName: async () => ok("rejected") } } }, social));
+    expect(await blocked.publish(1, { withName: true })).toEqual({ ok: false, code: "name_blocked" });
+    const local = publishSource(build([], { band: adult, svc: { moderation: { checkName: async () => ok("local_blocked") } } }, social));
+    expect(await local.publish(1, { withName: true })).toEqual({ ok: false, code: "name_blocked" });
+    expect(sent).toEqual([1, 0]);
+    // 13-17: kapalı küme (ad yok), kapı yok.
+    const teen = publishSource(build([], { band: { band: "13_15", country: "DE" } }, social));
+    expect(teen.view()).toMatchObject({ nameMode: "closed", needsGate: false });
+    // kids kipinde yetişkin beyanı olsa da 13 altı kuralları.
+    const kids = publishSource(build([], { mode: "kids", band: adult }, social));
+    expect(kids.view()).toMatchObject({ nameMode: "closed", needsGate: true });
+  });
+
+  it("durum: yükleme sürerken bekliyor (yerel küçük resimle), sunucu görünce kendi durumu; reddedildi kategorisi; geri çek", async () => {
+    const calls: string[] = [];
+    let served: unknown[] = [];
+    const social = {
+      publishPlan: async () => ok({ planId: "pl-CCCCCCCC" }),
+      listPublishedPlans: async () => ok(served),
+      unpublishPlan: async (id: string) => (calls.push(`unpublish:${id}`), (served = []), ok(undefined)),
+    };
+    const src = publishSource(build(calls, { band: { band: "adult", country: null } }, social));
+    await new Promise((r) => setTimeout(r, 5));
+    expect(src.view().published).toEqual([]);
+    await src.publish(1, { withName: true });
+    expect(src.view().published).toEqual([{ planId: "pl-CCCCCCCC", status: "pending", name: "Mavi Kule", parts: 9, reason: null, thumbRef: "-5", uploading: true }]);
+    served = [{ planId: "pl-CCCCCCCC", ownerId: "me", status: "pending", audience: "friends", name: "Mavi Kule", parts: 9, publishedAt: 1 }];
+    await src.refresh();
+    expect(src.view().published).toEqual([{ planId: "pl-CCCCCCCC", status: "pending", name: "Mavi Kule", parts: 9, reason: null, thumbRef: "-5", uploading: false }]);
+    served = [{ planId: "pl-CCCCCCCC", ownerId: "me", status: "approved", audience: "friends", name: "Mavi Kule", parts: 9, publishedAt: 1 }, { planId: "pl-DDDDDDDD", ownerId: "me", status: "rejected", audience: "friends", parts: 0, publishedAt: 2, reason: "name" }, { planId: "pl-EEEEEEEE", ownerId: "me", status: "hidden", audience: "friends", parts: 1, publishedAt: 3 }];
+    await src.refresh();
+    expect(src.view().published.map((p) => [p.planId, p.status, p.reason])).toEqual([["pl-CCCCCCCC", "approved", null], ["pl-DDDDDDDD", "rejected", "name"], ["pl-EEEEEEEE", "pending", null]]);
+    expect(await src.unpublish("pl-CCCCCCCC")).toEqual({ ok: true });
+    expect(calls).toContain("unpublish:pl-CCCCCCCC");
+    expect(src.view().published).toEqual([]);
+  });
+
+  it("defter: gönderen kartı arkadaş listesinden (silüet: kart yok), tarih, en yeni üstte; kaldır; raporla paneli açar", async () => {
+    const calls: string[] = [];
+    let items = [
+      { id: "r1", sticker: 0, seen: false, fromPlayerId: "f1", at: 100 },
+      { id: "r2", sticker: 3, seen: false, fromPlayerId: "gone", at: 300 },
+      { id: "r3", sticker: 7, seen: false, at: 200 },
+    ];
+    const card = { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3] as const, nickText: "Deniz" };
+    const social = {
+      capabilities: () => ({ stickers: true }),
+      listFriends: async () => ok([{ playerId: "f1", addedVia: "qr", status: "active", card }]),
+      listReceivedStickers: async () => ok({ items, cursor: null }),
+      dismissSticker: async (id: string) => (calls.push(`dismiss:${id}`), (items = items.filter((x) => x.id !== id)), ok(undefined)),
+      onChange: () => () => {},
+    };
+    const src = guestbookSource(baseEnv(calls, { svc: { social } }));
+    await new Promise((r) => setTimeout(r, 5));
+    const v = src.view();
+    expect(v.enabled).toBe(true);
+    expect(v.items.map((i) => [i.id, i.at, i.card?.nickText ?? null, i.card === null])).toEqual([["r2", 300, null, true], ["r3", 200, null, true], ["r1", 100, "Deniz", false]]);
+    src.report("r1");
+    src.report("r3"); // gönderen bilinmiyor: rapor paneli açılmaz
+    expect(calls).toEqual(["open:report:object"]);
+    expect(await src.remove("r1")).toEqual({ ok: true });
+    expect(src.view().items.map((i) => i.id)).toEqual(["r2", "r3"]);
+    // Çıkartma alma izni kapalıysa defter kapalıdır.
+    const off = guestbookSource(baseEnv([], { svc: { social: { ...social, capabilities: () => ({ stickers: false }) } } }));
+    expect(off.view().enabled).toBe(false);
   });
 });

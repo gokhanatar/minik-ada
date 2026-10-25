@@ -170,7 +170,10 @@
           {/if}
         {/if}
       </div>
-      {#if m.soonOn}
+      {#if source?.openOnline && source.onlineAvailable?.("publish")}
+        <!-- Çevrim içi katman devredeyken yer tutucunun yerini gerçek akış alır (Planlar > Yayınla). -->
+        <div class="row" data-online-row="plans"><IconButton icon="icon.world.share" size={TARGET} variant="confirm" label={m.t("ui.online.publish.title")} onpress={() => source.openOnline?.("publish")} /></div>
+      {:else if m.soonOn}
         <div class="row" data-soon-row="plans"><SoonButton id="publish" size={TARGET} /></div>
       {/if}
       {#if planNote}
@@ -231,6 +234,12 @@
     </div>
   {/if}
 
+  {#if source?.openOnline && source.onlineAvailable?.("guestbook")}
+    <!-- Alt satır: "Ziyaretçi defteri" yer tutucusu çevrim içi katmanda gerçek defter ekranına bağlanır. -->
+    <div class="row soon-row" data-online-row="bottom">
+      <IconButton icon="icon.world.guestbook" size={TARGET} label={m.t("ui.online.guestbook.title")} onpress={() => source.openOnline?.("guestbook")} />
+    </div>
+  {/if}
   {#if m.soonOn}
     <div class="row soon-row" data-soon-row="online">
       <SoonButton id="friends" size={TARGET} />

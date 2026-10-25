@@ -19,6 +19,7 @@ function stub(opts: { uid?: string | null; anonymous?: boolean } = {}) {
   const docs = new Map<string, DocData>();
   const json = new Map<string, unknown>();
   const bytes = new Map<string, Uint8Array>();
+  const puts: { path: string; size: number; meta: unknown }[] = [];
   let uid: string | null = opts.uid === undefined ? "u1" : opts.uid;
   let anonymous = opts.anonymous ?? false;
   const auth: AuthPort = {
@@ -50,7 +51,7 @@ function stub(opts: { uid?: string | null; anonymous?: boolean } = {}) {
       },
     },
     files: {
-      put: async () => {},
+      put: async (path, b, meta) => void puts.push({ path, size: b.length, meta }),
       get: async (p) => {
         const b = bytes.get(p);
         if (!b) throw new PortError("object-not-found");
@@ -74,7 +75,7 @@ function stub(opts: { uid?: string | null; anonymous?: boolean } = {}) {
     },
     nowMs: () => 0,
   };
-  return { rt, log, replies, docs, json, bytes };
+  return { rt, log, replies, docs, json, bytes, puts };
 }
 
 const granted = (over: Partial<{ cloudSave: boolean; friends: boolean; stickers: boolean; publish: boolean }> = {}) => {
@@ -226,6 +227,94 @@ describe("FirebaseSocialService", () => {
     expect(await make(s, granted({ publish: false })).setVisibility("friends")).toMatchObject({ ok: false, error: { code: "consent_required" } });
     expect(await make(s, granted({ publish: true })).setVisibility("friends")).toEqual({ ok: true, value: undefined });
     expect(await make(s, granted({ publish: false })).setVisibility("private")).toEqual({ ok: true, value: undefined });
+  });
+});
+
+describe("FirebaseSocialService: plan yayını (B4)", () => {
+  const local = () => new LocalSocialService({ content: {} as never, contentVersion: "1", samples: [] });
+  const make = (s = stub(), consent = granted()) => new FirebaseSocialService({ runtime: s.rt, consent, local: local(), playerId: () => "p1", content: {} as never, contentVersion: "1" });
+  const card = { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3], snapshotVer: 0, thumbPath: null };
+
+  it("yayın onayı yoksa yükleme sunucuya/Storage'a gitmez; kapasite `publishPlans` onaya bağlıdır", async () => {
+    const s = stub();
+    const soc = make(s, granted({ publish: false }));
+    expect(soc.capabilities().publishPlans).toBe(false);
+    expect(await soc.publishPlan({ file: new Uint8Array(10) })).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(s.puts).toHaveLength(0);
+    expect(make(s, granted({ publish: true })).capabilities().publishPlans).toBe(true);
+    expect(make(stub({ uid: null }), granted()).capabilities().publishPlans).toBe(false);
+    expect(await make(stub({ uid: null })).publishPlan({ file: new Uint8Array(10) })).toMatchObject({ ok: false, error: { code: "unavailable" } });
+  });
+
+  it("yükleme: tek yol `plans-incoming/{p}/{planId}.minikplan`, plan türü ve arkadaş kitlesi; boyut 64 KB tavanı; küçük resim gitmez", async () => {
+    const s = stub();
+    const soc = make(s);
+    const r = await soc.publishPlan({ file: new Uint8Array(1234) });
+    expect(r.ok).toBe(true);
+    const id = r.ok ? r.value.planId : "";
+    expect(id).toMatch(/^[A-Za-z0-9_-]{8,40}$/);
+    expect(s.puts).toEqual([{ path: `plans-incoming/p1/${id}.minikplan`, size: 1234, meta: { contentType: "application/x-minik-plan", customMetadata: { audience: "friends" } } }]);
+    expect(s.log).toHaveLength(0);
+    expect(await soc.publishPlan({ file: new Uint8Array(64 * 1024 + 1) })).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(await soc.publishPlan({ file: new Uint8Array(0) })).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(s.puts).toHaveLength(1);
+  });
+
+  it("depolama kural reddi `denied` olur (istisna yok)", async () => {
+    const s = stub();
+    s.rt.files.put = async () => {
+      throw new PortError("storage/unauthorized");
+    };
+    expect(await make(s).publishPlan({ file: new Uint8Array(10) })).toMatchObject({ ok: false, error: { code: "denied" } });
+  });
+
+  it("durum listesi: tel yanıtı ortak şemadan geçer (bekliyor / yayında / reddedildi + ret kategorisi); kendi listesi onaysız da açık", async () => {
+    const s = stub();
+    s.replies.set("planList", {
+      items: [
+        { planId: "planAAAA1", ownerId: "p1", status: "pending", audience: "friends", name: "Mavi Kule", parts: 9, publishedAt: 5 },
+        { planId: "planAAAA2", ownerId: "p1", status: "approved", audience: "friends", parts: 4, publishedAt: 4 },
+        { planId: "planAAAA3", ownerId: "p1", status: "rejected", audience: "friends", parts: 0, publishedAt: 3, reason: "name" },
+      ],
+    });
+    const soc = make(s, granted({ publish: false, friends: false }));
+    const r = await soc.listPublishedPlans();
+    expect(r.ok && r.value.map((p) => [p.planId, p.status, p.reason ?? null, p.name ?? null])).toEqual([
+      ["planAAAA1", "pending", null, "Mavi Kule"],
+      ["planAAAA2", "approved", null, null],
+      ["planAAAA3", "rejected", "name", null],
+    ]);
+    expect(s.log).toEqual([{ name: "planList", data: { scope: "mine" } }]);
+    // Şemaya uymayan yanıt (ham ret kodu sızıntısı) sessizce kabul edilmez.
+    s.replies.set("planList", { items: [{ planId: "planAAAA1", ownerId: "p1", status: "rejected", audience: "friends", parts: 0, publishedAt: 1, reason: "name_blocked" }] });
+    expect(await soc.listPublishedPlans()).toMatchObject({ ok: false, error: { code: "internal" } });
+    expect(await make(stub({ uid: null })).listPublishedPlans()).toEqual({ ok: true, value: [] });
+  });
+
+  it("arkadaş planları yalnızca arkadaş onayıyla sorulur; kart eşlenir", async () => {
+    const s = stub();
+    s.replies.set("planList", { items: [{ planId: "planBBBB1", ownerId: "f1", status: "approved", audience: "friends", parts: 3, publishedAt: 2, owner: card }] });
+    expect(await make(s, granted({ friends: false })).listFriendPlans()).toEqual({ ok: true, value: [] });
+    expect(s.log).toHaveLength(0);
+    const r = await make(s).listFriendPlans();
+    expect(r.ok && r.value[0]).toMatchObject({ planId: "planBBBB1", ownerId: "f1", owner: { nick: card.nick, emblem: [1, 2, 3] } });
+    expect(s.log).toEqual([{ name: "planList", data: { scope: "friends" } }]);
+  });
+
+  it("geri çek: tel isteği şemaya uygun; sunucu hatası sınıflanır", async () => {
+    const s = stub();
+    s.replies.set("planUnpublish", {});
+    expect(await make(s).unpublishPlan("planCCCC1")).toEqual({ ok: true, value: undefined });
+    expect(s.log).toEqual([{ name: "planUnpublish", data: { planId: "planCCCC1" } }]);
+    s.replies.set("planUnpublish", new PortError("functions/failed-precondition", "not_found"));
+    expect(await make(s).unpublishPlan("planCCCC1")).toMatchObject({ ok: false, error: { code: "conflict" } });
+  });
+
+  it("gelen kutusu: çıkartma tarihi (`at`) ve gönderen taşınır", async () => {
+    const s = stub();
+    s.rt.docs.list = async (p) => (p === "players/p1/inbox" ? [{ id: "r1", data: { sticker: 2, state: "new", fromPlayerId: "f1", at: 77 } }] : []);
+    const r = await make(s).listReceivedStickers();
+    expect(r.ok && r.value.items).toEqual([{ id: "r1", sticker: 2, seen: false, fromPlayerId: "f1", at: 77 }]);
   });
 });
 

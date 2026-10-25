@@ -1,4 +1,5 @@
-import { nameFilter, sha256, toHex, type ContentLookup } from "@minik/core";
+import { nameFilter, planFileToCode, previewImport, sha256, toHex, type ContentLookup } from "@minik/core";
+import type { SaveRoot } from "@minik/schema";
 import {
   AccountDeleteRequest,
   AccountLinkRequest,
@@ -24,6 +25,12 @@ import {
   PairingRedeemRequest,
   ParentCodeRedeemRequest,
   parsePlayProof,
+  PLAN_ID_RE,
+  PLAN_UPLOAD_CONTENT_TYPE,
+  PLAN_UPLOAD_MAX_BYTES,
+  PlanListRequest,
+  PlanUnpublishRequest,
+  planRejectKind,
   ProfileActivateRequest,
   PurchaseVerifyRequest,
   ReportRequest,
@@ -42,6 +49,8 @@ import {
   type ConsentRecordWire,
   type FriendRequestState,
   type PairingMark,
+  type PlanItemWire,
+  type PlanListResponse,
   type ProfileCardWire,
   type PurchaseVerifyResponse,
   type WireErrorClass,
@@ -57,6 +66,8 @@ import {
 
 export interface FakeCaller {
   uid: string;
+  /** Moderatör özel talebi (`moderator`): yalnızca moderasyon kararı çağrısı. */
+  moderator?: boolean;
   /** Aktif profil (gerçekte `pid` özel talebi; `profileActivate` sonrası). */
   playerId: string | null;
   appCheck: boolean;
@@ -75,6 +86,7 @@ const RATE = {
   stickerPerHostPerDay: { limit: 3, windowMs: 86_400_000 },
   purchaseVerify: { limit: 30, windowMs: 3_600_000 },
   report: { limit: 10, windowMs: 86_400_000 },
+  planPublish: { limit: 5, windowMs: 86_400_000 },
   exportData: { limit: 2, windowMs: 86_400_000 },
 } as const;
 type RateName = keyof typeof RATE;
@@ -82,6 +94,8 @@ const PAIRING_TTL = { token: 120_000, parentCode: 48 * 3_600_000, request: 14 * 
 const FRIEND_CAP = { child: 50, adult: 100, pending: 10 } as const;
 const PROFILES_PER_ACCOUNT = 4;
 const DELETION_GRACE = 30 * 86_400_000;
+/** Plan yayını için asgari hesap yaşı (docs/33 §3.6). */
+const PLAN_MIN_AGE = 7 * 86_400_000;
 const STICKERS = 8;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 8;
@@ -90,8 +104,20 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const AGE_BANDS: readonly string[] = ["under_13", "13_15", "16_17", "adult"];
 
+interface PlanRec {
+  ownerId: string;
+  name: string | null;
+  status: "pending" | "approved" | "rejected" | "hidden";
+  audience: "friends" | "public";
+  parts: number;
+  publishedAt: number;
+  /** Yalnızca `rejected`: sunucu ret kodu. */
+  reason?: string;
+  bytes?: Uint8Array;
+}
 interface PlayerRec {
   ownerUid: string;
+  createdAt: number;
   ageBand: AgeBandWire;
   country: string | null;
   adultVerified: boolean;
@@ -184,13 +210,16 @@ export class FakeWorld {
   private readonly deletions = new Map<string, { requestId: string; executeAfter: number; state: "requested" | "cancelled" }>();
   private readonly exportFiles = new Map<string, Uint8Array>();
   private readonly reactions = new Map<string, ReactionRec>();
-  private readonly inbox = new Map<string, Map<string, { sticker: number; state: "new" }>>();
+  private readonly inbox = new Map<string, Map<string, { sticker: number; state: "new"; at: number }>>();
+  private readonly plans = new Map<string, PlanRec>();
+  /** Plan inceleme kuyruğu (`plan_<id>`): `open` | `decided`. */
+  private readonly planQueue = new Map<string, "open" | "decided">();
   private readonly visits: { visitor: string; host: string; snapshotVer: number }[] = [];
   private readonly reports: { id: string; reporter: string; targetType: string; targetId: string; category: string }[] = [];
   private readonly purchases = new Map<string, PurchaseRec>();
   private readonly wallets = new Map<string, WalletRec>();
 
-  constructor(private readonly o: { content: ContentLookup; hasCloudSave: (playerId: string) => boolean; backupCount?: (playerId: string) => number; audienceMode?: AudienceMode }) {}
+  constructor(private readonly o: { content: ContentLookup; contentVersion?: string; planMinAgeMs?: number; hasCloudSave: (playerId: string) => boolean; backupCount?: (playerId: string) => number; audienceMode?: AudienceMode }) {}
 
   private get mode(): AudienceMode {
     return this.o.audienceMode ?? "mixed";
@@ -295,6 +324,7 @@ export class FakeWorld {
   private createPlayer(uid: string, pid: string, p: { ageBand: string; nick: { adjId: string; nounId: string }; emblem: readonly number[]; country?: string | undefined; nickText?: string | undefined }): void {
     this.players.set(pid, {
       ownerUid: uid,
+      createdAt: this.clockMs,
       ageBand: effectiveBand(this.mode, p.ageBand as AgeBandWire),
       country: p.country ?? null,
       adultVerified: false,
@@ -746,7 +776,7 @@ export class FakeWorld {
       visitsMade: this.visits.filter((v) => v.visitor === pid).length,
       stickersReceived: this.inbox.get(pid)?.size ?? 0,
       reportsFiled: this.reports.filter((r) => r.reporter === pid).length,
-      plansPublished: 0,
+      plansPublished: [...this.plans.values()].filter((x) => x.ownerId === pid).length,
       backups: this.o.backupCount?.(pid) ?? 0,
     };
   }
@@ -890,7 +920,7 @@ export class FakeWorld {
       this.reactions.set(id, { from: me.value.id, to: input.hostId, sticker: input.sticker, at: this.clockMs });
       let box = this.inbox.get(input.hostId);
       if (!box) this.inbox.set(input.hostId, (box = new Map()));
-      box.set(id, { sticker: input.sticker, state: "new" });
+      box.set(id, { sticker: input.sticker, state: "new", at: this.clockMs });
       // Ada başına saklanan çıkartma 40: dolunca en eski düşer.
       if (box.size > 40) {
         const oldest = [...box.keys()].find((k) => k !== id);
@@ -928,6 +958,117 @@ export class FakeWorld {
       if (this.rate("report", me.value.id).ok) this.reports.push({ id, reporter: me.value.id, targetType: parsed.data.targetType, targetId: parsed.data.targetId, category: parsed.data.category });
       return ok({ id });
     });
+  }
+
+
+  // ---- plan yayını (docs/30 §3.9, B4) ---------------------------------------------------------------------------
+
+  /**
+   * Storage yazımı + `planPublish` tetikleyicisi (eşzamanlı): önce Storage KURALLARI (sahip + `publishPlans` onayı + boyut + tür +
+   * dosya adı + kitle üst verisi; `public` yalnızca `ab=adult` talebi), sonra sunucu doğrulaması. Kural reddi `rules` hatasıdır
+   * (istemci `PortError("unauthorized")` görür); sunucu reddi belgeye `rejected` olarak yazılır (istemci `planList` ile okur).
+   */
+  planUploaded(c: FakeCaller, path: string, bytes: Uint8Array, meta: { contentType?: string; audience?: string }): R<{ planId: string; status: PlanRec["status"] }> {
+    const m = /^plans-incoming\/([^/]+)\/([^/]+)\.minikplan$/.exec(path);
+    if (!m) return fail("rules");
+    const pid = m[1]!;
+    const planId = m[2]!;
+    // -- Storage kuralları --
+    const act = this.active.get(c.uid);
+    const owner = this.ownsPlayer(c.uid, pid);
+    if (!owner || act?.pid !== pid || !this.hasConsent(c.uid, pid, "publishPlans")) return fail("rules");
+    if (bytes.length > PLAN_UPLOAD_MAX_BYTES || meta.contentType !== PLAN_UPLOAD_CONTENT_TYPE || !PLAN_ID_RE.test(planId)) return fail("rules");
+    const audience = meta.audience ?? "friends";
+    if (audience !== "friends" && audience !== "public") return fail("rules");
+    if (audience === "public" && act.ab !== "adult") return fail("rules");
+
+    // -- Tetikleyici (sunucu otoriter) --
+    const existing = this.plans.get(planId);
+    if (existing && existing.ownerId !== pid) return fail("plan_id_taken");
+    if (existing && existing.status !== "rejected") return ok({ planId, status: existing.status });
+    const rejectDoc = (code: string): R<never> => {
+      this.plans.set(planId, { ownerId: pid, name: null, status: "rejected", audience, parts: 0, publishedAt: this.clockMs, reason: code });
+      return fail(code);
+    };
+    const player = owner;
+    if (this.clockMs - player.createdAt < (this.o.planMinAgeMs ?? PLAN_MIN_AGE)) return rejectDoc("account_too_new");
+    const band = this.bandOf(player);
+    if (audience === "public" && !(band === "adult" && player.adultVerified)) return rejectDoc("public_not_allowed");
+    if (!this.rate("planPublish", pid).ok) return rejectDoc("rate_limited");
+    const code = planFileToCode(bytes);
+    if (code === null) return rejectDoc("not_a_plan");
+    const stub = { meta: { contentVersion: this.o.contentVersion ?? "1.0.0" }, blueprints: [], inventory: { recipes: [] }, idTable: [] } as unknown as SaveRoot;
+    const pv = previewImport(stub, this.o.content, code);
+    if ("ok" in pv) return rejectDoc(pv.code);
+    if (pv.nameDropped) return rejectDoc("name_blocked");
+    const name = pv.body[2];
+    if (name !== null && !nameFilter.checkText(name, nameFilter.filterLists(this.o.content), { maxGraphemes: nameFilter.NAME_MAX_GRAPHEMES }).ok) return rejectDoc("name_blocked");
+    if (band !== "adult" && name !== null) return rejectDoc("name_not_allowed");
+    const review = audience === "public" || name !== null;
+    const status: PlanRec["status"] = review ? "pending" : "approved";
+    this.plans.set(planId, { ownerId: pid, name, status, audience, parts: pv.parts, publishedAt: this.clockMs, bytes });
+    if (review) this.planQueue.set(`plan_${planId}`, "open");
+    return ok({ planId, status });
+  }
+
+  planList(c: FakeCaller, raw: unknown): R<PlanListResponse> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = PlanListRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const viewer = this.bandOf(me.value.p);
+    const items: PlanItemWire[] = [];
+    if (parsed.data.scope === "mine") {
+      for (const [planId, d] of this.plans) {
+        if (d.ownerId !== me.value.id) continue;
+        items.push({ planId, ownerId: d.ownerId, status: d.status, audience: d.audience, ...(d.name ? { name: d.name } : {}), parts: d.parts, publishedAt: d.publishedAt, ...(d.status === "rejected" ? { reason: planRejectKind(d.reason) } : {}) });
+      }
+    } else {
+      if (!this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
+      for (const [planId, d] of this.plans) {
+        if (d.status !== "approved" || d.audience !== "friends" || !this.isActiveFriend(me.value.id, d.ownerId)) continue;
+        items.push({ planId, ownerId: d.ownerId, status: "approved", audience: "friends", ...(d.name && viewer === "adult" ? { name: d.name } : {}), parts: d.parts, publishedAt: d.publishedAt, owner: this.cardOrNull(d.ownerId, viewer) });
+      }
+    }
+    items.sort((a, b) => b.publishedAt - a.publishedAt || (a.planId < b.planId ? -1 : 1));
+    return ok({ items });
+  }
+
+  planUnpublish(c: FakeCaller, raw: unknown): R<undefined> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = PlanUnpublishRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const d = this.plans.get(parsed.data.planId);
+    if (!d || d.ownerId !== me.value.id) return fail("not_found");
+    this.plans.delete(parsed.data.planId);
+    if (this.planQueue.get(`plan_${parsed.data.planId}`) === "open") this.planQueue.delete(`plan_${parsed.data.planId}`);
+    return ok(undefined);
+  }
+
+  /** Sunucu `moderationDecide` (yalnızca plan kalemleri): moderatör talebi + App Check; karar kuyruktaki planı günceller. */
+  moderationDecide(c: FakeCaller, raw: unknown): R<{ status: "approved" | "rejected" | "hidden" }> {
+    if (!c.appCheck) return fail("app_check_required");
+    if (!c.moderator) return fail("moderator_required");
+    const r = raw as { itemId?: unknown; queueId?: unknown; decision?: unknown };
+    const queueId = String(r.itemId ?? r.queueId ?? "");
+    const decision = r.decision === "hide" ? "severe" : r.decision;
+    if (decision !== "approve" && decision !== "reject" && decision !== "severe") return fail("bad_decision");
+    const st = this.planQueue.get(queueId);
+    if (!st) return fail("not_found");
+    if (st === "decided") return fail("already_decided");
+    const planId = queueId.slice("plan_".length);
+    const d = this.plans.get(planId);
+    const status = decision === "approve" ? "approved" : decision === "severe" ? "hidden" : "rejected";
+    if (d) d.status = status;
+    this.planQueue.set(queueId, "decided");
+    return ok({ status });
+  }
+
+  /** Gözlem (test): yayın dosyası yalnızca onaylı planda vardır (Storage `plans/{id}/plan.minikplan`). */
+  publishedPlanBytes(planId: string): Uint8Array | null {
+    const d = this.plans.get(planId);
+    return d && d.status === "approved" ? (d.bytes ?? null) : null;
   }
 
   // ---- satın alma -----------------------------------------------------------------------------------------------
@@ -1014,10 +1155,10 @@ export class FakeWorld {
   friendsOf(pid: string): { id: string; status: string }[] {
     return [...(this.friends.get(pid) ?? [])].map(([id, f]) => ({ id, status: f.status })).sort((a, b) => (a.id < b.id ? -1 : 1));
   }
-  inboxOf(pid: string): { id: string; sticker: number; from?: string }[] {
+  inboxOf(pid: string): { id: string; sticker: number; from?: string; at: number }[] {
     return [...(this.inbox.get(pid) ?? [])].map(([id, r]) => {
       const from = this.reactions.get(id)?.from;
-      return { id, sticker: r.sticker, ...(from ? { from } : {}) };
+      return { id, sticker: r.sticker, at: r.at, ...(from ? { from } : {}) };
     });
   }
   requestsOf(pid: string, where: "from" | "to"): { id: string; state: FriendRequestState; fromPlayerId: string; toPlayerId: string; parentOk: { from: boolean; to: boolean } }[] {
@@ -1098,6 +1239,12 @@ export class FakeWorld {
         return this.report(c, raw);
       case "purchaseVerify":
         return this.purchaseVerify(c, raw);
+      case "planList":
+        return this.planList(c, raw);
+      case "planUnpublish":
+        return this.planUnpublish(c, raw);
+      case "moderationDecide":
+        return this.moderationDecide(c, raw);
       default:
         return fail("unimplemented");
     }

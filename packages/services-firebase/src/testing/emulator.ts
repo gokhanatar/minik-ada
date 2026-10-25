@@ -37,6 +37,35 @@ export async function grantConsentViaWebhook(body: { uid: string; playerId: stri
   if (!res.ok) throw new Error(`consent webhook ${res.status}`);
 }
 
+/** Yönetici oturumu (emülatör REST, "Bearer owner" kuralları aşar; yalnızca emülatör). */
+const ADMIN = { authorization: "Bearer owner" } as const;
+
+/** Auth emülatöründe kullanıcıya özel talep yazar (ör. `{moderator:true}`); sonra istemci belirtecini yenilemelidir. */
+export async function setCustomClaims(uid: string, claims: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`http://${EMU_HOST}:9099/identitytoolkit.googleapis.com/v1/projects/${EMU_PROJECT}/accounts:update`, {
+    method: "POST",
+    headers: { ...ADMIN, "content-type": "application/json" },
+    body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify(claims) }),
+  });
+  if (!res.ok) throw new Error(`custom claims ${res.status}: ${await res.text()}`);
+}
+
+/** Storage emülatöründe nesne var mı (yönetici okuması; istemci kuralları yok sayılır). */
+export async function storageObjectExists(path: string): Promise<boolean> {
+  const res = await fetch(`http://${EMU_HOST}:9199/storage/v1/b/${EMU_PROJECT}.appspot.com/o/${encodeURIComponent(path)}`, { headers: ADMIN });
+  return res.status === 200;
+}
+
+/** Yükleme kutusundaki nesne tetikleyici tarafından işlenip silinene/taşınana kadar bekler (zaman aşımında fırlatmaz: sonuç `planList` ile okunur). */
+export async function waitStorageObjectGone(path: string, timeoutMs = 30_000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await storageObjectExists(path))) return true;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return false;
+}
+
 /** `PortError` -> (sınıf, neden): `code` = `functions/<sınıf>`, `message` = sunucu kodu (`HttpsError.message`). */
 export function splitPortError(e: unknown): { http: string; reason: string } | null {
   if (!(e instanceof PortError)) return null;

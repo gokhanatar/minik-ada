@@ -13,6 +13,7 @@ import {
   type PairingPreview,
   type Page,
   type PlayerCard,
+  type PublishedPlan,
   type Reaction,
   type ServiceResult,
   type SnapshotRef,
@@ -35,6 +36,10 @@ import {
   PairingConfirmResponse,
   PairingCreateResponse,
   PairingRedeemResponse,
+  PLAN_UPLOAD_CONTENT_TYPE,
+  PLAN_UPLOAD_MAX_BYTES,
+  planIncomingPath,
+  PlanListResponse,
   ParentCodeCreateResponse,
   ParentCodeRedeemResponse,
   StickerLeaveResponse,
@@ -44,6 +49,9 @@ import {
   type FriendRemoveRequest,
   type FriendResolveRequest,
   type PairingConfirmRequest,
+  type PlanItemWire,
+  type PlanListRequest,
+  type PlanUnpublishRequest,
   type PairingCreateRequest,
   type PairingRedeemRequest,
   type ParentCodeCreateRequest,
@@ -122,6 +130,7 @@ export class FirebaseSocialService implements SocialService {
       stickers: online && this.d.consent.allows("stickers"),
       challenge: false,
       discovery: false,
+      publishPlans: online && this.d.consent.allows("publish"),
     };
   }
 
@@ -334,7 +343,8 @@ export class FirebaseSocialService implements SocialService {
       .flatMap((x) => {
         const sticker = num(x.data["sticker"]);
         const from = str(x.data["fromPlayerId"]);
-        return sticker === undefined ? [] : [{ id: x.id, sticker, seen: x.data["state"] === "seen", ...(from ? { fromPlayerId: from } : {}) }];
+        const at = num(x.data["at"]);
+        return sticker === undefined ? [] : [{ id: x.id, sticker, seen: x.data["state"] === "seen", ...(from ? { fromPlayerId: from } : {}), ...(at !== undefined ? { at } : {}) }];
       });
     return sOk({ items, cursor: items.length > 0 ? items[items.length - 1]!.id : (sinceCursor ?? null) });
   }
@@ -356,6 +366,55 @@ export class FirebaseSocialService implements SocialService {
     if (v !== "private" && !this.d.consent.allows("publish")) return consentErr();
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
     const r = await guarded(() => this.d.runtime.calls.call("visibilitySet", { playerId: this.d.playerId(), visibility: v }));
+    return r.ok ? sOk(undefined) : r;
+  }
+
+  /**
+   * Plan yayınlama (docs/30 §3.9): dosya `plans-incoming/{p}/{planId}.minikplan` yoluna `application/x-minik-plan` türü ve kitle üst
+   * verisiyle yazılır (Storage kuralları: sahip + `publishPlans` onayı + 64 KB; çocuk `public` isteyemez). Doğrulama ve karar sunucuda
+   * (tetikleyici) olur; sonuç `listPublishedPlans` ile okunur. Küçük resim sunucuya GİTMEZ (SHR-C05).
+   */
+  async publishPlan(input: { file: Uint8Array }): Promise<ServiceResult<{ planId: string }>> {
+    if (!this.d.consent.allows("publish")) return consentErr();
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    if (input.file.length === 0 || input.file.length > PLAN_UPLOAD_MAX_BYTES) return sErr("invalid", "plan_size");
+    const planId = newRequestId("pl").slice(0, 40);
+    const r = await guarded(() => this.d.runtime.files.put(planIncomingPath(this.d.playerId(), planId), input.file, { contentType: PLAN_UPLOAD_CONTENT_TYPE, customMetadata: { audience: "friends" } }), 30_000);
+    return r.ok ? sOk({ planId }) : r;
+  }
+
+  private planOf(i: PlanItemWire): PublishedPlan {
+    return {
+      planId: i.planId,
+      ownerId: i.ownerId,
+      status: i.status,
+      audience: i.audience,
+      ...(i.name ? { name: i.name } : {}),
+      parts: i.parts,
+      publishedAt: i.publishedAt,
+      ...(i.reason ? { reason: i.reason } : {}),
+      ...(i.owner !== undefined ? { owner: i.owner ? cardOf(i.owner) : null } : {}),
+    };
+  }
+
+  async listPublishedPlans(): Promise<ServiceResult<PublishedPlan[]>> {
+    if (this.d.runtime.auth.uid() === null) return sOk([]);
+    const request: PlanListRequest = { scope: "mine" };
+    const r = await callWire(this.d.runtime, "planList", request, PlanListResponse);
+    return r.ok ? sOk(r.value.items.map((i) => this.planOf(i))) : r;
+  }
+
+  async listFriendPlans(): Promise<ServiceResult<PublishedPlan[]>> {
+    if (!this.friendsOk()) return sOk([]);
+    const request: PlanListRequest = { scope: "friends" };
+    const r = await callWire(this.d.runtime, "planList", request, PlanListResponse);
+    return r.ok ? sOk(r.value.items.map((i) => this.planOf(i))) : r;
+  }
+
+  async unpublishPlan(planId: string): Promise<ServiceResult<void>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    const request: PlanUnpublishRequest = { planId };
+    const r = await callWire(this.d.runtime, "planUnpublish", request, EmptyResponse);
     return r.ok ? sOk(undefined) : r;
   }
 

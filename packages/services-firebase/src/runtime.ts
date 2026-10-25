@@ -112,6 +112,7 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
       wrap(async () => {
         await uploadBytes(ref(storage, path), bytes, {
           ...(meta?.contentType ? { contentType: meta.contentType } : {}),
+          ...(meta?.customMetadata ? { customMetadata: { ...meta.customMetadata } } : {}),
         });
       }),
     get: (path, maxBytes) => wrap(async () => new Uint8Array(await getBytes(ref(storage, path), maxBytes))),

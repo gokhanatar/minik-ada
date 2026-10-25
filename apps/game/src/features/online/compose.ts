@@ -15,10 +15,11 @@ import { cdnBase, readAudienceMode, readFirebaseConfig } from "./config";
 import { setOnlineHost, type OnlineParentEntry, type OnlinePanelName } from "./host";
 import { classifyRootUpdate } from "./device-root";
 import { createParentIdentitySource } from "./parent-identity";
+import { planFileOf, planShelf } from "./plan-shelf";
 import { buildProfile } from "./profile";
 import { qrModules } from "./qr";
 import { canScanQr, scanQr } from "./scan";
-import { accountSource, ageGateSource, backupsSource, conflictSource, consentSource, dataRightsSource, friendsSource, parentFriendsSource, reportSource, visitsSource, type OnlineEnv, type ReportTarget } from "./sources";
+import { accountSource, ageGateSource, backupsSource, conflictSource, consentSource, dataRightsSource, friendsSource, guestbookSource, parentFriendsSource, publishSource, reportSource, visitsSource, type OnlineEnv, type ReportTarget } from "./sources";
 
 /**
  * Çevrim içi katmanı kurar (yalnızca `VITE_ONLINE=1` derlemesinde ve `online` bayrağı açıkken,
@@ -100,7 +101,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     device,
     content: ctx.content,
     cdnBase: cdnBase(import.meta.env),
-    openableFlags: ["online.account", "online.sync", "online.friends", "online.visit"],
+    openableFlags: ["online.account", "online.sync", "online.friends", "online.visit", "online.publish"],
     appVersion: APP_VERSION,
     platform: platform(),
   });
@@ -148,6 +149,9 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     // Kamera taraması: yalnızca bayrak açıkken ve tarayıcıda BarcodeDetector varsa (yoksa düğme çizilmez).
     canScan: flagOn("online.scan") && canScanQr(),
     scan: () => scanQr(ctx.uiHost, label("photo.ui.exit"), cancelIcon),
+    // Yerel plan rafı (yayın adayları) ve plan dosyası: saf okuma (`plan-shelf.ts`); küçük resim yereldir, sunucuya gitmez.
+    planShelf: () => planShelf(ctx.store.getRoot()),
+    planFile: (id, withName) => planFileOf(ctx.store.getRoot(), id, withName),
   };
 
   const parentEntries = (): readonly OnlineParentEntry[] => {
@@ -176,7 +180,10 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     if (panel === "account" && flagOn("online.account")) ctx.ui.open("online.account", { source: accountSource(env) });
     else if (panel === "friends" && flagOn("online.friends")) ctx.ui.open("online.friends", { source: friendsSource(env) });
     else if (panel === "visits" && flagOn("online.visit")) ctx.ui.open("online.visits", { source: visitsSource(env) });
+    else if (panel === "publish" && flagOn("online.publish")) ctx.ui.open("online.publish", { source: publishSource(env) });
+    else if (panel === "guestbook" && flagOn("online.visit")) ctx.ui.open("online.guestbook", { source: guestbookSource(env) });
   };
+  const available = (panel: OnlinePanelName): boolean => (panel === "account" ? flagOn("online.account") : panel === "friends" ? flagOn("online.friends") : panel === "visits" || panel === "guestbook" ? flagOn("online.visit") : flagOn("online.publish"));
   // Çevrim içi bir özellik İLK KEZ açılırken (gerçek akışta) tarafsız yaş ekranı: cihazda bant yoksa önce o çıkar.
   // `kids` kipinde atlanır. Varsayılan derlemede bu dosya hiç yüklenmez, dolayısıyla ekran ASLA çıkmaz.
   const open = (panel: OnlinePanelName) => {
@@ -184,7 +191,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     if (d.need) ctx.ui.open("online.agegate", { source: ageGateSource(env, () => openNow(panel)) });
     else openNow(panel);
   };
-  setOnlineHost({ open, parentEntries, openParent });
+  setOnlineHost({ open, available, parentEntries, openParent });
 
   // Çatışma kartı: ayrışma tespit edilince bir sonraki doğal durakta (açık panel yokken) bir kez.
   let wantConflict = false;

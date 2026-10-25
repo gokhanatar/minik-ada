@@ -273,7 +273,7 @@ export async function friendResolve(env: Env, caller: Caller, raw: unknown): Pro
   });
 }
 
-const cardFor = async (deps: Deps, pid: string, viewer: AgeBand): Promise<ProfileCard | null> => {
+export const cardFor = async (deps: Deps, pid: string, viewer: AgeBand): Promise<ProfileCard | null> => {
   const card = await deps.db.get<ProfileCard & { hidden?: boolean }>(paths.profile(pid));
   return card && card.hidden !== true ? cardOf(card, viewer) : null;
 };

@@ -90,6 +90,7 @@
     "online.sync",
     "online.friends",
     "online.visit",
+    "online.publish",
     "online.challenge",
     "online.publicDiscovery",
     "online.scan",
@@ -113,6 +114,7 @@
       "online.sync",
       "online.friends",
       "online.visit",
+      "online.publish",
       "online.challenge",
       "online.publicDiscovery",
       "online.scan"

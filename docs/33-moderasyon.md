@@ -175,6 +175,8 @@ Kurallar:
 
 **Arayüz (B3):** ziyaret edilen adada HUD'da "bir şey yanlış" düğmesi (yalnızca uzak ziyaretteyken) ve Ziyaret panelinde gelen çıkartmanın yanında aynı düğme; panel iki resimli kategori (`offensive`, `bothering`) + **engelle** sunar, kalan iki kategori (`impersonation`, `other`) sunucu şemasında durur. Çocuk profilinde ebeveyn kapısı yoktur, not alanı yoktur; yetişkinde isteğe bağlı 200 karakterlik not çıkar (istemci yalnızca yetişkin bandında gönderir, sunucu `kids` kipi dahil geçerli banda bakar ve 13 altında notu saklamaz). Engellenenler listesi ve engeli kaldırma yalnızca Ebeveyn alanındadır (docs/29 §3.8).
 
+**Plan yayını, uygulama notu (B4):** arkadaş çemberinde plan: adsız (13 altı, 13-17, ya da adı kapalı yetişkin planı) otomatik `approved`; yetişkinin serbest adı ya da `public` kitle `pending` olur ve `moderationQueue/plan_<id>` kalemi açılır (`name_pending` P3 / `public_submit` P2). Moderatör kararı `moderationDecide` ile verilir (`approve` -> `approved`, `reject` -> `rejected`, `severe` -> `hidden`); sahibi durumu Dünya > Planlar'da görür (bildirim yok), ret nedeni kategori piktogramıdır. Sahibi geri çekince açık kalem silinir. Kural testleri: onaysız (bekleyen/reddedilen/gizli) plan arkadaşa ne belgede ne dosyada görünür; 13 altı `publishPlans` izni olmadan yayın yükleyemez; istemci yayın belgesini/kuyruğu yazamaz.
+
 ### 3.6 Hız sınırları ve yayın şartları (1.5 hedef)
 
 | Eylem | Sınır |

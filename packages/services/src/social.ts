@@ -17,6 +17,8 @@ export interface SocialCapabilities {
   stickers: boolean;
   challenge: boolean;
   discovery: boolean;
+  /** Arkadaşlara plan yayınlama (docs/30 §3.9, B4): çevrim içi + yayın onayı (`publishPlans`). */
+  publishPlans: boolean;
 }
 
 export interface IslandCard {
@@ -83,6 +85,27 @@ export interface Reaction {
   seen: boolean;
   /** Gönderen profil (raporla / engelle için; çevrim içi uygulamalar doldurur). */
   fromPlayerId?: string;
+  /** Bırakıldığı an (ms; sunucu saati). Ziyaretçi defteri tarihi. */
+  at?: number;
+}
+
+/** Yayınlanan planın sunucudaki durumu (docs/33 §3.4): bekliyor / yayında / reddedildi / (şikâyetle) gizli. */
+export type PublishedPlanStatus = "pending" | "approved" | "rejected" | "hidden";
+/** Ret nedeni KATEGORİSİ (resim; serbest açıklama yok): ad / plan biçimi / sınır / onay / insan incelemesi. */
+export type PlanRejectKind = "name" | "plan" | "limit" | "consent" | "review";
+
+export interface PublishedPlan {
+  planId: string;
+  ownerId: string;
+  status: PublishedPlanStatus;
+  audience: "friends" | "public";
+  /** Serbest plan adı: yalnızca sahibine ve yetişkin izleyiciye gelir; 13 altı izleyiciye hiç gelmez. */
+  name?: string;
+  parts: number;
+  publishedAt: number;
+  reason?: PlanRejectKind;
+  /** Yalnızca arkadaş kapsamında: sahibin kartı. */
+  owner?: PlayerCard | null;
 }
 
 export interface Visit {
@@ -129,6 +152,17 @@ export interface SocialService {
   dismissSticker(reactionId: string): Promise<ServiceResult<void>>;
   getVisibility(): Promise<ServiceResult<IslandVisibility>>;
   setVisibility(v: IslandVisibility): Promise<ServiceResult<void>>;
+  /**
+   * Plan yayınlama (docs/30 §3.9): `file` = plan dosyası (`MNKP` zarfı; adı çağıran yaş bandına göre hazırlar). Yükleme Storage'dır;
+   * sunucu doğrular. Yanıt `planId`; durum `listPublishedPlans` ile okunur (bekliyor / yayında / reddedildi).
+   */
+  publishPlan(input: { file: Uint8Array }): Promise<ServiceResult<{ planId: string }>>;
+  /** Kendi yayınların (her durum). */
+  listPublishedPlans(): Promise<ServiceResult<PublishedPlan[]>>;
+  /** Aktif arkadaşların YALNIZCA onaylı planları. */
+  listFriendPlans(): Promise<ServiceResult<PublishedPlan[]>>;
+  /** Yayından çek: sunucudaki kopya silinir (arkadaşların raflarındaki kopyalar kalır). */
+  unpublishPlan(planId: string): Promise<ServiceResult<void>>;
   onChange(listener: (e: SocialEvent) => void): Unsubscribe;
 }
 
@@ -154,7 +188,7 @@ export class LocalSocialService implements SocialService {
   constructor(private readonly deps: LocalSocialDeps) {}
 
   capabilities(): SocialCapabilities {
-    return { samples: true, imports: true, friends: false, visitRemote: false, stickers: false, challenge: false, discovery: false };
+    return { samples: true, imports: true, friends: false, visitRemote: false, stickers: false, challenge: false, discovery: false, publishPlans: false };
   }
 
   /** İçe aktarılan dosyayı rafa koyar (doğrulama `openSnapshot`'ta). Raf doluysa en eski düşer. */
@@ -257,6 +291,18 @@ export class LocalSocialService implements SocialService {
     return now(sOk("private" as const));
   }
   setVisibility(_v: IslandVisibility): Promise<ServiceResult<void>> {
+    return now(UNAVAILABLE);
+  }
+  publishPlan(_input: { file: Uint8Array }): Promise<ServiceResult<{ planId: string }>> {
+    return now(UNAVAILABLE);
+  }
+  listPublishedPlans(): Promise<ServiceResult<PublishedPlan[]>> {
+    return now(sOk([]));
+  }
+  listFriendPlans(): Promise<ServiceResult<PublishedPlan[]>> {
+    return now(sOk([]));
+  }
+  unpublishPlan(_planId: string): Promise<ServiceResult<void>> {
     return now(UNAVAILABLE);
   }
   onChange(listener: (e: SocialEvent) => void): Unsubscribe {

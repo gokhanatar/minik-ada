@@ -6,3 +6,5 @@ export { purchaseBackendContract } from "./purchase-backend-contract";
 export { fakeStoreProof, type FakeTx, type FakeTxState } from "./fake-store";
 export * from "./wire-harness";
 export { rightsBackendContract } from "./rights-backend-contract";
+export { planBackendContract } from "./plan-backend-contract";
+export { planFileBytes, planPartCount } from "./plan-fixture";

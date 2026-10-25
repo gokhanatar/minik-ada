@@ -222,6 +222,8 @@ picker_ok, emblem_only          sunucu onayı gerekmez
 herhangi -> yeniden değerlendirilir (ad değişti)
 ```
 
+**Plan adı, çevrim içi (B4):** 13 altı ve 13-17 için yayınlanan planda serbest ad YOKTUR (yalnız amblem; sunucu `name_not_allowed` ile reddeder); yetişkinin serbest adı sunucu süzgecinden geçer ve insan incelemesine düşer (`pending` -> `approved | rejected`). Arkadaşa giden `planList` yanıtında serbest ad yalnız yetişkin izleyiciye gelir. Kelime seçici adı (`picker_ok`) plan zarfına girmez (`creationToBody` yalnız `local_ok` adı taşır).
+
 **Gösterim matrisi**
 
 | `nameStatus` | Sahibinin cihazı | Kart / plan zarfı / `.minik` başlığı (1.0 dışa çıkış) | Ziyaretçi, arkadaş (1.5) | Herkese açık (1.6) |

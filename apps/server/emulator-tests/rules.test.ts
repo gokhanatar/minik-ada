@@ -323,6 +323,87 @@ describe("Firestore: planlar (kitle, yas bandi)", () => {
   });
 });
 
+describe("Firestore: B4 plan yayini (13 alti izinsiz yayin, onaysiz plan gorunmez)", () => {
+  const setPlanConsent = (state: string, publishPlans: boolean) =>
+    env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `accounts/${U.K}/consents/${P.K}`), { state, features: { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans }, policyVersion: "1", method: "t", at: 1 })));
+  const meta = (audience?: string) => ({ contentType: "application/x-minik-plan", ...(audience ? { customMetadata: { audience } } : {}) });
+  const up = (who: keyof typeof P, id: string, audience?: string) => uploadBytes(ref(asChild(who).storage(), `plans-incoming/${P[who]}/${id}.minikplan`), bytes(100), meta(audience));
+
+  it("13 alti: ebeveyn izni (publishPlans) olmadan, bekleyen/geri cekilmis/yok onayla yayin yuklemesi reddedilir; izin acilinca gecer", async () => {
+    await setPlanConsent("granted", false);
+    await assertFails(up("K", "planOFF001"));
+    await assertFails(up("K", "planOFF002", "friends"));
+    await setPlanConsent("pending_verification", true);
+    await assertFails(up("K", "planOFF003"));
+    await setPlanConsent("revoked", true);
+    await assertFails(up("K", "planOFF004"));
+    await assertFails(up("N", "planOFF005"));
+    await setPlanConsent("granted", true);
+    await assertSucceeds(up("K", "planOFF006"));
+    // Cocuk hicbir kosulda herkese acik yayin isteyemez; baskasinin kutusuna yazamaz.
+    await assertFails(up("K", "planOFF007", "public"));
+    await assertFails(uploadBytes(ref(asChild("S").storage(), `plans-incoming/${P.K}/planOFF008.minikplan`), bytes(100), meta()));
+  });
+
+  it("istemci yayin belgesi/kuyrugu/dosyasi yazamaz: onay karari yalniz sunucuda (kendi planini 'approved' yapamaz)", async () => {
+    const k = asChild("K").firestore();
+    await assertFails(setDoc(doc(k, "publishedBlueprints/planOFF009"), { ownerId: P.K, audience: "friends", status: "approved" }));
+    await assertFails(updateDoc(doc(k, "publishedBlueprints/plPending"), { status: "approved", nameStatus: "approved" }));
+    await assertFails(setDoc(doc(k, "moderationQueue/plan_plPending"), { state: "decided", status: "approved" }));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), "plans/plPending/plan.minikplan"), bytes(4), meta()));
+  });
+
+  it("onaysiz plan gorunmez: bekleyen / reddedilen / gizli plan arkadasa ne belgede ne dosyada acilir; sorgu da bos; yalniz onayli gorunur", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, "publishedBlueprints/plRejected"), { ownerId: P.K, audience: "friends", status: "rejected", reason: "name_blocked" });
+      await setDoc(doc(db, "publishedBlueprints/plHidden"), { ownerId: P.K, audience: "friends", status: "hidden" });
+    });
+    for (const id of ["plPending", "plRejected", "plHidden"]) {
+      await putAdmin(`plans/${id}/plan.minikplan`);
+      await assertFails(getDoc(doc(asChild("F").firestore(), `publishedBlueprints/${id}`)));
+      await assertFails(getBytes(ref(asChild("F").storage(), `plans/${id}/plan.minikplan`)));
+      await assertFails(getBytes(ref(asAdult().storage(), `plans/${id}/plan.minikplan`)));
+      // Sahip kendi plani her durumda gorur.
+      await assertSucceeds(getDoc(doc(asChild("K").firestore(), `publishedBlueprints/${id}`)));
+    }
+    // Arkadas sorgusu yalniz onayliyi doner (sorgu kisitli: kurala uymayan bir sorgu reddedilir).
+    const approvedOnly = query(collection(asChild("F").firestore(), "publishedBlueprints"), where("ownerId", "==", P.K), where("status", "==", "approved"), where("audience", "==", "friends"));
+    const snap = await assertSucceeds(getDocs(approvedOnly));
+    if (snap.docs.map((d) => d.id).join() !== "plFriends") throw new Error("yalniz onayli plan gorunmeliydi: " + snap.docs.map((d) => d.id).join());
+    await assertFails(getDocs(query(collection(asChild("F").firestore(), "publishedBlueprints"), where("ownerId", "==", P.K))));
+    // Sunucu onaylayinca gorunur.
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), "publishedBlueprints/plPending"), { status: "approved" })));
+    await assertSucceeds(getDoc(doc(asChild("F").firestore(), "publishedBlueprints/plPending")));
+    await assertSucceeds(getBytes(ref(asChild("F").storage(), "plans/plPending/plan.minikplan")));
+  });
+});
+
+describe("Firestore: B4 ziyaretci defteri (gelen kutusu) yalniz sahibi okur", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `players/${P.K}/inbox/rx1`), { reactionId: "rx1", fromPlayerId: P.F, sticker: 0, cell: 3, state: "new", at: 5 })));
+  });
+  it("sahip okur ve listeler; gonderen arkadas, yabanci, onaysiz, kimliksiz ve moderator OKUYAMAZ", async () => {
+    await assertSucceeds(getDoc(doc(asChild("K").firestore(), `players/${P.K}/inbox/rx1`)));
+    await assertSucceeds(getDocs(collection(asChild("K").firestore(), `players/${P.K}/inbox`)));
+    for (const who of [asChild("F"), asChild("S"), asChild("N"), asAdult(), asMod(), anon()]) {
+      await assertFails(getDoc(doc(who.firestore(), `players/${P.K}/inbox/rx1`)));
+      await assertFails(getDocs(collection(who.firestore(), `players/${P.K}/inbox`)));
+    }
+  });
+  it("kimse (sahip dahil) deftere yazamaz/degistiremez; gonderen kendi birakisini deftere ekleyemez; silme/raporlama sunucu cagrisidir", async () => {
+    for (const who of [asChild("K"), asChild("F"), asChild("S")]) {
+      await assertFails(setDoc(doc(who.firestore(), `players/${P.K}/inbox/rx2`), { reactionId: "rx2", fromPlayerId: P.F, sticker: 1, cell: 1, state: "new", at: 9 }));
+      await assertFails(updateDoc(doc(who.firestore(), `players/${P.K}/inbox/rx1`), { state: "collected" }));
+      await assertFails(deleteDoc(doc(who.firestore(), `players/${P.K}/inbox/rx1`)));
+    }
+  });
+  it("silinen (deleted) profil defterini de okuyamaz", async () => {
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `players/${P.K}`), { deleted: true })));
+    await assertFails(getDoc(doc(asChild("K").firestore(), `players/${P.K}/inbox/rx1`)));
+  });
+});
+
 describe("Firestore: sikayet ve moderasyon (yazimlar yalnizca Function)", () => {
   const rep = () => ({ reporterPid: P.F, targetType: "island", targetId: `${P.K}:1`, category: "offensive", createdAt: serverTimestamp() });
   it("istemci dogrudan sikayet yazamaz (report Function'i dogrular); cocuk/yetiskin fark etmez", async () => {

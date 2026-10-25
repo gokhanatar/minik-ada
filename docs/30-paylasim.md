@@ -235,14 +235,30 @@ Ada yedeği/anlık görüntüsü dışa/içe aktarma docs/41'in konusudur. Bu do
 
 | Öğe | Tasarım |
 |---|---|
-| Arkadaşlara plan yayınlama (1.5) | Plan zarfı `pending/{playerId}/plans/` yoluna yüklenir -> Cloud Function §3.6 hattının 1–14 adımlarını **aynı kodla** koşturur -> ad sunucu süzgecinden geçer -> `plans/{planId}` üst verisi yazılır -> yalnızca arkadaşlara görünür. İstemcinin gönderdiği küçük resim kullanılmaz; sunucu veya alıcı üretir. |
+| Arkadaşlara plan yayınlama (1.5) | Plan zarfı `plans-incoming/{playerId}/{planId}.minikplan` yoluna yüklenir (Storage kuralı: sahip + `publishPlans` onayı + 64 KB + `application/x-minik-plan` + kitle üst verisi) -> Storage tetikleyicisi `planPublish` §3.6 hattının 1–14 adımlarını **aynı kodla** koşturur -> ad sunucu süzgecinden geçer -> `publishedBlueprints/{planId}` üst verisi yazılır -> yalnızca ONAYLI plan yalnızca arkadaşlara görünür. İstemcinin gönderdiği küçük resim kullanılmaz; sunucu veya alıcı üretir. Ayrıntı §3.9.1. |
 | Kısa kod (1.5) | 10 karakterli, sunucuda saklanan plan kimliği; yalnızca arkadaş çemberinde çözülür. Çevrimdışı zarf biçimi değişmeden kalır ve her zaman çalışır. |
 | Derin bağlantı (1.6) | Yalnızca `adult` doğrulanmış profilin `public` adası için. Bağlantı = tahmin edilemez 128 bit belirteç; sahibi tek dokunuşla iptal eder; iptalde eski bağlantı `not_found` döner. Çocuk profili için bağlantı üretilemez. Bağlantıdan açılan uygulama ziyaret öncesi ebeveyn kapısı gösterir (dış kaynaktan gelen içerik). |
 | Kartta bağlantı/QR (1.6) | Yalnızca derin bağlantısı olan adalarda, isteğe bağlı. |
 | Yayın hız sınırı | hesap yaşı >= 7 gün; günde 5 plan yayını (docs/33 §3.6) |
 | Geri çekme | sahibi anında geri çeker; arkadaşların raflarına **zaten kaydedilmiş** kopyalar kalır (yerel veri); sunucudaki kopya silinir |
 
-`SocialService` tarafındaki plan yayın yöntemleri (`publishPlan`, `unpublishPlan`, `listFriendPlans`) 1.0'da tanımlı, `LocalSocialService`'te `unavailable` döner (docs/29 §3.5 kuralları geçerli).
+`SocialService` tarafındaki plan yayın yöntemleri (`publishPlan`, `unpublishPlan`, `listPublishedPlans`, `listFriendPlans`) 1.0'da tanımlı, `LocalSocialService`'te `unavailable` (listeler boş) döner (docs/29 §3.5 kuralları geçerli). Kapasite bayrağı `publishPlans` (çevrim içi + yayın onayı).
+
+#### 3.9.1 Plan yayını: uygulama (B4, `VITE_ONLINE` + `online.publish` arkasında)
+
+**Akış (istemci):** Dünya > Planlar > "Yayınla" (`online.publish` paneli) -> plan seç -> önizleme (küçük resim YEREL üretilir, `-<yaratımId>` ref'i; sunucuya gitmez, SHR-C05) -> yayınla -> durum: **bekliyor / yayında / reddedildi** (Dünya'da durum; bildirim yok, bekleyen planda panel 4 sn'de bir yoklar) -> "Kaldır" (anında). Fotoğraf incelemesindeki "çevrim içi paylaş" düğmesi aynı akışı açar: 1.5'te fotoğrafın kendisi sunucuya GİTMEZ (fotoğraf UGC yüzeyi yok, docs/32 §3.1 D; meydan okuma gönderimi 1.6) ve dış ağa açık bağlantı YOKTUR (derin bağlantı 1.6, yalnız `public` yetişkin adası); çevrim içi paylaşım = arkadaşlara plan yayını. Sistem paylaşım sayfası (ebeveyn kapısı) olduğu gibi kalır.
+
+**Yaş bandına göre ad ve kapı (ADR 0010):**
+
+| Bant | Ad | Kapı / izin | Sunucu kararı |
+|---|---|---|---|
+| 13 altı (ve `audienceMode = kids`) | YOK: yalnız amblem (plan gövdesinde `ad = null`; kapalı küme adı kimlik olarak tel biçimine girene kadar) | ebeveyn izni kapsamı `publishPlans` (doğrulanmış VPC) + ebeveyn kapısı (`share`) | adsız plan otomatik `approved`; adlı plan `name_not_allowed` ile reddedilir |
+| 13-17 | YOK (kapalı küme) | kapsam `publishPlans`; kapı yok | aynı |
+| Yetişkin | serbest ad (isteğe bağlı, arayüzde "adı ekle" anahtarı); önce `moderationCheck` (sunucu süzgeci), reddedilen ad hiç yüklenmez | kendi onayı (kapsam) | adlı plan insan incelemesine düşer (`pending`, kuyruk `plan_<id>`, P3); adsız plan otomatik `approved` |
+
+**Sunucu otoriter kontroller (`planPublish`, istemciye güvenilmez):** yükleme onayı (`publishPlans`, Storage kuralında da), hesap yaşı >= 7 gün, günde 5 yayın (hız sınırı; yeniden deneme kota harcamaz), boyut <= 64 KB, zarf/CRC/şema/parça bütçesi/ad süzgeci (§3.6 hattı, `core` ile aynı kod), 13 altı + 13-17 için ad yasağı, `public` yalnız doğrulanmış yetişkin ve her zaman insan incelemesi, `planId` başka profilin planıyla çakışırsa belge ele geçirilmez (`plan_id_taken`). `publishedBlueprints` ve plan dosyası YALNIZ `approved` iken arkadaşa görünür (Firestore + Storage kuralı, emülatör testli); sahibi her durumu görür. Ret nedeni sahibine KATEGORİ olarak gider (`name | plan | limit | consent | review`; ham kod ve serbest açıklama yok). Geri çekme `planUnpublish`: blob, belge ve açık inceleme kaydı silinir.
+
+**Tel sözleşmesi:** `packages/schema/src/plan-wire.ts` (`planList({scope: mine|friends})`, `planUnpublish({planId})`, yol/tür sabitleri). Serbest plan adı 13 altı izleyiciye hiç gönderilmez (`planList` friends kapsamı).
 
 ---
 
@@ -326,8 +342,8 @@ Ada yedeği/anlık görüntüsü dışa/içe aktarma docs/41'in konusudur. Bu do
 | SHR-C01 | `ShareGateway` ebeveyn kapısı geçilmeden `Share` yöntemlerini asla çağırmaz |
 | SHR-C02 | Üretilen PNG/JPEG'de EXIF/metin parçası yok |
 | SHR-C03 | Zarfta `playerId`, `deviceId`, zaman damgası yok (bayt taraması) |
-| SHR-C04 | `publishPlan` `LocalSocialService`'te `unavailable`; sahte sunucuda doğrulama hattı istemciyle aynı ret kodlarını üretir |
-| SHR-C05 | Sunucu, istemcinin küçük resmini ve pişmiş mesh'ini yok sayar |
+| SHR-C04 | `publishPlan` `LocalSocialService`'te `unavailable`; sahte sunucuda doğrulama hattı istemciyle aynı ret kodlarını üretir (testkit `PLN-W01..W14`, 3 arka uçta) |
+| SHR-C05 | Sunucu, istemcinin küçük resmini ve pişmiş mesh'ini yok sayar (tel şemasında alan yok; e2e: Storage'a yalnız `plans-incoming/*.minikplan` gider) |
 
 **Playwright / cihaz**
 

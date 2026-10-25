@@ -40,6 +40,9 @@ export type CallableName =
   | "visibilitySet"
   | "purchaseVerify"
   | "moderationCheck"
+  | "planList"
+  | "planUnpublish"
+  | "moderationDecide"
   | "report"
   | "analyticsIngest";
 
@@ -50,7 +53,7 @@ export interface CallPort {
 
 export interface FilePort {
   /** `path`: sunucunun bilette verdiği yükleme yolu (`UploadTicket.uploadPath`, docs/40 §3.4 adım 2); Storage kuralları sahibi ve boyutu denetler. */
-  put(path: string, bytes: Uint8Array, meta?: { contentType?: string }): Promise<void>;
+  put(path: string, bytes: Uint8Array, meta?: { contentType?: string; customMetadata?: Readonly<Record<string, string>> }): Promise<void>;
   get(path: string, maxBytes: number): Promise<Uint8Array>;
 }
 

@@ -146,6 +146,11 @@ interface SocialService {
   // Görünürlük (1.5)
   getVisibility(): Promise<Result<IslandVisibility>>
   setVisibility(v: IslandVisibility): Promise<Result<void>>
+  // Plan yayını (1.5, B4; docs/30 §3.9.1)
+  publishPlan(input: { file: Uint8Array }): Promise<Result<{ planId: string }>>
+  listPublishedPlans(): Promise<Result<PublishedPlan[]>>     // kendi yayınların: bekliyor / yayında / reddedildi
+  listFriendPlans(): Promise<Result<PublishedPlan[]>>        // arkadaşların yalnız ONAYLI planları
+  unpublishPlan(planId: string): Promise<Result<void>>
   // Olaylar
   onChange(listener: (e: SocialEvent) => void): Unsubscribe
 }
@@ -318,6 +323,8 @@ Kurallar:
 6. Çıkartma ödül vermez (Sikke/CP/İnci yok). Sosyal davranışı para birimine bağlamak tepki çiftçiliği üretir.
 7. Ebeveyn "çıkartma alma" anahtarını kapatırsa gelen çıkartmalar sunucuda reddedilir; gönderen tarafta normal görünür (reddedildiği bildirilmez).
 8. Çıkartmalar piktogram + kısa animasyon + sestir; üzerinde yazı yoktur.
+
+**Ziyaretçi defteri ekranı (B4, `online.guestbook`, `VITE_ONLINE` + `online.visit` arkasında):** Dünya alt satırındaki "Ziyaretçi defteri" girişi (çevrim içi katmanda "Yakında" yer tutucusunun yerini alır) adaya bırakılan çıkartmaları listeler: çıkartma piktogramı + hazır etiketi, GÖNDEREN (arkadaş kartı: amblem + kapalı küme takma ad; yetişkin izleyiciye yetişkinin serbest adı; 13 altı izleyiciye serbest ad hiç gitmez; arkadaşlığı biten göndericinin kartı yoktur, silüet), tarih (en yeni üstte), **kaldır** (ebeveyn kapısı gerekmez) ve **raporla** (B3 rapor paneli, kapı yok; rapor edilen çıkartma defterden kalkar). Defteri yalnız sahibi okur (`players/{p}/inbox` kuralı, emülatör testli); ödül, yazı ve sayaç yoktur. Çıkartma alma izni (`receiveStickers`) kapalıysa defter yalnız ipucu gösterir.
 
 ### 3.11 Keşfe kapalılık (1.6 hedef; kural şimdiden sabit)
 

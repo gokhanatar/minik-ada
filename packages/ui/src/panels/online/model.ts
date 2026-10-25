@@ -331,3 +331,86 @@ export interface InboxRow {
   sticker: number;
   fromPlayerId: string | null;
 }
+
+// ---- Plan yayını (B4, docs/30 §3.9, docs/32, docs/33 §3.4) ------------------------------------------------------------
+
+/** Sunucudaki durum (resim): bekliyor / yayında / reddedildi. Şikâyetle gizlenen plan sahibine "bekliyor" görünür. */
+export type PublishStatusView = "pending" | "approved" | "rejected";
+/** Ret nedeni kategorisi (resim; serbest açıklama yok): ad / plan biçimi / sınır / onay / insan incelemesi. */
+export type PublishReasonView = "name" | "plan" | "limit" | "consent" | "review";
+
+/** Yerel plan rafındaki yayın adayı. Küçük resim YEREL üretilir ve sunucuya gitmez (SHR-C05). */
+export interface PublishCandidate {
+  id: number;
+  /** Yerel plan adı (serbest metin; yalnızca yetişkin yayınlayabilir); yoksa null (yalnızca amblem). */
+  name: string | null;
+  parts: number;
+  /** Yerel küçük resim ref'i (`-<yaratımId>`); yaratımı olmayan (içe aktarılan) planda null. */
+  thumbRef: string | null;
+  /** Desteksiz parça içeriyor: yayınlanamaz. */
+  draft: boolean;
+}
+
+export interface PublishedRow {
+  planId: string;
+  status: PublishStatusView;
+  name: string | null;
+  parts: number;
+  reason: PublishReasonView | null;
+  thumbRef: string | null;
+  /** Sunucu henüz görmedi (yükleme sürüyor); bekliyor gibi gösterilir. */
+  uploading: boolean;
+}
+
+export interface PublishView {
+  /** Yayın izni (kapsam) açık ve çevrim içi mi. Kapalıysa yalnızca ipucu + ebeveyn alanı yönlendirmesi çıkar. */
+  enabled: boolean;
+  loaded: boolean;
+  /** Ad kuralı: `closed` = 13 altı ve 13-17 (yalnız amblem, kapalı küme); `free` = yetişkin serbest ad (sunucu süzgeci + insan incelemesi). */
+  nameMode: "closed" | "free";
+  /** Yayın için ebeveyn kapısı gerekir (13 altı). */
+  needsGate: boolean;
+  candidates: readonly PublishCandidate[];
+  published: readonly PublishedRow[];
+}
+
+export interface PublishSource extends OnlineSourceBase<PublishView> {
+  refresh(): Promise<OnlineResult>;
+  /**
+   * Seçili planı yayınla. `withName` yalnızca `nameMode === "free"` iken anlamlıdır. 13 altında ebeveyn kapısı, `moderationCheck`
+   * (serbest ad) ve yükleme kaynakta yapılır; karar sunucudadır (durum `view().published`).
+   */
+  publish(planId: number, opts: { withName: boolean }): Promise<OnlineResult>;
+  /** Yayından çek (anında). */
+  unpublish(planId: string): Promise<OnlineResult>;
+  /** İzin kapalıyken: ebeveyn kapısı arkasında izin panelini aç. */
+  openConsent(): Promise<OnlineResult>;
+}
+
+// ---- Ziyaretçi defteri (B4, docs/29 §3.10) ----------------------------------------------------------------------------
+
+/** Defterdeki gönderen: amblem + kapalı küme takma ad (yetişkin izleyiciye serbest ad). Arkadaşlık bittiyse kart yoktur. */
+export interface GuestbookRow {
+  id: string;
+  sticker: number;
+  /** Gönderen profil (raporla). */
+  fromPlayerId: string | null;
+  card: CardView | null;
+  /** Bırakıldığı an (ms); bilinmiyorsa null. */
+  at: number | null;
+}
+
+export interface GuestbookView {
+  /** Çıkartma alma izni açık mı (kapalıysa defter boş ve ipucu çıkar). */
+  enabled: boolean;
+  loaded: boolean;
+  items: readonly GuestbookRow[];
+}
+
+export interface GuestbookSource extends OnlineSourceBase<GuestbookView> {
+  refresh(): Promise<OnlineResult>;
+  /** Defterden kaldır (çocukta ebeveyn kapısı gerekmez; kendi defterini temizlemek korumadır). */
+  remove(id: string): Promise<OnlineResult>;
+  /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez; docs/33 §3.5). */
+  report(id: string): void;
+}

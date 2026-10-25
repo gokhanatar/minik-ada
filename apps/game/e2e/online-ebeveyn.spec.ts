@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { boot, closePanels, ev, expectPanel, openParent, richStart, root } from "./helpers/oynanis";
-import { BACKUPS, DATA, EMULATOR, expectCleanOnline, grantConsentViaParentArea, newActor, openWorldFriends, parentEntry, passFreshGate, PARENT_FRIENDS, redeemCode, REPORT, watchFailedResponses, type Actor } from "./helpers/online";
+import { BACKUPS, befriend, DATA, EMULATOR, expectCleanOnline, grantConsentViaParentArea, myPlayerId, newActor, openWorldFriends, parentEntry, passFreshGate, PARENT_FRIENDS, redeemCode, REPORT, watchFailedResponses } from "./helpers/online";
 
 /**
  * Çevrim içi katman, ebeveyn alanı (B3): arkadaşlık ebeveyn onay akışı, bulut yedeği listele/geri yükle, raporla/engelle, veri hakları.
@@ -12,9 +12,6 @@ test.skip(!EMULATOR, "Firebase emülatörü gerekir: pnpm --filter @minik/server
 // Kids kipinde (Kids Category) yaş ekranı yoktur ve herkes 13 altıdır; bu senaryolar karma kitle akışını (yaş ekranı) izler.
 test.skip(process.env["MINIK_E2E_AUDIENCE"] === "kids", "karma kitle akışı");
 
-/** Oyuncunun sunucudaki profil kimliği (ebeveyn alanından bağımsız, yalnızca doğrulama için). */
-const myPlayerId = (page: Page) => root(page, (r) => r.meta.playerId as string);
-
 async function start(page: Page, baseURL: string | undefined) {
   await page.setViewportSize({ width: 820, height: 1180 });
   watchFailedResponses(page);
@@ -22,28 +19,6 @@ async function start(page: Page, baseURL: string | undefined) {
   await richStart(page);
   await grantConsentViaParentArea(page);
   return s;
-}
-
-/** Bekleyen isteğin ebeveyn kapısı arkasında ebeveyn alanından kabulü: arkadaşlık `active`. */
-async function approveInParentArea(page: Page): Promise<void> {
-  await openParent(page);
-  await page.locator(parentEntry("friends")).click();
-  await expect(page.locator(PARENT_FRIENDS)).toBeVisible();
-  await expect(page.locator(`${PARENT_FRIENDS} [data-request]`)).toHaveCount(1);
-  await page.locator(`${PARENT_FRIENDS} [data-request] [data-icon="confirm"]`).click();
-  await expect(page.locator(`${PARENT_FRIENDS} [data-friend]`)).toHaveCount(1);
-  await closePanels(page);
-}
-
-/** A (sayfa, 13 altı) ile B (aktör) arasında arkadaşlık kurar: B kodu üretir, A girer, iki ebeveyn de onaylar. */
-async function befriend(page: Page, b: Actor): Promise<void> {
-  const code = (await b.call("parentCodeCreate")).code as string;
-  await redeemCode(page, code);
-  const req = (await b.call("friendRequestList")).items[0].requestId as string;
-  expect(await b.call("friendResolve", { requestId: req, approve: true })).toEqual({ state: "pending_parent" });
-  await closePanels(page);
-  await approveInParentArea(page);
-  expect((await b.call("friendList")).items.map((f: { friendId: string }) => f.friendId)).toEqual([await myPlayerId(page)]);
 }
 
 test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {

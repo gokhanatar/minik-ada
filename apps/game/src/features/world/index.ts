@@ -69,7 +69,11 @@ function mount(ctx: GameContext): void {
     // Çevrim içi düğmeleri yalnızca katman kurulduysa (VITE_ONLINE=1 + bayrak) vardır.
     get openOnline() {
       const h = getOnlineHost();
-      return h ? (panel: "account" | "friends" | "visits") => h.open(panel) : undefined;
+      return h ? (panel: W.WorldOnlinePanel) => h.open(panel) : undefined;
+    },
+    get onlineAvailable() {
+      const h = getOnlineHost();
+      return h ? (panel: W.WorldOnlinePanel) => h.available(panel) : undefined;
     },
     view() {
       const d = new Date();

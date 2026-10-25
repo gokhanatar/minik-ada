@@ -112,6 +112,8 @@ function env(): Env {
       ? new EmulatorVpcProvider({ secret: () => CONSENT_SECRET.value(), nowMs: () => Date.now(), newId: () => randomBytes(8).toString("hex") })
       : new ExternalVpcProvider({ webhookSecret: () => CONSENT_SECRET.value(), ...(VPC_API_URL.value() ? { apiBaseUrl: VPC_API_URL.value() } : {}) }),
     audienceMode: parseAudienceMode(AUDIENCE_MODE.value()),
+    // Plan yayını hesap yaşı (7 gün) YALNIZCA emülatör koşularında kapatılır (yeni test hesabı yayınlayabilsin); üretimde bu satır etkisizdir.
+    ...(fakeStoreAllowed(process.env) ? { planMinAgeMs: 0 } : {}),
   };
   return cached;
 }
@@ -210,6 +212,10 @@ export const friendList = onCall(callableOpts, async (req) => unwrap(await h_soc
 export const blockList = onCall(callableOpts, async (req) => unwrap(await h_social.blockList(env(), caller(req), data(req))));
 export const blockRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_social.blockRemove(env(), caller(req), data(req))));
 // `reactions` istemci tarafindan DOGRUDAN olusturulamaz (kurallar kapali): tek yol `stickerLeave` cagrilabilir islemi; tetikleyici yok.
+// Plan yayını (docs/30 §3.9): yükleme Storage'dır (`saveUploaded` tetikleyicisi `planPublish`'i çağırır); durum ve geri çekme çağrılabilir.
+export const planList = onCall(callableOpts, async (req) => unwrap(await h_plans.planList(env(), caller(req), data(req))));
+export const planUnpublish = onCall(callableOpts, async (req) => unwrapVoid(await h_plans.planUnpublish(env(), caller(req), data(req))));
+
 export const visitCreated = onDocumentCreated({ region: REGION, document: "visits/{id}" }, async (e) => void (await h_social.onVisitCreated(env(), e.params["id"]!)));
 
 // --- moderasyon ---------------------------------------------------------------------------------------

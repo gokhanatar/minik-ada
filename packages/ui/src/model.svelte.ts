@@ -159,6 +159,12 @@ export class UiModel {
     return this.deps.i18n.number(n);
   };
 
+  /** Tarih (ms ya da Date), etkin dilin kısa biçimiyle. Ziyaretçi defteri tarihi. */
+  date = (d: number | Date): string => {
+    void this.localeRev;
+    return this.deps.i18n.date(d, "short");
+  };
+
   has = (key: string): boolean => {
     void this.localeRev;
     return this.deps.i18n.has(key);

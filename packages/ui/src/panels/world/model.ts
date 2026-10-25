@@ -99,8 +99,13 @@ export interface WorldActions {
   buy(event: string, item: string): ActionResult;
   buyMemory(event: string, item: string): ActionResult;
   /** Çevrim içi paneller (yalnızca bayrak + derleme değişkeni açıkken sağlanır; docs/29). */
-  openOnline?: ((panel: "account" | "friends" | "visits") => void) | undefined;
+  openOnline?: ((panel: WorldOnlinePanel) => void) | undefined;
+  /** Bu çevrim içi giriş bu derlemede ve bayraklarda sunuluyor mu (yoksa düğme hiç çıkmaz). `openOnline` ile birlikte sağlanır. */
+  onlineAvailable?: ((panel: WorldOnlinePanel) => boolean) | undefined;
 }
+
+/** Dünya'dan açılan çevrim içi paneller: hesap, arkadaş ekle, arkadaş adaları, plan yayını (Planlar), ziyaretçi defteri (alt satır). */
+export type WorldOnlinePanel = "account" | "friends" | "visits" | "publish" | "guestbook";
 
 export interface WorldSource extends WorldActions {
   view(): WorldView;

@@ -147,6 +147,8 @@ export interface PublishedPlanDoc {
   status: ReviewStatus;
   audience: "friends" | "public";
   publishedAt: Ms;
+  /** Yalnızca `rejected`: sunucu ret kodu (`planRejectKind` ile kategoriye çevrilir; ham kod istemciye gitmez). Moderatör reddinde yok. */
+  reason?: string;
 }
 
 export interface IslandMetaDoc {

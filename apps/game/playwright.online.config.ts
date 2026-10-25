@@ -46,7 +46,7 @@ export default defineConfig({
         VITE_FIREBASE_APP_ID: "emulator",
         VITE_FIREBASE_EMULATOR: "1",
         VITE_AUDIENCE_MODE: AUDIENCE,
-        MINIK_FLAGS_OVERRIDE: JSON.stringify({ online: true, "online.account": true, "online.sync": true, "online.friends": true, "online.visit": true }),
+        MINIK_FLAGS_OVERRIDE: JSON.stringify({ online: true, "online.account": true, "online.sync": true, "online.friends": true, "online.visit": true, "online.publish": true }),
       },
     },
     // "Öbür taraf" hesapları (arkadaş, çıkartma, ada yayını): yalnızca emülatör varken.

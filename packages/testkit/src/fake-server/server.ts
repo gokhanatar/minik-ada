@@ -57,6 +57,8 @@ export interface FakeServerOptions {
   planValidator?: PlanValidator;
   /** `mixed` (varsayılan) | `kids`: sunucu `MINIK_AUDIENCE_MODE` karşılığı (ADR 0010). */
   audienceMode?: AudienceMode;
+  /** Plan yayını için asgari hesap yaşı (ms); verilmezse 7 gün (docs/33 §3.6). Sözleşme testleri `advanceTime` ile geçer. */
+  planMinAgeMs?: number;
 }
 
 export const HISTORY_KEEP = 3;
@@ -76,7 +78,7 @@ export class FakeServer {
   readonly world: FakeWorld;
 
   constructor(private readonly o: FakeServerOptions) {
-    this.world = new FakeWorld({ content: o.content, hasCloudSave: (pid) => this.players.get(pid)?.current != null, backupCount: (pid) => (this.players.get(pid)?.history.length ?? 0) + (this.players.get(pid)?.conflict.length ?? 0), ...(o.audienceMode ? { audienceMode: o.audienceMode } : {}) });
+    this.world = new FakeWorld({ content: o.content, contentVersion: o.contentVersion, ...(o.planMinAgeMs !== undefined ? { planMinAgeMs: o.planMinAgeMs } : {}), hasCloudSave: (pid) => this.players.get(pid)?.current != null, backupCount: (pid) => (this.players.get(pid)?.history.length ?? 0) + (this.players.get(pid)?.conflict.length ?? 0), ...(o.audienceMode ? { audienceMode: o.audienceMode } : {}) });
   }
 
   /**

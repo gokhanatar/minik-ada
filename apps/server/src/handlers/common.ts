@@ -24,6 +24,11 @@ export interface Env {
   vpc: VpcProvider;
   /** `mixed` (varsayilan) | `kids` (Kids Category: herkese 13 alti kurallari). Tek yapilandirma noktasi: `parseAudienceMode`. */
   audienceMode: AudienceMode;
+  /**
+   * Plan yayını için asgari hesap yaşı (ms) geçersiz kılma: YALNIZCA emülatör sözleşme/e2e koşuları (`fakeStoreAllowed`) 0 verir;
+   * üretimde yoktur ve `ACCOUNT_AGE_MIN.planPublishMs` (7 gün, docs/33 §3.6) geçerlidir.
+   */
+  planMinAgeMs?: number;
 }
 
 /** Profilin gecerli bandi: `kids` kipinde beyan edilen bant yok sayilir (hepsi `under_13`). */

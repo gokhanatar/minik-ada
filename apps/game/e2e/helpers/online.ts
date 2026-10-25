@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { Session } from "./game";
-import { closePanels, expectPanel, GATE_DIALOG, openParent, typeGateAnswer } from "./oynanis";
+import { closePanels, dispatch, expectPanel, GATE_DIALOG, openParent, root, typeGateAnswer } from "./oynanis";
 
 /**
  * Çevrim içi katman e2e yardımcıları (B3). Sunucu tarafı senaryoları yalnızca Firebase EMÜLATÖRÜ varken koşar
@@ -47,6 +47,22 @@ export async function newActor(o: { ageBand?: string; nickText?: string; country
   };
 }
 
+/** Moderatör oturumu (özel talep `moderator`): plan/ada kuyruğundaki karar. Yalnızca emülatör aktör sunucusunda. */
+export interface Moderator {
+  call(name: string, data?: Record<string, unknown>): Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+export async function newModerator(): Promise<Moderator> {
+  const a = (await post("/moderator", {})) as { id: string };
+  return {
+    async call(name, data = {}) {
+      const r = await post(`/actor/${a.id}/call`, { name, data });
+      if (!r.ok) throw new Error(`${r.http}:${r.reason}`);
+      return r.value;
+    },
+  };
+}
+
 export const AGE = '[data-online="agegate"]';
 export const CONSENT = '[data-online="consent"]';
 export const PARENT_FRIENDS = '[data-online="parent-friends"]';
@@ -61,7 +77,7 @@ export const parentEntry = (id: "consent" | "friends" | "backups" | "data") => `
  * Ebeveyn alanı -> Çevrim içi izinler: ilk kullanımda tarafsız yaş ekranı (7 yaş = 13 altı), ebeveyn doğrulaması
  * (emülatörde sahte sağlayıcı: `approve*` e-postası onaylar), bulut yedek + arkadaşlar + çıkartma kapsamları. Sonunda onay `granted`.
  */
-export async function grantConsentViaParentArea(page: Page): Promise<void> {
+export async function grantConsentViaParentArea(page: Page, scopes: readonly string[] = ["cloudSave", "friends", "stickers"]): Promise<void> {
   await openParent(page);
   await page.locator(parentEntry("consent")).click();
   await expect(page.locator(AGE)).toBeVisible();
@@ -70,13 +86,85 @@ export async function grantConsentViaParentArea(page: Page): Promise<void> {
   await expect(page.locator(CONSENT)).toBeVisible();
   await expect(page.locator(CONSENT)).toHaveAttribute("data-mode", "parent");
   await page.locator(`${CONSENT} [data-contact]`).fill("approve@aile.test");
-  for (const s of ["cloudSave", "friends", "stickers"]) await page.locator(`${CONSENT} [data-scope="${s}"]`).click();
+  for (const s of scopes) await page.locator(`${CONSENT} [data-scope="${s}"]`).click();
   await page.locator(`${CONSENT} [data-icon="confirm"]`).click();
   await expect(page.locator(CONSENT)).toHaveAttribute("data-state", "pending");
   // Sağlayıcıya sor: sahte sağlayıcı onaylar, sunucu onayı verir.
   await page.locator(`${CONSENT} [data-icon="icon.act.recent"]`).click();
   await expect(page.locator(CONSENT)).toHaveAttribute("data-state", "granted");
   await closePanels(page);
+}
+
+/**
+ * Yetişkin: Ebeveyn alanı -> Çevrim içi izinler; yaş ekranı (30 yaş = yetişkin), kendi onayı TEK ekranda (VPC yok); kapsamlar açılır.
+ * Sonunda onay `granted`.
+ */
+export async function grantConsentAsAdult(page: Page, scopes: readonly string[] = ["cloudSave", "friends", "stickers", "publish"]): Promise<void> {
+  await openParent(page);
+  await page.locator(parentEntry("consent")).click();
+  await expect(page.locator(AGE)).toBeVisible();
+  await page.locator(`${AGE} [data-age="30"]`).click();
+  await page.locator(`${AGE} [data-icon="confirm"]`).click();
+  await expect(page.locator(CONSENT)).toHaveAttribute("data-mode", "self");
+  for (const s of scopes) await page.locator(`${CONSENT} [data-scope="${s}"]`).click();
+  await page.locator(`${CONSENT} [data-icon="confirm"]`).click();
+  await expect(page.locator(CONSENT)).toHaveAttribute("data-state", "granted");
+  await closePanels(page);
+}
+
+/**
+ * Yerel plan rafına bir plan koyar (HAZIRLIK: debug kökenli komutlar): 3 parçalı bitmiş yaratım, isteğe bağlı serbest ad
+ * (yalnızca `freeTextNames` gevşetmesi açıkken yazılır), `blueprint.save`. Dönen değer plan kimliğidir.
+ */
+export async function seedPlan(page: Page, o: { name?: string } = {}): Promise<number> {
+  if (o.name) await dispatch(page, "settings.set", { set: { relaxations: ["freeTextNames"] }, gate: "settings" });
+  expect((await dispatch(page, "creation.create", { maxParts: 40 })).ok).toBe(true);
+  const creation = await root(page, (r) => r.creations[r.creations.length - 1].id as number);
+  for (const pos of [[64, 0, 64], [80, 0, 64], [64, 16, 64]]) {
+    const r = await dispatch(page, "creation.addPart", { creation, ref: "part.prim.block_01", pos, yaw: 0 });
+    expect(r, `parça eklenemedi: ${JSON.stringify(r)}`).toMatchObject({ ok: true });
+  }
+  expect(await dispatch(page, "creation.finish", { creation })).toMatchObject({ ok: true });
+  if (o.name) expect(await dispatch(page, "creation.rename", { creation, name: o.name })).toMatchObject({ ok: true });
+  const saved = await dispatch(page, "blueprint.save", { creation });
+  expect(saved, `plan kaydedilemedi: ${JSON.stringify(saved)}`).toMatchObject({ ok: true });
+  return root(page, (r) => r.blueprints[r.blueprints.length - 1].id as number);
+}
+
+/** Dünya -> Planlar sekmesi -> Yayınla düğmesi (çevrim içi katman kuruluysa vardır) -> yayın paneli. */
+export async function openPublish(page: Page): Promise<void> {
+  await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
+  await expectPanel(page, "world");
+  await page.locator('.minik-ui .world .tabs [data-icon="icon.world.plan"]').click();
+  await page.locator('.minik-ui [data-online-row="plans"] [data-icon="icon.world.share"]').click();
+}
+
+export const PUBLISH = '[data-online="publish"]';
+export const GUESTBOOK = '[data-online="guestbook"]';
+
+/** Oyuncunun sunucudaki profil kimliği (ebeveyn alanından bağımsız, yalnızca doğrulama için). */
+export const myPlayerId = (page: Page): Promise<string> => root(page, (r) => r.meta.playerId as string);
+
+/** Bekleyen isteğin ebeveyn kapısı arkasında ebeveyn alanından kabulü: arkadaşlık `active`. */
+export async function approveInParentArea(page: Page): Promise<void> {
+  await openParent(page);
+  await page.locator(parentEntry("friends")).click();
+  await expect(page.locator(PARENT_FRIENDS)).toBeVisible();
+  await expect(page.locator(`${PARENT_FRIENDS} [data-request]`)).toHaveCount(1);
+  await page.locator(`${PARENT_FRIENDS} [data-request] [data-icon="confirm"]`).click();
+  await expect(page.locator(`${PARENT_FRIENDS} [data-friend]`)).toHaveCount(1);
+  await closePanels(page);
+}
+
+/** Sayfa (13 altı) ile aktör arasında arkadaşlık: aktör kod üretir, sayfa girer, iki ebeveyn de onaylar. */
+export async function befriend(page: Page, b: Actor): Promise<void> {
+  const code = (await b.call("parentCodeCreate")).code as string;
+  await redeemCode(page, code);
+  const req = (await b.call("friendRequestList")).items[0].requestId as string;
+  expect(await b.call("friendResolve", { requestId: req, approve: true })).toEqual({ state: "pending_parent" });
+  await closePanels(page);
+  await approveInParentArea(page);
+  expect((await b.call("friendList")).items.map((f: { friendId: string }) => f.friendId)).toEqual([await myPlayerId(page)]);
 }
 
 /** Dünya -> Arkadaşlar sekmesi -> verilen düğme (hesap, arkadaş ekle, adalar). */

@@ -37,6 +37,9 @@ export type CallableName =
   | "stickerLeave"
   | "stickerDismiss"
   | "report"
+  | "planList"
+  | "planUnpublish"
+  | "moderationDecide"
   | "purchaseVerify";
 
 /** Hata sınıfı (`classifyWireError`) + sunucu nedeni (`fail()` kodu). */
@@ -67,6 +70,12 @@ export interface WireGuest {
   grantConsent(playerId: string, features: Partial<ConsentFeaturesWire>, opts?: WebhookOptions): Promise<void>;
   /** Sunucu özel talepleri yazdıktan sonra belirteci yeniler (gerçek SDK) / hiçbir şey (sahte). */
   refreshClaims(): Promise<void>;
+  /**
+   * Plan dosyasını (`MNKP` zarfı) `plans-incoming/{playerId}/{planId}.minikplan` yoluna yazar (Storage kuralları geçerli) ve sunucu
+   * tetikleyicisinin (`planPublish`) bitmesini bekler; sonuç `planList` ile okunur. Kural reddi `WireCallError("permission-denied",
+   * "storage_rules")` olarak döner (sunucu reddi ise belgede `rejected` görünür).
+   */
+  uploadPlan(playerId: string, planId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string }): Promise<void>;
   /** İstemcinin Güvenlik Kuralları altında okuyabildiği belgeler (sahibi okur). */
   friends(playerId: string): Promise<{ id: string; status: string }[]>;
   inbox(playerId: string): Promise<{ id: string; sticker: number }[]>;
@@ -76,6 +85,8 @@ export interface WireGuest {
 export interface WireHarness {
   /** Yeni misafir hesap (yeni `uid`); sunucu durumu testler arasında sızmaz. */
   guest(): Promise<WireGuest>;
+  /** Moderatör oturumu (özel talep `moderator`): yalnızca `moderationDecide`. Sahte sunucuda bayrak, emülatörde Auth özel talebi. */
+  moderator(): Promise<WireGuest>;
   /** Yalnızca sahte sunucuda: sunucu saatini ilerletir (süre dolumu senaryoları). */
   advanceTime?(ms: number): void;
   dispose?(): Promise<void>;
@@ -92,6 +103,8 @@ export interface Actor {
   readonly playerId: string;
   /** İstemci davranışı: belge oluşturan sosyal çağrılara `requestId` eklenir (verilmediyse). Ham çağrı için `guest.call`. */
   call(name: CallableName, data: unknown): Promise<unknown>;
+  /** Plan dosyası yükleme (bkz. `WireGuest.uploadPlan`). */
+  upload(planId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string }): Promise<void>;
 }
 
 /** `requestId` zorunlu sosyal çağrılar (docs/40 §3.10; `social-wire`). */
@@ -130,7 +143,7 @@ export async function onboard(h: WireHarness, opts: { consent?: ConsentFeaturesW
   if (consent) await guest.grantConsent(playerId, consent);
   await guest.call("profileActivate", { playerId });
   await guest.refreshClaims();
-  return { guest, playerId, call: (name, data) => guest.call(name, withRequestId(name, data)) };
+  return { guest, playerId, call: (name, data) => guest.call(name, withRequestId(name, data)), upload: (planId, bytes, o) => guest.uploadPlan(playerId, planId, bytes, o) };
 }
 
 /** Beklenen hata (sınıf + neden). */

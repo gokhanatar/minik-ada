@@ -3,6 +3,7 @@ import { FakeServer, loadRepoContent } from "@minik/testkit";
 import {
   accountBackendContract,
   audienceKidsContract,
+  planBackendContract,
   purchaseBackendContract,
   rightsBackendContract,
   socialBackendContract,
@@ -11,9 +12,9 @@ import {
   type WireGuest,
   type WireHarness,
 } from "@minik/testkit/contract";
-import type { ConsentFeaturesWire } from "@minik/schema";
-import type { CallableName, Runtime } from "./ports";
-import { createEmulatorRuntime, EMU, grantConsentViaWebhook, splitPortError } from "./testing/emulator";
+import { planIncomingPath, PLAN_UPLOAD_CONTENT_TYPE, type ConsentFeaturesWire } from "@minik/schema";
+import { PortError, type CallableName, type Runtime } from "./ports";
+import { createEmulatorRuntime, EMU, grantConsentViaWebhook, setCustomClaims, splitPortError, waitStorageObjectGone } from "./testing/emulator";
 import { FakeServerRuntime } from "./testing/fake-server-runtime";
 
 /**
@@ -23,7 +24,7 @@ import { FakeServerRuntime } from "./testing/fake-server-runtime";
  * Gözlem (arkadaş listesi, gelen kutusu, cüzdan) istemcinin kullandığı `DocPort` yoluyla yapılır.
  */
 
-function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Partial<ConsentFeaturesWire>, o?: WebhookOptions) => Promise<void>, retryNoAccount: boolean): WireGuest {
+function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Partial<ConsentFeaturesWire>, o?: WebhookOptions) => Promise<void>, retryNoAccount: boolean, emulator = false): WireGuest {
   const call = async (name: CallableName, data: unknown): Promise<unknown> => {
     const deadline = Date.now() + 30_000;
     for (;;) {
@@ -41,9 +42,30 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
       }
     }
   };
+  /** Plan dosyası: Storage yazımı (kurallar) + tetikleyici. Kural reddi `storage_rules`; emülatörde tetikleyicinin bitişi beklenir. */
+  const uploadPlan: WireGuest["uploadPlan"] = async (playerId, id, bytes, o = {}) => {
+    const path = planIncomingPath(playerId, id);
+    try {
+      await runtime.files.put(path, bytes, { contentType: o.contentType ?? PLAN_UPLOAD_CONTENT_TYPE, customMetadata: { audience: o.audience ?? "friends" } });
+    } catch (e) {
+      const code = e instanceof PortError ? e.code : "";
+      if (/unauthorized|unauthenticated|permission-denied/.test(code)) throw new WireCallError("permission-denied", "storage_rules");
+      throw e;
+    }
+    if (!emulator) return;
+    await waitStorageObjectGone(path);
+    // Belge, kutu bosaldiktan hemen sonra gorunur olmalidir; yine de kisa sure yokla (planId baskasina aitse hic gorunmez).
+    const until = Date.now() + 2_000;
+    while (Date.now() < until) {
+      const r = (await call("planList", { scope: "mine" })) as { items: Array<{ planId: string }> };
+      if (r.items.some((i) => i.planId === id)) return;
+      await new Promise((res) => setTimeout(res, 100));
+    }
+  };
   return {
     uid,
     call,
+    uploadPlan,
     grantConsent: grant,
     refreshClaims: async () => void (await runtime.auth.refreshToken?.()),
     friends: async (playerId) => (await runtime.docs.list(`players/${playerId}/friends`)).map((d) => ({ id: d.id, status: String(d.data["status"]) })).sort((a, b) => (a.id < b.id ? -1 : 1)),
@@ -67,6 +89,10 @@ function fakeAdapterHarness(audienceMode?: "kids"): WireHarness {
         if (!r.ok) throw new Error(r.code);
       }, false);
     },
+    async moderator() {
+      const uid = `uid-mod-${randomUUID()}`;
+      return guestOf(new FakeServerRuntime(server, { uid, moderator: true }), uid, async () => {}, false);
+    },
   };
 }
 
@@ -77,7 +103,15 @@ function emulatorHarness(): WireHarness {
       const runtime = await createEmulatorRuntime();
       runtimes.push(runtime);
       const uid = await runtime.auth.ensureGuest();
-      return guestOf(runtime, uid, (playerId, features, opts) => grantConsentViaWebhook({ uid, playerId, features: { ...features }, ...(opts?.sessionId ? { sessionId: opts.sessionId } : {}), ...(opts?.outcome ? { outcome: opts.outcome } : {}) }), true);
+      return guestOf(runtime, uid, (playerId, features, opts) => grantConsentViaWebhook({ uid, playerId, features: { ...features }, ...(opts?.sessionId ? { sessionId: opts.sessionId } : {}), ...(opts?.outcome ? { outcome: opts.outcome } : {}) }), true, true);
+    },
+    async moderator() {
+      const runtime = await createEmulatorRuntime();
+      runtimes.push(runtime);
+      const uid = await runtime.auth.ensureGuest();
+      await setCustomClaims(uid, { moderator: true });
+      await runtime.auth.refreshToken?.();
+      return guestOf(runtime, uid, async () => {}, false, true);
     },
     async dispose() {
       await Promise.all(runtimes.map((r) => r.dispose()));
@@ -89,6 +123,7 @@ accountBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı
 socialBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 purchaseBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 rightsBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
+planBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 
 audienceKidsContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", () => fakeAdapterHarness("kids"));
 
@@ -96,4 +131,5 @@ accountBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { s
 socialBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 purchaseBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 rightsBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
+planBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 

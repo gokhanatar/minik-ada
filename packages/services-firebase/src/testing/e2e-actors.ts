@@ -7,12 +7,13 @@
  *   POST /actor            {ageBand?, nickText?, country?, consent?}  -> {id, playerId, uid}
  *   POST /actor/:id/call   {name, data}                               -> {ok:true,value} | {ok:false,http,reason}
  *   POST /actor/:id/island {}                                         -> {snapshotVer}   (arkadaşlara açık, onaylı ada anlık görüntüsü)
+ *   POST /moderator        {}                                         -> {id, uid}       (moderatör talepli oturum: yalnız `moderationDecide`; B4 plan onayı)
  *   GET  /health
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createProfile, exportIsland } from "@minik/core";
-import { createEmulatorRuntime, EMU, EMU_HOST, EMU_PROJECT, grantConsentViaWebhook, splitPortError } from "./emulator";
+import { createEmulatorRuntime, EMU, EMU_HOST, EMU_PROJECT, grantConsentViaWebhook, setCustomClaims, splitPortError } from "./emulator";
 import type { CallableName, Runtime } from "../ports";
 
 if (!EMU) {
@@ -56,6 +57,17 @@ async function createActor(o: { ageBand?: string; nickText?: string; country?: s
   const id = randomUUID().slice(0, 8);
   actors.set(id, { runtime, uid, playerId });
   return { id, playerId, uid };
+}
+
+/** Moderatör oturumu: profilsiz misafir + `moderator` özel talebi (Auth emülatörü). `profileActivate` çağrılmaz (talebi ezerdi). */
+async function createModerator(): Promise<{ id: string; uid: string }> {
+  const runtime = await createEmulatorRuntime();
+  const uid = await runtime.auth.ensureGuest();
+  await setCustomClaims(uid, { moderator: true });
+  await runtime.auth.refreshToken?.();
+  const id = randomUUID().slice(0, 8);
+  actors.set(id, { runtime, uid, playerId: "" });
+  return { id, uid };
 }
 
 // ---- yönetici yazımı (Firestore/Storage emülatörü REST, "Bearer owner" kuralları aşar; yalnızca emülatör) ---------------------
@@ -116,6 +128,7 @@ createServer((req, res) => {
         const b = await body(req);
         return send(res, 200, await createActor({ ...(typeof b["ageBand"] === "string" ? { ageBand: b["ageBand"] } : {}), ...(typeof b["nickText"] === "string" ? { nickText: b["nickText"] } : {}), ...(typeof b["country"] === "string" ? { country: b["country"] } : {}), ...(b["consent"] === false ? { consent: false } : {}) }));
       }
+      if (req.method === "POST" && url.pathname === "/moderator") return send(res, 200, await createModerator());
       const m = /^\/actor\/([a-z0-9-]+)\/(call|island)$/.exec(url.pathname);
       const actor = m ? actors.get(m[1]!) : undefined;
       if (req.method === "POST" && m && actor) {

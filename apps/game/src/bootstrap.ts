@@ -55,6 +55,7 @@ import { recipeSource } from "./scene/recipes";
 import { mountGameUi } from "./ui/mount-ui";
 import { createVisitMode } from "./visit/visit-mode";
 import { soonVisible } from "@minik/ui";
+import { getOnlineHost } from "./features/online/host";
 import { createPhotoMode } from "./photo/photo-mode";
 import { photoTaskKey } from "./photo/task-key";
 import { photoSubjectTargets } from "./photo/targets";
@@ -296,6 +297,11 @@ async function main(): Promise<void> {
     taskKey: () => photoTaskKey(store.getRoot(), content, deviceDate(new Date(), DEV ? params.get("date") : null)),
     subjectTargets: () => photoSubjectTargets(store, content),
     soon: () => soonVisible(import.meta.env),
+    // Çevrim içi katman kurulduysa ve yayın açıksa foto incelemesindeki "çevrim içi paylaş" düğmesi gerçek akışa bağlanır.
+    online: () => {
+      const h = getOnlineHost();
+      return h?.available("publish") ? () => h.open("publish") : null;
+    },
   });
   let bench: ReturnType<typeof benchRoot> | null = null;
   // Nesne dokunuşu yönlendirici: denetleyiciye dokunmadan, hayalet yokken önce özelliklere sorar.

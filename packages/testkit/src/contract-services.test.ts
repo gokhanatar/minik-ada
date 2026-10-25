@@ -104,6 +104,10 @@ function asyncCalls(): [string, () => Promise<ServiceResult<unknown> | void>][] 
     ["social.dismissSticker", () => s.social.dismissSticker("x")],
     ["social.getVisibility", () => s.social.getVisibility()],
     ["social.setVisibility", () => s.social.setVisibility("public")],
+    ["social.publishPlan", () => s.social.publishPlan({ file: new Uint8Array(4) })],
+    ["social.listPublishedPlans", () => s.social.listPublishedPlans()],
+    ["social.listFriendPlans", () => s.social.listFriendPlans()],
+    ["social.unpublishPlan", () => s.social.unpublishPlan("x")],
     ["entitlements.load", () => s.entitlements.load()],
     ["entitlements.purchase", () => s.entitlements.purchase("x")],
     ["entitlements.restore", () => s.entitlements.restore()],
@@ -155,7 +159,7 @@ describe("AccountService (LocalAccount)", () => {
 describe("SocialService (LocalSocial)", () => {
   it("örnek adalar listelenir ve aynı doğrulayıcıyla açılır; uzak ziyaret unavailable", async () => {
     const { s, visits } = services();
-    expect(s.social.capabilities()).toEqual({ samples: true, imports: true, friends: false, visitRemote: false, stickers: false, challenge: false, discovery: false });
+    expect(s.social.capabilities()).toEqual({ samples: true, imports: true, friends: false, visitRemote: false, stickers: false, challenge: false, discovery: false, publishPlans: false });
     const cards = await s.social.listSampleIslands();
     expect(cards.ok && cards.value.map((c) => c.ref)).toEqual([{ source: "sample", id: "sample.island.cozy_01" }]);
     expect(cards.ok && cards.value[0]!.header?.objectCount).toBe(20);

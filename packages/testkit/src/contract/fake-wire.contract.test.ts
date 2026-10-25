@@ -3,41 +3,49 @@ import { loadRepoContent } from "../content-fixture";
 import { FakeServer } from "../fake-server";
 import { accountBackendContract } from "./account-backend-contract";
 import { audienceKidsContract } from "./audience-contract";
+import { planBackendContract } from "./plan-backend-contract";
 import { purchaseBackendContract } from "./purchase-backend-contract";
 import { rightsBackendContract } from "./rights-backend-contract";
 import { socialBackendContract } from "./social-backend-contract";
 import { WireCallError, type WebhookOptions, type WireGuest, type WireHarness } from "./wire-harness";
-import type { ConsentFeaturesWire } from "@minik/schema";
+import { planIncomingPath, PLAN_UPLOAD_CONTENT_TYPE, type ConsentFeaturesWire } from "@minik/schema";
 
 /** Sahte sunucu referans uygulamadır: hesap/sosyal/satın alma sözleşmesi önce burada yeşil olur (doğrudan `FakeServer.call`). */
 function fakeHarness(audienceMode?: "kids"): WireHarness {
   const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0", ...(audienceMode ? { audienceMode } : {}) });
+  const guestFor = (uid: string, moderator = false): WireGuest => ({
+    uid,
+    async call(name, data) {
+      const out = await server.call({ uid, playerId: server.world.activeProfile(uid), appCheck: true, ...(moderator ? { moderator: true } : {}) }, name, data);
+      if (!out.ok) throw new WireCallError(out.http, out.reason);
+      return out.value;
+    },
+    async uploadPlan(playerId, id, bytes, o = {}) {
+      const r = server.world.planUploaded({ uid, playerId: server.world.activeProfile(uid), appCheck: true }, planIncomingPath(playerId, id), bytes, { contentType: o.contentType ?? PLAN_UPLOAD_CONTENT_TYPE, audience: o.audience ?? "friends" });
+      if (!r.ok && r.code === "rules") throw new WireCallError("permission-denied", "storage_rules");
+    },
+    async grantConsent(playerId: string, features: Partial<ConsentFeaturesWire>, opts: WebhookOptions = {}) {
+      const r = server.world.grantConsent(uid, playerId, features, opts);
+      if (!r.ok) throw new Error(r.code);
+    },
+    async refreshClaims() {},
+    async friends(playerId) {
+      return server.world.friendsOf(playerId);
+    },
+    async inbox(playerId) {
+      return server.world.inboxOf(playerId).map((x) => ({ id: x.id, sticker: x.sticker }));
+    },
+    async wallet(playerId) {
+      return server.world.walletOf(playerId);
+    },
+  });
   return {
     advanceTime: (ms) => server.world.advance(ms),
     async guest(): Promise<WireGuest> {
-      const uid = `uid-${randomUUID()}`;
-      return {
-        uid,
-        async call(name, data) {
-          const out = await server.call({ uid, playerId: server.world.activeProfile(uid), appCheck: true }, name, data);
-          if (!out.ok) throw new WireCallError(out.http, out.reason);
-          return out.value;
-        },
-        async grantConsent(playerId: string, features: Partial<ConsentFeaturesWire>, opts: WebhookOptions = {}) {
-          const r = server.world.grantConsent(uid, playerId, features, opts);
-          if (!r.ok) throw new Error(r.code);
-        },
-        async refreshClaims() {},
-        async friends(playerId) {
-          return server.world.friendsOf(playerId);
-        },
-        async inbox(playerId) {
-          return server.world.inboxOf(playerId).map((x) => ({ id: x.id, sticker: x.sticker }));
-        },
-        async wallet(playerId) {
-          return server.world.walletOf(playerId);
-        },
-      };
+      return guestFor(`uid-${randomUUID()}`);
+    },
+    async moderator(): Promise<WireGuest> {
+      return guestFor(`uid-mod-${randomUUID()}`, true);
     },
   };
 }
@@ -46,4 +54,5 @@ accountBackendContract("sahte sunucu", fakeHarness);
 socialBackendContract("sahte sunucu", fakeHarness);
 purchaseBackendContract("sahte sunucu", fakeHarness);
 rightsBackendContract("sahte sunucu", fakeHarness);
+planBackendContract("sahte sunucu", fakeHarness);
 audienceKidsContract("sahte sunucu", () => fakeHarness("kids"));

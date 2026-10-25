@@ -44,7 +44,7 @@ class MemoryDocs implements DocPort {
     const friends = /^players\/([^/]+)\/friends$/.exec(path);
     if (friends) return this.server.world.friendsOf(friends[1]!).map((f) => ({ id: f.id, data: { playerId: f.id, addedVia: "qr", status: f.status } }));
     const inbox = /^players\/([^/]+)\/inbox$/.exec(path);
-    if (inbox) return this.server.world.inboxOf(inbox[1]!).map((x) => ({ id: x.id, data: { sticker: x.sticker, state: "new", ...(x.from ? { fromPlayerId: x.from } : {}) } }));
+    if (inbox) return this.server.world.inboxOf(inbox[1]!).map((x) => ({ id: x.id, data: { sticker: x.sticker, state: "new", at: x.at, ...(x.from ? { fromPlayerId: x.from } : {}) } }));
     if (path === "friendRequests" && where && typeof where.value === "string" && (where.field === "fromPlayerId" || where.field === "toPlayerId")) {
       return this.server.world.requestsOf(where.value, where.field === "fromPlayerId" ? "from" : "to").map((r) => ({ id: r.id, data: { fromPlayerId: r.fromPlayerId, toPlayerId: r.toPlayerId, state: r.state, parentOk: r.parentOk } }));
     }
@@ -74,13 +74,15 @@ export class FakeServerRuntime implements Runtime {
 
   constructor(
     private readonly server: FakeServer,
-    o: { playerId?: string; uid?: string } = {},
+    o: { playerId?: string; uid?: string; moderator?: boolean } = {},
   ) {
     this.playerId = o.playerId ?? null;
     this.uidValue = o.uid ?? "fake-uid";
+    this.moderator = o.moderator === true;
     this.docs = new MemoryDocs(server, this.uidValue);
   }
   private readonly uidValue: string;
+  private readonly moderator: boolean;
 
   readonly auth: AuthPort = {
     uid: () => this.uidValue,
@@ -116,7 +118,7 @@ export class FakeServerRuntime implements Runtime {
         default: {
           // Hesap, onay, sosyal, satın alma: sahte sunucu ortak tel sözleşmesiyle yanıtlar; hata gerçek bağlayıcıyla
           // aynı sınıfta (`PortError.code`) ve aynı nedenle (`message`) fırlar.
-          const out = await this.server.call({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, name, data);
+          const out = await this.server.call({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true, ...(this.moderator ? { moderator: true } : {}) }, name, data);
           if (!out.ok) throw new PortError(out.http === "unavailable" && out.reason === "unimplemented" ? "unavailable" : out.http, out.reason);
           return out.value;
         }
@@ -125,7 +127,14 @@ export class FakeServerRuntime implements Runtime {
   };
 
   readonly files: FilePort = {
-    put: async (path, bytes) => {
+    put: async (path, bytes, meta) => {
+      if (path.startsWith("plans-incoming/")) {
+        // Storage kuralları (sahip + onay + boyut + tür + kitle) ve sunucu tetikleyicisi sahte dünyada eşzamanlı çalışır.
+        const r = this.server.world.planUploaded({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, path, bytes, { ...(meta?.contentType ? { contentType: meta.contentType } : {}), ...(meta?.customMetadata?.["audience"] ? { audience: meta.customMetadata["audience"] } : {}) });
+        // Kural reddi istemciye hata olur; sunucu reddi (tetikleyici) belgeye yazılır, yükleme başarılıdır.
+        if (!r.ok && r.code === "rules") throw new PortError("unauthorized", path);
+        return;
+      }
       const m = /^saves\/([^/]+)\/incoming\/([^/]+)-(\d+)\.minik$/.exec(path);
       if (!m) throw new PortError("unauthorized", path);
       const outcome = unwrap(await this.server.upload(path, bytes));
