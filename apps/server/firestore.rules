@@ -50,12 +50,6 @@ service cloud.firestore {
     function isFriendViewer(owner) {
       return signedIn() && activePid() != null && isActiveFriend(owner, activePid()) && consent(activePid(), 'friendsVisit');
     }
-    function stickerOk(s) {
-      return s in [
-        'social.sticker.heart_01', 'social.sticker.cozy_01', 'social.sticker.funny_01', 'social.sticker.beautiful_01',
-        'social.sticker.unusual_01', 'social.sticker.clap_01', 'social.sticker.star_01', 'social.sticker.wave_01'
-      ];
-    }
 
     // --- uzaktan yapilandirma ----------------------------------------------------------------------
 
@@ -87,7 +81,7 @@ service cloud.firestore {
         && request.resource.data.visibility in ['private', 'friends', 'public']
         && (request.resource.data.visibility == 'private' || consent(p, 'friendsVisit'))
         && (request.resource.data.visibility != 'public'
-            || (resource.data.ageBand == 'adult' && resource.data.flags.get('adultVerified', false) == true));
+            || (resource.data.ageBand == 'adult' && ageBand() == 'adult' && resource.data.flags.get('adultVerified', false) == true));
 
       match /private/{doc} {
         allow read: if isMe(p);
@@ -152,22 +146,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Tepki = hazir cikartma kimligi + hucre. Serbest alan kabul edilmez (docs/33 s3.9 sart 4).
+    // Tepki = hazir cikartma kimligi + hucre. Istemci `reactions` belgesi OLUSTURAMAZ: tek yol `stickerLeave` cagrilabilir
+    // islemi (arkadaslik, engel, onay, kota ve `requestId` idempotency sunucuda; docs/29 s3.10, docs/33 s3.9 sart 4).
+    // Boylece kota iki kez harcanmaz ve tetikleyici gerekmez.
     match /reactions/{id} {
       allow read: if isMe(resource.data.toPlayerId) || isMe(resource.data.fromPlayerId);
-      allow create: if isMe(request.resource.data.fromPlayerId)
-        && request.resource.data.keys().hasOnly(['fromPlayerId', 'toPlayerId', 'stickerId', 'cell', 'targetUid', 'state', 'createdAt'])
-        && request.resource.data.keys().hasAll(['fromPlayerId', 'toPlayerId', 'stickerId', 'cell', 'state', 'createdAt'])
-        && request.resource.data.toPlayerId is string
-        && request.resource.data.toPlayerId != request.resource.data.fromPlayerId
-        && stickerOk(request.resource.data.stickerId)
-        && request.resource.data.cell is int
-        && request.resource.data.cell >= 0 && request.resource.data.cell < 65536
-        && (!('targetUid' in request.resource.data) || (request.resource.data.targetUid is int && request.resource.data.targetUid >= 0))
-        && request.resource.data.state == 'new'
-        && request.resource.data.createdAt == request.time
-        && isActiveFriend(request.resource.data.toPlayerId, request.resource.data.fromPlayerId)
-        && consent(request.resource.data.fromPlayerId, 'friendsVisit');
+      allow create: if false;
       // Ev sahibi yalnizca toplar (`state: collected`) veya birakir.
       allow update: if isMe(resource.data.toPlayerId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])

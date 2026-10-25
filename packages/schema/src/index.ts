@@ -1,5 +1,6 @@
 export * from "./ids";
 export * from "./units";
+export * from "./age-policy";
 export {
   AffinityState,
   BuildingState,
@@ -32,3 +33,7 @@ export { Blueprint, Creation, CreationPartTuple, Drawing, PartBehavior, PartExtr
 export * from "./content";
 export { EventInstance, EventsState } from "./save-root";
 export * from "./sync-wire";
+export * from "./account-wire";
+export * from "./social-wire";
+export * from "./purchase-wire";
+export * from "./wire-errors";

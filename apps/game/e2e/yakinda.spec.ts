@@ -77,6 +77,9 @@ test.describe(`yakında yer tutucuları ${c.name}`, () => {
     await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
     await expectPanel(page, "world");
     for (const id of WORLD_ONLINE) await pressSoon(page, s, id, panels);
+    // Varsayılan derlemede tarafsız yaş ekranı ASLA çıkmaz (ADR 0010: yalnız `VITE_ONLINE=1` gerçek akışında) ve cihazda yaş verisi yoktur.
+    await expect(page.locator('.minik-ui [data-online]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("minik.online.agegate"))).toBeNull();
     // Plan sekmesi: planı yayınla.
     await page.locator('.minik-ui .world .tabs button').nth(1).click();
     await pressSoon(page, s, "publish", panels);

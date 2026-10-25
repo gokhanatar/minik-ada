@@ -14,18 +14,33 @@ function unwrap<T>(r: ServiceResult<T>): T {
   return r.value;
 }
 
+/**
+ * Belge okuma yüzeyi: cihaz belgeleri (`set`) bellekte; cüzdan, arkadaş listesi, gelen kutusu ve bekleyen istekler
+ * sahte sunucunun dünyasından okunur (gerçekte Firestore'dan sahibi okur; Güvenlik Kuralları docs/40 §3.9).
+ */
 class MemoryDocs implements DocPort {
   private readonly data = new Map<string, DocData>();
   private readonly watchers = new Map<string, Set<(d: DocData | null) => void>>();
+
+  constructor(private readonly server: FakeServer) {}
 
   set(path: string, d: DocData): void {
     this.data.set(path, d);
     for (const w of this.watchers.get(path) ?? []) w(d);
   }
   async get(path: string) {
+    const wallet = /^players\/([^/]+)\/private\/wallet$/.exec(path);
+    if (wallet) return { ...this.server.world.walletOf(wallet[1]!), updatedAt: 0 };
     return this.data.get(path) ?? null;
   }
-  async list() {
+  async list(path: string, where?: { field: string; value: string | number | boolean }) {
+    const friends = /^players\/([^/]+)\/friends$/.exec(path);
+    if (friends) return this.server.world.friendsOf(friends[1]!).map((f) => ({ id: f.id, data: { playerId: f.id, addedVia: "qr", status: f.status } }));
+    const inbox = /^players\/([^/]+)\/inbox$/.exec(path);
+    if (inbox) return this.server.world.inboxOf(inbox[1]!).map((x) => ({ id: x.id, data: { sticker: x.sticker, state: "new" } }));
+    if (path === "friendRequests" && where && typeof where.value === "string" && (where.field === "fromPlayerId" || where.field === "toPlayerId")) {
+      return this.server.world.requestsOf(where.value, where.field === "fromPlayerId" ? "from" : "to").map((r) => ({ id: r.id, data: { fromPlayerId: r.fromPlayerId, toPlayerId: r.toPlayerId, state: r.state, parentOk: r.parentOk } }));
+    }
     return [];
   }
   watch(path: string, onData: (d: DocData | null) => void) {
@@ -43,7 +58,7 @@ class MemoryDocs implements DocPort {
 }
 
 export class FakeServerRuntime implements Runtime {
-  readonly docs = new MemoryDocs();
+  readonly docs: MemoryDocs;
   /** Çağıran bağlamı: gerçek sunucuda oturumun `pid` talebi; burada ilk `syncBegin`'den (ya da kurucudan) öğrenilir. */
   private playerId: string | null;
   private clock = 1_790_000_000_000;
@@ -56,6 +71,7 @@ export class FakeServerRuntime implements Runtime {
   ) {
     this.playerId = o.playerId ?? null;
     this.uidValue = o.uid ?? "fake-uid";
+    this.docs = new MemoryDocs(server);
   }
   private readonly uidValue: string;
 
@@ -90,10 +106,13 @@ export class FakeServerRuntime implements Runtime {
           return unwrap(await this.server.backupList(this.pid()));
         case "backupRestore":
           return unwrap(await this.server.backupRestore(this.pid(), data));
-        case "accountLink":
-          return unwrap(await this.server.accountLink(this.uidValue, data));
-        default:
-          throw new PortError("unavailable", name);
+        default: {
+          // Hesap, onay, sosyal, satın alma: sahte sunucu ortak tel sözleşmesiyle yanıtlar; hata gerçek bağlayıcıyla
+          // aynı sınıfta (`PortError.code`) ve aynı nedenle (`message`) fırlar.
+          const out = await this.server.call({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, name, data);
+          if (!out.ok) throw new PortError(out.http === "unavailable" && out.reason === "unimplemented" ? "unavailable" : out.http, out.reason);
+          return out.value;
+        }
       }
     },
   };

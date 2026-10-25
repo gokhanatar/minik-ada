@@ -80,6 +80,25 @@ export function storeHost(store: Store): EntitlementHost {
   return { getRoot: () => store.getRoot(), dispatch: (c) => store.dispatch(c, "system"), content: store.content };
 }
 
+/**
+ * Sunucu doğrulaması (docs/42 §3.5.4; yalnızca `VITE_ONLINE` derlemesinde bağlanır). Karar adları `@minik/schema`
+ * `PurchaseVerdict` ile aynıdır: `confirmed` sunucu teslim etti; `retry` sunucuya ulaşılamadı/işlem beklemede ->
+ * yerel sonuç korunur, işlem BİTİRİLMEZ, sonra yeniden sunulur; `denied` sunucu reddetti -> yetki verilmez/geri alınır.
+ */
+export type VerifyVerdict = "confirmed" | "retry" | "denied";
+
+/**
+ * Doğrulamaya sunulan işlem. `proof` (iOS JWS / Android belirteci) YALNIZCA bu çağrı boyunca bellekte yaşar:
+ * kayda, önbelleğe, günlüğe ve analitiğe yazılmaz (docs/42 §4).
+ */
+export interface TxVerification {
+  store: IapStore;
+  productId: string;
+  txId: string;
+  proof: string;
+}
+export type TxVerifier = (tx: TxVerification) => Promise<VerifyVerdict>;
+
 export interface StoreEntitlementsOptions {
   /** Kayıt kalıcı yazılsın (SaveManager.flush); finish/acknowledge bundan sonra çağrılır. */
   persist?: () => Promise<void>;
@@ -105,6 +124,9 @@ export function hashTxId(txId: string): string {
 
 export class StoreEntitlements {
   private busy = false;
+  private verifier: TxVerifier | null = null;
+  /** Bu oturumda sunucunun reddettiği işlemler (bellek içi): tekrar uzlaştırmada yeniden yetki verilmez. */
+  private readonly denied = new Set<string>();
   private unsubscribe: (() => void) | null = null;
   private readonly prices = new Map<string, StoreProduct>();
 
@@ -118,6 +140,11 @@ export class StoreEntitlements {
   start(): Promise<RefreshOutcome> {
     this.unsubscribe ??= this.iap.onUpdate((tx) => void this.onTx(tx));
     return this.refresh();
+  }
+
+  /** Sunucu doğrulayıcısını bağlar/söker (çevrim içi katman). Bağlı değilken davranış değişmez (yerel doğrulama yeter). */
+  setVerifier(v: TxVerifier | null): void {
+    this.verifier = v;
   }
 
   stop(): void {
@@ -142,7 +169,10 @@ export class StoreEntitlements {
     if (!isGateTokenValid(gate, "purchase", "settings")) return err({ code: "denied" });
     const r = await this.iap.restore();
     if (!r.ok) return r;
-    return ok(await this.reconcile(r));
+    const out = await this.reconcile(r);
+    // Yeni cihaza dönüş: sahip olunan işlemleri sunucuya da sun (kullanıcı başlattı; nadir).
+    for (const tx of r.value) if (tx.verified && tx.state === "purchased" && this.host.content.get(tx.productId)) await this.verifyWithServer(tx);
+    return ok(out);
   }
 
   async getProducts(ids: readonly string[]): IapResult<StoreProduct[]> {
@@ -194,17 +224,42 @@ export class StoreEntitlements {
     const r = this.host.dispatch({ type: "wallet.grantEntitlement", payload });
     if (!r.ok) return;
     await this.opts.persist?.();
+    // Sunucu kararı: `denied` geri alır, `retry` işlemi bitirmeden bırakır (açılışta yeniden sunulur).
+    if ((await this.verifyWithServer(tx)) !== "confirmed") return;
     if (tx.needsFinish) await this.iap.finish(tx.txId);
   }
 
+  /**
+   * İşlemi sunucuya sunar. Doğrulayıcı yoksa (1.0 / çevrimdışı derleme) ya da sahte mağazada `confirmed`. Kanıt
+   * yoksa veya doğrulayıcı hata verirse `retry`: yerel sonuç korunur, hak ASLA bu yüzden düşürülmez.
+   */
+  private async verifyWithServer(tx: OwnedTransaction): Promise<VerifyVerdict> {
+    if (!this.verifier || this.iap.store === "fake") return "confirmed";
+    if (!tx.proof) return "retry";
+    let verdict: VerifyVerdict;
+    try {
+      verdict = await this.verifier({ store: this.iap.store, productId: tx.productId, txId: tx.txId, proof: tx.proof });
+    } catch {
+      return "retry";
+    }
+    if (verdict === "denied") {
+      this.denied.add(tx.txId);
+      this.host.dispatch({ type: "wallet.revokeEntitlement", payload: { id: tx.productId, reason: "revoked", at: this.opts.now() } });
+      await this.opts.persist?.();
+    }
+    return verdict;
+  }
+
   private async reconcile(r: Result<OwnedTransaction[], IapError>): Promise<RefreshOutcome> {
-    const snap = r.ok ? { ok: true as const, txs: r.value.map((raw): MappedTx => ({ productId: raw.productId, state: raw.state, verified: raw.verified, txIdHash: hashTxId(raw.txId), purchasedAt: raw.purchasedAt, needsFinish: raw.needsFinish, raw })) } : { ok: false as const };
+    const snap = r.ok ? { ok: true as const, txs: r.value.filter((raw) => !this.denied.has(raw.txId)).map((raw): MappedTx => ({ productId: raw.productId, state: raw.state, verified: raw.verified, txIdHash: hashTxId(raw.txId), purchasedAt: raw.purchasedAt, needsFinish: raw.needsFinish, raw })) } : { ok: false as const };
     const res = reconcileEntitlements(this.host.getRoot(), snap, { store: this.iap.store, content: this.host.content, now: this.opts.now(), absentRevokes: this.iap.store !== "appstore" });
     let changed = false;
     for (const c of res.commands) changed = this.host.dispatch(c).ok || changed;
     if (changed || res.finish.length) await this.opts.persist?.();
     // Onay başarısızsa bir sonraki açılış/ön plana dönüşte yeniden denenir (Android 3 gün kuralı).
-    for (const t of res.finish) await this.iap.finish(t.raw.txId);
+    for (const t of res.finish) {
+      if ((await this.verifyWithServer(t.raw)) === "confirmed") await this.iap.finish(t.raw.txId);
+    }
     return { changed, source: r.ok ? "store" : "cache" };
   }
 }

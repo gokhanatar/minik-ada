@@ -1,4 +1,5 @@
 import type { ImportContent } from "@minik/core";
+import type { AccountLinkProfile } from "@minik/schema";
 import {
   BundledContentService,
   LocalModerationService,
@@ -33,6 +34,11 @@ export interface FirebaseServicesDeps extends LocalServicesDeps {
   parentIdentity: ParentIdentitySource;
   device: SyncDevice;
   content: ImportContent;
+  /**
+   * Yeni sunucu profili alanları (yaş bandı, takma ad, amblem, kaba ülke): yaş ekranının sonucu BURADAN sunucuya gider
+   * (doğum tarihi hiçbir yerde yok). Sağlanmazsa `accountLink` yeni profil oluşturamaz (`profile_required`).
+   */
+  profile?: () => AccountLinkProfile;
   /** Doğrulanmış ebeveyn kapısı profili "adult"; aksi "child". */
   band?: () => "child" | "adult";
   /** Ebeveyn "anonim kullanım bilgisi gönder" anahtarı (varsayılan kapalı). */
@@ -71,6 +77,7 @@ export function createFirebaseServices(d: FirebaseServicesDeps): FirebaseService
     deviceId: d.deviceId,
     parentIdentity: d.parentIdentity,
     consent,
+    ...(d.profile ? { profile: d.profile } : {}),
     ...(d.onDeleteProfile ? { onDeleteProfile: d.onDeleteProfile } : {}),
     ...(d.onExport ? { onExport: d.onExport } : {}),
   });

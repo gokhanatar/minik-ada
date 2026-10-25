@@ -46,4 +46,24 @@ if (total > limitBytes) {
   console.error("check-bundle: KIRMIZI, ilk paket sınırı aşıldı (docs/37 §3.12).");
   process.exit(1);
 }
+
+// Varsayılan derlemede çevrim içi katman YOK (K12; B2): Firebase SDK'sı ve yaş ekranı depolama anahtarı hiçbir dosyada geçmemeli.
+// `VITE_ONLINE=1` derlemesinde (--allow-online) atlanır. Bu, yaş ekranının varsayılan derlemede ASLA çıkmadığının derleme düzeyi kanıtıdır.
+if (!args.includes("--allow-online")) {
+  const { readdirSync } = await import("node:fs");
+  const assets = join(distDir, "assets");
+  const bad = [];
+  if (existsSync(assets)) {
+    for (const f of readdirSync(assets)) {
+      if (!f.endsWith(".js")) continue;
+      const t = readFileSync(join(assets, f), "utf8");
+      if (/firebaseapp|firestore\.googleapis|minik\.online\.agegate/i.test(t)) bad.push(f);
+    }
+  }
+  if (bad.length > 0) {
+    console.error(`check-bundle: KIRMIZI, varsayılan derlemede çevrim içi katman izi var: ${bad.join(", ")}`);
+    process.exit(1);
+  }
+  console.log("check-bundle: çevrim içi katman yok (firebase, yaş ekranı anahtarı)");
+}
 console.log("check-bundle: yeşil");

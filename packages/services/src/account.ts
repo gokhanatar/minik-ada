@@ -26,6 +26,13 @@ export interface ConsentFeatures {
 export interface ConsentRecord {
   state: "none" | "pending" | "granted" | "revoked";
   features: ConsentFeatures;
+  /** Doğrulanabilir ebeveyn izni (VPC) oturumu: ebeveynin doğrulamayı tamamlayacağı bekleyen oturum varsa. */
+  vpc?: { sessionId: string; expiresAt: number; url: string | null };
+}
+
+/** Onay talebi seçenekleri. `parentContact` yalnızca onay sağlayıcısına iletilir; hiçbir yerde saklanmaz. */
+export interface ConsentRequestOptions {
+  parentContact?: string;
 }
 
 export interface DeletionTicket {
@@ -57,7 +64,9 @@ export interface AccountService {
   listProfiles(): Promise<ServiceResult<ProfileCard[]>>;
   switchProfile(playerId: string): Promise<ServiceResult<void>>;
   getConsent(): Promise<ServiceResult<ConsentRecord>>;
-  requestConsent(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>>;
+  requestConsent(features: ConsentFeatures, opts?: ConsentRequestOptions): Promise<ServiceResult<ConsentRecord>>;
+  /** Verilmiş onayın kapsamlarını aç/kapa (ebeveyn alanı). Doğrulanmış kapsamın ötesi yeni `requestConsent` ister. */
+  updateConsentScopes(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>>;
   revokeConsent(): Promise<ServiceResult<void>>;
   requestDeletion(scope: "profile" | "account", immediate: boolean): Promise<ServiceResult<DeletionTicket>>;
   cancelDeletion(ticketId: string): Promise<ServiceResult<void>>;
@@ -108,7 +117,10 @@ export class LocalAccountService implements AccountService {
   getConsent(): Promise<ServiceResult<ConsentRecord>> {
     return now(sOk({ state: "none", features: NO_FEATURES }));
   }
-  requestConsent(_features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>> {
+  requestConsent(_features: ConsentFeatures, _opts?: ConsentRequestOptions): Promise<ServiceResult<ConsentRecord>> {
+    return now(UNAVAILABLE);
+  }
+  updateConsentScopes(_features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>> {
     return now(UNAVAILABLE);
   }
   revokeConsent(): Promise<ServiceResult<void>> {

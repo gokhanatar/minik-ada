@@ -6,8 +6,8 @@
 
 export const FUNCTIONS_REGION = "europe-west1";
 
-export const AGE_BANDS = ["under_13", "13_15", "16_17", "adult"] as const;
-export type AgeBand = (typeof AGE_BANDS)[number];
+// Yas bantlari ve izin politikasi TEK kaynaktan (istemci, sunucu, sahte sunucu): packages/schema/src/age-policy.ts.
+export { AGE_BANDS, AUDIENCE_MODES, type AgeBand, type AudienceMode } from "@minik/schema";
 
 export const VISIBILITIES = ["private", "friends", "public"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
@@ -44,6 +44,9 @@ export const LIMITS = {
   pendingRequestCap: 10,
   reportNoteMax: 200,
 } as const;
+
+/** Dogrulanabilir ebeveyn izni (VPC): bekleyen oturum 7 gunde duser (docs/29 s3.6). */
+export const VPC = { sessionTtlMs: 7 * 86_400_000 } as const;
 
 export const MS = { sec: 1000, min: 60_000, hour: 3_600_000, day: 86_400_000 } as const;
 

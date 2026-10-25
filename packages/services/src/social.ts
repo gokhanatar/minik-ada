@@ -45,6 +45,14 @@ export interface FriendRequest {
   fromPlayerId: string;
 }
 
+/** QR taranınca görünen önizleme (docs/29 §3.8 adım 2-3): ev sahibinin amblemi + takma adı ve eşleşme işareti. */
+export interface PairingPreview {
+  pairingId: string;
+  /** 3 piktogram dizini (0..11); yerel kod yalnızca `unavailable` döner. */
+  mark?: readonly [number, number, number];
+  host?: { nick: { adjId: string; nounId: string }; emblem: readonly [number, number, number] };
+}
+
 export interface Reaction {
   id: string;
   sticker: number;
@@ -75,7 +83,8 @@ export interface SocialService {
   openSnapshot(ref: SnapshotRef): Promise<ServiceResult<OpenedSnapshot>>;
   listFriends(): Promise<ServiceResult<Friend[]>>;
   createPairingToken(): Promise<ServiceResult<{ payload: string }>>;
-  redeemPairingToken(payload: string): Promise<ServiceResult<{ pairingId: string }>>;
+  redeemPairingToken(payload: string): Promise<ServiceResult<PairingPreview>>;
+  /** `confirmGlyphs`: karşı ekrandaki 3 piktogramın dizini, onluk sayı dizgesi ("0".."11"; tel sözleşmesi `mark`). */
   confirmPairing(pairingId: string, confirmGlyphs: string[]): Promise<ServiceResult<FriendRequest>>;
   createParentCode(): Promise<ServiceResult<{ code: string }>>;
   redeemParentCode(code: string): Promise<ServiceResult<FriendRequest>>;
@@ -85,7 +94,8 @@ export interface SocialService {
   blockPlayer(playerId: string): Promise<ServiceResult<void>>;
   getFriendIsland(friendId: string): Promise<ServiceResult<IslandCard>>;
   recordVisit(target: SnapshotRef): Promise<ServiceResult<Visit>>;
-  leaveSticker(input: { target: SnapshotRef; sticker: number }): Promise<ServiceResult<Reaction>>;
+  /** `cell`/`targetUid`: çıkartmanın bırakıldığı yer (docs/29 §3.10 madde 2); verilmezse zemin hücresi 0. */
+  leaveSticker(input: { target: SnapshotRef; sticker: number; cell?: number; targetUid?: number }): Promise<ServiceResult<Reaction>>;
   listReceivedStickers(sinceCursor?: string): Promise<ServiceResult<Page<Reaction>>>;
   dismissSticker(reactionId: string): Promise<ServiceResult<void>>;
   getVisibility(): Promise<ServiceResult<IslandVisibility>>;

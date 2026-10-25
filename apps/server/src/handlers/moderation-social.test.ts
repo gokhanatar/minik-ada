@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MS, PAIRING, STICKER_IDS } from "../config";
-import { caller, DEVICE_1, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
+import { caller, DEVICE_1, makeEnv, makeFriends, PLAYER_A, PLAYER_B, rid, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { FriendDoc, FriendRequestDoc, IslandMetaDoc, ModerationQueueItem, PublishedPlanDoc, ReactionDoc, ReportDoc } from "../types";
 import { buildQueueDoc } from "../shared/moderation-queue";
 import { APPEAL_COOLDOWN_MS, moderationBlockUser, moderationDecide, moderationResolveAppeal, onReportCreated } from "./moderation";
@@ -125,13 +125,13 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
 
   it("QR akisi: olustur -> tara -> eslesme isaretini sec -> iki ebeveyn onayi -> iki tarafta active", async () => {
     const t = await world();
-    const p = await pairingCreate(t.env, A(t));
+    const p = await pairingCreate(t.env, A(t), { requestId: rid() });
     if (!p.ok) throw new Error(p.code);
     const stored = await t.db.get<{ tokenHash: string }>(`pairings/${p.value.pairingId}`);
     expect(JSON.stringify(stored)).not.toContain(p.value.token);
-    const red = await pairingRedeem(t.env, B(t), { pairingId: p.value.pairingId, token: p.value.token });
+    const red = await pairingRedeem(t.env, B(t), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token });
     if (!red.ok) throw new Error(red.code);
-    const cf = await pairingConfirm(t.env, A(t), { pairingId: p.value.pairingId, mark: red.value.mark });
+    const cf = await pairingConfirm(t.env, A(t), { requestId: rid(), pairingId: p.value.pairingId, mark: red.value.mark });
     if (!cf.ok) throw new Error(cf.code);
     expect((await t.db.get<FriendRequestDoc>(`friendRequests/${cf.value.requestId}`))?.state).toBe("pending_parent");
     expect(await t.db.get(`players/${PLAYER_A}/friends/${PLAYER_B}`)).toBeUndefined();
@@ -143,49 +143,49 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
   });
   it("belirtec 120 sn sonra gecersiz; yanlis belirtec, kendisiyle eslesme, tek kullanimlik, yanlis isaret", async () => {
     const t = await world();
-    const p = await pairingCreate(t.env, A(t));
+    const p = await pairingCreate(t.env, A(t), { requestId: rid() });
     if (!p.ok) throw new Error(p.code);
-    expect(await pairingRedeem(t.env, B(t), { pairingId: p.value.pairingId, token: "yanlis" })).toMatchObject({ code: "pairing_invalid" });
-    expect(await pairingRedeem(t.env, A(t), { pairingId: p.value.pairingId, token: p.value.token })).toMatchObject({ code: "self_pairing" });
-    const red = await pairingRedeem(t.env, B(t), { pairingId: p.value.pairingId, token: p.value.token });
+    expect(await pairingRedeem(t.env, B(t), { requestId: rid(), pairingId: p.value.pairingId, token: "yanlis" })).toMatchObject({ code: "pairing_invalid" });
+    expect(await pairingRedeem(t.env, A(t), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token })).toMatchObject({ code: "self_pairing" });
+    const red = await pairingRedeem(t.env, B(t), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token });
     if (!red.ok) throw new Error(red.code);
     // Tek kullanimlik: ikinci tarama basarisiz.
     await seedPlayer(t, { uid: "u-c", pid: PLAYER_C, features: ["friendsVisit"] });
-    expect(await pairingRedeem(t.env, caller("u-c", PLAYER_C), { pairingId: p.value.pairingId, token: p.value.token })).toMatchObject({ code: "pairing_invalid" });
+    expect(await pairingRedeem(t.env, caller("u-c", PLAYER_C), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token })).toMatchObject({ code: "pairing_invalid" });
     const wrong = red.value.mark.map((m) => (m + 1) % 12) as [number, number, number];
-    expect(await pairingConfirm(t.env, A(t), { pairingId: p.value.pairingId, mark: wrong })).toMatchObject({ code: "mark_mismatch" });
+    expect(await pairingConfirm(t.env, A(t), { requestId: rid(), pairingId: p.value.pairingId, mark: wrong })).toMatchObject({ code: "mark_mismatch" });
     t.clock.advance(PAIRING.tokenTtlMs + 1);
-    expect(await pairingConfirm(t.env, A(t), { pairingId: p.value.pairingId, mark: red.value.mark })).toMatchObject({ code: "pairing_expired" });
-    const late = await pairingCreate(t.env, A(t));
+    expect(await pairingConfirm(t.env, A(t), { requestId: rid(), pairingId: p.value.pairingId, mark: red.value.mark })).toMatchObject({ code: "pairing_expired" });
+    const late = await pairingCreate(t.env, A(t), { requestId: rid() });
     if (!late.ok) throw new Error(late.code);
     t.clock.advance(PAIRING.tokenTtlMs + 1);
-    expect(await pairingRedeem(t.env, B(t), { pairingId: late.value.pairingId, token: late.value.token })).toMatchObject({ code: "pairing_expired" });
+    expect(await pairingRedeem(t.env, B(t), { requestId: rid(), pairingId: late.value.pairingId, token: late.value.token })).toMatchObject({ code: "pairing_expired" });
   });
   it("onay (friendsVisit) olmadan eslesme baslatilamaz; yabanci istek yolu yok", async () => {
     const t = makeEnv();
     await seedPlayer(t, { uid: "u-a", pid: PLAYER_A, features: [] });
-    expect(await pairingCreate(t.env, A(t))).toMatchObject({ code: "consent_required" });
-    expect(await parentCodeCreate(t.env, A(t))).toMatchObject({ code: "consent_required" });
+    expect(await pairingCreate(t.env, A(t), { requestId: rid() })).toMatchObject({ code: "consent_required" });
+    expect(await parentCodeCreate(t.env, A(t), { requestId: rid() })).toMatchObject({ code: "consent_required" });
   });
   it("ebeveyn kodu: 8 karakter, 31 harflik alfabe; kullanilinca biter; 48 saat; saatte 5 deneme", async () => {
     const t = await world();
-    const c = await parentCodeCreate(t.env, A(t));
+    const c = await parentCodeCreate(t.env, A(t), { requestId: rid() });
     if (!c.ok) throw new Error(c.code);
     expect(c.value.code).toHaveLength(PAIRING.parentCodeLength);
     expect([...c.value.code].every((ch) => CODE_ALPHABET.includes(ch))).toBe(true);
     expect(CODE_ALPHABET).toHaveLength(31);
     expect(formatParentCode(new Uint8Array(8))).toBe("AAAAAAAA");
-    for (let i = 0; i < 4; i++) expect(await parentCodeRedeem(t.env, B(t), { code: "ZZZZZZZZ" })).toMatchObject({ code: "code_invalid" });
-    const ok1 = await parentCodeRedeem(t.env, B(t), { code: c.value.code.toLowerCase() });
+    for (let i = 0; i < 4; i++) expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: "ZZZZZZZZ" })).toMatchObject({ code: "code_invalid" });
+    const ok1 = await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code.toLowerCase() });
     expect(ok1.ok).toBe(true);
     // 5 deneme doldu.
-    expect(await parentCodeRedeem(t.env, B(t), { code: c.value.code })).toMatchObject({ code: "rate_limited" });
+    expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code })).toMatchObject({ code: "rate_limited" });
     t.clock.advance(MS.hour + 1);
-    expect(await parentCodeRedeem(t.env, B(t), { code: c.value.code })).toMatchObject({ code: "code_invalid" });
-    const late = await parentCodeCreate(t.env, A(t));
+    expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code })).toMatchObject({ code: "code_invalid" });
+    const late = await parentCodeCreate(t.env, A(t), { requestId: rid() });
     if (!late.ok) throw new Error(late.code);
     t.clock.advance(PAIRING.parentCodeTtlMs + 1);
-    expect(await parentCodeRedeem(t.env, B(t), { code: late.value.code })).toMatchObject({ code: "code_invalid" });
+    expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: late.value.code })).toMatchObject({ code: "code_invalid" });
   });
   it("engellenen profille eslesme kapali; ebeveyn reddi sessiz (declined); taraf olmayan onaylayamaz", async () => {
     const t = await world();
@@ -193,13 +193,13 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
     await friendRemove(t.env, A(t), { friendId: PLAYER_B, block: true });
     expect(await t.db.get(`players/${PLAYER_A}/friends/${PLAYER_B}`)).toBeUndefined();
     expect(await t.db.get(`players/${PLAYER_B}/friends/${PLAYER_A}`)).toBeUndefined();
-    const c = await parentCodeCreate(t.env, A(t));
+    const c = await parentCodeCreate(t.env, A(t), { requestId: rid() });
     if (!c.ok) throw new Error(c.code);
-    expect(await parentCodeRedeem(t.env, B(t), { code: c.value.code })).toMatchObject({ code: "code_invalid" });
+    expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code })).toMatchObject({ code: "code_invalid" });
     const w = await world();
-    const code = await parentCodeCreate(w.env, A(w));
+    const code = await parentCodeCreate(w.env, A(w), { requestId: rid() });
     if (!code.ok) throw new Error(code.code);
-    const rr = await parentCodeRedeem(w.env, B(w), { code: code.value.code });
+    const rr = await parentCodeRedeem(w.env, B(w), { requestId: rid(), code: code.value.code });
     if (!rr.ok) throw new Error(rr.code);
     await seedPlayer(w, { uid: "u-x", pid: PLAYER_E, features: ["friendsVisit"] });
     expect(await friendResolve(w.env, caller("u-x", PLAYER_E), { requestId: rr.value.requestId, approve: true })).toMatchObject({ code: "not_party" });
@@ -209,9 +209,9 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
   });
   it("suresi dolan istek onaylanamaz", async () => {
     const t = await world();
-    const c = await parentCodeCreate(t.env, A(t));
+    const c = await parentCodeCreate(t.env, A(t), { requestId: rid() });
     if (!c.ok) throw new Error(c.code);
-    const rr = await parentCodeRedeem(t.env, B(t), { code: c.value.code });
+    const rr = await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code });
     if (!rr.ok) throw new Error(rr.code);
     t.clock.advance(PAIRING.requestTtlMs + 1);
     expect(await friendResolve(t.env, A(t), { requestId: rr.value.requestId, approve: true })).toEqual({ ok: true, value: { state: "expired" } });
@@ -220,9 +220,9 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
   it("arkadas tavani (cocuk 50)", async () => {
     const t = await world();
     for (let i = 0; i < 50; i++) await t.db.set(`players/${PLAYER_A}/friends/f${i}`, { playerId: `f${i}`, addedVia: "qr", status: "active", at: 1 } satisfies FriendDoc);
-    const c = await parentCodeCreate(t.env, A(t));
+    const c = await parentCodeCreate(t.env, A(t), { requestId: rid() });
     if (!c.ok) throw new Error(c.code);
-    expect(await parentCodeRedeem(t.env, B(t), { code: c.value.code })).toMatchObject({ code: "friend_cap" });
+    expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code })).toMatchObject({ code: "friend_cap" });
   });
 });
 

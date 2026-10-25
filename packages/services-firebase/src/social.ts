@@ -9,6 +9,7 @@ import {
   type IslandVisibility,
   type LocalSocialService,
   type OpenedSnapshot,
+  type PairingPreview,
   type Page,
   type Reaction,
   type ServiceResult,
@@ -20,7 +21,32 @@ import {
   type Visit,
 } from "@minik/services";
 import type { ConsentGate } from "./consent";
+import {
+  decodePairingPayload,
+  EmptyResponse,
+  encodePairingPayload,
+  FriendResolveResponse,
+  PairingConfirmResponse,
+  PairingCreateResponse,
+  PairingRedeemResponse,
+  ParentCodeCreateResponse,
+  ParentCodeRedeemResponse,
+  StickerLeaveResponse,
+  type FriendBlockRequest,
+  type FriendRemoveRequest,
+  type FriendResolveRequest,
+  type PairingConfirmRequest,
+  type PairingCreateRequest,
+  type PairingRedeemRequest,
+  type ParentCodeCreateRequest,
+  type ParentCodeRedeemRequest,
+  type StickerDismissRequest,
+  type StickerLeaveRequest,
+  type VisitRecordRequest,
+} from "@minik/schema";
+import { callWire, type WireSchema } from "./call-wire";
 import { guarded, isObj, num, str } from "./errors";
+import { newRequestId } from "./request-id";
 import type { Runtime } from "./ports";
 import { paths, SNAPSHOT_MAX_BYTES, STICKER_COUNT } from "./wire";
 
@@ -43,13 +69,6 @@ export interface FirebaseSocialDeps {
 }
 
 const consentErr = <T>(): ServiceResult<T> => sErr("consent_required");
-
-function parseRequest(x: unknown): FriendRequest | null {
-  if (!isObj(x)) return null;
-  const id = str(x["id"]);
-  const from = str(x["fromPlayerId"]);
-  return id && from ? { id, fromPlayerId: from } : null;
-}
 
 export class FirebaseSocialService implements SocialService {
   private readonly listeners = new Listeners<SocialEvent>();
@@ -135,58 +154,81 @@ export class FirebaseSocialService implements SocialService {
     );
   }
 
-  private callFriends(name: Parameters<Runtime["calls"]["call"]>[0], data: Record<string, unknown>): Promise<ServiceResult<unknown>> {
+  /** Arkadaşlık çağrıları onay kapısı arkasındadır; istek/yanıt ortak tel sözleşmesindedir (`@minik/schema`). */
+  private callFriends<T>(name: Parameters<Runtime["calls"]["call"]>[0], request: unknown, response: WireSchema<T>): Promise<ServiceResult<T>> {
     if (!this.friendsOk()) return Promise.resolve(consentErr());
-    return guarded(() => this.d.runtime.calls.call(name, { playerId: this.d.playerId(), requestId: `${this.d.playerId()}-s${++this.reqN}`, ...data }));
+    return callWire(this.d.runtime, name, request, response);
+  }
+
+  /**
+   * `requestId` zorunlu çağrılar (docs/40 §3.10): kimlik bir kez üretilir; geçici hatada (çevrimdışı/zaman aşımı) AYNI
+   * kimlikle bir kez daha denenir — yanıt kaybolduysa sunucu ilk sonucu döndürür, ikinci belge/kota harcanmaz.
+   */
+  private async callIdem<Rq extends { requestId: string }, T>(name: Parameters<Runtime["calls"]["call"]>[0], tag: string, build: (requestId: string) => Rq, response: WireSchema<T>): Promise<ServiceResult<T>> {
+    const request = build(newRequestId(tag));
+    const first = await this.callFriends(name, request, response);
+    if (first.ok || !first.error.retryable || (first.error.code !== "offline" && first.error.code !== "timeout")) return first;
+    return this.callFriends(name, request, response);
   }
 
   async createPairingToken(): Promise<ServiceResult<{ payload: string }>> {
-    const r = await this.callFriends("pairingCreate", {});
-    if (!r.ok) return r;
-    const payload = isObj(r.value) ? str(r.value["payload"]) : undefined;
-    return payload ? sOk({ payload }) : sErr("internal", "payload");
+    const r = await this.callIdem("pairingCreate", "pc", (requestId): PairingCreateRequest => ({ requestId }), PairingCreateResponse);
+    return r.ok ? sOk({ payload: encodePairingPayload(r.value) }) : r;
   }
-  async redeemPairingToken(payload: string): Promise<ServiceResult<{ pairingId: string }>> {
-    const r = await this.callFriends("pairingRedeem", { payload });
-    if (!r.ok) return r;
-    const pairingId = isObj(r.value) ? str(r.value["pairingId"]) : undefined;
-    return pairingId ? sOk({ pairingId }) : sErr("internal", "pairingId");
+  async redeemPairingToken(payload: string): Promise<ServiceResult<PairingPreview>> {
+    const p = decodePairingPayload(payload);
+    if (!p) return sErr("invalid", "payload");
+    const r = await this.callIdem("pairingRedeem", "pr", (requestId): PairingRedeemRequest => ({ requestId, pairingId: p.pid, token: p.tok }), PairingRedeemResponse);
+    return r.ok ? sOk({ pairingId: p.pid, mark: r.value.mark, host: { nick: r.value.host.nick, emblem: r.value.host.emblem } }) : r;
   }
   async confirmPairing(pairingId: string, confirmGlyphs: string[]): Promise<ServiceResult<FriendRequest>> {
-    const r = await this.callFriends("pairingConfirm", { pairingId, confirmGlyphs });
-    if (!r.ok) return r;
-    const q = parseRequest(r.value);
-    return q ? sOk(q) : sErr("internal", "request");
+    // Eşleşme işareti: 3 piktogram dizini (0..11); servis yüzeyinde onluk sayı dizgesi ("0".."11").
+    const mark = confirmGlyphs.map((g) => (/^\d{1,2}$/.test(g) ? Number(g) : -1));
+    if (mark.length !== 3 || mark.some((m) => m < 0 || m > 11)) return sErr("invalid", "glyphs");
+    const r = await this.callIdem("pairingConfirm", "cf", (requestId): PairingConfirmRequest => ({ requestId, pairingId, mark: [mark[0]!, mark[1]!, mark[2]!] }), PairingConfirmResponse);
+    return r.ok ? sOk({ id: r.value.requestId, fromPlayerId: r.value.fromPlayerId }) : r;
   }
   async createParentCode(): Promise<ServiceResult<{ code: string }>> {
-    const r = await this.callFriends("parentCodeCreate", {});
-    if (!r.ok) return r;
-    const code = isObj(r.value) ? str(r.value["code"]) : undefined;
-    return code ? sOk({ code }) : sErr("internal", "code");
+    const r = await this.callIdem("parentCodeCreate", "kc", (requestId): ParentCodeCreateRequest => ({ requestId }), ParentCodeCreateResponse);
+    return r.ok ? sOk({ code: r.value.code }) : r;
   }
   async redeemParentCode(code: string): Promise<ServiceResult<FriendRequest>> {
-    const r = await this.callFriends("parentCodeRedeem", { code });
-    if (!r.ok) return r;
-    const q = parseRequest(r.value);
-    return q ? sOk(q) : sErr("internal", "request");
+    const r = await this.callIdem("parentCodeRedeem", "kr", (requestId): ParentCodeRedeemRequest => ({ requestId, code }), ParentCodeRedeemResponse);
+    // İstek, kodu giren (bu) profilden ev sahibine gider.
+    return r.ok ? sOk({ id: r.value.requestId, fromPlayerId: this.d.playerId() }) : r;
   }
 
   async listPendingRequests(): Promise<ServiceResult<FriendRequest[]>> {
     if (!this.friendsOk()) return sOk([]);
-    const r = await guarded(() => this.d.runtime.docs.list(paths.friends(this.d.playerId())));
-    if (!r.ok) return r;
-    return sOk(r.value.filter((x) => x.data["status"] === "pending_parent").flatMap((x) => (str(x.data["requestId"]) ? [{ id: x.data["requestId"] as string, fromPlayerId: x.id }] : [])));
+    const me = this.d.playerId();
+    // Bekleyen istekler `friendRequests/{id}` belgelerindedir (yalnızca iki tarafın profili okuyabilir); iki yönlü sorgu.
+    const [from, to] = await Promise.all([
+      guarded(() => this.d.runtime.docs.list(paths.friendRequests, { field: "fromPlayerId", value: me })),
+      guarded(() => this.d.runtime.docs.list(paths.friendRequests, { field: "toPlayerId", value: me })),
+    ]);
+    if (!from.ok) return from;
+    if (!to.ok) return to;
+    const items = [...from.value.map((x) => ({ ...x, side: "from" as const })), ...to.value.map((x) => ({ ...x, side: "to" as const }))].flatMap((x) => {
+      const parentOk = isObj(x.data["parentOk"]) ? x.data["parentOk"] : {};
+      const fromId = str(x.data["fromPlayerId"]);
+      // Kendi ebeveynim henüz onaylamadıysa bekleyen listemde.
+      return x.data["state"] === "pending_parent" && parentOk[x.side] !== true && fromId ? [{ id: x.id, fromPlayerId: fromId }] : [];
+    });
+    return sOk(items);
   }
   async resolveRequest(requestId: string, decision: "approve" | "decline"): Promise<ServiceResult<void>> {
-    const r = await this.callFriends("friendResolve", { id: requestId, decision });
+    const request: FriendResolveRequest = { requestId, approve: decision === "approve" };
+    const r = await this.callFriends("friendResolve", request, FriendResolveResponse);
     return r.ok ? sOk(undefined) : r;
   }
   async removeFriend(friendId: string): Promise<ServiceResult<void>> {
-    const r = await this.callFriends("friendRemove", { friendId });
+    const request: FriendRemoveRequest = { friendId, block: false };
+    const r = await this.callFriends("friendRemove", request, EmptyResponse);
     return r.ok ? sOk(undefined) : r;
   }
   async blockPlayer(playerId: string): Promise<ServiceResult<void>> {
-    const r = await this.callFriends("friendBlock", { otherId: playerId });
+    const request: FriendBlockRequest = { friendId: playerId };
+    const r = await this.callFriends("friendBlock", request, EmptyResponse);
     return r.ok ? sOk(undefined) : r;
   }
 
@@ -203,9 +245,9 @@ export class FirebaseSocialService implements SocialService {
 
   async recordVisit(target: SnapshotRef): Promise<ServiceResult<Visit>> {
     if (target.source !== "remote") return this.d.local.recordVisit(target);
-    const r = await this.callFriends("visitRecord", { hostId: target.ownerId, snapshotVer: target.snapshotVer });
+    const r = await this.callIdem("visitRecord", "vr", (requestId): VisitRecordRequest => ({ requestId, hostId: target.ownerId, snapshotVer: target.snapshotVer }), EmptyResponse);
     if (!r.ok) return r;
-    const hash = isObj(r.value) ? (str(r.value["snapshotHash"]) ?? "") : "";
+    const hash = "";
     const visit: Visit = {
       id: `ov-${String(++this.visitSeq).padStart(6, "0")}`,
       direction: "out",
@@ -218,14 +260,19 @@ export class FirebaseSocialService implements SocialService {
     return sOk(visit);
   }
 
-  async leaveSticker(input: { target: SnapshotRef; sticker: number }): Promise<ServiceResult<Reaction>> {
+  async leaveSticker(input: { target: SnapshotRef; sticker: number; cell?: number; targetUid?: number }): Promise<ServiceResult<Reaction>> {
     if (input.target.source !== "remote") return sErr("unavailable");
     if (!Number.isInteger(input.sticker) || input.sticker < 0 || input.sticker >= STICKER_COUNT) return sErr("invalid", "sticker");
     if (!this.d.consent.allows("stickers")) return consentErr();
-    const r = await this.callFriends("stickerLeave", { hostId: input.target.ownerId, sticker: input.sticker });
-    if (!r.ok) return r;
-    const id = isObj(r.value) ? str(r.value["id"]) : undefined;
-    return id ? sOk({ id, sticker: input.sticker, seen: false }) : sErr("internal", "reaction");
+    // Çıkartma bir yere bırakılır (docs/29 §3.10 madde 2): konum verilmezse zemin hücresi 0.
+    const hostId = input.target.ownerId;
+    const r = await this.callIdem(
+      "stickerLeave",
+      "st",
+      (requestId): StickerLeaveRequest => ({ requestId, hostId, sticker: input.sticker, cell: input.cell ?? 0, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}) }),
+      StickerLeaveResponse,
+    );
+    return r.ok ? sOk({ id: r.value.id, sticker: input.sticker, seen: false }) : r;
   }
 
   async listReceivedStickers(sinceCursor?: string): Promise<ServiceResult<Page<Reaction>>> {
@@ -242,7 +289,8 @@ export class FirebaseSocialService implements SocialService {
     return sOk({ items, cursor: items.length > 0 ? items[items.length - 1]!.id : (sinceCursor ?? null) });
   }
   async dismissSticker(reactionId: string): Promise<ServiceResult<void>> {
-    const r = await this.callFriends("stickerDismiss", { id: reactionId });
+    const request: StickerDismissRequest = { reactionId };
+    const r = await this.callFriends("stickerDismiss", request, EmptyResponse);
     return r.ok ? sOk(undefined) : r;
   }
 

@@ -37,4 +37,9 @@ export interface FirebaseRuntimeConfig {
   /** Functions bölgesi (AB). */
   region?: string;
   emulator?: EmulatorOptions;
+  /**
+   * SDK uygulama adı. Varsayılan: emülatörde `minik-emulator`, aksi `[DEFAULT]`. Aynı süreçte birden çok oturum
+   * (ör. iki ebeveyn hesabı kullanan sözleşme testleri) için farklı ad verilir.
+   */
+  appName?: string;
 }

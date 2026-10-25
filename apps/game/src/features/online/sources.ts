@@ -1,6 +1,8 @@
 import type { GateScope } from "@minik/platform";
+import type { AudienceMode } from "@minik/schema";
 import type { onlinePanel as O } from "@minik/ui";
-import type { ConflictInfo, Friend, FriendRequest, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
+import type { ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
+import { AGE_WHEEL, decideGate, resultFromAge, type AgeGateStore } from "./age-gate";
 
 /**
  * Çevrim içi panel kaynakları (docs/40 §3.5, docs/29 §3.3/§3.8). Yalnızca `Services` arayüzlerine
@@ -20,6 +22,14 @@ export interface OnlineEnv {
   canScan: boolean;
   /** Kamerayla QR okur (yalnızca `canScan` iken sunulur); iptalde null. */
   scan?(): Promise<string | null>;
+  /** Kitle kipi (`VITE_AUDIENCE_MODE`): `kids` iken yaş ekranı yok, herkese 13 altı kuralları. */
+  audienceMode: AudienceMode;
+  /** Cihazdaki yaş bandı (yalnızca bant + kaba ülke). */
+  ageGate: AgeGateStore;
+  /** Etkin dil (`tr-TR` gibi bölge varsa ülke eşiği için kaba ülke çıkarılır). */
+  locale(): string;
+  /** Çevrim içi paneli aç (yaş ekranı ve ebeveyn onayı panelleri dahil). */
+  openPanel(panel: "agegate" | "consent", source: unknown): void;
 }
 
 const STICKERS = 8;
@@ -49,7 +59,18 @@ export function accountSource(env: OnlineEnv): O.AccountSource {
   };
   void refresh();
   return {
-    view: () => ({ account: env.services().account.getState(), consent, sync: env.services().sync.getState(), available: env.flag("online.account") }),
+    view: () => {
+      const g = decideGate(env.audienceMode, env.ageGate.read());
+      return {
+        account: env.services().account.getState(),
+        consent,
+        sync: env.services().sync.getState(),
+        available: env.flag("online.account"),
+        ageBand: g.need ? null : g.band,
+        kidsMode: env.audienceMode === "kids",
+        consentMode: g.need ? "parent" : g.rules.consent,
+      };
+    },
     subscribe(fn) {
       const s = env.services();
       const offs = [sig.subscribe(fn), s.account.onChange(fn), s.sync.onStateChange(fn)];
@@ -62,6 +83,20 @@ export function accountSource(env: OnlineEnv): O.AccountSource {
       if (r.ok) consent = r.value.state;
       sig.notify();
       return out(r);
+    },
+    async openConsent() {
+      if (!(await env.gate("settings"))) return denied;
+      env.openPanel("consent", consentSource(env));
+      return { ok: true };
+    },
+    async changeAge() {
+      if (env.audienceMode === "kids") return { ok: false, code: "unavailable" };
+      if (!(await env.gate("settings"))) return denied;
+      // Sunucu profili (yas bandi) olustuktan sonra bant yerelde degistirilemez: sunucu otoriterdir (profil silme/yeniden kurma).
+      if (env.services().account.getState() !== "local_only") return { ok: false, code: "band_locked" };
+      env.ageGate.clear();
+      env.openPanel("agegate", ageGateSource(env, () => env.openPanel("consent", consentSource(env))));
+      return { ok: true };
     },
     async link(provider) {
       if (!(await env.gate("settings"))) return denied;
@@ -261,6 +296,100 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
       const ref = refs.get(ownerId);
       if (!ref) return { ok: false, code: "not_found" };
       return out(await env.services().social.leaveSticker({ target: ref, sticker }));
+    },
+  };
+}
+
+/**
+ * Tarafsız yaş ekranı kaynağı (ADR 0010 madde 3). Yalnızca seçilen yaş sayısının BANDI cihaza yazılır (`resultFromAge`);
+ * yaş sayısı saklanmaz. `onDone` bant yazıldıktan sonra çağrılır (asıl istenen çevrim içi özelliği açar).
+ */
+export function ageGateSource(env: OnlineEnv, onDone: () => void): O.AgeGateSource {
+  return {
+    view: () => ({ min: AGE_WHEEL.min, max: AGE_WHEEL.max, changing: false }),
+    subscribe: () => () => {},
+    async confirm(age) {
+      const r = resultFromAge(age, env.locale());
+      if (!r) return { ok: false, code: "invalid" };
+      env.ageGate.write(r);
+      // Panel kapandıktan sonra sıradaki panel açılsın (aynı karede açılırsa yığın karışır).
+      setTimeout(onDone, 0);
+      return { ok: true };
+    },
+    cancel() {},
+  };
+}
+
+const flagsOf = (f: ConsentFeatures): O.ConsentScopeFlags => ({ cloudSave: f.cloudSave, friends: f.friends, stickers: f.stickers, publish: f.publish });
+const NO_SCOPES: O.ConsentScopeFlags = { cloudSave: false, friends: false, stickers: false, publish: false };
+
+/**
+ * Ebeveyn alanı: izin iste -> ebeveyn doğrular (13 altında VPC; yetişkinde kendi onayı, tek ekran) -> izin kapsamlarını aç/kapa
+ * -> geri çek. Her eylem ebeveyn kapısı arkasındadır. Sunucu otoriterdir: istemci yalnızca ister, kararı sunucu verir.
+ */
+export function consentSource(env: OnlineEnv): O.ConsentSource {
+  const sig = new Signal();
+  let state: O.ConsentStateView = "none";
+  let scopes: O.ConsentScopeFlags = NO_SCOPES;
+  let pendingUntil: number | null = null;
+  const apply = (r: ConsentRecord): void => {
+    state = r.state;
+    scopes = r.state === "granted" ? flagsOf(r.features) : NO_SCOPES;
+    pendingUntil = r.vpc ? r.vpc.expiresAt : r.state === "pending" ? pendingUntil : null;
+    sig.notify();
+  };
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const r = await env.services().account.getConsent();
+    if (r.ok) apply(r.value);
+    return out(r);
+  };
+  void refresh();
+  const guard = async <T>(fn: () => Promise<ServiceResult<T>>): Promise<O.OnlineResult> => {
+    if (!(await env.gate("settings"))) return denied;
+    return out(await fn());
+  };
+  return {
+    view: () => {
+      const g = decideGate(env.audienceMode, env.ageGate.read());
+      const social = env.flag("online.friends");
+      return {
+        mode: g.need ? "parent" : g.rules.consent,
+        state,
+        scopes,
+        offered: { cloudSave: env.flag("online.sync"), friends: social, stickers: social, publish: false },
+        pendingUntil,
+        band: g.need ? null : g.band,
+      };
+    },
+    subscribe: (fn) => sig.subscribe(fn),
+    async request(want, parentContact) {
+      const contact = parentContact?.trim();
+      const r = await guard(async () => {
+        const res = await env.services().account.requestConsent(want, contact ? { parentContact: contact } : {});
+        if (res.ok) apply(res.value);
+        return res;
+      });
+      return r;
+    },
+    async setScopes(want) {
+      return guard(async () => {
+        const res = await env.services().account.updateConsentScopes(want);
+        if (res.ok) apply(res.value);
+        return res;
+      });
+    },
+    refresh,
+    async revoke() {
+      return guard(async () => {
+        const res = await env.services().account.revokeConsent();
+        if (res.ok) {
+          state = "revoked";
+          scopes = NO_SCOPES;
+          pendingUntil = null;
+          sig.notify();
+        }
+        return res;
+      });
     },
   };
 }

@@ -1,6 +1,6 @@
 # KVKK / GDPR / COPPA uyum listesi
 
-> Tasarım girdisidir, hukuki görüş değildir. Kapı: 1.5 öncesi hukuk incelemesi (`docs/33` §3.10). Durum kolonu: Tasarlandı (belge/kural var), Kodlanacak (1.5), Hukuk (görüş bekler).
+> Tasarım girdisidir, hukuki görüş değildir. Kapı: 1.5 öncesi hukuk incelemesi (`docs/33` §3.10). Durum kolonu: Tasarlandı (belge/kural var), Kodlandı (B2: kod + test var, `VITE_ONLINE` arkasında), Kodlanacak (1.5), Hukuk (görüş bekler).
 
 ## 1. Ortak ilkeler
 
@@ -21,16 +21,19 @@
 
 | # | Gereklilik | COPPA (13 yaş altı) | GDPR md. 8 (13-16, ülkeye göre) | KVKK (temkinli: 18 yaş altı veli rızası) | Karşılık | Durum |
 |---|---|---|---|---|---|---|
-| C-01 | Doğrulanabilir ebeveyn onayı | Evet | Makul çaba | Açık rıza, veli | `ebeveyn-onayi-vpc.md`; `ConsentRecord` | Kodlanacak |
-| C-02 | Onay olmadan veri yok | Evet | Evet | Evet | Kurallar `hasConsent()`; Functions girişinde denetim | Kodlanacak |
+| C-01 | Doğrulanabilir ebeveyn onayı | Evet | Makul çaba | Açık rıza, veli | `ebeveyn-onayi-vpc.md`; `ConsentRecord`; `VpcProvider` arayüzü + emülatör uygulaması + gerçek sağlayıcı iskeleti (B2) | Kodlandı (sağlayıcı seçimi ve yöntem: Hukuk) |
+| C-02 | Onay olmadan veri yok | Evet | Evet | Evet | Kurallar `consent()`; Functions girişinde `hasConsent()`; 13 altı onaysız hiçbir sosyal/yayın/analitik çağrısı geçmez (ACC-W17, `age-consent.test.ts`, kural testleri) | Kodlandı |
 | C-03 | Üçüncü kişiye ifşa için ayrı onay | Evet | Evet | Evet | "Arkadaşlar ve ziyaret" ayrı anahtar | Tasarlandı |
 | C-04 | Ebeveynin inceleme, silme, toplamayı durdurma hakkı | Evet | md. 15, 17, 18 | md. 11 | Ebeveyn paneli: dışa aktar, sil, anahtar kapat | Kodlanacak |
 | C-05 | Onayın geri alınması | Her an | md. 7(3) | Her an | E-posta bağlantısı + panel; geri alınca çevrim içi kapanır, yerel oyun sürer | Kodlanacak |
 | C-06 | Çocuktan gereğinden fazla bilgi istememe | Evet | Evet | Evet | Serbest metin, sohbet, foto yok; takma ad = kapalı kümeden sıfat + isim | Tasarlandı |
 | C-07 | Davranışsal reklam / profilleme yasağı | Evet | md. 22, 8 | Evet | Reklam ve izleme yok | Tasarlandı |
 | C-08 | Çocuk dostu dil | - | md. 12(1) | md. 10 | Resimli özet; yazı okumadan anlaşılır | Tasarlandı |
-| C-09 | Yaş bandı, doğum tarihi yok | Tarafsız yaş ekranı | - | Veri asgarisi | `yas-bandi-silme-disa-aktarma.md` | Tasarlandı |
-| C-10 | Herkese açık yüzeyler çocuklara kapalı | Evet | Evet | Evet | `visibility == public` yalnız `ageBand == adult` | Kodlanacak |
+| C-09 | Yaş bandı, doğum tarihi yok | Tarafsız yaş ekranı | - | Veri asgarisi | `yas-bandi-silme-disa-aktarma.md`; ekran yönlendirmesiz, yalnızca ilk çevrim içi kullanımda; cihaza yalnız bant (+ kaba ülke) (B2) | Kodlandı |
+| C-10 | Herkese açık yüzeyler çocuklara kapalı | Evet | Evet | Evet | `visibility == public` yalnız `ageBand == adult` (kural + `ab` talebi + `visibilitySet`) | Kodlandı |
+| C-11 | Ülkeye göre ebeveyn izni yaşı | 13 (COPPA) | md. 8: 13-16 ülkeye göre | TR: temkinli 18 | `age-policy.ts` `CONSENT_AGE_BY_COUNTRY`; bilinmeyen ülke 18; sunucuda `consentModeFor` | Kodlandı; değerler Hukuk |
+| C-12 | Kids Category / karma kitle kipi | Evet | Evet | Evet | `audienceMode` (`VITE_AUDIENCE_MODE`, `MINIK_AUDIENCE_MODE`): `kids` herkese 13 altı kuralları; tanınmayan değer `kids` | Kodlandı; mağaza kararı ürün sahibi |
+| C-13 | Çocuk yüzeyinde serbest metin yok (takma ad) | Evet | Evet | Evet | 13 altı ve 13-17 kapalı küme; yetişkin serbest metin + sunucu ad süzgeci; yetişkin takma adı 13 altı izleyiciye gönderilmez | Kodlandı |
 
 ## 3. Veri sahibi hakları
 

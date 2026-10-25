@@ -1,10 +1,9 @@
+import type { AudienceMode } from "@minik/schema";
 import { compareContentVersion, importIsland, sha256, toHex, type ImportContent, type ImportResult } from "@minik/core";
 import {
-  AccountLinkRequest,
   BackupRestoreRequest,
   SyncBeginRequest,
   SyncResolveRequest,
-  type AccountLinkResponse,
   type BackupListResponse,
   type BackupRestoreResponse,
   type SyncBeginResponse,
@@ -13,6 +12,7 @@ import {
   type UploadTicket,
 } from "@minik/schema";
 import { compareVectors, mergeVectors, sErr, sOk, type SaveMeta, type ServiceResult } from "@minik/services";
+import { FakeWorld, type FakeCaller, type WireOutcome } from "./fake-world";
 
 /**
  * Sahte (bellek içi) sunucu (docs/40 §3.12, plan §7.10): belge deposu + dosya deposu + çağrılabilir
@@ -55,6 +55,8 @@ export interface FakeServerOptions {
   contentVersion: string;
   /** Plan zarfı doğrulayıcısı (`core` blueprint içe aktarma doğrulayıcısı; istemciyle aynı fonksiyon). */
   planValidator?: PlanValidator;
+  /** `mixed` (varsayılan) | `kids`: sunucu `MINIK_AUDIENCE_MODE` karşılığı (ADR 0010). */
+  audienceMode?: AudienceMode;
 }
 
 export const HISTORY_KEEP = 3;
@@ -67,12 +69,25 @@ export class FakeServer {
   private readonly players = new Map<string, PlayerDoc>();
   /** Anahtar: yükleme yolu (`UploadTicket.uploadPath`). */
   private readonly tickets = new Map<string, { playerId: string; deviceId: string; requestId: string; meta: SaveMeta; checksum: string }>();
-  /** `accountLink`: playerId -> sahibi (uid). */
-  private readonly owners = new Map<string, string>();
   private readonly requests = new Map<string, ServiceResult<UploadOutcome>>();
   private readonly snapshots = new Map<string, Uint8Array>();
 
-  constructor(private readonly o: FakeServerOptions) {}
+  /** Hesap, onay, sosyal ve satın alma tarafı (aynı tel sözleşmesi, gerçek sunucu kurallarıyla). */
+  readonly world: FakeWorld;
+
+  constructor(private readonly o: FakeServerOptions) {
+    this.world = new FakeWorld({ content: o.content, hasCloudSave: (pid) => this.players.get(pid)?.current != null, ...(o.audienceMode ? { audienceMode: o.audienceMode } : {}) });
+  }
+
+  /**
+   * Hesap/onay/sosyal/satın alma çağrıları (`accountLink`, `profileActivate`, `consent*`, `pairing*`, `parentCode*`,
+   * `friend*`, `visitRecord`, `sticker*`, `report`, `purchaseVerify`). Ham yük ortak şemayla ayrıştırılır; hata
+   * gerçek bağlayıcıyla AYNI sınıfta (`classifyWireError`) ve aynı nedenle (`fail()` kodu) döner.
+   */
+  async call(caller: FakeCaller, name: string, raw: unknown): Promise<WireOutcome> {
+    await this.hop();
+    return this.world.call(caller, name, raw);
+  }
 
   private async hop(): Promise<void> {
     this.calls++;
@@ -238,23 +253,6 @@ export class FakeServer {
     const out = found.bytes.slice();
     if (this.faults.corruptDownload && out.length > 64) out[Math.floor(out.length / 2)]! ^= 0xff;
     return out;
-  }
-
-  /** Hesap bağlama (docs/40 §3.2 adım 3): kayıt yoksa oluşturur; aynı `uid` -> aynı profil; başka `uid` -> yeni `playerId`, `rekeyed`. */
-  async accountLink(uid: string, raw: unknown): Promise<ServiceResult<AccountLinkResponse>> {
-    await this.hop();
-    const parsed = AccountLinkRequest.safeParse(raw);
-    if (!parsed.success) return sErr("invalid", "bad_request");
-    const { playerId } = parsed.data;
-    const owner = this.owners.get(playerId);
-    if (owner === undefined) {
-      this.owners.set(playerId, uid);
-      return sOk({ playerId, rekeyed: false, hadCloudSave: false });
-    }
-    if (owner === uid) return sOk({ playerId, rekeyed: false, hadCloudSave: this.players.get(playerId)?.current != null });
-    const fresh = `${playerId.slice(0, 24)}${(this.owners.size + 1).toString(16).padStart(12, "0")}`;
-    this.owners.set(fresh, uid);
-    return sOk({ playerId: fresh, rekeyed: true, hadCloudSave: false });
   }
 
   inspect(playerId: string): { current: StoredSave | null; history: readonly StoredSave[]; conflict: readonly StoredSave[]; device(id: string): DeviceDoc | undefined } {

@@ -17,6 +17,8 @@ export const paths = {
   device: (p: string, d: string) => `players/${p}/devices/${d}`,
   wallet: (p: string) => `players/${p}/private/wallet`,
   friends: (p: string) => `players/${p}/friends`,
+  /** Bekleyen arkadaşlık istekleri (iki tarafın profili okur; sorgu alanla süzülür). */
+  friendRequests: "friendRequests",
   inbox: (p: string) => `players/${p}/inbox`,
   profile: (p: string) => `profiles/${p}`,
   island: (p: string) => `islands/${p}`,
@@ -25,4 +27,4 @@ export const paths = {
 } as const;
 
 /** Hazır çıkartma kümesi (docs/29 §3.7): `social.sticker.*` sırası; serbest metin yok. */
-export const STICKER_COUNT = 8;
+export { STICKER_COUNT } from "@minik/schema";

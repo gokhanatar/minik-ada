@@ -8,6 +8,8 @@ import MePanel from "./me/MePanel.svelte";
 import ParcelPanel from "./parcels/ParcelPanel.svelte";
 import { registerPanel } from "./registry";
 import AccountPanel from "./online/AccountPanel.svelte";
+import AgeGatePanel from "./online/AgeGatePanel.svelte";
+import ConsentPanel from "./online/ConsentPanel.svelte";
 import ConflictPanel from "./online/ConflictPanel.svelte";
 import FriendsPanel from "./online/FriendsPanel.svelte";
 import VisitsPanel from "./online/VisitsPanel.svelte";
@@ -49,6 +51,8 @@ registerPanel({ id: "trash", component: TrashPanel });
 registerPanel({ id: "health.paused", component: PausedPanel, layer: "overlay" });
 // Çevrim içi paneller (docs/40, docs/29): bayrak + derleme değişkeni kapalıyken hiçbir yerden açılmaz.
 registerPanel({ id: "online.account", component: AccountPanel });
+registerPanel({ id: "online.agegate", component: AgeGatePanel });
+registerPanel({ id: "online.consent", component: ConsentPanel });
 registerPanel({ id: "online.conflict", component: ConflictPanel });
 registerPanel({ id: "online.friends", component: FriendsPanel });
 registerPanel({ id: "online.visits", component: VisitsPanel });

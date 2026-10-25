@@ -13,7 +13,7 @@ import {
   signOut,
   type AuthCredential,
 } from "firebase/auth";
-import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, onSnapshot } from "firebase/firestore";
+import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, onSnapshot, query, where } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { connectStorageEmulator, getBytes, getStorage, ref, uploadBytes } from "firebase/storage";
 import type { FirebaseRuntimeConfig } from "./config";
@@ -49,7 +49,7 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
   const host = emu?.host ?? "127.0.0.1";
   const c = cfg.appCheck;
   if (c.provider === "debug") (globalThis as Record<string, unknown>)["FIREBASE_APPCHECK_DEBUG_TOKEN"] = c.token ?? true;
-  const name = emu ? "minik-emulator" : "[DEFAULT]";
+  const name = cfg.appName ?? (emu ? "minik-emulator" : "[DEFAULT]");
   const app = getApps().find((a) => a.name === name) ?? initializeApp(cfg.firebase, name);
 
   // App Check: tüm ürünlerde zorunlu kip (docs/40 §3.10); ürün çağrılarından ÖNCE kurulur.
@@ -124,7 +124,12 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
         const s = await getDoc(doc(db, path));
         return s.exists() ? asData(s.data()) : null;
       }),
-    list: (path) => wrap(async () => (await getDocs(collection(db, path))).docs.map((d) => ({ id: d.id, data: asData(d.data()) }))),
+    list: (path, filter) =>
+      wrap(async () => {
+        const col = collection(db, path);
+        const snap = await getDocs(filter ? query(col, where(filter.field, "==", filter.value)) : col);
+        return snap.docs.map((d) => ({ id: d.id, data: asData(d.data()) }));
+      }),
     watch: (path, onData) =>
       onSnapshot(
         doc(db, path),

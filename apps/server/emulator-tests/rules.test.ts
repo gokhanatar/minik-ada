@@ -124,6 +124,20 @@ describe("Firestore: players (cocuk profili kisitlari)", () => {
     await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `players/${P.AD}`), { flags: { adultVerified: false } })));
     await assertFails(updateDoc(doc(asAdult().firestore(), `players/${P.AD}`), { visibility: "public" }));
   });
+  it("kids kipi / bant talebi: belgede adult olsa bile `ab` talebi adult degilse public YAZILAMAZ (sunucu otoriter bant)", async () => {
+    await assertFails(updateDoc(doc(env.authenticatedContext(U.AD, { pid: P.AD, ab: "under_13" }).firestore(), `players/${P.AD}`), { visibility: "public" }));
+    await assertFails(updateDoc(doc(env.authenticatedContext(U.AD, { pid: P.AD }).firestore(), `players/${P.AD}`), { visibility: "public" }));
+    await assertSucceeds(updateDoc(doc(asAdult().firestore(), `players/${P.AD}`), { visibility: "public" }));
+  });
+  it("13 alti onaysiz (state none / bekleyen / iptal): hicbir bulut/sosyal yazimi kural duzeyinde de gecmez", async () => {
+    for (const state of ["none", "pending_verification", "revoked"]) {
+      await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `accounts/${U.N}/consents/${P.N}`), { state, features: { cloudSave: true, friendsVisit: true }, policyVersion: "1", method: "t", at: 1 })));
+      const db = asChild("N").firestore();
+      await assertFails(updateDoc(doc(db, `players/${P.N}`), { visibility: "friends" }));
+      await assertFails(setDoc(doc(db, "reactions/n1"), { fromPlayerId: P.N, toPlayerId: P.K, stickerId: "social.sticker.cozy_01", cell: 1, state: "new", createdAt: serverTimestamp() }));
+      await assertFails(uploadBytes(ref(env.authenticatedContext(U.N, { pid: P.N, ab: "under_13" }).storage(), `saves/${P.N}/incoming/${SAVE_NAME}`), bytes(1024), { contentType: "application/x-minik-island" }));
+    }
+  });
   it("sunucu-otoriter alanlar (ageBand, ownerUid, trust, flags) ve olusturma/silme kapali", async () => {
     const d = doc(asChild("K").firestore(), `players/${P.K}`);
     for (const patch of [{ ageBand: "adult" }, { ownerUid: "uX" }, { trust: "verified" }, { flags: { adultVerified: true } }, { visibility: "friends", ageBand: "adult" }]) await assertFails(updateDoc(d, patch));
@@ -199,32 +213,21 @@ describe("Firestore: arkadaslik yalnizca sunucuyla (QR / kod eslesmesi); yabanci
   });
 });
 
-describe("Firestore: tepki = hazir cikartma + hucre; serbest metin yok", () => {
+describe("Firestore: tepki (reactions) istemci olusturmasina kapali; yalniz stickerLeave islemi", () => {
   const good = () => ({ fromPlayerId: P.F, toPlayerId: P.K, stickerId: "social.sticker.cozy_01", cell: 7, state: "new", createdAt: serverTimestamp() });
-  it("arkadas gecerli cikartma birakir", async () => {
-    await assertSucceeds(setDoc(doc(asChild("F").firestore(), "reactions/new1"), good()));
-    await assertSucceeds(setDoc(doc(asChild("F").firestore(), "reactions/new2"), { ...good(), targetUid: 12 }));
+  it("gecerli gorunen cikartma bile dogrudan olusturulamaz (arkadas, onayli, dogru sekil)", async () => {
+    await assertFails(setDoc(doc(asChild("F").firestore(), "reactions/new1"), good()));
+    await assertFails(setDoc(doc(asChild("F").firestore(), "reactions/new2"), { ...good(), targetUid: 12 }));
   });
-  it("serbest alan, kapali kume disi kimlik, bozuk tur/aralik reddedilir", async () => {
+  it("serbest alan, kapali kume disi kimlik, bozuk tur/aralik, yabanci ve taklit de reddedilir", async () => {
     const db = asChild("F").firestore();
     await assertFails(setDoc(doc(db, "reactions/a"), { ...good(), text: "merhaba" }));
     await assertFails(setDoc(doc(db, "reactions/b"), { ...good(), stickerId: "merhaba nasilsin" }));
-    await assertFails(setDoc(doc(db, "reactions/c"), { ...good(), stickerId: "social.sticker.rude_01" }));
-    await assertFails(setDoc(doc(db, "reactions/d"), { ...good(), cell: "A1" }));
     await assertFails(setDoc(doc(db, "reactions/e"), { ...good(), cell: -1 }));
-    await assertFails(setDoc(doc(db, "reactions/f"), { ...good(), cell: 70000 }));
-    await assertFails(setDoc(doc(db, "reactions/g"), { ...good(), targetUid: "x" }));
-    await assertFails(setDoc(doc(db, "reactions/h"), { ...good(), state: "collected" }));
-    await assertFails(setDoc(doc(db, "reactions/i"), { ...good(), createdAt: 1 }));
-    const { stickerId: _s, ...noSticker } = good();
-    await assertFails(setDoc(doc(db, "reactions/j"), noSticker));
-  });
-  it("yabanci, kimlik taklidi, kendine, onaysiz gonderen reddedilir", async () => {
     await assertFails(setDoc(doc(asChild("S").firestore(), "reactions/s1"), { ...good(), fromPlayerId: P.S }));
-    await assertFails(setDoc(doc(asChild("S").firestore(), "reactions/s2"), good())); // F adina yazmaya calisan S
+    await assertFails(setDoc(doc(asChild("S").firestore(), "reactions/s2"), good()));
     await assertFails(setDoc(doc(asChild("F").firestore(), "reactions/s3"), { ...good(), toPlayerId: P.F }));
-    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), `accounts/${U.F}/consents/${P.F}`), { features: { cloudSave: true } })));
-    await assertFails(setDoc(doc(asChild("F").firestore(), "reactions/s4"), good()));
+    await assertFails(setDoc(doc(asChild("K").firestore(), "reactions/k1"), { ...good(), fromPlayerId: P.K, toPlayerId: P.F }));
   });
   it("ev sahibi yalnizca toplar (state) ya da birakir; gonderen degistiremez; ucuncu kisi okuyamaz", async () => {
     await assertSucceeds(updateDoc(doc(asChild("K").firestore(), "reactions/rx1"), { state: "collected" }));

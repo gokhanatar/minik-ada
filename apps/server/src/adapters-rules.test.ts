@@ -16,9 +16,11 @@ const stRules = readFileSync(join(root, "storage.rules"), "utf8");
 const strings = (s: string): string[] => [...s.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
 
 describe("kural dosyalari <-> sabitler eslesmesi", () => {
-  it("cikartma kumesi kurallarla ayni", () => {
-    const fn = /function stickerOk\(s\) \{([\s\S]*?)\n {4}\}/.exec(fsRules)![1]!;
-    expect(strings(fn).sort()).toEqual([...STICKER_IDS].sort());
+  it("tepki (reactions) istemci olusturmasina kapali: yalniz stickerLeave cagrilabilir islemi (kota, onay, requestId sunucuda)", () => {
+    const blk = /match \/reactions\/[{]id[}] [{]([^]*?)\n {4}[}]/.exec(fsRules)![1]!;
+    expect(blk).toMatch(/allow create: if false;/);
+    expect(fsRules).not.toMatch(/stickerOk/);
+    expect(STICKER_IDS).toHaveLength(8);
   });
   it("sikayet ve ziyaret kaydi istemci yazimina kapali (yalniz Function)", () => {
     for (const c of ["reports", "visits"]) {
@@ -51,11 +53,11 @@ describe("kural dosyalari <-> sabitler eslesmesi", () => {
     for (const p of playerBlobPrefixes("x")) expect(roots, p).toContain(p.split("/")[0]);
   });
   it("istemci yazimlari createdAt/at == request.time ister (sahte zaman damgasi yok)", () => {
-    expect(fsRules.match(/== request\.time/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(fsRules.match(/== request\.time/g)!.length).toBeGreaterThanOrEqual(1);
   });
   it("serbest metin alani yalnizca yetiskin sikayet notu (<=200); baska hicbir istemci yazimi string alani kabul etmez", () => {
     const strCreates = [...fsRules.matchAll(/(\w+) is string/g)].map((m) => m[1]);
-    expect(new Set(strCreates)).toEqual(new Set(["p", "toPlayerId", "playerId"]));
+    expect(new Set(strCreates)).toEqual(new Set(["p", "playerId"]));
   });
 });
 

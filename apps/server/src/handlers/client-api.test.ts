@@ -1,10 +1,12 @@
+import { ConsentGetResponse } from "@minik/schema";
 import { sha256, toHex } from "@minik/core";
 import { describe, expect, it } from "vitest";
 import { MS, STICKER_IDS } from "../config";
-import { beginReq, caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
+import { beginReq, caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, rid, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { DeviceDoc, PlayerDoc, SaveMetaDoc } from "../types";
 import { storagePaths } from "./common";
 import { accountDelete, analyticsIngest, backupList, backupRestore, consentGet, consentRequest, moderationCheck, report, stickerDismiss, stickerLeave, syncResolve, visibilitySet, visitRecord } from "./client-api";
+import { onReactionCreated } from "./social";
 import { onSaveUploaded, syncBegin } from "./sync";
 import { BackupListResponse, BackupRestoreResponse, SyncResolveResponse } from "@minik/schema";
 
@@ -98,10 +100,17 @@ describe("onay, silme, gorunurluk", () => {
     const t = makeEnv();
     await seedPlayer(t, { uid: "u-a", pid: PLAYER_A, features: [] });
     expect(await consentGet(t.env, A(t))).toMatchObject({ ok: true, value: { state: "none" } });
-    expect(await consentRequest(t.env, A(t), { features: { cloudSave: true } })).toEqual({ ok: true, value: { state: "pending_verification" } });
-    expect(await consentGet(t.env, A(t))).toMatchObject({ value: { state: "pending_verification", features: {} } });
+    // 13 alti: dogrulanabilir ebeveyn izni (VPC) oturumu acilir; `granted` yalniz webhook ile gelir.
+    const asked = await consentRequest(t.env, A(t), { playerId: PLAYER_A, features: { cloudSave: true } });
+    expect(asked).toMatchObject({ ok: true, value: { state: "pending_verification", session: { id: expect.stringMatching(/^vpc_/) } } });
+    // Tel bicimi: tum onay anahtarlari tam (eksik = false); istek alani (`requested`) disari cikmaz.
+    const pending = await consentGet(t.env, A(t), { playerId: PLAYER_A });
+    expect(pending).toMatchObject({ ok: true, value: { state: "pending_verification", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false } } });
+    expect(ConsentGetResponse.safeParse(pending.ok ? pending.value : null).success).toBe(true);
+    expect(await consentGet(t.env, A(t), { playerId: PLAYER_B })).toMatchObject({ ok: false, code: "not_owner" });
+    expect(await consentRequest(t.env, A(t), { features: {} })).toMatchObject({ ok: false, code: "bad_request" });
     const g = await world();
-    expect(await consentRequest(g.env, A(g), {})).toEqual({ ok: true, value: { state: "granted" } });
+    expect(await consentRequest(g.env, A(g), { playerId: PLAYER_A, features: {} })).toEqual({ ok: true, value: { state: "granted" } });
   });
   it("accountDelete gizler ve 30 gun penceresi kurar", async () => {
     const t = await world();
@@ -125,25 +134,44 @@ describe("onay, silme, gorunurluk", () => {
 describe("ziyaret, cikartma, sikayet, suzgec, analitik", () => {
   it("visitRecord yalnizca aktif arkadas; stickerLeave kutuya yazar; stickerDismiss temizler", async () => {
     const t = await world();
-    expect(await visitRecord(t.env, B(t), { hostId: PLAYER_A, snapshotVer: 1 })).toEqual({ ok: true, value: undefined });
+    const vr = { requestId: rid(), hostId: PLAYER_A, snapshotVer: 1 };
+    expect(await visitRecord(t.env, B(t), vr)).toEqual({ ok: true, value: {} });
+    // Ayni requestId ikinci kez: ikinci ziyaret belgesi yazilmaz.
+    expect(await visitRecord(t.env, B(t), vr)).toEqual({ ok: true, value: {} });
+    expect(await t.db.query("visits")).toHaveLength(1);
     await seedPlayer(t, { uid: "u-x", pid: "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4", features: ["friendsVisit"] });
-    expect(await visitRecord(t.env, caller("u-x", "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4"), { hostId: PLAYER_A, snapshotVer: 1 })).toMatchObject({ code: "not_friend" });
-    const s = await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 0, cell: 4 });
+    expect(await visitRecord(t.env, caller("u-x", "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4"), { requestId: rid(), hostId: PLAYER_A, snapshotVer: 1 })).toMatchObject({ code: "not_friend" });
+    const sreq = { requestId: rid(), hostId: PLAYER_A, sticker: 0, cell: 4 };
+    const s = await stickerLeave(t.env, B(t), sreq);
+    // Yeniden deneme: ayni cikartma, ikinci belge ve ikinci kota harcamasi yok.
+    expect(await stickerLeave(t.env, B(t), sreq)).toEqual(s);
     if (!s.ok) throw new Error(s.code);
     expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toMatchObject({ sticker: 0, fromPlayerId: PLAYER_B });
     expect((await t.db.get<{ stickerId: string }>(`reactions/${s.value.id}`))?.stickerId).toBe(STICKER_IDS[0]);
-    expect(await stickerLeave(t.env, B(t), { hostId: PLAYER_A, sticker: 99, cell: 4 })).toMatchObject({ code: "bad_sticker" });
+    expect(await stickerLeave(t.env, B(t), { requestId: rid(), hostId: PLAYER_A, sticker: 99, cell: 4 })).toMatchObject({ code: "bad_sticker" });
+    // Tetikleyici cagrilabilir islemin belgesini yeniden islemez: gunluk kota iki kez harcanmaz (emulator sozlesmesinde bulundu).
+    expect(await onReactionCreated(t.env, s.value.id)).toBe("kept");
+    for (let i = 0; i < 2; i++) expect(await stickerLeave(t.env, B(t), { requestId: rid(), hostId: PLAYER_A, sticker: 1, cell: i })).toMatchObject({ ok: true });
+    expect(await onReactionCreated(t.env, s.value.id)).toBe("kept");
+    expect(await stickerLeave(t.env, B(t), { requestId: rid(), hostId: PLAYER_A, sticker: 1, cell: 9 })).toMatchObject({ ok: false, code: "rejected" });
     expect(await stickerDismiss(t.env, B(t), { reactionId: s.value.id })).toMatchObject({ code: "not_found" });
     expect(await stickerDismiss(t.env, A(t), { reactionId: s.value.id })).toEqual({ ok: true, value: undefined });
     expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toBeUndefined();
   });
   it("report ve moderationCheck", async () => {
     const t = await world();
-    expect(await report(t.env, A(t), { targetType: "profile", targetId: PLAYER_B, category: "other" })).toMatchObject({ ok: true });
-    expect(await report(t.env, A(t), { targetType: "profile", targetId: PLAYER_B, category: "serbest" as never })).toMatchObject({ code: "bad_request" });
-    expect(moderationCheck(t.env, A(t), { text: "Mavi Ada" })).toEqual({ ok: true, value: { allowed: true, code: null } });
-    expect(moderationCheck(t.env, A(t), { text: "a​b" })).toMatchObject({ ok: true, value: { allowed: false } });
-    expect(moderationCheck(t.env, caller("u", null, { appCheck: false }), { text: "x" })).toMatchObject({ code: "app_check_required" });
+    const rq = { requestId: rid(), targetType: "profile", targetId: PLAYER_B, category: "other" } as const;
+    const first = await report(t.env, A(t), rq);
+    expect(first).toMatchObject({ ok: true });
+    expect(await report(t.env, A(t), rq)).toEqual(first);
+    expect(await t.db.query("reports")).toHaveLength(1);
+    expect(await report(t.env, A(t), { requestId: rid(), targetType: "profile", targetId: PLAYER_B, category: "serbest" as never })).toMatchObject({ code: "bad_request" });
+    // Tek tel sozlesmesi: `{kind, text, locale?}` -> `{status, category}` (istemci ve sunucu ayni sema).
+    expect(moderationCheck(t.env, A(t), { kind: "name", text: "Mavi Ada", locale: "tr" })).toEqual({ ok: true, value: { status: "approved", category: null } });
+    expect(moderationCheck(t.env, A(t), { kind: "name", text: "a\u200bb" })).toMatchObject({ ok: true, value: { status: "rejected" } });
+    expect(moderationCheck(t.env, A(t), { text: "Mavi Ada" })).toMatchObject({ code: "bad_request" });
+    expect(moderationCheck(t.env, A(t), { kind: "name", text: "x", extra: 1 })).toMatchObject({ code: "bad_request" });
+    expect(moderationCheck(t.env, caller("u", null, { appCheck: false }), { kind: "name", text: "x" })).toMatchObject({ code: "app_check_required" });
   });
   it("analyticsIngest serbest metni ve bilinmeyen alanlari eler", async () => {
     const t = await world();

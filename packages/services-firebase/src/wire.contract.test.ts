@@ -36,7 +36,7 @@ describe("hesap bağlama yükü (accountLink)", () => {
       deviceId: DEVICE,
       consent: granted(),
       parentIdentity: async (provider) => ({ provider, idToken: "t" }),
-      profile: () => ({ ageBand: "adult", nick: { adjId: "a", nounId: "n" }, emblem: [0, 0, 0] }),
+      profile: () => ({ ageBand: "adult", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [0, 0, 0] }),
     });
 
   it("ACC-C03/C04: ilk bağlama playerId'yi korur; başka uid aynı kimlikle bağlarsa rekeyed ve istemci kimliği günceller", async () => {

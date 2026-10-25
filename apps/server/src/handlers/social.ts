@@ -1,8 +1,24 @@
 import { sha256, toHex } from "@minik/core";
-import { LIMITS, PAIRING, STICKER_IDS } from "../config";
+import {
+  FriendRemoveRequest,
+  FriendResolveRequest,
+  PairingConfirmRequest,
+  PairingCreateRequest,
+  PairingRedeemRequest,
+  ParentCodeCreateRequest,
+  ParentCodeRedeemRequest,
+  type FriendResolveResponse,
+  type PairingConfirmResponse,
+  type PairingCreateResponse,
+  type PairingMark,
+  type PairingRedeemResponse,
+  type ParentCodeCreateResponse,
+  type ParentCodeRedeemResponse,
+} from "@minik/schema";
+import { LIMITS, PAIRING, STICKER_IDS, type AgeBand } from "../config";
 import { fail, ok, toMs, type Caller, type Deps, type Res } from "../ports";
 import type { FriendDoc, FriendRequestDoc, ParentCodeDoc, PairingDoc, PlayerDoc, ProfileCard, ReactionDoc, VisitDoc } from "../types";
-import { hasConsent, paths, rateLimit, requireProfile, type Env } from "./common";
+import { bandOf, hasConsent, idempotent, paths, rateLimit, requireProfile, type Env } from "./common";
 
 const enc = new TextEncoder();
 export const hashToken = (t: string): string => toHex(sha256(enc.encode(t)));
@@ -21,8 +37,21 @@ const requestPath = (id: string) => `friendRequests/${id}`;
 const pairingPath = (id: string) => `pairings/${id}`;
 const parentCodePath = (hash: string) => `parentCodes/${hash}`;
 
-async function friendCap(deps: Deps, pid: string, p: PlayerDoc): Promise<Res<void>> {
-  const cap = p.ageBand === "adult" ? LIMITS.friendCapAdult : LIMITS.friendCapChild;
+/**
+ * Tel bicimi: yalnizca belgelenen alanlar cikar (belgeye sonradan eklenen alan sizmaz). Yetiskinin serbest takma adi
+ * (`nickText`) 13 alti izleyiciye HIC gonderilmez (ADR 0010: cocuk yuzeyinde serbest metin yok).
+ */
+const cardOf = (c: ProfileCard, viewer: AgeBand): ProfileCard => ({
+  nick: { adjId: c.nick.adjId, nounId: c.nick.nounId },
+  emblem: [c.emblem[0], c.emblem[1], c.emblem[2]],
+  snapshotVer: c.snapshotVer,
+  thumbPath: c.thumbPath,
+  ...(c.nickText && viewer !== "under_13" ? { nickText: c.nickText } : {}),
+});
+
+async function friendCap(env: Env, pid: string, p: PlayerDoc): Promise<Res<void>> {
+  const deps = env.deps;
+  const cap = bandOf(env, p) === "adult" ? LIMITS.friendCapAdult : LIMITS.friendCapChild;
   const friends = await deps.db.query(`players/${pid}/friends`, [{ field: "status", op: "in", value: ["active", "pending_parent"] }], cap + 1);
   if (friends.length >= cap) return fail("friend_cap");
   const pending = await deps.db.query<FriendRequestDoc>("friendRequests", [{ field: "fromPlayerId", op: "==", value: pid }, { field: "state", op: "==", value: "pending_parent" }], LIMITS.pendingRequestCap + 1);
@@ -42,114 +71,147 @@ async function eligible(env: Env, caller: Caller): Promise<Res<PlayerDoc & { id:
 }
 
 /** Yol A adim 1: yan yana QR. Belirtec 120 sn gecerli, tek kullanimlik; ham belirtec saklanmaz. */
-export async function pairingCreate(env: Env, caller: Caller): Promise<Res<{ pairingId: string; token: string; expiresAt: number }>> {
+export async function pairingCreate(env: Env, caller: Caller, raw: unknown): Promise<Res<PairingCreateResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
   if (!me.ok) return me;
-  const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
-  if (!rl.ok) return rl;
-  const token = ids.random(16);
-  const pairingId = ids.random(8);
-  const markBytes = hexBytes(ids.random(3));
-  const doc: PairingDoc = {
-    hostPlayerId: me.value.id,
-    tokenHash: hashToken(token),
-    mark: [markBytes[0]! % 12, markBytes[1]! % 12, markBytes[2]! % 12],
-    guestPlayerId: null,
-    state: "open",
-    expiresAt: clock.nowMs() + PAIRING.tokenTtlMs,
-  };
-  await db.set(pairingPath(pairingId), doc);
-  return ok({ pairingId, token, expiresAt: doc.expiresAt });
-}
-
-/** Adim 2-3: tarayan cihaz; ev sahibinin karti + 3 piktogramlik eslesme isareti doner. */
-export async function pairingRedeem(env: Env, caller: Caller, input: { pairingId: string; token: string }): Promise<Res<{ host: ProfileCard; mark: [number, number, number] }>> {
-  const { db, clock } = env.deps;
-  const me = await eligible(env, caller);
-  if (!me.ok) return me;
-  return db.runTransaction<Res<{ host: ProfileCard; mark: [number, number, number] }>>(async (tx) => {
-    const p = await tx.get<PairingDoc>(pairingPath(input.pairingId));
-    if (!p || p.state !== "open") return fail("pairing_invalid");
-    if (clock.nowMs() > p.expiresAt) return fail("pairing_expired");
-    if (p.tokenHash !== hashToken(input.token)) return fail("pairing_invalid");
-    if (p.hostPlayerId === me.value.id) return fail("self_pairing");
-    if (await blocked(env.deps, p.hostPlayerId, me.value.id)) return fail("pairing_invalid");
-    const card = await tx.get<ProfileCard>(paths.profile(p.hostPlayerId));
-    if (!card) return fail("pairing_invalid");
-    tx.update(pairingPath(input.pairingId), { guestPlayerId: me.value.id, state: "redeemed" });
-    return ok({ host: card, mark: p.mark });
+  const parsed = PairingCreateRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  // Ayni `requestId` ikinci kez: ilk belirtec doner (yeniden deneme yeni belge ve kota harcamaz).
+  return idempotent<PairingCreateResponse>(env.deps, caller.uid, parsed.data.requestId, async () => {
+    const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
+    if (!rl.ok) return rl;
+    const token = ids.random(16);
+    const pairingId = ids.random(8);
+    const markBytes = hexBytes(ids.random(3));
+    const mark: PairingMark = [markBytes[0]! % 12, markBytes[1]! % 12, markBytes[2]! % 12];
+    const doc: PairingDoc = {
+      hostPlayerId: me.value.id,
+      tokenHash: hashToken(token),
+      mark,
+      guestPlayerId: null,
+      state: "open",
+      expiresAt: clock.nowMs() + PAIRING.tokenTtlMs,
+    };
+    await db.set(pairingPath(pairingId), doc);
+    return ok({ pairingId, token, expiresAt: doc.expiresAt });
   });
 }
 
+/** Adim 2-3: tarayan cihaz; ev sahibinin karti + 3 piktogramlik eslesme isareti doner. */
+export async function pairingRedeem(env: Env, caller: Caller, raw: unknown): Promise<Res<PairingRedeemResponse>> {
+  const { db, clock } = env.deps;
+  const me = await eligible(env, caller);
+  if (!me.ok) return me;
+  const parsed = PairingRedeemRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
+  const viewer = bandOf(env, me.value);
+  // Yanit kaybolursa yeniden deneme `pairing_invalid` degil, ayni sonucu alir.
+  return idempotent<PairingRedeemResponse>(env.deps, caller.uid, input.requestId, () =>
+    db.runTransaction<Res<PairingRedeemResponse>>(async (tx) => {
+      const p = await tx.get<PairingDoc>(pairingPath(input.pairingId));
+      if (!p || p.state !== "open") return fail("pairing_invalid");
+      if (clock.nowMs() > p.expiresAt) return fail("pairing_expired");
+      if (p.tokenHash !== hashToken(input.token)) return fail("pairing_invalid");
+      if (p.hostPlayerId === me.value.id) return fail("self_pairing");
+      if (await blocked(env.deps, p.hostPlayerId, me.value.id)) return fail("pairing_invalid");
+      const card = await tx.get<ProfileCard>(paths.profile(p.hostPlayerId));
+      if (!card) return fail("pairing_invalid");
+      tx.update(pairingPath(input.pairingId), { guestPlayerId: me.value.id, state: "redeemed" });
+      return ok({ host: cardOf(card, viewer), mark: p.mark });
+    }),
+  );
+}
+
 /** Adim 4: ev sahibi, karsi ekrandaki isareti secer. Dogruysa iki taraf icin `pending_parent` istegi acilir. */
-export async function pairingConfirm(env: Env, caller: Caller, input: { pairingId: string; mark: [number, number, number] }): Promise<Res<{ requestId: string }>> {
+export async function pairingConfirm(env: Env, caller: Caller, raw: unknown): Promise<Res<PairingConfirmResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
   if (!me.ok) return me;
-  const p = await db.get<PairingDoc>(pairingPath(input.pairingId));
-  if (!p || p.state !== "redeemed" || p.hostPlayerId !== me.value.id || !p.guestPlayerId) return fail("pairing_invalid");
-  if (clock.nowMs() > p.expiresAt) return fail("pairing_expired");
-  if (!Array.isArray(input.mark) || input.mark.length !== 3 || input.mark.some((m, i) => m !== p.mark[i])) return fail("mark_mismatch");
-  const guest = await db.get<PlayerDoc>(paths.player(p.guestPlayerId));
-  if (!guest) return fail("pairing_invalid");
-  for (const [pid, pd] of [[me.value.id, me.value as PlayerDoc], [p.guestPlayerId, guest]] as const) {
-    const cap = await friendCap(env.deps, pid, pd);
-    if (!cap.ok) return cap;
-  }
-  const requestId = ids.random(10);
-  const req: FriendRequestDoc = { fromPlayerId: p.guestPlayerId, toPlayerId: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: clock.nowMs(), expiresAt: clock.nowMs() + PAIRING.requestTtlMs };
-  await db.set(requestPath(requestId), req);
-  await db.update(pairingPath(input.pairingId), { state: "confirmed" });
-  return ok({ requestId });
+  const parsed = PairingConfirmRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
+  // Yeniden deneme ikinci bir `friendRequests` belgesi acmaz (ayni `requestId` -> ayni istek).
+  return idempotent<PairingConfirmResponse>(env.deps, caller.uid, input.requestId, async () => {
+    const p = await db.get<PairingDoc>(pairingPath(input.pairingId));
+    if (!p || p.state !== "redeemed" || p.hostPlayerId !== me.value.id || !p.guestPlayerId) return fail("pairing_invalid");
+    if (clock.nowMs() > p.expiresAt) return fail("pairing_expired");
+    if (input.mark.some((m, i) => m !== p.mark[i])) return fail("mark_mismatch");
+    const guest = await db.get<PlayerDoc>(paths.player(p.guestPlayerId));
+    if (!guest) return fail("pairing_invalid");
+    for (const [pid, pd] of [[me.value.id, me.value as PlayerDoc], [p.guestPlayerId, guest]] as const) {
+      const cap = await friendCap(env, pid, pd);
+      if (!cap.ok) return cap;
+    }
+    const requestId = ids.random(10);
+    const req: FriendRequestDoc = { fromPlayerId: p.guestPlayerId, toPlayerId: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: clock.nowMs(), expiresAt: clock.nowMs() + PAIRING.requestTtlMs };
+    await db.set(requestPath(requestId), req);
+    await db.update(pairingPath(input.pairingId), { state: "confirmed" });
+    return ok({ requestId, fromPlayerId: p.guestPlayerId });
+  });
 }
 
 /** Yol B: ebeveyn kodu. Yalnizca ebeveyn alaninda uretilir (istemci kapisi); 48 saat, tek kullanimlik. */
-export async function parentCodeCreate(env: Env, caller: Caller): Promise<Res<{ code: string; expiresAt: number }>> {
+export async function parentCodeCreate(env: Env, caller: Caller, raw: unknown): Promise<Res<ParentCodeCreateResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
   if (!me.ok) return me;
-  const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
-  if (!rl.ok) return rl;
-  const code = formatParentCode(hexBytes(ids.random(PAIRING.parentCodeLength)));
-  const doc: ParentCodeDoc = { playerId: me.value.id, expiresAt: clock.nowMs() + PAIRING.parentCodeTtlMs, used: false };
-  await db.set(parentCodePath(hashToken(code)), doc);
-  return ok({ code, expiresAt: doc.expiresAt });
+  const parsed = ParentCodeCreateRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  return idempotent<ParentCodeCreateResponse>(env.deps, caller.uid, parsed.data.requestId, async () => {
+    const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
+    if (!rl.ok) return rl;
+    const code = formatParentCode(hexBytes(ids.random(PAIRING.parentCodeLength)));
+    const doc: ParentCodeDoc = { playerId: me.value.id, expiresAt: clock.nowMs() + PAIRING.parentCodeTtlMs, used: false };
+    await db.set(parentCodePath(hashToken(code)), doc);
+    return ok({ code, expiresAt: doc.expiresAt });
+  });
 }
 
-export async function parentCodeRedeem(env: Env, caller: Caller, input: { code: string }): Promise<Res<{ requestId: string; host: ProfileCard }>> {
+export async function parentCodeRedeem(env: Env, caller: Caller, raw: unknown): Promise<Res<ParentCodeRedeemResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
   if (!me.ok) return me;
-  // Hatali deneme siniri: saatte 5 (yanlis kodlar da sayilir).
-  const rl = await rateLimit(env.deps, "parentCodeAttempt", me.value.id);
-  if (!rl.ok) return rl;
-  const hash = hashToken(input.code.trim().toUpperCase());
-  const doc = await db.get<ParentCodeDoc>(parentCodePath(hash));
-  if (!doc || doc.used || clock.nowMs() > doc.expiresAt) return fail("code_invalid");
-  if (doc.playerId === me.value.id || (await blocked(env.deps, doc.playerId, me.value.id))) return fail("code_invalid");
-  const host = await db.get<PlayerDoc>(paths.player(doc.playerId));
-  const card = await db.get<ProfileCard>(paths.profile(doc.playerId));
-  if (!host || !card) return fail("code_invalid");
-  for (const [pid, pd] of [[me.value.id, me.value as PlayerDoc], [doc.playerId, host]] as const) {
-    const cap = await friendCap(env.deps, pid, pd);
-    if (!cap.ok) return cap;
-  }
-  const requestId = ids.random(10);
-  const req: FriendRequestDoc = { fromPlayerId: me.value.id, toPlayerId: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: clock.nowMs(), expiresAt: clock.nowMs() + PAIRING.requestTtlMs };
-  await db.set(requestPath(requestId), req);
-  await db.update(parentCodePath(hash), { used: true });
-  return ok({ requestId, host: card });
+  const parsed = ParentCodeRedeemRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
+  const viewer = bandOf(env, me.value);
+  // Yeniden deneme: kod ilk denemede tuketildiyse ikinci deneme `code_invalid` degil, ayni sonucu alir.
+  return idempotent<ParentCodeRedeemResponse>(env.deps, caller.uid, input.requestId, async () => {
+    // Hatali deneme siniri: saatte 5 (yanlis kodlar da sayilir).
+    const rl = await rateLimit(env.deps, "parentCodeAttempt", me.value.id);
+    if (!rl.ok) return rl;
+    const hash = hashToken(input.code.trim().toUpperCase());
+    const doc = await db.get<ParentCodeDoc>(parentCodePath(hash));
+    if (!doc || doc.used || clock.nowMs() > doc.expiresAt) return fail("code_invalid");
+    if (doc.playerId === me.value.id || (await blocked(env.deps, doc.playerId, me.value.id))) return fail("code_invalid");
+    const host = await db.get<PlayerDoc>(paths.player(doc.playerId));
+    const card = await db.get<ProfileCard>(paths.profile(doc.playerId));
+    if (!host || !card) return fail("code_invalid");
+    for (const [pid, pd] of [[me.value.id, me.value as PlayerDoc], [doc.playerId, host]] as const) {
+      const cap = await friendCap(env, pid, pd);
+      if (!cap.ok) return cap;
+    }
+    const requestId = ids.random(10);
+    const req: FriendRequestDoc = { fromPlayerId: me.value.id, toPlayerId: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: clock.nowMs(), expiresAt: clock.nowMs() + PAIRING.requestTtlMs };
+    await db.set(requestPath(requestId), req);
+    await db.update(parentCodePath(hash), { used: true });
+    return ok({ requestId, host: cardOf(card, viewer) });
+  });
 }
 
 /**
  * Ebeveyn onayi/reddi (istemcide ebeveyn kapisi arkasinda). Iki taraf da onaylarsa `Friend` iki tarafta
  * `active`. Red sessizdir: karsi tarafa bilgi gitmez, istek 14 gun sonra temizlenir.
  */
-export async function friendResolve(env: Env, caller: Caller, input: { requestId: string; approve: boolean }): Promise<Res<{ state: FriendRequestDoc["state"] }>> {
+export async function friendResolve(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendResolveResponse>> {
   const { db, clock } = env.deps;
   if (!caller.appCheck) return fail("app_check_required");
-  return db.runTransaction<Res<{ state: FriendRequestDoc["state"] }>>(async (tx) => {
+  const parsed = FriendResolveRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
+  return db.runTransaction<Res<FriendResolveResponse>>(async (tx) => {
     const r = await tx.get<FriendRequestDoc>(requestPath(input.requestId));
     if (!r || r.state !== "pending_parent") return fail("request_invalid");
     if (clock.nowMs() > r.expiresAt) {
@@ -179,10 +241,13 @@ export async function friendResolve(env: Env, caller: Caller, input: { requestId
 }
 
 /** Arkadas silme tek tarafli ve aninda; engelleme yeniden eslesmeyi kalici kapatir (docs/29 s3.8). */
-export async function friendRemove(env: Env, caller: Caller, input: { friendId: string; block: boolean }): Promise<Res<void>> {
+export async function friendRemove(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const { db, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = FriendRemoveRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const input = parsed.data;
   await db.delete(paths.friend(me.value.id, input.friendId));
   await db.delete(paths.friend(input.friendId, me.value.id));
   if (input.block) {
@@ -196,12 +261,17 @@ export async function friendRemove(env: Env, caller: Caller, input: { friendId: 
 
 const isActiveFriend = async (deps: Deps, owner: string, other: string): Promise<boolean> => (await deps.db.get<FriendDoc>(paths.friend(owner, other)))?.status === "active";
 
-/** `reactions/{id}` olusturma tetikleyicisi: kota ve gecerlilik (kurallar sekli denetler, kota burada). */
-export async function onReactionCreated(env: Env, reactionId: string): Promise<"kept" | "removed"> {
+/**
+ * `reactions/{id}` olusturma tetikleyicisi: kota ve gecerlilik (kurallar sekli denetler, kota burada).
+ * `stickerLeave` islemi belgeyi kendi olusturup kendisi isler (`viaCallable`); tetikleyici o belgeyi atlar, aksi halde
+ * gunluk kota iki kez harcanir ve ayni cikartma ikinci kez degerlendirilir.
+ */
+export async function onReactionCreated(env: Env, reactionId: string, opts: { fromCallable?: boolean } = {}): Promise<"kept" | "removed"> {
   const { db, clock } = env.deps;
   const path = `reactions/${reactionId}`;
   const r = await db.get<ReactionDoc>(path);
   if (!r) return "removed";
+  if (r.viaCallable === true && opts.fromCallable !== true) return "kept";
   const drop = async (): Promise<"removed"> => {
     await db.delete(path);
     return "removed";

@@ -40,7 +40,7 @@ if (chosen !== "java") {
 // Emulatorun istedigi parametre/gizli degerleri: yalniz sahte test degerleri (gitignore'da; depoya girmez).
 writeFileSync(
   join(root, "functions", ".env.demo-minik"),
-  ["MINIK_BUNDLE_ID=app.minik.test", "MINIK_ANDROID_PACKAGE=app.minik.test", "MINIK_APPLE_ISSUER_ID=test-issuer", "MINIK_APPLE_KEY_ID=test-key", `MINIK_APPLE_ROOT_SHA256=${"00".repeat(32)}`, "MINIK_APPLE_ENV=sandbox", ""].join(String.fromCharCode(10)),
+  ["MINIK_BUNDLE_ID=app.minik.test", "MINIK_ANDROID_PACKAGE=app.minik.test", "MINIK_APPLE_ISSUER_ID=test-issuer", "MINIK_APPLE_KEY_ID=test-key", `MINIK_APPLE_ROOT_SHA256=${"00".repeat(32)}`, "MINIK_APPLE_ENV=sandbox", "MINIK_EMULATOR_FAKE_STORE=1", ""].join(String.fromCharCode(10)),
 );
 writeFileSync(join(root, "functions", ".secret.local"), ["MINIK_APPLE_PRIVATE_KEY=test", "MINIK_CONSENT_WEBHOOK_SECRET=test-webhook", "MINIK_DELETE_LINK_SECRET=test-delete", ""].join(String.fromCharCode(10)));
 

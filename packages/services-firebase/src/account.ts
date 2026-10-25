@@ -7,6 +7,7 @@ import {
   type AccountState,
   type ConsentFeatures,
   type ConsentRecord,
+  type ConsentRequestOptions,
   type DeletionTicket,
   type ExportTicket,
   type LinkOutcome,
@@ -16,8 +17,23 @@ import {
   type ServiceResult,
   type Unsubscribe,
 } from "@minik/services";
-import { AccountLinkResponse, type AccountLinkProfile, type AccountLinkRequest } from "@minik/schema";
-import { ConsentCache, NO_CONSENT } from "./consent";
+import {
+  AccountLinkResponse,
+  ConsentGetResponse,
+  ConsentRequestResponse,
+  ConsentScopesResponse,
+  OkResponse,
+  ProfileActivateResponse,
+  type AccountLinkProfile,
+  type AccountLinkRequest,
+  type ConsentGetRequest,
+  type ConsentRequestRequest,
+  type ConsentRevokeRequest,
+  type ConsentScopesRequest,
+  type ProfileActivateRequest,
+} from "@minik/schema";
+import { callWire } from "./call-wire";
+import { ConsentCache, featuresToWire, NO_CONSENT, recordFromWire } from "./consent";
 import { guarded, isObj, str } from "./errors";
 import type { ParentIdentitySource, Runtime } from "./ports";
 
@@ -41,24 +57,13 @@ export interface FirebaseAccountDeps {
   profile?: () => AccountLinkProfile;
 }
 
-const asFeatures = (x: unknown): ConsentFeatures => {
-  const o = isObj(x) ? x : {};
-  return { cloudSave: o["cloudSave"] === true, friends: o["friends"] === true, stickers: o["stickers"] === true, publish: o["publish"] === true };
-};
-
-export function parseConsent(x: unknown): ConsentRecord {
-  if (!isObj(x)) return NO_CONSENT;
-  const s = x["state"];
-  const state = s === "pending" || s === "granted" || s === "revoked" ? s : "none";
-  return { state, features: asFeatures(x["features"]) };
-}
-
 export class FirebaseAccountService implements AccountService {
   private readonly listeners = new Listeners<AccountState>();
   private identity: { playerId: string; deviceId: string };
   private deletionPending = false;
   private lastState: AccountState;
   private offAuth: Unsubscribe | null = null;
+  private profileReady = false;
 
   constructor(private readonly d: FirebaseAccountDeps) {
     this.identity = { playerId: d.playerId, deviceId: d.deviceId };
@@ -95,6 +100,24 @@ export class FirebaseAccountService implements AccountService {
     return a.isAnonymous() ? "guest" : "linked";
   }
 
+  /** `accountLink` çağrısı (yük ortak tel sözleşmesi, docs/40 §3.2 adım 3). `rekeyed` ise yerel kimlik güncellenir. */
+  private async callAccountLink(): Promise<LinkOutcome> {
+    const rt = this.d.runtime;
+    const request: AccountLinkRequest = {
+      requestId: `link-${this.identity.deviceId}-${rt.nowMs()}`.slice(0, 64),
+      playerId: this.identity.playerId,
+      deviceId: this.identity.deviceId,
+      ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
+      ...(this.d.profile ? { profile: this.d.profile() } : {}),
+    };
+    const raw = await rt.calls.call("accountLink", request);
+    const parsed = AccountLinkResponse.safeParse(raw);
+    if (!parsed.success) throw Object.assign(new Error("accountLink"), { code: "internal" });
+    const { playerId, rekeyed, hadCloudSave } = parsed.data;
+    if (rekeyed) this.identity = { playerId, deviceId: this.identity.deviceId };
+    return { playerId, rekeyed, hadCloudSave };
+  }
+
   async linkWithParent(provider: LinkProvider): Promise<ServiceResult<LinkOutcome>> {
     // Onay akışı (docs/29 §3.6) başlamadan kimlik bağlanmaz.
     if (this.d.consent.current().state === "none" || this.d.consent.current().state === "revoked") return sErr("consent_required");
@@ -104,22 +127,27 @@ export class FirebaseAccountService implements AccountService {
       const ident = await this.d.parentIdentity(provider);
       if (!ident) throw Object.assign(new Error("cancelled"), { code: "denied" });
       await rt.auth.linkParent(ident);
-      // Yuk bicimi ortak tel sozlesmesi (`@minik/schema` sync-wire, docs/40 §3.2 adim 3).
-      const request: AccountLinkRequest = {
-        requestId: `link-${this.identity.deviceId}-${rt.nowMs()}`.slice(0, 64),
-        playerId: this.identity.playerId,
-        deviceId: this.identity.deviceId,
-        ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
-        ...(this.d.profile ? { profile: this.d.profile() } : {}),
-      };
-      const raw = await rt.calls.call("accountLink", request);
-      const parsed = AccountLinkResponse.safeParse(raw);
-      if (!parsed.success) throw Object.assign(new Error("accountLink"), { code: "internal" });
-      const { playerId, rekeyed, hadCloudSave } = parsed.data;
-      if (rekeyed) this.identity = { playerId, deviceId: this.identity.deviceId };
+      const out = await this.callAccountLink();
+      this.profileReady = true;
       this.emit();
-      return { playerId, rekeyed, hadCloudSave };
+      return out;
     }, 30_000);
+  }
+
+  /**
+   * Onay talebinden ÖNCE sunucu profilini kurar ve etkinleştirir: sunucu kimliği `pid` özel talebinden alır
+   * (`requireProfile`), talep ise `profileActivate` ile profil varken yazılır. Profil belgesi yalnızca yaş bandı, takma ad
+   * kimlikleri ve amblem taşır; başka hiçbir veri onaydan önce yazılmaz. Misafir (anonim) kimlikle çalışır; ebeveyn kimliği
+   * sonra `linkWithParent` ile bağlanır. `profile` sağlanmamışsa (test/eski çağıran) atlanır.
+   */
+  private async ensureServerProfile(): Promise<ServiceResult<void>> {
+    if (this.profileReady || !this.d.profile) return sOk(undefined);
+    const linked = await guarded(() => this.callAccountLink(), 30_000);
+    if (!linked.ok) return linked;
+    const act = await this.activateProfile();
+    if (!act.ok) return act;
+    this.profileReady = true;
+    return sOk(undefined);
   }
 
   /**
@@ -130,15 +158,19 @@ export class FirebaseAccountService implements AccountService {
   async activateProfile(): Promise<ServiceResult<"active" | "skipped">> {
     const rt = this.d.runtime;
     if (rt.auth.uid() === null) return sOk("skipped");
-    const r = await guarded(async () => {
-      await rt.calls.call("profileActivate", { playerId: this.identity.playerId });
+    const request: ProfileActivateRequest = { playerId: this.identity.playerId };
+    const claims = await callWire(rt, "profileActivate", request, ProfileActivateResponse);
+    if (!claims.ok) return claims;
+    // Özel talepler (`pid`, `ab`) sunucuda yazıldı; Güvenlik Kuralları yeni belirteci okur.
+    const refreshed = await guarded(async () => {
       await rt.auth.refreshToken?.();
     });
-    return r.ok ? sOk("active") : r;
+    return refreshed.ok ? sOk("active") : refreshed;
   }
 
   async signOut(): Promise<ServiceResult<void>> {
     const r = await guarded(() => this.d.runtime.auth.signOut());
+    this.profileReady = false;
     this.d.consent.set(NO_CONSENT);
     this.emit();
     return r;
@@ -162,32 +194,51 @@ export class FirebaseAccountService implements AccountService {
 
   async getConsent(): Promise<ServiceResult<ConsentRecord>> {
     if (this.d.runtime.auth.uid() === null) return sOk(NO_CONSENT);
-    const r = await guarded(() => this.d.runtime.calls.call("consentGet", { playerId: this.identity.playerId }));
+    const request: ConsentGetRequest = { playerId: this.identity.playerId };
+    const r = await callWire(this.d.runtime, "consentGet", request, ConsentGetResponse);
     if (!r.ok) return r;
-    const rec = parseConsent(r.value);
+    const rec = recordFromWire(r.value);
     this.d.consent.set(rec);
     return sOk(rec);
   }
 
-  async requestConsent(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>> {
+  async requestConsent(features: ConsentFeatures, opts: ConsentRequestOptions = {}): Promise<ServiceResult<ConsentRecord>> {
     // Anonim kimlik ilk kez burada doğar (onay talebi = çevrim içi anahtarın ilk açılışı).
-    const r = await guarded(async () => {
-      await this.d.runtime.auth.ensureGuest();
-      return this.d.runtime.calls.call("consentRequest", { playerId: this.identity.playerId, features });
-    });
+    const guest = await guarded(() => this.d.runtime.auth.ensureGuest());
+    if (!guest.ok) return guest;
+    const profile = await this.ensureServerProfile();
+    if (!profile.ok) return profile;
+    // Kimin onay vereceği sunucuda belirlenir (yaş bandı + ülke eşiği): 13 altı VPC oturumu, yetişkin doğrudan `granted`.
+    const request: ConsentRequestRequest = { playerId: this.identity.playerId, features: featuresToWire(features), ...(opts.parentContact ? { parentContact: opts.parentContact } : {}) };
+    const r = await callWire(this.d.runtime, "consentRequest", request, ConsentRequestResponse);
     if (!r.ok) return r;
-    const rec = parseConsent(r.value);
+    const session = r.value.session ? { sessionId: r.value.session.id, expiresAt: r.value.session.expiresAt, url: r.value.session.url } : undefined;
+    // Yanıt yalnızca durumu taşır; zaten verilmiş onayın anahtarlarını sunucudan oku (`granted` için ebeveyn izninde yalnızca webhook'la gelir).
+    if (r.value.state === "granted") {
+      const got = await this.getConsent();
+      return got.ok && session ? sOk({ ...got.value, vpc: session }) : got;
+    }
+    const rec: ConsentRecord = { state: r.value.state === "revoked" || r.value.state === "none" ? r.value.state : "pending", features: NO_CONSENT.features, ...(session ? { vpc: session } : {}) };
+    this.d.consent.set(rec);
+    this.emit();
+    return sOk(rec);
+  }
+
+  async updateConsentScopes(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>> {
+    const request: ConsentScopesRequest = { playerId: this.identity.playerId, features: featuresToWire(features) };
+    const r = await callWire(this.d.runtime, "consentScopes", request, ConsentScopesResponse);
+    if (!r.ok) return r;
+    const rec = recordFromWire(r.value);
     this.d.consent.set(rec);
     this.emit();
     return sOk(rec);
   }
 
   async revokeConsent(): Promise<ServiceResult<void>> {
-    const r = await guarded(async () => {
-      await this.d.runtime.calls.call("consentRevoke", { playerId: this.identity.playerId });
-    });
+    const request: ConsentRevokeRequest = { playerId: this.identity.playerId };
+    const r = await callWire(this.d.runtime, "consentRevoke", request, OkResponse);
     if (r.ok) this.d.consent.set({ state: "revoked", features: NO_CONSENT.features });
-    return r;
+    return r.ok ? sOk(undefined) : r;
   }
 
   async requestDeletion(scope: "profile" | "account", immediate: boolean): Promise<ServiceResult<DeletionTicket>> {

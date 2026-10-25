@@ -160,6 +160,8 @@ Tek arayüz: `Iap{ loadProducts(ids), purchase(id), restore(), currentEntitlemen
 | İade/iptal | `revocationDate` dolu işlem | Ürün `queryPurchases` sonucundan düşer |
 | Bekleyen | Ask to Buy -> `.pending` | `PENDING` (nakit/ebeveyn onayı) |
 
+**Sunucu doğrulaması (yalnızca `VITE_ONLINE`, 1.5):** yerel teslimden sonra `proof` bellekten `purchaseVerify`'a sunulur; karar `confirmed` (işlem bitirilir) / `retry` (yerel hak korunur, işlem bitirilmez, sonra yeniden sunulur) / `denied` (hak verilmez veya geri alınır). Ayrıntı ve tel biçimi: docs/42 §3.5.4. Varsayılan (çevrimdışı) derlemede bu adım yoktur.
+
 **Durum makinesi (ürün başına)**
 
 ```

@@ -1,31 +1,24 @@
+import { parsePlayProof, PurchaseVerifyRequest, type PurchaseVerifyResponse } from "@minik/schema";
 import { fail, ok, type Caller, type Res } from "../ports";
-import { parsePlayProof, txKey, type Store, type VerifiedPurchase } from "../pure/purchase";
+import { txKey, type Store, type VerifiedPurchase } from "../pure/purchase";
 import type { EntitlementsDoc, PearlBalanceDoc, PearlLedgerEntry, PurchaseRecordDoc } from "../types";
 import { idempotent, paths, rateLimit, requireProfile, walletMirror, type Env } from "./common";
 
-export type PurchaseStatus = "delivered" | "already_delivered" | "pending" | "refunded";
-export interface PurchaseResult {
-  status: PurchaseStatus;
-  productId: string | null;
-  pearls: number | null;
-  balance: number | null;
-}
-
-export interface PurchaseVerifyInput {
-  requestId: string;
-  platform: Store;
-  /** iOS: imzali islem JWS. Android: `{"productId","token"}` JSON metni. */
-  proof: string;
-}
+/** Yanit ve istek bicimi `@minik/schema` `purchase-wire` ile ortaktir (istemci, sunucu, sahte sunucu). */
+export type PurchaseResult = PurchaseVerifyResponse;
+export type PurchaseStatus = PurchaseVerifyResponse["status"];
 
 /**
  * `purchaseVerify` (docs/42 s3.5.4). Magaza dogrulamasi arayuz arkasinda; teslim IDEMPOTENT:
  * `purchases/{magaza_ozet}` belgesi islem icinde tek kez yaratilir, Inci defter kaydi ayni anahtari kullanir.
  * Ayni islem baska oyuncuya ikinci kez teslim edilmez.
  */
-export async function purchaseVerify(env: Env, caller: Caller, input: PurchaseVerifyInput): Promise<Res<PurchaseResult>> {
+export async function purchaseVerify(env: Env, caller: Caller, raw: unknown): Promise<Res<PurchaseResult>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  const parsed = PurchaseVerifyRequest.safeParse(raw);
+  if (!parsed.success) return fail(requestIdOk(raw) ? "bad_request" : "bad_request_id");
+  const input = parsed.data;
   const rl = await rateLimit(env.deps, "purchaseVerify", me.value.id);
   if (!rl.ok) return rl;
   return idempotent(env.deps, caller.uid, input.requestId, async () => {
@@ -43,6 +36,9 @@ export async function purchaseVerify(env: Env, caller: Caller, input: PurchaseVe
     return deliver(env, me.value.id, verified.value, input.proof);
   }, (r) => r.status !== "pending");
 }
+
+/** `requestId` gecersizse ayri kod (idempotency anahtari; docs/40 s3.10). */
+const requestIdOk = (raw: unknown): boolean => typeof raw === "object" && raw !== null && /^[A-Za-z0-9_-]{8,64}$/.test(String((raw as { requestId?: unknown }).requestId));
 
 async function deliver(env: Env, pid: string, v: VerifiedPurchase, proof: string): Promise<Res<PurchaseResult>> {
   const { db, clock, log } = env.deps;

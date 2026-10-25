@@ -79,7 +79,7 @@ async function onboard(runtime: Awaited<ReturnType<typeof import("./runtime").cr
   const { createHmac } = await import("node:crypto");
   const uid = await runtime.auth.ensureGuest();
   await linkWhenAccountReady(runtime, uid, DEVICE_ONBOARD, playerId);
-  const body = JSON.stringify({ uid, playerId, features: { cloudSave: true, friends: true, stickers: true, publish: false }, method: "test", policyVersion: "1" });
+  const body = JSON.stringify({ uid, playerId, features: { cloudSave: true }, method: "test", policyVersion: "1" });
   const mac = createHmac("sha256", process.env["MINIK_TEST_CONSENT_SECRET"] ?? "test-webhook").update(body).digest("hex");
   const res = await fetch(`http://${host}:5001/${project}/europe-west1/consentWebhook`, { method: "POST", headers: { "content-type": "application/json", "x-minik-signature": mac }, body });
   if (!res.ok) throw new Error(`consent webhook ${res.status}`);

@@ -6,6 +6,10 @@
  */
 
 export type AccountStateView = "local_only" | "guest" | "linked" | "deletion_pending";
+/** Yaş bandı (cihazda saklanan TEK yaş verisi; doğum tarihi/yaş sayısı yok). */
+export type AgeBandView = "under_13" | "13_15" | "16_17" | "adult";
+/** Onayı kim verir: `parent` = doğrulanabilir ebeveyn izni (VPC); `self` = kişinin kendi onayı (tek ekran). */
+export type ConsentModeView = "parent" | "self";
 export type ConsentStateView = "none" | "pending" | "granted" | "revoked";
 export type SyncStateView = "disabled" | "idle" | "pending" | "syncing" | "conflict" | "error";
 
@@ -15,6 +19,12 @@ export interface AccountView {
   sync: SyncStateView;
   /** Servis kullanılabilir mi (ör. App Check başarısızsa false). */
   available: boolean;
+  /** Cihazdaki yaş bandı; yaş ekranı yapılmadıysa (ya da `kids` kipinde) `under_13`. Yoksa null. */
+  ageBand: AgeBandView | null;
+  /** `kids` kipi (Kids Category): yaş ekranı yok, herkese 13 altı kuralları. */
+  kidsMode: boolean;
+  /** Bant ve ülke eşiğine göre onayı kim verir. */
+  consentMode: ConsentModeView;
 }
 
 export type OnlineResult = { ok: true } | { ok: false; code: string };
@@ -22,6 +32,10 @@ export type OnlineResult = { ok: true } | { ok: false; code: string };
 export interface AccountActions {
   /** Ebeveyn kapısı sonrası onay talebi (bulut yedek). */
   requestConsent(): Promise<OnlineResult>;
+  /** Ebeveyn alanında onay ve izin kapsamları paneli (kapı arkasında). */
+  openConsent(): Promise<OnlineResult>;
+  /** Yaş bandını değiştir: ebeveyn kapısı arkasında; sunucu profili varsa kilitli (`band_locked`). */
+  changeAge(): Promise<OnlineResult>;
   /** Ebeveyn kapısı sonrası hesap bağlama. */
   link(provider: "apple" | "google" | "email_link"): Promise<OnlineResult>;
   syncNow(): Promise<OnlineResult>;
@@ -127,4 +141,58 @@ export function playBar(sec: number): number {
 /** Nesne sayısı -> ada silüeti boyutu (küçük / orta / büyük). */
 export function sizeClass(objects: number): "s" | "m" | "l" {
   return objects < 150 ? "s" : objects < 500 ? "m" : "l";
+}
+
+// ---- Tarafsız yaş ekranı (ADR 0010 madde 3) --------------------------------------------------------------------
+
+/**
+ * Yaş ekranı: yalnızca çevrim içi bir özellik İLK KEZ açılırken çıkar. Yönlendirme yok: varsayılan yaş ve ipucu yoktur.
+ * Seçilen yaş sayısı yalnızca banda çevrilir; yaş cihazda saklanmaz.
+ */
+export interface AgeGateView {
+  /** Tekerlek aralığı (artan, sabit sıra). */
+  min: number;
+  max: number;
+  /** Zaten bir bant varsa ve değiştiriliyorsa true. */
+  changing: boolean;
+}
+
+export interface AgeGateSource extends OnlineSourceBase<AgeGateView> {
+  confirm(age: number): Promise<OnlineResult>;
+  /** Vazgeç: çevrim içi özellik açılmaz. */
+  cancel(): void;
+}
+
+// ---- Ebeveyn onayı ve izin kapsamları (docs/29 §3.6, docs/33 §4) -----------------------------------------------
+
+export interface ConsentScopeFlags {
+  cloudSave: boolean;
+  friends: boolean;
+  stickers: boolean;
+  publish: boolean;
+}
+
+export type ConsentScopeName = keyof ConsentScopeFlags;
+
+export interface ConsentView {
+  mode: ConsentModeView;
+  state: ConsentStateView;
+  /** Şu an açık kapsamlar (onay verilmişse sunucu kaydı). */
+  scopes: ConsentScopeFlags;
+  /** Bu derlemede sunulabilen kapsamlar (bayraklara göre). */
+  offered: ConsentScopeFlags;
+  /** Doğrulama beklenirken bitiş zamanı (ms); yoksa null. */
+  pendingUntil: number | null;
+  band: AgeBandView | null;
+}
+
+export interface ConsentSource extends OnlineSourceBase<ConsentView> {
+  /** İzin iste. `ebeveyn` modunda ebeveyn e-postası sağlayıcıya iletilir (saklanmaz); `kendi` modunda tek ekran onayı. */
+  request(scopes: ConsentScopeFlags, parentContact?: string): Promise<OnlineResult>;
+  /** Verilmiş onayın kapsamlarını aç/kapa. */
+  setScopes(scopes: ConsentScopeFlags): Promise<OnlineResult>;
+  /** Bekleyen doğrulamayı sağlayıcıya sor / durumu yenile. */
+  refresh(): Promise<OnlineResult>;
+  /** Onayı geri çek (her an). */
+  revoke(): Promise<OnlineResult>;
 }
