@@ -9,11 +9,14 @@ import { APP_VERSION } from "../../ui/locales";
 import { applyImport } from "../save/lifecycle";
 import { flagOn, getLocalDeps, getServices, replaceServices } from "../services";
 import { activateProfileSafely } from "./activate";
-import { cdnBase, readFirebaseConfig } from "./config";
+import { ageGateStore, decideGate, type KeyValueStore } from "./age-gate";
+import { cdnBase, readAudienceMode, readFirebaseConfig } from "./config";
 import { setOnlineHost, type OnlinePanelName } from "./host";
+import { createParentIdentitySource } from "./parent-identity";
+import { buildProfile } from "./profile";
 import { qrModules } from "./qr";
 import { canScanQr, scanQr } from "./scan";
-import { accountSource, conflictSource, friendsSource, visitsSource, type OnlineEnv } from "./sources";
+import { accountSource, ageGateSource, conflictSource, friendsSource, visitsSource, type OnlineEnv } from "./sources";
 
 /**
  * Çevrim içi katmanı kurar (yalnızca `VITE_ONLINE=1` derlemesinde ve `online` bayrağı açıkken,
@@ -22,6 +25,15 @@ import { accountSource, conflictSource, friendsSource, visitsSource, type Online
  * Gerçek Firebase'e bu taslakta bağlanılmaz: yapılandırma yoksa katman kurulmaz; emülatör için
  * `VITE_FIREBASE_EMULATOR=1`. Dağıtım ve sunucu işlevleri ayrı iştir.
  */
+
+/** Tarayıcı/WebView depolaması; kapalıysa (özel pencere vb.) `null` ve bant yalnızca oturum boyunca bellekte kalır. */
+function safeStorage(): KeyValueStore | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
 
 export async function composeOnline(ctx: GameContext): Promise<() => void> {
   const cfg = readFirebaseConfig(import.meta.env);
@@ -34,6 +46,10 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   const fbm = await import("../../../../../packages/services-firebase/src/index");
 
   const runtime = fbm.createFirebaseRuntime(cfg);
+  // Kitle kipi + tarafsız yaş ekranı sonucu (cihazda yalnızca bant). `kids` kipinde ekran yok, herkese 13 altı kuralları.
+  const audienceMode = readAudienceMode(import.meta.env);
+  const ageGate = ageGateStore(safeStorage());
+  const emulator = String(import.meta.env["VITE_FIREBASE_EMULATOR"] ?? "") === "1";
   const gate = new ParentGate({ now: () => Date.now(), random: Math.random });
   const platform = (): "ios" | "android" | "web" => {
     const p = Capacitor.getPlatform();
@@ -66,8 +82,16 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   const services = fbm.createFirebaseServices({
     ...local,
     runtime,
-    // Ebeveyn kimliği toplama (Apple/Google/e-posta bağlantısı) yerel eklenti işidir; yoksa bağlama `denied`.
-    parentIdentity: async () => null,
+    // Ebeveyn kimliği toplama (Apple/Google/e-posta bağlantısı) yerel eklenti işidir; emülatörde sahte kimlik, aksi `denied`.
+    parentIdentity: createParentIdentitySource({ emulator, deviceId: local.deviceId }),
+    // Sunucu profili: yaş ekranının sonucu (yalnızca bant + kaba ülke) buradan gider; doğum tarihi hiçbir yerde yok.
+    profile: () => {
+      const root = ctx.store.getRoot();
+      const dn = root.player.displayName;
+      const p = buildProfile({ mode: audienceMode, gate: ageGate.read(), src: { playerId: root.meta.playerId, emblem: dn?.emblem, displayText: dn?.text }, content: ctx.content });
+      if (!p) throw new Error("profile_unavailable");
+      return p;
+    },
     device,
     content: ctx.content,
     cdnBase: cdnBase(import.meta.env),
@@ -88,15 +112,26 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     qr: qrModules,
     enterVisit: (bytes) => ctx.services.visit.enterFile(bytes),
     flag: flagOn,
+    audienceMode,
+    ageGate,
+    locale: () => ctx.i18n.lang,
+    openPanel: (panel, source) => ctx.ui.open(panel === "agegate" ? "online.agegate" : "online.consent", { source }),
     // Kamera taraması: yalnızca bayrak açıkken ve tarayıcıda BarcodeDetector varsa (yoksa düğme çizilmez).
     canScan: flagOn("online.scan") && canScanQr(),
     scan: () => scanQr(ctx.uiHost, label("photo.ui.exit"), cancelIcon),
   };
 
-  const open = (panel: OnlinePanelName) => {
+  const openNow = (panel: OnlinePanelName) => {
     if (panel === "account" && flagOn("online.account")) ctx.ui.open("online.account", { source: accountSource(env) });
     else if (panel === "friends" && flagOn("online.friends")) ctx.ui.open("online.friends", { source: friendsSource(env) });
     else if (panel === "visits" && flagOn("online.visit")) ctx.ui.open("online.visits", { source: visitsSource(env) });
+  };
+  // Çevrim içi bir özellik İLK KEZ açılırken (gerçek akışta) tarafsız yaş ekranı: cihazda bant yoksa önce o çıkar.
+  // `kids` kipinde atlanır. Varsayılan derlemede bu dosya hiç yüklenmez, dolayısıyla ekran ASLA çıkmaz.
+  const open = (panel: OnlinePanelName) => {
+    const d = decideGate(audienceMode, ageGate.read());
+    if (d.need) ctx.ui.open("online.agegate", { source: ageGateSource(env, () => openNow(panel)) });
+    else openNow(panel);
   };
   setOnlineHost({ open });
 

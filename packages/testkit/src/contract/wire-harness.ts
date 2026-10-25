@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { AccountLinkResponse, type AccountLinkRequest, type ConsentFeaturesWire } from "@minik/schema";
+import { AccountLinkResponse, type AccountLinkProfile, type AccountLinkRequest, type ConsentFeaturesWire } from "@minik/schema";
 import { expect } from "vitest";
 
 /**
@@ -14,7 +14,9 @@ export type CallableName =
   | "profileActivate"
   | "consentGet"
   | "consentRequest"
+  | "consentScopes"
   | "consentRevoke"
+  | "moderationCheck"
   | "pairingCreate"
   | "pairingRedeem"
   | "pairingConfirm"
@@ -40,13 +42,21 @@ export class WireCallError extends Error {
   }
 }
 
+export interface WebhookOptions {
+  sessionId?: string;
+  outcome?: "approved" | "denied";
+}
+
 /** Bir hesap (misafir oturumu). Birden çok profil/hesap aynı koşuda bir arada yaşar (iki ebeveyn). */
 export interface WireGuest {
   readonly uid: string;
   /** Başarıda ham yanıt; hatada `WireCallError`. */
   call(name: CallableName, data: unknown): Promise<unknown>;
-  /** Onay sağlayıcısı webhook'u (gerçekte VPC sonucu; docs/29 §3.6 adım 5): `granted` yalnızca böyle gelir. */
-  grantConsent(playerId: string, features: ConsentFeaturesWire): Promise<void>;
+  /**
+   * Onay sağlayıcısı (VPC) webhook'u (docs/29 §3.6 adım 5): `granted` yalnızca böyle gelir. `sessionId` verilirse bekleyen
+   * oturumla eşleşmelidir; `outcome: "denied"` ebeveyn reddini taklit eder (varsayılan `approved`).
+   */
+  grantConsent(playerId: string, features: Partial<ConsentFeaturesWire>, opts?: WebhookOptions): Promise<void>;
   /** Sunucu özel talepleri yazdıktan sonra belirteci yeniler (gerçek SDK) / hiçbir şey (sahte). */
   refreshClaims(): Promise<void>;
   /** İstemcinin Güvenlik Kuralları altında okuyabildiği belgeler (sahibi okur). */
@@ -72,11 +82,20 @@ const NICK = { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" } as con
 export interface Actor {
   readonly guest: WireGuest;
   readonly playerId: string;
+  /** İstemci davranışı: belge oluşturan sosyal çağrılara `requestId` eklenir (verilmediyse). Ham çağrı için `guest.call`. */
   call(name: CallableName, data: unknown): Promise<unknown>;
 }
 
+/** `requestId` zorunlu sosyal çağrılar (docs/40 §3.10; `social-wire`). */
+export const REQUEST_ID_CALLS: ReadonlySet<CallableName> = new Set(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report"]);
+
 export function requestId(tag: string): string {
   return `${tag}-${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+}
+
+function withRequestId(name: CallableName, data: unknown): unknown {
+  if (!REQUEST_ID_CALLS.has(name) || data === null || typeof data !== "object" || "requestId" in data) return data;
+  return { requestId: requestId("act"), ...data };
 }
 
 /** `accountLink` isteği (profil alanlarıyla); `playerId` verilmezse yeni UUID v4. */
@@ -94,16 +113,16 @@ export function linkRequest(playerId: string, over: Partial<AccountLinkRequest> 
  * Misafir -> profil (`accountLink`) -> [onay webhook'u] -> `profileActivate` -> belirteç yenile.
  * `consent: null` = onay hiç verilmedi (özellikler kapalı).
  */
-export async function onboard(h: WireHarness, opts: { consent?: ConsentFeaturesWire | null } = {}): Promise<Actor> {
+export async function onboard(h: WireHarness, opts: { consent?: ConsentFeaturesWire | null; profile?: Partial<AccountLinkProfile> } = {}): Promise<Actor> {
   const guest = await h.guest();
   const playerId = randomUUID();
-  const linked = AccountLinkResponse.parse(await guest.call("accountLink", linkRequest(playerId)));
+  const linked = AccountLinkResponse.parse(await guest.call("accountLink", linkRequest(playerId, opts.profile ? { profile: { ...linkRequest(playerId).profile!, ...opts.profile } } : {})));
   expect(linked).toEqual({ playerId, rekeyed: false, hadCloudSave: false });
   const consent = opts.consent === undefined ? ALL_FEATURES : opts.consent;
   if (consent) await guest.grantConsent(playerId, consent);
   await guest.call("profileActivate", { playerId });
   await guest.refreshClaims();
-  return { guest, playerId, call: (name, data) => guest.call(name, data) };
+  return { guest, playerId, call: (name, data) => guest.call(name, withRequestId(name, data)) };
 }
 
 /** Beklenen hata (sınıf + neden). */

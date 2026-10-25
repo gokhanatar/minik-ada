@@ -1,3 +1,4 @@
+import type { AudienceMode } from "@minik/schema";
 import { compareContentVersion, importIsland, sha256, toHex, type ImportContent, type ImportResult } from "@minik/core";
 import {
   BackupRestoreRequest,
@@ -54,6 +55,8 @@ export interface FakeServerOptions {
   contentVersion: string;
   /** Plan zarfı doğrulayıcısı (`core` blueprint içe aktarma doğrulayıcısı; istemciyle aynı fonksiyon). */
   planValidator?: PlanValidator;
+  /** `mixed` (varsayılan) | `kids`: sunucu `MINIK_AUDIENCE_MODE` karşılığı (ADR 0010). */
+  audienceMode?: AudienceMode;
 }
 
 export const HISTORY_KEEP = 3;
@@ -73,7 +76,7 @@ export class FakeServer {
   readonly world: FakeWorld;
 
   constructor(private readonly o: FakeServerOptions) {
-    this.world = new FakeWorld({ content: o.content, hasCloudSave: (pid) => this.players.get(pid)?.current != null });
+    this.world = new FakeWorld({ content: o.content, hasCloudSave: (pid) => this.players.get(pid)?.current != null, ...(o.audienceMode ? { audienceMode: o.audienceMode } : {}) });
   }
 
   /**

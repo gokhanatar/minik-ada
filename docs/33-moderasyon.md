@@ -396,7 +396,10 @@ Cevap yoksa: 1.5 yalnızca **bulut kayıt** ile açılır (sosyal anahtarlar kap
 ```
 
 - `GuardianSettings` 1.0'da kayıttadır (ebeveyn gevşetmeleri `Player.settings.relaxations`; boş = varsayılan Çocuk Modu). Diğerleri 1.0'da yalnızca şemadır (docs/47), veri yoktur.
-- `ConsentRecord.method` değerleri hukuk incelemesinden sonra sabitlenir.
+- `ConsentRecord.method` değerleri hukuk incelemesinden sonra sabitlenir. B2 kodu: VPC yöntemleri `docs/backend/ebeveyn-onayi-vpc.md` §4; kişinin kendi onayı `self_adult` / `self_teen`; ret `vpc_denied`.
+- **Karma kitle (ADR 0010):** onayı kimin vereceği yaş bandı + ülke eşiğiyle sunucuda belirlenir (`age-policy.ts`): 13 altı her zaman doğrulanabilir ebeveyn izni (VPC); yetişkin kendi onayını tek ekranda verir; 13-17 ülke eşiğine göre. `audienceMode = "kids"` herkese 13 altı kurallarını uygular. Tel sözleşmesi: `consentRequest` (VPC oturumu `session`), `consentScopes` (kapsam aç/kapa), `ConsentWebhookBody` (`account-wire.ts`).
+- Sunucuya özgü ek kayıt alanları (tel yanıtında yok): `approved` (doğrulanmış azami kapsam), bekleyen VPC oturumu (`vpcSessionId`, `vpcExpiresAt`, `vpcUrl`), `requested`. Ebeveyn e-postası hiçbir belgeye yazılmaz.
+- `moderationCheck` tek tel sözleşmesi (B2): istek `{kind: "name", text, locale?}`, yanıt `{status: approved | rejected | pending, category | null}` (`account-wire.ts`; istemci ve sunucu aynı şema). Takma ad: 13 altı ve 13-17 kapalı küme, yetişkin serbest metin (`accountLink.profile.nickText`) sunucu ad süzgecinden geçer.
 - `Report.reporterId` şikâyet edilen tarafa hiçbir zaman gösterilmez.
 
 ---

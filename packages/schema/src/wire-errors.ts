@@ -17,6 +17,7 @@ const PERMISSION = new Set([
   "no_active_profile",
   "public_not_allowed",
   "tx_owned_by_other",
+  "scope_not_verified",
 ]);
 
 /**
@@ -29,6 +30,6 @@ export function classifyWireError(code: string): WireErrorClass {
   if (code === "rate_limited") return "resource-exhausted";
   if (PERMISSION.has(code)) return "permission-denied";
   if (code.startsWith("bad_") || code === "invalid" || INVALID_PROOF.has(code)) return "invalid-argument";
-  if (code === "store_unavailable") return "unavailable";
+  if (code === "store_unavailable" || code === "vpc_unavailable") return "unavailable";
   return "failed-precondition";
 }

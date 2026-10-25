@@ -12,7 +12,7 @@ import {
   type PairingMark,
 } from "@minik/schema";
 import { describe, expect, it } from "vitest";
-import { ALL_FEATURES, expectFail, onboard, type Actor, type WireHarness } from "./wire-harness";
+import { ALL_FEATURES, expectFail, onboard, requestId, type Actor, type WireHarness } from "./wire-harness";
 
 /**
  * Sosyal sözleşme (docs/29 §3.8–3.10, docs/33 §3.5): yan yana QR ve ebeveyn koduyla arkadaşlık, istek çözümü,
@@ -225,6 +225,73 @@ export function socialBackendContract(name: string, make: () => Promise<WireHarn
       const g = await h.guest();
       await expectFail(g.call("pairingCreate", {}), "permission-denied", "no_active_profile");
       await expectFail(g.call("friendRemove", { friendId: randomUUID(), block: false }), "permission-denied", "no_active_profile");
+    });
+
+    it("SOC-W15: requestId zorunlu (belge oluşturan çağrılar); yeniden deneme aynı sonucu verir, ikinci belge/kota harcamaz", async () => {
+      const h = await make();
+      const a = await onboard(h);
+      const b = await onboard(h);
+      // requestId yok ya da biçimi bozuk -> bad_request (ham çağrı: `guest.call`).
+      for (const [name, data] of [
+        ["pairingCreate", {}],
+        ["parentCodeCreate", {}],
+        ["visitRecord", { hostId: a.playerId, snapshotVer: 1 }],
+        ["stickerLeave", { hostId: a.playerId, sticker: 0, cell: 0 }],
+        ["report", { targetType: "island", targetId: "x", category: "other" }],
+      ] as const) {
+        await expectFail(b.guest.call(name, data), "invalid-argument", "bad_request");
+        await expectFail(b.guest.call(name, { ...data, requestId: "x" }), "invalid-argument", "bad_request");
+      }
+      // pairingCreate: ayni requestId -> ayni belirtec/kimlik.
+      const rq = requestId("pc");
+      const c1 = PairingCreateResponse.parse(await a.guest.call("pairingCreate", { requestId: rq }));
+      expect(PairingCreateResponse.parse(await a.guest.call("pairingCreate", { requestId: rq }))).toEqual(c1);
+      // pairingRedeem: yanıt kaybolursa yeniden deneme `pairing_invalid` değil, aynı sonucu alır.
+      const rr = requestId("pr");
+      const red1 = PairingRedeemResponse.parse(await b.guest.call("pairingRedeem", { requestId: rr, pairingId: c1.pairingId, token: c1.token }));
+      expect(PairingRedeemResponse.parse(await b.guest.call("pairingRedeem", { requestId: rr, pairingId: c1.pairingId, token: c1.token }))).toEqual(red1);
+      // pairingConfirm: ikinci istek belgesi açılmaz.
+      const rc = requestId("cf");
+      const conf1 = PairingConfirmResponse.parse(await a.guest.call("pairingConfirm", { requestId: rc, pairingId: c1.pairingId, mark: red1.mark }));
+      expect(PairingConfirmResponse.parse(await a.guest.call("pairingConfirm", { requestId: rc, pairingId: c1.pairingId, mark: red1.mark }))).toEqual(conf1);
+      await a.call("friendResolve", { requestId: conf1.requestId, approve: true });
+      await b.call("friendResolve", { requestId: conf1.requestId, approve: true });
+      // parentCodeCreate / parentCodeRedeem.
+      const rk = requestId("pk");
+      const k1 = ParentCodeCreateResponse.parse(await a.guest.call("parentCodeCreate", { requestId: rk }));
+      expect(ParentCodeCreateResponse.parse(await a.guest.call("parentCodeCreate", { requestId: rk }))).toEqual(k1);
+      // stickerLeave: ayni requestId iki kez -> tek çıkartma, tek kota; farklı requestId -> yeni çıkartma.
+      const rs = requestId("st");
+      const s1 = StickerLeaveResponse.parse(await b.guest.call("stickerLeave", { requestId: rs, hostId: a.playerId, sticker: 1, cell: 2 }));
+      expect(StickerLeaveResponse.parse(await b.guest.call("stickerLeave", { requestId: rs, hostId: a.playerId, sticker: 1, cell: 2 }))).toEqual(s1);
+      expect(await a.guest.inbox(a.playerId)).toHaveLength(1);
+      StickerLeaveResponse.parse(await b.guest.call("stickerLeave", { requestId: requestId("st"), hostId: a.playerId, sticker: 2, cell: 3 }));
+      expect(await a.guest.inbox(a.playerId)).toHaveLength(2);
+      // visitRecord / report.
+      const rv = requestId("vr");
+      expect(EmptyResponse.parse(await b.guest.call("visitRecord", { requestId: rv, hostId: a.playerId, snapshotVer: 1 }))).toEqual({});
+      expect(EmptyResponse.parse(await b.guest.call("visitRecord", { requestId: rv, hostId: a.playerId, snapshotVer: 1 }))).toEqual({});
+      const rp = requestId("rp");
+      const rep = ReportResponse.parse(await b.guest.call("report", { requestId: rp, targetType: "profile", targetId: a.playerId, category: "other" }));
+      expect(ReportResponse.parse(await b.guest.call("report", { requestId: rp, targetType: "profile", targetId: a.playerId, category: "other" }))).toEqual(rep);
+    });
+
+    it("SOC-W16: yetişkinin serbest takma adı 13 altı izleyiciye gönderilmez; yetişkin/genç izleyiciye gönderilir", async () => {
+      const h = await make();
+      const host = await onboard(h, { profile: { ageBand: "adult", nickText: "Deniz Kaptan" } });
+      const child = await onboard(h);
+      const adult = await onboard(h, { profile: { ageBand: "adult", nickText: "Ayşe" } });
+      const forChild = PairingCreateResponse.parse(await host.call("pairingCreate", {}));
+      const seenByChild = PairingRedeemResponse.parse(await child.call("pairingRedeem", { pairingId: forChild.pairingId, token: forChild.token }));
+      expect(seenByChild.host).not.toHaveProperty("nickText");
+      expect(seenByChild.host.nick).toEqual({ adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" });
+      const forAdult = PairingCreateResponse.parse(await host.call("pairingCreate", {}));
+      const seenByAdult = PairingRedeemResponse.parse(await adult.call("pairingRedeem", { pairingId: forAdult.pairingId, token: forAdult.token }));
+      expect(seenByAdult.host.nickText).toBe("Deniz Kaptan");
+      // Çocuk bandı kendi kartında serbest metin taşımaz.
+      const codeForChild = ParentCodeCreateResponse.parse(await child.call("parentCodeCreate", {}));
+      const seenByHost = ParentCodeRedeemResponse.parse(await host.call("parentCodeRedeem", { code: codeForChild.code }));
+      expect(seenByHost.host).not.toHaveProperty("nickText");
     });
   });
 }

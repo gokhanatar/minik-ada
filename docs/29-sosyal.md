@@ -195,6 +195,12 @@ Giriş noktası yalnızca **Ebeveyn alanı -> Çevrim içi özellikler**. Çocu�
 | 8 | Onay kaydı | `ConsentRecord` yazılır (docs/33 §4); ebeveyn e-postasına özet + tek dokunuşla iptal bağlantısı gider. |
 | 9 | Bitiş | Ebeveyn alanında "Çevrim içi: açık" satırı ve her anahtarın durumu. Çocuk tarafında Dünya sekmesinde Arkadaşlar alt sekmesi belirir. |
 
+**Karma kitle (ADR 0010, B2 kodu):** yukarıdaki adım 3 (yaş bandı beyanı) ve adım 5 (VPC) yaş bandına göre değişir; ayrıntı `docs/backend/ebeveyn-onayi-vpc.md` §3 ve §9.
+
+- **Tarafsız yaş ekranı:** çevrim içi bir özellik ilk kez açılırken (gerçek akış; "Yakında" yer tutucusunda değil) çıkar. Yönlendirmesiz: varsayılan yaş ve ipucu yok; yaş sayısı tekerleği (4+ çocuk için büyük rakam + sayma noktaları). Cihaza yalnızca yaş bandı (+ kaba ülke) yazılır; doğum tarihi tutulmaz. `audienceMode = "kids"` ise ekran atlanır. Değiştirme ebeveyn kapısı arkasında.
+- **13 altı:** adım 5 zorunlu (VPC). **Yetişkin:** adım 5 yerine kendi onayı, tek ekranda kapsamlarla (`self_adult`). **13-17:** ülke eşiğine göre biri.
+- Adım 4 (ebeveyn hesabı) sırası: misafir kimlik -> profil (`accountLink`) -> `consentRequest`; ebeveyn kimliği sonra bağlanır.
+
 **Onay durum makinesi**
 
 ```

@@ -1,10 +1,17 @@
-import { sha256, toHex, type ContentLookup } from "@minik/core";
+import { nameFilter, sha256, toHex, type ContentLookup } from "@minik/core";
 import {
   AccountLinkRequest,
   classifyWireError,
+  consentModeFor,
   ConsentGetRequest,
   ConsentRequestRequest,
   ConsentRevokeRequest,
+  ConsentScopesRequest,
+  effectiveBand,
+  ModerationCheckRequest,
+  nickModeFor,
+  PairingCreateRequest,
+  ParentCodeCreateRequest,
   FriendBlockRequest,
   FriendRemoveRequest,
   FriendResolveRequest,
@@ -20,6 +27,8 @@ import {
   VisitRecordRequest,
   type AccountLinkResponse,
   type AgeBandWire,
+  type AudienceMode,
+  type ConsentSessionWire,
   type ConsentFeaturesWire,
   type ConsentRecordWire,
   type FriendRequestState,
@@ -73,6 +82,7 @@ const AGE_BANDS: readonly string[] = ["under_13", "13_15", "16_17", "adult"];
 interface PlayerRec {
   ownerUid: string;
   ageBand: AgeBandWire;
+  country: string | null;
   adultVerified: boolean;
   card: ProfileCardWire;
   deleted: boolean;
@@ -98,6 +108,11 @@ interface ReactionRec {
   to: string;
   sticker: number;
   at: number;
+}
+/** Sunucudaki `ConsentDoc` ek alanlari (tel yanitinda yok): dogrulanmis azami kapsam ve bekleyen VPC oturumu. */
+interface ConsentExtra {
+  approved: ConsentFeaturesWire;
+  vpc: { id: string; expiresAt: number; scenario: "approve" | "deny" | "expire" | "manual"; requested: Partial<ConsentFeaturesWire> } | null;
 }
 interface WalletRec {
   pearls: number;
@@ -142,6 +157,8 @@ export class FakeWorld {
   private readonly accounts = new Map<string, string[]>();
   private readonly players = new Map<string, PlayerRec>();
   private readonly consents = new Map<string, ConsentRecordWire>();
+  private readonly consentExtra = new Map<string, ConsentExtra>();
+  private vpcN = 0;
   private readonly active = new Map<string, { pid: string; ab: AgeBandWire }>();
   private readonly idem = new Map<string, R<unknown>>();
   private readonly rates = new Map<string, { start: number; count: number }>();
@@ -157,7 +174,15 @@ export class FakeWorld {
   private readonly purchases = new Map<string, PurchaseRec>();
   private readonly wallets = new Map<string, WalletRec>();
 
-  constructor(private readonly o: { content: ContentLookup; hasCloudSave: (playerId: string) => boolean }) {}
+  constructor(private readonly o: { content: ContentLookup; hasCloudSave: (playerId: string) => boolean; audienceMode?: AudienceMode }) {}
+
+  private get mode(): AudienceMode {
+    return this.o.audienceMode ?? "mixed";
+  }
+  /** Gecerli bant: `kids` kipinde beyan edilen bant yok sayilir (ADR 0010). */
+  private bandOf(p: PlayerRec): AgeBandWire {
+    return effectiveBand(this.mode, p.ageBand);
+  }
 
   // ---- zaman ve kimlik ------------------------------------------------------------------------------------------
 
@@ -233,20 +258,27 @@ export class FakeWorld {
 
   // ---- hesap ----------------------------------------------------------------------------------------------------
 
-  private checkProfileFields(p: { ageBand: string; nick: { adjId: string; nounId: string }; emblem: readonly number[] }): R<void> {
+  private checkProfileFields(p: { ageBand: string; nick: { adjId: string; nounId: string }; emblem: readonly number[]; country?: string | undefined; nickText?: string | undefined }): R<void> {
     if (!AGE_BANDS.includes(p.ageBand)) return fail("bad_age_band");
     const wp = this.o.content.rule<{ adjectives?: string[]; nouns?: string[] }>("word-picker");
     if (!wp || !(wp.adjectives ?? []).includes(p.nick.adjId) || !(wp.nouns ?? []).includes(p.nick.nounId)) return fail("bad_nick");
     if (p.emblem.length !== 3 || !p.emblem.every((n) => Number.isInteger(n) && n >= 0 && n < 4096)) return fail("bad_emblem");
+    if (p.country !== undefined && !/^[A-Z]{2}$/.test(p.country)) return fail("bad_country");
+    if (p.nickText !== undefined) {
+      if (nickModeFor(effectiveBand(this.mode, p.ageBand as AgeBandWire)) !== "free") return fail("nick_text_not_allowed");
+      // Sunucu `checkNameServer` ile ayni cekirdek suzgec (ek liste yok).
+      if (!nameFilter.checkText(p.nickText, nameFilter.filterLists(this.o.content), { maxGraphemes: nameFilter.NAME_MAX_GRAPHEMES }).ok) return fail("bad_nick_text");
+    }
     return ok(undefined);
   }
 
-  private createPlayer(uid: string, pid: string, p: { ageBand: string; nick: { adjId: string; nounId: string }; emblem: readonly number[] }): void {
+  private createPlayer(uid: string, pid: string, p: { ageBand: string; nick: { adjId: string; nounId: string }; emblem: readonly number[]; country?: string | undefined; nickText?: string | undefined }): void {
     this.players.set(pid, {
       ownerUid: uid,
-      ageBand: p.ageBand as AgeBandWire,
+      ageBand: effectiveBand(this.mode, p.ageBand as AgeBandWire),
+      country: p.country ?? null,
       adultVerified: false,
-      card: { nick: { adjId: p.nick.adjId, nounId: p.nick.nounId }, emblem: [p.emblem[0]!, p.emblem[1]!, p.emblem[2]!], snapshotVer: 0, thumbPath: null },
+      card: { nick: { adjId: p.nick.adjId, nounId: p.nick.nounId }, emblem: [p.emblem[0]!, p.emblem[1]!, p.emblem[2]!], snapshotVer: 0, thumbPath: null, ...(p.nickText ? { nickText: p.nickText } : {}) },
       deleted: false,
     });
     this.consents.set(`${uid}/${pid}`, { state: "none", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false }, policyVersion: "0", method: "none", at: this.clockMs });
@@ -297,7 +329,7 @@ export class FakeWorld {
     if (!parsed.success) return fail("bad_request");
     const p = this.ownsPlayer(c.uid, parsed.data.playerId);
     if (!p) return fail("not_owner");
-    const claims = { pid: parsed.data.playerId, ab: p.ageBand };
+    const claims = { pid: parsed.data.playerId, ab: this.bandOf(p) };
     this.active.set(c.uid, claims);
     return ok(claims);
   }
@@ -307,11 +339,33 @@ export class FakeWorld {
     return this.active.get(uid)?.pid ?? null;
   }
 
-  /** Test kancası: onay sağlayıcısı webhook'u (gerçekte HMAC imzalı HTTP; `consentWebhook`). */
-  grantConsent(uid: string, pid: string, features: ConsentFeaturesWire, opts: { adultVerified?: boolean } = {}): R<void> {
+  /**
+   * Test kancası: onay sağlayıcısı (VPC) webhook'u (gerçekte HMAC imzalı HTTP; `consentWebhook`). Sunucu `consentGrant` ile
+   * AYNI kurallar: oturum kimliği verilirse bekleyen oturumla eşleşmeli; `denied` -> `none` (verilmiş onay bozulmaz);
+   * `approved` -> `granted`, doğrulanmış kapsam eklenir.
+   */
+  grantConsent(uid: string, pid: string, features: Partial<ConsentFeaturesWire>, opts: { adultVerified?: boolean; sessionId?: string; outcome?: "approved" | "denied" } = {}): R<void> {
     const p = this.players.get(pid);
     if (!p || p.ownerUid !== uid) return fail("not_owner");
-    this.consents.set(`${uid}/${pid}`, { state: "granted", features: { ...features }, policyVersion: "1", method: "test", at: this.clockMs });
+    const key = `${uid}/${pid}`;
+    const prev = this.consents.get(key);
+    const extra = this.consentExtra.get(key);
+    if (opts.sessionId !== undefined && extra?.vpc?.id !== opts.sessionId) return fail("session_mismatch");
+    if (opts.outcome === "denied") {
+      if (prev?.state === "granted") this.consentExtra.set(key, { approved: extra?.approved ?? { ...prev.features }, vpc: null });
+      else {
+        this.consents.set(key, { state: "none", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false }, policyVersion: "1", method: "vpc_denied", at: this.clockMs });
+        this.consentExtra.delete(key);
+      }
+      return ok(undefined);
+    }
+    const keep = prev?.state === "granted" ? prev : undefined;
+    const merged = (f: keyof ConsentFeaturesWire): boolean => features[f] === true || keep?.features[f] === true;
+    const mergedApproved = (f: keyof ConsentFeaturesWire): boolean => features[f] === true || (extra?.approved ?? keep?.features)?.[f] === true;
+    const feats: ConsentFeaturesWire = { cloudSave: merged("cloudSave"), friendsVisit: merged("friendsVisit"), receiveStickers: merged("receiveStickers"), publishPlans: merged("publishPlans") };
+    const approved: ConsentFeaturesWire = { cloudSave: mergedApproved("cloudSave"), friendsVisit: mergedApproved("friendsVisit"), receiveStickers: mergedApproved("receiveStickers"), publishPlans: mergedApproved("publishPlans") };
+    this.consents.set(key, { state: "granted", features: feats, policyVersion: "1", method: "test", at: this.clockMs });
+    this.consentExtra.set(key, { approved, vpc: null });
     if (opts.adultVerified === true && p.ageBand === "adult") p.adultVerified = true;
     return ok(undefined);
   }
@@ -322,25 +376,96 @@ export class FakeWorld {
     const parsed = ConsentGetRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
     if (parsed.data.playerId !== me.value.id) return fail("not_owner");
-    return ok(this.consents.get(`${c.uid}/${me.value.id}`) ?? null);
+    // Bekleyen VPC oturumunu sağlayıcıya sor (sunucu `consentReconcile` ile aynı).
+    const key = `${c.uid}/${me.value.id}`;
+    const vpc = this.consentExtra.get(key)?.vpc;
+    if (vpc) {
+      if (vpc.scenario === "approve") this.grantConsent(c.uid, me.value.id, vpc.requested, { sessionId: vpc.id, outcome: "approved" });
+      else if (vpc.scenario === "deny") this.grantConsent(c.uid, me.value.id, {}, { sessionId: vpc.id, outcome: "denied" });
+      else if (vpc.expiresAt <= this.clockMs) this.grantConsent(c.uid, me.value.id, {}, { sessionId: vpc.id, outcome: "denied" });
+    }
+    return ok(this.consents.get(key) ?? null);
   }
 
-  consentRequest(c: FakeCaller, raw: unknown): R<{ state: ConsentRecordWire["state"] }> {
+  private static readonly NO: ConsentFeaturesWire = { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false };
+  private static readonly KEYS = ["cloudSave", "friendsVisit", "receiveStickers", "publishPlans"] as const;
+  private static consistent(f: Partial<ConsentFeaturesWire>): boolean {
+    return f.friendsVisit === true || (f.receiveStickers !== true && f.publishPlans !== true);
+  }
+
+  /** Sunucu `consentRequest` ile aynı: kimin onay vereceği bant + ülke eşiğiyle belirlenir; VPC oturumu sahte. */
+  consentRequest(c: FakeCaller, raw: unknown): R<{ state: ConsentRecordWire["state"]; session?: ConsentSessionWire }> {
     const me = this.requireProfile(c);
     if (!me.ok) return me;
     const parsed = ConsentRequestRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
     if (parsed.data.playerId !== me.value.id) return fail("not_owner");
-    const cur = this.consents.get(`${c.uid}/${me.value.id}`);
-    if (cur?.state === "granted") return ok({ state: "granted" });
-    this.consents.set(`${c.uid}/${me.value.id}`, {
-      state: "pending_verification",
-      features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false },
-      policyVersion: cur?.policyVersion ?? "0",
-      method: (parsed.data.method ?? "pending").slice(0, 32),
-      at: this.clockMs,
-    });
-    return ok({ state: "pending_verification" });
+    const key = `${c.uid}/${me.value.id}`;
+    const cur = this.consents.get(key);
+    const extra = this.consentExtra.get(key);
+    const requested: Partial<ConsentFeaturesWire> = {};
+    for (const f of FakeWorld.KEYS) if (parsed.data.features[f] === true) requested[f] = true;
+    if (!FakeWorld.consistent({ ...(cur?.state === "granted" ? cur.features : {}), ...requested })) return fail("bad_scopes");
+    const band = this.bandOf(me.value.p);
+    const mode = consentModeFor(band, me.value.p.country);
+    const now = this.clockMs;
+    const policyVersion = cur?.policyVersion && cur.policyVersion !== "0" ? cur.policyVersion : "1";
+
+    if (mode === "self") {
+      const f = (k: keyof ConsentFeaturesWire): boolean => requested[k] === true || (cur?.state === "granted" && cur.features[k] === true);
+      const features: ConsentFeaturesWire = { cloudSave: f("cloudSave"), friendsVisit: f("friendsVisit"), receiveStickers: f("receiveStickers"), publishPlans: f("publishPlans") };
+      if (!FakeWorld.consistent(features)) return fail("bad_scopes");
+      const approved: ConsentFeaturesWire = { ...features };
+      for (const k of FakeWorld.KEYS) if (extra?.approved[k]) approved[k] = true;
+      this.consents.set(key, { state: "granted", features, policyVersion, method: band === "adult" ? "self_adult" : "self_teen", at: now });
+      this.consentExtra.set(key, { approved, vpc: null });
+      return ok({ state: "granted" });
+    }
+
+    const verified = cur?.state === "granted" ? (extra?.approved ?? cur.features) : FakeWorld.NO;
+    const extraScopes = FakeWorld.KEYS.filter((k) => requested[k] === true && verified[k] !== true);
+    if (cur?.state === "granted" && extraScopes.length === 0) return ok({ state: "granted" });
+    if (extra?.vpc && extra.vpc.expiresAt > now && (cur?.state === "pending_verification" || cur?.state === "granted")) {
+      return ok({ state: cur.state, session: { id: extra.vpc.id, expiresAt: extra.vpc.expiresAt, url: null } });
+    }
+    // Sahte ebeveyn doğrulaması senaryosu (`EmulatorVpcProvider` ile aynı): ebeveyn e-postası önekiyle seçilir.
+    const contact = (parsed.data.parentContact ?? "").toLowerCase();
+    const scenario = contact.startsWith("approve") ? "approve" : contact.startsWith("deny") ? "deny" : contact.startsWith("expire") ? "expire" : "manual";
+    const vpc = { id: `vpc_f${++this.vpcN}`, expiresAt: now + 7 * 86_400_000, scenario, requested: cur?.state === "granted" ? Object.fromEntries(extraScopes.map((k) => [k, true])) : { ...requested } } as const;
+    const session: ConsentSessionWire = { id: vpc.id, expiresAt: vpc.expiresAt, url: null };
+    if (cur?.state === "granted") {
+      this.consentExtra.set(key, { approved: extra?.approved ?? { ...cur.features }, vpc });
+      return ok({ state: "granted", session });
+    }
+    this.consents.set(key, { state: "pending_verification", features: { ...FakeWorld.NO }, policyVersion, method: (parsed.data.method ?? "emulator").slice(0, 32), at: now });
+    this.consentExtra.set(key, { approved: { ...FakeWorld.NO }, vpc });
+    return ok({ state: "pending_verification", session });
+  }
+
+  consentScopes(c: FakeCaller, raw: unknown): R<ConsentRecordWire> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = ConsentScopesRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    if (parsed.data.playerId !== me.value.id) return fail("not_owner");
+    const key = `${c.uid}/${me.value.id}`;
+    const cur = this.consents.get(key);
+    if (cur?.state !== "granted") return fail("consent_required");
+    const wanted = parsed.data.features;
+    if (!FakeWorld.consistent(wanted)) return fail("bad_scopes");
+    const mode = consentModeFor(this.bandOf(me.value.p), me.value.p.country);
+    const extra = this.consentExtra.get(key);
+    const approved: ConsentFeaturesWire = { ...(extra?.approved ?? cur.features) };
+    for (const k of FakeWorld.KEYS) {
+      if (wanted[k] && !approved[k]) {
+        if (mode === "parent") return fail("scope_not_verified");
+        approved[k] = true;
+      }
+    }
+    const next: ConsentRecordWire = { ...cur, features: { ...wanted }, at: this.clockMs };
+    this.consents.set(key, next);
+    this.consentExtra.set(key, { approved, vpc: extra?.vpc ?? null });
+    return ok(next);
   }
 
   consentRevoke(c: FakeCaller, raw: unknown): R<{ ok: true }> {
@@ -350,106 +475,139 @@ export class FakeWorld {
     const p = this.players.get(parsed.data.playerId);
     if (!p || p.ownerUid !== c.uid) return fail("not_owner");
     const prev = this.consents.get(`${c.uid}/${parsed.data.playerId}`);
-    this.consents.set(`${c.uid}/${parsed.data.playerId}`, { state: "revoked", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false }, policyVersion: prev?.policyVersion ?? "0", method: prev?.method ?? "none", at: this.clockMs });
+    this.consents.set(`${c.uid}/${parsed.data.playerId}`, { state: "revoked", features: { ...FakeWorld.NO }, policyVersion: prev?.policyVersion ?? "0", method: prev?.method ?? "none", at: this.clockMs });
+    this.consentExtra.delete(`${c.uid}/${parsed.data.playerId}`);
     return ok({ ok: true });
+  }
+
+  /** Sunucu `moderationCheck` ile aynı tel sözleşmesi (`ModerationCheckRequest` -> `{status, category}`). */
+  moderationCheck(c: FakeCaller, raw: unknown): R<{ status: "approved" | "rejected" | "pending"; category: string | null }> {
+    if (!c.appCheck) return fail("app_check_required");
+    const parsed = ModerationCheckRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const v = nameFilter.checkText(parsed.data.text, nameFilter.filterLists(this.o.content), { maxGraphemes: nameFilter.NAME_MAX_GRAPHEMES });
+    return ok(v.ok ? { status: "approved", category: null } : { status: "rejected", category: (v.category ?? v.code).slice(0, 32) });
   }
 
   // ---- arkadaşlık -----------------------------------------------------------------------------------------------
 
   private friendCap(pid: string, p: PlayerRec): R<void> {
-    const cap = p.ageBand === "adult" ? FRIEND_CAP.adult : FRIEND_CAP.child;
+    const cap = this.bandOf(p) === "adult" ? FRIEND_CAP.adult : FRIEND_CAP.child;
     const pendingOut = [...this.requests.values()].filter((r) => r.from === pid && r.state === "pending_parent").length;
     if ((this.friends.get(pid)?.size ?? 0) >= cap) return fail("friend_cap");
     if (pendingOut >= FRIEND_CAP.pending) return fail("pending_cap");
     return ok(undefined);
   }
 
-  pairingCreate(c: FakeCaller): R<{ pairingId: string; token: string; expiresAt: number }> {
+  /** Yeniden deneme (aynı `requestId`) aynı sonucu verir; ikinci belge ve kota harcanmaz. */
+  async pairingCreate(c: FakeCaller, raw: unknown): Promise<R<{ pairingId: string; token: string; expiresAt: number }>> {
     const me = this.eligible(c);
     if (!me.ok) return me;
-    const rl = this.rate("pairingCreate", me.value.id);
-    if (!rl.ok) return rl;
-    const token = this.random(16);
-    const pairingId = this.random(8);
-    const m = this.random(3).match(/../g)!.map((h) => parseInt(h, 16) % 12);
-    const rec: PairingRec = { host: me.value.id, tokenHash: hash(token), mark: [m[0]!, m[1]!, m[2]!], guest: null, state: "open", expiresAt: this.clockMs + PAIRING_TTL.token };
-    this.pairings.set(pairingId, rec);
-    return ok({ pairingId, token, expiresAt: rec.expiresAt });
+    const parsed = PairingCreateRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      const rl = this.rate("pairingCreate", me.value.id);
+      if (!rl.ok) return rl;
+      const token = this.random(16);
+      const pairingId = this.random(8);
+      const m = this.random(3).match(/../g)!.map((h) => parseInt(h, 16) % 12);
+      const rec: PairingRec = { host: me.value.id, tokenHash: hash(token), mark: [m[0]!, m[1]!, m[2]!], guest: null, state: "open", expiresAt: this.clockMs + PAIRING_TTL.token };
+      this.pairings.set(pairingId, rec);
+      return ok({ pairingId, token, expiresAt: rec.expiresAt });
+    });
   }
 
-  pairingRedeem(c: FakeCaller, raw: unknown): R<{ host: ProfileCardWire; mark: PairingMark }> {
+  /** 13 altı izleyiciye yetişkinin serbest takma adı (`nickText`) gönderilmez. */
+  private cardFor(card: ProfileCardWire, viewer: AgeBandWire): ProfileCardWire {
+    const { nickText, ...rest } = card;
+    return nickText && viewer !== "under_13" ? { ...rest, nickText } : rest;
+  }
+
+  async pairingRedeem(c: FakeCaller, raw: unknown): Promise<R<{ host: ProfileCardWire; mark: PairingMark }>> {
     const me = this.eligible(c);
     if (!me.ok) return me;
     const parsed = PairingRedeemRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
-    const p = this.pairings.get(parsed.data.pairingId);
-    if (!p || p.state !== "open") return fail("pairing_invalid");
-    if (this.clockMs > p.expiresAt) return fail("pairing_expired");
-    if (p.tokenHash !== hash(parsed.data.token)) return fail("pairing_invalid");
-    if (p.host === me.value.id) return fail("self_pairing");
-    if (this.blocked(p.host, me.value.id)) return fail("pairing_invalid");
-    const host = this.players.get(p.host);
-    if (!host) return fail("pairing_invalid");
-    p.guest = me.value.id;
-    p.state = "redeemed";
-    return ok({ host: host.card, mark: p.mark });
+    const viewer = this.bandOf(me.value.p);
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      const p = this.pairings.get(parsed.data.pairingId);
+      if (!p || p.state !== "open") return fail("pairing_invalid");
+      if (this.clockMs > p.expiresAt) return fail("pairing_expired");
+      if (p.tokenHash !== hash(parsed.data.token)) return fail("pairing_invalid");
+      if (p.host === me.value.id) return fail("self_pairing");
+      if (this.blocked(p.host, me.value.id)) return fail("pairing_invalid");
+      const host = this.players.get(p.host);
+      if (!host) return fail("pairing_invalid");
+      p.guest = me.value.id;
+      p.state = "redeemed";
+      return ok({ host: this.cardFor(host.card, viewer), mark: p.mark });
+    });
   }
 
-  pairingConfirm(c: FakeCaller, raw: unknown): R<{ requestId: string; fromPlayerId: string }> {
+  async pairingConfirm(c: FakeCaller, raw: unknown): Promise<R<{ requestId: string; fromPlayerId: string }>> {
     const me = this.eligible(c);
     if (!me.ok) return me;
     const parsed = PairingConfirmRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
-    const p = this.pairings.get(parsed.data.pairingId);
-    if (!p || p.state !== "redeemed" || p.host !== me.value.id || !p.guest) return fail("pairing_invalid");
-    if (this.clockMs > p.expiresAt) return fail("pairing_expired");
-    if (parsed.data.mark.some((m, i) => m !== p.mark[i])) return fail("mark_mismatch");
-    const guest = this.players.get(p.guest);
-    if (!guest) return fail("pairing_invalid");
-    for (const [pid, pd] of [[me.value.id, me.value.p], [p.guest, guest]] as const) {
-      const cap = this.friendCap(pid, pd);
-      if (!cap.ok) return cap;
-    }
-    const requestId = this.random(10);
-    this.requests.set(requestId, { from: p.guest, to: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, expiresAt: this.clockMs + PAIRING_TTL.request });
-    p.state = "confirmed";
-    return ok({ requestId, fromPlayerId: p.guest });
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      const p = this.pairings.get(parsed.data.pairingId);
+      if (!p || p.state !== "redeemed" || p.host !== me.value.id || !p.guest) return fail("pairing_invalid");
+      if (this.clockMs > p.expiresAt) return fail("pairing_expired");
+      if (parsed.data.mark.some((m, i) => m !== p.mark[i])) return fail("mark_mismatch");
+      const guest = this.players.get(p.guest);
+      if (!guest) return fail("pairing_invalid");
+      for (const [pid, pd] of [[me.value.id, me.value.p], [p.guest, guest]] as const) {
+        const cap = this.friendCap(pid, pd);
+        if (!cap.ok) return cap;
+      }
+      const requestId = this.random(10);
+      this.requests.set(requestId, { from: p.guest, to: me.value.id, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, expiresAt: this.clockMs + PAIRING_TTL.request });
+      p.state = "confirmed";
+      return ok({ requestId, fromPlayerId: p.guest });
+    });
   }
 
-  parentCodeCreate(c: FakeCaller): R<{ code: string; expiresAt: number }> {
+  async parentCodeCreate(c: FakeCaller, raw: unknown): Promise<R<{ code: string; expiresAt: number }>> {
     const me = this.eligible(c);
     if (!me.ok) return me;
-    const rl = this.rate("pairingCreate", me.value.id);
-    if (!rl.ok) return rl;
-    const bytes = this.random(CODE_LENGTH).match(/../g)!.map((h) => parseInt(h, 16));
-    const code = bytes.map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
-    const expiresAt = this.clockMs + PAIRING_TTL.parentCode;
-    this.codes.set(hash(code), { playerId: me.value.id, expiresAt, used: false });
-    return ok({ code, expiresAt });
+    const parsed = ParentCodeCreateRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      const rl = this.rate("pairingCreate", me.value.id);
+      if (!rl.ok) return rl;
+      const bytes = this.random(CODE_LENGTH).match(/../g)!.map((h) => parseInt(h, 16));
+      const code = bytes.map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+      const expiresAt = this.clockMs + PAIRING_TTL.parentCode;
+      this.codes.set(hash(code), { playerId: me.value.id, expiresAt, used: false });
+      return ok({ code, expiresAt });
+    });
   }
 
-  parentCodeRedeem(c: FakeCaller, raw: unknown): R<{ requestId: string; host: ProfileCardWire }> {
+  async parentCodeRedeem(c: FakeCaller, raw: unknown): Promise<R<{ requestId: string; host: ProfileCardWire }>> {
     const me = this.eligible(c);
     if (!me.ok) return me;
     const parsed = ParentCodeRedeemRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
-    // Hatalı deneme sınırı: saatte 5 (yanlış kodlar da sayılır).
-    const rl = this.rate("parentCodeAttempt", me.value.id);
-    if (!rl.ok) return rl;
-    const h = hash(parsed.data.code.trim().toUpperCase());
-    const doc = this.codes.get(h);
-    if (!doc || doc.used || this.clockMs > doc.expiresAt) return fail("code_invalid");
-    if (doc.playerId === me.value.id || this.blocked(doc.playerId, me.value.id)) return fail("code_invalid");
-    const host = this.players.get(doc.playerId);
-    if (!host) return fail("code_invalid");
-    for (const [pid, pd] of [[me.value.id, me.value.p], [doc.playerId, host]] as const) {
-      const cap = this.friendCap(pid, pd);
-      if (!cap.ok) return cap;
-    }
-    const requestId = this.random(10);
-    this.requests.set(requestId, { from: me.value.id, to: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, expiresAt: this.clockMs + PAIRING_TTL.request });
-    doc.used = true;
-    return ok({ requestId, host: host.card });
+    const viewer = this.bandOf(me.value.p);
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      // Hatalı deneme sınırı: saatte 5 (yanlış kodlar da sayılır).
+      const rl = this.rate("parentCodeAttempt", me.value.id);
+      if (!rl.ok) return rl;
+      const h = hash(parsed.data.code.trim().toUpperCase());
+      const doc = this.codes.get(h);
+      if (!doc || doc.used || this.clockMs > doc.expiresAt) return fail("code_invalid");
+      if (doc.playerId === me.value.id || this.blocked(doc.playerId, me.value.id)) return fail("code_invalid");
+      const host = this.players.get(doc.playerId);
+      if (!host) return fail("code_invalid");
+      for (const [pid, pd] of [[me.value.id, me.value.p], [doc.playerId, host]] as const) {
+        const cap = this.friendCap(pid, pd);
+        if (!cap.ok) return cap;
+      }
+      const requestId = this.random(10);
+      this.requests.set(requestId, { from: me.value.id, to: doc.playerId, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, expiresAt: this.clockMs + PAIRING_TTL.request });
+      doc.used = true;
+      return ok({ requestId, host: this.cardFor(host.card, viewer) });
+    });
   }
 
   friendResolve(c: FakeCaller, raw: unknown): R<{ state: FriendRequestState }> {
@@ -511,18 +669,20 @@ export class FakeWorld {
 
   // ---- ziyaret ve çıkartma --------------------------------------------------------------------------------------
 
-  visitRecord(c: FakeCaller, raw: unknown): R<undefined> {
+  async visitRecord(c: FakeCaller, raw: unknown): Promise<R<Record<string, never>>> {
     const me = this.requireProfile(c);
     if (!me.ok) return me;
     if (!this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
     const parsed = VisitRecordRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
-    if (!this.isActiveFriend(parsed.data.hostId, me.value.id) || !this.players.has(me.value.id)) return fail("not_friend");
-    this.visits.push({ visitor: me.value.id, host: parsed.data.hostId, snapshotVer: parsed.data.snapshotVer });
-    return ok(undefined);
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      if (!this.isActiveFriend(parsed.data.hostId, me.value.id) || !this.players.has(me.value.id)) return fail("not_friend");
+      this.visits.push({ visitor: me.value.id, host: parsed.data.hostId, snapshotVer: parsed.data.snapshotVer });
+      return ok({});
+    });
   }
 
-  stickerLeave(c: FakeCaller, raw: unknown): R<{ id: string }> {
+  async stickerLeave(c: FakeCaller, raw: unknown): Promise<R<{ id: string }>> {
     const me = this.requireProfile(c);
     if (!me.ok) return me;
     const parsed = StickerLeaveRequest.safeParse(raw);
@@ -530,22 +690,25 @@ export class FakeWorld {
     const input = parsed.data;
     if (input.sticker >= STICKERS) return fail("bad_sticker");
     if (!this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
-    // Tetikleyici kuralları (`onReactionCreated`): arkadaşlık + engel + ev sahibi onayı + günlük kota.
-    if (!this.isActiveFriend(input.hostId, me.value.id) || this.blocked(input.hostId, me.value.id)) return fail("rejected");
-    const host = this.players.get(input.hostId);
-    if (!host || host.deleted || !this.hasConsent(host.ownerUid, input.hostId, "receiveStickers")) return fail("rejected");
-    if (!this.rate("stickerPerHostPerDay", `${me.value.id}_${input.hostId}`).ok) return fail("rejected");
-    const id = this.random(10);
-    this.reactions.set(id, { from: me.value.id, to: input.hostId, sticker: input.sticker, at: this.clockMs });
-    let box = this.inbox.get(input.hostId);
-    if (!box) this.inbox.set(input.hostId, (box = new Map()));
-    box.set(id, { sticker: input.sticker, state: "new" });
-    // Ada başına saklanan çıkartma 40: dolunca en eski düşer.
-    if (box.size > 40) {
-      const oldest = [...box.keys()].find((k) => k !== id);
-      if (oldest) this.dropReaction(oldest);
-    }
-    return ok({ id });
+    return this.idempotent(c.uid, input.requestId, () => {
+      // Sunucu kuralları (`onReactionCreated`): arkadaşlık + engel + ev sahibi onayı + günlük kota. `reactions` istemciden
+      // doğrudan yazılamaz; tek yol bu çağrılabilir işlem.
+      if (!this.isActiveFriend(input.hostId, me.value.id) || this.blocked(input.hostId, me.value.id)) return fail("rejected");
+      const host = this.players.get(input.hostId);
+      if (!host || host.deleted || !this.hasConsent(host.ownerUid, input.hostId, "receiveStickers")) return fail("rejected");
+      if (!this.rate("stickerPerHostPerDay", `${me.value.id}_${input.hostId}`).ok) return fail("rejected");
+      const id = this.random(10);
+      this.reactions.set(id, { from: me.value.id, to: input.hostId, sticker: input.sticker, at: this.clockMs });
+      let box = this.inbox.get(input.hostId);
+      if (!box) this.inbox.set(input.hostId, (box = new Map()));
+      box.set(id, { sticker: input.sticker, state: "new" });
+      // Ada başına saklanan çıkartma 40: dolunca en eski düşer.
+      if (box.size > 40) {
+        const oldest = [...box.keys()].find((k) => k !== id);
+        if (oldest) this.dropReaction(oldest);
+      }
+      return ok({ id });
+    });
   }
 
   stickerDismiss(c: FakeCaller, raw: unknown): R<undefined> {
@@ -565,15 +728,17 @@ export class FakeWorld {
     if (r) this.inbox.get(r.to)?.delete(id);
   }
 
-  report(c: FakeCaller, raw: unknown): R<{ id: string }> {
+  async report(c: FakeCaller, raw: unknown): Promise<R<{ id: string }>> {
     const me = this.requireProfile(c);
     if (!me.ok) return me;
     const parsed = ReportRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
-    const id = this.random(10);
-    // Hız sınırı aşılırsa şikâyet sessizce yok sayılır (belge kalır, işlenmez); istemci başarı görür.
-    if (this.rate("report", me.value.id).ok) this.reports.push({ id, reporter: me.value.id, targetType: parsed.data.targetType, targetId: parsed.data.targetId, category: parsed.data.category });
-    return ok({ id });
+    return this.idempotent(c.uid, parsed.data.requestId, () => {
+      const id = this.random(10);
+      // Hız sınırı aşılırsa şikâyet sessizce yok sayılır (belge kalır, işlenmez); istemci başarı görür.
+      if (this.rate("report", me.value.id).ok) this.reports.push({ id, reporter: me.value.id, targetType: parsed.data.targetType, targetId: parsed.data.targetId, category: parsed.data.category });
+      return ok({ id });
+    });
   }
 
   // ---- satın alma -----------------------------------------------------------------------------------------------
@@ -693,16 +858,20 @@ export class FakeWorld {
         return this.consentGet(c, raw);
       case "consentRequest":
         return this.consentRequest(c, raw);
+      case "consentScopes":
+        return this.consentScopes(c, raw);
       case "consentRevoke":
         return this.consentRevoke(c, raw);
+      case "moderationCheck":
+        return this.moderationCheck(c, raw);
       case "pairingCreate":
-        return this.pairingCreate(c);
+        return this.pairingCreate(c, raw);
       case "pairingRedeem":
         return this.pairingRedeem(c, raw);
       case "pairingConfirm":
         return this.pairingConfirm(c, raw);
       case "parentCodeCreate":
-        return this.parentCodeCreate(c);
+        return this.parentCodeCreate(c, raw);
       case "parentCodeRedeem":
         return this.parentCodeRedeem(c, raw);
       case "friendResolve":

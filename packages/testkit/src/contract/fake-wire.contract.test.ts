@@ -2,14 +2,15 @@ import { randomUUID } from "node:crypto";
 import { loadRepoContent } from "../content-fixture";
 import { FakeServer } from "../fake-server";
 import { accountBackendContract } from "./account-backend-contract";
+import { audienceKidsContract } from "./audience-contract";
 import { purchaseBackendContract } from "./purchase-backend-contract";
 import { socialBackendContract } from "./social-backend-contract";
-import { WireCallError, type WireGuest, type WireHarness } from "./wire-harness";
+import { WireCallError, type WebhookOptions, type WireGuest, type WireHarness } from "./wire-harness";
 import type { ConsentFeaturesWire } from "@minik/schema";
 
 /** Sahte sunucu referans uygulamadır: hesap/sosyal/satın alma sözleşmesi önce burada yeşil olur (doğrudan `FakeServer.call`). */
-function fakeHarness(): WireHarness {
-  const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0" });
+function fakeHarness(audienceMode?: "kids"): WireHarness {
+  const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0", ...(audienceMode ? { audienceMode } : {}) });
   return {
     advanceTime: (ms) => server.world.advance(ms),
     async guest(): Promise<WireGuest> {
@@ -21,8 +22,8 @@ function fakeHarness(): WireHarness {
           if (!out.ok) throw new WireCallError(out.http, out.reason);
           return out.value;
         },
-        async grantConsent(playerId: string, features: ConsentFeaturesWire) {
-          const r = server.world.grantConsent(uid, playerId, features);
+        async grantConsent(playerId: string, features: Partial<ConsentFeaturesWire>, opts: WebhookOptions = {}) {
+          const r = server.world.grantConsent(uid, playerId, features, opts);
           if (!r.ok) throw new Error(r.code);
         },
         async refreshClaims() {},
@@ -43,3 +44,4 @@ function fakeHarness(): WireHarness {
 accountBackendContract("sahte sunucu", fakeHarness);
 socialBackendContract("sahte sunucu", fakeHarness);
 purchaseBackendContract("sahte sunucu", fakeHarness);
+audienceKidsContract("sahte sunucu", () => fakeHarness("kids"));

@@ -1,5 +1,6 @@
 export * from "./ids";
 export * from "./units";
+export * from "./age-policy";
 export {
   AffinityState,
   BuildingState,

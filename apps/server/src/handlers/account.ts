@@ -1,8 +1,9 @@
 import { AGE_BANDS, CONSENT_FEATURES, LIMITS, type AgeBand, type ConsentFeature } from "../config";
-import { AccountLinkRequest, type AccountLinkResponse } from "@minik/schema";
+import { AccountLinkRequest, nickModeFor, type AccountLinkResponse } from "@minik/schema";
 import { fail, ok, type Caller, type Res } from "../ports";
+import { checkNameServer } from "../pure/moderation";
 import type { AccountDoc, ConsentDoc, IslandMetaDoc, PlayerDoc, ProfileCard } from "../types";
-import { idempotent, paths, type Env } from "./common";
+import { bandOf, idempotent, paths, type Env } from "./common";
 
 /** Auth `onCreate`: hesap belgesi. Profil yok; ebeveyn onayiyla `profileCreate` ile gelir (docs/40 s3.2). */
 export async function onUserCreate(env: Env, input: { uid: string; locale?: string; policyVersion?: string }): Promise<void> {
@@ -28,6 +29,8 @@ export interface ProfileCreateInput {
   ageBand: string;
   nick: { adjId: string; nounId: string };
   emblem: [number, number, number];
+  country?: string | undefined;
+  nickText?: string | undefined;
 }
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -43,13 +46,29 @@ export function validNick(env: Env, nick: { adjId: string; nounId: string }): bo
   return !!wp && (wp.adjectives ?? []).includes(nick.adjId) && (wp.nouns ?? []).includes(nick.nounId);
 }
 
-type ProfileFields = Pick<ProfileCreateInput, "ageBand" | "nick" | "emblem">;
+interface ProfileFields {
+  ageBand: string;
+  nick: { adjId: string; nounId: string };
+  emblem: readonly number[];
+  country?: string | undefined;
+  nickText?: string | undefined;
+}
 
-/** Profil alanlari dogrulamasi (profileCreate ve accountLink ortak). */
+/**
+ * Profil alanlari dogrulamasi (profileCreate ve accountLink ortak). Takma ad kurali yas bandina baglidir (ADR 0010):
+ * 13 alti ve 13-17 kapali kume (kelime secici); yalnizca yetiskin serbest metin verebilir ve metin ad suzgecinden gecer.
+ * `kids` kipinde beyan edilen bant yok sayilir (hepsi `under_13`), dolayisiyla serbest metin hic kabul edilmez.
+ */
 function checkProfileFields(env: Env, p: ProfileFields): Res<void> {
   if (!(AGE_BANDS as readonly string[]).includes(p.ageBand)) return fail("bad_age_band");
   if (!validNick(env, p.nick)) return fail("bad_nick");
   if (!Array.isArray(p.emblem) || p.emblem.length !== 3 || !p.emblem.every((n) => Number.isInteger(n) && n >= 0 && n < 4096)) return fail("bad_emblem");
+  if (p.country !== undefined && !/^[A-Z]{2}$/.test(p.country)) return fail("bad_country");
+  if (p.nickText !== undefined) {
+    if (nickModeFor(bandOf(env, { ageBand: p.ageBand as AgeBand })) !== "free") return fail("nick_text_not_allowed");
+    const v = checkNameServer(p.nickText, env.content, env.extraLists);
+    if (!v.ok) return fail("bad_nick_text", v.code);
+  }
   return ok(undefined);
 }
 
@@ -59,14 +78,16 @@ async function createPlayer(env: Env, uid: string, acc: AccountDoc, pid: string,
   const now = clock.nowMs();
   const player: PlayerDoc = {
     ownerUid: uid,
-    ageBand: p.ageBand as AgeBand,
+    // `kids` kipinde herkes 13 alti olarak kaydedilir (sunucu otoriter; ADR 0010 madde 6).
+    ageBand: bandOf(env, { ageBand: p.ageBand as AgeBand }),
     createdAt: now,
     trust: "plausible",
-    // `adult` secimi dogrulanmadan keşif/yayin acmaz (docs/29 s3.6 adim 5): bayrak VPC sonucunda acilir.
+    // `adult` secimi dogrulanmadan kesif/yayin acmaz (docs/29 s3.6 adim 5): bayrak dogrulama sonucunda acilir.
     flags: { adultVerified: false },
     visibility: "private",
+    ...(p.country ? { country: p.country } : {}),
   };
-  const card: ProfileCard = { nick: p.nick, emblem: p.emblem, snapshotVer: 0, thumbPath: null };
+  const card: ProfileCard = { nick: p.nick, emblem: [p.emblem[0]!, p.emblem[1]!, p.emblem[2]!], snapshotVer: 0, thumbPath: null, ...(p.nickText ? { nickText: p.nickText } : {}) };
   const consent: ConsentDoc = { state: "none", features: {}, policyVersion: acc.policyVersion, method: "none", at: now };
   await db.runTransaction(async (tx) => {
     tx.set(paths.player(pid), player);
@@ -140,29 +161,83 @@ export async function profileClaims(env: Env, caller: Caller, playerId: string):
   if (!caller.appCheck) return fail("app_check_required");
   const p = await env.deps.db.get<PlayerDoc>(paths.player(playerId));
   if (!p || p.ownerUid !== caller.uid || p.deleted === true) return fail("not_owner");
-  return ok({ pid: playerId, ab: p.ageBand });
+  return ok({ pid: playerId, ab: bandOf(env, p) });
 }
 
 export interface ConsentChange {
   uid: string;
   playerId: string;
-  features: Partial<Record<ConsentFeature, boolean>>;
+  features: Partial<Record<ConsentFeature, boolean | undefined>>;
   method: string;
   policyVersion: string;
   adultVerified?: boolean;
+  /** VPC webhook'u: `denied` -> `none`. Verilmezse `approved`. */
+  outcome?: "approved" | "denied" | undefined;
+  /** VPC oturumu; verilmisse bekleyen oturumla ayni olmalidir. */
+  sessionId?: string | undefined;
 }
 
-/** Dogrulanabilir ebeveyn onayi sonucu (VPC saglayicisi webhook'u). Yalnizca sunucu yazar. */
+/**
+ * Dogrulanabilir ebeveyn onayi sonucu (VPC saglayicisi webhook'u; imza `functions/index.ts` + `vpc/provider.ts`'te dogrulanir).
+ * Bekleyen bir oturum varsa `sessionId` ona esit olmalidir (aksi `session_mismatch`). Yalnizca sunucu yazar.
+ */
 export async function consentGrant(env: Env, c: ConsentChange): Promise<Res<void>> {
   const { db, clock } = env.deps;
   const p = await db.get<PlayerDoc>(paths.player(c.playerId));
   if (!p || p.ownerUid !== c.uid) return fail("not_owner");
+  const prev = await db.get<ConsentDoc>(paths.consent(c.uid, c.playerId));
+  // Oturum kimligi verilmisse bekleyen oturumla AYNI olmali: iptalden sonra gelen eski olay onayi geri veremez.
+  if (c.sessionId !== undefined && prev?.vpcSessionId !== c.sessionId) return fail("session_mismatch");
+  // Bekleyen oturum alanlari her sonucta temizlenir.
+  const stripVpc = (d: ConsentDoc): ConsentDoc => {
+    const { vpcSessionId: _s, vpcExpiresAt: _e, vpcUrl: _u, requested: _r, ...rest } = d;
+    return rest;
+  };
+  if (c.outcome === "denied") {
+    // Ebeveyn reddetti/dogrulama basarisiz: hicbir yeni kapsam acilmaz. Verilmis onay (yukseltme reddi) oldugu gibi kalir;
+    // aksi halde durum `none`e doner.
+    if (prev?.state === "granted") {
+      await db.set(paths.consent(c.uid, c.playerId), stripVpc(prev));
+      return ok(undefined);
+    }
+    await db.set(paths.consent(c.uid, c.playerId), { state: "none", features: {}, policyVersion: c.policyVersion, method: "vpc_denied", at: clock.nowMs() } satisfies ConsentDoc);
+    return ok(undefined);
+  }
+  const incoming: Partial<Record<ConsentFeature, boolean>> = {};
+  for (const f of CONSENT_FEATURES) incoming[f] = c.features[f] === true;
+  // Yukseltme (verilmis onayin ustune yeni kapsam): onceki kapsamlar korunur, dogrulananlar eklenir.
+  const keep = prev?.state === "granted" ? prev : undefined;
   const features: Partial<Record<ConsentFeature, boolean>> = {};
-  for (const f of CONSENT_FEATURES) features[f] = c.features[f] === true;
-  const doc: ConsentDoc = { state: "granted", features, policyVersion: c.policyVersion, method: c.method, at: clock.nowMs() };
+  const approved: Partial<Record<ConsentFeature, boolean>> = {};
+  for (const f of CONSENT_FEATURES) {
+    features[f] = incoming[f] === true || keep?.features[f] === true;
+    approved[f] = incoming[f] === true || (keep?.approved ?? keep?.features)?.[f] === true;
+  }
+  const doc: ConsentDoc = { state: "granted", features, approved, policyVersion: c.policyVersion, method: c.method, at: clock.nowMs() };
   await db.set(paths.consent(c.uid, c.playerId), doc);
   if (c.adultVerified === true && p.ageBand === "adult") await db.update(paths.player(c.playerId), { flags: { ...p.flags, adultVerified: true } });
   return ok(undefined);
+}
+
+/**
+ * Bekleyen VPC oturumunu saglayiciya SORAR (webhook gecikirse ya da emulatorde sahte dogrulama icin). Sonuc webhook ile
+ * AYNI yoldan uygulanir (`consentGrant`); saglayici hata verirse hicbir sey degismez. Saglayicinin "expired" yaniti yalniz
+ * oturum suresi gercekten dolduysa gecerlidir (saglayici bellegi kaybolmus olabilir).
+ */
+export async function consentReconcile(env: Env, uid: string, playerId: string): Promise<void> {
+  const { db, clock } = env.deps;
+  const doc = await db.get<ConsentDoc>(paths.consent(uid, playerId));
+  if (!doc?.vpcSessionId) return;
+  let status;
+  try {
+    status = await env.vpc.status(doc.vpcSessionId);
+  } catch {
+    return;
+  }
+  const base = { uid, playerId, features: doc.requested ?? {}, method: doc.method, policyVersion: doc.policyVersion, sessionId: doc.vpcSessionId };
+  if (status === "approved") await consentGrant(env, { ...base, outcome: "approved" });
+  else if (status === "denied") await consentGrant(env, { ...base, outcome: "denied" });
+  else if (status === "expired" && (doc.vpcExpiresAt ?? 0) <= clock.nowMs()) await consentGrant(env, { ...base, outcome: "denied" });
 }
 
 /** Onay iptali: gorunurluk kapanir, snapshot ziyaretcilere kapanir; oyun yerelde surer (docs/33 s3.3). */

@@ -198,10 +198,11 @@ describe("FirebaseSocialService", () => {
     // QR içeriği oyuncu kimliği/ad taşımaz (docs/29 §4): yalnızca eşleşme belgesi kimliği + belirteç.
     expect(JSON.parse(payload)).toEqual({ v: 1, t: "pair", pid: "pr1", tok: "tok1", exp: 9 });
     expect(await soc.redeemPairingToken(payload)).toEqual({ ok: true, value: { pairingId: "pr1", mark: [4, 5, 6], host: { nick: host.nick, emblem: [1, 2, 3] } } });
-    expect(s.log[1]).toEqual({ name: "pairingRedeem", data: { pairingId: "pr1", token: "tok1" } });
+    // Belge oluşturan sosyal çağrılar `requestId` taşır (docs/40 §3.10).
+    expect(s.log[1]).toEqual({ name: "pairingRedeem", data: { requestId: expect.stringMatching(/^pr-[A-Za-z0-9_-]{8,}$/), pairingId: "pr1", token: "tok1" } });
     expect(await soc.redeemPairingToken("mnk:abc")).toMatchObject({ ok: false, error: { code: "invalid" } });
     expect(await soc.confirmPairing("pr1", ["4", "5", "6"])).toEqual({ ok: true, value: { id: "r1", fromPlayerId: "p9" } });
-    expect(s.log[2]).toEqual({ name: "pairingConfirm", data: { pairingId: "pr1", mark: [4, 5, 6] } });
+    expect(s.log[2]).toEqual({ name: "pairingConfirm", data: { requestId: expect.stringMatching(/^cf-/), pairingId: "pr1", mark: [4, 5, 6] } });
     expect(await soc.confirmPairing("pr1", ["a", "b", "x"])).toMatchObject({ ok: false, error: { code: "invalid" } });
     s.replies.set("pairingConfirm", new PortError("functions/invalid-argument"));
     expect(await soc.confirmPairing("pr1", ["4", "5", "6"])).toMatchObject({ ok: false, error: { code: "invalid" } });
@@ -294,6 +295,99 @@ describe("CdnContentService", () => {
   });
 });
 
+describe("onay akışı (VPC) ve idempotency: istemci", () => {
+  const FEATURES = { cloudSave: true, friends: true, stickers: false, publish: false };
+
+  it("requestConsent: kısa adlar tel adlarına eşlenir, ebeveyn e-postası yalnız istekte gider; 13 altında VPC oturumu bekleme olarak döner", async () => {
+    const s = stub({ uid: null });
+    const consent = new ConsentCache();
+    const a = new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent, parentIdentity: async () => null });
+    s.replies.set("consentRequest", { state: "pending_verification", session: { id: "vpc_1", expiresAt: 99, url: null } });
+    const r = await a.requestConsent(FEATURES, { parentContact: "anne@ornek.com" });
+    expect(r).toEqual({ ok: true, value: { state: "pending", features: { cloudSave: false, friends: false, stickers: false, publish: false }, vpc: { sessionId: "vpc_1", expiresAt: 99, url: null } } });
+    expect(s.log[0]).toEqual({ name: "consentRequest", data: { playerId: "p1", features: { cloudSave: true, friendsVisit: true, receiveStickers: false, publishPlans: false }, parentContact: "anne@ornek.com" } });
+    // Bekleyen onayla hiçbir özellik açık değil.
+    expect(consent.allows("friends")).toBe(false);
+  });
+
+  it("requestConsent: sunucu profili (yaş bandı + takma ad kimlikleri + amblem) önce kurulur ve etkinleştirilir, sonra onay istenir; profil bir kez kurulur", async () => {
+    const s = stub({ uid: null });
+    const a = new FirebaseAccountService({
+      runtime: s.rt,
+      playerId: "p1",
+      deviceId: "d1",
+      consent: new ConsentCache(),
+      parentIdentity: async () => null,
+      profile: () => ({ ageBand: "13_15", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3], country: "DE" }),
+    });
+    s.replies.set("accountLink", { playerId: "p1", rekeyed: false, hadCloudSave: false });
+    s.replies.set("profileActivate", { pid: "p1", ab: "13_15" });
+    s.replies.set("consentRequest", { state: "pending_verification", session: { id: "vpc_1", expiresAt: 5, url: null } });
+    expect((await a.requestConsent(FEATURES)).ok).toBe(true);
+    expect(s.log.map((x) => x.name)).toEqual(["accountLink", "profileActivate", "consentRequest"]);
+    // Yalnızca bant (+ kaba ülke) gider: doğum tarihi/yaş alanı yok.
+    expect((s.log[0]!.data as { profile: object }).profile).toEqual({ ageBand: "13_15", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3], country: "DE" });
+    s.log.length = 0;
+    await a.requestConsent(FEATURES);
+    expect(s.log.map((x) => x.name)).toEqual(["consentRequest"]);
+  });
+
+  it("requestConsent: yetişkinde sunucu doğrudan granted döner; onay sunucudan okunur", async () => {
+    const s = stub({ uid: null });
+    const consent = new ConsentCache();
+    const a = new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent, parentIdentity: async () => null });
+    s.replies.set("consentRequest", { state: "granted" });
+    s.replies.set("consentGet", { state: "granted", features: { cloudSave: true, friendsVisit: true, receiveStickers: false, publishPlans: false }, policyVersion: "1", method: "self_adult", at: 1 });
+    expect(await a.requestConsent(FEATURES)).toEqual({ ok: true, value: { state: "granted", features: FEATURES } });
+    expect(consent.allows("friends")).toBe(true);
+    expect(s.log[0]!.data).not.toHaveProperty("parentContact");
+  });
+
+  it("updateConsentScopes: kapsam çağrısı tel adlarıyla gider, önbellek güncellenir; sunucu reddi servis hatası olur", async () => {
+    const s = stub();
+    const consent = granted();
+    const a = new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent, parentIdentity: async () => null });
+    s.replies.set("consentScopes", { state: "granted", features: { cloudSave: true, friendsVisit: false, receiveStickers: false, publishPlans: false }, policyVersion: "1", method: "emulator", at: 2 });
+    const r = await a.updateConsentScopes({ cloudSave: true, friends: false, stickers: false, publish: false });
+    expect(r).toMatchObject({ ok: true, value: { state: "granted", features: { cloudSave: true, friends: false } } });
+    expect(s.log[0]).toEqual({ name: "consentScopes", data: { playerId: "p1", features: { cloudSave: true, friendsVisit: false, receiveStickers: false, publishPlans: false } } });
+    expect(consent.allows("friends")).toBe(false);
+    s.replies.set("consentScopes", new PortError("functions/permission-denied", "scope_not_verified"));
+    expect(await a.updateConsentScopes(FEATURES)).toMatchObject({ ok: false, error: { code: "denied", detail: "scope_not_verified" } });
+  });
+
+  it("sosyal çağrı geçici hatada AYNI requestId ile bir kez yeniden denenir; kalıcı hatada denenmez", async () => {
+    const s = stub();
+    const soc = new FirebaseSocialService({ runtime: s.rt, consent: granted(), local: new LocalSocialService({ content: { get: () => undefined, rule: () => undefined } as never, contentVersion: "1", samples: [] }), playerId: () => "p1", content: {} as never, contentVersion: "1" });
+    let n = 0;
+    s.rt.calls.call = async (name, data) => {
+      s.log.push({ name, data });
+      if (++n === 1) throw new PortError("functions/unavailable");
+      return { pairingId: "pr1", token: "tok1", expiresAt: 9 };
+    };
+    expect((await soc.createPairingToken()).ok).toBe(true);
+    expect(s.log).toHaveLength(2);
+    expect((s.log[0]!.data as { requestId: string }).requestId).toBe((s.log[1]!.data as { requestId: string }).requestId);
+    // Kalıcı ret (yetki): yeniden denenmez.
+    s.log.length = 0;
+    s.rt.calls.call = async (name, data) => {
+      s.log.push({ name, data });
+      throw new PortError("functions/permission-denied", "consent_required");
+    };
+    expect(await soc.createPairingToken()).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(s.log).toHaveLength(1);
+    // Her mantıksal işlem yeni kimlik üretir.
+    s.rt.calls.call = async (name, data) => {
+      s.log.push({ name, data });
+      return { code: "ABCDEFGH", expiresAt: 9 };
+    };
+    s.log.length = 0;
+    await soc.createParentCode();
+    await soc.createParentCode();
+    expect((s.log[0]!.data as { requestId: string }).requestId).not.toBe((s.log[1]!.data as { requestId: string }).requestId);
+  });
+});
+
 describe("FirebaseModerationService", () => {
   const make = (s = stub()) => new FirebaseModerationService({ runtime: s.rt, local: new LocalModerationService(), playerId: () => "p1" });
 
@@ -302,10 +396,18 @@ describe("FirebaseModerationService", () => {
     const m = make(s);
     expect(await m.checkName("a@b.com", "tr")).toEqual({ ok: true, value: "local_blocked" });
     expect(s.log).toHaveLength(0);
-    s.replies.set("moderationCheck", { status: "pending" });
+    // Tek tel sözleşmesi: istek `{kind, text, locale}`; yanıt `{status, category}` (sunucuyla ayni sema).
+    s.replies.set("moderationCheck", { status: "pending", category: null });
     expect(await m.checkName("Minik", "tr")).toEqual({ ok: true, value: "pending" });
-    s.replies.set("moderationCheck", { status: "garip" });
+    expect(s.log[0]).toEqual({ name: "moderationCheck", data: { kind: "name", text: "Minik", locale: "tr" } });
+    s.replies.set("moderationCheck", { status: "rejected", category: "profanity" });
+    expect(await m.checkName("Minik", "tr")).toEqual({ ok: true, value: "rejected" });
+    s.replies.set("moderationCheck", { status: "garip", category: null });
     expect(await m.checkName("Minik", "tr")).toMatchObject({ ok: false });
+    s.replies.set("moderationCheck", { allowed: true, code: null });
+    expect(await m.checkName("Minik", "tr")).toMatchObject({ ok: false });
+    expect(await m.checkDrawing("d1")).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    expect(await m.status("x")).toMatchObject({ ok: false, error: { code: "unavailable" } });
   });
 });
 

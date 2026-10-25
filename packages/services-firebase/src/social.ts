@@ -36,7 +36,9 @@ import {
   type FriendRemoveRequest,
   type FriendResolveRequest,
   type PairingConfirmRequest,
+  type PairingCreateRequest,
   type PairingRedeemRequest,
+  type ParentCodeCreateRequest,
   type ParentCodeRedeemRequest,
   type StickerDismissRequest,
   type StickerLeaveRequest,
@@ -44,6 +46,7 @@ import {
 } from "@minik/schema";
 import { callWire, type WireSchema } from "./call-wire";
 import { guarded, isObj, num, str } from "./errors";
+import { newRequestId } from "./request-id";
 import type { Runtime } from "./ports";
 import { paths, SNAPSHOT_MAX_BYTES, STICKER_COUNT } from "./wire";
 
@@ -157,32 +160,40 @@ export class FirebaseSocialService implements SocialService {
     return callWire(this.d.runtime, name, request, response);
   }
 
+  /**
+   * `requestId` zorunlu çağrılar (docs/40 §3.10): kimlik bir kez üretilir; geçici hatada (çevrimdışı/zaman aşımı) AYNI
+   * kimlikle bir kez daha denenir — yanıt kaybolduysa sunucu ilk sonucu döndürür, ikinci belge/kota harcanmaz.
+   */
+  private async callIdem<Rq extends { requestId: string }, T>(name: Parameters<Runtime["calls"]["call"]>[0], tag: string, build: (requestId: string) => Rq, response: WireSchema<T>): Promise<ServiceResult<T>> {
+    const request = build(newRequestId(tag));
+    const first = await this.callFriends(name, request, response);
+    if (first.ok || !first.error.retryable || (first.error.code !== "offline" && first.error.code !== "timeout")) return first;
+    return this.callFriends(name, request, response);
+  }
+
   async createPairingToken(): Promise<ServiceResult<{ payload: string }>> {
-    const r = await this.callFriends("pairingCreate", {}, PairingCreateResponse);
+    const r = await this.callIdem("pairingCreate", "pc", (requestId): PairingCreateRequest => ({ requestId }), PairingCreateResponse);
     return r.ok ? sOk({ payload: encodePairingPayload(r.value) }) : r;
   }
   async redeemPairingToken(payload: string): Promise<ServiceResult<PairingPreview>> {
     const p = decodePairingPayload(payload);
     if (!p) return sErr("invalid", "payload");
-    const request: PairingRedeemRequest = { pairingId: p.pid, token: p.tok };
-    const r = await this.callFriends("pairingRedeem", request, PairingRedeemResponse);
+    const r = await this.callIdem("pairingRedeem", "pr", (requestId): PairingRedeemRequest => ({ requestId, pairingId: p.pid, token: p.tok }), PairingRedeemResponse);
     return r.ok ? sOk({ pairingId: p.pid, mark: r.value.mark, host: { nick: r.value.host.nick, emblem: r.value.host.emblem } }) : r;
   }
   async confirmPairing(pairingId: string, confirmGlyphs: string[]): Promise<ServiceResult<FriendRequest>> {
     // Eşleşme işareti: 3 piktogram dizini (0..11); servis yüzeyinde onluk sayı dizgesi ("0".."11").
     const mark = confirmGlyphs.map((g) => (/^\d{1,2}$/.test(g) ? Number(g) : -1));
     if (mark.length !== 3 || mark.some((m) => m < 0 || m > 11)) return sErr("invalid", "glyphs");
-    const request: PairingConfirmRequest = { pairingId, mark: [mark[0]!, mark[1]!, mark[2]!] };
-    const r = await this.callFriends("pairingConfirm", request, PairingConfirmResponse);
+    const r = await this.callIdem("pairingConfirm", "cf", (requestId): PairingConfirmRequest => ({ requestId, pairingId, mark: [mark[0]!, mark[1]!, mark[2]!] }), PairingConfirmResponse);
     return r.ok ? sOk({ id: r.value.requestId, fromPlayerId: r.value.fromPlayerId }) : r;
   }
   async createParentCode(): Promise<ServiceResult<{ code: string }>> {
-    const r = await this.callFriends("parentCodeCreate", {}, ParentCodeCreateResponse);
+    const r = await this.callIdem("parentCodeCreate", "kc", (requestId): ParentCodeCreateRequest => ({ requestId }), ParentCodeCreateResponse);
     return r.ok ? sOk({ code: r.value.code }) : r;
   }
   async redeemParentCode(code: string): Promise<ServiceResult<FriendRequest>> {
-    const request: ParentCodeRedeemRequest = { code };
-    const r = await this.callFriends("parentCodeRedeem", request, ParentCodeRedeemResponse);
+    const r = await this.callIdem("parentCodeRedeem", "kr", (requestId): ParentCodeRedeemRequest => ({ requestId, code }), ParentCodeRedeemResponse);
     // İstek, kodu giren (bu) profilden ev sahibine gider.
     return r.ok ? sOk({ id: r.value.requestId, fromPlayerId: this.d.playerId() }) : r;
   }
@@ -234,8 +245,7 @@ export class FirebaseSocialService implements SocialService {
 
   async recordVisit(target: SnapshotRef): Promise<ServiceResult<Visit>> {
     if (target.source !== "remote") return this.d.local.recordVisit(target);
-    const request: VisitRecordRequest = { hostId: target.ownerId, snapshotVer: target.snapshotVer };
-    const r = await this.callFriends("visitRecord", request, EmptyResponse);
+    const r = await this.callIdem("visitRecord", "vr", (requestId): VisitRecordRequest => ({ requestId, hostId: target.ownerId, snapshotVer: target.snapshotVer }), EmptyResponse);
     if (!r.ok) return r;
     const hash = "";
     const visit: Visit = {
@@ -255,8 +265,13 @@ export class FirebaseSocialService implements SocialService {
     if (!Number.isInteger(input.sticker) || input.sticker < 0 || input.sticker >= STICKER_COUNT) return sErr("invalid", "sticker");
     if (!this.d.consent.allows("stickers")) return consentErr();
     // Çıkartma bir yere bırakılır (docs/29 §3.10 madde 2): konum verilmezse zemin hücresi 0.
-    const request: StickerLeaveRequest = { hostId: input.target.ownerId, sticker: input.sticker, cell: input.cell ?? 0, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}) };
-    const r = await this.callFriends("stickerLeave", request, StickerLeaveResponse);
+    const hostId = input.target.ownerId;
+    const r = await this.callIdem(
+      "stickerLeave",
+      "st",
+      (requestId): StickerLeaveRequest => ({ requestId, hostId, sticker: input.sticker, cell: input.cell ?? 0, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}) }),
+      StickerLeaveResponse,
+    );
     return r.ok ? sOk({ id: r.value.id, sticker: input.sticker, seen: false }) : r;
   }
 

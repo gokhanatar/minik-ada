@@ -97,6 +97,10 @@ export const AccountLinkProfile = z
     ageBand: z.string().min(1),
     nick: z.object({ adjId: z.string(), nounId: z.string() }).strict(),
     emblem: z.tuple([z.number(), z.number(), z.number()]),
+    /** Kaba ülke (ISO alfa-2): yalnızca ebeveyn izni eşiği için (`age-policy`); yoksa en muhafazakâr eşik (18). */
+    country: z.string().regex(/^[A-Z]{2}$/).optional(),
+    /** Serbest metin takma ad: YALNIZCA yetişkin bandı (ADR 0010); sunucu ad süzgecinden geçirir. 13 altı ve 13-17'de reddedilir. */
+    nickText: z.string().min(1).max(24).optional(),
   })
   .strict();
 export type AccountLinkProfile = z.infer<typeof AccountLinkProfile>;

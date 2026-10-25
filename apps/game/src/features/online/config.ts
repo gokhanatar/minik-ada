@@ -1,3 +1,4 @@
+import { parseAudienceMode, type AudienceMode } from "@minik/schema";
 import type { FirebaseRuntimeConfig } from "../../../../../packages/services-firebase/src/config";
 
 /**
@@ -34,3 +35,9 @@ export function readFirebaseConfig(env: BuildEnv): FirebaseRuntimeConfig | null 
 }
 
 export const cdnBase = (env: BuildEnv): string => s(env["VITE_CONTENT_CDN"]).replace(/\/+$/, "");
+
+/**
+ * Kitle kipi (ADR 0010): `VITE_AUDIENCE_MODE` = "mixed" (varsayılan) | "kids" (Kids Category: yaş ekranı atlanır, herkese 13
+ * altı kuralları). Ayrıştırma tek yerdedir (`parseAudienceMode`, sunucu `MINIK_AUDIENCE_MODE` ile aynı); tanınmayan değer `kids`.
+ */
+export const readAudienceMode = (env: BuildEnv): AudienceMode => parseAudienceMode(env["VITE_AUDIENCE_MODE"]);

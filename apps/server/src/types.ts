@@ -19,6 +19,14 @@ export interface ConsentDoc {
   policyVersion: string;
   method: string;
   at: Ms;
+  /** Dogrulanmis azami kapsam (VPC sonucu ya da kisinin kendi onayi); `consentScopes` bunun icinde ac/kapa yapar. */
+  approved?: Partial<Record<ConsentFeature, boolean>>;
+  /** Bekleyen VPC oturumu (`pending_verification`); webhook bununla eslesir. */
+  vpcSessionId?: string;
+  vpcExpiresAt?: Ms;
+  vpcUrl?: string | null;
+  /** Ebeveynden istenen kapsamlar (bekleme sirasinda). */
+  requested?: Partial<Record<ConsentFeature, boolean>>;
 }
 
 export type Trust = "verified" | "plausible" | "flagged" | "unverified";
@@ -31,6 +39,8 @@ export interface PlayerDoc {
   flags: Record<string, boolean>;
   visibility: Visibility;
   deleted?: boolean;
+  /** Kaba ulke (ISO alfa-2): yalnizca ebeveyn izni esigi icin (age-policy); yoksa en muhafazakar esik. */
+  country?: string;
 }
 
 export interface ProfileCard {
@@ -38,6 +48,8 @@ export interface ProfileCard {
   emblem: [number, number, number];
   snapshotVer: number;
   thumbPath: string | null;
+  /** Yalnizca yetiskin bandinda: ad suzgecinden gecmis serbest takma ad (ADR 0010). */
+  nickText?: string;
 }
 
 /** `players/{p}/private/save` (docs/40 §3.7): `SaveMeta` (tel sozlesmesi) + depolama alanlari. */

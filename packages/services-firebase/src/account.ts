@@ -7,6 +7,7 @@ import {
   type AccountState,
   type ConsentFeatures,
   type ConsentRecord,
+  type ConsentRequestOptions,
   type DeletionTicket,
   type ExportTicket,
   type LinkOutcome,
@@ -20,6 +21,7 @@ import {
   AccountLinkResponse,
   ConsentGetResponse,
   ConsentRequestResponse,
+  ConsentScopesResponse,
   OkResponse,
   ProfileActivateResponse,
   type AccountLinkProfile,
@@ -27,6 +29,7 @@ import {
   type ConsentGetRequest,
   type ConsentRequestRequest,
   type ConsentRevokeRequest,
+  type ConsentScopesRequest,
   type ProfileActivateRequest,
 } from "@minik/schema";
 import { callWire } from "./call-wire";
@@ -60,6 +63,7 @@ export class FirebaseAccountService implements AccountService {
   private deletionPending = false;
   private lastState: AccountState;
   private offAuth: Unsubscribe | null = null;
+  private profileReady = false;
 
   constructor(private readonly d: FirebaseAccountDeps) {
     this.identity = { playerId: d.playerId, deviceId: d.deviceId };
@@ -96,6 +100,24 @@ export class FirebaseAccountService implements AccountService {
     return a.isAnonymous() ? "guest" : "linked";
   }
 
+  /** `accountLink` çağrısı (yük ortak tel sözleşmesi, docs/40 §3.2 adım 3). `rekeyed` ise yerel kimlik güncellenir. */
+  private async callAccountLink(): Promise<LinkOutcome> {
+    const rt = this.d.runtime;
+    const request: AccountLinkRequest = {
+      requestId: `link-${this.identity.deviceId}-${rt.nowMs()}`.slice(0, 64),
+      playerId: this.identity.playerId,
+      deviceId: this.identity.deviceId,
+      ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
+      ...(this.d.profile ? { profile: this.d.profile() } : {}),
+    };
+    const raw = await rt.calls.call("accountLink", request);
+    const parsed = AccountLinkResponse.safeParse(raw);
+    if (!parsed.success) throw Object.assign(new Error("accountLink"), { code: "internal" });
+    const { playerId, rekeyed, hadCloudSave } = parsed.data;
+    if (rekeyed) this.identity = { playerId, deviceId: this.identity.deviceId };
+    return { playerId, rekeyed, hadCloudSave };
+  }
+
   async linkWithParent(provider: LinkProvider): Promise<ServiceResult<LinkOutcome>> {
     // Onay akışı (docs/29 §3.6) başlamadan kimlik bağlanmaz.
     if (this.d.consent.current().state === "none" || this.d.consent.current().state === "revoked") return sErr("consent_required");
@@ -105,22 +127,27 @@ export class FirebaseAccountService implements AccountService {
       const ident = await this.d.parentIdentity(provider);
       if (!ident) throw Object.assign(new Error("cancelled"), { code: "denied" });
       await rt.auth.linkParent(ident);
-      // Yuk bicimi ortak tel sozlesmesi (`@minik/schema` sync-wire, docs/40 §3.2 adim 3).
-      const request: AccountLinkRequest = {
-        requestId: `link-${this.identity.deviceId}-${rt.nowMs()}`.slice(0, 64),
-        playerId: this.identity.playerId,
-        deviceId: this.identity.deviceId,
-        ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
-        ...(this.d.profile ? { profile: this.d.profile() } : {}),
-      };
-      const raw = await rt.calls.call("accountLink", request);
-      const parsed = AccountLinkResponse.safeParse(raw);
-      if (!parsed.success) throw Object.assign(new Error("accountLink"), { code: "internal" });
-      const { playerId, rekeyed, hadCloudSave } = parsed.data;
-      if (rekeyed) this.identity = { playerId, deviceId: this.identity.deviceId };
+      const out = await this.callAccountLink();
+      this.profileReady = true;
       this.emit();
-      return { playerId, rekeyed, hadCloudSave };
+      return out;
     }, 30_000);
+  }
+
+  /**
+   * Onay talebinden ÖNCE sunucu profilini kurar ve etkinleştirir: sunucu kimliği `pid` özel talebinden alır
+   * (`requireProfile`), talep ise `profileActivate` ile profil varken yazılır. Profil belgesi yalnızca yaş bandı, takma ad
+   * kimlikleri ve amblem taşır; başka hiçbir veri onaydan önce yazılmaz. Misafir (anonim) kimlikle çalışır; ebeveyn kimliği
+   * sonra `linkWithParent` ile bağlanır. `profile` sağlanmamışsa (test/eski çağıran) atlanır.
+   */
+  private async ensureServerProfile(): Promise<ServiceResult<void>> {
+    if (this.profileReady || !this.d.profile) return sOk(undefined);
+    const linked = await guarded(() => this.callAccountLink(), 30_000);
+    if (!linked.ok) return linked;
+    const act = await this.activateProfile();
+    if (!act.ok) return act;
+    this.profileReady = true;
+    return sOk(undefined);
   }
 
   /**
@@ -143,6 +170,7 @@ export class FirebaseAccountService implements AccountService {
 
   async signOut(): Promise<ServiceResult<void>> {
     const r = await guarded(() => this.d.runtime.auth.signOut());
+    this.profileReady = false;
     this.d.consent.set(NO_CONSENT);
     this.emit();
     return r;
@@ -174,16 +202,33 @@ export class FirebaseAccountService implements AccountService {
     return sOk(rec);
   }
 
-  async requestConsent(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>> {
+  async requestConsent(features: ConsentFeatures, opts: ConsentRequestOptions = {}): Promise<ServiceResult<ConsentRecord>> {
     // Anonim kimlik ilk kez burada doğar (onay talebi = çevrim içi anahtarın ilk açılışı).
     const guest = await guarded(() => this.d.runtime.auth.ensureGuest());
     if (!guest.ok) return guest;
-    const request: ConsentRequestRequest = { playerId: this.identity.playerId, features: featuresToWire(features) };
+    const profile = await this.ensureServerProfile();
+    if (!profile.ok) return profile;
+    // Kimin onay vereceği sunucuda belirlenir (yaş bandı + ülke eşiği): 13 altı VPC oturumu, yetişkin doğrudan `granted`.
+    const request: ConsentRequestRequest = { playerId: this.identity.playerId, features: featuresToWire(features), ...(opts.parentContact ? { parentContact: opts.parentContact } : {}) };
     const r = await callWire(this.d.runtime, "consentRequest", request, ConsentRequestResponse);
     if (!r.ok) return r;
-    // Yanıt yalnızca durumu taşır; zaten verilmiş onayın anahtarlarını sunucudan oku (`granted` yalnızca webhook'la gelir).
-    if (r.value.state === "granted") return this.getConsent();
-    const rec: ConsentRecord = { state: r.value.state === "revoked" || r.value.state === "none" ? r.value.state : "pending", features: NO_CONSENT.features };
+    const session = r.value.session ? { sessionId: r.value.session.id, expiresAt: r.value.session.expiresAt, url: r.value.session.url } : undefined;
+    // Yanıt yalnızca durumu taşır; zaten verilmiş onayın anahtarlarını sunucudan oku (`granted` için ebeveyn izninde yalnızca webhook'la gelir).
+    if (r.value.state === "granted") {
+      const got = await this.getConsent();
+      return got.ok && session ? sOk({ ...got.value, vpc: session }) : got;
+    }
+    const rec: ConsentRecord = { state: r.value.state === "revoked" || r.value.state === "none" ? r.value.state : "pending", features: NO_CONSENT.features, ...(session ? { vpc: session } : {}) };
+    this.d.consent.set(rec);
+    this.emit();
+    return sOk(rec);
+  }
+
+  async updateConsentScopes(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>> {
+    const request: ConsentScopesRequest = { playerId: this.identity.playerId, features: featuresToWire(features) };
+    const r = await callWire(this.d.runtime, "consentScopes", request, ConsentScopesResponse);
+    if (!r.ok) return r;
+    const rec = recordFromWire(r.value);
     this.d.consent.set(rec);
     this.emit();
     return sOk(rec);

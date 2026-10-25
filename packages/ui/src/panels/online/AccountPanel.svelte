@@ -42,7 +42,7 @@
     {#if view.available}
       <div class="row">
         {#if view.consent === "none" || view.consent === "revoked"}
-          <IconButton icon="confirm" size={TARGET} variant="confirm" label={m.t("ui.online.consent.ask")} attention sleep={busy} onpress={() => run(() => source.requestConsent())} />
+          <IconButton icon="confirm" size={TARGET} variant="confirm" label={m.t("ui.online.consent.ask")} attention sleep={busy} onpress={() => run(() => source.openConsent())} />
         {:else if view.account !== "linked"}
           <IconButton icon="icon.nav.me" size={TARGET} variant="confirm" label={m.t("ui.online.account.link")} sleep={busy} onpress={() => run(() => source.link("google"))} />
         {:else}
@@ -51,6 +51,12 @@
         {/if}
       </div>
       <p class="sync" data-sync={view.sync}><Icon id="icon.act.recent" size={24} /> {m.t(`ui.online.sync.state.${view.sync}`)}</p>
+      {#if view.consent === "granted" || view.consent === "pending"}
+        <div class="row"><IconButton icon="icon.nav.me" size={TARGET} label={m.t("ui.online.consent.manage")} sleep={busy} onpress={() => run(() => source.openConsent())} /></div>
+      {/if}
+      {#if view.ageBand !== null && !view.kidsMode}
+        <div class="row"><IconButton icon="icon.book.gift" size={TARGET} label={m.t("ui.online.age.change")} sleep={busy} onpress={() => run(() => source.changeAge())} /></div>
+      {/if}
     {:else}
       <div class="empty" role="status"><Icon id="icon.place.warning" size={48} /><span class="sr-only">{m.t("ui.online.unavailable")}</span></div>
     {/if}

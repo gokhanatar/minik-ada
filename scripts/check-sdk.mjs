@@ -142,7 +142,7 @@ for (const f of walk(root, [])) {
     for (const m of text.matchAll(IMPORT_RE)) {
       const spec = m[1];
       // features/online içindeki dinamik yükleme bölgesi: depcruise yalnız dinamik importu zorlar, varsayılan derlemede ağaçtan atılır.
-      const dynZone = /^apps\/game\/src\/features\/online\/(compose|config|qr|sources|host)\.ts$/.test(rel.replace(/\\/g, "/"));
+      const dynZone = /^apps\/game\/src\/features\/online\/(compose|config|qr|sources|host|parent-identity)\.ts$/.test(rel.replace(/\\/g, "/"));
       if (!dynZone && /services-firebase|apps\/server|@minik\/server/.test(spec)) hits.push(`${rel}: hariç tutulan çevrimiçi katmanı içe aktarıyor: ${spec}`);
       else if (!spec.startsWith(".")) flag(rel, spec);
     }

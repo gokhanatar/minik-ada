@@ -3,7 +3,10 @@ import {
   BackupRestoreRequest,
   ConsentGetRequest,
   ConsentRequestRequest,
+  ConsentScopesRequest,
+  consentModeFor,
   FriendBlockRequest,
+  ModerationCheckRequest,
   ReportRequest,
   StickerDismissRequest,
   StickerLeaveRequest,
@@ -13,6 +16,9 @@ import {
   type BackupRestoreResponse,
   type ConsentGetResponse,
   type ConsentRequestResponse,
+  type ConsentScopesResponse,
+  type EmptyResponse,
+  type ModerationCheckResponse,
   type ReportResponse,
   type StickerLeaveResponse,
   type SyncResolveResponse,
@@ -20,8 +26,10 @@ import {
 import { CONSENT_FEATURES, STICKER_IDS, VISIBILITIES, type ConsentFeature, type Visibility } from "../config";
 import { fail, ok, type Caller, type Res } from "../ports";
 import { checkNameServer } from "../pure/moderation";
-import type { ConsentDoc, DeletionRequestDoc, DeviceDoc, PlayerDoc, ReactionDoc, ReportDoc, SaveMetaDoc, VisitDoc } from "../types";
-import { hasConsent, idempotent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
+import type { AccountDoc, ConsentDoc, DeletionRequestDoc, DeviceDoc, IslandMetaDoc, PlayerDoc, ReactionDoc, ReportDoc, SaveMetaDoc, VisitDoc } from "../types";
+import { VpcUnavailableError } from "../vpc/provider";
+import { consentReconcile } from "./account";
+import { bandOf, hasConsent, idempotent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
 import { onDeletionRequested } from "./lifecycle";
 import { onReportCreated } from "./moderation";
 import { friendRemove, onReactionCreated, onVisitCreated } from "./social";
@@ -41,14 +49,31 @@ export async function consentGet(env: Env, caller: Caller, raw?: unknown): Promi
     if (!parsed.success) return fail("bad_request");
     if (parsed.data.playerId !== me.value.id) return fail("not_owner");
   }
+  // Bekleyen VPC oturumu varsa saglayiciya sor (webhook gecikmesi / emulatorde sahte dogrulama).
+  await consentReconcile(env, caller.uid, me.value.id);
   const doc = await env.deps.db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id));
   if (!doc) return ok(null);
-  // Tel bicimi: eksik anahtarlar `false`; sunucuya ozgu alanlar (`requested`) cikmaz.
-  const features = Object.fromEntries(CONSENT_FEATURES.map((f) => [f, doc.features[f] === true])) as Record<ConsentFeature, boolean>;
-  return ok({ state: doc.state, features, policyVersion: doc.policyVersion, method: doc.method, at: doc.at });
+  // Tel bicimi: eksik anahtarlar `false`; sunucuya ozgu alanlar (`requested`, `approved`, VPC oturumu) cikmaz.
+  return ok(wireRecord(doc));
 }
 
-/** Onay baslatma: dogrulanabilir ebeveyn onayi (VPC) bekleme durumu. `granted` yalniz webhook ile gelir. */
+type Scopes = Partial<Record<ConsentFeature, boolean>>;
+type LooseScopes = { [K in ConsentFeature]?: boolean | undefined };
+const allScopes = (src: LooseScopes): Record<ConsentFeature, boolean> => Object.fromEntries(CONSENT_FEATURES.map((f) => [f, src[f] === true])) as Record<ConsentFeature, boolean>;
+/** Yalnizca `true` olan kapsamlar. */
+const onlyTrue = (src: LooseScopes): Scopes => Object.fromEntries(CONSENT_FEATURES.filter((f) => src[f] === true).map((f) => [f, true])) as Scopes;
+/** docs/29 s3.6 adim 6: `friendsVisit` kapaliyken `receiveStickers` ve `publishPlans` secilemez. */
+const scopesConsistent = (f: LooseScopes): boolean => f.friendsVisit === true || (f.receiveStickers !== true && f.publishPlans !== true);
+
+const wireRecord = (doc: ConsentDoc) => ({ state: doc.state, features: allScopes(doc.features), policyVersion: doc.policyVersion, method: doc.method, at: doc.at });
+
+/**
+ * Onay talebi (docs/29 s3.6 adim 5-6; ADR 0010 madde 4). Kimin onay verecegi yas bandi + ulke esigiyle SUNUCUDA belirlenir
+ * (`consentModeFor`): 13 alti her zaman dogrulanabilir ebeveyn izni (VPC) -> `pending_verification` + saglayici oturumu,
+ * `granted` yalniz webhook ile gelir; yetiskin (ve esigi gecmis 13-17) kendi onayini tek ekranda verir -> dogrudan `granted`.
+ * Verilmis onayin ustune yeni kapsam istenirse: ebeveyn izni gereken profilde yeni VPC oturumu (mevcut kapsamlar kesilmez),
+ * kendi onayi profilde dogrudan eklenir.
+ */
 export async function consentRequest(env: Env, caller: Caller, raw: unknown): Promise<Res<ConsentRequestResponse>> {
   const { db, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
@@ -57,11 +82,85 @@ export async function consentRequest(env: Env, caller: Caller, raw: unknown): Pr
   if (!parsed.success) return fail("bad_request");
   if (parsed.data.playerId !== me.value.id) return fail("not_owner");
   const input = parsed.data;
-  const cur = await db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id));
-  if (cur?.state === "granted") return ok({ state: "granted" });
-  const doc: ConsentDoc & { requested: unknown } = { state: "pending_verification", features: {}, policyVersion: cur?.policyVersion ?? "0", method: String(input.method ?? "pending").slice(0, 32), at: clock.nowMs(), requested: input.features ?? {} };
-  await db.set(paths.consent(caller.uid, me.value.id), doc);
-  return ok({ state: "pending_verification" });
+  const requested = onlyTrue(input.features);
+  const path = paths.consent(caller.uid, me.value.id);
+  const cur = await db.get<ConsentDoc>(path);
+  // Tutarlilik verilmis kapsamlarla birlikte aranir (yukseltmede yalniz yeni kapsam gonderilebilir).
+  if (!scopesConsistent({ ...(cur?.state === "granted" ? cur.features : {}), ...requested })) return fail("bad_scopes");
+  const acc = await db.get<AccountDoc>(paths.account(caller.uid));
+  const policyVersion = cur?.policyVersion && cur.policyVersion !== "0" ? cur.policyVersion : (acc?.policyVersion ?? "0");
+  const band = bandOf(env, me.value);
+  const mode = consentModeFor(band, me.value.country);
+  const now = clock.nowMs();
+
+  if (mode === "self") {
+    // Kisinin kendi onayi: tek ekran, kapsamlar. Var olan kapsamlar korunur, istenenler eklenir.
+    const features = allScopes({ ...(cur?.state === "granted" ? cur.features : {}), ...requested });
+    const approved = allScopes({ ...(cur?.approved ?? {}), ...features });
+    if (!scopesConsistent(features)) return fail("bad_scopes");
+    await db.set(path, { state: "granted", features, approved, policyVersion, method: band === "adult" ? "self_adult" : "self_teen", at: now } satisfies ConsentDoc);
+    return ok({ state: "granted" });
+  }
+
+  const verified = cur?.state === "granted" ? (cur.approved ?? cur.features) : {};
+  const extra = Object.fromEntries(Object.keys(requested).filter((f) => verified[f as ConsentFeature] !== true).map((f) => [f, true])) as Scopes;
+  if (cur?.state === "granted" && Object.keys(extra).length === 0) return ok({ state: "granted" });
+
+  // Ayni bekleyen oturum varsa yeniden kullanilir (yeniden deneme yeni oturum acmaz).
+  if (cur?.vpcSessionId !== undefined && (cur.vpcExpiresAt ?? 0) > now && (cur.state === "pending_verification" || cur.state === "granted")) {
+    return ok({ state: cur.state, session: { id: cur.vpcSessionId, expiresAt: cur.vpcExpiresAt ?? now, url: cur.vpcUrl ?? null } });
+  }
+  let session;
+  try {
+    session = await env.vpc.start({ uid: caller.uid, playerId: me.value.id, features: cur?.state === "granted" ? extra : requested, policyVersion, ...(input.parentContact ? { parentContact: input.parentContact } : {}) });
+  } catch (e) {
+    if (e instanceof VpcUnavailableError) return fail("vpc_unavailable", e.reason);
+    throw e;
+  }
+  // Ebeveyn e-postasi (`parentContact`) hicbir yere yazilmaz; yalniz saglayiciya gitti.
+  const pending = { vpcSessionId: session.id, vpcExpiresAt: session.expiresAt, vpcUrl: session.url, requested: cur?.state === "granted" ? extra : requested };
+  if (cur?.state === "granted") {
+    await db.set(path, { ...cur, ...pending, at: now } satisfies ConsentDoc);
+    return ok({ state: "granted", session: { id: session.id, expiresAt: session.expiresAt, url: session.url } });
+  }
+  const doc: ConsentDoc = { state: "pending_verification", features: {}, policyVersion, method: String(input.method ?? session.method).slice(0, 32), at: now, ...pending };
+  await db.set(path, doc);
+  return ok({ state: "pending_verification", session: { id: session.id, expiresAt: session.expiresAt, url: session.url } });
+}
+
+/**
+ * Izin kapsamlarini ac/kapa (ebeveyn alani; docs/33 s4 `features`). Kapatmak her zaman serbest. Dogrulanmis kapsamin OTESINDE
+ * acmak: ebeveyn izni gereken profilde `scope_not_verified` (yeni `consentRequest` + dogrulama); kendi onayi profilde serbest.
+ * `friendsVisit` kapaninca gorunurluk `private` olur (kurallar bunu zaten ister).
+ */
+export async function consentScopes(env: Env, caller: Caller, raw: unknown): Promise<Res<ConsentScopesResponse>> {
+  const { db, clock } = env.deps;
+  const me = await requireProfile(env.deps, caller);
+  if (!me.ok) return me;
+  const parsed = ConsentScopesRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  if (parsed.data.playerId !== me.value.id) return fail("not_owner");
+  const wanted = parsed.data.features;
+  const path = paths.consent(caller.uid, me.value.id);
+  const cur = await db.get<ConsentDoc>(path);
+  if (cur?.state !== "granted") return fail("consent_required");
+  if (!scopesConsistent(wanted)) return fail("bad_scopes");
+  const mode = consentModeFor(bandOf(env, me.value), me.value.country);
+  const approved = allScopes(cur.approved ?? cur.features);
+  for (const f of CONSENT_FEATURES) {
+    if (wanted[f] && !approved[f]) {
+      if (mode === "parent") return fail("scope_not_verified");
+      approved[f] = true;
+    }
+  }
+  const next: ConsentDoc = { ...cur, features: allScopes(wanted), approved, at: clock.nowMs() };
+  await db.set(path, next);
+  if (cur.features.friendsVisit === true && !wanted.friendsVisit) {
+    await db.update(paths.player(me.value.id), { visibility: "private" });
+    const isl = await db.get<IslandMetaDoc>(paths.island(me.value.id));
+    if (isl) await db.update(paths.island(me.value.id), { visibility: "private" });
+  }
+  return ok(wireRecord(next));
 }
 
 export async function accountDelete(env: Env, caller: Caller, input: { requestId: string }): Promise<Res<{ requestId: string; executeAfter: number }>> {
@@ -162,7 +261,7 @@ export async function friendBlock(env: Env, caller: Caller, raw: unknown): Promi
   return friendRemove(env, caller, { friendId: parsed.data.friendId, block: true });
 }
 
-export async function visitRecord(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
+export async function visitRecord(env: Env, caller: Caller, raw: unknown): Promise<Res<EmptyResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -170,13 +269,16 @@ export async function visitRecord(env: Env, caller: Caller, raw: unknown): Promi
   const parsed = VisitRecordRequest.safeParse(raw);
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
-  const id = ids.random(10);
-  await db.set(`visits/${id}`, { visitorId: me.value.id, hostId: input.hostId, snapshotVer: input.snapshotVer, at: clock.nowMs() } satisfies VisitDoc);
-  const r = await onVisitCreated(env, id);
-  return r === "kept" ? ok(undefined) : fail("not_friend");
+  // Yeniden deneme ikinci bir ziyaret belgesi yazmaz.
+  return idempotent<EmptyResponse>(env.deps, caller.uid, input.requestId, async () => {
+    const id = ids.random(10);
+    await db.set(`visits/${id}`, { visitorId: me.value.id, hostId: input.hostId, snapshotVer: input.snapshotVer, at: clock.nowMs() } satisfies VisitDoc);
+    const r = await onVisitCreated(env, id);
+    return r === "kept" ? ok({}) : fail("not_friend");
+  });
 }
 
-/** `sticker`: `STICKER_IDS` sirasi (istemci sozlesmesi). Tepki hem `reactions` hem sahibin `inbox` kutusuna yazilir. */
+/** `sticker`: `STICKER_IDS` sirasi (istemci sozlesmesi). Tepki hem `reactions` hem sahibin `inbox` kutusuna yazilir. Istemci `reactions`a DOGRUDAN yazamaz (kurallar kapali): tek yol bu cagrilabilir islem. */
 export async function stickerLeave(env: Env, caller: Caller, raw: unknown): Promise<Res<StickerLeaveResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await requireProfile(env.deps, caller);
@@ -187,12 +289,15 @@ export async function stickerLeave(env: Env, caller: Caller, raw: unknown): Prom
   const stickerId = STICKER_IDS[input.sticker];
   if (stickerId === undefined) return fail("bad_sticker");
   if (!(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
-  const id = ids.random(10);
-  const doc: ReactionDoc = { fromPlayerId: me.value.id, toPlayerId: input.hostId, stickerId, cell: input.cell, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}), state: "new", createdAt: clock.nowMs(), viaCallable: true };
-  await db.set(`reactions/${id}`, doc);
-  if ((await onReactionCreated(env, id, { fromCallable: true })) !== "kept") return fail("rejected");
-  await db.set(`players/${input.hostId}/inbox/${id}`, { reactionId: id, fromPlayerId: me.value.id, sticker: input.sticker, cell: input.cell, state: "new", at: clock.nowMs() });
-  return ok({ id });
+  // Yeniden deneme ikinci bir cikartma gondermez ve gunluk kotayi tekrar harcamaz.
+  return idempotent<StickerLeaveResponse>(env.deps, caller.uid, input.requestId, async () => {
+    const id = ids.random(10);
+    const doc: ReactionDoc = { fromPlayerId: me.value.id, toPlayerId: input.hostId, stickerId, cell: input.cell, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}), state: "new", createdAt: clock.nowMs(), viaCallable: true };
+    await db.set(`reactions/${id}`, doc);
+    if ((await onReactionCreated(env, id, { fromCallable: true })) !== "kept") return fail("rejected");
+    await db.set(`players/${input.hostId}/inbox/${id}`, { reactionId: id, fromPlayerId: me.value.id, sticker: input.sticker, cell: input.cell, state: "new", at: clock.nowMs() });
+    return ok({ id });
+  });
 }
 
 export async function stickerDismiss(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
@@ -217,17 +322,21 @@ export async function visibilitySet(env: Env, caller: Caller, input: { visibilit
   if (!(VISIBILITIES as readonly string[]).includes(v)) return fail("bad_visibility");
   if (v !== "private" && !(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
   const p: PlayerDoc = me.value;
-  if (v === "public" && !(p.ageBand === "adult" && p.flags["adultVerified"] === true)) return fail("public_not_allowed");
+  if (v === "public" && !(bandOf(env, p) === "adult" && p.flags["adultVerified"] === true)) return fail("public_not_allowed");
   await env.deps.db.update(paths.player(me.value.id), { visibility: v });
   return ok({ visibility: v });
 }
 
-/** Sunucu ad suzgeci (core ile ayni kod + genisletilmis liste). Kimlik gerekmez, App Check gerekir. */
-export function moderationCheck(env: Env, caller: Caller, input: { text: string }): Res<{ allowed: boolean; code: string | null }> {
+/**
+ * Sunucu ad suzgeci (core ile ayni kod + genisletilmis liste). Kimlik gerekmez, App Check gerekir. Tel sozlesmesi tek:
+ * `ModerationCheckRequest` -> `ModerationCheckResponse` (`@minik/schema`, docs/33 s3.4): `approved` | `rejected` + kategori.
+ */
+export function moderationCheck(env: Env, caller: Caller, raw: unknown): Res<ModerationCheckResponse> {
   if (!caller.appCheck) return fail("app_check_required");
-  if (typeof input.text !== "string" || input.text.length > 200) return fail("bad_request");
-  const v = checkNameServer(input.text, env.content, env.extraLists);
-  return ok({ allowed: v.ok, code: v.ok ? null : v.code });
+  const parsed = ModerationCheckRequest.safeParse(raw);
+  if (!parsed.success) return fail("bad_request");
+  const v = checkNameServer(parsed.data.text, env.content, env.extraLists);
+  return ok(v.ok ? { status: "approved", category: null } : { status: "rejected", category: (v.category ?? v.code).slice(0, 32) });
 }
 
 export async function report(env: Env, caller: Caller, raw: unknown): Promise<Res<ReportResponse>> {
@@ -237,12 +346,15 @@ export async function report(env: Env, caller: Caller, raw: unknown): Promise<Re
   const parsed = ReportRequest.safeParse(raw);
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
-  const id = ids.random(10);
-  const doc: ReportDoc = { reporterPid: me.value.id, targetType: input.targetType, targetId: input.targetId, category: input.category, ...(input.note !== undefined ? { note: input.note } : {}), createdAt: clock.nowMs() };
-  await db.set(`reports/${id}`, doc);
-  await onReportCreated(env, id);
-  const kept = await db.get(`reports/${id}`);
-  return kept ? ok({ id }) : fail("bad_request");
+  // Yeniden deneme ikinci bir sikayet belgesi acmaz.
+  return idempotent<ReportResponse>(env.deps, caller.uid, input.requestId, async () => {
+    const id = ids.random(10);
+    const doc: ReportDoc = { reporterPid: me.value.id, targetType: input.targetType, targetId: input.targetId, category: input.category, ...(input.note !== undefined ? { note: input.note } : {}), createdAt: clock.nowMs() };
+    await db.set(`reports/${id}`, doc);
+    await onReportCreated(env, id);
+    const kept = await db.get(`reports/${id}`);
+    return kept ? ok({ id }) : fail("bad_request");
+  });
 }
 
 const EVENT_NAME = /^[a-z0-9_.]{1,48}$/;
@@ -252,6 +364,8 @@ export async function analyticsIngest(env: Env, caller: Caller, input: { events:
   const { blobs, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
+  // Onaysiz hicbir veri islenmez (C-02): istemci de ayni kosulda gonderir (`FirstPartyAnalytics.uploadAllowed`).
+  if ((await env.deps.db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id)))?.state !== "granted") return fail("consent_required");
   if (!Array.isArray(input.events) || input.events.length > 200) return fail("bad_request");
   const rl = await rateLimit(env.deps, "analytics", me.value.id);
   if (!rl.ok) return rl;

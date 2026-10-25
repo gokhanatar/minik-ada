@@ -8,6 +8,7 @@ import type { ServerContent } from "../pure/content";
 import { buildCatalog, type AppStoreVerifier, type PlayVerifier, type VerifiedPurchase } from "../pure/purchase";
 import type { AccountDoc, ConsentDoc, FriendDoc, PlayerDoc, ProfileCard } from "../types";
 import type { ConsentFeature, AgeBand } from "../config";
+import { EmulatorVpcProvider } from "../vpc";
 
 /** Test destegi: bellek ici ortam, sahte magaza dogrulayicilari, tohum belgeleri, gercek `.minik` dosyalari. */
 
@@ -56,15 +57,20 @@ export interface TestEnv {
   appStore: FakeAppStore;
   play: FakePlay;
   deletedUsers: string[];
+  vpc: EmulatorVpcProvider;
 }
 
-export function makeEnv(): TestEnv {
+export const VPC_SECRET = "test-vpc-secret";
+
+export function makeEnv(over: Partial<Pick<Env, "audienceMode">> = {}): TestEnv {
   const clock = new ManualClock(Date.UTC(2026, 9, 1));
   const deps = memoryDeps(clock);
   const content = repoContent();
   const appStore = new FakeAppStore();
   const play = new FakePlay();
   const deletedUsers: string[] = [];
+  let vpcN = 0;
+  const vpc = new EmulatorVpcProvider({ secret: VPC_SECRET, nowMs: () => clock.nowMs(), newId: () => `s${++vpcN}` });
   const env: Env = {
     deps,
     content,
@@ -73,8 +79,10 @@ export function makeEnv(): TestEnv {
     catalog: buildCatalog(content),
     verifiers: { appstore: appStore, play },
     auth: { deleteUser: async (uid) => void deletedUsers.push(uid) },
+    vpc,
+    audienceMode: over.audienceMode ?? "mixed",
   };
-  return { env, db: deps.db, blobs: deps.blobs, clock, appStore, play, deletedUsers };
+  return { env, db: deps.db, blobs: deps.blobs, clock, appStore, play, deletedUsers, vpc };
 }
 
 export const caller = (uid: string, playerId: string | null, extra: Partial<Caller> = {}): Caller => ({ uid, playerId, ageBand: "under_13", moderator: false, appCheck: true, ...extra });
@@ -87,6 +95,7 @@ export interface SeedOptions {
   createdDaysAgo?: number;
   adultVerified?: boolean;
   visibility?: PlayerDoc["visibility"];
+  country?: string;
 }
 
 /** Hesap + oyuncu + profil karti + onay. */
@@ -95,7 +104,7 @@ export async function seedPlayer(t: TestEnv, o: SeedOptions): Promise<void> {
   const created = now - (o.createdDaysAgo ?? 30) * 86_400_000;
   const acc = (await t.db.get<AccountDoc>(`accounts/${o.uid}`)) ?? { profiles: [], locale: "tr", policyVersion: "1", createdAt: created, deletion: { state: "none", requestId: null } };
   await t.db.set(`accounts/${o.uid}`, { ...acc, profiles: [...acc.profiles, o.pid] });
-  await t.db.set(`players/${o.pid}`, { ownerUid: o.uid, ageBand: o.ageBand ?? "under_13", createdAt: created, trust: "plausible", flags: { adultVerified: o.adultVerified ?? false }, visibility: o.visibility ?? "private" } satisfies PlayerDoc);
+  await t.db.set(`players/${o.pid}`, { ownerUid: o.uid, ageBand: o.ageBand ?? "under_13", createdAt: created, trust: "plausible", flags: { adultVerified: o.adultVerified ?? false }, visibility: o.visibility ?? "private", ...(o.country ? { country: o.country } : {}) } satisfies PlayerDoc);
   await t.db.set(`profiles/${o.pid}`, { nick: { adjId: "nick.adj.parlak_01", nounId: "x" }, emblem: [1, 2, 3], snapshotVer: 0, thumbPath: null } satisfies ProfileCard);
   const features: ConsentDoc["features"] = {};
   for (const f of o.features ?? []) features[f] = true;
@@ -140,3 +149,7 @@ export function beginReq(o: { requestId: string; deviceId: string; seq: number; 
     ...(o.platform ? { platform: o.platform } : {}),
   };
 }
+
+/** Benzersiz `requestId` (idempotency anahtari kalibi `[A-Za-z0-9_-]{8,64}`). */
+let ridN = 0;
+export const rid = (tag = "req"): string => `${tag}-t${String(++ridN).padStart(6, "0")}`;

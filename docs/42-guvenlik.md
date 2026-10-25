@@ -380,7 +380,7 @@ Tüm ayrıştırıcılar: istisna fırlatmaz (`Result` döner), tavan üstü bel
 | Yetkilendirme | Güvenlik Kuralları: varsayılan ret, sahiplik, onay ve yaş bandı kapıları, alan beyaz listesi |
 | Sunucu-otoriter veriler | yalnızca Functions yazar: cüzdan, yetki, arkadaşlık, yayın, `current` kayıt |
 | Hız sınırları | uç nokta başına, profil + cihaz + IP kovaları; aşımda `rate_limited`; sayılar docs/29, docs/33, docs/40 |
-| İdempotency | her durum değiştiren çağrıda `requestId` |
+| İdempotency | belge oluşturan/durum tüketen her çağrıda `requestId` (`accountLink`, `syncBegin`, `syncResolve`, `purchaseVerify`, `pairing*`, `parentCode*`, `visitRecord`, `stickerLeave`, `report`); doğal idempotent olanlarda (`friendResolve/Remove/Block`, `stickerDismiss`) yok |
 | Girdi doğrulama | Functions girişinde Zod; `core` doğrulayıcıları |
 | Eşleşme belirteçleri | 128 bit rastgele, kısa ömür, tek kullanım; QR'da kimlik yok (docs/29 §4) |
 | Ziyaret/derin bağlantı belirteçleri | tahmin edilemez, iptal edilebilir (plan §13 madde 88) |
@@ -439,6 +439,8 @@ Bu liste tasarım denetimidir. Politika metinleri değişir; yayın adayı önce
 | G6 | İçerik derecelendirme anketi (IARC) | docs/64 |
 | G7 | Konum izni çocuklara yönelik uygulamada istenmez | istenmez |
 | G8 | Otomatik yedekleme içeriği | kişisel veri yok; yalnızca oyun kaydı (docs/41 §3.8) |
+
+**Karma kitle (ADR 0010, B2):** öneri App Store genel kategori + yaş derecesi 4+ (Kids Category değil), Google Play hedef kitle "karma" (Families politikası uygulanır); son karar ürün sahibinde. Kids Category seçilirse `audienceMode = "kids"` (`VITE_AUDIENCE_MODE=kids` + sunucu `MINIK_AUDIENCE_MODE=kids`) tüm kullanıcılara 13 altı kurallarını uygular: yaş ekranı atlanır, doğrulanabilir ebeveyn izni (VPC) şart, kapalı küme takma ad, `public` yok. Varsayılan "Yakında" derlemesinde yaş ekranı hiç çıkmaz (`e2e/yakinda.spec.ts`, `network.spec.ts`; çevrim içi katman ve panelleri `VITE_ONLINE=1` dışında yüklenmez). Kategori seçimi bağlayıcıdır (A9): iki kipin sunucu davranışı `age-policy` ve `age-consent.test.ts` ile sınanır.
 
 **1.5'te listeyi değiştirenler:** veri toplama beyanları (hesap, onay, anlık görüntü), UGC ve kullanıcılar arası etkileşim anket yanıtları, ebeveyn onayı mekanizması, moderasyon ve şikâyet yolu beyanı. Her biri G14 kapısında yeniden işaretlenir.
 

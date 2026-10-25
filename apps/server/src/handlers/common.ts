@@ -1,9 +1,11 @@
-import type { PlausibilityLimits, RateLimitName, ConsentFeature } from "../config";
+import type { AgeBand, PlausibilityLimits, RateLimitName, ConsentFeature } from "../config";
 import { fail, ok, type Caller, type Deps, type Doc, type Res } from "../ports";
 import type { ServerContent } from "../pure/content";
 import type { ProductCatalog, Verifiers } from "../pure/purchase";
 import { consumeRate, rateConfig, rateDocPath } from "../pure/rate-limit";
 import type { nameFilter } from "@minik/core";
+import { effectiveBand, type AudienceMode } from "@minik/schema";
+import type { VpcProvider } from "../vpc/provider";
 import type { ConsentDoc, IdempotencyDoc, PlayerDoc, RateLimitDoc } from "../types";
 
 /** Tum islemcilerin paylastigi ortam: portlar + icerik gorunumu + yapilandirma. */
@@ -18,7 +20,14 @@ export interface Env {
   verifiers: Verifiers;
   /** Firebase Auth yonetimi (hesap silme). */
   auth: { deleteUser(uid: string): Promise<void> };
+  /** Dogrulanabilir ebeveyn izni saglayicisi (saglayicidan bagimsiz arayuz; emulatorde sahte). */
+  vpc: VpcProvider;
+  /** `mixed` (varsayilan) | `kids` (Kids Category: herkese 13 alti kurallari). Tek yapilandirma noktasi: `parseAudienceMode`. */
+  audienceMode: AudienceMode;
 }
+
+/** Profilin gecerli bandi: `kids` kipinde beyan edilen bant yok sayilir (hepsi `under_13`). */
+export const bandOf = (env: Pick<Env, "audienceMode">, p: { ageBand: AgeBand }): AgeBand => effectiveBand(env.audienceMode, p.ageBand);
 
 export const paths = {
   account: (uid: string) => `accounts/${uid}`,

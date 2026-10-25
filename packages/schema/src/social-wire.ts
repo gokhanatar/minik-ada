@@ -1,9 +1,13 @@
 import { z } from "zod";
+import { RequestId } from "./sync-wire";
 
 /**
  * Sosyal TEL sözleşmesi (docs/29 §3.8–3.10, docs/33 §3.5): arkadaşlık (QR / ebeveyn kodu), ziyaret kaydı,
  * çıkartma, şikâyet. İstemci (`services-firebase`), sunucu (`apps/server`) ve sahte sunucu AYNI şemaları kullanır.
  * Hata kodları (neden) sunucu işleyicilerinin `fail()` kodlarıdır; sınıflandırma için bkz. `wire-errors`.
+ * `requestId` (docs/40 §3.10): yeniden denemenin yeni belge/kota harcamaması için, belge OLUŞTURAN ya da tek kullanımlık
+ * durum tüketen çağrılarda zorunludur (`pairing*`, `parentCode*`, `visitRecord`, `stickerLeave`, `report`). Doğal olarak
+ * idempotent olanlarda (`friendResolve`, `friendRemove`, `friendBlock`, `stickerDismiss`) yoktur.
  */
 
 const Id = z.string().min(1).max(128);
@@ -18,6 +22,8 @@ export const ProfileCardWire = z
     emblem: z.tuple([z.number(), z.number(), z.number()]),
     snapshotVer: z.number().int().nonnegative(),
     thumbPath: z.string().nullable(),
+    /** Yetişkin profilin serbest takma adı (ad süzgecinden geçmiş); 13 altı izleyiciye hiç gönderilmez. */
+    nickText: z.string().min(1).max(24).optional(),
   })
   .strict();
 export type ProfileCardWire = z.infer<typeof ProfileCardWire>;
@@ -28,7 +34,7 @@ export type FriendRequestState = z.infer<typeof FriendRequestState>;
 // ---- Yol A: yan yana QR ----------------------------------------------------------------------
 
 /** `pairingCreate()`: 120 sn geçerli, tek kullanımlık. Ham belirteç sunucuda saklanmaz (özeti saklanır). */
-export const PairingCreateRequest = z.object({}).strict();
+export const PairingCreateRequest = z.object({ requestId: RequestId }).strict();
 export type PairingCreateRequest = z.infer<typeof PairingCreateRequest>;
 export const PairingCreateResponse = z.object({ pairingId: Id, token: z.string().min(1), expiresAt: z.number().nonnegative() }).strict();
 export type PairingCreateResponse = z.infer<typeof PairingCreateResponse>;
@@ -54,13 +60,13 @@ export function decodePairingPayload(s: string): PairingPayload | null {
 }
 
 /** `pairingRedeem({pairingId, token})`: tarayan cihaz. Yanıt: ev sahibinin kartı + eşleşme işareti. */
-export const PairingRedeemRequest = z.object({ pairingId: Id, token: z.string().min(1) }).strict();
+export const PairingRedeemRequest = z.object({ requestId: RequestId, pairingId: Id, token: z.string().min(1) }).strict();
 export type PairingRedeemRequest = z.infer<typeof PairingRedeemRequest>;
 export const PairingRedeemResponse = z.object({ host: ProfileCardWire, mark: PairingMark }).strict();
 export type PairingRedeemResponse = z.infer<typeof PairingRedeemResponse>;
 
 /** `pairingConfirm({pairingId, mark})`: ev sahibi, karşı ekrandaki işareti seçer. Doğruysa iki taraf için istek açılır. */
-export const PairingConfirmRequest = z.object({ pairingId: Id, mark: PairingMark }).strict();
+export const PairingConfirmRequest = z.object({ requestId: RequestId, pairingId: Id, mark: PairingMark }).strict();
 export type PairingConfirmRequest = z.infer<typeof PairingConfirmRequest>;
 /** `fromPlayerId`: isteği başlatan (taranan değil, tarayan) profil; ev sahibi istemci onu yanıttan öğrenir. */
 export const PairingConfirmResponse = z.object({ requestId: Id, fromPlayerId: Id }).strict();
@@ -68,13 +74,13 @@ export type PairingConfirmResponse = z.infer<typeof PairingConfirmResponse>;
 
 // ---- Yol B: ebeveyn kodu ---------------------------------------------------------------------
 
-export const ParentCodeCreateRequest = z.object({}).strict();
+export const ParentCodeCreateRequest = z.object({ requestId: RequestId }).strict();
 export type ParentCodeCreateRequest = z.infer<typeof ParentCodeCreateRequest>;
 /** 8 karakterli kod (karışan karakterler çıkarılmış 31 harflik alfabe), 48 saat, tek kullanımlık. */
 export const ParentCodeCreateResponse = z.object({ code: z.string().regex(/^[A-Z2-9]{8}$/), expiresAt: z.number().nonnegative() }).strict();
 export type ParentCodeCreateResponse = z.infer<typeof ParentCodeCreateResponse>;
 
-export const ParentCodeRedeemRequest = z.object({ code: z.string().min(1).max(32) }).strict();
+export const ParentCodeRedeemRequest = z.object({ requestId: RequestId, code: z.string().min(1).max(32) }).strict();
 export type ParentCodeRedeemRequest = z.infer<typeof ParentCodeRedeemRequest>;
 export const ParentCodeRedeemResponse = z.object({ requestId: Id, host: ProfileCardWire }).strict();
 export type ParentCodeRedeemResponse = z.infer<typeof ParentCodeRedeemResponse>;
@@ -100,7 +106,7 @@ export type EmptyResponse = z.infer<typeof EmptyResponse>;
 // ---- Ziyaret ve çıkartma ---------------------------------------------------------------------
 
 /** `visitRecord({hostId, snapshotVer})`: yalnızca `active` arkadaş adası için kayıt tutulur; ev sahibine gösterilmez. */
-export const VisitRecordRequest = z.object({ hostId: Id, snapshotVer: z.number().int().nonnegative() }).strict();
+export const VisitRecordRequest = z.object({ requestId: RequestId, hostId: Id, snapshotVer: z.number().int().nonnegative() }).strict();
 export type VisitRecordRequest = z.infer<typeof VisitRecordRequest>;
 
 /** Çıkartma sayısı (docs/29 §3.10): sıra `social.sticker.*` kümesinin sırasıdır. */
@@ -110,7 +116,7 @@ export const STICKER_COUNT = 8;
  * `cell` zemin hücresi, `targetUid` isteğe bağlı nesne. Sıra aralığı sunucuda `bad_sticker` ile denetlenir.
  */
 export const StickerLeaveRequest = z
-  .object({ hostId: Id, sticker: z.number().int().nonnegative(), cell: z.number().int().min(0).max(65535), targetUid: z.number().int().nonnegative().optional() })
+  .object({ requestId: RequestId, hostId: Id, sticker: z.number().int().nonnegative(), cell: z.number().int().min(0).max(65535), targetUid: z.number().int().nonnegative().optional() })
   .strict();
 export type StickerLeaveRequest = z.infer<typeof StickerLeaveRequest>;
 export const StickerLeaveResponse = z.object({ id: Id }).strict();
@@ -129,7 +135,7 @@ export type ReportTargetTypeWire = z.infer<typeof ReportTargetTypeWire>;
 
 /** `report({targetType, targetId, category, note?})`: not yalnızca yetişkin profilde saklanır, en çok 200 karakter. */
 export const ReportRequest = z
-  .object({ targetType: ReportTargetTypeWire, targetId: z.string().min(1).max(96), category: ReportCategoryWire, note: z.string().max(200).optional() })
+  .object({ requestId: RequestId, targetType: ReportTargetTypeWire, targetId: z.string().min(1).max(96), category: ReportCategoryWire, note: z.string().max(200).optional() })
   .strict();
 export type ReportRequest = z.infer<typeof ReportRequest>;
 export const ReportResponse = z.object({ id: Id }).strict();

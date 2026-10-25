@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { FakeServer, loadRepoContent } from "@minik/testkit";
 import {
   accountBackendContract,
+  audienceKidsContract,
   purchaseBackendContract,
   socialBackendContract,
   WireCallError,
+  type WebhookOptions,
   type WireGuest,
   type WireHarness,
 } from "@minik/testkit/contract";
@@ -20,7 +22,7 @@ import { FakeServerRuntime } from "./testing/fake-server-runtime";
  * Gözlem (arkadaş listesi, gelen kutusu, cüzdan) istemcinin kullandığı `DocPort` yoluyla yapılır.
  */
 
-function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: ConsentFeaturesWire) => Promise<void>, retryNoAccount: boolean): WireGuest {
+function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Partial<ConsentFeaturesWire>, o?: WebhookOptions) => Promise<void>, retryNoAccount: boolean): WireGuest {
   const call = async (name: CallableName, data: unknown): Promise<unknown> => {
     const deadline = Date.now() + 30_000;
     for (;;) {
@@ -52,15 +54,15 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Con
   };
 }
 
-function fakeAdapterHarness(): WireHarness {
-  const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0" });
+function fakeAdapterHarness(audienceMode?: "kids"): WireHarness {
+  const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0", ...(audienceMode ? { audienceMode } : {}) });
   return {
     advanceTime: (ms) => server.world.advance(ms),
     async guest() {
       const uid = `uid-${randomUUID()}`;
       const runtime = new FakeServerRuntime(server, { uid });
-      return guestOf(runtime, uid, async (playerId, features) => {
-        const r = server.world.grantConsent(uid, playerId, features);
+      return guestOf(runtime, uid, async (playerId, features, opts) => {
+        const r = server.world.grantConsent(uid, playerId, features, opts ?? {});
         if (!r.ok) throw new Error(r.code);
       }, false);
     },
@@ -74,7 +76,7 @@ function emulatorHarness(): WireHarness {
       const runtime = await createEmulatorRuntime();
       runtimes.push(runtime);
       const uid = await runtime.auth.ensureGuest();
-      return guestOf(runtime, uid, (playerId, features) => grantConsentViaWebhook({ uid, playerId, features: { ...features } }), true);
+      return guestOf(runtime, uid, (playerId, features, opts) => grantConsentViaWebhook({ uid, playerId, features: { ...features }, ...(opts?.sessionId ? { sessionId: opts.sessionId } : {}), ...(opts?.outcome ? { outcome: opts.outcome } : {}) }), true);
     },
     async dispose() {
       await Promise.all(runtimes.map((r) => r.dispose()));
@@ -85,6 +87,8 @@ function emulatorHarness(): WireHarness {
 accountBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 socialBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 purchaseBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
+
+audienceKidsContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", () => fakeAdapterHarness("kids"));
 
 accountBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 socialBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });

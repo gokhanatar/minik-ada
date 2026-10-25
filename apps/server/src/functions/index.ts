@@ -19,7 +19,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onObjectFinalized } from "firebase-functions/v2/storage";
 import { GoogleAuth } from "google-auth-library";
 import { randomBytes } from "node:crypto";
-import { classifyWireError, ConsentRevokeRequest, ProfileActivateRequest, type OkResponse } from "@minik/schema";
+import { classifyWireError, ConsentRevokeRequest, parseAudienceMode, ProfileActivateRequest, type OkResponse } from "@minik/schema";
 import { AppleVerifier } from "../adapters/apple";
 import { FirestoreDb, StorageBlobs } from "../adapters/firestore-db";
 import { emulatorVerifiers, fakeStoreAllowed } from "../adapters/emulator-store";
@@ -37,6 +37,7 @@ import * as h_sync from "../handlers/sync";
 import type { Caller, Logger, Res } from "../ports";
 import { isContentPack, packContent, type ContentPack } from "../pure/content";
 import { buildCatalog } from "../pure/purchase";
+import { EmulatorVpcProvider, ExternalVpcProvider } from "../vpc";
 
 // --- yapilandirma (deger kodda degil; dagitimda parametre/secret olarak verilir) ---------------
 const BUNDLE_ID = defineString("MINIK_BUNDLE_ID");
@@ -46,6 +47,10 @@ const APPLE_KEY_ID = defineString("MINIK_APPLE_KEY_ID");
 const APPLE_ROOT_FP = defineString("MINIK_APPLE_ROOT_SHA256");
 const APPLE_ENV = defineString("MINIK_APPLE_ENV", { default: "production" });
 const APP_VERSION = defineString("MINIK_SERVER_APP_VERSION", { default: "0.0.0" });
+/** Kitle kipi: "mixed" (varsayilan) | "kids" (Kids Category: herkese 13 alti kurallari). Istemci karsiligi `VITE_AUDIENCE_MODE`. */
+const AUDIENCE_MODE = defineString("MINIK_AUDIENCE_MODE", { default: "mixed" });
+/** Gercek VPC saglayicisi API adresi; bos = yapilandirilmamis (13 alti icin cevrim ici ozellikler acilmaz). */
+const VPC_API_URL = defineString("MINIK_VPC_API_URL", { default: "" });
 const APPLE_KEY = defineSecret("MINIK_APPLE_PRIVATE_KEY");
 const CONSENT_SECRET = defineSecret("MINIK_CONSENT_WEBHOOK_SECRET");
 const DELETE_LINK_SECRET = defineSecret("MINIK_DELETE_LINK_SECRET");
@@ -102,6 +107,11 @@ function env(): Env {
       }),
     },
     auth: { deleteUser: (uid) => getAuth().deleteUser(uid) },
+    // Emulatorde (yalniz `demo-*` + bayrak) sahte saglayici; aksi halde gercek saglayici iskeleti (secilene kadar `vpc_unavailable`).
+    vpc: fakeStoreAllowed(process.env)
+      ? new EmulatorVpcProvider({ secret: () => CONSENT_SECRET.value(), nowMs: () => Date.now(), newId: () => randomBytes(8).toString("hex") })
+      : new ExternalVpcProvider({ webhookSecret: () => CONSENT_SECRET.value(), ...(VPC_API_URL.value() ? { apiBaseUrl: VPC_API_URL.value() } : {}) }),
+    audienceMode: parseAudienceMode(AUDIENCE_MODE.value()),
   };
   return cached;
 }
@@ -162,17 +172,15 @@ export const consentRevoke = onCall(callableOpts, async (req) => {
   return { ok: true } satisfies OkResponse;
 });
 
-/** Onay saglayicisi webhook'u: HMAC imzali govde (`x-minik-signature`). */
+/** Onay saglayicisi (VPC) webhook'u: HMAC imzali govde (`x-minik-signature`); dogrulamayi saglayici nesnesi yapar. */
 export const consentWebhook = onRequest({ region: REGION, secrets: [CONSENT_SECRET] }, async (req, res) => {
   const sig = String(req.get("x-minik-signature") ?? "");
-  const mac = createHmac("sha256", CONSENT_SECRET.value()).update(req.rawBody).digest("hex");
-  const a = Buffer.from(sig, "hex");
-  const b = Buffer.from(mac, "hex");
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+  const ev = env().vpc.verifyWebhook(req.rawBody, sig);
+  if (!ev) {
     res.status(401).send("bad_signature");
     return;
   }
-  const r = await h_account.consentGrant(env(), req.body);
+  const r = await h_account.consentGrant(env(), ev);
   res.status(r.ok ? 200 : 400).send(r.ok ? "ok" : r.code);
 });
 
@@ -189,14 +197,14 @@ export const saveUploaded = onObjectFinalized({ region: REGION, memory: "512MiB"
 });
 
 // --- sosyal -------------------------------------------------------------------------------------------
-export const pairingCreate = onCall(callableOpts, async (req) => unwrap(await h_social.pairingCreate(env(), caller(req))));
+export const pairingCreate = onCall(callableOpts, async (req) => unwrap(await h_social.pairingCreate(env(), caller(req), data(req))));
 export const pairingRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.pairingRedeem(env(), caller(req), data(req))));
 export const pairingConfirm = onCall(callableOpts, async (req) => unwrap(await h_social.pairingConfirm(env(), caller(req), data(req))));
-export const parentCodeCreate = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeCreate(env(), caller(req))));
+export const parentCodeCreate = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeCreate(env(), caller(req), data(req))));
 export const parentCodeRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeRedeem(env(), caller(req), data(req))));
 export const friendResolve = onCall(callableOpts, async (req) => unwrap(await h_social.friendResolve(env(), caller(req), data(req))));
 export const friendRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_social.friendRemove(env(), caller(req), data(req))));
-export const reactionCreated = onDocumentCreated({ region: REGION, document: "reactions/{id}" }, async (e) => void (await h_social.onReactionCreated(env(), e.params["id"]!)));
+// `reactions` istemci tarafindan DOGRUDAN olusturulamaz (kurallar kapali): tek yol `stickerLeave` cagrilabilir islemi; tetikleyici yok.
 export const visitCreated = onDocumentCreated({ region: REGION, document: "visits/{id}" }, async (e) => void (await h_social.onVisitCreated(env(), e.params["id"]!)));
 
 // --- moderasyon ---------------------------------------------------------------------------------------
@@ -257,12 +265,13 @@ export const processDeletionsHourly = onSchedule({ region: REGION, schedule: "ev
 // --- istemci sozlesmesindeki diger cagrilabilir islemler (packages/services-firebase CallableName) ----------------
 export const consentGet = onCall(callableOpts, async (req) => unwrap(await h_client.consentGet(env(), caller(req), data(req))));
 export const consentRequest = onCall(callableOpts, async (req) => unwrap(await h_client.consentRequest(env(), caller(req), data(req))));
+export const consentScopes = onCall(callableOpts, async (req) => unwrap(await h_client.consentScopes(env(), caller(req), data(req))));
 export const accountDelete = onCall(strictOpts, async (req) => unwrap(await h_client.accountDelete(env(), caller(req), data(req))));
 export const syncResolve = onCall(callableOpts, async (req) => unwrap(await h_client.syncResolve(env(), caller(req), data(req))));
 export const backupList = onCall(callableOpts, async (req) => unwrap(await h_client.backupList(env(), caller(req))));
 export const backupRestore = onCall(strictOpts, async (req) => unwrap(await h_client.backupRestore(env(), caller(req), data(req))));
 export const friendBlock = onCall(callableOpts, async (req) => unwrapVoid(await h_client.friendBlock(env(), caller(req), data(req))));
-export const visitRecord = onCall(callableOpts, async (req) => unwrapVoid(await h_client.visitRecord(env(), caller(req), data(req))));
+export const visitRecord = onCall(callableOpts, async (req) => unwrap(await h_client.visitRecord(env(), caller(req), data(req))));
 export const stickerLeave = onCall(callableOpts, async (req) => unwrap(await h_client.stickerLeave(env(), caller(req), data(req))));
 export const stickerDismiss = onCall(callableOpts, async (req) => unwrapVoid(await h_client.stickerDismiss(env(), caller(req), data(req))));
 export const visibilitySet = onCall(callableOpts, async (req) => unwrap(await h_client.visibilitySet(env(), caller(req), data(req))));

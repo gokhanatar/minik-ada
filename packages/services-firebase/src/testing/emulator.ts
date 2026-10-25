@@ -29,8 +29,8 @@ export async function createEmulatorRuntime(): Promise<Awaited<ReturnType<typeof
   });
 }
 
-/** Onay sağlayıcısı webhook'u (HMAC imzalı; test gizli değeri). */
-export async function grantConsentViaWebhook(body: { uid: string; playerId: string; features: Record<string, boolean> }): Promise<void> {
+/** Onay sağlayıcısı (VPC) webhook'u (HMAC imzalı; test gizli değeri). `sessionId`/`outcome` sağlayıcı olayını taklit eder. */
+export async function grantConsentViaWebhook(body: { uid: string; playerId: string; features: Record<string, boolean>; sessionId?: string; outcome?: "approved" | "denied" }): Promise<void> {
   const payload = JSON.stringify({ ...body, method: "test", policyVersion: "1" });
   const mac = createHmac("sha256", process.env["MINIK_TEST_CONSENT_SECRET"] ?? "test-webhook").update(payload).digest("hex");
   const res = await fetch(`http://${EMU_HOST}:5001/${EMU_PROJECT}/europe-west1/consentWebhook`, { method: "POST", headers: { "content-type": "application/json", "x-minik-signature": mac }, body: payload });

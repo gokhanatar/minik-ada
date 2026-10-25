@@ -12,6 +12,7 @@ export type CallableName =
   | "profileActivate"
   | "consentGet"
   | "consentRequest"
+  | "consentScopes"
   | "consentRevoke"
   | "accountDelete"
   | "deletionCancel"
