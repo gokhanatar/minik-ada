@@ -65,7 +65,7 @@ async function friendCap(env: Env, pid: string, p: PlayerDoc): Promise<Res<void>
   return ok(undefined);
 }
 
-async function blocked(deps: Deps, a: string, b: string): Promise<boolean> {
+export async function blocked(deps: Deps, a: string, b: string): Promise<boolean> {
   return !!(await deps.db.get(paths.block(a, b))) || !!(await deps.db.get(paths.block(b, a)));
 }
 

@@ -4,7 +4,7 @@ import { getBytes, ref, uploadBytes } from "firebase/storage";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /**
  * Guvenlik Kurallari testleri (docs/33 s6, docs/40 s3.9 madde 10): her yol icin en az bir "izin verilmemeli"
@@ -605,5 +605,152 @@ describe("Storage: denetim gorselleri, planlar, disa aktarma, varsayilan ret", (
   it("eslesmeyen her yol kapali", async () => {
     await assertFails(uploadBytes(ref(asChild("K").storage(), "rastgele/dosya.bin"), bytes(4)));
     await assertFails(getBytes(ref(asChild("K").storage(), "rastgele/dosya.bin")));
+  });
+});
+
+// ---- Haftalik tema vitrini, Kesfet ve kuratorluk (B5; ADR 0010) ---------------------------------------------------------
+
+const FORBIDDEN_RANK = ["rank", "score", "votes", "vote", "likes", "like", "points", "count", "popularity", "trending", "top", "winner", "place"];
+
+async function seedShowcase(): Promise<void> {
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    const entry = (id: string, d: Record<string, unknown>) => setDoc(doc(db, `showcaseEntries/${id}`), { week: 5, publishedAt: 1, ...d });
+    await entry("scPlanFr", { ownerId: P.K, kind: "plan", planId: "plFriends", status: "approved", audience: "friends", ownerBand: "under_13" });
+    await entry("scPhotoPend", { ownerId: P.K, kind: "photo", status: "pending", audience: "friends", ownerBand: "under_13" });
+    await entry("scPlanOnPending", { ownerId: P.K, kind: "plan", planId: "plPending", status: "approved", audience: "friends", ownerBand: "under_13" });
+    await entry("scAdultPub", { ownerId: P.AD, kind: "photo", status: "approved", audience: "public", ownerBand: "adult" });
+    await entry("scCurKid", { ownerId: P.AD, kind: "photo", status: "approved", audience: "public", ownerBand: "adult", curated: true, kidSafe: true });
+    await entry("scCurAdult", { ownerId: P.AD, kind: "photo", status: "approved", audience: "public", ownerBand: "adult", curated: true, kidSafe: false });
+    await entry("scCurKidFriendsOnly", { ownerId: P.K, kind: "photo", status: "approved", audience: "friends", ownerBand: "under_13", curated: true, kidSafe: true });
+    await setDoc(doc(db, "showcaseEntries/scPlanFr/stickers/pF"), { fromPlayerId: P.F, sticker: 1, at: 1 });
+    await setDoc(doc(db, "publishedBlueprints/plCurKid"), { ownerId: P.AD, audience: "public", status: "approved", curated: true, kidSafe: true });
+    await setDoc(doc(db, "publishedBlueprints/plCurAdult"), { ownerId: P.AD, audience: "public", status: "approved", curated: true, kidSafe: false });
+    await setDoc(doc(db, "publishedBlueprints/plCurFriendsOnly"), { ownerId: P.K, audience: "friends", status: "approved", curated: true, kidSafe: true });
+  });
+}
+
+describe("Firestore: haftalik vitrin (sunucu yazar; kitle kurali; siralama alani yok)", () => {
+  beforeEach(seedShowcase);
+  const can = (who: "K" | "F" | "S" | "N", id: string) => getDoc(doc(asChild(who).firestore(), `showcaseEntries/${id}`));
+
+  it("sahip kendi ogesini her durumda okur; onaysiz (pending) oge arkadasa bile GORUNMEZ; onayli arkadas ogesi arkadasa gorunur, yabanciya gorunmez", async () => {
+    await assertSucceeds(can("K", "scPlanFr"));
+    await assertSucceeds(can("K", "scPhotoPend"));
+    await assertFails(can("F", "scPhotoPend"));
+    await assertSucceeds(can("F", "scPlanFr"));
+    await assertFails(can("S", "scPlanFr"));
+    await assertFails(can("N", "scPlanFr"));
+    await assertFails(getDoc(doc(anon().firestore(), "showcaseEntries/scPlanFr")));
+  });
+
+  it("plan turu oge, bagli plan yayinda degilse (bekliyor/gizli) arkadasa gorunmez; sahibi okur", async () => {
+    await assertFails(can("F", "scPlanOnPending"));
+    await assertSucceeds(can("K", "scPlanOnPending"));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), "publishedBlueprints/plPending"), { status: "approved" })));
+    await assertSucceeds(can("F", "scPlanOnPending"));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), "publishedBlueprints/plPending"), { status: "hidden" })));
+    await assertFails(can("F", "scPlanOnPending"));
+  });
+
+  it("13 ALTI `public` goremez: herkese acik yetiskin ogesi yalniz yetiskin izleyiciye; kuratorlu secki 13 altina yalniz `cocuklara uygun`; onaysiz cocuk kuratorluden yararlanamaz", async () => {
+    await assertFails(can("S", "scAdultPub"));
+    await assertFails(can("F", "scAdultPub"));
+    await assertSucceeds(getDoc(doc(asAdult().firestore(), "showcaseEntries/scAdultPub")));
+    await assertSucceeds(can("S", "scCurKid"));
+    await assertFails(can("S", "scCurAdult"));
+    await assertSucceeds(getDoc(doc(asAdult().firestore(), "showcaseEntries/scCurAdult")));
+    // Onay (granted) yoksa kuratorlu icerik de okunmaz.
+    await assertFails(can("N", "scCurKid"));
+    // Cocugun arkadas kitleli ogesi kuratorlu isaretli olsa bile (hatali veri) yabanciya gitmez: kuratorluk yalniz `public` ogelere gecer.
+    await assertFails(can("S", "scCurKidFriendsOnly"));
+    // `ab` talebi yoksa/adult degilse (kids kipi / claim) public ve kuratorlu-ama-uygun-degil okunmaz.
+    await assertFails(getDoc(doc(env.authenticatedContext(U.F, { pid: P.F }).firestore(), "showcaseEntries/scCurAdult")));
+    await assertFails(getDoc(doc(env.authenticatedContext(U.F, { pid: P.F, ab: "13_15" }).firestore(), "showcaseEntries/scAdultPub")));
+  });
+
+  it("yaziminin tamami kapali: sahip dahil kimse olusturamaz/guncelleyemez/silemez; tepkiler (stickers) istemciye tamamen kapali; moderator de yazamaz", async () => {
+    for (const who of ["K", "F", "S"] as const) {
+      const db = asChild(who).firestore();
+      await assertFails(setDoc(doc(db, "showcaseEntries/yeni1"), { ownerId: P[who], kind: "plan", planId: "plFriends", status: "approved", audience: "friends", week: 5 }));
+      await assertFails(updateDoc(doc(db, "showcaseEntries/scPlanFr"), { status: "approved" }));
+      await assertFails(deleteDoc(doc(db, "showcaseEntries/scPlanFr")));
+      await assertFails(getDoc(doc(db, "showcaseEntries/scPlanFr/stickers/pF")));
+      await assertFails(setDoc(doc(db, `showcaseEntries/scPlanFr/stickers/${P[who]}`), { fromPlayerId: P[who], sticker: 1, at: 1 }));
+    }
+    await assertFails(setDoc(doc(asMod().firestore(), "showcaseEntries/yeni2"), { ownerId: P.K, kind: "photo", status: "approved" }));
+    // Sahip kuratorlu/puan alanlari ekleyemez.
+    for (const k of ["curated", "kidSafe", ...FORBIDDEN_RANK]) await assertFails(updateDoc(doc(asChild("K").firestore(), "showcaseEntries/scPlanFr"), { [k]: true }));
+  });
+
+  it("SIRALAMA/PUAN/OY ALANI YOK: sunucunun yazdigi oge belgelerinde yasak anahtar bulunmaz (tohum + kural erisimi)", async () => {
+    const snap = await assertSucceeds(can("K", "scPlanFr"));
+    for (const k of Object.keys(snap.data()!)) expect(FORBIDDEN_RANK, k).not.toContain(k);
+  });
+
+  it("Kesfet: kuratorlu + cocuklara uygun plan 13 altina okunur; uygun olmayan ve cocugun arkadas kitleli kuratorlu isaretli plani yabanciya okunmaz; yetiskin kuratorluyu okur", async () => {
+    const plan = (who: "K" | "F" | "S" | "N", id: string) => getDoc(doc(asChild(who).firestore(), `publishedBlueprints/${id}`));
+    await assertSucceeds(plan("S", "plCurKid"));
+    await assertFails(plan("S", "plCurAdult"));
+    await assertFails(plan("S", "plCurFriendsOnly"));
+    await assertFails(plan("N", "plCurKid"));
+    await assertSucceeds(getDoc(doc(asAdult().firestore(), "publishedBlueprints/plCurAdult")));
+    // `public` (kuratorlu degil) 13 altina kapali kalir (B4 kurali).
+    await assertFails(plan("S", "plPublic"));
+  });
+});
+
+describe("Storage: vitrin fotografi ve kuratorlu plan dosyasi (B5)", () => {
+  beforeEach(seedShowcase);
+  const jpegMeta = (audience?: string) => ({ contentType: "image/jpeg", ...(audience ? { customMetadata: { audience } } : {}) });
+
+  it("yukleme kutusu: onayli sahip (yayin izni) arkadas kitlesine 192 KB'a kadar JPEG; 13 alti `public` isteyemez; yetiskin ister; tur/boyut/ad/yabanci/onaysiz reddedilir; okunamaz", async () => {
+    await assertSucceeds(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1234.jpg`), bytes(1000), jpegMeta()));
+    await assertSucceeds(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1235.jpg`), bytes(1000), jpegMeta("friends")));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1236.jpg`), bytes(1000), jpegMeta("public")));
+    await assertSucceeds(uploadBytes(ref(asAdult().storage(), `showcase-incoming/${P.AD}/photo1237.jpg`), bytes(1000), jpegMeta("public")));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1238.jpg`), bytes(192 * 1024 + 1), jpegMeta()));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1239.jpg`), bytes(1000), { contentType: "image/png" }));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/kisa.jpg`), bytes(1000), jpegMeta()));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1240.png`), bytes(1000), jpegMeta()));
+    await assertFails(uploadBytes(ref(asChild("S").storage(), `showcase-incoming/${P.K}/photo1241.jpg`), bytes(1000), jpegMeta()));
+    await assertFails(uploadBytes(ref(asChild("N").storage(), `showcase-incoming/${P.N}/photo1242.jpg`), bytes(1000), jpegMeta()));
+    await assertFails(uploadBytes(ref(anon().storage(), `showcase-incoming/${P.K}/photo1243.jpg`), bytes(1000), jpegMeta()));
+    await assertFails(getBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1234.jpg`)));
+    // Yayin izni (publishPlans) yoksa yuklenemez.
+    await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `accounts/${U.K}/consents/${P.K}`), { state: "granted", features: { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans: false }, policyVersion: "1", method: "t", at: 1 })));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1244.jpg`), bytes(1000), jpegMeta()));
+  });
+
+  it("yayinlanan foto: sahip ve moderator her durumda okur; arkadas YALNIZ onayliyi; yabanci okumaz; yazilamaz", async () => {
+    await putAdmin("showcase/scPhotoPend/photo.jpg", "image/jpeg");
+    await assertSucceeds(getBytes(ref(asChild("K").storage(), "showcase/scPhotoPend/photo.jpg")));
+    await assertSucceeds(getBytes(ref(asMod().storage(), "showcase/scPhotoPend/photo.jpg")));
+    await assertFails(getBytes(ref(asChild("F").storage(), "showcase/scPhotoPend/photo.jpg")));
+    await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), "showcaseEntries/scPhotoPend"), { status: "approved" })));
+    await assertSucceeds(getBytes(ref(asChild("F").storage(), "showcase/scPhotoPend/photo.jpg")));
+    await assertFails(getBytes(ref(asChild("S").storage(), "showcase/scPhotoPend/photo.jpg")));
+    await assertFails(uploadBytes(ref(asChild("K").storage(), "showcase/scPhotoPend/photo.jpg"), bytes(4), jpegMeta()));
+    await assertFails(uploadBytes(ref(asMod().storage(), "showcase/scPhotoPend/photo.jpg"), bytes(4), jpegMeta()));
+  });
+
+  it("`public` foto yalniz yetiskin izleyiciye; kuratorlu foto 13 altina yalniz `cocuklara uygun`; onaysiz cocuk okuyamaz", async () => {
+    for (const id of ["scAdultPub", "scCurKid", "scCurAdult"]) await putAdmin(`showcase/${id}/photo.jpg`, "image/jpeg");
+    await assertFails(getBytes(ref(asChild("S").storage(), "showcase/scAdultPub/photo.jpg")));
+    await assertSucceeds(getBytes(ref(asAdult().storage(), "showcase/scAdultPub/photo.jpg")));
+    await assertSucceeds(getBytes(ref(asChild("S").storage(), "showcase/scCurKid/photo.jpg")));
+    await assertFails(getBytes(ref(asChild("S").storage(), "showcase/scCurAdult/photo.jpg")));
+    await assertSucceeds(getBytes(ref(asAdult().storage(), "showcase/scCurAdult/photo.jpg")));
+    await assertFails(getBytes(ref(asChild("N").storage(), "showcase/scCurKid/photo.jpg")));
+    await assertFails(getBytes(ref(anon().storage(), "showcase/scCurKid/photo.jpg")));
+  });
+
+  it("rafa al: kuratorlu + `cocuklara uygun` plan dosyasi 13 altina okunur; uygun olmayan yalniz yetiskine; cocugun arkadas kitleli plani kuratorlu isaretli olsa da yabanciya gitmez", async () => {
+    for (const id of ["plCurKid", "plCurAdult", "plCurFriendsOnly"]) await putAdmin(`plans/${id}/plan.minikplan`);
+    await assertSucceeds(getBytes(ref(asChild("S").storage(), "plans/plCurKid/plan.minikplan")));
+    await assertFails(getBytes(ref(asChild("S").storage(), "plans/plCurAdult/plan.minikplan")));
+    await assertSucceeds(getBytes(ref(asAdult().storage(), "plans/plCurAdult/plan.minikplan")));
+    await assertFails(getBytes(ref(asChild("S").storage(), "plans/plCurFriendsOnly/plan.minikplan")));
+    await assertFails(getBytes(ref(asChild("N").storage(), "plans/plCurKid/plan.minikplan")));
   });
 });

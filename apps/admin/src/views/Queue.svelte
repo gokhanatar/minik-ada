@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { decide, watchQueue } from "../lib/api";
+  import { curate, decide, watchQueue } from "../lib/api";
   import { capacityTripped, formatRemaining, slaInfo } from "../lib/sla";
   import type { Decision, QueueItem, RejectCategory } from "../lib/types";
 
-  const KIND: Record<string, string> = { plan: "Plan", islandName: "Ada adı", title: "Başlık", snapshot: "Ada görüntüsü" };
+  const KIND: Record<string, string> = { plan: "Plan", islandName: "Ada adı", title: "Başlık", snapshot: "Ada görüntüsü", showcase: "Vitrin" };
   const REPORT: Record<string, string> = { offensive: "Kırıcı / uygunsuz", bothering: "Beni rahatsız ediyor", impersonation: "Taklit", other: "Başka" };
   const REJECT: Record<RejectCategory, string> = {
     offensive: "Kırıcı", sexual: "Cinsel içerik", hate_symbol: "Nefret simgesi", child_safety: "Çocuk güvenliği",
@@ -30,6 +30,23 @@
     [...open].sort((a, b) => slaInfo(a.priority, a.enqueuedAt, now).remainingMs - slaInfo(b.priority, b.enqueuedAt, now).remainingMs),
   );
   const tripped = $derived(capacityTripped(open, now));
+
+  /** Küratörlük yalnız herkese açık, yetişkin sahipli plan/vitrin öğesine uygulanır (çocuğun arkadaş kitleli içeriği yabancıya gitmez). */
+  const curatable = (item: QueueItem): boolean => item.audience === "public" && item.ownerAgeBand === "adult" && (item.targetType === "plan" || item.targetType === "showcase");
+
+  /** Onayla + küratörlü seçkiye al ("çocuklara uygun" işaretli ya da değil). */
+  async function approveCurated(item: QueueItem, kidSafe: boolean): Promise<void> {
+    pending = item.id;
+    error = "";
+    try {
+      await decide({ itemId: item.id, decision: "approve" });
+      if (item.targetType === "plan" || item.targetType === "showcase") await curate(item.targetType, item.targetId, true, kidSafe);
+    } catch (e) {
+      error = e instanceof Error ? e.message : "Karar kaydedilemedi.";
+    } finally {
+      pending = null;
+    }
+  }
 
   async function act(item: QueueItem, decision: Decision): Promise<void> {
     const cat = rejectFor[item.id];
@@ -77,6 +94,10 @@
     {/if}
     <div class="row">
       <button class="primary" disabled={pending === item.id} onclick={() => void act(item, "approve")}>Onayla</button>
+      {#if curatable(item)}
+        <button disabled={pending === item.id} onclick={() => void approveCurated(item, true)}>Onayla + küratörlü (çocuklara uygun)</button>
+        <button disabled={pending === item.id} onclick={() => void approveCurated(item, false)}>Onayla + küratörlü (yalnız yetişkin)</button>
+      {/if}
       <select bind:value={rejectFor[item.id]}>
         <option value={undefined}>Ret kategorisi...</option>
         {#each Object.entries(REJECT) as [k, v] (k)}<option value={k}>{v}</option>{/each}

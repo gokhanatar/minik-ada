@@ -36,6 +36,7 @@ export * from "./sync-wire";
 export * from "./account-wire";
 export * from "./social-wire";
 export * from "./plan-wire";
+export * from "./showcase-wire";
 export * from "./purchase-wire";
 export * from "./rights-wire";
 export * from "./wire-errors";

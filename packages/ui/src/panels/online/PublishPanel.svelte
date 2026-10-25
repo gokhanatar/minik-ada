@@ -5,7 +5,7 @@
   import IconButton from "../../components/IconButton.svelte";
   import Pic from "../book/Pic.svelte";
   import type { PanelProps } from "../registry";
-  import { isSource, type OnlineResult, type PublishCandidate, type PublishSource, type PublishStatusView, type PublishView } from "./model";
+  import { isSource, PLAN_CATEGORY_ICON, PLAN_CATEGORY_VIEWS, type OnlineResult, type PlanCategoryView, type PublishCandidate, type PublishSource, type PublishStatusView, type PublishView } from "./model";
 
   // Plan yayını (docs/30 §3.9, docs/32, docs/33 §3.4; Dünya > Planlar > Yayınla). Plan seç -> YEREL küçük resimle önizle -> yayınla.
   // Ad: 13 altı ve 13-17 kapalı küme (yalnız amblem); yetişkin serbest ad ekleyebilir (sunucu süzgeci + insan incelemesi). 13 altında
@@ -23,18 +23,21 @@
   let note = $state<string | null>(null);
   let picked = $state<number | null>(null);
   let withName = $state(true);
+  // Keşfet kategorisi (kapalı küme; resimli seçim). Varsayılan "decor".
+  let category = $state<PlanCategoryView>("decor");
 
   const chosen = $derived<PublishCandidate | null>(view && picked !== null ? (view.candidates.find((c) => c.id === picked) ?? null) : null);
-  const waiting = $derived(!!view?.published.some((p) => p.status === "pending"));
+  const waiting = $derived(!!view?.published.some((p) => p.status === "pending" || p.status === "reviewing"));
 
-  // Bekleyen plan varken durum arada yoklanır (moderatör kararı Dünya'da görünsün; bildirim yok).
+  // Bekleyen ve inceleniyor durumundaki plan varken durum arada yoklanır (moderatör kararı Dünya'da görünsün; bildirim yok).
   $effect(() => {
     if (!source || !waiting) return;
     const t = setInterval(() => void source.refresh(), POLL_MS);
     return () => clearInterval(t);
   });
 
-  const STATUS_ICON: Record<PublishStatusView, string> = { pending: "icon.act.recent", approved: "icon.book.done", rejected: "icon.place.blocked" };
+  // `reviewing` (şikâyetle gizlenen plan) bekleyen DEĞİL: moderatör bakıyor (büyüteç simgesi).
+  const STATUS_ICON: Record<PublishStatusView, string> = { pending: "icon.act.recent", approved: "icon.book.done", rejected: "icon.place.blocked", reviewing: "icon.world.discover" };
 
   async function run(fn: () => Promise<OnlineResult>, after?: () => void) {
     if (!source || busy) return;
@@ -45,7 +48,7 @@
     note = r.ok ? "done" : r.code;
     if (r.ok) after?.();
   }
-  const publish = () => chosen && run(() => source!.publish(chosen.id, { withName: view?.nameMode === "free" && withName && chosen.name !== null }), () => (picked = null));
+  const publish = () => chosen && run(() => source!.publish(chosen.id, { withName: view?.nameMode === "free" && withName && chosen.name !== null, category }), () => (picked = null));
 </script>
 
 <section class="pub" aria-label={m.t("ui.online.publish.title")} data-online="publish" data-mode={view?.nameMode} data-enabled={view?.enabled}>
@@ -78,6 +81,12 @@
         {:else}
           <span class="mi-label" class:hidden={!m.settings.labels} data-emblem-only>{m.t("ui.online.publish.emblem_only")}</span>
         {/if}
+        <!-- Kategori: kapalı küme, resimli (serbest metin/etiket yok); Keşfet'te göz atma içindir. -->
+        <div class="cats" role="group" aria-label={m.t("ui.online.category.title")} data-categories>
+          {#each PLAN_CATEGORY_VIEWS as c (c)}
+            <IconButton icon={PLAN_CATEGORY_ICON[c]} size={48} label={m.t(`ui.online.category.${c}`)} pressed={category === c} onpress={() => (category = c)} />
+          {/each}
+        </div>
         <div class="row">
           <IconButton icon="confirm" size={TARGET} variant="confirm" label={m.t("ui.online.publish.go")} attention sleep={busy} onpress={publish} />
           <IconButton icon="icon.act.cancel" size={TARGET} variant="cancel" label={m.t("ui.online.publish.back")} sleep={busy} onpress={() => (picked = null)} />
@@ -118,6 +127,8 @@
           <span class="thumb">
             {#if p.thumbRef && m.thumbnail(p.thumbRef, 96)}
               <img src={m.thumbnail(p.thumbRef, 96)} alt="" draggable="false" />
+            {:else if p.thumbData}
+              <img src={p.thumbData} alt="" draggable="false" data-thumb-cached />
             {:else}
               <Pic action="creation_finish" size={48} />
             {/if}
@@ -130,7 +141,7 @@
             {#if p.status === "rejected" && p.reason}
               <span class="reason" data-reason-kind={p.reason}><Icon id="icon.place.warning" size={24} /><span class="mi-label" class:hidden={!m.settings.labels}>{m.t(`ui.online.publish.reason.${p.reason}`)}</span></span>
             {/if}
-            <span class="parts" aria-hidden="true"><Icon id="icon.obj.thing" size={20} /><b dir="ltr">{m.number(p.parts)}</b></span>
+            <span class="parts" aria-hidden="true"><Icon id="icon.obj.thing" size={20} /><b dir="ltr">{m.number(p.parts)}</b>{#if p.category}<Icon id={PLAN_CATEGORY_ICON[p.category]} size={20} />{/if}</span>
           </span>
           <IconButton icon="icon.act.delete" size={TARGET} label={m.t("ui.online.publish.remove")} sleep={busy || p.uploading} onpress={() => run(() => source.unpublish(p.planId))} />
         </li>
@@ -251,6 +262,12 @@
     display: flex;
     justify-content: center;
     gap: 16px;
+  }
+  .cats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
   }
   .small {
     display: flex;

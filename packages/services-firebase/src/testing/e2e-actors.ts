@@ -8,12 +8,18 @@
  *   POST /actor/:id/call   {name, data}                               -> {ok:true,value} | {ok:false,http,reason}
  *   POST /actor/:id/island {}                                         -> {snapshotVer}   (arkadaşlara açık, onaylı ada anlık görüntüsü)
  *   POST /moderator        {}                                         -> {id, uid}       (moderatör talepli oturum: yalnız `moderationDecide`; B4 plan onayı)
+ *   POST /actor/:id/consent {publish?}                                -> {}              (yayın kapsamını açar: `publishPlans`; B5 vitrin/Keşfet)
+ *   POST /actor/:id/plan   {audience?, category?}                     -> {planId}        (adsız plan dosyasını Storage kutusuna yükler; tetikleyici bitene dek bekler)
+ *   POST /actor/:id/photo  {audience?, kind?}                         -> {entryId}       (vitrin fotoğrafı yükler; kind="exif" üst veriyle)
+ *   POST /seed/curated     {kidSafe, category}                        -> {planId}        (stüdyo: herkese açık, onaylı, küratörlü plan; yalnız emülatör yönetici yazımı)
  *   GET  /health
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createProfile, exportIsland } from "@minik/core";
-import { createEmulatorRuntime, EMU, EMU_HOST, EMU_PROJECT, grantConsentViaWebhook, setCustomClaims, splitPortError } from "./emulator";
+import { jpegFixture, jpegWithExif, planFileBytes } from "@minik/testkit";
+import { planIncomingPath, PLAN_UPLOAD_CONTENT_TYPE, SHOWCASE_PHOTO_CONTENT_TYPE, showcaseIncomingPath } from "@minik/schema";
+import { createEmulatorRuntime, EMU, EMU_HOST, EMU_PROJECT, grantConsentViaWebhook, setCustomClaims, splitPortError, waitStorageObjectGone } from "./emulator";
 import type { CallableName, Runtime } from "../ports";
 
 if (!EMU) {
@@ -23,7 +29,7 @@ if (!EMU) {
 
 const PORT = Number(process.env["MINIK_E2E_ACTOR_PORT"] ?? 5297);
 const NICK = { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" } as const;
-const REQUEST_ID_CALLS = new Set<string>(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report", "exportData", "accountDelete"]);
+const REQUEST_ID_CALLS = new Set<string>(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report", "exportData", "accountDelete", "showcaseSubmit", "showcaseReact"]);
 
 interface Actor {
   runtime: Awaited<ReturnType<typeof createEmulatorRuntime>>;
@@ -92,6 +98,21 @@ async function adminPut(path: string, bytes: Uint8Array): Promise<void> {
   if (!res.ok) throw new Error(`admin put ${path}: ${res.status} ${await res.text()}`);
 }
 
+/** Yükleme kutusuna yazar (Storage kuralları geçerli: aktörün kendi oturumu) ve tetikleyicinin kutuyu boşaltmasını bekler. */
+async function uploadAndWait(a: Actor, path: string, bytes: Uint8Array, contentType: string, audience: string, category?: string): Promise<void> {
+  await a.runtime.files.put(path, bytes, { contentType, customMetadata: { audience, ...(category ? { category } : {}) } });
+  await waitStorageObjectGone(path);
+}
+
+let seedN = 0;
+/** Stüdyo içeriği: herkese açık + onaylı + küratörlü plan (gerçek akışta moderatör `moderationCurate` ile; yetişkin doğrulaması emülatörde yok). */
+async function seedCurated(kidSafe: boolean, category: string): Promise<{ planId: string }> {
+  const planId = `studio${Date.now().toString(36)}${++seedN}`.slice(0, 40).padEnd(8, "0");
+  await adminPut(`plans/${planId}/plan.minikplan`, planFileBytes(null));
+  await adminSet(`publishedBlueprints/${planId}`, { ownerId: "studio-adult", planId, name: {}, nameStatus: "approved", storagePath: `plans/${planId}/plan.minikplan`, hash: "studio", budget: { parts: 4, flat: 4 }, status: "approved", audience: "public", publishedAt: Date.now(), category, curated: true, kidSafe });
+  return { planId };
+}
+
 let islandBytes: Uint8Array | null = null;
 async function publishIsland(a: Actor): Promise<{ snapshotVer: number }> {
   if (!islandBytes) {
@@ -129,11 +150,29 @@ createServer((req, res) => {
         return send(res, 200, await createActor({ ...(typeof b["ageBand"] === "string" ? { ageBand: b["ageBand"] } : {}), ...(typeof b["nickText"] === "string" ? { nickText: b["nickText"] } : {}), ...(typeof b["country"] === "string" ? { country: b["country"] } : {}), ...(b["consent"] === false ? { consent: false } : {}) }));
       }
       if (req.method === "POST" && url.pathname === "/moderator") return send(res, 200, await createModerator());
-      const m = /^\/actor\/([a-z0-9-]+)\/(call|island)$/.exec(url.pathname);
+      if (req.method === "POST" && url.pathname === "/seed/curated") {
+        const b = await body(req);
+        return send(res, 200, await seedCurated(b["kidSafe"] === true, typeof b["category"] === "string" ? b["category"] : "decor"));
+      }
+      const m = /^\/actor\/([a-z0-9-]+)\/(call|island|consent|plan|photo)$/.exec(url.pathname);
       const actor = m ? actors.get(m[1]!) : undefined;
       if (req.method === "POST" && m && actor) {
         if (m[2] === "island") return send(res, 200, await publishIsland(actor));
         const b = await body(req);
+        if (m[2] === "consent") {
+          await grantConsentViaWebhook({ uid: actor.uid, playerId: actor.playerId, features: { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans: b["publish"] !== false } });
+          return send(res, 200, {});
+        }
+        if (m[2] === "plan") {
+          const planId = `plan${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+          await uploadAndWait(actor, planIncomingPath(actor.playerId, planId), planFileBytes(null), PLAN_UPLOAD_CONTENT_TYPE, b["audience"] === "public" ? "public" : "friends", typeof b["category"] === "string" ? b["category"] : undefined);
+          return send(res, 200, { planId });
+        }
+        if (m[2] === "photo") {
+          const entryId = `photo${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+          await uploadAndWait(actor, showcaseIncomingPath(actor.playerId, entryId), b["kind"] === "exif" ? jpegWithExif() : jpegFixture(), SHOWCASE_PHOTO_CONTENT_TYPE, b["audience"] === "public" ? "public" : "friends");
+          return send(res, 200, { entryId });
+        }
         const name = String(b["name"]) as CallableName;
         let data = b["data"] ?? {};
         if (REQUEST_ID_CALLS.has(name) && typeof data === "object" && data !== null && !("requestId" in data)) data = { requestId: `e2e-${randomUUID().replace(/-/g, "").slice(0, 16)}`, ...data };

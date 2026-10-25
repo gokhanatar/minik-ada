@@ -3,11 +3,14 @@
   import { useModel } from "../../context";
   import Icon from "../../components/Icon.svelte";
   import IconButton from "../../components/IconButton.svelte";
+  import Pic from "../book/Pic.svelte";
   import type { PanelProps } from "../registry";
-  import { isSource, type VisitsSource, type VisitsView } from "./model";
+  import CardChip from "./CardChip.svelte";
+  import { isSource, PLAN_CATEGORY_ICON, type VisitsSource, type VisitsView } from "./model";
 
   // Ziyaret listesi (docs/29 §3.3): arkadaşların salt-okunur ada anlık görüntüleri. Ziyaret
-  // sonrası hazır çıkartma bırakılabilir (serbest metin yok). Kart: AS rozeti + nesne sayısı.
+  // sonrası hazır çıkartma bırakılabilir (serbest metin yok). Kart: AS rozeti + nesne sayısı. Arkadaşların YAYINDAKİ planları altta listelenir:
+  // "rafa al" planın kopyasını yerel rafa koyar (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma), raporla (docs/33 §3.5).
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<VisitsView>(args["source"]) ? (args["source"] as VisitsSource) : null));
@@ -35,6 +38,13 @@
     busy = false;
     note = r.ok ? "done" : r.code;
   }
+  async function shelve(planId: string) {
+    if (!source || busy) return;
+    busy = true;
+    const r = await source.shelvePlan(planId);
+    busy = false;
+    note = r.ok ? "done" : r.code;
+  }
   async function stick(ownerId: string, n: number) {
     if (!source || busy) return;
     busy = true;
@@ -49,9 +59,9 @@
   {#if !source || !view}
     <div class="empty" role="status"><Icon id="icon.place.blocked" size={72} /></div>
   {:else}
-    {#if view.islands.length === 0}
+    {#if view.islands.length === 0 && view.plans.length === 0}
       <div class="empty" role="status"><Icon id="icon.book.empty" size={72} /><span class="sr-only">{m.t("ui.online.visits.empty")}</span></div>
-    {:else}
+    {:else if view.islands.length > 0}
       <ul class="cards">
         {#each view.islands as v (v.ownerId)}
           <li>
@@ -72,6 +82,23 @@
                 </div>
               {/if}
             {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if view.plans.length > 0}
+      <h3 class="sec"><Icon id="icon.world.plan" size={28} /> <span class="mi-label" class:hidden={!m.settings.labels}>{m.t("ui.online.visits.plans")}</span></h3>
+      <ul class="plans" data-friend-plans>
+        {#each view.plans as p (p.planId)}
+          <li class="plan" data-friend-plan={p.planId}>
+            <Pic action="creation_finish" size={48} />
+            <span class="meta">
+              <span class="parts" aria-hidden="true"><Icon id="icon.obj.thing" size={20} /><b dir="ltr">{m.number(p.parts)}</b><Icon id={PLAN_CATEGORY_ICON[p.category]} size={20} /></span>
+              {#if p.name}<span class="mi-label" class:hidden={!m.settings.labels}>{p.name}</span>{/if}
+              <CardChip card={p.card} />
+            </span>
+            <IconButton icon="icon.world.paste" size={48} label={p.shelved ? m.t("ui.online.shelve.done") : m.t("ui.online.shelve.go")} sleep={busy || p.shelved} onpress={() => shelve(p.planId)} />
+            <IconButton icon="icon.place.warning" size={48} label={m.t("ui.online.report.title")} sleep={busy} onpress={() => source.reportPlan(p.planId)} />
           </li>
         {/each}
       </ul>
@@ -172,6 +199,44 @@
   .row {
     display: flex;
     justify-content: center;
+  }
+  .sec {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 0;
+    font-size: 1em;
+    color: var(--ink-soft);
+  }
+  .plans {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .plan {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+  .plan .meta {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .parts {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .parts b {
+    font: 800 calc(14px * var(--ts)) / 1.25 var(--font-numeric);
   }
   .inbox {
     list-style: none;

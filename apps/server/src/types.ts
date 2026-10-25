@@ -149,6 +149,43 @@ export interface PublishedPlanDoc {
   publishedAt: Ms;
   /** Yalnızca `rejected`: sunucu ret kodu (`planRejectKind` ile kategoriye çevrilir; ham kod istemciye gitmez). Moderatör reddinde yok. */
   reason?: string;
+  /** Keşfet kategorisi (kapalı küme, `PLAN_CATEGORIES`); yüklemede istenir, bilinmeyen -> `decor`. */
+  category?: string;
+  /** Moderatör küratörlü seçkisi (Keşfet) ve "çocuklara uygun" işareti (13 altı yalnız bunları görür). Yalnız `moderationCurate` yazar. */
+  curated?: boolean;
+  kidSafe?: boolean;
+}
+
+/**
+ * Haftalık tema vitrini girdisi (B5, ADR 0010): `showcaseEntries/{entryId}`. Puan, sıralama, oy sayısı alanı YOKTUR (kural testi).
+ * `plan` türü kendi onaylı planına başvurur; `photo` türü Storage'da `showcase/{entryId}/photo.jpg` (yalnız onaylıyken).
+ */
+export interface ShowcaseEntryDoc {
+  ownerId: string;
+  /** Sürekli hafta indeksi (`weekOfMs`, UTC pazartesi). */
+  week: number;
+  kind: "plan" | "photo";
+  planId?: string;
+  storagePath?: string;
+  hash?: string;
+  bytes?: number;
+  status: ReviewStatus;
+  audience: "friends" | "public";
+  publishedAt: Ms;
+  reason?: string;
+  /** Sahibin yaş bandı (kitle kararı için yayın anındaki bant). */
+  ownerBand: AgeBand;
+  curated?: boolean;
+  kidSafe?: boolean;
+  /** Firestore TTL (Timestamp'e adaptörde çevrilir): hafta sonu + arşiv süresi + pay. */
+  expireAt?: Ms;
+}
+
+/** Vitrin tepkisi (`showcaseEntries/{id}/stickers/{viewerPid}`): öğe başına izleyici başına tek hazır çıkartma; sayı hiçbir yerde gösterilmez. */
+export interface ShowcaseReactionDoc {
+  fromPlayerId: string;
+  sticker: number;
+  at: Ms;
 }
 
 export interface IslandMetaDoc {
@@ -164,7 +201,7 @@ export interface IslandMetaDoc {
 
 export interface ReportDoc {
   reporterPid: string;
-  targetType: "island" | "plan" | "profile";
+  targetType: "island" | "plan" | "profile" | "showcase";
   targetId: string;
   category: ReportCategory;
   note?: string;

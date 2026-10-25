@@ -88,6 +88,12 @@ export interface PhotoModeDeps {
    * (Dünya > Planlar > Yayınla). Dış ağa açık bağlantı yoktur.
    */
   online?: () => (() => void) | null;
+  /**
+   * Haftalık tema vitrini (B5, ADR 0010): çevrim içi katman kurulu, vitrin bayrağı açık ve yayın izni varsa gönderici işlev, aksi halde null.
+   * Gönderilen şey ÇEKİLEN FOTOĞRAFIN kendisidir (kart/filigran/ad yok), en çok 640 px kenar, JPEG, üst veri yok (tuvalden üretilir); sunucu
+   * her fotoğrafı insan incelemesine alır. `true` dönerse foto modundan çıkılır.
+   */
+  showcase?: () => ((jpeg: Uint8Array) => Promise<boolean>) | null;
 }
 
 export interface PhotoMode {
@@ -409,6 +415,19 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     return out;
   };
   const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.92));
+  /** Vitrin fotoğrafı: ham çekim, en çok 640 px, JPEG 0.78 (tuvalden: EXIF/konum yok); 192 KB'ı aşarsa kalite düşürülür. */
+  const showcaseJpeg = async (src: HTMLCanvasElement): Promise<Uint8Array | null> => {
+    const k = Math.min(1, 640 / Math.max(src.width, src.height));
+    const out = document.createElement("canvas");
+    out.width = Math.max(64, Math.round(src.width * k));
+    out.height = Math.max(64, Math.round(src.height * k));
+    out.getContext("2d")!.drawImage(src, 0, 0, out.width, out.height);
+    for (const q of [0.78, 0.65, 0.5, 0.35]) {
+      const blob = await new Promise<Blob | null>((res) => out.toBlob(res, "image/jpeg", q));
+      if (blob && blob.size <= 190 * 1024) return new Uint8Array(await blob.arrayBuffer());
+    }
+    return null;
+  };
 
   async function capture(): Promise<void> {
     if (busy) return;
@@ -475,6 +494,18 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
         toggle();
         goOnline();
       }, 60).dataset["photo"] = "share-online";
+    }
+    const sendShowcase = d.soon?.() ? null : (d.showcase?.() ?? null);
+    if (sendShowcase) {
+      btn(row, label("ui.online.showcase.send_photo"), iconSvg("icon.world.theme", null), () => {
+        void (async () => {
+          const bytes = await showcaseJpeg(photo);
+          if (bytes && (await sendShowcase(bytes))) {
+            wrap.remove();
+            toggle();
+          }
+        })();
+      }, 60).dataset["photo"] = "showcase";
     }
     if (d.soon?.()) {
       // Çevrim içi paylaşım henüz yok: soluk düğme + filiz rozeti, basınca "Yakında" balonu (ağ yok).

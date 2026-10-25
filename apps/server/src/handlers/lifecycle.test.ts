@@ -5,7 +5,7 @@ import { COLLECTION_POLICY } from "../pure/deletion";
 import { buildQueueDoc } from "../shared/moderation-queue";
 import { caller, DEVICE_1, fullSaveBytes, makeEnv, makeFriends, PLAYER_A, PLAYER_B, seedPlayer, type TestEnv } from "../testing/fixtures";
 import type { AccountDoc, DeletionRequestDoc, PlayerDoc, ProfileCard } from "../types";
-import { storagePaths } from "./common";
+import { paths, storagePaths } from "./common";
 import { deletionCancel, deletionExpedite, exportData, onDeletionRequested, processDeletions, purgePlayer, runCleanup } from "./lifecycle";
 import { onSaveUploaded } from "./sync";
 
@@ -164,6 +164,8 @@ describe("zamanlanmis temizlik", () => {
   it("suresi dolan belgeleri ve dosyalari saklama surelerine gore siler; taze olana dokunmaz", async () => {
     const t = makeEnv();
     const now = t.clock.nowMs();
+    // Sahibi olan oyuncunun dosyalari yetim sayilmaz (yetim taramasi ayri testte).
+    await t.db.set("players/p", { ownerUid: "u", ageBand: "under_13", createdAt: 1, trust: "plausible", flags: {}, visibility: "private" });
     await t.db.set("visits/old", { createdAtMs: now - RETENTION.visitsMs - 1 });
     await t.db.set("reactions/old", { createdAtMs: now - RETENTION.reactionsMs - 1 });
     await t.db.set("idempotency/old", { at: now - RETENTION.idempotencyMs - 1 });
@@ -193,5 +195,107 @@ describe("zamanlanmis temizlik", () => {
     expect(left).toEqual(["saves/p/current.minik", "saves/p/incoming/fresh.minik"]);
     expect(rep.blobs["conflict"]).toBe(1);
     expect(rep.docs["visits"]).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("saklama kapsamı (U-03): zamanlanmış temizlik tablosu", () => {
+  it("karar kayıtları 1 yıl: yalnız karara bağlanmış kuyruk, karar, kapanmış itiraz, denetim günlüğü silinir; açık kalemler ve taze kayıtlar kalır", async () => {
+    const t = makeEnv();
+    const now = t.clock.nowMs();
+    const old = now - RETENTION.moderationRecordsMs - 1;
+    const q = (extra: object) => ({ ...buildQueueDoc({ targetType: "plan", targetId: "x", ownerId: PLAYER_A, reason: "name_pending", ownerAgeBand: "under_13", audience: "friends", nowMs: old }), ...extra });
+    await t.db.set("moderationQueue/decidedOld", q({ state: "decided", status: "approved" }));
+    await t.db.set("moderationQueue/openOld", q({ state: "open" }));
+    await t.db.set("moderationQueue/decidedNew", { ...q({ state: "decided" }), enqueuedAt: now });
+    await t.db.set("moderationDecisions/dOld", { queueId: "x", at: old });
+    await t.db.set("moderationDecisions/dNew", { queueId: "x", at: now });
+    await t.db.set("appeals/aClosed", { createdAt: old, status: "upheld" });
+    await t.db.set("appeals/aOpen", { createdAt: old, status: "open" });
+    await t.db.set("auditLog/old", { at: old });
+    await t.db.set("auditLog/new", { at: now });
+    const rep = await runCleanup(t.env);
+    for (const k of ["moderationQueue/decidedOld", "moderationDecisions/dOld", "appeals/aClosed", "auditLog/old"]) expect(await t.db.get(k), k).toBeUndefined();
+    for (const k of ["moderationQueue/openOld", "moderationQueue/decidedNew", "moderationDecisions/dNew", "appeals/aOpen", "auditLog/new"]) expect(await t.db.get(k), k).toBeDefined();
+    expect(rep.docs["moderationQueue"]).toBe(1);
+    expect(rep.docs["appeals"]).toBe(1);
+  });
+
+  it("çıkartma silinince gelen kutusu satırı da gider; ziyaret 30 gün; çıkartma 180 gün sınırında", async () => {
+    const t = makeEnv();
+    const now = t.clock.nowMs();
+    await t.db.set("reactions/r1", { fromPlayerId: PLAYER_B, toPlayerId: PLAYER_A, createdAtMs: now - RETENTION.reactionsMs - 1 });
+    await t.db.set(`players/${PLAYER_A}/inbox/r1`, { reactionId: "r1", at: now });
+    await t.db.set("reactions/r2", { fromPlayerId: PLAYER_B, toPlayerId: PLAYER_A, createdAtMs: now - RETENTION.reactionsMs + MS.day });
+    await t.db.set(`players/${PLAYER_A}/inbox/r2`, { reactionId: "r2", at: now });
+    await runCleanup(t.env);
+    expect(await t.db.get("reactions/r1")).toBeUndefined();
+    expect(await t.db.get(`players/${PLAYER_A}/inbox/r1`)).toBeUndefined();
+    expect(await t.db.get("reactions/r2")).toBeDefined();
+    expect(await t.db.get(`players/${PLAYER_A}/inbox/r2`)).toBeDefined();
+  });
+
+  it("vitrin: süresi (hafta sonu + 52 hafta) dolan öğe belge + tepkiler + fotoğrafla gider; taze öğe kalır", async () => {
+    const t = makeEnv();
+    const now = t.clock.nowMs();
+    await t.db.set("showcaseEntries/old", { ownerId: PLAYER_A, week: 1, kind: "photo", status: "approved", audience: "friends", publishedAt: 1, ownerBand: "under_13", expireAt: now - 1 });
+    await t.db.set("showcaseEntries/old/stickers/p2", { fromPlayerId: PLAYER_B, sticker: 1, at: 1 });
+    await t.blobs.put(storagePaths.showcasePhoto("old"), new Uint8Array([1]), "image/jpeg");
+    await t.db.set("showcaseEntries/new", { ownerId: PLAYER_A, week: 9, kind: "photo", status: "approved", audience: "friends", publishedAt: 1, ownerBand: "under_13", expireAt: now + MS.day });
+    await t.db.set("players/" + PLAYER_A, { ownerUid: "u", ageBand: "under_13", createdAt: 1, trust: "plausible", flags: {}, visibility: "private" });
+    await t.blobs.put(storagePaths.showcasePhoto("new"), new Uint8Array([1]), "image/jpeg");
+    await t.db.set("showcaseEntries/new/stickers/p2", { fromPlayerId: PLAYER_B, sticker: 1, at: 1 });
+    await runCleanup(t.env);
+    expect(await t.db.get("showcaseEntries/old")).toBeUndefined();
+    expect(await t.db.get("showcaseEntries/old/stickers/p2")).toBeUndefined();
+    expect(await t.blobs.get(storagePaths.showcasePhoto("old"))).toBeUndefined();
+    expect(await t.db.get("showcaseEntries/new")).toBeDefined();
+    expect(await t.db.get("showcaseEntries/new/stickers/p2")).toBeDefined();
+    expect(await t.blobs.get(storagePaths.showcasePhoto("new"))).toBeDefined();
+  });
+
+  it("yükleme kutuları (plan, vitrin fotoğrafı) 1 gün; yetim dosyalar (sahibi/belgesi yok) 1 günden sonra silinir, sahipli dosya kalır", async () => {
+    const t = makeEnv();
+    await t.db.set("players/alive", { ownerUid: "u", ageBand: "under_13", createdAt: 1, trust: "plausible", flags: {}, visibility: "private" });
+    await t.db.set(paths.plan("planKEPT1"), { ownerId: "alive" });
+    await t.db.set(paths.showcase("entKEPT1"), { ownerId: "alive" });
+    for (const p of ["plans-incoming/alive/a.minikplan", "showcase-incoming/alive/a.jpg", "saves/gone/current.minik", "snapshots/gone/1.minik", "plans/planGONE1/plan.minikplan", "showcase/entGONE1/photo.jpg", "saves/alive/current.minik", "plans/planKEPT1/plan.minikplan", "showcase/entKEPT1/photo.jpg"]) await t.blobs.put(p, new Uint8Array([1]), "x");
+    t.clock.advance(RETENTION.incomingMs + 1);
+    const rep = await runCleanup(t.env);
+    expect((await t.blobs.list("")).map((f) => f.path).sort()).toEqual(["plans/planKEPT1/plan.minikplan", "saves/alive/current.minik", "showcase/entKEPT1/photo.jpg"]);
+    expect(rep.blobs).toMatchObject({ planIncoming: 1, showcaseIncoming: 1, orphanSaves: 1, orphanSnapshots: 1, orphanPlans: 1, orphanShowcase: 1 });
+  });
+
+  it("zaman ilerletmeli: silme isteği -> 30 gün geri alma -> kalıcı silme (plan + vitrin dosyaları, başkasının öğesine bıraktığı çıkartma dahil); 60 günü aşan bekleyen silme görünür", async () => {
+    const t = await world();
+    await t.db.set(paths.plan("planAAAA1"), { ownerId: PLAYER_A, status: "approved" });
+    await t.blobs.put(storagePaths.plan("planAAAA1"), new Uint8Array([1]), "x");
+    await t.db.set(paths.showcase("entAAAA1"), { ownerId: PLAYER_A, week: 1, kind: "photo", status: "approved", audience: "friends", publishedAt: 1, ownerBand: "under_13" });
+    await t.db.set("showcaseEntries/entAAAA1/stickers/" + PLAYER_B, { fromPlayerId: PLAYER_B, sticker: 1, at: 1 });
+    await t.blobs.put(storagePaths.showcasePhoto("entAAAA1"), new Uint8Array([1]), "image/jpeg");
+    await t.db.set(paths.showcase("entBBBB1"), { ownerId: PLAYER_B, week: 1, kind: "photo", status: "approved", audience: "friends", publishedAt: 1, ownerBand: "under_13" });
+    await t.db.set("showcaseEntries/entBBBB1/stickers/" + PLAYER_A, { fromPlayerId: PLAYER_A, sticker: 2, at: 1 });
+    await t.db.set("showcaseEntries/entBBBB1/stickers/" + PLAYER_B, { fromPlayerId: PLAYER_B, sticker: 3, at: 1 });
+    await request(t, "dz1");
+    await onDeletionRequested(t.env, "dz1");
+    t.clock.advance(DELETION.graceMs - MS.day);
+    expect(await processDeletions(t.env)).toBe(0);
+    expect(await t.blobs.get(storagePaths.plan("planAAAA1"))).toBeDefined();
+    t.clock.advance(2 * MS.day);
+    expect(await processDeletions(t.env)).toBe(1);
+    expect(await t.db.get(paths.plan("planAAAA1"))).toBeUndefined();
+    expect(await t.blobs.get(storagePaths.plan("planAAAA1"))).toBeUndefined();
+    expect(await t.blobs.get(storagePaths.showcasePhoto("entAAAA1"))).toBeUndefined();
+    expect(await t.db.get(paths.showcase("entAAAA1"))).toBeUndefined();
+    expect(await t.db.get(`showcaseEntries/entAAAA1/stickers/${PLAYER_B}`)).toBeUndefined();
+    // Başkasının öğesindeki kendi çıkartması gitti, başkasınınki kaldı.
+    expect(await t.db.get(`showcaseEntries/entBBBB1/stickers/${PLAYER_A}`)).toBeUndefined();
+    expect(await t.db.get(`showcaseEntries/entBBBB1/stickers/${PLAYER_B}`)).toBeDefined();
+    expect(await t.blobs.get(storagePaths.current(PLAYER_A))).toBeUndefined();
+    // Takılı kalan silme: 60 günü aşınca raporda görünür (alarm).
+    await request(t, "dz2", { uid: "uid-b", playerId: PLAYER_B });
+    await t.db.set("deletionRequests/dz2", { uid: "uid-b", scope: "profile", playerId: PLAYER_B, immediate: false, state: "requested", createdAt: 1, executeAfter: t.clock.nowMs() + MS.day });
+    t.clock.advance(DELETION.backupPurgeMs);
+    const rep = await runCleanup(t.env);
+    expect(rep.docs["stuckDeletions"]).toBe(1);
   });
 });

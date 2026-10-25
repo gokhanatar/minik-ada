@@ -8,3 +8,4 @@ export * from "./wire-harness";
 export { rightsBackendContract } from "./rights-backend-contract";
 export { planBackendContract } from "./plan-backend-contract";
 export { planFileBytes, planPartCount } from "./plan-fixture";
+export { showcaseBackendContract } from "./showcase-backend-contract";

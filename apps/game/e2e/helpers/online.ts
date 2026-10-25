@@ -21,6 +21,12 @@ export interface Actor {
   tryCall(name: string, data?: Record<string, unknown>): Promise<{ ok: true; value: any } | { ok: false; http: string; reason: string }>; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Arkadaşlara açık, onaylı bir ada anlık görüntüsü yayınlar. */
   island(): Promise<void>;
+  /** Yayın kapsamını (`publishPlans`) açar (B5). */
+  enablePublish(): Promise<void>;
+  /** Adsız plan yükler (Storage kutusu + tetikleyici); plan kimliğini döner. */
+  uploadPlan(o?: { audience?: "friends" | "public"; category?: string }): Promise<string>;
+  /** Vitrin fotoğrafı yükler; öğe kimliğini döner. `exif` üst veriyle (sunucu reddeder). */
+  uploadPhoto(o?: { audience?: "friends" | "public"; kind?: "exif" }): Promise<string>;
 }
 
 async function post(path: string, body: unknown): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -44,7 +50,21 @@ export async function newActor(o: { ageBand?: string; nickText?: string; country
     async island() {
       await post(`/actor/${a.id}/island`, {});
     },
+    async enablePublish() {
+      await post(`/actor/${a.id}/consent`, { publish: true });
+    },
+    async uploadPlan(o = {}) {
+      return ((await post(`/actor/${a.id}/plan`, o)) as { planId: string }).planId;
+    },
+    async uploadPhoto(o = {}) {
+      return ((await post(`/actor/${a.id}/photo`, o)) as { entryId: string }).entryId;
+    },
   };
+}
+
+/** Stüdyo içeriği: herkese açık, onaylı, küratörlü plan (emülatör yönetici yazımı); plan kimliğini döner. */
+export async function seedCuratedPlan(o: { kidSafe: boolean; category: string }): Promise<string> {
+  return ((await post("/seed/curated", o)) as { planId: string }).planId;
 }
 
 /** Moderatör oturumu (özel talep `moderator`): plan/ada kuyruğundaki karar. Yalnızca emülatör aktör sunucusunda. */
@@ -141,6 +161,23 @@ export async function openPublish(page: Page): Promise<void> {
 
 export const PUBLISH = '[data-online="publish"]';
 export const GUESTBOOK = '[data-online="guestbook"]';
+export const SHOWCASE = '[data-online="showcase"]';
+export const DISCOVER = '[data-online="discover"]';
+
+/** Dünya -> Tema sekmesi -> Haftalık vitrin düğmesi -> vitrin paneli (çevrim içi katman + `online.challenge` bayrağı). */
+export async function openShowcase(page: Page): Promise<void> {
+  await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
+  await expectPanel(page, "world");
+  await page.locator('.minik-ui .world .tabs [data-icon="icon.world.theme"]').click();
+  await page.locator('.minik-ui [data-online-row="showcase"] [data-icon="icon.world.theme"]').click();
+}
+
+/** Dünya -> alt satır Keşfet düğmesi -> Keşfet paneli (`online.discover` bayrağı). */
+export async function openDiscover(page: Page): Promise<void> {
+  await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
+  await expectPanel(page, "world");
+  await page.locator('.minik-ui [data-online-row="discover-bottom"] [data-icon="icon.world.discover"]').click();
+}
 
 /** Oyuncunun sunucudaki profil kimliği (ebeveyn alanından bağımsız, yalnızca doğrulama için). */
 export const myPlayerId = (page: Page): Promise<string> => root(page, (r) => r.meta.playerId as string);

@@ -27,7 +27,7 @@ describe("kural dosyalari <-> sabitler eslesmesi", () => {
       const blk = new RegExp(`match /${c}/[{]id[}] [{]([^]*?)\\n {4}[}]`).exec(fsRules)![1]!;
       expect(blk).toMatch(/allow write: if false;/);
     }
-    expect([...REPORT_CATEGORIES, ...REPORT_TARGET_TYPES]).toHaveLength(7);
+    expect([...REPORT_CATEGORIES, ...REPORT_TARGET_TYPES]).toHaveLength(8);
   });
   it("gorunurluk degerleri ve onay ozellikleri sabitlerdeki kumeden", () => {
     for (const m of fsRules.matchAll(/visibility in \[([^\]]*)\]/g)) expect(strings(m[1]!).sort()).toEqual([...VISIBILITIES].sort());
@@ -44,9 +44,9 @@ describe("kural dosyalari <-> sabitler eslesmesi", () => {
     expect(fsRules.trimEnd().endsWith("}\n  }\n}")).toBe(true);
     expect(fsRules).toMatch(/match \/\{document=\*\*\} \{\s+allow read, write: if false;/);
     expect(stRules).toMatch(/match \/\{allPaths=\*\*\} \{\s+allow read, write: if false;/);
-    // Istemci yazimi Storage'da yalnizca iki kutuya acik.
+    // Istemci yazimi Storage'da yalnizca uc kutuya acik (kayit, plan, vitrin fotografi).
     const writable = [...stRules.matchAll(/match (\/[^\s]+) \{\s+(?:allow read: if [^;]+;\s+)?allow write: if ((?!false)[^;]+);/g)].map((m) => m[1]);
-    expect(writable.sort()).toEqual(["/plans-incoming/{p}/{file}", "/saves/{p}/incoming/{file}"]);
+    expect(writable.sort()).toEqual(["/plans-incoming/{p}/{file}", "/saves/{p}/incoming/{file}", "/showcase-incoming/{p}/{file}"]);
   });
   it("Storage kok yollari silme onekleriyle uyumlu", () => {
     const roots = new Set([...stRules.matchAll(/match \/([\w-]+)\//g)].map((m) => m[1]!));

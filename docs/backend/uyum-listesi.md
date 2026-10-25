@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | U-01 | Veri asgarisi | COPPA; GDPR md. 5(1)(c), 25; KVKK md. 4 | `veri-envanteri.md` kesin liste; doğum tarihi, ad, foto, konum yok | Tasarlandı |
 | U-02 | Amaçla sınırlılık | GDPR md. 5(1)(b); KVKK md. 4 | Her alan için amaç sütunu; yeni alan ADR ister | Tasarlandı |
-| U-03 | Saklama sınırı | COPPA yazılı saklama politikası; GDPR md. 5(1)(e); KVKK md. 7 | Envanterde süre; TTL ve zamanlanmış silme işleri | Kodlanacak |
+| U-03 | Saklama sınırı | COPPA yazılı saklama politikası; GDPR md. 5(1)(e); KVKK md. 7 | Envanterde süre (`docs/33` §3.11.1 tablo); birincil: zamanlanmış `cleanupDaily` + `processDeletionsHourly` (ziyaret 30 g, çıkartma 180 g, şikâyet/karar 1 yıl, vitrin hafta+52 hafta, çatışma yedeği 30 g, silinen hesap 30 g + en geç 60 g, yetim dosya taraması); yedek: Firestore TTL (`expireAt`, `firestore.indexes.json`) + Storage yaşam döngüsü (`storage-lifecycle.json`); emülatörde zaman ilerletmeli test (`retention.test.ts`), `retention.test.ts` (yapılandırma ↔ sabit eşleşmesi) | Kodlandı (deploy yok; yaşam döngüsü kuralı kovaya ELLE uygulanır; onay kaydı 3 yıl saklaması Hukuk) |
 | U-04 | Aydınlatma / bildirim | COPPA; GDPR md. 12-14; KVKK md. 10 | Sade Türkçe gizlilik politikası + çocuk için resimli özet; ebeveyne doğrudan bildirim | Tasarlandı |
 | U-05 | Güvenlik | COPPA; GDPR md. 32; KVKK md. 12 | Güvenlik Kuralları, App Check, hız sınırı, erişim günlüğü, secret taraması | Kodlanacak |
 | U-06 | İşleme kaydı | GDPR md. 30; KVKK VERBİS değerlendirmesi | `veri-envanteri.md` tek kaynak | Tasarlandı |
@@ -35,6 +35,7 @@
 | C-12 | Kids Category / karma kitle kipi | Evet | Evet | Evet | `audienceMode` (`VITE_AUDIENCE_MODE`, `MINIK_AUDIENCE_MODE`): `kids` herkese 13 altı kuralları; tanınmayan değer `kids` | Kodlandı; mağaza kararı ürün sahibi |
 | C-13 | Çocuk yüzeyinde serbest metin yok (takma ad) | Evet | Evet | Evet | 13 altı ve 13-17 kapalı küme; yetişkin serbest metin + sunucu ad süzgeci; yetişkin takma adı 13 altı izleyiciye gönderilmez | Kodlandı |
 | C-14 | Her arkadaşlık tek tek doğrulanabilir ebeveyn onayı (karşı taraf hangi bant olursa olsun) | Evet (ifşa) | Makul çaba | Temkinli | `friendResolve`: onaylayan tarafta `friendsVisit` onayı (`consent_required`), ebeveyn gereken tarafta VPC doğrulamalı onay (`parent_approval_required`), etkinleştirmede yeniden denetim; `firestore.rules` `friends`/`friendRequests` yazımı kapalı, onaysız okuma kapalı; SOC-W17..W22, `parent-area.test.ts`, kural testleri | Kodlandı; yetişkin ↔ 13 altı ilişkisine izin: Hukuk |
+| C-16 | Vitrin/Keşfet: çocuk içeriği yabancıya gitmez; fotoğraf kamera değil, üst verisiz, insan onaylı; puan/sıralama yok | Evet | Evet | Evet | `canSee`/`discoverList` sunucu kararı + Firestore/Storage kuralları; küratörlük yalnız `public` yetişkin içeriğe; `inspectShowcasePhoto` (EXIF/IPTC/yorum yasağı); SHW-W01..W09, DSC-W01..W02, kural testleri (B5) | Kodlandı; fotoğraf için hukuk/mağaza görüşü: Hukuk |
 | C-15 | Raporla / engelle çocuk için kolay, not alanı yok (13 altı) | - | - | - | Ziyaret HUD'unda ve gelen çıkartmada "bir şey yanlış" paneli (hazır kategoriler + engelle, kapı yok); sunucu `kids` kipi dahil geçerli banda göre notu saklamaz; engelleri yalnız ebeveyn alanı kaldırır | Kodlandı |
 
 ## 3. Veri sahibi hakları

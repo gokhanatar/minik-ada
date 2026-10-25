@@ -42,7 +42,7 @@ async function pressSoon(page: Page, s: Session, id: string, panels: () => Promi
   await expect(host, id).toBeVisible();
   // Yazıdan bağımsız olarak yeni ikon (filiz rozeti) var.
   await expect(host.locator('[data-icon="icon.world.soon"], .badge svg, .badge .mi-icon').first()).toBeAttached();
-  const before = { requests: s.requests, panels: await panels() };
+  const before = { requests: s.requests, urls: s.urls.length, panels: await panels() };
   await host.locator("button").first().click();
   // Balon panelin dışında, kabuk kökünde çizilir (kırpan panel kesemez).
   const balloon = page.locator(`.minik-ui > [data-soon-balloon]#soon-b-${id}`);
@@ -50,7 +50,7 @@ async function pressSoon(page: Page, s: Session, id: string, panels: () => Promi
   if (soonText) await expect(balloon).toContainText(soonText);
   else await expect(balloon).not.toHaveText("");
   await expectInView(page, balloon, id);
-  expect(s.requests, `${id}: ağ isteği`).toBe(before.requests);
+  expect(s.requests, `${id}: ağ isteği (${s.urls.slice(before.urls).join(" ")})`).toBe(before.requests);
   expect(await panels(), `${id}: panel yığını`).toEqual(before.panels);
   // Yeniden basış balonu kapatır.
   await host.locator("button").first().click();

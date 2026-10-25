@@ -3,7 +3,7 @@ import { EmptyRequest, ExportDataRequest, type DataSummaryResponse, type ExportD
 import { DELETION, MS, RETENTION } from "../config";
 import { fail, ok, toMs, type Caller, type Res } from "../ports";
 import { accountBlobPrefixes, COLLECTION_POLICY, playerBlobPrefixes } from "../pure/deletion";
-import type { AccountDoc, ConsentDoc, DeletionRequestDoc, DeletionScope, FriendDoc, PlayerDoc, ProfileCard, PublishedPlanDoc, ReactionDoc, ReportDoc, SaveMetaDoc } from "../types";
+import type { AccountDoc, ConsentDoc, DeletionRequestDoc, DeletionScope, FriendDoc, PlayerDoc, ProfileCard, PublishedPlanDoc, ReactionDoc, ReportDoc, SaveMetaDoc, ShowcaseEntryDoc } from "../types";
 import { bandOf, idempotent, isRequestId, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
 
 const reqPath = (id: string) => `deletionRequests/${id}`;
@@ -84,6 +84,15 @@ export async function purgePlayer(env: Env, pid: string, uid: string): Promise<{
   const { db, blobs } = env.deps;
   let docs = 0;
   let nBlobs = 0;
+  // Dosya onekleri belge silinmeden ONCE toplanir (belgeler silinince plan/vitrin kimlikleri kaybolur; dosyalar yetim kalirdi).
+  const plans = await db.query<PublishedPlanDoc>("publishedBlueprints", [{ field: "ownerId", op: "==", value: pid }]);
+  const entries = await db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "ownerId", op: "==", value: pid }]);
+  const prefixes = [...plans.map((pl) => `plans/${pl.id}/`), ...entries.map((e) => `showcase/${e.id}/`), ...playerBlobPrefixes(pid)];
+  // Baskalarinin vitrin ogelerine biraktigi cikartmalar (alt koleksiyon `stickers`): oyuncuyla birlikte gider.
+  for (const st of await db.queryGroup("stickers", [{ field: "fromPlayerId", op: "==", value: pid }])) {
+    await db.delete(st.path);
+    docs++;
+  }
   // Karsi taraftaki arkadaslik ve engel girisleri: arkadaslik bitince aninda (docs/33 s4).
   for (const f of await db.query(`players/${pid}/friends`)) {
     await db.delete(paths.friend(f.id, pid));
@@ -101,8 +110,6 @@ export async function purgePlayer(env: Env, pid: string, uid: string): Promise<{
   // Moderasyon kuyrugunda sahibin kimligi anonimlesir.
   for (const d of await db.query("moderationQueue", [{ field: "ownerId", op: "==", value: pid }])) await db.update(`moderationQueue/${d.id}`, { ownerId: "" });
   for (const d of await db.query("appeals", [{ field: "ownerId", op: "==", value: pid }])) await db.update(`appeals/${d.id}`, { ownerId: "" });
-  const plans = await db.query<PublishedPlanDoc>("publishedBlueprints", [{ field: "ownerId", op: "==", value: pid }]);
-  const prefixes = [...plans.map((pl) => `plans/${pl.id}/`), ...playerBlobPrefixes(pid)];
   for (const prefix of prefixes) {
     for (const f of await blobs.list(prefix)) {
       await blobs.delete(f.path);
@@ -229,24 +236,59 @@ export interface CleanupReport {
   blobs: Record<string, number>;
 }
 
-/** Zamanlanmis `cleanup*` isleri (docs/40 s3.10, docs/33 s4 saklama sureleri). */
+/**
+ * Zamanlanmis `cleanupDaily` (docs/40 s3.10, docs/33 s3.11 saklama tablosu, uyum U-03). Tablo ve sureler `RETENTION` / `DELETION`
+ * sabitlerindedir; bu is BIRINCIL temizliktir, Firestore TTL alanlari (`expireAt`, `pure/retention.ts`) ve Storage yasam dongusu kurali
+ * (`apps/server/storage-lifecycle.json`) yalnizca isin aksamasina karsi YEDEK aglardir (sure + `ttlGraceMs`). Tekrar calistirilabilir.
+ *
+ * | Veri | Sure | Anahtar |
+ * |---|---|---|
+ * | ziyaret kayitlari | 30 gun | `visits.createdAtMs` |
+ * | cikartmalar (+ gelen kutusu) | en cok 180 gun | `reactions.createdAtMs` |
+ * | sikayetler | 1 yil | `reports.createdAtMs` |
+ * | karar kayitlari (kuyruk, karar, itiraz, denetim gunlugu) | 1 yil | `decidedAt` / `at` / `createdAt` |
+ * | vitrin ogesi + fotografi + tepkileri | hafta sonu + 52 hafta | `showcaseEntries.expireAt` |
+ * | catisma yedekleri | 30 gun | blob yazilma zamani |
+ * | silinen hesap/profil verisi | 30 gun geri alma + en gec 60 gun | `processDeletions` + yetim tarama |
+ */
 export async function runCleanup(env: Env): Promise<CleanupReport> {
-  const { db, blobs, clock } = env.deps;
+  const { db, blobs, clock, log } = env.deps;
   const now = clock.nowMs();
   const rep: CleanupReport = { docs: {}, blobs: {} };
-  const sweep = async (col: string, field: string, cutoff: number, extra: Array<{ field: string; op: "=="; value: unknown }> = []): Promise<void> => {
-    const old = await db.query(col, [{ field, op: "<", value: cutoff }, ...extra], 500);
-    for (const d of old) await db.deleteTree(`${col}/${d.id}`);
-    rep.docs[col] = (rep.docs[col] ?? 0) + old.length;
+  const count = (col: string, n: number): void => {
+    rep.docs[col] = (rep.docs[col] ?? 0) + n;
+  };
+  const sweep = async (col: string, field: string, cutoff: number, extra: Array<{ field: string; op: "=="; value: unknown }> = [], after?: (id: string, data: Record<string, unknown>) => Promise<void>): Promise<void> => {
+    const old = await db.query<Record<string, unknown>>(col, [{ field, op: "<", value: cutoff }, ...extra], 500);
+    for (const d of old) {
+      await after?.(d.id, d.data);
+      await db.deleteTree(`${col}/${d.id}`);
+    }
+    count(col, old.length);
   };
   await sweep("visits", "createdAtMs", now - RETENTION.visitsMs);
-  await sweep("reactions", "createdAtMs", now - RETENTION.reactionsMs);
+  // Cikartma: gelen kutusu satiri (`players/{p}/inbox/{id}`) tepkiyle AYNI omurdedir; yetim kalmasin.
+  await sweep("reactions", "createdAtMs", now - RETENTION.reactionsMs, [], async (id, data) => {
+    if (typeof data["toPlayerId"] === "string") await db.delete(`players/${data["toPlayerId"]}/inbox/${id}`);
+  });
   await sweep("pairings", "expiresAt", now - RETENTION.pairingMs);
   await sweep("parentCodes", "expiresAt", now - RETENTION.pairingMs);
   await sweep("idempotency", "at", now - RETENTION.idempotencyMs);
   await sweep("rateLimits", "windowStart", now - MS.day);
   await sweep("reports", "createdAtMs", now - RETENTION.reportsMs);
   await sweep("deletionRequests", "doneAt", now - 90 * MS.day);
+  // Karar kayitlari 1 yil (docs/33 s3.11 "Sikayetler ve kararlar"): kuyruk (yalniz karara baglanmis), karar, itiraz (yalniz kapanmis), denetim gunlugu.
+  const recCut = now - RETENTION.moderationRecordsMs;
+  await sweep("moderationQueue", "enqueuedAt", recCut, [{ field: "state", op: "==", value: "decided" }]);
+  await sweep("moderationDecisions", "at", recCut);
+  const oldAppeals = await db.query<{ status?: string }>("appeals", [{ field: "createdAt", op: "<", value: recCut }], 500);
+  for (const a of oldAppeals) if (a.data.status !== "open") await db.deleteTree(`appeals/${a.id}`);
+  count("appeals", oldAppeals.filter((a) => a.data.status !== "open").length);
+  await sweep("auditLog", "at", recCut);
+  // Vitrin: yayin haftasi + arsiv suresi dolan ogeler (belge + tepkiler + fotograf).
+  await sweep("showcaseEntries", "expireAt", now, [], async (id) => {
+    await blobs.delete(storagePaths.showcasePhoto(id));
+  });
   // Bekleyen ebeveyn onayi suresi dolan istekler once `expired`, sonra silinir.
   const pending = await db.query<{ expiresAt: number }>("friendRequests", [{ field: "expiresAt", op: "<", value: now }, { field: "state", op: "==", value: "pending_parent" }], 500);
   for (const d of pending) await db.update(`friendRequests/${d.id}`, { state: "expired" });
@@ -257,6 +299,10 @@ export async function runCleanup(env: Env): Promise<CleanupReport> {
   const idle = await db.queryGroup("devices", [{ field: "lastSyncAt", op: "<", value: now - RETENTION.deviceIdleMs }], 500);
   for (const d of idle) await db.delete(d.path);
   rep.docs["devices"] = idle.length;
+  // Silme isi aksadiysa gorunur olsun: 60 gunu (yedekler dahil en gec silme, docs/33 s3.12) asan bekleyen istek.
+  const stuck = await db.query("deletionRequests", [{ field: "state", op: "==", value: "requested" }, { field: "executeAfter", op: "<", value: now - (DELETION.backupPurgeMs - DELETION.graceMs) }], 100);
+  rep.docs["stuckDeletions"] = stuck.length;
+  if (stuck.length > 0) log.error("deletion_overdue", { n: stuck.length });
 
   const sweepBlobs = async (key: string, prefix: string, match: RegExp, maxAgeMs: number): Promise<void> => {
     let n = 0;
@@ -271,8 +317,32 @@ export async function runCleanup(env: Env): Promise<CleanupReport> {
   await sweepBlobs("incoming", "saves/", /\/incoming\//, RETENTION.incomingMs);
   await sweepBlobs("conflict", "saves/", /\/conflict\//, RETENTION.conflictMs);
   await sweepBlobs("planIncoming", "plans-incoming/", /.*/, RETENTION.incomingMs);
+  await sweepBlobs("showcaseIncoming", "showcase-incoming/", /.*/, RETENTION.incomingMs);
   await sweepBlobs("analytics", "analytics/", /.*/, RETENTION.analyticsMs);
   await sweepBlobs("exports", "exports/", /.*/, RETENTION.exportMs);
   await sweepBlobs("review", "review/", /.*/, RETENTION.reviewImagesMs);
+
+  // Yetim dosyalar (silinen hesap/profil, geri cekilen yayin): sahibi/belgesi olmayan dosya 1 gunden sonra silinir. Silme `purgePlayer`
+  // ile zaten yapilir; bu tarama kismi basarisizliklara ve eski surum verisine karsi guvencedir ("yedekler dahil en gec 60 gun").
+  const orphan = async (key: string, prefix: string, owned: (path: string) => string | null): Promise<void> => {
+    let n = 0;
+    for (const f of await blobs.list(prefix)) {
+      if (now - f.updatedAt <= RETENTION.incomingMs) continue;
+      const doc = owned(f.path);
+      if (doc !== null && (await db.get(doc)) === undefined) {
+        await blobs.delete(f.path);
+        n++;
+      }
+    }
+    rep.blobs[key] = n;
+  };
+  const keyed = (re: RegExp, doc: (id: string) => string) => (p: string): string | null => {
+    const id = re.exec(p)?.[1];
+    return id ? doc(id) : null;
+  };
+  await orphan("orphanSaves", "saves/", keyed(/^saves\/([^/]+)\//, paths.player));
+  await orphan("orphanSnapshots", "snapshots/", keyed(/^snapshots\/([^/]+)\//, paths.player));
+  await orphan("orphanPlans", "plans/", keyed(/^plans\/([^/]+)\//, paths.plan));
+  await orphan("orphanShowcase", "showcase/", keyed(/^showcase\/([^/]+)\//, paths.showcase));
   return rep;
 }

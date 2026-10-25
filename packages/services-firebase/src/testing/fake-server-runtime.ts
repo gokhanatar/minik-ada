@@ -130,8 +130,14 @@ export class FakeServerRuntime implements Runtime {
     put: async (path, bytes, meta) => {
       if (path.startsWith("plans-incoming/")) {
         // Storage kuralları (sahip + onay + boyut + tür + kitle) ve sunucu tetikleyicisi sahte dünyada eşzamanlı çalışır.
-        const r = this.server.world.planUploaded({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, path, bytes, { ...(meta?.contentType ? { contentType: meta.contentType } : {}), ...(meta?.customMetadata?.["audience"] ? { audience: meta.customMetadata["audience"] } : {}) });
+        const r = this.server.world.planUploaded({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, path, bytes, { ...(meta?.contentType ? { contentType: meta.contentType } : {}), ...(meta?.customMetadata?.["audience"] ? { audience: meta.customMetadata["audience"] } : {}), ...(meta?.customMetadata?.["category"] ? { category: meta.customMetadata["category"] } : {}) });
         // Kural reddi istemciye hata olur; sunucu reddi (tetikleyici) belgeye yazılır, yükleme başarılıdır.
+        if (!r.ok && r.code === "rules") throw new PortError("unauthorized", path);
+        return;
+      }
+      if (path.startsWith("showcase-incoming/")) {
+        // Vitrin fotoğrafı: aynı desen (Storage kuralları + tetikleyici eşzamanlı).
+        const r = this.server.world.showcasePhotoUploaded({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, path, bytes, { ...(meta?.contentType ? { contentType: meta.contentType } : {}), ...(meta?.customMetadata?.["audience"] ? { audience: meta.customMetadata["audience"] } : {}) });
         if (!r.ok && r.code === "rules") throw new PortError("unauthorized", path);
         return;
       }
@@ -150,6 +156,20 @@ export class FakeServerRuntime implements Runtime {
       });
     },
     get: async (path) => {
+      // Yayınlanmış plan / vitrin fotoğrafı: Storage okuma kuralları sahte dünyada uygulanır (sahip, arkadaş, herkese açık yetişkin, küratörlü).
+      const caller = { uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true, ...(this.moderator ? { moderator: true } : {}) };
+      const plan = /^plans\/([^/]+)\/plan\.minikplan$/.exec(path);
+      if (plan) {
+        const r = this.server.world.planDownload(caller, plan[1]!);
+        if (!r.ok) throw new PortError("unauthorized", path);
+        return r.value;
+      }
+      const photo = /^showcase\/([^/]+)\/photo\.jpg$/.exec(path);
+      if (photo) {
+        const r = this.server.world.showcasePhotoDownload(caller, photo[1]!);
+        if (!r.ok) throw new PortError("unauthorized", path);
+        return r.value;
+      }
       // Veri indirme paketi (`exports/{uid}/...`): yalnızca sahibine (Storage kuralı); sahte paket.
       const pack = /^exports\/([^/]+)\//.test(path) ? this.server.world.exportBytes(path) : null;
       if (pack) return pack;

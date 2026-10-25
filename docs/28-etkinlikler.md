@@ -20,7 +20,7 @@ Etkinlikler adaya "bu hafta ne değişti" duygusu verir: mevsim döner, yeni sü
 | Karar | Sonuç |
 |---|---|
 | Plan §3.11 | Etkinlik = `{id, pencere, tema, görevZinciri, jeton, dükkan, geçiciDekor, fotoGörevi, koleksiyonSayfası}`. Şablon türleri: mevsim, festival, yaratıcı hafta. Kaçırılan eşyalar sonraki yıl ve Anı Dükkânı'nda. |
-| Plan §3.11 | Haftalık yaratıcı tema (1.0, çevrimdışı): gömülü listeden öneri + foto görevi; gönderim yok, ödül yerel. Gönderimli meydan okuma 1.6. |
+| Plan §3.11 | Haftalık yaratıcı tema (1.0, çevrimdışı): gömülü listeden öneri + foto görevi; gönderim yok, ödül yerel. Çevrim içi: **Haftalık vitrin** (B5, ADR 0010; yarış/puan/sıralama yok, §3.7.1). |
 | K0, K12 | 1.0'da ağ yok; paket uygulama içinde; yenileri mağaza güncellemesiyle. |
 | K4 | Etkinlik jetonu geçicidir; etkinlik sonunda kalanı Sikke'ye çevrilir. |
 | K5 | Festival Bileti (1.1-1.2) süresi dolmayan, tüketilmeyen üründür (docs/25 §3.12). |
@@ -232,7 +232,24 @@ Paket `ticket` alanı taşıyorsa etkinliğin ikinci bir ödül yolu vardır (ya
 - Ödül (tema başına bir kez): tema çıkartması (Tema Albümü'ne yapışır) + `r5(30 * g(AS))` Sikke + `cp.photo` kanalından 25 CP (AS başına 3 kotası içinde; kota doluysa CP verilmez, diğer ödüller verilir).
 - **Tema Albümü:** o güne kadar gelmiş bütün haftaların temaları albümde durur ve **her zaman** yapılabilir (aynı ödülle). Gelecek haftaların temaları görünmez. Kaçan hafta, seri, "geç kaldın" yoktur.
 - Fotoğraf albüme (1.1'den itibaren Ada Günlüğü'ne) tema etiketiyle eklenir; gönderim, paylaşım zorunluluğu, karşılaştırma yoktur.
-- 1.6'da aynı tema listesi gönderimli meydan okumanın konusu olur; yerel akış aynen çalışmaya devam eder.
+- Çevrim içi (B5, ADR 0010): aynı 52 tema listesi **Haftalık vitrin**in konusudur (§3.7.1); yerel akış (ödül, albüm) aynen çalışmaya devam eder, vitrine gönderim ödülü değiştirmez.
+
+#### 3.7.1 Haftalık vitrin (çevrim içi, `online.challenge` bayrağı)
+
+ADR 0010 madde 5: **yarış yoktur**. Puan, sıralama, oy sayısı, "en çok", "kazanan" yoktur; tepki yalnızca hazır çıkartmadır (docs/29 §3.10) ve hiçbir yerde sayı olarak gösterilmez (sahibine yalnızca alınan çıkartma TÜRLERİ gider). Her yaşta aynı.
+
+| Konu | Kural |
+|---|---|
+| Yer | Dünya > Tema sekmesi > "Haftalık vitrin" (çevrim içi katman kuruluysa; yoksa "Yakında" yer tutucusu) |
+| Gönderi | O haftanın temasına: kendi **yayındaki** planı (`showcaseSubmit`) ya da oyun içi **fotoğraf** (foto incelemesinde "vitrine gönder"; kamera değil, ham çekim, ≤ 640 px JPEG, üst veri yok). Hafta başına en çok 3, günde 3 (hız sınırı) |
+| Hafta | Sunucu saati, UTC pazartesi (`weekOfMs`; çevrimdışı tema ile aynı epok/`mod 52`). Sunucu tema anahtarı bilmez: istemci `weeklyThemeOfWeek(hafta)` ile çözer |
+| Onay | Plan: plan zaten onaylı olmalı; arkadaş kitlesi hemen yayında, `public` insan incelemesi. Fotoğraf: **her zaman insan incelemesi** (otomatik görüntü sınıflandırıcı yok), karar gelene kadar yalnız sahibi görür |
+| Kitle | Arkadaşlar (onaylı); yetişkin bandında `public` (yalnız doğrulanmış yetişkin, insan onaylı, tercihe bağlı); 13 altı ve 13-17 `public` göremez, yalnız onaylı arkadaşlarının ve küratörlü "çocuklara uygun" içeriği görür |
+| 13 altı | Doğrulanmış ebeveyn izni kapsamı (`publishPlans`) + ebeveyn kapısı (`share`); fotoğraf/plan adı yok (yalnız amblem) |
+| Arşiv | Hafta değişince eski vitrin **arşive** gider (okunur; yeni tepki yok). Arşiv + TTL: hafta sonu + 52 hafta (+ 7 gün pay), sonra silinir (docs/33 §3.11) |
+| Geri çek | Sahibi anında kaldırır; plan geri çekilirse bağlı öğe de kalkar; plan şikâyetle gizlenirse öğe sahibine "inceleniyor", başkasına görünmez |
+| Sunucu otoriter | onay (`publishPlans`), hesap yaşı (7 gün), hız/hafta sınırı, kitle, şema/EXIF/boyut, engel, arşiv. İstemci yalnızca ister |
+
 
 **Gömülü tema listesi (52)**
 

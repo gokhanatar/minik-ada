@@ -27,7 +27,7 @@ export const STICKER_IDS = [
 /** Dort resimli sikayet secenegi (docs/33 s3.5). */
 export const REPORT_CATEGORIES = ["offensive", "bothering", "impersonation", "other"] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
-export const REPORT_TARGET_TYPES = ["island", "plan", "profile"] as const;
+export const REPORT_TARGET_TYPES = ["island", "plan", "profile", "showcase"] as const;
 
 /** Onay kaydindaki ozellik anahtarlari (docs/33 s4). */
 export const CONSENT_FEATURES = ["cloudSave", "friendsVisit", "receiveStickers", "publishPlans"] as const;
@@ -54,6 +54,9 @@ export const MS = { sec: 1000, min: 60_000, hour: 3_600_000, day: 86_400_000 } a
 export const RATE_LIMITS = {
   syncBegin: { limit: 30, windowMs: MS.hour },
   planPublish: { limit: 5, windowMs: MS.day },
+  /** Vitrin gönderimi (plan ya da fotoğraf): günde 3 (hafta başına üst sınır ayrıca `SHOWCASE_PER_WEEK`). */
+  showcaseSubmit: { limit: 3, windowMs: MS.day },
+  showcaseReact: { limit: 30, windowMs: MS.day },
   snapshotPublish: { limit: 1, windowMs: 10 * MS.min },
   stickerPerVisit: { limit: 3, windowMs: MS.day },
   stickerPerHostPerDay: { limit: 3, windowMs: MS.day },
@@ -88,6 +91,14 @@ export const RETENTION = {
   pairingMs: 1 * MS.day,
   pendingMs: 7 * MS.day,
   analyticsMs: 30 * MS.day,
+  /** Karar kayıtları (moderasyon kuyruğu kararı, karar, itiraz, denetim günlüğü): 1 yıl (docs/33 §3.11). */
+  moderationRecordsMs: 365 * MS.day,
+  /** Vitrin öğesi: yayın haftası bittikten sonra arşivde okunur kalır; bu süre sonunda silinir (52 hafta). */
+  showcaseArchiveMs: 364 * MS.day,
+  /** Vitrin çıkartması: öğeyle aynı ömür, en çok 180 gün (docs/33 çıkartma kuralı). */
+  showcaseReactionMs: 180 * MS.day,
+  /** Firestore TTL arka plan payı: zamanlanmış temizlik birincil, TTL yalnızca işin aksaması halinde ağ (temizlik + bu pay). */
+  ttlGraceMs: 7 * MS.day,
 } as const;
 
 /** Sikayet esikleri ve agirliklari (docs/33 s3.5). */

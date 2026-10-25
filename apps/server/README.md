@@ -8,7 +8,8 @@ Minik 1.5+ Firebase arka ucu: guvenlik kurallari, Cloud Functions, emulator test
 
 | Yol | Icerik |
 |---|---|
-| `firestore.rules`, `storage.rules`, `firestore.indexes.json` | Guvenlik Kurallari ve dizinler |
+| `firestore.rules`, `storage.rules`, `firestore.indexes.json` | Guvenlik Kurallari ve dizinler; `firestore.indexes.json` `fieldOverrides[].ttl` = Firestore TTL ilkeleri (`expireAt`) |
+| `storage-lifecycle.json` | Storage yasam dongusu (saklama YEDEK agi); kovaya elle uygulanir, deploy ETMEZ |
 | `firebase.json`, `.firebaserc` | emulator yapilandirmasi; yer tutucu projeler `minik-dev` / `minik-prod` |
 | `src/pure/` | saf mantik: dogrulayicilar, makulluk, moderasyon, hiz siniri, silme bildirimi |
 | `src/handlers/` | Functions is mantigi (Firebase'siz, `ports.ts` uzerinden) |
@@ -23,7 +24,7 @@ Minik 1.5+ Firebase arka ucu: guvenlik kurallari, Cloud Functions, emulator test
 pnpm --filter @minik/server typecheck
 npx vitest run apps/server              # saf testler (emulatorsuz)
 pnpm --filter @minik/server build:functions   # content-pack.json + functions/lib/index.js (esbuild)
-pnpm --filter @minik/server test:emulator     # Firestore+Storage emulatoru ile kural testleri (Java 21+)
+pnpm --filter @minik/server test:emulator     # Firestore+Storage emulatoru ile kural testleri + saklama (zaman ilerletmeli) testi (Java 21+)
 pnpm --filter @minik/server emulators         # emulator suite'i elle baslat
 ```
 
@@ -39,7 +40,7 @@ Yalnizca 1.5 acilisinda, urun sahibi onayiyla:
 4. Secret/parametre degerlerini gir: `MINIK_BUNDLE_ID`, `MINIK_ANDROID_PACKAGE`, `MINIK_APPLE_ISSUER_ID`, `MINIK_APPLE_KEY_ID`, `MINIK_APPLE_ROOT_SHA256` (Apple Root CA G3 parmak izi), `MINIK_APPLE_ENV`, `MINIK_SERVER_APP_VERSION`; secret: `MINIK_APPLE_PRIVATE_KEY`, `MINIK_CONSENT_WEBHOOK_SECRET`, `MINIK_DELETE_LINK_SECRET`. Play: Functions hizmet hesabini Play Console'a "Finansal veriler" yetkisiyle ekle; Pub/Sub konusu `minik-play-rtdn`; App Store Connect sunucu bildirimi adresi `appleNotification`.
 5. `pnpm --filter @minik/server build:functions`.
 6. `firebase deploy --only firestore:rules,firestore:indexes,storage --project minik-dev` ve emulator testlerinin yesil oldugunu dogrula; sonra `--only functions`.
-7. Zamanlanmis isler (`cleanupDaily`, `processDeletionsHourly`) ve bolge/maliyet alarmlarini (docs/40 s3.11) dogrula. Firestore PITR/yedek saklamasini silme penceresiyle (en gec 60 gun) uyumlu ayarla.
+7. Zamanlanmis isler (`cleanupDaily`, `processDeletionsHourly`) ve bolge/maliyet alarmlarini (docs/40 s3.11) dogrula. Firestore PITR/yedek saklamasini silme penceresiyle (en gec 60 gun) uyumlu ayarla. Saklama yedek aglari (U-03, docs/33 s3.11.1): `firestore:indexes` TTL ilkelerini de uygular (`expireAt`); Storage yasam dongusu: `gcloud storage buckets update gs://<kova> --lifecycle-file=apps/server/storage-lifecycle.json` (`matchesPattern` RE2 destegi hedef surumde dogrulanir).
 8. Uzaktan yapilandirma: `config/flags` belgesini yaz (`online.enabled` once `false`). Istemcide `online.enabled` ancak derleme zamanindan acik bayraklari acar.
 9. Hosting: `hosting/` yalnizca yer tutucudur; icerik paketleri `content/{surum}/manifest.json` + `packs/{hash}.pack` altina yuklenir.
 

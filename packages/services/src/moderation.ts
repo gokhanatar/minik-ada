@@ -15,7 +15,7 @@ export interface ModerationService {
    * Şikâyet (docs/33 §3.5): `profile` = bir profil (ör. çıkartmayı bırakan); `island` = `sahip:sürüm`. `reason` dört hazır
    * kategoriden biri. `note` (en çok 200 karakter) yalnızca YETİŞKİN profilde gönderilir/saklanır; 13 altında yoktur.
    */
-  report(target: { kind: "island" | "creation" | "name" | "profile"; id: string }, reason: string, note?: string): Promise<ServiceResult<void>>;
+  report(target: { kind: "island" | "creation" | "name" | "profile" | "showcase"; id: string }, reason: string, note?: string): Promise<ServiceResult<void>>;
   status(pubId: string): Promise<ServiceResult<NameStatus>>;
   /** Eşzamanlı yerel karar (içe aktarma ad süzgeci için, `importIsland({nameFilter})`). */
   allowsLocal(text: string, locale: string): boolean;
@@ -60,7 +60,7 @@ export class LocalModerationService implements ModerationService {
   checkDrawing(_id: string): Promise<ServiceResult<NameStatus>> {
     return now(sOk("local_ok" as const));
   }
-  report(_target: { kind: "island" | "creation" | "name" | "profile"; id: string }, _reason: string, _note?: string): Promise<ServiceResult<void>> {
+  report(_target: { kind: "island" | "creation" | "name" | "profile" | "showcase"; id: string }, _reason: string, _note?: string): Promise<ServiceResult<void>> {
     return now(UNAVAILABLE);
   }
   status(_pubId: string): Promise<ServiceResult<NameStatus>> {

@@ -1,49 +1,67 @@
-import type { DocumentData, Firestore, Query } from "firebase-admin/firestore";
+import { Timestamp, type DocumentData, type Firestore, type Query } from "firebase-admin/firestore";
 import type { getStorage } from "firebase-admin/storage";
 import type { Blobs, Db, Doc, Tx, Where } from "../ports";
+import { withTtl } from "../pure/retention";
 
 type Bucket = ReturnType<ReturnType<typeof getStorage>["bucket"]>;
 
 /** Admin SDK uygulamasi: yalnizca baglayici kod; is mantigi `ports.ts` arayuzlerini kullanir. */
 
+/**
+ * Saklama TTL alani (`expireAt`): sunucu mantigi sayisal ms ile calisir; Firestore TTL ilkesi Timestamp ister. Yazarken sayisal `expireAt`
+ * Timestamp'e (ve kurali olan koleksiyonda otomatik doldurularak) cevrilir, okurken geri ms yapilir.
+ */
+const encode = (path: string, data: object, now: number): DocumentData => {
+  const d = withTtl(path, data, now) as Record<string, unknown>;
+  return typeof d["expireAt"] === "number" ? { ...d, expireAt: Timestamp.fromMillis(d["expireAt"]) } : d;
+};
+const encodePatch = (patch: Doc): Doc => (typeof patch["expireAt"] === "number" ? { ...patch, expireAt: Timestamp.fromMillis(patch["expireAt"]) } : patch);
+const decode = <T>(data: DocumentData): T => {
+  const e = data["expireAt"] as { toMillis?: () => number } | undefined;
+  return (e && typeof e.toMillis === "function" ? { ...data, expireAt: e.toMillis() } : data) as T;
+};
+
 export class FirestoreDb implements Db {
-  constructor(private readonly fs: Firestore) {}
+  constructor(
+    private readonly fs: Firestore,
+    private readonly nowMs: () => number = () => Date.now(),
+  ) {}
 
   async get<T = Doc>(path: string): Promise<T | undefined> {
     const s = await this.fs.doc(path).get();
-    return s.exists ? (s.data() as T) : undefined;
+    return s.exists ? decode<T>(s.data()!) : undefined;
   }
   async set(path: string, data: object): Promise<void> {
-    await this.fs.doc(path).set(data as DocumentData);
+    await this.fs.doc(path).set(encode(path, data, this.nowMs()));
   }
   async update(path: string, patch: Doc): Promise<void> {
-    await this.fs.doc(path).update(patch);
+    await this.fs.doc(path).update(encodePatch(patch));
   }
   async delete(path: string): Promise<void> {
     await this.fs.doc(path).delete();
   }
   private apply(q: Query, where: readonly Where[]): Query {
     let out = q;
-    for (const w of where) out = out.where(w.field, w.op, w.value);
+    for (const w of where) out = out.where(w.field, w.op, w.field === "expireAt" && typeof w.value === "number" ? Timestamp.fromMillis(w.value) : w.value);
     return out;
   }
   async query<T = Doc>(collection: string, where: readonly Where[] = [], limit = 1000): Promise<Array<{ id: string; data: T }>> {
     const s = await this.apply(this.fs.collection(collection), where).limit(limit).get();
-    return s.docs.map((d) => ({ id: d.id, data: d.data() as T }));
+    return s.docs.map((d) => ({ id: d.id, data: decode<T>(d.data()) }));
   }
   async queryGroup<T = Doc>(name: string, where: readonly Where[] = [], limit = 1000): Promise<Array<{ path: string; data: T }>> {
     const s = await this.apply(this.fs.collectionGroup(name), where).limit(limit).get();
-    return s.docs.map((d) => ({ path: d.ref.path, data: d.data() as T }));
+    return s.docs.map((d) => ({ path: d.ref.path, data: decode<T>(d.data()) }));
   }
   runTransaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R> {
     return this.fs.runTransaction(async (t) => {
       const tx: Tx = {
         get: async <T = Doc>(path: string) => {
           const s = await t.get(this.fs.doc(path));
-          return s.exists ? (s.data() as T) : undefined;
+          return s.exists ? decode<T>(s.data()!) : undefined;
         },
-        set: (path, data) => void t.set(this.fs.doc(path), data as DocumentData),
-        update: (path, patch) => void t.update(this.fs.doc(path), patch),
+        set: (path, data) => void t.set(this.fs.doc(path), encode(path, data, this.nowMs())),
+        update: (path, patch) => void t.update(this.fs.doc(path), encodePatch(patch)),
         delete: (path) => void t.delete(this.fs.doc(path)),
       };
       return fn(tx);

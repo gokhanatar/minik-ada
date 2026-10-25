@@ -130,7 +130,7 @@ export type StickerDismissRequest = z.infer<typeof StickerDismissRequest>;
 /** Dört resimli şikâyet seçeneği (docs/33 §3.5). */
 export const ReportCategoryWire = z.enum(["offensive", "bothering", "impersonation", "other"]);
 export type ReportCategoryWire = z.infer<typeof ReportCategoryWire>;
-export const ReportTargetTypeWire = z.enum(["island", "plan", "profile"]);
+export const ReportTargetTypeWire = z.enum(["island", "plan", "profile", "showcase"]);
 export type ReportTargetTypeWire = z.infer<typeof ReportTargetTypeWire>;
 
 /** `report({targetType, targetId, category, note?})`: not yalnızca yetişkin profilde saklanır, en çok 200 karakter. */

@@ -30,7 +30,9 @@ import * as h_client from "../handlers/client-api";
 import type { Env } from "../handlers/common";
 import * as h_lifecycle from "../handlers/lifecycle";
 import * as h_moderation from "../handlers/moderation";
+import * as h_discover from "../handlers/discover";
 import * as h_plans from "../handlers/plans";
+import * as h_showcase from "../handlers/showcase";
 import * as h_purchase from "../handlers/purchase";
 import * as h_social from "../handlers/social";
 import * as h_sync from "../handlers/sync";
@@ -77,7 +79,7 @@ function env(): Env {
   const gauth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/androidpublisher"] });
   cached = {
     deps: {
-      db: new FirestoreDb(getFirestore()),
+      db: new FirestoreDb(getFirestore(), () => Date.now()),
       blobs: new StorageBlobs(getStorage().bucket()),
       clock: { nowMs: () => Date.now() },
       ids: { random: (n = 8) => randomBytes(n).toString("hex") },
@@ -194,7 +196,12 @@ export const saveUploaded = onObjectFinalized({ region: REGION, memory: "512MiB"
   if (name.startsWith("saves/") && name.includes("/incoming/")) await h_sync.onSaveUploaded(env(), name);
   else if (name.startsWith("plans-incoming/")) {
     const audience = event.data.metadata?.["audience"] === "public" ? "public" : "friends";
-    await h_plans.planPublish(env(), name, audience);
+    const category = event.data.metadata?.["category"];
+    await h_plans.planPublish(env(), name, audience, typeof category === "string" ? category : undefined);
+  } else if (name.startsWith("showcase-incoming/")) {
+    // Haftalık vitrin fotoğrafı (B5): her zaman insan incelemesi; üst veri yasağı ve boyut sunucuda denetlenir.
+    const audience = event.data.metadata?.["audience"] === "public" ? "public" : "friends";
+    await h_showcase.showcasePhotoPublish(env(), name, audience);
   }
 });
 
@@ -216,6 +223,13 @@ export const blockRemove = onCall(callableOpts, async (req) => unwrapVoid(await 
 export const planList = onCall(callableOpts, async (req) => unwrap(await h_plans.planList(env(), caller(req), data(req))));
 export const planUnpublish = onCall(callableOpts, async (req) => unwrapVoid(await h_plans.planUnpublish(env(), caller(req), data(req))));
 
+// Haftalık tema vitrini ve Keşfet (B5, ADR 0010): sıralama/puan/oy yok; kitleyi SUNUCU belirler. Fotoğraf yüklemesi Storage'dır (`saveUploaded`).
+export const showcaseSubmit = onCall(callableOpts, async (req) => unwrap(await h_showcase.showcaseSubmit(env(), caller(req), data(req))));
+export const showcaseList = onCall(callableOpts, async (req) => unwrap(await h_showcase.showcaseList(env(), caller(req), data(req))));
+export const showcaseReact = onCall(callableOpts, async (req) => unwrap(await h_showcase.showcaseReact(env(), caller(req), data(req))));
+export const showcaseRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_showcase.showcaseRemove(env(), caller(req), data(req))));
+export const discoverList = onCall(callableOpts, async (req) => unwrap(await h_discover.discoverList(env(), caller(req), data(req))));
+
 export const visitCreated = onDocumentCreated({ region: REGION, document: "visits/{id}" }, async (e) => void (await h_social.onVisitCreated(env(), e.params["id"]!)));
 
 // --- moderasyon ---------------------------------------------------------------------------------------
@@ -223,6 +237,7 @@ export const reportCreated = onDocumentCreated({ region: REGION, document: "repo
 export const moderationBlockUser = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationBlockUser(env(), caller(req), data(req))));
 export const moderationResolveAppeal = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationResolveAppeal(env(), caller(req), data(req))));
 export const moderationDecide = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationDecide(env(), caller(req), data(req))));
+export const moderationCurate = onCall(callableOpts, async (req) => unwrap(await h_discover.moderationCurate(env(), caller(req), data(req))));
 
 // --- satin alma ---------------------------------------------------------------------------------------
 export const purchaseVerify = onCall({ ...strictOpts, secrets: [APPLE_KEY] }, async (req) => unwrap(await h_purchase.purchaseVerify(env(), caller(req), data(req))));

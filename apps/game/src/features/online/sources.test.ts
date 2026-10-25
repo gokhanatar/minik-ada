@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { ConflictInfo, SaveMeta, Services } from "../../../../../packages/services/src/index";
-import { ageGateStore } from "./age-gate";
-import { accountSource, ageGateSource, backupsSource, conflictSource, conflictView, consentSource, dataRightsSource, friendsSource, guestbookSource, parentFriendsSource, publishSource, reportSource, visitsSource, type OnlineEnv } from "./sources";
+import { ageGateStore, type KeyValueStore } from "./age-gate";
+import { accountSource, ageGateSource, backupsSource, conflictSource, conflictView, consentSource, dataRightsSource, discoverSource, friendsSource, guestbookSource, parentFriendsSource, publishSource, reportSource, showcaseSource, shelvedSet, visitsSource, type OnlineEnv } from "./sources";
+
+/** Bellek içi cihaz depolaması (oturumlar arası önbellek sınamaları için: aynı nesne yeni kaynağa verilir). */
+export const memoryKv = (): KeyValueStore & { data: Map<string, string> } => {
+  const data = new Map<string, string>();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
+};
+/** `OnlineEnv` B5 alanları için ortak taklitler (rafa al, tema, foto modu, küçük resim önbelleği). */
+const b5 = (calls: string[], over: { store?: KeyValueStore | null; shelve?: OnlineEnv["shelve"] } = {}): Pick<OnlineEnv, "store" | "themeOfWeek" | "shelve" | "beginShowcasePhoto" | "thumbData"> => ({
+  store: over.store === undefined ? null : over.store,
+  themeOfWeek: (w) => (w > 0 ? `tema${w}` : null),
+  shelve: over.shelve ?? ((bytes, from) => (calls.push(`shelve:${bytes.length}:${from ? from.join("-") : "-"}`), { ok: true })),
+  beginShowcasePhoto: () => void calls.push("photo-mode"),
+  thumbData: async (ref) => `data:image/webp;base64,${ref}`,
+});
 
 const meta = (over: Partial<SaveMeta> = {}): SaveMeta => ({
   playerId: "p",
@@ -110,6 +124,7 @@ describe("çevrim içi panel kaynakları", () => {
       ...(over.scan ? { scan: over.scan } : {}),
       planShelf: () => over.shelf ?? [],
       planFile: over.planFile ?? ((id, withName) => (id === 1 ? new Uint8Array([withName ? 1 : 0, 9]) : null)),
+      ...b5(calls),
     };
   }
 
@@ -416,6 +431,7 @@ describe("çevrim içi panel kaynakları", () => {
       social: {
         capabilities: () => ({ stickers: true }),
         listFriends: async () => ok([{ playerId: "f1", addedVia: "qr", status: "active" }]),
+        listFriendPlans: async () => ok([]),
         getFriendIsland: async () => ok({ ref: { source: "remote", ownerId: "f1", snapshotVer: 6 }, header: { as: 3, objectCount: 12 } }),
         listReceivedStickers: async () => ok({ items: [{ id: "re1", sticker: 2, seen: false, fromPlayerId: "k1" }], cursor: "re1" }),
         openSnapshot: async () => ok({ bytes: new Uint8Array([1, 2]) }),
@@ -471,6 +487,7 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
       canScan: false,
       planShelf: () => (over["shelf"] as ReturnType<Env["planShelf"]>) ?? [],
       planFile: (id, withName) => (id === 1 ? new Uint8Array([withName ? 1 : 0]) : null),
+      ...b5(calls, { store: (over["store"] as KeyValueStore | null | undefined) ?? null, ...(over["shelveFn"] ? { shelve: over["shelveFn"] as OnlineEnv["shelve"] } : {}) }),
     };
   }
 
@@ -542,13 +559,13 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
     await new Promise((r) => setTimeout(r, 5));
     expect(src.view().published).toEqual([]);
     await src.publish(1, { withName: true });
-    expect(src.view().published).toEqual([{ planId: "pl-CCCCCCCC", status: "pending", name: "Mavi Kule", parts: 9, reason: null, thumbRef: "-5", uploading: true }]);
+    expect(src.view().published).toEqual([{ planId: "pl-CCCCCCCC", status: "pending", name: "Mavi Kule", parts: 9, reason: null, thumbRef: "-5", thumbData: "data:image/webp;base64,-5", uploading: true, category: null }]);
     served = [{ planId: "pl-CCCCCCCC", ownerId: "me", status: "pending", audience: "friends", name: "Mavi Kule", parts: 9, publishedAt: 1 }];
     await src.refresh();
-    expect(src.view().published).toEqual([{ planId: "pl-CCCCCCCC", status: "pending", name: "Mavi Kule", parts: 9, reason: null, thumbRef: "-5", uploading: false }]);
+    expect(src.view().published).toEqual([{ planId: "pl-CCCCCCCC", status: "pending", name: "Mavi Kule", parts: 9, reason: null, thumbRef: "-5", thumbData: "data:image/webp;base64,-5", uploading: false, category: null }]);
     served = [{ planId: "pl-CCCCCCCC", ownerId: "me", status: "approved", audience: "friends", name: "Mavi Kule", parts: 9, publishedAt: 1 }, { planId: "pl-DDDDDDDD", ownerId: "me", status: "rejected", audience: "friends", parts: 0, publishedAt: 2, reason: "name" }, { planId: "pl-EEEEEEEE", ownerId: "me", status: "hidden", audience: "friends", parts: 1, publishedAt: 3 }];
     await src.refresh();
-    expect(src.view().published.map((p) => [p.planId, p.status, p.reason])).toEqual([["pl-CCCCCCCC", "approved", null], ["pl-DDDDDDDD", "rejected", "name"], ["pl-EEEEEEEE", "pending", null]]);
+    expect(src.view().published.map((p) => [p.planId, p.status, p.reason])).toEqual([["pl-CCCCCCCC", "approved", null], ["pl-DDDDDDDD", "rejected", "name"], ["pl-EEEEEEEE", "reviewing", null]]);
     expect(await src.unpublish("pl-CCCCCCCC")).toEqual({ ok: true });
     expect(calls).toContain("unpublish:pl-CCCCCCCC");
     expect(src.view().published).toEqual([]);
@@ -582,5 +599,254 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
     // Çıkartma alma izni kapalıysa defter kapalıdır.
     const off = guestbookSource(baseEnv([], { svc: { social: { ...social, capabilities: () => ({ stickers: false }) } } }));
     expect(off.view().enabled).toBe(false);
+  });
+});
+
+describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () => {
+  const ok = <T,>(value: T) => ({ ok: true as const, value });
+  const card = { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3] as const };
+  type Env = OnlineEnv;
+
+  function mk(calls: string[], o: { social?: Record<string, unknown>; band?: "under_13" | "adult"; store?: KeyValueStore | null; gate?: boolean; shelve?: Env["shelve"]; flags?: Record<string, boolean> } = {}): Env {
+    const store = ageGateStore(null);
+    store.write({ v: 1, band: o.band ?? "under_13", country: null });
+    const social = {
+      capabilities: () => ({ friends: true, stickers: true, publishPlans: true, challenge: true, discovery: true }),
+      listPublishedPlans: async () => ok([]),
+      listShowcase: async () => ok({ week: 0, items: [] }),
+      listFriends: async () => ok([]),
+      listFriendPlans: async () => ok([]),
+      listReceivedStickers: async () => ok({ items: [], cursor: null }),
+      getFriendIsland: async () => ok({ ref: { source: "remote", ownerId: "f1", snapshotVer: 1 }, header: null }),
+      listDiscover: async () => ok([]),
+      fetchPlanFile: async (id: string) => (calls.push(`fetch:${id}`), ok(new Uint8Array([7, 7, 7]))),
+      fetchShowcasePhoto: async () => ok(new Uint8Array([0xff, 0xd8])),
+      onChange: () => () => {},
+      ...(o.social ?? {}),
+    };
+    const services = { account: { getConsent: async () => ok({ state: "granted", features: {} }), getState: () => "linked", onChange: () => () => {} }, sync: { getState: () => "idle", onStateChange: () => () => {} }, social } as unknown as Services;
+    return {
+      services: () => services,
+      gate: async (scope) => (calls.push(`gate:${scope}`), o.gate ?? true),
+      gateFresh: async () => true,
+      applyRestored: async () => {},
+      saveExport: async () => "saved",
+      afterStop: () => {},
+      onRemoteVisit: () => {},
+      leaveVisit: () => {},
+      qr: async () => ({ size: 0, modules: [] }),
+      enterVisit: () => true,
+      flag: (n) => o.flags?.[n] ?? true,
+      audienceMode: "mixed",
+      ageGate: store,
+      locale: () => "tr-TR",
+      openPanel: (panel, src) => calls.push(`open:${panel}:${typeof src}`),
+      canScan: false,
+      planShelf: () => [],
+      planFile: () => null,
+      ...b5(calls, { store: o.store ?? null, ...(o.shelve ? { shelve: o.shelve } : {}) }),
+    };
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+
+  it("yayın: yayınlanan planın küçük resmi OTURUMLAR ARASI kalır (yeni kaynak, aynı depolama); sunucudan düşen kayıt budanır; hidden = inceleniyor", async () => {
+    const kv = memoryKv();
+    const calls: string[] = [];
+    let served: unknown[] = [];
+    const social = { publishPlan: async () => ok({ planId: "pl-FFFFFFFF" }), listPublishedPlans: async () => ok(served), unpublishPlan: async () => ok(undefined) };
+    const first = publishSource({ ...mk(calls, { social, band: "adult", store: kv }), planShelf: () => [{ id: 1, name: null, parts: 4, thumbRef: "-9", draft: false }], planFile: () => new Uint8Array([1]) });
+    await tick();
+    await first.publish(1, { withName: false, category: "home" });
+    await tick();
+    expect(JSON.parse(kv.data.get("minik.online.pubthumbs")!)).toEqual({ "pl-FFFFFFFF": { ref: "-9", data: "data:image/webp;base64,-9" } });
+    // Oturum kapandı: yeni kaynak, sunucuda plan var; küçük resim yerel depodan gelir (bellek durumu yok).
+    served = [{ planId: "pl-FFFFFFFF", ownerId: "me", status: "hidden", audience: "friends", parts: 4, publishedAt: 1, category: "home" }];
+    const second = publishSource(mk(calls, { social, band: "adult", store: kv }));
+    await tick();
+    expect(second.view().published).toEqual([{ planId: "pl-FFFFFFFF", status: "reviewing", name: null, parts: 4, reason: null, thumbRef: "-9", thumbData: "data:image/webp;base64,-9", uploading: false, category: "home" }]);
+    // Sunucudan düşen plan kaydı budanır.
+    served = [];
+    await second.refresh();
+    expect(JSON.parse(kv.data.get("minik.online.pubthumbs")!)).toEqual({});
+    // Depolama kapalıyken (null) hiçbir şey fırlamaz.
+    const noStore = publishSource(mk(calls, { social, band: "adult", store: null }));
+    await tick();
+    expect(noStore.view().published).toEqual([]);
+  });
+
+  it("arkadaş planları: ziyaret panelinde listelenir; rafa al = ebeveyn kapısı + indir + kaynak amblemiyle içe aktar; aynı içerik 'rafta' sayılır; rapor paneli açılır", async () => {
+    const kv = memoryKv();
+    const calls: string[] = [];
+    const plans = [{ planId: "pl-GGGGGGGG", ownerId: "f1", status: "approved", audience: "friends", parts: 5, publishedAt: 1, owner: card, category: "nature" }];
+    const social = { listFriendPlans: async () => ok(plans) };
+    const src = visitsSource(mk(calls, { social, store: kv }));
+    await tick();
+    expect(src.view().plans).toEqual([{ planId: "pl-GGGGGGGG", parts: 5, category: "nature", card: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01", emblem: [1, 2, 3] }, name: null, shelved: false }]);
+    expect(await src.shelvePlan("pl-GGGGGGGG")).toEqual({ ok: true });
+    expect(calls).toEqual(expect.arrayContaining(["gate:import_export", "fetch:pl-GGGGGGGG", "shelve:3:1-2-3"]));
+    expect(src.view().plans[0]?.shelved).toBe(true);
+    expect(shelvedSet(kv).has("pl-GGGGGGGG")).toBe(true);
+    // Yeni oturum: rafta işareti kalır.
+    expect(visitsSource(mk(calls, { social, store: kv })).view().plans).toEqual([]);
+    await tick();
+    src.reportPlan("pl-GGGGGGGG");
+    expect(calls).toContain("open:report:object");
+    expect(await src.shelvePlan("yok")).toEqual({ ok: false, code: "not_found" });
+  });
+
+  it("rafa al: kapı geçilmezse indirme/içe aktarma olmaz; yerel doğrulayıcı reddi ve raf doluluğu hata koduyla döner; duplicate yine rafta sayılır", async () => {
+    const kv = memoryKv();
+    const calls: string[] = [];
+    const plans = [{ planId: "pl-GGGGGGGG", ownerId: "f1", status: "approved", audience: "friends", parts: 5, publishedAt: 1, owner: null }];
+    const social = { listFriendPlans: async () => ok(plans) };
+    const denied = visitsSource(mk(calls, { social, store: kv, gate: false }));
+    await tick();
+    expect(await denied.shelvePlan("pl-GGGGGGGG")).toEqual({ ok: false, code: "denied" });
+    expect(calls.some((c) => c.startsWith("fetch:") || c.startsWith("shelve:"))).toBe(false);
+    const full = visitsSource(mk(calls, { social, store: kv, shelve: () => ({ ok: false, code: "slots_full" }) }));
+    await tick();
+    expect(await full.shelvePlan("pl-GGGGGGGG")).toEqual({ ok: false, code: "slots_full" });
+    expect(shelvedSet(kv).has("pl-GGGGGGGG")).toBe(false);
+    const dup = visitsSource(mk(calls, { social, store: kv, shelve: () => ({ ok: false, code: "duplicate" }) }));
+    await tick();
+    expect(await dup.shelvePlan("pl-GGGGGGGG")).toEqual({ ok: false, code: "duplicate" });
+    expect(shelvedSet(kv).has("pl-GGGGGGGG")).toBe(true);
+    // Kaynak amblemsiz (küratörlü): from null ile içe aktarılır.
+    const anon = visitsSource(mk(calls, { social: { listFriendPlans: async () => ok(plans), fetchPlanFile: async () => ok(new Uint8Array([1])) }, store: memoryKv() }));
+    await tick();
+    await anon.shelvePlan("pl-GGGGGGGG");
+    expect(calls).toContain("shelve:1:-");
+  });
+
+  const week = 2961;
+  const items = (extra: unknown[] = []) => [
+    { entryId: "e-mine-1", ownerId: "me", week, kind: "plan", planId: "pl-AAAAAAAA", status: "approved", audience: "friends", parts: 6, publishedAt: 5, mine: true, received: [2, 5] },
+    { entryId: "e-mine-2", ownerId: "me", week, kind: "photo", status: "pending", audience: "friends", publishedAt: 4, mine: true, received: [] },
+    { entryId: "e-mine-3", ownerId: "me", week, kind: "plan", planId: "pl-BBBBBBBB", status: "hidden", audience: "friends", parts: 2, publishedAt: 3, mine: true, received: [] },
+    { entryId: "e-mine-4", ownerId: "me", week, kind: "photo", status: "rejected", audience: "friends", publishedAt: 2, reason: "plan", mine: true, received: [] },
+    { entryId: "e-fr-1", ownerId: "f1", week, kind: "plan", planId: "pl-CCCCCCCC", status: "approved", audience: "friends", parts: 8, publishedAt: 6, owner: card, myReaction: 3 },
+    ...extra,
+  ];
+
+  it("vitrin görünümü: durumlar (hidden = inceleniyor), alınan tepki TÜRLERİ (sayı yok), kart, tema, aday planlar (gönderilenler hariç), hafta sınırı; puan/sıralama alanı yok", async () => {
+    const calls: string[] = [];
+    const archived = [{ entryId: "e-old-1", ownerId: "f1", week: week - 2, kind: "plan", planId: "pl-DDDDDDDD", status: "approved", audience: "friends", parts: 1, publishedAt: 1, owner: card }];
+    const social = {
+      listShowcase: async (scope: string) => ok(scope === "week" ? { week, items: items() } : { week, items: archived }),
+      listPublishedPlans: async () => ok([{ planId: "pl-AAAAAAAA", status: "approved", parts: 6, ownerId: "me", audience: "friends", publishedAt: 1 }, { planId: "pl-EEEEEEEE", status: "approved", parts: 3, ownerId: "me", audience: "friends", publishedAt: 1 }, { planId: "pl-FFFFFFFF", status: "pending", parts: 3, ownerId: "me", audience: "friends", publishedAt: 1 }]),
+    };
+    const src = showcaseSource(mk(calls, { social }));
+    await tick();
+    const v = src.view();
+    expect(v).toMatchObject({ enabled: true, canSubmit: true, loaded: true, needsGate: true, stickers: 8, canPublic: false, canSendMore: false });
+    expect(v.current.themeKey).toBe(`tema${week}`);
+    expect(v.current.entries.map((e) => [e.entryId, e.status, e.mine])).toEqual([["e-mine-1", "approved", true], ["e-mine-2", "pending", true], ["e-mine-3", "reviewing", true], ["e-mine-4", "rejected", true], ["e-fr-1", "approved", false]]);
+    expect(v.current.entries[0]).toMatchObject({ received: [2, 5], parts: 6, planId: "pl-AAAAAAAA", card: null });
+    expect(v.current.entries[3]).toMatchObject({ reason: "plan" });
+    expect(v.current.entries[4]).toMatchObject({ myReaction: 3, card: { adjId: "nick.adj.parlak_01" }, received: [] });
+    expect(v.archive).toEqual([{ week: week - 2, themeKey: `tema${week - 2}`, entries: [expect.objectContaining({ entryId: "e-old-1", mine: false })] }]);
+    // Aday: yayında + bu hafta gönderilmemiş (pl-AAAAAAAA gönderildi, pl-FFFFFFFF bekliyor).
+    expect(v.candidates.map((c) => c.planId)).toEqual(["pl-EEEEEEEE"]);
+    for (const e of v.current.entries) for (const k of Object.keys(e)) expect(["rank", "score", "votes", "likes", "count", "points"]).not.toContain(k);
+    await tick();
+    // Fotoğraf: nesne adresi yoksa (ortam) null; tüm durumlar için çökmez.
+    expect(v.current.entries[1]?.photoUrl === null || typeof v.current.entries[1]?.photoUrl === "string").toBe(true);
+  });
+
+  it("vitrin eylemleri: 13 altı gönderim ebeveyn kapısı ister; yetişkin istemez; foto modu açılır; tepki/geri çek/rafa al/raporla sunucuya ve panele gider", async () => {
+    const calls: string[] = [];
+    const social = {
+      listShowcase: async (scope: string) => ok(scope === "week" ? { week, items: items() } : { week, items: [] }),
+      submitShowcasePlan: async (id: string, a?: string) => (calls.push(`submit:${id}:${a}`), ok({ entryId: "e1", week, status: "approved" })),
+      reactShowcase: async (id: string, n: number) => (calls.push(`react:${id}:${n}`), ok(undefined)),
+      removeShowcase: async (id: string) => (calls.push(`remove:${id}`), ok(undefined)),
+    };
+    const kv = memoryKv();
+    const child = showcaseSource(mk(calls, { social, store: kv }));
+    await tick();
+    expect(await child.sendPlan("pl-EEEEEEEE", { audience: "friends" })).toEqual({ ok: true });
+    expect(calls.indexOf("gate:share")).toBeGreaterThanOrEqual(0);
+    expect(calls).toContain("submit:pl-EEEEEEEE:friends");
+    const noGate = showcaseSource(mk([], { social, gate: false }));
+    await tick();
+    expect(await noGate.sendPlan("pl-EEEEEEEE", { audience: "friends" })).toEqual({ ok: false, code: "denied" });
+    // Yetişkin: kapı sorulmaz.
+    const adultCalls: string[] = [];
+    const adultSocial = { ...social, submitShowcasePlan: async (id: string, a?: string) => (adultCalls.push(`submit:${id}:${a}`), ok({ entryId: "e1", week, status: "pending" })) };
+    const adult = showcaseSource(mk(adultCalls, { social: adultSocial, band: "adult" }));
+    await tick();
+    expect(await adult.sendPlan("pl-EEEEEEEE", { audience: "public" })).toEqual({ ok: true });
+    expect(adultCalls).not.toContain("gate:share");
+    expect(adultCalls).toContain("submit:pl-EEEEEEEE:public");
+    expect(await child.sendPhoto()).toEqual({ ok: true });
+    expect(calls).toContain("photo-mode");
+    expect(await child.react("e-fr-1", 4)).toEqual({ ok: true });
+    expect(calls).toContain("react:e-fr-1:4");
+    expect(await child.remove("e-mine-2")).toEqual({ ok: true });
+    expect(calls).toContain("remove:e-mine-2");
+    expect(await child.shelve("e-fr-1")).toEqual({ ok: true });
+    expect(calls).toContain("shelve:3:1-2-3");
+    expect(await child.shelve("e-mine-2")).toEqual({ ok: false, code: "not_found" });
+    child.report("e-fr-1");
+    expect(calls).toContain("open:report:object");
+    // `public` seçeneği yalnız yetişkin + bayrak.
+    expect(adult.view().canPublic).toBe(true);
+    expect(showcaseSource(mk([], { social, band: "adult", flags: { "online.publicDiscovery": false } })).view().canPublic).toBe(false);
+  });
+
+  it("vitrin: yayın izni (publishPlans) yokken gönderim `consent_required`; kapalı görünümde enabled=false", async () => {
+    const calls: string[] = [];
+    const social = { capabilities: () => ({ friends: false, stickers: false, publishPlans: false, challenge: false, discovery: false }) };
+    const src = showcaseSource(mk(calls, { social }));
+    await tick();
+    expect(src.view()).toMatchObject({ enabled: false, canSubmit: false, stickers: 0 });
+    expect(await src.sendPlan("pl-EEEEEEEE", { audience: "friends" })).toEqual({ ok: false, code: "consent_required" });
+    expect(await src.sendPhoto()).toEqual({ ok: false, code: "consent_required" });
+  });
+
+  it("Keşfet: kategori ile göz atma (arama/serbest metin yok); küratörlü ve arkadaş işareti; rafa al; raporla; izin kapalıysa enabled=false", async () => {
+    const calls: string[] = [];
+    const all = [
+      { planId: "pl-HHHHHHHH", ownerId: "f1", status: "approved", audience: "friends", parts: 4, publishedAt: 2, category: "home", owner: card },
+      { planId: "pl-IIIIIIII", ownerId: "x1", status: "approved", audience: "public", parts: 9, publishedAt: 1, category: "lights", curated: true, owner: null },
+    ];
+    const social = {
+      listFriends: async () => ok([{ playerId: "f1", addedVia: "qr", status: "active" }]),
+      listDiscover: async (c?: string) => (calls.push(`discover:${c ?? "all"}`), ok(all.filter((p) => !c || p.category === c))),
+    };
+    const kv = memoryKv();
+    const src = discoverSource(mk(calls, { social, store: kv }));
+    await tick();
+    expect(src.view()).toMatchObject({ enabled: true, loaded: true, category: null });
+    expect(src.view().items.map((i) => [i.planId, i.category, i.curated, i.friend, i.card === null])).toEqual([["pl-HHHHHHHH", "home", false, true, false], ["pl-IIIIIIII", "lights", true, false, true]]);
+    await src.pick("lights");
+    expect(calls).toContain("discover:lights");
+    expect(src.view()).toMatchObject({ category: "lights" });
+    expect(src.view().items.map((i) => i.planId)).toEqual(["pl-IIIIIIII"]);
+    expect(await src.shelve("pl-IIIIIIII")).toEqual({ ok: true });
+    expect(calls).toContain("shelve:3:-");
+    expect(src.view().items[0]?.shelved).toBe(true);
+    src.report("pl-IIIIIIII");
+    expect(calls).toContain("open:report:object");
+    expect(Object.keys(src)).not.toContain("search");
+    const closed = discoverSource(mk(calls, { social: { capabilities: () => ({ discovery: false }) } }));
+    await tick();
+    expect(closed.view().enabled).toBe(false);
+  });
+
+  it("raporla: plan ve vitrin hedefleri doğru tür/kimlikle servise gider; engel sahibe uygulanır", async () => {
+    const calls: string[] = [];
+    const mod = { report: async (t: { kind: string; id: string }, c: string) => (calls.push(`report:${t.kind}:${t.id}:${c}`), ok(undefined)) };
+    const social = { blockPlayer: async (id: string) => (calls.push(`block:${id}`), ok(undefined)) };
+    const base = mk(calls, { social });
+    const svc = base.services() as unknown as Record<string, unknown>;
+    svc["moderation"] = mod;
+    const a = reportSource(base, { kind: "plan", planId: "pl-JJJJJJJJ", ownerId: "o1" });
+    expect(await a.report("offensive")).toEqual({ ok: true });
+    const b = reportSource(base, { kind: "showcase", entryId: "e-9", ownerId: "o2" });
+    expect(b.view().target).toBe("showcase");
+    expect(await b.report("bothering")).toEqual({ ok: true });
+    expect(await b.block()).toEqual({ ok: true });
+    expect(calls).toEqual(expect.arrayContaining(["report:creation:pl-JJJJJJJJ:offensive", "report:showcase:e-9:bothering", "block:o2"]));
   });
 });

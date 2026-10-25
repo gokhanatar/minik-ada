@@ -42,7 +42,13 @@ export type CallableName =
   | "moderationCheck"
   | "planList"
   | "planUnpublish"
+  | "showcaseSubmit"
+  | "showcaseList"
+  | "showcaseReact"
+  | "showcaseRemove"
+  | "discoverList"
   | "moderationDecide"
+  | "moderationCurate"
   | "report"
   | "analyticsIngest";
 

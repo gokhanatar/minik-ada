@@ -1,0 +1,15 @@
+{
+  "_comment": "Cloud Storage yasam dongusu (U-03, docs/33 s3.11): YEDEK ag. Birincil temizlik `cleanupDaily` (src/handlers/lifecycle.ts); bu kurallar isin aksamasi halinde sure + 1 gun pay ile siler. DEPLOY ETMEZ: kullanim -> gcloud storage buckets update gs://<kova> --lifecycle-file=apps/server/storage-lifecycle.json (docs/backend/uyum-listesi.md U-03). `matchesPattern` RE2 duzenli ifadedir. Sureler src/config.ts RETENTION ile ESLESIR (retention.test.ts).",
+  "lifecycle": {
+    "rule": [
+      { "action": { "type": "Delete" }, "condition": { "age": 2, "matchesPattern": "^saves/[^/]+/incoming/" } },
+      { "action": { "type": "Delete" }, "condition": { "age": 31, "matchesPattern": "^saves/[^/]+/conflict/" } },
+      { "action": { "type": "Delete" }, "condition": { "age": 2, "matchesPrefix": ["plans-incoming/"] } },
+      { "action": { "type": "Delete" }, "condition": { "age": 2, "matchesPrefix": ["showcase-incoming/"] } },
+      { "action": { "type": "Delete" }, "condition": { "age": 8, "matchesPrefix": ["exports/"] } },
+      { "action": { "type": "Delete" }, "condition": { "age": 91, "matchesPrefix": ["review/"] } },
+      { "action": { "type": "Delete" }, "condition": { "age": 31, "matchesPrefix": ["analytics/"] } },
+      { "action": { "type": "Delete" }, "condition": { "age": 380, "matchesPrefix": ["showcase/"] } }
+    ]
+  }
+}

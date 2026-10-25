@@ -45,6 +45,10 @@ const decideFn = httpsCallable<DecideInput, { ok: boolean }>(functions, "moderat
 const blockFn = httpsCallable<{ userId: string; reason: string }, { ok: boolean }>(functions, "moderationBlockUser");
 const appealFn = httpsCallable<{ appealId: string; outcome: "upheld" | "overturned" }, { ok: boolean }>(functions, "moderationResolveAppeal");
 
+const curateFn = httpsCallable<{ targetType: "plan" | "showcase"; targetId: string; curated: boolean; kidSafe?: boolean }, { curated: boolean; kidSafe: boolean }>(functions, "moderationCurate");
+
 export const decide = (input: DecideInput) => decideFn(input).then((r) => r.data);
+/** Küratörlü seçki (B5): yalnız onaylı ve herkese açık (yetişkin) plan/vitrin öğesi; `kidSafe` = çocuklara uygun (13 altı Keşfet'te yalnız bunlar). */
+export const curate = (targetType: "plan" | "showcase", targetId: string, curated: boolean, kidSafe: boolean) => curateFn({ targetType, targetId, curated, kidSafe }).then((r) => r.data);
 export const blockUser = (userId: string, reason: string) => blockFn({ userId, reason }).then((r) => r.data);
 export const resolveAppeal = (appealId: string, outcome: "upheld" | "overturned") => appealFn({ appealId, outcome }).then((r) => r.data);

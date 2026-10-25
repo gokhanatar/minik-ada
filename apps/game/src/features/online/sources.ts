@@ -1,8 +1,8 @@
 import type { GateScope } from "@minik/platform";
 import type { AudienceMode } from "@minik/schema";
 import type { onlinePanel as O } from "@minik/ui";
-import type { CloudBackup, ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, PlayerCard, PublishedPlan, Reaction, ServiceResult, Services, SnapshotRef } from "../../../../../packages/services/src/index";
-import { AGE_WHEEL, decideGate, resultFromAge, type AgeGateStore } from "./age-gate";
+import type { CloudBackup, ConflictInfo, ConsentFeatures, ConsentRecord, Friend, FriendRequest, PlayerCard, PublishedPlan, Reaction, ServiceResult, Services, ShowcaseEntry, ShowcaseSnapshot, SnapshotRef } from "../../../../../packages/services/src/index";
+import { AGE_WHEEL, decideGate, resultFromAge, type AgeGateStore, type KeyValueStore } from "./age-gate";
 
 /**
  * Çevrim içi panel kaynakları (docs/40 §3.5, docs/29 §3.3/§3.8). Yalnızca `Services` arayüzlerine
@@ -51,6 +51,19 @@ export interface OnlineEnv {
   planShelf(): readonly O.PublishCandidate[];
   /** Plan dosyası (`MNKP` zarfı). `withName` false ise ad çıkarılır (yalnızca amblem). Taslak/bilinmeyen plan: null. */
   planFile(id: number, withName: boolean): Uint8Array | null;
+  /** Cihaz depolaması (yalnız önbellek ve tercih: rafa alınan planlar, yayın küçük resimleri); kapalıysa null. */
+  store: KeyValueStore | null;
+  /** Hafta (sunucu vitrin haftası) -> tema anahtarı (çevrimdışı tema listesiyle aynı); bilinmiyorsa null. */
+  themeOfWeek(week: number): string | null;
+  /**
+   * Rafa al: plan dosyasını (`MNKP`) yerel plan rafına koyar (`blueprint.import`, kaynak amblemiyle). Plan, içe aktarmada olduğu gibi YEREL
+   * doğrulayıcıdan geçer (ad süzgeci, bütçe, bilinmeyen parça). `duplicate`: aynı içerik rafta var; `slots_full`: raf dolu.
+   */
+  shelve(bytes: Uint8Array, from: readonly [number, number, number] | null): { ok: true } | { ok: false; code: string };
+  /** Foto moduna geç (paneller kapanır); çekimden sonra gönderim `showcasePhoto` göndericisiyle yapılır. */
+  beginShowcasePhoto(): void;
+  /** Yerel küçük resmi (ref) küçük bir veri adresine (≈96 px) çevirir; hazır olana dek kısa süre bekler, olmazsa null. Oturumlar arası önbellek içindir. */
+  thumbData(ref: string): Promise<string | null>;
 }
 
 const STICKERS = 8;
@@ -65,7 +78,87 @@ class Signal {
   notify(): void {
     for (const fn of [...this.fns]) fn();
   }
+  get size(): number {
+    return this.fns.size;
+  }
 }
+
+/** Vitrin fotoğrafı yüklendi: kaydı sunucu tetikleyicisi biraz sonra açar; vitrin kaynağı bu pencerede kısa aralıkla yoklar. */
+let showcasePhotoSentAt = 0;
+const SHOWCASE_POLL_WINDOW_MS = 40_000;
+const SHOWCASE_POLL_EVERY_MS = 2_000;
+export function noteShowcasePhotoSent(): void {
+  showcasePhotoSentAt = Date.now();
+}
+
+/** JSON kaydı: depolama kapalı/bozuksa bellekte kalır; hiçbir okuma/yazma fırlatmaz. */
+function persisted<T>(store: KeyValueStore | null, key: string, fallback: T, valid: (v: unknown) => v is T): { get(): T; set(v: T): void } {
+  let mem: T = fallback;
+  let loaded = false;
+  return {
+    get() {
+      if (!loaded) {
+        loaded = true;
+        try {
+          const raw = store?.getItem(key);
+          if (raw) {
+            const v: unknown = JSON.parse(raw);
+            if (valid(v)) mem = v;
+          }
+        } catch {
+          // Depolama kapalı/bozuk: bellekteki değer.
+        }
+      }
+      return mem;
+    },
+    set(v) {
+      mem = v;
+      loaded = true;
+      try {
+        store?.setItem(key, JSON.stringify(v));
+      } catch {
+        // Kota/kapalı depolama: yalnız oturum boyunca bellekte.
+      }
+    },
+  };
+}
+const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const SHELVED_KEY = "minik.online.shelved";
+const SHELVED_MAX = 200;
+const THUMBS_KEY = "minik.online.pubthumbs";
+const THUMBS_MAX = 40;
+interface ThumbRec {
+  ref: string | null;
+  data: string | null;
+}
+const isThumbMap = (v: unknown): v is Record<string, ThumbRec> => typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "object" && x !== null && ((x as ThumbRec).ref === null || typeof (x as ThumbRec).ref === "string") && ((x as ThumbRec).data === null || typeof (x as ThumbRec).data === "string"));
+
+/** Rafa alınan plan kimlikleri (oturumlar arası, en çok 200): "rafta" işareti için; plan yerelde silinse bile tekrar alınabilir (sunucu kimliği yerel kimlik değildir). */
+export function shelvedSet(store: KeyValueStore | null): { has(planId: string): boolean; add(planId: string): void } {
+  const p = persisted<string[]>(store, SHELVED_KEY, [], isStringArray);
+  return {
+    has: (id) => p.get().includes(id),
+    add(id) {
+      const cur = p.get();
+      if (!cur.includes(id)) p.set([...cur, id].slice(-SHELVED_MAX));
+    },
+  };
+}
+
+/**
+ * Rafa al akışı (Keşfet, arkadaş planı, vitrin): ebeveyn kapısı (plan içe aktarma, docs/30) -> dosyayı indir (okuma yetkisi Storage kuralında)
+ * -> yerel içe aktarma hattı (kaynak amblemiyle). Aynı içerik rafta varsa `duplicate` (yine de "rafta" sayılır).
+ */
+async function shelveFlow(env: OnlineEnv, shelved: ReturnType<typeof shelvedSet>, planId: string, from: readonly [number, number, number] | null): Promise<O.OnlineResult> {
+  if (!(await env.gate("import_export"))) return denied;
+  const file = await env.services().social.fetchPlanFile(planId);
+  if (!file.ok) return out(file);
+  const r = env.shelve(file.value, from);
+  if (r.ok || r.code === "duplicate") shelved.add(planId);
+  return r.ok ? { ok: true } : { ok: false, code: r.code };
+}
+
+const categoryOf = (c: PublishedPlan["category"]): O.PlanCategoryView => (c ?? "decor");
 
 const out = (r: ServiceResult<unknown>): O.OnlineResult => (r.ok ? { ok: true } : { ok: false, code: r.error.code });
 const denied: O.OnlineResult = { ok: false, code: "denied" };
@@ -267,9 +360,14 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
   let islands: O.VisitRow[] = [];
   let received = 0;
   let inbox: Reaction[] = [];
+  let friendPlans: PublishedPlan[] = [];
+  const shelved = shelvedSet(env.store);
 
   const refresh = async () => {
     const s = env.services().social;
+    // Arkadaşların YAYINDAKİ planları (B4 açığı: rafa al); `listFriendPlans` yalnız onaylıları döner.
+    const fp = await s.listFriendPlans();
+    if (fp.ok) friendPlans = fp.value;
     const f = await s.listFriends();
     if (f.ok) {
       const rows: O.VisitRow[] = [];
@@ -291,7 +389,13 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
   void refresh();
 
   return {
-    view: () => ({ islands, stickers: env.services().social.capabilities().stickers ? STICKERS : 0, received, inbox: inbox.map((r) => ({ id: r.id, sticker: r.sticker, fromPlayerId: r.fromPlayerId ?? null })) }),
+    view: () => ({
+      islands,
+      stickers: env.services().social.capabilities().stickers ? STICKERS : 0,
+      received,
+      inbox: inbox.map((r) => ({ id: r.id, sticker: r.sticker, fromPlayerId: r.fromPlayerId ?? null })),
+      plans: friendPlans.map((p) => ({ planId: p.planId, parts: p.parts, category: categoryOf(p.category), card: cardView(p.owner), name: p.name ?? null, shelved: shelved.has(p.planId) })),
+    }),
     subscribe(fn) {
       const offs = [sig.subscribe(fn), env.services().social.onChange(() => void refresh())];
       return () => offs.forEach((off) => off());
@@ -321,6 +425,17 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
       const ref = refs.get(ownerId);
       if (!ref) return { ok: false, code: "not_found" };
       return out(await env.services().social.leaveSticker({ target: ref, sticker }));
+    },
+    async shelvePlan(planId) {
+      const p = friendPlans.find((x) => x.planId === planId);
+      if (!p) return { ok: false, code: "not_found" };
+      const r = await shelveFlow(env, shelved, planId, p.owner ? [p.owner.emblem[0], p.owner.emblem[1], p.owner.emblem[2]] : null);
+      sig.notify();
+      return r;
+    },
+    reportPlan(planId) {
+      const p = friendPlans.find((x) => x.planId === planId);
+      if (p) env.openPanel("report", reportSource(env, { kind: "plan", planId, ownerId: p.ownerId }));
     },
   };
 }
@@ -611,7 +726,9 @@ export function dataRightsSource(env: OnlineEnv): O.DataRightsSource {
 
 export type ReportTarget =
   | { kind: "island"; ownerId: string; snapshotVer: number; after?: () => void }
-  | { kind: "sticker"; reactionId: string; fromPlayerId: string; after?: () => void };
+  | { kind: "sticker"; reactionId: string; fromPlayerId: string; after?: () => void }
+  | { kind: "plan"; planId: string; ownerId: string; after?: () => void }
+  | { kind: "showcase"; entryId: string; ownerId: string; after?: () => void };
 
 /**
  * Raporla / engelle (docs/33 §3.5). Çocuk için ebeveyn kapısı GEREKMEZ; yalnızca hazır kategoriler (serbest metin yok), isteğe bağlı 200
@@ -628,14 +745,21 @@ export function reportSource(env: OnlineEnv, target: ReportTarget): O.ReportSour
     sig.notify();
     target.after?.();
   };
-  const targetPlayer = target.kind === "island" ? target.ownerId : target.fromPlayerId;
+  const targetPlayer = target.kind === "sticker" ? target.fromPlayerId : target.ownerId;
   return {
     view: () => ({ target: target.kind, allowNote, sent, blocked }),
     subscribe: (fn) => sig.subscribe(fn),
     async report(category, note) {
       const mod = env.services().moderation;
       const text = allowNote ? note?.trim() || undefined : undefined;
-      const r = target.kind === "island" ? await mod.report({ kind: "island", id: `${target.ownerId}:${target.snapshotVer}` }, category, text) : await mod.report({ kind: "profile", id: target.fromPlayerId }, category, text);
+      const r =
+        target.kind === "island"
+          ? await mod.report({ kind: "island", id: `${target.ownerId}:${target.snapshotVer}` }, category, text)
+          : target.kind === "plan"
+            ? await mod.report({ kind: "creation", id: target.planId }, category, text)
+            : target.kind === "showcase"
+              ? await mod.report({ kind: "showcase", id: target.entryId }, category, text)
+              : await mod.report({ kind: "profile", id: target.fromPlayerId }, category, text);
       if (!r.ok) return out(r);
       // Raporlanan çıkartma raporlayanın gözünden hemen kalkar.
       if (target.kind === "sticker") await env.services().social.dismissSticker(target.reactionId);
@@ -672,7 +796,15 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
   let loaded = false;
   /** Yüklendi ama sunucu belgesi henüz görünmeyen planlar (bekliyor gibi gösterilir) + yerel küçük resim. */
   const local = new Map<string, { thumbRef: string | null; name: string | null; parts: number; polls: number }>();
-  const thumbs = new Map<string, string | null>();
+  // Yayınlanan planın yerel küçük resmi OTURUMLAR ARASI kalıcıdır (yalnız cihazda; sunucuya gitmez, SHR-C05): kaydedilen şey yaratım ref'i + ~96 px veri adresi
+  // (yaratım sonradan silinse de satır resimli kalır). Sunucudan düşen planların kaydı budanır.
+  const thumbStore = persisted<Record<string, ThumbRec>>(env.store, THUMBS_KEY, {}, isThumbMap);
+  const rememberThumb = (planId: string, rec: ThumbRec): void => {
+    const cur = { ...thumbStore.get(), [planId]: rec };
+    const keys = Object.keys(cur);
+    for (const k of keys.slice(0, Math.max(0, keys.length - THUMBS_MAX))) delete cur[k];
+    thumbStore.set(cur);
+  };
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const mode = (): { closed: boolean; gate: boolean } => {
@@ -686,6 +818,11 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
       published = r.value;
       for (const p of r.value) local.delete(p.planId);
       loaded = true;
+      // Sunucuda artık olmayan plan kayıtları budanır (liste yüklendiyse).
+      const known = new Set(r.value.map((p) => p.planId));
+      const cur = thumbStore.get();
+      const kept = Object.fromEntries(Object.entries(cur).filter(([id]) => known.has(id) || local.has(id)));
+      if (Object.keys(kept).length !== Object.keys(cur).length) thumbStore.set(kept);
     }
     sig.notify();
     return out(r);
@@ -705,13 +842,14 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
   };
   void refresh();
 
-  const status = (s: PublishedPlan["status"]): O.PublishStatusView => (s === "approved" ? "approved" : s === "rejected" ? "rejected" : "pending");
+  // `hidden` (şikâyetle gizlenen) sahibe "inceleniyor" görünür; "bekliyor" (insan kuyruğu / yükleme) ile karışmaz.
+  const status = (s: PublishedPlan["status"]): O.PublishStatusView => (s === "approved" ? "approved" : s === "rejected" ? "rejected" : s === "hidden" ? "reviewing" : "pending");
   return {
     view: () => {
       const md = mode();
       const rows: O.PublishedRow[] = [
-        ...[...local].map(([planId, l]) => ({ planId, status: "pending" as const, name: l.name, parts: l.parts, reason: null, thumbRef: l.thumbRef, uploading: true })),
-        ...published.map((p) => ({ planId: p.planId, status: status(p.status), name: p.name ?? null, parts: p.parts, reason: p.status === "rejected" ? (p.reason ?? "review") : null, thumbRef: thumbs.get(p.planId) ?? null, uploading: false })),
+        ...[...local].map(([planId, l]) => ({ planId, status: "pending" as const, name: l.name, parts: l.parts, reason: null, thumbRef: l.thumbRef, thumbData: thumbStore.get()[planId]?.data ?? null, uploading: true, category: null })),
+        ...published.map((p) => ({ planId: p.planId, status: status(p.status), name: p.name ?? null, parts: p.parts, reason: p.status === "rejected" ? (p.reason ?? "review") : null, thumbRef: thumbStore.get()[p.planId]?.ref ?? null, thumbData: thumbStore.get()[p.planId]?.data ?? null, uploading: false, category: p.category ?? null })),
       ];
       return { enabled: env.services().social.capabilities().publishPlans, loaded, nameMode: md.closed ? "closed" : "free", needsGate: md.gate, candidates: env.planShelf(), published: rows };
     },
@@ -736,17 +874,33 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
       }
       const file = env.planFile(id, useName);
       if (!file) return { ok: false, code: "invalid" };
-      const r = await social.publishPlan({ file });
+      const r = await social.publishPlan({ file, ...(opts.category ? { category: opts.category } : {}) });
       if (!r.ok) return out(r);
       local.set(r.value.planId, { thumbRef: cand.thumbRef, name: useName ? cand.name : null, parts: cand.parts, polls: 0 });
-      thumbs.set(r.value.planId, cand.thumbRef);
+      rememberThumb(r.value.planId, { ref: cand.thumbRef, data: null });
+      // Küçük resim hazır olunca kalıcı veri adresi de yazılır (oturum kapanınca da satır resimli kalır).
+      if (cand.thumbRef) {
+        const planId = r.value.planId;
+        const ref = cand.thumbRef;
+        void env.thumbData(ref).then((data) => {
+          if (data) {
+            rememberThumb(planId, { ref, data });
+            sig.notify();
+          }
+        });
+      }
       sig.notify();
       poll();
       return { ok: true };
     },
     async unpublish(planId) {
       const r = await env.services().social.unpublishPlan(planId);
-      if (r.ok) local.delete(planId);
+      if (r.ok) {
+        local.delete(planId);
+        const cur = { ...thumbStore.get() };
+        delete cur[planId];
+        thumbStore.set(cur);
+      }
       await refresh();
       return out(r);
     },
@@ -804,6 +958,223 @@ export function guestbookSource(env: OnlineEnv): O.GuestbookSource {
       const r = items.find((x) => x.id === id);
       if (!r?.fromPlayerId) return;
       env.openPanel("report", reportSource(env, { kind: "sticker", reactionId: id, fromPlayerId: r.fromPlayerId, after: () => void refresh() }));
+    },
+  };
+}
+
+// ---- Haftalık tema vitrini (B5; ADR 0010, docs/28 §3.7) ----------------------------------------------------------------
+
+/** Bu hafta bir oyuncunun en çok gönderisi (sunucu `SHOWCASE_PER_WEEK` ile aynı; karar sunucudadır, burada yalnızca düğme uyarısı). */
+const SHOWCASE_WEEK_MAX = 3;
+const PHOTO_MAX = 24;
+
+/**
+ * Haftalık vitrin: o haftanın teması için YAYINDAKİ planını ya da oyun içi fotoğrafını gönder; yalnızca moderasyondan geçenler başkasına
+ * görünür. PUAN, SIRALAMA, OY SAYISI YOK; tepki yalnızca hazır çıkartma. Hafta değişince eski vitrin arşive (okunur) gider. 13 altı: yayın izni
+ * (doğrulanmış ebeveyn izni kapsamı) + ebeveyn kapısı. Kitle/onay kararı SUNUCUDADIR; bu kaynak yalnızca ister.
+ */
+export function showcaseSource(env: OnlineEnv): O.ShowcaseSource {
+  const sig = new Signal();
+  let week: ShowcaseSnapshot = { week: 0, items: [] };
+  let archive: ShowcaseSnapshot = { week: 0, items: [] };
+  let plans: PublishedPlan[] = [];
+  let loaded = false;
+  const shelved = shelvedSet(env.store);
+  const photos = new Map<string, string | null>();
+  const thumbStore = persisted<Record<string, ThumbRec>>(env.store, THUMBS_KEY, {}, isThumbMap);
+  const fetching = new Set<string>();
+
+  const mode = (): { gate: boolean; adult: boolean } => {
+    const g = decideGate(env.audienceMode, env.ageGate.read());
+    const band = g.need ? "under_13" : g.band;
+    return { gate: band === "under_13", adult: band === "adult" };
+  };
+  const loadPhotos = (entries: readonly ShowcaseEntry[]): void => {
+    for (const e of entries) {
+      if (e.kind !== "photo" || photos.has(e.entryId) || fetching.has(e.entryId) || fetching.size >= PHOTO_MAX) continue;
+      // Reddedilen/bekleyen başkasına zaten gelmez; sahibinin kendi bekleyen fotoğrafı da okunabilir (kural: sahip).
+      if (e.status === "rejected") continue;
+      fetching.add(e.entryId);
+      void env
+        .services()
+        .social.fetchShowcasePhoto(e.entryId)
+        .then((r) => {
+          // Ham bayt -> nesne adresi (yalnız bu oturum; fotoğraf cihazda ayrıca saklanmaz).
+          photos.set(e.entryId, r.ok && typeof URL !== "undefined" && typeof URL.createObjectURL === "function" ? URL.createObjectURL(new Blob([r.value as BlobPart], { type: "image/jpeg" })) : null);
+        })
+        .finally(() => {
+          fetching.delete(e.entryId);
+          sig.notify();
+        });
+    }
+  };
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const s = env.services().social;
+    const [w, a, p] = await Promise.all([s.listShowcase("week"), s.listShowcase("archive"), s.listPublishedPlans()]);
+    if (w.ok) week = w.value;
+    if (a.ok) archive = a.value;
+    if (p.ok) plans = p.value;
+    loaded = true;
+    loadPhotos([...week.items, ...archive.items]);
+    sig.notify();
+    return firstError([w, a, p]);
+  };
+  void refresh();
+  // Fotoğraf yükleme sonrası kayıt gecikmeli açılır: pencere içinde panel açıkken yokla.
+  const pollNew = (): void => {
+    if (Date.now() - showcasePhotoSentAt > SHOWCASE_POLL_WINDOW_MS) return;
+    setTimeout(() => {
+      if (sig.size === 0) return;
+      void refresh().finally(pollNew);
+    }, SHOWCASE_POLL_EVERY_MS);
+  };
+  pollNew();
+
+  const statusOf = (s: ShowcaseEntry["status"]): O.ShowcaseStatusView => (s === "approved" ? "approved" : s === "rejected" ? "rejected" : s === "hidden" ? "reviewing" : "pending");
+  const entryView = (e: ShowcaseEntry): O.ShowcaseEntryView => ({
+    entryId: e.entryId,
+    kind: e.kind,
+    status: statusOf(e.status),
+    mine: e.mine === true,
+    card: cardView(e.owner),
+    parts: e.parts ?? null,
+    reason: e.status === "rejected" ? (e.reason ?? "review") : null,
+    myReaction: e.myReaction ?? null,
+    received: e.received ?? [],
+    photoUrl: photos.get(e.entryId) ?? null,
+    planId: e.planId ?? null,
+    shelved: e.planId ? shelved.has(e.planId) : false,
+  });
+  const findEntry = (id: string): ShowcaseEntry | undefined => [...week.items, ...archive.items].find((e) => e.entryId === id);
+
+  return {
+    view: () => {
+      const caps = env.services().social.capabilities();
+      const md = mode();
+      const mineThisWeek = week.items.filter((e) => e.mine === true && e.status !== "rejected");
+      const sent = new Set(mineThisWeek.map((e) => e.planId).filter((x): x is string => !!x));
+      const byWeek = new Map<number, ShowcaseEntry[]>();
+      for (const e of archive.items) byWeek.set(e.week, [...(byWeek.get(e.week) ?? []), e]);
+      return {
+        enabled: caps.challenge,
+        canSubmit: caps.publishPlans,
+        loaded,
+        needsGate: md.gate,
+        stickers: caps.stickers || caps.friends ? STICKERS : 0,
+        canPublic: md.adult && env.audienceMode !== "kids" && env.flag("online.publicDiscovery"),
+        current: { week: week.week, themeKey: env.themeOfWeek(week.week), entries: week.items.map(entryView) },
+        archive: [...byWeek].sort((x, y) => y[0] - x[0]).map(([w, items]) => ({ week: w, themeKey: env.themeOfWeek(w), entries: items.map(entryView) })),
+        candidates: plans.filter((p) => p.status === "approved" && !sent.has(p.planId)).map((p) => ({ planId: p.planId, parts: p.parts, thumbRef: thumbStore.get()[p.planId]?.ref ?? null })),
+        canSendMore: mineThisWeek.length < SHOWCASE_WEEK_MAX,
+      };
+    },
+    subscribe(fn) {
+      return sig.subscribe(fn);
+    },
+    refresh,
+    async sendPlan(planId, o) {
+      const social = env.services().social;
+      if (!social.capabilities().publishPlans) return { ok: false, code: "consent_required" };
+      if (mode().gate && !(await env.gate("share"))) return denied;
+      const r = await social.submitShowcasePlan(planId, o.audience);
+      if (!r.ok) return out(r);
+      await refresh();
+      return { ok: true };
+    },
+    async sendPhoto() {
+      if (!env.services().social.capabilities().publishPlans) return { ok: false, code: "consent_required" };
+      // Foto moduna geçilir; çekimden sonra incelemedeki "vitrine gönder" düğmesi göndericiyi (ebeveyn kapısı dahil) çalıştırır.
+      env.beginShowcasePhoto();
+      return { ok: true };
+    },
+    async react(entryId, sticker) {
+      const r = await env.services().social.reactShowcase(entryId, sticker);
+      await refresh();
+      return out(r);
+    },
+    async remove(entryId) {
+      const r = await env.services().social.removeShowcase(entryId);
+      const url = photos.get(entryId);
+      if (url && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+      photos.delete(entryId);
+      await refresh();
+      return out(r);
+    },
+    async shelve(entryId) {
+      const e = findEntry(entryId);
+      if (!e?.planId) return { ok: false, code: "not_found" };
+      const r = await shelveFlow(env, shelved, e.planId, e.owner ? [e.owner.emblem[0], e.owner.emblem[1], e.owner.emblem[2]] : null);
+      sig.notify();
+      return r;
+    },
+    report(entryId) {
+      const e = findEntry(entryId);
+      if (e) env.openPanel("report", reportSource(env, { kind: "showcase", entryId, ownerId: e.ownerId, after: () => void refresh() }));
+    },
+    async openConsent() {
+      if (!(await env.gate("settings"))) return denied;
+      env.openPanel("consent", consentSource(env));
+      return { ok: true };
+    },
+  };
+}
+
+// ---- Keşfet (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7) -----------------------------------------------------------------
+
+/**
+ * Keşfet: yalnız moderasyon ONAYLI ve yayındaki planlar; ARAMA ve serbest metin YOK, resimli kategorilerle göz atılır. Kitleyi sunucu belirler
+ * (13 altı: küratörlü "çocuklara uygun" + arkadaş planları; yetişkin: küratörlü + `public` onaylı + arkadaş planları). "Rafa al" kopyayı yerel
+ * rafa koyar (kaynak amblemiyle; ebeveyn kapısı); raporla (B3).
+ */
+export function discoverSource(env: OnlineEnv): O.DiscoverSource {
+  const sig = new Signal();
+  let items: PublishedPlan[] = [];
+  let friendIds = new Set<string>();
+  let category: O.PlanCategoryView | null = null;
+  let loaded = false;
+  const shelved = shelvedSet(env.store);
+
+  const refresh = async (): Promise<O.OnlineResult> => {
+    const s = env.services().social;
+    const [d, f] = await Promise.all([s.listDiscover(category ?? undefined), s.listFriends()]);
+    if (d.ok) items = d.value;
+    if (f.ok) friendIds = new Set(f.value.filter((x) => x.status === "active").map((x) => x.playerId));
+    loaded = true;
+    sig.notify();
+    return firstError([d]);
+  };
+  void refresh();
+
+  return {
+    view: () => ({
+      enabled: env.services().social.capabilities().discovery,
+      loaded,
+      category,
+      items: items.map((p) => ({ planId: p.planId, parts: p.parts, category: categoryOf(p.category), curated: p.curated === true, card: cardView(p.owner), name: p.name ?? null, shelved: shelved.has(p.planId), friend: friendIds.has(p.ownerId) })),
+    }),
+    subscribe(fn) {
+      return sig.subscribe(fn);
+    },
+    refresh,
+    async pick(c) {
+      category = c;
+      return refresh();
+    },
+    async shelve(planId) {
+      const p = items.find((x) => x.planId === planId);
+      if (!p) return { ok: false, code: "not_found" };
+      const r = await shelveFlow(env, shelved, planId, p.owner ? [p.owner.emblem[0], p.owner.emblem[1], p.owner.emblem[2]] : null);
+      sig.notify();
+      return r;
+    },
+    report(planId) {
+      const p = items.find((x) => x.planId === planId);
+      if (p) env.openPanel("report", reportSource(env, { kind: "plan", planId, ownerId: p.ownerId }));
+    },
+    async openConsent() {
+      if (!(await env.gate("settings"))) return denied;
+      env.openPanel("consent", consentSource(env));
+      return { ok: true };
     },
   };
 }

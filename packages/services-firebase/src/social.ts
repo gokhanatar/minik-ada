@@ -12,8 +12,13 @@ import {
   type OpenedSnapshot,
   type PairingPreview,
   type Page,
+  type PlanCategory,
   type PlayerCard,
   type PublishedPlan,
+  type PublishedPlanStatus,
+  type ShowcaseEntry,
+  type ShowcaseScope,
+  type ShowcaseSnapshot,
   type Reaction,
   type ServiceResult,
   type SnapshotRef,
@@ -40,6 +45,14 @@ import {
   PLAN_UPLOAD_MAX_BYTES,
   planIncomingPath,
   PlanListResponse,
+  DiscoverListResponse,
+  ShowcaseListResponse,
+  ShowcaseSubmitResponse,
+  planPublishedPath,
+  SHOWCASE_PHOTO_CONTENT_TYPE,
+  SHOWCASE_PHOTO_MAX_BYTES,
+  showcaseIncomingPath,
+  showcasePhotoPath,
   ParentCodeCreateResponse,
   ParentCodeRedeemResponse,
   StickerLeaveResponse,
@@ -49,8 +62,14 @@ import {
   type FriendRemoveRequest,
   type FriendResolveRequest,
   type PairingConfirmRequest,
+  type DiscoverListRequest,
   type PlanItemWire,
   type PlanListRequest,
+  type ShowcaseItemWire,
+  type ShowcaseListRequest,
+  type ShowcaseReactRequest,
+  type ShowcaseRemoveRequest,
+  type ShowcaseSubmitRequest,
   type PlanUnpublishRequest,
   type PairingCreateRequest,
   type PairingRedeemRequest,
@@ -128,8 +147,9 @@ export class FirebaseSocialService implements SocialService {
       friends: online && this.d.consent.allows("friends"),
       visitRemote: online && this.d.consent.allows("friends"),
       stickers: online && this.d.consent.allows("stickers"),
-      challenge: false,
-      discovery: false,
+      // Vitrin: bu haftanın öğelerini görmek arkadaş onayı ister; gönderim ayrıca yayın izni (`publishPlans`). Keşfet: herhangi bir granted onay.
+      challenge: online && this.d.consent.allows("friends"),
+      discovery: online && this.d.consent.current().state === "granted",
       publishPlans: online && this.d.consent.allows("publish"),
     };
   }
@@ -374,12 +394,12 @@ export class FirebaseSocialService implements SocialService {
    * verisiyle yazılır (Storage kuralları: sahip + `publishPlans` onayı + 64 KB; çocuk `public` isteyemez). Doğrulama ve karar sunucuda
    * (tetikleyici) olur; sonuç `listPublishedPlans` ile okunur. Küçük resim sunucuya GİTMEZ (SHR-C05).
    */
-  async publishPlan(input: { file: Uint8Array }): Promise<ServiceResult<{ planId: string }>> {
+  async publishPlan(input: { file: Uint8Array; category?: PlanCategory }): Promise<ServiceResult<{ planId: string }>> {
     if (!this.d.consent.allows("publish")) return consentErr();
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
     if (input.file.length === 0 || input.file.length > PLAN_UPLOAD_MAX_BYTES) return sErr("invalid", "plan_size");
     const planId = newRequestId("pl").slice(0, 40);
-    const r = await guarded(() => this.d.runtime.files.put(planIncomingPath(this.d.playerId(), planId), input.file, { contentType: PLAN_UPLOAD_CONTENT_TYPE, customMetadata: { audience: "friends" } }), 30_000);
+    const r = await guarded(() => this.d.runtime.files.put(planIncomingPath(this.d.playerId(), planId), input.file, { contentType: PLAN_UPLOAD_CONTENT_TYPE, customMetadata: { audience: "friends", ...(input.category ? { category: input.category } : {}) } }), 30_000);
     return r.ok ? sOk({ planId }) : r;
   }
 
@@ -394,6 +414,8 @@ export class FirebaseSocialService implements SocialService {
       publishedAt: i.publishedAt,
       ...(i.reason ? { reason: i.reason } : {}),
       ...(i.owner !== undefined ? { owner: i.owner ? cardOf(i.owner) : null } : {}),
+      ...(i.category ? { category: i.category } : {}),
+      ...(i.curated === true ? { curated: true } : {}),
     };
   }
 
@@ -416,6 +438,84 @@ export class FirebaseSocialService implements SocialService {
     const request: PlanUnpublishRequest = { planId };
     const r = await callWire(this.d.runtime, "planUnpublish", request, EmptyResponse);
     return r.ok ? sOk(undefined) : r;
+  }
+
+  async fetchPlanFile(planId: string): Promise<ServiceResult<Uint8Array>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    // Okuma yetkisi Storage kuralındadır (sahip, arkadaş, herkese açık yetişkin, küratörlü); dosya yine içe aktarma hattından geçer.
+    return guarded(() => this.d.runtime.files.get(planPublishedPath(planId), PLAN_UPLOAD_MAX_BYTES), 20_000);
+  }
+
+  // ---- Haftalık tema vitrini ve Keşfet (B5, ADR 0010) --------------------------------------------------------------------
+
+  private entryOf(i: ShowcaseItemWire): ShowcaseEntry {
+    return {
+      entryId: i.entryId,
+      ownerId: i.ownerId,
+      week: i.week,
+      kind: i.kind,
+      ...(i.planId ? { planId: i.planId } : {}),
+      status: i.status,
+      audience: i.audience,
+      ...(i.parts !== undefined ? { parts: i.parts } : {}),
+      publishedAt: i.publishedAt,
+      ...(i.reason ? { reason: i.reason } : {}),
+      ...(i.owner !== undefined ? { owner: i.owner ? cardOf(i.owner) : null } : {}),
+      ...(i.mine ? { mine: true } : {}),
+      ...(i.myReaction !== undefined ? { myReaction: i.myReaction } : {}),
+      ...(i.received ? { received: [...i.received] } : {}),
+    };
+  }
+
+  async listShowcase(scope: ShowcaseScope): Promise<ServiceResult<ShowcaseSnapshot>> {
+    if (this.d.runtime.auth.uid() === null) return sOk({ week: 0, items: [] });
+    // Başkasının öğelerini görmek arkadaş onayı ister; kendi öğeleri onaysız da okunur (sunucu aynısını uygular).
+    if (scope !== "mine" && !this.friendsOk()) return sOk({ week: 0, items: [] });
+    const request: ShowcaseListRequest = { scope };
+    const r = await callWire(this.d.runtime, "showcaseList", request, ShowcaseListResponse);
+    return r.ok ? sOk({ week: r.value.week, items: r.value.items.map((i) => this.entryOf(i)) }) : r;
+  }
+
+  async submitShowcasePlan(planId: string, audience?: "friends" | "public"): Promise<ServiceResult<{ entryId: string; week: number; status: PublishedPlanStatus }>> {
+    if (!this.d.consent.allows("publish")) return consentErr();
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    const r = await this.callIdem("showcaseSubmit", "ss", (requestId): ShowcaseSubmitRequest => ({ requestId, planId, ...(audience ? { audience } : {}) }), ShowcaseSubmitResponse);
+    return r.ok ? sOk({ entryId: r.value.entryId, week: r.value.week, status: r.value.status }) : r;
+  }
+
+  /** Fotoğraf: `showcase-incoming/{p}/{entryId}.jpg` (Storage kuralları: sahip + yayın izni + 192 KB + JPEG); sunucu üst veriyi/biçimi doğrular, karar insandır. */
+  async submitShowcasePhoto(input: { file: Uint8Array }): Promise<ServiceResult<{ entryId: string }>> {
+    if (!this.d.consent.allows("publish")) return consentErr();
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    if (input.file.length === 0 || input.file.length > SHOWCASE_PHOTO_MAX_BYTES) return sErr("invalid", "photo_size");
+    const entryId = newRequestId("ph").slice(0, 40);
+    const r = await guarded(() => this.d.runtime.files.put(showcaseIncomingPath(this.d.playerId(), entryId), input.file, { contentType: SHOWCASE_PHOTO_CONTENT_TYPE, customMetadata: { audience: "friends" } }), 30_000);
+    return r.ok ? sOk({ entryId }) : r;
+  }
+
+  async reactShowcase(entryId: string, sticker: number): Promise<ServiceResult<void>> {
+    if (!Number.isInteger(sticker) || sticker < 0 || sticker >= STICKER_COUNT) return sErr("invalid", "sticker");
+    const r = await this.callIdem("showcaseReact", "sr", (requestId): ShowcaseReactRequest => ({ requestId, entryId, sticker }), EmptyResponse);
+    return r.ok ? sOk(undefined) : r;
+  }
+
+  async removeShowcase(entryId: string): Promise<ServiceResult<void>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    const request: ShowcaseRemoveRequest = { entryId };
+    const r = await callWire(this.d.runtime, "showcaseRemove", request, EmptyResponse);
+    return r.ok ? sOk(undefined) : r;
+  }
+
+  async fetchShowcasePhoto(entryId: string): Promise<ServiceResult<Uint8Array>> {
+    if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
+    return guarded(() => this.d.runtime.files.get(showcasePhotoPath(entryId), SHOWCASE_PHOTO_MAX_BYTES), 20_000);
+  }
+
+  async listDiscover(category?: PlanCategory): Promise<ServiceResult<PublishedPlan[]>> {
+    if (this.d.runtime.auth.uid() === null || this.d.consent.current().state !== "granted") return sOk([]);
+    const request: DiscoverListRequest = category ? { category } : {};
+    const r = await callWire(this.d.runtime, "discoverList", request, DiscoverListResponse);
+    return r.ok ? sOk(r.value.items.map((i) => this.planOf(i))) : r;
   }
 
   onChange(listener: (e: SocialEvent) => void): Unsubscribe {

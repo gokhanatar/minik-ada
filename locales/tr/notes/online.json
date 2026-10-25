@@ -682,5 +682,157 @@
   "ui.online.note.name_blocked": {
     "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Ad süzgeci reddetti; hangi sözcük olduğu söylenmez.",
     "maxLen": 36
+  },
+  "ui.online.showcase.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Haftalık tema vitrini paneli başlığı ve Dünya düğmesinin etiketi. Puan veya sıralama yok; o haftanın temasına gönderilen plan ve fotoğraflar.",
+    "maxLen": 24
+  },
+  "ui.online.showcase.disabled": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Vitrin izin kapalıyken ipucu.",
+    "maxLen": 48
+  },
+  "ui.online.showcase.send_plan": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Yayındaki bir planı bu haftanın vitrinine gönder.",
+    "maxLen": 24
+  },
+  "ui.online.showcase.send_photo": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Oyun içinde fotoğraf çekip bu haftanın vitrinine gönder.",
+    "maxLen": 24
+  },
+  "ui.online.showcase.no_plans": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Vitrine gönderilebilecek yayında plan yok.",
+    "maxLen": 32
+  },
+  "ui.online.showcase.public": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Yalnızca doğrulanmış yetişkinde: vitrin gönderisini herkese açık yap (insan incelemesi).",
+    "maxLen": 24
+  },
+  "ui.online.showcase.empty": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Vitrinde bu hafta görünen gönderi yok.",
+    "maxLen": 40
+  },
+  "ui.online.showcase.archive": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Eski vitrinler (arşiv, yalnızca okunur).",
+    "maxLen": 24
+  },
+  "ui.online.showcase.remove": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Kendi vitrin gönderini geri çek.",
+    "maxLen": 16
+  },
+  "ui.online.showcase.received": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Ekran okuyucu etiketi: sahibin aldığı çıkartma türleri (sayı gösterilmez).",
+    "maxLen": 32
+  },
+  "ui.online.showcase.status.pending": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Vitrin gönderisi durumu: inceleme bekliyor.",
+    "maxLen": 16
+  },
+  "ui.online.showcase.status.approved": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Vitrin gönderisi durumu: yayında.",
+    "maxLen": 16
+  },
+  "ui.online.showcase.status.rejected": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Vitrin gönderisi durumu: reddedildi.",
+    "maxLen": 24
+  },
+  "ui.online.showcase.status.reviewing": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Vitrin gönderisi durumu: şikayet üzerine inceleniyor (bekleme değil).",
+    "maxLen": 24
+  },
+  "ui.online.publish.status.reviewing": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan yayını durumu: şikayet üzerine inceleniyor (bekleme değil).",
+    "maxLen": 24
+  },
+  "ui.online.discover.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Keşfet paneli başlığı ve Dünya düğmesinin etiketi. Yalnızca onaylı planlar; arama yok.",
+    "maxLen": 16
+  },
+  "ui.online.discover.disabled": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Keşfet izin kapalıyken ipucu.",
+    "maxLen": 48
+  },
+  "ui.online.discover.empty": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Seçili kategoride gösterilecek plan yok.",
+    "maxLen": 32
+  },
+  "ui.online.category.title": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Plan kategorileri grubu etiketi.",
+    "maxLen": 16
+  },
+  "ui.online.category.all": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Keşfet kategori düğmesi: tüm kategoriler.",
+    "maxLen": 16
+  },
+  "ui.online.category.home": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan kategorisi: ev ve mobilya.",
+    "maxLen": 16
+  },
+  "ui.online.category.nature": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan kategorisi: bitkiler ve doğa.",
+    "maxLen": 16
+  },
+  "ui.online.category.lights": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan kategorisi: ışıklar.",
+    "maxLen": 16
+  },
+  "ui.online.category.decor": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan kategorisi: süs ve dekor.",
+    "maxLen": 16
+  },
+  "ui.online.category.paths": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan kategorisi: yollar ve çitler.",
+    "maxLen": 16
+  },
+  "ui.online.shelve.go": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Planın kopyasını kendi plan rafına koy.",
+    "maxLen": 16
+  },
+  "ui.online.shelve.done": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). İkon düğmesinin altındaki ikincil etiket; ikon tek başına anlatır, etiket kapatılabilir. Plan zaten kendi rafında.",
+    "maxLen": 16
+  },
+  "ui.online.visits.plans": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Arkadaşların yayındaki planlarının bölüm başlığı.",
+    "maxLen": 32
+  },
+  "ui.online.note.week_limit": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Haftalık vitrin gönderi sınırı doldu.",
+    "maxLen": 32
+  },
+  "ui.online.note.plan_not_approved": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Vitrine yalnızca yayındaki plan gönderilir.",
+    "maxLen": 32
+  },
+  "ui.online.note.already_submitted": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Aynı plan bu hafta bir kez gönderilir.",
+    "maxLen": 32
+  },
+  "ui.online.note.archived": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Arşivdeki gönderiye çıkartma bırakılamaz.",
+    "maxLen": 32
+  },
+  "ui.online.note.plan_not_public": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Herkese açık vitrin yalnızca herkese açık plana dayanır.",
+    "maxLen": 32
+  },
+  "ui.online.note.public_not_allowed": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Herkese açık kitle bu hesapta yok.",
+    "maxLen": 56
+  },
+  "ui.online.note.rejected": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Sunucu çıkartmayı kabul etmedi.",
+    "maxLen": 24
+  },
+  "ui.online.note.photo_size": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Vitrin fotoğrafı boyut sınırını aştı.",
+    "maxLen": 32
+  },
+  "ui.online.note.shelf_full": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Plan rafında yer yok.",
+    "maxLen": 24
+  },
+  "ui.online.note.duplicate": {
+    "context": "Çevrim içi katman (bayrak ve derleme değişkeni arkasında, 1.0'da kapalı). Ekran okuyucu etiketi veya kısa durum metni. Aynı içerikli plan rafta var.",
+    "maxLen": 32
   }
 }

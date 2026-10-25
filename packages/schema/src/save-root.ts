@@ -360,7 +360,7 @@ export const Blueprint = z.looseObject({
   hash: z.string().regex(/^[0-9a-f]{32}$/),
   origin: z.discriminatedUnion("kind", [
     z.looseObject({ kind: z.literal("self"), creation: Uid }),
-    z.looseObject({ kind: z.literal("import"), importedAtPlayMs: GameMs }),
+    z.looseObject({ kind: z.literal("import"), importedAtPlayMs: GameMs, from: z.tuple([int().min(0).max(4095), int().min(0).max(4095), int().min(0).max(4095)]).optional() }),
     z.looseObject({ kind: z.literal("builtin"), id: ContentId }),
   ]),
   nameStatus: NameStatus,

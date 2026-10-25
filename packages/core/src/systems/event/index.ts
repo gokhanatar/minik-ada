@@ -328,6 +328,17 @@ export function weeklyTheme(content: ContentLookup, date: EventDate): WeeklyThem
 }
 
 /**
+ * Sürekli hafta indeksi (sunucu vitrin haftası, `weekOfMs`) -> o haftanın teması (`mod 52`). Vitrin ve arşiv, sunucunun yazdığı haftayı
+ * tema anahtarına çevirir; sunucu tema anahtarı bilmez (docs/28 §3.7, B5). Liste yoksa undefined.
+ */
+export function weeklyThemeOfWeek(content: ContentLookup, week: number): WeeklyTheme | undefined {
+  const list = weeklyDef(content)?.weeklyThemes ?? [];
+  if (list.length === 0 || !Number.isInteger(week)) return undefined;
+  const slot = themeSlot(week, list.length);
+  return { key: list[slot]!.key, picture: list[slot]!.picture, week, slot };
+}
+
+/**
  * Tema Albümü: kayıt kurulduğu haftadan bugüne gelmiş bütün haftaların temaları (her zaman
  * yapılabilir); gelecek haftalar görünmez. Bu haftanınki her zaman listededir.
  */

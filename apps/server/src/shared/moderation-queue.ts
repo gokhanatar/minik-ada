@@ -8,14 +8,14 @@ export type QueuePriority = (typeof QUEUE_PRIORITIES)[number];
 /** Eski sunucu degerleri; okuma tarafi yalnizca normalize eder. */
 export type LegacyPriority = "high" | "normal";
 
-export const QUEUE_KINDS = ["plan", "islandName", "title", "snapshot"] as const;
+export const QUEUE_KINDS = ["plan", "islandName", "title", "snapshot", "showcase"] as const;
 export type QueueKind = (typeof QUEUE_KINDS)[number];
 
 export const QUEUE_STATUSES = ["needs_review", "reported", "hidden", "approved", "rejected", "appealed"] as const;
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
-export type QueueTargetType = "island" | "plan" | "profile";
-export type QueueReason = "name_pending" | "reports" | "severe_report" | "public_submit";
+export type QueueTargetType = "island" | "plan" | "profile" | "showcase";
+export type QueueReason = "name_pending" | "reports" | "severe_report" | "public_submit" | "showcase_submit";
 export type QueueAudience = "friends" | "public";
 export type QueueAgeBand = "under_13" | "13_15" | "16_17" | "adult";
 export type QueueReportCategory = "offensive" | "bothering" | "impersonation" | "other";
@@ -42,6 +42,9 @@ export interface ModerationQueueDoc {
   enqueuedAt: number;
   /** Sunucu is akisi: acik / karara baglandi. `status` icerigin gorunen durumudur. */
   state: "open" | "decided";
+  /** Karar zamani (ms) ve Firestore TTL (Timestamp'e adaptorde cevrilir): karar kaydi 1 yil saklanir (docs/33 s3.11). */
+  decidedAt?: number;
+  expireAt?: number;
 }
 
 /** Kuyruk belgesi + kimligi (istemci okumasi). */
@@ -51,6 +54,8 @@ export type QueueItem = ModerationQueueDoc & { id: string };
 export function priorityFor(reason: QueueReason, high: boolean): QueuePriority {
   if (reason === "severe_report") return "P0";
   if (reason === "reports") return high ? "P1" : "P2";
+  // Vitrin gönderimi: herkese açık (`high`) P2, arkadaş kitlesi P3.
+  if (reason === "showcase_submit") return high ? "P2" : "P3";
   return reason === "public_submit" ? "P2" : "P3";
 }
 
@@ -60,6 +65,7 @@ export function normalizePriority(p: QueuePriority | LegacyPriority): QueuePrior
 
 export function kindFor(targetType: QueueTargetType, reason: QueueReason): QueueKind {
   if (targetType === "plan") return "plan";
+  if (targetType === "showcase") return "showcase";
   if (targetType === "island") return reason === "name_pending" ? "islandName" : "snapshot";
   return "title";
 }

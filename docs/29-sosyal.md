@@ -52,8 +52,8 @@ Sosyal katmanın görevi: oyuncuya "başkaları da kuruyor, benimki de görülme
 | Ebeveyn kodu ile arkadaşlık | yok | var | var | var |
 | Çıkartma bırakma / bulma | yok | var | var | var |
 | Çevrim içi ebeveyn onayı akışı | yok | var | var | var |
-| Gönderimli haftalık meydan okuma | yok (yerel tema, docs/28) | yok | var (yetişkin doğrulanmış hesaplar) | var |
-| Herkese açık keşif rafları | yok | yok | var (çocuk profillerine kapalı) | var |
+| Haftalık tema vitrini (yarış değil: puan/sıralama yok, docs/28 §3.7.1) | yok (yerel tema, docs/28) | var (B5, `online.challenge`; çocuk: arkadaşlarla + küratörlü) | var (`public` kitle yetişkin doğrulanmış) | var |
+| Keşfet (yalnız onaylı; arama yok, kategori ile göz atma) | yok | var (B5, `online.discover`: 13 altı yalnız küratörlü "çocuklara uygun" + arkadaş planları) | var (`public` onaylı + küratörlü) | var |
 | Ortak parsel (arkadaşa inşa izni) | yok | yok | yok | var |
 
 1.0'da Dünya sekmesi (AS 8'de belirir) üç öğe gösterir: **Örnek Adalar**, **Plan kodu içe/dışa aktarma** (docs/30), **Haftalık tema** (docs/28). Arkadaşlar, Ziyaret, Meydan Okuma, Harita alt sekmeleri bileşen olarak yazılıdır; `social.friends`, `social.visit_remote`, `social.challenge`, `world.map` bayrakları kapalı olduğundan DOM'a hiç eklenmez (kilitli silüet olarak da gösterilmez; çocuğa erişemeyeceği bir şey vaat edilmez).
@@ -158,7 +158,7 @@ interface SocialService {
 type SocialCapabilities = {
   samples: boolean; imports: boolean;
   friends: boolean; visitRemote: boolean; stickers: boolean;
-  challenge: boolean; discovery: boolean
+  challenge: boolean; discovery: boolean   // B5: challenge = Haftalık vitrin (çevrim içi + arkadaş onayı), discovery = Keşfet (herhangi bir granted onay)
 }
 type SnapshotRef =
   | { source: "sample", id: ContentId }
@@ -332,11 +332,28 @@ Kurallar:
 |---|---|
 | Çocuk profili keşif raflarında **görünmez** | sunucu: raf sorgusu yalnızca `ageBand == "adult"` ve `visibility == "public"` belgeleri döner; Güvenlik Kuralları çocuk profilinin `public` yazmasını reddeder |
 | Çocuk profili keşif raflarını **göremez** | istemci: `capabilities().discovery == false`; sunucu: raf uç noktası çocuk profiline `denied` döner (istemciye güvenilmez) |
-| Çocuk profili meydan okumaya **gönderim yapamaz** | sunucu: gönderim uç noktası `denied` |
-| Çocuk profili meydan okumanın yerel temasını oynar | docs/28; gönderimsiz, ödül yerel |
+| Çocuk profili vitrine yalnız **ebeveyn izniyle** gönderir (ADR 0010 madde 5 / B5) | sunucu: `publishPlans` kapsamı yoksa `consent_required`; `public` kitle `public_not_allowed`; fotoğraf her zaman insan incelemesi (docs/28 §3.7.1) |
+| Çocuk profili vitrinde ve Keşfet'te yalnız onaylı arkadaşlarının ve küratörlü "çocuklara uygun" içeriği görür | sunucu `showcaseList`/`discoverList` kitleyi belirler; kurallar (Firestore + Storage) aynısını uygular |
+| Çocuk profili haftalık temayı yerelde oynar | docs/28; ödül yerel, vitrine gönderim ödülü değiştirmez |
 | Yetişkin profilin herkese açık adasına çocuk profili giremez | raf kapalı olduğu için yol yok; doğrudan `remote` isteği de `denied` |
 
-1.6 rafları ve gönderim akışının ayrıntısı docs/28 ve docs/33'tedir; burada yalnızca çocuk koruma sınırı sabitlenir.
+#### 3.11.1 Haftalık vitrin ve Keşfet — B5 uygulaması (ADR 0010; `capabilities().challenge` / `discovery` artık gerçek)
+
+Kural tablosu yukarıdadır; B5 ile şu sunucu uç noktaları ve kontrolleri vardır (hepsi App Check + etkin profil ister, kitleyi **sunucu** belirler):
+
+| Uç | Kontrol |
+|---|---|
+| `showcaseSubmit({requestId, planId, audience?})` | `publishPlans` onayı; plan kendisinin ve `approved`; `public` yalnız doğrulanmış yetişkin + herkese açık plan; aynı plan haftada bir; haftada en çok 3; günde 3 |
+| `showcase-incoming/{p}/{id}.jpg` (Storage) + `showcasePhotoPublish` | kural: sahip + `publishPlans` + ≤ 192 KB + `image/jpeg` + ad + kitle üst verisi; tetikleyici: hesap yaşı, `public` doğrulaması, hız/hafta sınırı, JPEG biçimi + **EXIF/IPTC/yorum yasağı** + kenar 64-1024 px; karar HER ZAMAN `pending` (insan) |
+| `showcaseList({scope: week \| archive \| mine})` | `friendsVisit` onayı (kendi öğeleri hariç); görünürlük `canSee`: sahibi; onaylı + engel yok + (aktif arkadaş \| `public` ve izleyici yetişkin \| küratörlü ve (yetişkin \| çocuklara uygun)); bağlı plan yayında değilse öğe görünmez |
+| `showcaseReact({requestId, entryId, sticker})` | hazır çıkartma 0..7; yalnız bu haftanın, görünür, başkasının öğesine; öğe başına tek (değişir); sahibi `receiveStickers` kapalıysa sessiz `rejected`; arşivde `archived` |
+| `showcaseRemove({entryId})` | yalnız sahibi; belge, tepkiler, dosya, açık inceleme kaydı silinir |
+| `discoverList({category?})` | etkin onay; 13 altı/13-17: küratörlü + `kidSafe` + onaylı arkadaş planları; yetişkin: küratörlü + `public` onaylı + arkadaş; **arama/serbest metin yok** (kapalı kategori: ev, doğa, ışıklar, süs, yollar); en çok 60 öğe; ad yalnız yetişkin izleyiciye |
+| `moderationCurate` | yalnız moderatör; yalnız onaylı ve `public` (yetişkin sahipli) plan/vitrin öğesi; çocuğun arkadaş kitleli içeriği küratörlüğe ALINAMAZ (`not_public`) |
+
+Hiçbir yanıt/belge `rank`, `score`, `votes`, `likes`, `count` benzeri alan taşımaz (şemalar `.strict()`, sözleşme ve kural testleri denetler). Okuma yolları `publishedBlueprints`/`showcaseEntries` kuralları + `plans/…`, `showcase/…` Storage kurallarıyla aynı kitle mantığını uygular (savunma katmanı).
+
+**Rafa al:** `SocialService.fetchPlanFile(planId)` yayın yolundan okur (Storage kuralı), plan **yerel içe aktarma hattından** geçer (`blueprint.import`, kaynak amblemiyle: `origin.from`), ebeveyn kapısı (`import_export`) arkasındadır; yerel doğrulayıcı reddi / `slots_full` / `duplicate` koduyla döner. Arkadaş adasında (Ziyaret paneli) arkadaşın planları, Keşfet ve vitrin aynı akışı kullanır.
 
 ### 3.12 Çevrim içini kapatma
 
@@ -531,7 +548,7 @@ QR'da oyuncu kimliği, takma ad veya amblem **bulunmaz**; yalnızca sunucudaki k
 | docs/30 | plan kodu, paylaşım kartı, derin bağlantı |
 | docs/31 | ziyarette foto modu |
 | docs/42 | ebeveyn kapısı, hız sınırları, eşleşme belirteci güvenliği |
-| docs/28 | haftalık tema (1.0), gönderimli meydan okuma (1.6) |
+| docs/28 | haftalık tema (1.0), Haftalık vitrin (B5; §3.7.1) |
 | docs/20, docs/37 | ziyarette sakin simülasyonu, bütçe ve uzak temsil |
 | docs/46, docs/47 | servis kaydı (DI), `ServiceError`, şemalar |
 | docs/61 | ilk örnek ada ziyaretinin ilk 60 dakikadaki yeri |

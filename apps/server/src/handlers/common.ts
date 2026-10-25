@@ -51,6 +51,9 @@ export const paths = {
   pearlEntry: (pid: string, id: string) => `pearlLedger/${pid}/entries/${id}`,
   purchase: (key: string) => `purchases/${key}`,
   plan: (planId: string) => `publishedBlueprints/${planId}`,
+  showcase: (entryId: string) => `showcaseEntries/${entryId}`,
+  /** Vitrin çıkartması: öğe başına izleyici başına tek belge (sayı hiçbir yerde gösterilmez). */
+  showcaseSticker: (entryId: string, viewerPid: string) => `showcaseEntries/${entryId}/stickers/${viewerPid}`,
   queue: (id: string) => `moderationQueue/${id}`,
   idem: (uid: string, requestId: string) => `idempotency/${uid}_${requestId}`,
 };
@@ -63,12 +66,20 @@ export const storagePaths = {
   snapshot: (pid: string, ver: number) => `snapshots/${pid}/${ver}.minik`,
   planIncoming: (pid: string, planId: string) => `plans-incoming/${pid}/${planId}.minikplan`,
   plan: (planId: string) => `plans/${planId}/plan.minikplan`,
+  showcaseIncoming: (pid: string, entryId: string) => `showcase-incoming/${pid}/${entryId}.jpg`,
+  showcasePhoto: (entryId: string) => `showcase/${entryId}/photo.jpg`,
   exportZip: (uid: string, requestId: string) => `exports/${uid}/${requestId}.zip`,
 };
 
 export async function ownsPlayer(deps: Deps, uid: string, pid: string): Promise<PlayerDoc | null> {
   const p = await deps.db.get<PlayerDoc>(paths.player(pid));
   return p && p.ownerUid === uid && p.deleted !== true ? p : null;
+}
+
+/** Herhangi bir kapsamda GRANTED onay var mı (13 altı: doğrulanmış ebeveyn izni). Keşfet/vitrin okuması için asgari koşul. */
+export async function hasAnyConsent(deps: Deps, uid: string, pid: string): Promise<boolean> {
+  const c = await deps.db.get<ConsentDoc>(paths.consent(uid, pid));
+  return c?.state === "granted";
 }
 
 export async function hasConsent(deps: Deps, uid: string, pid: string, feature: ConsentFeature): Promise<boolean> {

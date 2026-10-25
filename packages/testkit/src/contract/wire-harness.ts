@@ -39,7 +39,13 @@ export type CallableName =
   | "report"
   | "planList"
   | "planUnpublish"
+  | "showcaseSubmit"
+  | "showcaseList"
+  | "showcaseReact"
+  | "showcaseRemove"
+  | "discoverList"
   | "moderationDecide"
+  | "moderationCurate"
   | "purchaseVerify";
 
 /** Hata sınıfı (`classifyWireError`) + sunucu nedeni (`fail()` kodu). */
@@ -75,7 +81,16 @@ export interface WireGuest {
    * tetikleyicisinin (`planPublish`) bitmesini bekler; sonuç `planList` ile okunur. Kural reddi `WireCallError("permission-denied",
    * "storage_rules")` olarak döner (sunucu reddi ise belgede `rejected` görünür).
    */
-  uploadPlan(playerId: string, planId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string }): Promise<void>;
+  uploadPlan(playerId: string, planId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string; category?: string }): Promise<void>;
+  /**
+   * Haftalık vitrin fotoğrafı (B5): `showcase-incoming/{playerId}/{entryId}.jpg` (Storage kuralları + `showcasePhotoPublish` tetikleyicisi);
+   * karar HER ZAMAN insan. Kural reddi `WireCallError("permission-denied", "storage_rules")`; sunucu reddi `showcaseList({scope:"mine"})` ile okunur.
+   */
+  uploadShowcasePhoto(playerId: string, entryId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string }): Promise<void>;
+  /** Yayınlanmış plan dosyasını Storage OKUMA kuralları altında indirir (rafa al); kural reddi `storage_rules`. */
+  downloadPlan(planId: string): Promise<Uint8Array>;
+  /** Vitrin fotoğrafını Storage okuma kuralları altında indirir; kural reddi `storage_rules`. */
+  downloadShowcasePhoto(entryId: string): Promise<Uint8Array>;
   /** İstemcinin Güvenlik Kuralları altında okuyabildiği belgeler (sahibi okur). */
   friends(playerId: string): Promise<{ id: string; status: string }[]>;
   inbox(playerId: string): Promise<{ id: string; sticker: number }[]>;
@@ -89,6 +104,11 @@ export interface WireHarness {
   moderator(): Promise<WireGuest>;
   /** Yalnızca sahte sunucuda: sunucu saatini ilerletir (süre dolumu senaryoları). */
   advanceTime?(ms: number): void;
+  /**
+   * Yalnızca sahte sunucuda: yetişkin profili "doğrulanmış yetişkin" yapar (gerçek akışta 1.6'da doğrulama sağlayıcısı yapar; webhook
+   * gövdesi bunu taşımaz, bu yüzden emülatörde yoktur). `public` kitle senaryoları bunu ister.
+   */
+  verifyAdult?(playerId: string): void;
   dispose?(): Promise<void>;
 }
 
@@ -104,11 +124,15 @@ export interface Actor {
   /** İstemci davranışı: belge oluşturan sosyal çağrılara `requestId` eklenir (verilmediyse). Ham çağrı için `guest.call`. */
   call(name: CallableName, data: unknown): Promise<unknown>;
   /** Plan dosyası yükleme (bkz. `WireGuest.uploadPlan`). */
-  upload(planId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string }): Promise<void>;
+  upload(planId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string; category?: string }): Promise<void>;
+  /** Vitrin fotoğrafı yükleme (bkz. `WireGuest.uploadShowcasePhoto`). */
+  uploadPhoto(entryId: string, bytes: Uint8Array, opts?: { audience?: "friends" | "public"; contentType?: string }): Promise<void>;
+  download(planId: string): Promise<Uint8Array>;
+  downloadPhoto(entryId: string): Promise<Uint8Array>;
 }
 
 /** `requestId` zorunlu sosyal çağrılar (docs/40 §3.10; `social-wire`). */
-export const REQUEST_ID_CALLS: ReadonlySet<CallableName> = new Set(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report", "exportData", "accountDelete", "deletionCancel"]);
+export const REQUEST_ID_CALLS: ReadonlySet<CallableName> = new Set(["pairingCreate", "pairingRedeem", "pairingConfirm", "parentCodeCreate", "parentCodeRedeem", "visitRecord", "stickerLeave", "report", "exportData", "accountDelete", "deletionCancel", "showcaseSubmit", "showcaseReact"]);
 
 export function requestId(tag: string): string {
   return `${tag}-${randomUUID().replace(/-/g, "").slice(0, 16)}`;
@@ -143,7 +167,15 @@ export async function onboard(h: WireHarness, opts: { consent?: ConsentFeaturesW
   if (consent) await guest.grantConsent(playerId, consent);
   await guest.call("profileActivate", { playerId });
   await guest.refreshClaims();
-  return { guest, playerId, call: (name, data) => guest.call(name, withRequestId(name, data)), upload: (planId, bytes, o) => guest.uploadPlan(playerId, planId, bytes, o) };
+  return {
+    guest,
+    playerId,
+    call: (name, data) => guest.call(name, withRequestId(name, data)),
+    upload: (planId, bytes, o) => guest.uploadPlan(playerId, planId, bytes, o),
+    uploadPhoto: (entryId, bytes, o) => guest.uploadShowcasePhoto(playerId, entryId, bytes, o),
+    download: (planId) => guest.downloadPlan(planId),
+    downloadPhoto: (entryId) => guest.downloadShowcasePhoto(entryId),
+  };
 }
 
 /** Beklenen hata (sınıf + neden). */

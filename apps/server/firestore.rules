@@ -41,6 +41,15 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/accounts/$(request.auth.uid)/consents/$(p)).data;
       return c.state == 'granted' && c.features.get(feature, false) == true;
     }
+    // Herhangi bir kapsamda GRANTED onay (13 alti: dogrulanmis ebeveyn izni): Kesfet'te kuratorlu icerik okumasi icin asgari kosul.
+    function grantedAny(p) {
+      return get(/databases/$(database)/documents/accounts/$(request.auth.uid)/consents/$(p)).data.state == 'granted';
+    }
+    // Kuratorlu seckiye acik ogeyi okuyabilir mi: yetiskin hepsini, 13 alti ve 13-17 yalniz "cocuklara uygun" isaretliyi (yalniz herkese acik ogeler kuratorlenir).
+    function curatedReadable(d) {
+      return d.get('curated', false) == true && d.audience == 'public' && signedIn() && activePid() != null && grantedAny(activePid())
+        && (ageBand() == 'adult' || d.get('kidSafe', false) == true);
+    }
     // owner'in arkadas listesinde other `active` mi.
     function isActiveFriend(owner, other) {
       return exists(/databases/$(database)/documents/players/$(owner)/friends/$(other))
@@ -171,8 +180,26 @@ service cloud.firestore {
       allow read: if isMe(resource.data.ownerId)
         || (resource.data.status == 'approved'
             && ((resource.data.audience == 'friends' && isFriendViewer(resource.data.ownerId))
-                || (resource.data.audience == 'public' && signedIn() && ageBand() == 'adult')));
+                || (resource.data.audience == 'public' && signedIn() && ageBand() == 'adult')
+                || curatedReadable(resource.data)));
       allow write: if false;
+    }
+
+    // --- haftalik tema vitrini (B5, ADR 0010) ------------------------------------------------------------
+    // Yazar: yalniz sunucu. Okur: sahip (her durum); onayli oge arkadas kitlesine; `public` yalniz yetiskin izleyiciye ve yetiskin sahibin
+    // ogesi; kuratorlu secki (13 alti yalniz "cocuklara uygun"). Plan turu oge, baglandigi plan yayinda degilse gorunmez. 13 alti `public`
+    // GOREMEZ; onaysiz oge sahibinden baskasina gorunmez. Siralama/puan/oy alani YOKTUR; tepkiler (`stickers`) istemciye tamamen kapali.
+    match /showcaseEntries/{id} {
+      allow read: if isMe(resource.data.ownerId)
+        || (resource.data.status == 'approved'
+            && (resource.data.kind != 'plan' || get(/databases/$(database)/documents/publishedBlueprints/$(resource.data.planId)).data.status == 'approved')
+            && (isFriendViewer(resource.data.ownerId)
+                || (resource.data.audience == 'public' && signedIn() && ageBand() == 'adult' && resource.data.ownerBand == 'adult')
+                || curatedReadable(resource.data)));
+      allow write: if false;
+      match /stickers/{v} {
+        allow read, write: if false;
+      }
     }
 
     // --- sikayet ve moderasyon -----------------------------------------------------------------------

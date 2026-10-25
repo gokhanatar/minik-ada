@@ -124,7 +124,8 @@ Kural: `checkText` arayüzün tek eşzamanlı ve tek "her zaman var" yöntemidir
 | Resim Tahtası: yalnızca damga | otomatik | otomatik + insan |
 | Resim Tahtası: serbest çizim | yayınlanmaz (docs/32 §3.8) | yayınlanmaz; açılırsa insan, yayından önce |
 | Plan | otomatik (docs/30 §3.6 hattı) + ad kuralları | otomatik + insan |
-| Meydan okuma fotoğrafı | yok (1.5'te gönderim yok) | otomatik + insan, yayından önce |
+| Haftalık vitrin fotoğrafı (B5) | biçim/EXIF/boyut denetimi (otomatik) + **insan, yayından önce** (görüntü sınıflandırıcı yok); 13 altı: ebeveyn izni + kapı | aynı; `public` ayrıca doğrulanmış yetişkin |
+| Haftalık vitrin planı (B5) | plan zaten onaylı; arkadaş kitlesi hemen yayında | `public` insan incelemesi |
 | Çıkartma | denetim yok (kapalı küme); hız sınırı | aynı |
 
 **İçerik durum makinesi (sunucu)**
@@ -302,7 +303,35 @@ Bu liste tasarım girdisidir, hukuki görüş değildir. 1.5 başlamadan önce �
 | Satın alma doğrulama kayıtları | yetki, iade | Firestore (yalnızca sunucu) | yasal saklama süresi |
 | Ürün analitiği (toplulaştırılmış) | ürün kararları | docs/43 §3.9 | 14 ay |
 
-**Toplanmayanlar (kesin liste):** gerçek ad, doğum tarihi, fotoğraf, ses, konum, rehber, reklam kimliği, IP adresine dayalı konum kaydı, cihaz parmak izi, serbest metin mesaj, tarama geçmişi.
+**B5 eklemeleri:**
+
+| Veri | Amaç | Nerede | Saklama |
+|---|---|---|---|
+| Vitrin öğesi (`showcaseEntries`: hafta, tür, durum, kitle) + tepki kimlikleri (`stickers`, öğe başına izleyici başına tek hazır çıkartma, sayı gösterilmez) | haftalık tema vitrini | Firestore | yayın haftası + 52 hafta (+ 7 gün pay); tepkiler en çok 180 gün |
+| Vitrin fotoğrafı (≤ 192 KB JPEG, **oyun içi ham çekim**, üst veri yok) | vitrin | Storage `showcase/{id}/photo.jpg` | öğeyle aynı ömür; yükleme kutusu 24 saat |
+| Küratörlük işareti (`curated`, `kidSafe`), kategori | Keşfet | `publishedBlueprints` / `showcaseEntries` | yayın süresince |
+
+**Toplanmayanlar (kesin liste):** gerçek ad, doğum tarihi, **kamera** fotoğrafı (yalnız oyun içi ekran çekimi vitrine gider, B5), ses, konum, rehber, reklam kimliği, IP adresine dayalı konum kaydı, cihaz parmak izi, serbest metin mesaj, tarama geçmişi.
+
+#### 3.11.1 Saklama uygulaması (U-03, B5)
+
+Tablo kodda `apps/server/src/config.ts` `RETENTION` / `DELETION` sabitlerindedir. **Birincil** temizlik zamanlanmış `cleanupDaily` (her gün 03:30 İstanbul) + saatlik `processDeletionsHourly`; **yedek ağlar**: Firestore TTL (`expireAt`, `apps/server/firestore.indexes.json` `fieldOverrides[].ttl`; sürücü `FirestoreDb` yazarken sayısal ms'yi Timestamp'e çevirir, süre + 7 gün pay) ve Storage yaşam döngüsü kuralı (`apps/server/storage-lifecycle.json`; `gcloud storage buckets update gs://<kova> --lifecycle-file=...` ile ELLE uygulanır, deploy bu depodan yapılmaz). Emülatörde zaman ilerletmeli test: `apps/server/emulator-tests/retention.test.ts`.
+
+| Veri | Süre | Anahtar / mekanizma |
+|---|---|---|
+| Ziyaret kayıtları | 30 gün | `visits.createdAtMs`; TTL |
+| Çıkartmalar (+ gelen kutusu satırı) | en çok 180 gün | `reactions.createdAtMs`; gelen kutusu aynı turda silinir; TTL |
+| Vitrin öğesi + tepkileri + fotoğraf | hafta sonu + 52 hafta | `showcaseEntries.expireAt`; liste de süresi dolanı göstermez |
+| Şikâyetler | 1 yıl | `reports.createdAtMs`; TTL |
+| Karar kayıtları (karara bağlı kuyruk, karar, kapanmış itiraz, denetim günlüğü) | 1 yıl | `moderationQueue.enqueuedAt` (state=decided), `moderationDecisions.at`, `appeals.createdAt` (açık olanlar kalır), `auditLog.at`; TTL |
+| Çatışma yedekleri | 30 gün | `saves/*/conflict/`; Storage yaşam döngüsü |
+| Yükleme kutuları (kayıt, plan, vitrin fotoğrafı) | 24 saat | `*/incoming/`, `plans-incoming/`, `showcase-incoming/` |
+| Denetim görselleri | 90 gün | `review/` |
+| Veri indirme paketi | 7 gün | `exports/` |
+| Silinen hesap/profil verisi | 30 gün geri alma + kalıcı silme (en geç 60 gün, yedekler dahil) | `processDeletionsHourly` -> `purgePlayer` (plan ve vitrin dosyaları belge silinmeden ÖNCE toplanır; başkasının öğesine bıraktığı çıkartmalar dahil); 60 günü aşan bekleyen silme `stuckDeletions` alarmı; yetim dosya taraması (`saves/`, `snapshots/`, `plans/`, `showcase/`) |
+| İdempotency, hız sınırı, eşleşme/ebeveyn kodu | 24 saat / 1 gün / 1 gün | TTL |
+
+`purchases` (yasal saklama) silinmez, yalnız `playerId` boşaltılır. **Açık (Hukuk):** onay kaydı için "hesap silindikten sonra 3 yıl" önerisi henüz uygulanmadı; şimdi `purgePlayer` onay kaydını profille birlikte siler. Hukuk görüşü gelince ayrı bir saklama koleksiyonuna taşınır.
 
 ### 3.12 Silme akışları
 

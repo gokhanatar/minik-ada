@@ -21,7 +21,7 @@ export function today(d: Date): DateParts {
 const nameKeyOf = (content: ContentLookup, id: string): string => content.get<{ nameKey?: string }>(id)?.nameKey ?? id;
 
 export function planCards(root: SaveRoot): W.PlanCard[] {
-  return root.blueprints.map((b) => ({ id: b.id, name: b.body[2], parts: b.body[5].length, draft: b.draft === true, imported: b.origin.kind === "import" }));
+  return root.blueprints.map((b) => ({ id: b.id, name: b.body[2], parts: b.body[5].length, draft: b.draft === true, imported: b.origin.kind === "import", from: b.origin.kind === "import" && b.origin.from ? b.origin.from : null }));
 }
 
 /** Etkinlik dükkânı (jetonlu, ETKİN etkinlikler) + Anı Dükkânı (Sikke). */
@@ -55,7 +55,7 @@ export function visibleTabs(flag: (name: string) => boolean): W.WorldTab[] {
   const tabs: W.WorldTab[] = ["islands", "plans", "theme", "event"];
   if (flag("online.friends")) tabs.push("friends");
   if (flag("world.map")) tabs.push("map");
-  if (flag("online.publicDiscovery")) tabs.push("discover");
+  if (flag("online.discover")) tabs.push("discover");
   return tabs;
 }
 

@@ -302,6 +302,8 @@ async function main(): Promise<void> {
       const h = getOnlineHost();
       return h?.available("publish") ? () => h.open("publish") : null;
     },
+    // Haftalık vitrin (B5): foto incelemesindeki "vitrine gönder" düğmesi; yalnız katman + bayrak + yayın izni varken.
+    showcase: () => getOnlineHost()?.showcasePhoto() ?? null,
   });
   let bench: ReturnType<typeof benchRoot> | null = null;
   // Nesne dokunuşu yönlendirici: denetleyiciye dokunmadan, hayalet yokken önce özelliklere sorar.

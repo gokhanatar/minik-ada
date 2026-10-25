@@ -6,13 +6,14 @@ import {
   planBackendContract,
   purchaseBackendContract,
   rightsBackendContract,
+  showcaseBackendContract,
   socialBackendContract,
   WireCallError,
   type WebhookOptions,
   type WireGuest,
   type WireHarness,
 } from "@minik/testkit/contract";
-import { planIncomingPath, PLAN_UPLOAD_CONTENT_TYPE, type ConsentFeaturesWire } from "@minik/schema";
+import { planIncomingPath, planPublishedPath, PLAN_UPLOAD_CONTENT_TYPE, PLAN_UPLOAD_MAX_BYTES, SHOWCASE_PHOTO_CONTENT_TYPE, SHOWCASE_PHOTO_MAX_BYTES, showcaseIncomingPath, showcasePhotoPath, type ConsentFeaturesWire } from "@minik/schema";
 import { PortError, type CallableName, type Runtime } from "./ports";
 import { createEmulatorRuntime, EMU, grantConsentViaWebhook, setCustomClaims, splitPortError, waitStorageObjectGone } from "./testing/emulator";
 import { FakeServerRuntime } from "./testing/fake-server-runtime";
@@ -46,7 +47,7 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
   const uploadPlan: WireGuest["uploadPlan"] = async (playerId, id, bytes, o = {}) => {
     const path = planIncomingPath(playerId, id);
     try {
-      await runtime.files.put(path, bytes, { contentType: o.contentType ?? PLAN_UPLOAD_CONTENT_TYPE, customMetadata: { audience: o.audience ?? "friends" } });
+      await runtime.files.put(path, bytes, { contentType: o.contentType ?? PLAN_UPLOAD_CONTENT_TYPE, customMetadata: { audience: o.audience ?? "friends", ...(o.category ? { category: o.category } : {}) } });
     } catch (e) {
       const code = e instanceof PortError ? e.code : "";
       if (/unauthorized|unauthenticated|permission-denied/.test(code)) throw new WireCallError("permission-denied", "storage_rules");
@@ -62,10 +63,41 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
       await new Promise((res) => setTimeout(res, 100));
     }
   };
+  /** Vitrin fotoğrafı: aynı desen (Storage kuralları + tetikleyici); sonuç `showcaseList({scope:"mine"})` ile okunur. */
+  const uploadShowcasePhoto: WireGuest["uploadShowcasePhoto"] = async (playerId, id, bytes, o = {}) => {
+    const path = showcaseIncomingPath(playerId, id);
+    try {
+      await runtime.files.put(path, bytes, { contentType: o.contentType ?? SHOWCASE_PHOTO_CONTENT_TYPE, customMetadata: { audience: o.audience ?? "friends" } });
+    } catch (e) {
+      const code = e instanceof PortError ? e.code : "";
+      if (/unauthorized|unauthenticated|permission-denied/.test(code)) throw new WireCallError("permission-denied", "storage_rules");
+      throw e;
+    }
+    if (!emulator) return;
+    await waitStorageObjectGone(path);
+    const until = Date.now() + 2_000;
+    while (Date.now() < until) {
+      const r = (await call("showcaseList", { scope: "mine" })) as { items: Array<{ entryId: string }> };
+      if (r.items.some((i) => i.entryId === id)) return;
+      await new Promise((res) => setTimeout(res, 100));
+    }
+  };
+  const download = (path: string, max: number) => async (): Promise<Uint8Array> => {
+    try {
+      return await runtime.files.get(path, max);
+    } catch (e) {
+      const code = e instanceof PortError ? e.code : "";
+      if (/unauthorized|unauthenticated|permission-denied|object-not-found|not-found/.test(code)) throw new WireCallError("permission-denied", "storage_rules");
+      throw e;
+    }
+  };
   return {
     uid,
     call,
     uploadPlan,
+    uploadShowcasePhoto,
+    downloadPlan: (planId) => download(planPublishedPath(planId), PLAN_UPLOAD_MAX_BYTES)(),
+    downloadShowcasePhoto: (entryId) => download(showcasePhotoPath(entryId), SHOWCASE_PHOTO_MAX_BYTES)(),
     grantConsent: grant,
     refreshClaims: async () => void (await runtime.auth.refreshToken?.()),
     friends: async (playerId) => (await runtime.docs.list(`players/${playerId}/friends`)).map((d) => ({ id: d.id, status: String(d.data["status"]) })).sort((a, b) => (a.id < b.id ? -1 : 1)),
@@ -81,6 +113,7 @@ function fakeAdapterHarness(audienceMode?: "kids"): WireHarness {
   const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0", ...(audienceMode ? { audienceMode } : {}) });
   return {
     advanceTime: (ms) => server.world.advance(ms),
+    verifyAdult: (playerId) => server.world.markAdultVerified(playerId),
     async guest() {
       const uid = `uid-${randomUUID()}`;
       const runtime = new FakeServerRuntime(server, { uid });
@@ -124,6 +157,7 @@ socialBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı"
 purchaseBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 rightsBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 planBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
+showcaseBackendContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", fakeAdapterHarness);
 
 audienceKidsContract("Firebase uygulaması / sahte sunucu bağdaştırıcısı", () => fakeAdapterHarness("kids"));
 
@@ -132,4 +166,5 @@ socialBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { sk
 purchaseBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 rightsBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 planBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
+showcaseBackendContract("Firebase uygulaması / emülatör", emulatorHarness, { skip: !EMU });
 

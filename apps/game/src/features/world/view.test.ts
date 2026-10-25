@@ -29,7 +29,10 @@ describe("Dünya görünümü", () => {
   it("kapalı bayraklı alt sekmeler hiç yok; açılınca belirir", () => {
     expect(visibleTabs(() => false)).toEqual(["islands", "plans", "theme", "event"]);
     expect(visibleTabs((n) => n === "online.friends")).toEqual(["islands", "plans", "theme", "event", "friends"]);
-    expect(visibleTabs((n) => n === "world.map" || n === "online.publicDiscovery")).toContain("map");
+    expect(visibleTabs((n) => n === "world.map" || n === "online.discover")).toContain("map");
+    // Keşfet sekmesi `online.discover` bayrağına bağlı (küratörlü + onaylı); `publicDiscovery` (herkese açık yetişkin kitle) sekme açmaz.
+    expect(visibleTabs((n) => n === "online.discover")).toContain("discover");
+    expect(visibleTabs((n) => n === "online.publicDiscovery")).not.toContain("discover");
   });
 
   it("örnek ada ad anahtarı içerikteki anahtarla eşleşir", () => {

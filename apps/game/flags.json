@@ -7,6 +7,7 @@
   "online.publish": false,
   "online.scan": false,
   "online.challenge": false,
+  "online.discover": false,
   "online.publicDiscovery": false,
   "shop.pearlPacks": false,
   "shop.club": false,

@@ -27,6 +27,17 @@ export const planPublishedPath = (planId: string): string => `plans/${planId}/pl
 export const PlanAudienceWire = z.enum(["friends", "public"]);
 export type PlanAudienceWire = z.infer<typeof PlanAudienceWire>;
 
+/**
+ * Keşfet kategorileri (B5, docs/32 §3.7): KAPALI küme, resimli göz atma; serbest metin/etiket/arama YOK. Plan yükleme üst verisinde
+ * (`category`) istenir, sunucu doğrular (bilinmeyen -> `decor`); moderatör kürasyonda değiştirebilir. Simge: katalog kategorileri.
+ */
+export const PLAN_CATEGORIES = ["home", "nature", "lights", "decor", "paths"] as const;
+export const PlanCategoryWire = z.enum(PLAN_CATEGORIES);
+export type PlanCategoryWire = z.infer<typeof PlanCategoryWire>;
+export const DEFAULT_PLAN_CATEGORY: PlanCategoryWire = "decor";
+/** Bilinmeyen/eksik kategori -> varsayılan. */
+export const planCategoryOf = (v: unknown): PlanCategoryWire => (typeof v === "string" && (PLAN_CATEGORIES as readonly string[]).includes(v) ? (v as PlanCategoryWire) : DEFAULT_PLAN_CATEGORY);
+
 /** Sunucu içerik durumu (docs/33 §3.4): `pending` bekliyor, `approved` yayında, `rejected` reddedildi, `hidden` şikâyetle gizli. */
 export const PlanStatusWire = z.enum(["pending", "approved", "rejected", "hidden"]);
 export type PlanStatusWire = z.infer<typeof PlanStatusWire>;
@@ -76,6 +87,10 @@ export const PlanItemWire = z
     publishedAt: z.number().nonnegative(),
     /** Yalnızca `rejected` ve yalnızca sahibine. */
     reason: PlanRejectKindWire.optional(),
+    /** Göz atma kategorisi (kapalı küme). */
+    category: PlanCategoryWire.optional(),
+    /** Moderatör küratörlü seçkisinde mi (Keşfet). Puan/sıralama/oy alanı YOKTUR (ADR 0010). */
+    curated: z.boolean().optional(),
     /** Yalnızca `friends` kapsamında: sahibin kartı (amblem + kapalı küme takma ad). */
     owner: ProfileCardWire.nullable().optional(),
   })

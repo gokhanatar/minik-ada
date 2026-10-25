@@ -326,7 +326,8 @@ Alt satır: "Sonra karar ver" (`deferConflict`): oyun yerelde sürer, senkron du
 | `players/{playerId}/inbox/{reactionId}` | `Reaction` | sahibi | Functions; sahibi yalnızca `state: collected` |
 | `profiles/{playerId}` | arkadaşa görünen kart: `nick{adjId,nounId}`, `emblem`, `snapshotVer`, `thumbPath` | sahibi + `active` arkadaşlar | Functions |
 | `islands/{playerId}` | yayın üst verisi: `snapshotVer`, `storagePath`, `visibility`, `status`, `contentVersion`, `publishedAt` | sahibi + yetkili ziyaretçi | Functions |
-| `plans/{planId}` | `ownerId`, `name{}` , `nameStatus`, `storagePath`, `budget`, `status`, `audience` | sahibi + kitle | Functions |
+| `plans/{planId}` | `ownerId`, `name{}` , `nameStatus`, `storagePath`, `budget`, `status`, `audience`, `category`, `curated`, `kidSafe` | sahibi + kitle | Functions |
+| `showcaseEntries/{entryId}` (+ `stickers/{viewerPid}`) | `ownerId`, `week`, `kind`, `planId?`, `storagePath?`, `status`, `audience`, `ownerBand`, `curated?`, `kidSafe?`, `expireAt` — **puan/sıralama/oy alanı yok** (B5) | sahibi + kitle (kurallar `canSee` ile aynı); `stickers` istemciye kapalı | Functions |
 | `pairings/{pairingId}` | kısa ömürlü eşleşme durumu | kimse (Function üzerinden) | Functions |
 | `parentCodes/{codeHash}` | ebeveyn kodu | kimse | Functions |
 | `visits/{visitId}` | `visitorId`, `hostId`, `at` | kimse | Functions |
@@ -354,7 +355,9 @@ Notlar:
 | `snapshots/{playerId}/thumb-{snapshotVer}.webp` | kart küçük resmi (sunucu üretir) | aynı | Functions | aynı |
 | `review/{playerId}/{snapshotVer}/{top,n,e,s,w}.webp` | denetim görselleri | yalnızca `moderator` | Functions | karar + 90 gün |
 | `pending/{playerId}/plans/{uploadId}.minikplan` | doğrulanmamış plan | kimse | sahibi | 24 saat |
-| `plans/{planId}/plan.minikplan` | onaylı plan | kitle | Functions | yayın süresince |
+| `plans/{planId}/plan.minikplan` | onaylı plan | kitle (arkadaş, `public` yetişkin, küratörlü; B5) | Functions | yayın süresince |
+| `showcase-incoming/{playerId}/{entryId}.jpg` | doğrulanmamış vitrin fotoğrafı (≤ 192 KB JPEG, B5) | kimse | sahibi | 24 saat |
+| `showcase/{entryId}/photo.jpg` | vitrin fotoğrafı (her zaman insan onaylı) | sahip + moderatör; onaylıysa kitle | Functions | hafta sonu + 52 hafta |
 | `exports/{uid}/{requestId}.zip` | veri indirme paketi | sahibi | Functions | 7 gün |
 
 İçerik paketleri Storage'da değil **Hosting/CDN**'dedir: `content/{contentVersion}/manifest.json` ve `packs/{hash}.pack` (docs/41 §3.9).
@@ -442,7 +445,7 @@ Function'lar `packages/core` doğrulayıcılarını doğrudan içe aktarır (saf
 | `social.visit_remote` | false | 1.5 |
 | `social.stickers` | false | 1.5 |
 | `social.plan_publish` | false | 1.5 |
-| `social.challenge` | false | 1.6 |
+| `social.challenge` | false | B5: Haftalık vitrin (`online.challenge`; yarış/puan yok) |
 | `social.discovery` | false | 1.6 |
 | `social.publish_paused` | false | 1.6 (kapasite sigortası) |
 | `ugc.drawings_publish` | false | ayrı karar |

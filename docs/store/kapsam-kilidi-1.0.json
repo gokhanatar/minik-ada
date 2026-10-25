@@ -92,6 +92,7 @@
     "online.visit",
     "online.publish",
     "online.challenge",
+    "online.discover",
     "online.publicDiscovery",
     "online.scan",
     "shop.pearlPacks",
@@ -116,6 +117,7 @@
       "online.visit",
       "online.publish",
       "online.challenge",
+      "online.discover",
       "online.publicDiscovery",
       "online.scan"
     ],

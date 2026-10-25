@@ -84,7 +84,7 @@ Yerel etiketler de yerel süzgeçten geçer (ekran görüntüsüyle dışarı ç
 | Ezgi (1.1) | pentatonik ızgara notaları | risksiz |
 | Kural blokları (1.2) | resimli 2 bloklu mantık | risksiz (kapalı küme, metin yok) |
 | Sahne modu sayfası (1.2) | poz + kare dizisi | fotoğraf gibi; konuşma balonları yalnızca piktogram içerir |
-| Fotoğraf | piksel | paylaşım sayfası; (1.6) meydan okuma gönderimi |
+| Fotoğraf | piksel | paylaşım sayfası; (B5) Haftalık vitrin gönderimi: yalnız OYUN İÇİ ham çekim, ≤ 640 px JPEG, üst veri yok, her zaman insan incelemesi (docs/28 §3.7.1) |
 
 Mikrofon, kamera görüntüsü, cihazdan görsel içe aktarma, serbest ses kaydı **hiçbir sürümde UGC girdisi değildir.** Kamera yalnızca QR taramak içindir (1.5+; 1.0'da kamera izni yoktur, docs/30).
 
@@ -246,7 +246,7 @@ Ek kurallar:
 - Yaratım ve plan adları yerel olarak aranabilir: normalizasyon aşama 2'nin 1–3. adımları (Türkçe ı/i katlaması dahil) + `Intl.Collator` sıralaması.
 - Kelime seçici adları kimlikten o anki dile çevrilip aranır.
 - Amblemle arama: piktogram seçerek süzme (metinsiz arama).
-- 1.5+ sunucu tarafında ad araması **yoktur** (keşif rafları etiket ve tepki türüyle çalışır; metin araması taklit ve taciz yüzeyi açar).
+- 1.5+ sunucu tarafında ad araması **yoktur** (metin araması taklit ve taciz yüzeyi açar). B5 Keşfet yalnızca **kapalı kategori** (ev, doğa, ışıklar, süs, yollar; simge = katalog kategorisi) ile göz atar: arama kutusu, etiket, serbest metin yoktur; sıra anlamsızdır (puan/sıralama/oy yok, ADR 0010). Kategori yükleme üst verisinde (`category`) seçilir, sunucu doğrular (bilinmeyen -> `decor`).
 
 ### 3.8 Resim Tahtası
 

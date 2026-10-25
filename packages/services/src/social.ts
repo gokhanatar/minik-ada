@@ -94,6 +94,10 @@ export type PublishedPlanStatus = "pending" | "approved" | "rejected" | "hidden"
 /** Ret nedeni KATEGORİSİ (resim; serbest açıklama yok): ad / plan biçimi / sınır / onay / insan incelemesi. */
 export type PlanRejectKind = "name" | "plan" | "limit" | "consent" | "review";
 
+/** Keşfet kategorisi (kapalı küme, resimli göz atma; serbest metin/arama yok): `PLAN_CATEGORIES` ile aynı. */
+export type PlanCategory = "home" | "nature" | "lights" | "decor" | "paths";
+export const PLAN_CATEGORY_LIST: readonly PlanCategory[] = ["home", "nature", "lights", "decor", "paths"];
+
 export interface PublishedPlan {
   planId: string;
   ownerId: string;
@@ -106,6 +110,38 @@ export interface PublishedPlan {
   reason?: PlanRejectKind;
   /** Yalnızca arkadaş kapsamında: sahibin kartı. */
   owner?: PlayerCard | null;
+  /** Göz atma kategorisi (kapalı küme). */
+  category?: PlanCategory;
+  /** Moderatör küratörlü seçkisinde (Keşfet). Puan/sıralama/oy alanı YOKTUR (ADR 0010). */
+  curated?: boolean;
+}
+
+/** Haftalık tema vitrini girdisi (ADR 0010): puan, sıralama, oy sayısı YOK; tepki yalnız hazır çıkartma. */
+export interface ShowcaseEntry {
+  entryId: string;
+  ownerId: string;
+  /** Sürekli hafta indeksi (sunucu saati); tema istemcide çözülür. */
+  week: number;
+  kind: "plan" | "photo";
+  planId?: string;
+  /** Sahibine her durum; başkasına yalnız `approved`. `hidden` = şikâyetle gizli (sahibine "inceleniyor"). */
+  status: PublishedPlanStatus;
+  audience: "friends" | "public";
+  parts?: number;
+  publishedAt: number;
+  reason?: PlanRejectKind;
+  /** Başkasının öğesi: sahibin kartı; küratörlü/yabancı öğede null. */
+  owner?: PlayerCard | null;
+  mine?: boolean;
+  /** Benim bıraktığım hazır çıkartma (0..7). */
+  myReaction?: number;
+  /** Yalnız sahibine: alınan çıkartma TÜRLERİ (sayı ve gönderen yok). */
+  received?: number[];
+}
+export type ShowcaseScope = "week" | "archive" | "mine";
+export interface ShowcaseSnapshot {
+  week: number;
+  items: ShowcaseEntry[];
 }
 
 export interface Visit {
@@ -156,13 +192,31 @@ export interface SocialService {
    * Plan yayınlama (docs/30 §3.9): `file` = plan dosyası (`MNKP` zarfı; adı çağıran yaş bandına göre hazırlar). Yükleme Storage'dır;
    * sunucu doğrular. Yanıt `planId`; durum `listPublishedPlans` ile okunur (bekliyor / yayında / reddedildi).
    */
-  publishPlan(input: { file: Uint8Array }): Promise<ServiceResult<{ planId: string }>>;
+  publishPlan(input: { file: Uint8Array; category?: PlanCategory }): Promise<ServiceResult<{ planId: string }>>;
   /** Kendi yayınların (her durum). */
   listPublishedPlans(): Promise<ServiceResult<PublishedPlan[]>>;
   /** Aktif arkadaşların YALNIZCA onaylı planları. */
   listFriendPlans(): Promise<ServiceResult<PublishedPlan[]>>;
   /** Yayından çek: sunucudaki kopya silinir (arkadaşların raflarındaki kopyalar kalır). */
   unpublishPlan(planId: string): Promise<ServiceResult<void>>;
+  /** Yayındaki bir planın dosyasını (`MNKP` zarfı) indirir (rafa al); okuma yetkisi sunucu/Storage kuralındadır. Dosyayı çağıran içe aktarma hattından geçirir. */
+  fetchPlanFile(planId: string): Promise<ServiceResult<Uint8Array>>;
+
+  // ---- Haftalık tema vitrini ve Keşfet (B5, ADR 0010) ----
+  /** Vitrin: `week` bu haftanın görünür öğeleri, `archive` geçmiş haftaların onaylıları (okunur), `mine` kendi öğelerin. */
+  listShowcase(scope: ShowcaseScope): Promise<ServiceResult<ShowcaseSnapshot>>;
+  /** Kendi YAYINDAKİ planını bu haftanın vitrinine gönder (arkadaş kitlesi; `public` yalnız doğrulanmış yetişkin ve insan incelemesi). */
+  submitShowcasePlan(planId: string, audience?: "friends" | "public"): Promise<ServiceResult<{ entryId: string; week: number; status: PublishedPlanStatus }>>;
+  /** Oyun içi fotoğraf (JPEG, ≤ 192 KB, üst verisiz): her zaman insan incelemesi; durum `listShowcase("mine")`. */
+  submitShowcasePhoto(input: { file: Uint8Array }): Promise<ServiceResult<{ entryId: string }>>;
+  /** Hazır çıkartma (0..7); öğe başına tek, bu haftanın başkasının öğesine. */
+  reactShowcase(entryId: string, sticker: number): Promise<ServiceResult<void>>;
+  /** Kendi öğeni anında geri çek. */
+  removeShowcase(entryId: string): Promise<ServiceResult<void>>;
+  /** Onaylı vitrin fotoğrafının baytları (JPEG). */
+  fetchShowcasePhoto(entryId: string): Promise<ServiceResult<Uint8Array>>;
+  /** Keşfet: kapalı kategori ile göz atma (arama yok); kitleyi sunucu belirler. */
+  listDiscover(category?: PlanCategory): Promise<ServiceResult<PublishedPlan[]>>;
   onChange(listener: (e: SocialEvent) => void): Unsubscribe;
 }
 
@@ -293,7 +347,7 @@ export class LocalSocialService implements SocialService {
   setVisibility(_v: IslandVisibility): Promise<ServiceResult<void>> {
     return now(UNAVAILABLE);
   }
-  publishPlan(_input: { file: Uint8Array }): Promise<ServiceResult<{ planId: string }>> {
+  publishPlan(_input: { file: Uint8Array; category?: PlanCategory }): Promise<ServiceResult<{ planId: string }>> {
     return now(UNAVAILABLE);
   }
   listPublishedPlans(): Promise<ServiceResult<PublishedPlan[]>> {
@@ -304,6 +358,30 @@ export class LocalSocialService implements SocialService {
   }
   unpublishPlan(_planId: string): Promise<ServiceResult<void>> {
     return now(UNAVAILABLE);
+  }
+  fetchPlanFile(_planId: string): Promise<ServiceResult<Uint8Array>> {
+    return now(UNAVAILABLE);
+  }
+  listShowcase(_scope: ShowcaseScope): Promise<ServiceResult<ShowcaseSnapshot>> {
+    return now(sOk({ week: 0, items: [] }));
+  }
+  submitShowcasePlan(_planId: string, _audience?: "friends" | "public"): Promise<ServiceResult<{ entryId: string; week: number; status: PublishedPlanStatus }>> {
+    return now(UNAVAILABLE);
+  }
+  submitShowcasePhoto(_input: { file: Uint8Array }): Promise<ServiceResult<{ entryId: string }>> {
+    return now(UNAVAILABLE);
+  }
+  reactShowcase(_entryId: string, _sticker: number): Promise<ServiceResult<void>> {
+    return now(UNAVAILABLE);
+  }
+  removeShowcase(_entryId: string): Promise<ServiceResult<void>> {
+    return now(UNAVAILABLE);
+  }
+  fetchShowcasePhoto(_entryId: string): Promise<ServiceResult<Uint8Array>> {
+    return now(UNAVAILABLE);
+  }
+  listDiscover(_category?: PlanCategory): Promise<ServiceResult<PublishedPlan[]>> {
+    return now(sOk([]));
   }
   onChange(listener: (e: SocialEvent) => void): Unsubscribe {
     return this.listeners.add(listener);

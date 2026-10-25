@@ -1,10 +1,11 @@
-import { PlanListRequest, PlanUnpublishRequest, planRejectKind, type PlanItemWire, type PlanListResponse } from "@minik/schema";
+import { PlanListRequest, PlanUnpublishRequest, planCategoryOf, planRejectKind, type PlanItemWire, type PlanListResponse } from "@minik/schema";
 import { ACCOUNT_AGE_MIN } from "../config";
 import { fail, ok, type Caller, type Res } from "../ports";
 import { validatePlanUpload } from "../pure/validate";
 import { buildQueueDoc } from "../shared/moderation-queue";
 import type { ModerationQueueItem, PlayerDoc, PublishedPlanDoc } from "../types";
 import { bandOf, hasConsent, paths, rateLimit, requireProfile, storagePaths, type Env } from "./common";
+import { removeEntriesOfPlan } from "./showcase";
 import { cardFor } from "./social";
 
 const PLAN_INCOMING = /^plans-incoming\/([0-9a-f-]{36})\/([A-Za-z0-9_-]{8,40})\.minikplan$/;
@@ -26,7 +27,7 @@ const queueId = (planId: string): string => `plan_${planId}`;
  *  - planId baska bir profilin planiyla cakisirsa yazilmaz (`plan_id_taken`): yayin belgesi ele gecirilemez;
  *  - ayni yukleme tekrar islenirse (tetikleyici yeniden denemesi) mevcut sonuc doner, kota harcanmaz.
  */
-export async function planPublish(env: Env, path: string, audience: "friends" | "public"): Promise<Res<PlanPublishResult>> {
+export async function planPublish(env: Env, path: string, audience: "friends" | "public", category?: string): Promise<Res<PlanPublishResult>> {
   const { db, blobs, clock } = env.deps;
   const m = PLAN_INCOMING.exec(path);
   if (!m) return fail("bad_path");
@@ -82,6 +83,8 @@ export async function planPublish(env: Env, path: string, audience: "friends" | 
     status,
     audience,
     publishedAt: clock.nowMs(),
+    // Keşfet kategorisi: kapalı küme; bilinmeyen/eksik -> varsayılan (serbest metin hiçbir yerde saklanmaz).
+    category: planCategoryOf(category),
   };
   await db.set(paths.plan(planId), doc);
   if (status === "pending") {
@@ -119,6 +122,8 @@ export async function planList(env: Env, caller: Caller, raw: unknown): Promise<
         parts: d.budget?.parts ?? 0,
         publishedAt: d.publishedAt,
         ...(d.status === "rejected" ? { reason: planRejectKind(d.reason) } : {}),
+        category: planCategoryOf(d.category),
+        ...(d.curated === true ? { curated: true } : {}),
       });
     }
   } else {
@@ -137,6 +142,7 @@ export async function planList(env: Env, caller: Caller, raw: unknown): Promise<
           ...(d.name?.text && viewer === "adult" ? { name: d.name.text } : {}),
           parts: d.budget?.parts ?? 0,
           publishedAt: d.publishedAt,
+          category: planCategoryOf(d.category),
           owner: card,
         });
       }
@@ -159,6 +165,8 @@ export async function planUnpublish(env: Env, caller: Caller, raw: unknown): Pro
   await blobs.delete(storagePaths.plan(planId));
   await blobs.delete(storagePaths.planIncoming(me.value.id, planId));
   await db.delete(paths.plan(planId));
+  // Plana bagli vitrin ogeleri de kalkar (vitrin plan olmadan anlamsiz).
+  await removeEntriesOfPlan(env.deps, me.value.id, planId);
   // Acik inceleme kaydi (yayin ya da sikayet): konusu kalmadi.
   for (const qid of [queueId(planId), `report_plan_${planId}`]) {
     const q = await db.get<ModerationQueueItem>(paths.queue(qid));

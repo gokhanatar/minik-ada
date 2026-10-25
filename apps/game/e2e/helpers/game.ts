@@ -12,6 +12,8 @@ export interface Session {
   external: string[];
   /** Tüm istek sayısı (yerel dahil). */
   requests: number;
+  /** Görülen tüm isteklerin adresleri (hata ayıklama: sayaç farkı hangi kaynaktan geldi). */
+  urls: string[];
 }
 
 export interface OpenOptions {
@@ -29,7 +31,7 @@ export interface OpenOptions {
  * iframe istekleri de sayılır. Dış istek = oyunun kökeninden (geliştirme sunucusu) farklı köken.
  */
 export function watch(page: Page, baseURL: string | undefined): Session {
-  const s: Session = { errors: [], external: [], requests: 0 };
+  const s: Session = { errors: [], external: [], requests: 0, urls: [] };
   const origin = new URL(baseURL ?? "http://127.0.0.1/").origin;
   page.on("console", (m) => {
     // Başsız Chromium'da ses aygıtı yoktur; WebAudio çıktı aygıtı hatası oyun hatası değildir.
@@ -39,6 +41,7 @@ export function watch(page: Page, baseURL: string | undefined): Session {
   page.context().on("request", (r: Request) => {
     s.requests++;
     const url = r.url();
+    s.urls.push(url);
     if (url.startsWith("data:") || url.startsWith("blob:")) return;
     if (new URL(url).origin !== origin) s.external.push(url);
   });

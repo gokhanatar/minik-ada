@@ -121,6 +121,8 @@ export interface VisitsView {
   received: number;
   /** Gelen çıkartmalar (raporla / kaldır). */
   inbox: readonly InboxRow[];
+  /** Arkadaşlarımın yayındaki planları (B5: rafa al). */
+  plans: readonly FriendPlanView[];
 }
 
 export interface VisitsSource extends OnlineSourceBase<VisitsView> {
@@ -130,6 +132,10 @@ export interface VisitsSource extends OnlineSourceBase<VisitsView> {
   reportSticker(reactionId: string): void;
   /** Gelen çıkartmayı kaldır. */
   dismissSticker(reactionId: string): Promise<OnlineResult>;
+  /** Arkadaşımın planını yerel rafa al (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma). */
+  shelvePlan(planId: string): Promise<OnlineResult>;
+  /** Arkadaşımın planını raporla (rapor paneli; ebeveyn kapısı gerekmez). */
+  reportPlan(planId: string): void;
 }
 
 export function isSource<V>(x: unknown): x is OnlineSourceBase<V> {
@@ -312,7 +318,7 @@ export type ReportCategoryName = "offensive" | "bothering";
 export const REPORT_CATEGORIES_UI: readonly ReportCategoryName[] = ["offensive", "bothering"];
 
 export interface ReportView {
-  target: "island" | "sticker";
+  target: "island" | "sticker" | "plan" | "showcase";
   /** İsteğe bağlı 200 karakterlik not yalnızca yetişkin profilde sorulur. */
   allowNote: boolean;
   /** Raporlanan zaten gönderildi mi (teşekkür + "büyüğüne de söyle" gösterilir). */
@@ -334,8 +340,11 @@ export interface InboxRow {
 
 // ---- Plan yayını (B4, docs/30 §3.9, docs/32, docs/33 §3.4) ------------------------------------------------------------
 
-/** Sunucudaki durum (resim): bekliyor / yayında / reddedildi. Şikâyetle gizlenen plan sahibine "bekliyor" görünür. */
-export type PublishStatusView = "pending" | "approved" | "rejected";
+/**
+ * Sunucudaki durum (resim): bekliyor / yayında / reddedildi / inceleniyor. `reviewing` = şikâyetle gizlenen (`hidden`) plan: sahibine
+ * "bekliyor" DEĞİL "inceleniyor" görünür (moderatör bakıyor; yükleme beklemesi değildir). Başkasına hiç görünmez.
+ */
+export type PublishStatusView = "pending" | "approved" | "rejected" | "reviewing";
 /** Ret nedeni kategorisi (resim; serbest açıklama yok): ad / plan biçimi / sınır / onay / insan incelemesi. */
 export type PublishReasonView = "name" | "plan" | "limit" | "consent" | "review";
 
@@ -358,9 +367,24 @@ export interface PublishedRow {
   parts: number;
   reason: PublishReasonView | null;
   thumbRef: string | null;
+  /** Yerel küçük resmin KALICI veri adresi (~96 px; oturumlar arası önbellek; yaratım silinse de kalır); yoksa null. */
+  thumbData: string | null;
   /** Sunucu henüz görmedi (yükleme sürüyor); bekliyor gibi gösterilir. */
   uploading: boolean;
+  /** Göz atma kategorisi (kapalı küme). */
+  category: PlanCategoryView | null;
 }
+
+/** Keşfet kategorileri (kapalı küme; serbest metin/etiket/arama yok). Simge katalog kategorisindendir. */
+export type PlanCategoryView = "home" | "nature" | "lights" | "decor" | "paths";
+export const PLAN_CATEGORY_VIEWS: readonly PlanCategoryView[] = ["home", "nature", "lights", "decor", "paths"];
+export const PLAN_CATEGORY_ICON: Readonly<Record<PlanCategoryView, string>> = {
+  home: "icon.cat.furniture",
+  nature: "icon.cat.plants",
+  lights: "icon.cat.lights",
+  decor: "icon.cat.decor",
+  paths: "icon.cat.paths_fences",
+};
 
 export interface PublishView {
   /** Yayın izni (kapsam) açık ve çevrim içi mi. Kapalıysa yalnızca ipucu + ebeveyn alanı yönlendirmesi çıkar. */
@@ -380,7 +404,7 @@ export interface PublishSource extends OnlineSourceBase<PublishView> {
    * Seçili planı yayınla. `withName` yalnızca `nameMode === "free"` iken anlamlıdır. 13 altında ebeveyn kapısı, `moderationCheck`
    * (serbest ad) ve yükleme kaynakta yapılır; karar sunucudadır (durum `view().published`).
    */
-  publish(planId: number, opts: { withName: boolean }): Promise<OnlineResult>;
+  publish(planId: number, opts: { withName: boolean; category?: PlanCategoryView }): Promise<OnlineResult>;
   /** Yayından çek (anında). */
   unpublish(planId: string): Promise<OnlineResult>;
   /** İzin kapalıyken: ebeveyn kapısı arkasında izin panelini aç. */
@@ -413,4 +437,138 @@ export interface GuestbookSource extends OnlineSourceBase<GuestbookView> {
   remove(id: string): Promise<OnlineResult>;
   /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez; docs/33 §3.5). */
   report(id: string): void;
+}
+
+// ---- Haftalık tema vitrini (B5; ADR 0010, docs/28 §3.7) --------------------------------------------------------------
+
+/**
+ * Vitrin öğesinin durumu (resim): `reviewing` = şikâyetle gizlenmiş (moderatör bakıyor). SIRALAMA, PUAN, OY SAYISI YOKTUR; tepki yalnızca
+ * hazır çıkartma ve hiçbir yerde sayı olarak gösterilmez (sahibine yalnız alınan çıkartma TÜRLERİ).
+ */
+export type ShowcaseStatusView = "pending" | "approved" | "rejected" | "reviewing";
+
+export interface ShowcaseEntryView {
+  entryId: string;
+  kind: "plan" | "photo";
+  status: ShowcaseStatusView;
+  mine: boolean;
+  /** Başkasının öğesi: sahibin kartı; küratörlü/yabancı öğede null. */
+  card: CardView | null;
+  /** Plan türünde parça sayısı. */
+  parts: number | null;
+  reason: PublishReasonView | null;
+  /** Benim bıraktığım hazır çıkartma (0..n-1). */
+  myReaction: number | null;
+  /** YALNIZ sahibine: alınan çıkartma türleri (sayı yok). */
+  received: readonly number[];
+  /** Fotoğraf türünde görüntü (nesne adresi; kaynak yükler ve önbelleğe alır); yoksa null (yedek ikon). */
+  photoUrl: string | null;
+  /** Plan türünde plan kimliği (rafa al / raporla). */
+  planId: string | null;
+  /** Plan zaten yerel rafta mı. */
+  shelved: boolean;
+}
+
+export interface ShowcaseWeekView {
+  week: number;
+  /** Tema anahtarı (oyun çözer; çevrimdışı tema listesiyle aynı); bilinmiyorsa null. */
+  themeKey: string | null;
+  entries: readonly ShowcaseEntryView[];
+}
+
+/** Gönderilebilir plan: kendi YAYINDAKİ planın (sunucuda `approved`) bu hafta henüz gönderilmemiş olanı. */
+export interface ShowcaseCandidate {
+  planId: string;
+  parts: number;
+  thumbRef: string | null;
+}
+
+export interface ShowcaseView {
+  /** Başkalarının vitrinini görmek için arkadaş onayı açık mı (kapalıysa yalnız ipucu). */
+  enabled: boolean;
+  /** Gönderim izni (yayın kapsamı `publishPlans`) açık mı. */
+  canSubmit: boolean;
+  loaded: boolean;
+  /** Gönderim için ebeveyn kapısı gerekir (13 altı). */
+  needsGate: boolean;
+  /** Hazır çıkartma sayısı (0 ise tepki kapalı). */
+  stickers: number;
+  /** `public` kitle seçilebilir mi (yalnız yetişkin + `online.publicDiscovery` + doğrulama sunucuda). */
+  canPublic: boolean;
+  /** Bu haftanın vitrini. */
+  current: ShowcaseWeekView;
+  /** Geçmiş haftalar (arşiv, okunur): yeniden eskiye. */
+  archive: readonly ShowcaseWeekView[];
+  /** Bu hafta gönderilebilecek yayındaki planlar. */
+  candidates: readonly ShowcaseCandidate[];
+  /** Bu hafta gönderim hakkı kaldı mı (hafta sınırı). */
+  canSendMore: boolean;
+}
+
+export interface ShowcaseSource extends OnlineSourceBase<ShowcaseView> {
+  refresh(): Promise<OnlineResult>;
+  /** Yayındaki planı bu haftanın vitrinine gönder (13 altı: ebeveyn kapısı). */
+  sendPlan(planId: string, opts: { audience: "friends" | "public" }): Promise<OnlineResult>;
+  /** Fotoğraf çek ve gönder: foto kipi açılır, çekim bitince gönderilir (panel kapanır). Kitle her zaman arkadaşlardır. */
+  sendPhoto(): Promise<OnlineResult>;
+  /** Hazır çıkartma bırak (bu haftanın başkasının öğesine). */
+  react(entryId: string, sticker: number): Promise<OnlineResult>;
+  /** Kendi öğeni geri çek. */
+  remove(entryId: string): Promise<OnlineResult>;
+  /** Planı yerel rafa al (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma). */
+  shelve(entryId: string): Promise<OnlineResult>;
+  /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez). */
+  report(entryId: string): void;
+  /** İzin kapalıyken ebeveyn kapısı arkasında izin panelini aç. */
+  openConsent(): Promise<OnlineResult>;
+}
+
+// ---- Keşfet (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7) ----------------------------------------------------------------
+
+export interface DiscoverItemView {
+  planId: string;
+  parts: number;
+  category: PlanCategoryView;
+  /** Moderatör küratörlü seçkisinde mi. */
+  curated: boolean;
+  /** Sahibin kartı (arkadaş/herkese açık yetişkin); küratörlü/yabancı öğede null. */
+  card: CardView | null;
+  /** Serbest plan adı: yalnız yetişkin izleyiciye gelir. */
+  name: string | null;
+  shelved: boolean;
+  /** Arkadaşımın planı (arkadaş adasında da listelenir). */
+  friend: boolean;
+}
+
+export interface DiscoverView {
+  /** Keşfet açık mı (etkin onay). */
+  enabled: boolean;
+  loaded: boolean;
+  /** Seçili kategori (null = tümü). Arama ve serbest metin YOKTUR. */
+  category: PlanCategoryView | null;
+  items: readonly DiscoverItemView[];
+}
+
+export interface DiscoverSource extends OnlineSourceBase<DiscoverView> {
+  refresh(): Promise<OnlineResult>;
+  /** Kategori ile göz at (null = tümü). */
+  pick(category: PlanCategoryView | null): Promise<OnlineResult>;
+  /** Planı yerel rafa al (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma). */
+  shelve(planId: string): Promise<OnlineResult>;
+  /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez). */
+  report(planId: string): void;
+  openConsent(): Promise<OnlineResult>;
+}
+
+// ---- Arkadaş planları (B4 açığı: rafa al) ----------------------------------------------------------------------------
+
+/** Arkadaşımın YAYINDAKİ planı (Ziyaret panelinde arkadaş adalarının altında): rafa al / raporla. */
+export interface FriendPlanView {
+  planId: string;
+  parts: number;
+  category: PlanCategoryView;
+  card: CardView | null;
+  /** Serbest plan adı: yalnız yetişkin izleyiciye gelir (13 altına sunucu göndermez). */
+  name: string | null;
+  shelved: boolean;
 }

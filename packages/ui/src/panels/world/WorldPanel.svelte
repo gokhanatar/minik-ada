@@ -7,6 +7,7 @@
   import Pic from "../book/Pic.svelte";
   import type { PanelProps } from "../registry";
   import ShopBody from "./ShopBody.svelte";
+  import { TONES } from "../../icons/shapes";
   import { cleanCode, EMPTY_WORLD, isWorldSource, tabIcon, type PlanPreview, type WorldTab, type WorldView } from "./model";
 
   // Dünya (docs/66 İP-12, docs/29 §3.1): Örnek Adalar, Plan kodu içe/dışa aktarma (ebeveyn kapısı
@@ -16,6 +17,7 @@
   const m = useModel();
   const source = untrack(() => (isWorldSource(args["source"]) ? args["source"] : null));
   const TARGET = 64;
+  const tones = Object.values(TONES);
 
   let view = $state.raw<WorldView>(source?.view() ?? EMPTY_WORLD);
   $effect(() => source?.subscribe(() => (view = source.view())));
@@ -134,7 +136,7 @@
             <Pic action="creation_finish" size={48} />
             <div class="mid">
               {#if p.name}<span class="mi-label" class:hidden={!m.settings.labels}>{p.name}</span>{/if}
-              <span class="parts" aria-hidden="true"><Icon id="icon.obj.thing" size={20} /><b dir="ltr">{m.number(p.parts)}</b>{#if p.imported}<Icon id="icon.world.paste" size={20} />{/if}</span>
+              <span class="parts" aria-hidden="true"><Icon id="icon.obj.thing" size={20} /><b dir="ltr">{m.number(p.parts)}</b>{#if p.imported}<Icon id="icon.world.paste" size={20} />{/if}{#if p.from}<span class="src" data-plan-source={p.from.join(",")}>{#each p.from as e, i (i)}<span class="dot" style:background={tones[e % tones.length]?.[1]}></span>{/each}</span>{/if}</span>
             </div>
             <IconButton icon="icon.world.copy" size={TARGET} label={m.t("ui.world.plan.export")} sleep={p.draft || busy} onpress={() => !p.draft && doExport(p.id)} />
           </li>
@@ -185,6 +187,10 @@
     </div>
   {:else if current === "theme"}
     <div class="pane" data-pane="theme">
+      {#if source?.openOnline && source.onlineAvailable?.("showcase")}
+        <!-- Haftalık vitrin (B5): o haftanın teması için plan/fotoğraf gönder; puan ve sıralama yok. -->
+        <div class="row" data-online-row="showcase"><IconButton icon="icon.world.theme" size={TARGET} variant="confirm" label={m.t("ui.online.showcase.title")} onpress={() => source.openOnline?.("showcase")} /></div>
+      {/if}
       {#if thisWeek}
         <article class="week" class:done={thisWeek.done} aria-label={m.t("ui.world.theme.aria", { name: themeName(thisWeek.key) })}>
           <Icon id="icon.world.theme" size={96} />
@@ -228,6 +234,11 @@
         </div>
       {/if}
     </div>
+  {:else if current === "discover" && source?.openOnline && source.onlineAvailable?.("discover")}
+    <div class="pane" data-pane="discover">
+      <div class="empty" role="status"><Icon id="icon.world.discover" size={72} /></div>
+      <div class="row" data-online-row="discover"><IconButton icon="icon.world.discover" size={TARGET} variant="confirm" label={m.t("ui.online.discover.title")} attention onpress={() => source.openOnline?.("discover")} /></div>
+    </div>
   {:else}
     <div class="pane" data-pane={current}>
       <div class="empty" role="status"><Icon id={tabIcon(current)} size={72} /></div>
@@ -238,6 +249,11 @@
     <!-- Alt satır: "Ziyaretçi defteri" yer tutucusu çevrim içi katmanda gerçek defter ekranına bağlanır. -->
     <div class="row soon-row" data-online-row="bottom">
       <IconButton icon="icon.world.guestbook" size={TARGET} label={m.t("ui.online.guestbook.title")} onpress={() => source.openOnline?.("guestbook")} />
+    </div>
+  {/if}
+  {#if source?.openOnline && source.onlineAvailable?.("discover") && current !== "discover"}
+    <div class="row soon-row" data-online-row="discover-bottom">
+      <IconButton icon="icon.world.discover" size={TARGET} label={m.t("ui.online.discover.title")} onpress={() => source.openOnline?.("discover")} />
     </div>
   {/if}
   {#if m.soonOn}
@@ -340,6 +356,17 @@
     gap: 4px;
     flex: 1;
     min-inline-size: 0;
+  }
+  .src {
+    display: inline-flex;
+    gap: 3px;
+    margin-inline-start: 4px;
+  }
+  .dot {
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.12);
   }
   .parts {
     display: inline-flex;

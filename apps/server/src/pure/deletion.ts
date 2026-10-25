@@ -31,6 +31,8 @@ export const COLLECTION_POLICY: Readonly<Record<string, CollectionPolicy>> = {
   reactions: { kind: "by-field", fields: ["fromPlayerId", "toPlayerId"] },
   visits: { kind: "by-field", fields: ["visitorId", "hostId"] },
   publishedBlueprints: { kind: "by-field", fields: ["ownerId"] },
+  /** Vitrin ogesi (tepki alt koleksiyonu `stickers` dahil); baskasinin ogesine biraktigi cikartmalar `purgePlayer` icinde silinir. */
+  showcaseEntries: { kind: "by-field", fields: ["ownerId"] },
   reports: { kind: "retained", reason: "guvenlik: 1 yil (docs/33 s4), temizlik isi kaldirir" },
   moderationQueue: { kind: "retained", reason: "karar kaydi; icerik kimligi anonimlesir" },
   moderationDecisions: { kind: "retained", reason: "degistirilemez karar kaydi (docs/33 s3.7)" },
@@ -45,7 +47,7 @@ export const COLLECTION_POLICY: Readonly<Record<string, CollectionPolicy>> = {
 
 /** Oyuncu basina Storage onekleri; plan dosyalari plan belgesi uzerinden ayrica silinir. */
 export function playerBlobPrefixes(playerId: string): string[] {
-  return [`saves/${playerId}/`, `snapshots/${playerId}/`, `review/${playerId}/`, `plans-incoming/${playerId}/`];
+  return [`saves/${playerId}/`, `snapshots/${playerId}/`, `review/${playerId}/`, `plans-incoming/${playerId}/`, `showcase-incoming/${playerId}/`];
 }
 
 export function accountBlobPrefixes(uid: string): string[] {

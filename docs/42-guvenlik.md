@@ -384,6 +384,8 @@ Tüm ayrıştırıcılar: istisna fırlatmaz (`Result` döner), tavan üstü bel
 | İdempotency | belge oluşturan/durum tüketen her çağrıda `requestId` (`accountLink`, `syncBegin`, `syncResolve`, `purchaseVerify`, `pairing*`, `parentCode*`, `visitRecord`, `stickerLeave`, `report`); doğal idempotent olanlarda (`friendResolve/Remove/Block`, `stickerDismiss`) yok |
 | Girdi doğrulama | Functions girişinde Zod; `core` doğrulayıcıları |
 | Arkadaşlık onayı (B3) | 13 altının (ve ülke eşiği altındaki 13-17'nin) HER arkadaşlığı `friendResolve` içinde doğrulanabilir ebeveyn izniyle tek tek onaylanır; `friends` / `friendRequests` istemci yazımına kapalı, onaysız profil istek okuyamaz (docs/29 §3.8) |
+| Vitrin ve Keşfet (B5) | kitle kararı SUNUCUDA (`canSee`, `discoverList`); kurallar aynı mantığı uygular (13 altı `public` göremez; onaysız öğe sahibinden başkasına görünmez; küratörlü yalnız `public`+yetişkin sahipli, 13 altına yalnız `kidSafe`); fotoğraf: JPEG sihirli bayt + EXIF/IPTC/yorum yasağı + boyut/kenar sınırı + her zaman insan; puan/sıralama/oy alanı yok (şema `.strict()`); tepkiler istemciye kapalı (docs/29 §3.11.1) |
+| Saklama ve zamanlanmış silme (U-03, B5) | birincil: `cleanupDaily` + `processDeletionsHourly` (docs/33 §3.11.1 tablo); yedek ağ: Firestore TTL `expireAt` + Storage yaşam döngüsü (`storage-lifecycle.json`, elle uygulanır); yetim dosya taraması; 60 günü aşan silme alarmı; emülatörde zaman ilerletmeli test |
 | Eşleşme belirteçleri | 128 bit rastgele, kısa ömür, tek kullanım; QR'da kimlik yok (docs/29 §4) |
 | Ziyaret/derin bağlantı belirteçleri | tahmin edilemez, iptal edilebilir (plan §13 madde 88) |
 | Kötüye kullanım | hesap yaşı şartları, şikâyet ağırlıkları, yaptırım merdiveni (docs/33) |

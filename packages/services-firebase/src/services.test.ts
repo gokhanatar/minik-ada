@@ -301,6 +301,113 @@ describe("FirebaseSocialService: plan yayını (B4)", () => {
     expect(s.log).toEqual([{ name: "planList", data: { scope: "friends" } }]);
   });
 
+  it("kategori yükleme üst verisinde gider (kapalı küme; yoksa eklenmez); plan durumu kategori ve küratörlük taşır", async () => {
+    const s = stub();
+    const soc = make(s);
+    await soc.publishPlan({ file: new Uint8Array(10), category: "nature" });
+    await soc.publishPlan({ file: new Uint8Array(10) });
+    expect(s.puts.map((p) => p.meta)).toEqual([
+      { contentType: "application/x-minik-plan", customMetadata: { audience: "friends", category: "nature" } },
+      { contentType: "application/x-minik-plan", customMetadata: { audience: "friends" } },
+    ]);
+    s.replies.set("planList", { items: [{ planId: "planAAAA1", ownerId: "p1", status: "hidden", audience: "friends", parts: 2, publishedAt: 1, category: "home", curated: true }] });
+    const r = await soc.listPublishedPlans();
+    expect(r.ok && r.value[0]).toMatchObject({ status: "hidden", category: "home", curated: true });
+  });
+
+  it("rafa al: plan dosyası yayın yolundan indirilir (okuma yetkisi Storage kuralında); kimlik yoksa unavailable; kural reddi denied", async () => {
+    const s = stub();
+    s.bytes.set("plans/planAAAA1/plan.minikplan", new Uint8Array([4, 5, 6]));
+    const soc = make(s);
+    expect(await soc.fetchPlanFile("planAAAA1")).toEqual({ ok: true, value: new Uint8Array([4, 5, 6]) });
+    expect(await soc.fetchPlanFile("planYOK001")).toMatchObject({ ok: false });
+    expect(await make(stub({ uid: null })).fetchPlanFile("planAAAA1")).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    s.rt.files.get = async () => {
+      throw new PortError("storage/unauthorized");
+    };
+    expect(await make(s).fetchPlanFile("planAAAA1")).toMatchObject({ ok: false, error: { code: "denied" } });
+  });
+
+  const item = { entryId: "e1", ownerId: "f1", week: 7, kind: "plan", planId: "planAAAA1", status: "approved", audience: "friends", parts: 3, publishedAt: 2, owner: card };
+
+  it("vitrin listesi: kapsam tel şemasıyla gider; başkasının öğesi arkadaş onayı ister, kendi öğeleri onaysız da okunur; yanıt katı şemadan geçer", async () => {
+    const s = stub();
+    s.replies.set("showcaseList", { week: 7, items: [item, { ...item, entryId: "e2", mine: true, received: [1, 4] }] });
+    const r = await make(s).listShowcase("week");
+    expect(r.ok && r.value.week).toBe(7);
+    expect(r.ok && r.value.items.map((i) => [i.entryId, i.mine ?? false, i.received ?? null, i.owner?.emblem ?? null])).toEqual([["e1", false, null, [1, 2, 3]], ["e2", true, [1, 4], [1, 2, 3]]]);
+    expect(s.log).toEqual([{ name: "showcaseList", data: { scope: "week" } }]);
+    // Onay yok: başkasının vitrini boş, sunucuya gidilmez; "mine" yine sorulur.
+    const s2 = stub();
+    s2.replies.set("showcaseList", { week: 7, items: [] });
+    expect(await make(s2, granted({ friends: false })).listShowcase("week")).toEqual({ ok: true, value: { week: 0, items: [] } });
+    expect(s2.log).toHaveLength(0);
+    expect((await make(s2, granted({ friends: false })).listShowcase("mine")).ok).toBe(true);
+    expect(s2.log).toEqual([{ name: "showcaseList", data: { scope: "mine" } }]);
+    // Sıralama/puan alanı içeren yanıt reddedilir (sessiz uyumsuzluk yok).
+    s.replies.set("showcaseList", { week: 7, items: [{ ...item, score: 9 }] });
+    expect(await make(s).listShowcase("week")).toMatchObject({ ok: false, error: { code: "internal" } });
+    expect(await make(stub({ uid: null })).listShowcase("week")).toEqual({ ok: true, value: { week: 0, items: [] } });
+  });
+
+  it("vitrin gönderimi: plan çağrısı requestId ile; yayın izni yoksa consent_required; fotoğraf tek yola, JPEG türüyle, 192 KB tavanıyla gider (küçük resim/ad yok)", async () => {
+    const s = stub();
+    s.replies.set("showcaseSubmit", { entryId: "e9", week: 7, status: "pending" });
+    const soc = make(s);
+    expect(await soc.submitShowcasePlan("planAAAA1", "public")).toEqual({ ok: true, value: { entryId: "e9", week: 7, status: "pending" } });
+    expect(s.log[0]).toMatchObject({ name: "showcaseSubmit", data: { planId: "planAAAA1", audience: "public" } });
+    expect((s.log[0]!.data as { requestId: string }).requestId).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(await make(s, granted({ publish: false })).submitShowcasePlan("planAAAA1")).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    const ph = await soc.submitShowcasePhoto({ file: new Uint8Array(2000) });
+    expect(ph.ok).toBe(true);
+    const id = ph.ok ? ph.value.entryId : "";
+    expect(id).toMatch(/^[A-Za-z0-9_-]{8,40}$/);
+    expect(s.puts).toEqual([{ path: `showcase-incoming/p1/${id}.jpg`, size: 2000, meta: { contentType: "image/jpeg", customMetadata: { audience: "friends" } } }]);
+    expect(await soc.submitShowcasePhoto({ file: new Uint8Array(192 * 1024 + 1) })).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(await soc.submitShowcasePhoto({ file: new Uint8Array(0) })).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(await make(s, granted({ publish: false })).submitShowcasePhoto({ file: new Uint8Array(10) })).toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(await make(stub({ uid: null })).submitShowcasePhoto({ file: new Uint8Array(10) })).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    expect(s.puts).toHaveLength(1);
+  });
+
+  it("vitrin tepkisi: yalnız hazır çıkartma aralığı; geri çek ve fotoğraf indir; sunucu hataları sınıflanır (arşivde tepki -> conflict)", async () => {
+    const s = stub();
+    s.replies.set("showcaseReact", {});
+    s.replies.set("showcaseRemove", {});
+    s.bytes.set("showcase/e1/photo.jpg", new Uint8Array([0xff, 0xd8]));
+    const soc = make(s);
+    expect(await soc.reactShowcase("e1", 3)).toEqual({ ok: true, value: undefined });
+    expect(s.log[0]).toMatchObject({ name: "showcaseReact", data: { entryId: "e1", sticker: 3 } });
+    expect(await soc.reactShowcase("e1", 8)).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(await soc.reactShowcase("e1", -1)).toMatchObject({ ok: false, error: { code: "invalid" } });
+    s.replies.set("showcaseReact", new PortError("functions/failed-precondition", "archived"));
+    expect(await soc.reactShowcase("e1", 1)).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(await soc.removeShowcase("e1")).toEqual({ ok: true, value: undefined });
+    expect(s.log.at(-1)).toEqual({ name: "showcaseRemove", data: { entryId: "e1" } });
+    expect(await soc.fetchShowcasePhoto("e1")).toEqual({ ok: true, value: new Uint8Array([0xff, 0xd8]) });
+    expect(await make(stub({ uid: null })).removeShowcase("e1")).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    expect(await make(stub({ uid: null })).fetchShowcasePhoto("e1")).toMatchObject({ ok: false, error: { code: "unavailable" } });
+  });
+
+  it("Keşfet: yalnız kategori (arama alanı yok); izin yokken sunucuya gidilmez; küratörlü/kategori eşlenir; yetkiler capabilities'te", async () => {
+    const s = stub();
+    s.replies.set("discoverList", { items: [{ planId: "planBBBB1", ownerId: "x1", status: "approved", audience: "public", parts: 5, publishedAt: 3, category: "lights", curated: true, owner: null }] });
+    const soc = make(s);
+    const r = await soc.listDiscover("lights");
+    expect(r.ok && r.value[0]).toMatchObject({ planId: "planBBBB1", category: "lights", curated: true, owner: null });
+    expect(s.log[0]).toEqual({ name: "discoverList", data: { category: "lights" } });
+    await soc.listDiscover();
+    expect(s.log[1]).toEqual({ name: "discoverList", data: {} });
+    const none = new ConsentCache();
+    expect(await make(stub(), none).listDiscover()).toEqual({ ok: true, value: [] });
+    expect(await make(stub({ uid: null })).listDiscover()).toEqual({ ok: true, value: [] });
+    expect(soc.capabilities()).toMatchObject({ challenge: true, discovery: true });
+    expect(make(s, granted({ friends: false })).capabilities()).toMatchObject({ challenge: false, discovery: true });
+    expect(make(s, none).capabilities()).toMatchObject({ challenge: false, discovery: false });
+    expect(make(stub({ uid: null }), granted()).capabilities()).toMatchObject({ challenge: false, discovery: false });
+    expect(Object.keys(soc)).not.toContain("search");
+  });
+
   it("geri çek: tel isteği şemaya uygun; sunucu hatası sınıflanır", async () => {
     const s = stub();
     s.replies.set("planUnpublish", {});

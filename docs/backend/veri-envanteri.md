@@ -5,7 +5,7 @@
 
 ## Toplanmayanlar (kesin)
 
-Gerçek ad, doğum tarihi, fotoğraf, ses, konum, rehber, reklam kimliği, IP'ye dayalı konum, cihaz parmak izi, serbest metin mesaj, tarama geçmişi, çocuğun e-postası.
+Gerçek ad, doğum tarihi, kamera fotoğrafı (yalnız oyun içi ekran çekimi vitrine gider, B5), ses, konum, rehber, reklam kimliği, IP'ye dayalı konum, cihaz parmak izi, serbest metin mesaj, tarama geçmişi, çocuğun e-postası.
 
 ## Yazma yetkisi gösterimi
 
@@ -26,7 +26,9 @@ S = yalnızca sunucu (Cloud Functions, Admin SDK). O = sahibi (kurallarla sını
 | `players/{playerId}/inbox/{reactionId}` | `stickerId`, `fromId`, `cell`, `state` | Çıkartma tepkisi | Toplanana/düşene kadar, en çok 180 gün | O yalnız `state: collected` | Otomatik |
 | `profiles/{playerId}` | `nick{adjId,nounId}`, `emblem`, `snapshotVer`, `thumbPath` | Arkadaşa görünen kart (takma ad kimlik çifti) | Profil silinene kadar | S | Profil silme |
 | `islands/{playerId}` | `snapshotVer`, `storagePath`, `visibility`, `status`, `contentVersion`, `publishedAt` | Yayın üst verisi | Görünürlük kapanınca 30 gün | S | Profil silme |
-| `plans/{planId}` | `ownerId`, `name{}`, `nameStatus`, `storagePath`, `budget`, `status`, `audience` | Yayınlanan plan | Yayın süresince | S | Geri çekme, profil silme |
+| `plans/{planId}` (`publishedBlueprints`) | `ownerId`, `name{}`, `nameStatus`, `storagePath`, `budget`, `status`, `audience`, `category` (kapalı küme), `curated`, `kidSafe` (yalnız moderatör) | Yayınlanan plan, Keşfet | Yayın süresince | S | Geri çekme, profil silme |
+| `showcaseEntries/{entryId}` | `ownerId`, `week`, `kind`, `planId?`, `storagePath?`, `bytes?`, `status`, `audience`, `ownerBand`, `curated?`, `kidSafe?`, `expireAt` (puan/sıralama/oy YOK) | Haftalık tema vitrini (B5) | Hafta sonu + 52 hafta (+ 7 gün pay); TTL | S | Geri çekme, profil silme, süre sonu |
+| `showcaseEntries/{entryId}/stickers/{viewerId}` | `fromPlayerId`, `sticker`, `at` | Vitrin tepkisi (hazır çıkartma; öğe başına tek, sayı gösterilmez) | En çok 180 gün; TTL | S | Öğe/profil silme |
 | `pairings/{pairingId}` | `tokenHash`, `expiresAt`, `state` | Yan yana QR eşleşme | Dakikalar; TTL ile düşer | S | TTL |
 | `parentCodes/{codeHash}` | `playerId`, `expiresAt` | Ebeveyn kodu ile arkadaşlık | Kısa ömürlü; TTL | S | TTL |
 | `visits/{visitId}` | `visitorId`, `hostId`, `at` | Hız sınırı, kötüye kullanım | 30 gün | S | TTL |
@@ -55,6 +57,8 @@ S = yalnızca sunucu (Cloud Functions, Admin SDK). O = sahibi (kurallarla sını
 | `review/{playerId}/{snapshotVer}/{top,n,e,s,w}.webp` | Denetim görselleri | İnceleme | Karar + 90 gün; yalnız `moderator` okur | S |
 | `pending/{playerId}/plans/{uploadId}.minikplan` | Doğrulanmamış plan | Ön denetim | 24 saat | Sahibi |
 | `plans/{planId}/plan.minikplan` | Onaylı plan | Dağıtım | Yayın süresince | S |
+| `showcase-incoming/{playerId}/{entryId}.jpg` | Doğrulanmamış vitrin fotoğrafı (≤ 192 KB, oyun içi çekim) | Ön denetim | 24 saat | Sahibi |
+| `showcase/{entryId}/photo.jpg` | İnsan onaylı vitrin fotoğrafı (üst veri yok) | Vitrin | Hafta sonu + 52 hafta | S |
 | `exports/{uid}/{requestId}.zip` | Veri indirme paketi | Erişim hakkı | 7 gün | S |
 
 ## Firebase Auth

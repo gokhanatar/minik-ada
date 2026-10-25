@@ -28,6 +28,21 @@ import {
   PLAN_ID_RE,
   PLAN_UPLOAD_CONTENT_TYPE,
   PLAN_UPLOAD_MAX_BYTES,
+  planCategoryOf,
+  DiscoverListRequest,
+  DISCOVER_MAX_ITEMS,
+  inspectShowcasePhoto,
+  ModerationCurateRequest,
+  SHOWCASE_ENTRY_ID_RE,
+  SHOWCASE_PER_WEEK,
+  SHOWCASE_PHOTO_CONTENT_TYPE,
+  SHOWCASE_PHOTO_MAX_BYTES,
+  ShowcaseListRequest,
+  ShowcaseReactRequest,
+  ShowcaseRemoveRequest,
+  ShowcaseSubmitRequest,
+  weekEndMs,
+  weekOfMs,
   PlanListRequest,
   PlanUnpublishRequest,
   planRejectKind,
@@ -49,8 +64,13 @@ import {
   type ConsentRecordWire,
   type FriendRequestState,
   type PairingMark,
+  type DiscoverListResponse,
+  type ModerationCurateResponse,
   type PlanItemWire,
   type PlanListResponse,
+  type ShowcaseItemWire,
+  type ShowcaseListResponse,
+  type ShowcaseSubmitResponse,
   type ProfileCardWire,
   type PurchaseVerifyResponse,
   type WireErrorClass,
@@ -87,6 +107,8 @@ const RATE = {
   purchaseVerify: { limit: 30, windowMs: 3_600_000 },
   report: { limit: 10, windowMs: 86_400_000 },
   planPublish: { limit: 5, windowMs: 86_400_000 },
+  showcaseSubmit: { limit: 3, windowMs: 86_400_000 },
+  showcaseReact: { limit: 30, windowMs: 86_400_000 },
   exportData: { limit: 2, windowMs: 86_400_000 },
 } as const;
 type RateName = keyof typeof RATE;
@@ -114,11 +136,38 @@ interface PlanRec {
   /** Yalnızca `rejected`: sunucu ret kodu. */
   reason?: string;
   bytes?: Uint8Array;
+  category?: string;
+  /** Moderatör küratörlü seçkisi ve "çocuklara uygun" işareti (yalnız `moderationCurate`). */
+  curated?: boolean;
+  kidSafe?: boolean;
 }
+/** Haftalık vitrin öğesi (sunucu `ShowcaseEntryDoc`): sıralama/puan/oy alanı yok; tepkiler izleyici başına tek hazır çıkartma. */
+interface ShowcaseRec {
+  ownerId: string;
+  week: number;
+  kind: "plan" | "photo";
+  planId?: string;
+  bytes?: Uint8Array;
+  status: "pending" | "approved" | "rejected" | "hidden";
+  audience: "friends" | "public";
+  publishedAt: number;
+  reason?: string;
+  ownerBand: AgeBandWire;
+  curated?: boolean;
+  kidSafe?: boolean;
+  expireAt: number;
+  stickers: Map<string, number>;
+}
+/** Vitrin arşiv süresi (sunucu `RETENTION.showcaseArchiveMs` + `ttlGraceMs`): hafta sonu + 52 hafta + 7 gün pay. */
+const SHOWCASE_ARCHIVE_MS = 364 * 86_400_000;
+const TTL_GRACE_MS = 7 * 86_400_000;
+const ARCHIVE_WEEKS = 8;
 interface PlayerRec {
   ownerUid: string;
   createdAt: number;
   ageBand: AgeBandWire;
+  /** Beyan edilen bant (`kids` kipinde `ageBand` etkin banda çekilir): yalnızca küratörlük denetimi için. */
+  declaredBand: AgeBandWire;
   country: string | null;
   adultVerified: boolean;
   card: ProfileCardWire;
@@ -212,6 +261,9 @@ export class FakeWorld {
   private readonly reactions = new Map<string, ReactionRec>();
   private readonly inbox = new Map<string, Map<string, { sticker: number; state: "new"; at: number }>>();
   private readonly plans = new Map<string, PlanRec>();
+  private readonly showcase = new Map<string, ShowcaseRec>();
+  /** Vitrin inceleme kuyruğu (`showcase_<id>`): `open` | `decided`. */
+  private readonly showcaseQueue = new Map<string, "open" | "decided">();
   /** Plan inceleme kuyruğu (`plan_<id>`): `open` | `decided`. */
   private readonly planQueue = new Map<string, "open" | "decided">();
   private readonly visits: { visitor: string; host: string; snapshotVer: number }[] = [];
@@ -326,6 +378,7 @@ export class FakeWorld {
       ownerUid: uid,
       createdAt: this.clockMs,
       ageBand: effectiveBand(this.mode, p.ageBand as AgeBandWire),
+      declaredBand: p.ageBand as AgeBandWire,
       country: p.country ?? null,
       adultVerified: false,
       card: { nick: { adjId: p.nick.adjId, nounId: p.nick.nounId }, emblem: [p.emblem[0]!, p.emblem[1]!, p.emblem[2]!], snapshotVer: 0, thumbPath: null, ...(p.nickText ? { nickText: p.nickText } : {}) },
@@ -418,6 +471,12 @@ export class FakeWorld {
     this.consentExtra.set(key, { approved, vpc: null });
     if (opts.adultVerified === true && p.ageBand === "adult") p.adultVerified = true;
     return ok(undefined);
+  }
+
+  /** Test: yetişkin profili doğrulanmış sayar (gerçek akışta doğrulama sağlayıcısı, 1.6). */
+  markAdultVerified(pid: string): void {
+    const p = this.players.get(pid);
+    if (p && p.declaredBand === "adult") p.adultVerified = true;
   }
 
   consentGet(c: FakeCaller, raw: unknown): R<ConsentRecordWire | null> {
@@ -968,7 +1027,7 @@ export class FakeWorld {
    * dosya adı + kitle üst verisi; `public` yalnızca `ab=adult` talebi), sonra sunucu doğrulaması. Kural reddi `rules` hatasıdır
    * (istemci `PortError("unauthorized")` görür); sunucu reddi belgeye `rejected` olarak yazılır (istemci `planList` ile okur).
    */
-  planUploaded(c: FakeCaller, path: string, bytes: Uint8Array, meta: { contentType?: string; audience?: string }): R<{ planId: string; status: PlanRec["status"] }> {
+  planUploaded(c: FakeCaller, path: string, bytes: Uint8Array, meta: { contentType?: string; audience?: string; category?: string }): R<{ planId: string; status: PlanRec["status"] }> {
     const m = /^plans-incoming\/([^/]+)\/([^/]+)\.minikplan$/.exec(path);
     if (!m) return fail("rules");
     const pid = m[1]!;
@@ -1006,7 +1065,7 @@ export class FakeWorld {
     if (band !== "adult" && name !== null) return rejectDoc("name_not_allowed");
     const review = audience === "public" || name !== null;
     const status: PlanRec["status"] = review ? "pending" : "approved";
-    this.plans.set(planId, { ownerId: pid, name, status, audience, parts: pv.parts, publishedAt: this.clockMs, bytes });
+    this.plans.set(planId, { ownerId: pid, name, status, audience, parts: pv.parts, publishedAt: this.clockMs, bytes, category: planCategoryOf(meta.category) });
     if (review) this.planQueue.set(`plan_${planId}`, "open");
     return ok({ planId, status });
   }
@@ -1021,13 +1080,13 @@ export class FakeWorld {
     if (parsed.data.scope === "mine") {
       for (const [planId, d] of this.plans) {
         if (d.ownerId !== me.value.id) continue;
-        items.push({ planId, ownerId: d.ownerId, status: d.status, audience: d.audience, ...(d.name ? { name: d.name } : {}), parts: d.parts, publishedAt: d.publishedAt, ...(d.status === "rejected" ? { reason: planRejectKind(d.reason) } : {}) });
+        items.push({ planId, ownerId: d.ownerId, status: d.status, audience: d.audience, ...(d.name ? { name: d.name } : {}), parts: d.parts, publishedAt: d.publishedAt, ...(d.status === "rejected" ? { reason: planRejectKind(d.reason) } : {}), category: planCategoryOf(d.category), ...(d.curated === true ? { curated: true } : {}) });
       }
     } else {
       if (!this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
       for (const [planId, d] of this.plans) {
         if (d.status !== "approved" || d.audience !== "friends" || !this.isActiveFriend(me.value.id, d.ownerId)) continue;
-        items.push({ planId, ownerId: d.ownerId, status: "approved", audience: "friends", ...(d.name && viewer === "adult" ? { name: d.name } : {}), parts: d.parts, publishedAt: d.publishedAt, owner: this.cardOrNull(d.ownerId, viewer) });
+        items.push({ planId, ownerId: d.ownerId, status: "approved", audience: "friends", ...(d.name && viewer === "adult" ? { name: d.name } : {}), parts: d.parts, publishedAt: d.publishedAt, category: planCategoryOf(d.category), owner: this.cardOrNull(d.ownerId, viewer) });
       }
     }
     items.sort((a, b) => b.publishedAt - a.publishedAt || (a.planId < b.planId ? -1 : 1));
@@ -1043,10 +1102,11 @@ export class FakeWorld {
     if (!d || d.ownerId !== me.value.id) return fail("not_found");
     this.plans.delete(parsed.data.planId);
     if (this.planQueue.get(`plan_${parsed.data.planId}`) === "open") this.planQueue.delete(`plan_${parsed.data.planId}`);
+    for (const [id, e] of [...this.showcase]) if (e.ownerId === me.value.id && e.planId === parsed.data.planId) this.removeShowcase(id);
     return ok(undefined);
   }
 
-  /** Sunucu `moderationDecide` (yalnızca plan kalemleri): moderatör talebi + App Check; karar kuyruktaki planı günceller. */
+  /** Sunucu `moderationDecide` (plan ve vitrin kalemleri): moderatör talebi + App Check; karar kuyruktaki öğeyi günceller. */
   moderationDecide(c: FakeCaller, raw: unknown): R<{ status: "approved" | "rejected" | "hidden" }> {
     if (!c.appCheck) return fail("app_check_required");
     if (!c.moderator) return fail("moderator_required");
@@ -1054,14 +1114,20 @@ export class FakeWorld {
     const queueId = String(r.itemId ?? r.queueId ?? "");
     const decision = r.decision === "hide" ? "severe" : r.decision;
     if (decision !== "approve" && decision !== "reject" && decision !== "severe") return fail("bad_decision");
-    const st = this.planQueue.get(queueId);
+    const isShowcase = queueId.startsWith("showcase_");
+    const queue = isShowcase ? this.showcaseQueue : this.planQueue;
+    const st = queue.get(queueId);
     if (!st) return fail("not_found");
     if (st === "decided") return fail("already_decided");
-    const planId = queueId.slice("plan_".length);
-    const d = this.plans.get(planId);
     const status = decision === "approve" ? "approved" : decision === "severe" ? "hidden" : "rejected";
-    if (d) d.status = status;
-    this.planQueue.set(queueId, "decided");
+    if (isShowcase) {
+      const e = this.showcase.get(queueId.slice("showcase_".length));
+      if (e) e.status = status;
+    } else {
+      const d = this.plans.get(queueId.slice("plan_".length));
+      if (d) d.status = status;
+    }
+    queue.set(queueId, "decided");
     return ok({ status });
   }
 
@@ -1069,6 +1135,266 @@ export class FakeWorld {
   publishedPlanBytes(planId: string): Uint8Array | null {
     const d = this.plans.get(planId);
     return d && d.status === "approved" ? (d.bytes ?? null) : null;
+  }
+
+  // ---- haftalık tema vitrini, Keşfet, küratörlük (B5, ADR 0010) ---------------------------------------------------
+
+  private removeShowcase(id: string): void {
+    this.showcase.delete(id);
+    this.showcaseQueue.delete(`showcase_${id}`);
+  }
+
+  private weekNow(): number {
+    return weekOfMs(this.clockMs);
+  }
+  private weekCount(pid: string, week: number): number {
+    return [...this.showcase.values()].filter((e) => e.ownerId === pid && e.week === week && e.status !== "rejected").length;
+  }
+
+  /**
+   * Vitrin fotoğrafı: Storage KURALLARI (sahip + `publishPlans` + 192 KB + `image/jpeg` + ad + kitle üst verisi) sonra tetikleyici
+   * (`showcasePhotoPublish`): hesap yaşı, `public` yalnız doğrulanmış yetişkin, hız sınırı, hafta sınırı, biçim/üst veri; karar HER ZAMAN insan.
+   */
+  showcasePhotoUploaded(c: FakeCaller, path: string, bytes: Uint8Array, meta: { contentType?: string; audience?: string }): R<{ entryId: string; status: ShowcaseRec["status"] }> {
+    const m = /^showcase-incoming\/([^/]+)\/([^/]+)\.jpg$/.exec(path);
+    if (!m) return fail("rules");
+    const pid = m[1]!;
+    const entryId = m[2]!;
+    const act = this.active.get(c.uid);
+    const owner = this.ownsPlayer(c.uid, pid);
+    if (!owner || act?.pid !== pid || !this.hasConsent(c.uid, pid, "publishPlans")) return fail("rules");
+    if (bytes.length > SHOWCASE_PHOTO_MAX_BYTES || meta.contentType !== SHOWCASE_PHOTO_CONTENT_TYPE || !SHOWCASE_ENTRY_ID_RE.test(entryId)) return fail("rules");
+    const audience = meta.audience ?? "friends";
+    if (audience !== "friends" && audience !== "public") return fail("rules");
+    if (audience === "public" && act.ab !== "adult") return fail("rules");
+
+    const week = this.weekNow();
+    const expireAt = weekEndMs(week) + SHOWCASE_ARCHIVE_MS + TTL_GRACE_MS;
+    const existing = this.showcase.get(entryId);
+    if (existing && existing.ownerId !== pid) return fail("entry_id_taken");
+    if (existing && existing.status !== "rejected") return ok({ entryId, status: existing.status });
+    const rejectDoc = (code: string): R<never> => {
+      this.showcase.set(entryId, { ownerId: pid, week, kind: "photo", status: "rejected", audience, publishedAt: this.clockMs, reason: code, ownerBand: "under_13", expireAt, stickers: new Map() });
+      return fail(code);
+    };
+    if (this.clockMs - owner.createdAt < (this.o.planMinAgeMs ?? PLAN_MIN_AGE)) return rejectDoc("account_too_new");
+    const band = this.bandOf(owner);
+    if (audience === "public" && !(band === "adult" && owner.adultVerified)) return rejectDoc("public_not_allowed");
+    if (!this.rate("showcaseSubmit", pid).ok) return rejectDoc("rate_limited");
+    if (this.weekCount(pid, week) >= SHOWCASE_PER_WEEK) return rejectDoc("week_limit");
+    const check = inspectShowcasePhoto(bytes);
+    if (!check.ok) return rejectDoc(check.code);
+    this.showcase.set(entryId, { ownerId: pid, week, kind: "photo", bytes, status: "pending", audience, publishedAt: this.clockMs, ownerBand: band, expireAt, stickers: new Map() });
+    this.showcaseQueue.set(`showcase_${entryId}`, "open");
+    return ok({ entryId, status: "pending" });
+  }
+
+  async showcaseSubmit(c: FakeCaller, raw: unknown): Promise<R<ShowcaseSubmitResponse>> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = ShowcaseSubmitRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const input = parsed.data;
+    if (!this.hasConsent(c.uid, me.value.id, "publishPlans")) return fail("consent_required");
+    const audience = input.audience ?? "friends";
+    const band = this.bandOf(me.value.p);
+    if (audience === "public" && !(band === "adult" && me.value.p.adultVerified)) return fail("public_not_allowed");
+    return this.idempotent(c.uid, input.requestId, () => {
+      const plan = this.plans.get(input.planId);
+      if (!plan || plan.ownerId !== me.value.id) return fail("not_found");
+      if (plan.status !== "approved") return fail("plan_not_approved");
+      if (audience === "public" && plan.audience !== "public") return fail("plan_not_public");
+      const week = this.weekNow();
+      const live = [...this.showcase.values()].filter((e) => e.ownerId === me.value.id && e.week === week && e.status !== "rejected");
+      if (live.some((e) => e.planId === input.planId)) return fail("already_submitted");
+      if (live.length >= SHOWCASE_PER_WEEK) return fail("week_limit");
+      if (!this.rate("showcaseSubmit", me.value.id).ok) return fail("rate_limited");
+      const status: ShowcaseRec["status"] = audience === "public" ? "pending" : "approved";
+      const entryId = this.random(10);
+      this.showcase.set(entryId, { ownerId: me.value.id, week, kind: "plan", planId: input.planId, status, audience, publishedAt: this.clockMs, ownerBand: band, expireAt: weekEndMs(week) + SHOWCASE_ARCHIVE_MS + TTL_GRACE_MS, stickers: new Map() });
+      if (status === "pending") this.showcaseQueue.set(`showcase_${entryId}`, "open");
+      return ok({ entryId, week, status });
+    });
+  }
+
+  /** Kitle kararı (sunucu `canSee`): sahibi her zaman; onaylı + engel yok + (arkadaş | public+yetişkin | küratörlü). */
+  private canSeeShowcase(viewer: { id: string; band: AgeBandWire }, e: ShowcaseRec): boolean {
+    if (e.ownerId === viewer.id) return true;
+    if (e.status !== "approved") return false;
+    if (e.kind === "plan") {
+      const plan = this.plans.get(e.planId ?? "");
+      if (!plan || plan.status !== "approved" || plan.ownerId !== e.ownerId) return false;
+    }
+    if (this.blocked(viewer.id, e.ownerId)) return false;
+    if (this.isActiveFriend(viewer.id, e.ownerId)) return true;
+    if (e.audience === "public" && e.ownerBand === "adult" && viewer.band === "adult") return true;
+    return e.curated === true && e.audience === "public" && (viewer.band === "adult" || e.kidSafe === true);
+  }
+
+  showcaseList(c: FakeCaller, raw: unknown): R<ShowcaseListResponse> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = ShowcaseListRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const scope = parsed.data.scope;
+    if (scope !== "mine" && !this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
+    const week = this.weekNow();
+    const viewer = { id: me.value.id, band: this.bandOf(me.value.p) };
+    const items: ShowcaseItemWire[] = [];
+    for (const [entryId, e] of this.showcase) {
+      // Süresi (hafta sonu + 52 hafta) dolan öğe temizlik işi henüz silmemiş olsa da görünmez.
+      if (e.expireAt <= this.clockMs) continue;
+      if (scope === "week" ? e.week !== week : scope === "archive" ? e.week >= week : false) continue;
+      // Herkese açık / küratörlü sorgular arşivde yalnız son `ARCHIVE_WEEKS` hafta (arkadaş öğeleri tümü).
+      const own = e.ownerId === me.value.id;
+      if (scope === "archive" && !own && !this.isActiveFriend(me.value.id, e.ownerId) && e.week < week - ARCHIVE_WEEKS) continue;
+      if (scope === "archive" && e.status !== "approved") continue;
+      if (!this.canSeeShowcase(viewer, e)) continue;
+      let status: ShowcaseItemWire["status"] = e.status;
+      let parts: number | undefined;
+      if (e.kind === "plan") {
+        const plan = this.plans.get(e.planId ?? "");
+        parts = plan?.parts;
+        if (own && e.status === "approved" && (!plan || plan.status !== "approved")) status = "hidden";
+      }
+      const owner = own ? undefined : e.curated === true && !this.isActiveFriend(me.value.id, e.ownerId) ? null : this.cardOrNull(e.ownerId, viewer.band);
+      const mine = e.stickers.get(me.value.id);
+      items.push({
+        entryId,
+        ownerId: e.ownerId,
+        week: e.week,
+        kind: e.kind,
+        ...(e.planId ? { planId: e.planId } : {}),
+        status,
+        audience: e.audience,
+        ...(parts !== undefined ? { parts } : {}),
+        publishedAt: e.publishedAt,
+        ...(own && e.status === "rejected" ? { reason: planRejectKind(e.reason) } : {}),
+        ...(owner !== undefined ? { owner } : {}),
+        ...(own ? { mine: true as const, received: [...new Set(e.stickers.values())].sort((a, b) => a - b) } : {}),
+        ...(!own && mine !== undefined ? { myReaction: mine } : {}),
+      });
+    }
+    items.sort((a, b) => b.publishedAt - a.publishedAt || (a.entryId < b.entryId ? -1 : 1));
+    return ok({ week, items });
+  }
+
+  async showcaseReact(c: FakeCaller, raw: unknown): Promise<R<Record<string, never>>> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = ShowcaseReactRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const input = parsed.data;
+    if (!this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
+    return this.idempotent(c.uid, input.requestId, () => {
+      const e = this.showcase.get(input.entryId);
+      if (!e) return fail("not_found");
+      if (e.ownerId === me.value.id) return fail("own_entry");
+      if (!this.canSeeShowcase({ id: me.value.id, band: this.bandOf(me.value.p) }, e)) return fail("not_found");
+      if (e.week !== this.weekNow()) return fail("archived");
+      const owner = this.players.get(e.ownerId);
+      if (!owner || owner.deleted || !this.hasConsent(owner.ownerUid, e.ownerId, "receiveStickers")) return fail("rejected");
+      if (!this.rate("showcaseReact", me.value.id).ok) return fail("rate_limited");
+      e.stickers.set(me.value.id, input.sticker);
+      return ok({});
+    });
+  }
+
+  showcaseRemove(c: FakeCaller, raw: unknown): R<undefined> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = ShowcaseRemoveRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const e = this.showcase.get(parsed.data.entryId);
+    if (!e || e.ownerId !== me.value.id) return fail("not_found");
+    this.removeShowcase(parsed.data.entryId);
+    return ok(undefined);
+  }
+
+  discoverList(c: FakeCaller, raw: unknown): R<DiscoverListResponse> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return me;
+    const parsed = DiscoverListRequest.safeParse(raw ?? {});
+    if (!parsed.success) return fail("bad_request");
+    const consent = this.consents.get(`${c.uid}/${me.value.id}`);
+    if (consent?.state !== "granted") return fail("consent_required");
+    const viewer = this.bandOf(me.value.p);
+    const want = parsed.data.category;
+    const items: PlanItemWire[] = [];
+    for (const [planId, d] of this.plans) {
+      if (d.ownerId === me.value.id || d.status !== "approved") continue;
+      if (want !== undefined && planCategoryOf(d.category) !== want) continue;
+      if (this.blocked(me.value.id, d.ownerId)) continue;
+      const friend = this.isActiveFriend(me.value.id, d.ownerId);
+      const publicOk = d.audience === "public" && viewer === "adult";
+      const curatedOk = d.curated === true && d.audience === "public" && (viewer === "adult" || d.kidSafe === true);
+      if (!friend && !publicOk && !curatedOk) continue;
+      items.push({
+        planId,
+        ownerId: d.ownerId,
+        status: "approved",
+        audience: d.audience,
+        ...(d.name && viewer === "adult" ? { name: d.name } : {}),
+        parts: d.parts,
+        publishedAt: d.publishedAt,
+        category: planCategoryOf(d.category),
+        ...(d.curated === true ? { curated: true } : {}),
+        owner: friend || publicOk ? this.cardOrNull(d.ownerId, viewer) : null,
+      });
+    }
+    items.sort((a, b) => b.publishedAt - a.publishedAt || (a.planId < b.planId ? -1 : 1));
+    return ok({ items: items.slice(0, DISCOVER_MAX_ITEMS) });
+  }
+
+  moderationCurate(c: FakeCaller, raw: unknown): R<ModerationCurateResponse> {
+    if (!c.appCheck) return fail("app_check_required");
+    if (!c.moderator) return fail("moderator_required");
+    const parsed = ModerationCurateRequest.safeParse(raw);
+    if (!parsed.success) return fail("bad_request");
+    const input = parsed.data;
+    const rec = input.targetType === "plan" ? this.plans.get(input.targetId) : this.showcase.get(input.targetId);
+    if (!rec) return fail("not_found");
+    const curated = input.curated;
+    const kidSafe = curated && input.kidSafe === true;
+    if (curated && rec.status !== "approved") return fail("not_approved");
+    if (curated && rec.audience !== "public") return fail("not_public");
+    if (curated) {
+      const owner = this.players.get(rec.ownerId);
+      // Küratörlük beyan edilen banda bakar (`kids` kipinde de çalışır; sunucu `owner.ageBand`).
+      if (!owner || owner.deleted || owner.declaredBand !== "adult") return fail("not_public");
+    }
+    rec.curated = curated;
+    rec.kidSafe = kidSafe;
+    if (input.category && input.targetType === "plan") (rec as PlanRec).category = input.category;
+    return ok({ curated, kidSafe });
+  }
+
+  /** Plan dosyası okuması (Storage kuralı `plans/{id}/plan.minikplan`): sahip; ya da onaylı + (arkadaş | public+yetişkin | küratörlü). */
+  planDownload(c: FakeCaller, planId: string): R<Uint8Array> {
+    const me = this.requireProfile(c);
+    if (!me.ok) return fail("rules");
+    const d = this.plans.get(planId);
+    if (!d?.bytes) return fail("rules");
+    const viewer = this.bandOf(me.value.p);
+    if (d.ownerId === me.value.id) return ok(d.bytes);
+    if (d.status !== "approved") return fail("rules");
+    const friend = d.audience === "friends" && this.isActiveFriend(me.value.id, d.ownerId) && this.hasConsent(c.uid, me.value.id, "friendsVisit");
+    const friendPublic = d.audience === "public" && this.isActiveFriend(me.value.id, d.ownerId) && this.hasConsent(c.uid, me.value.id, "friendsVisit");
+    const publicOk = d.audience === "public" && viewer === "adult";
+    const consent = this.consents.get(`${c.uid}/${me.value.id}`)?.state === "granted";
+    const curatedOk = d.curated === true && d.audience === "public" && consent && (viewer === "adult" || d.kidSafe === true);
+    return friend || friendPublic || publicOk || curatedOk ? ok(d.bytes) : fail("rules");
+  }
+
+  /** Vitrin fotoğrafı okuması (Storage kuralı `showcase/{id}/photo.jpg`): moderatör, sahip; ya da onaylı + kitle. */
+  showcasePhotoDownload(c: FakeCaller, entryId: string): R<Uint8Array> {
+    const e = this.showcase.get(entryId);
+    if (!e?.bytes) return fail("rules");
+    if (c.moderator) return ok(e.bytes);
+    const me = this.requireProfile(c);
+    if (!me.ok) return fail("rules");
+    if (e.ownerId === me.value.id) return ok(e.bytes);
+    return e.status === "approved" && this.canSeeShowcase({ id: me.value.id, band: this.bandOf(me.value.p) }, e) && this.hasConsent(c.uid, me.value.id, "friendsVisit") ? ok(e.bytes) : fail("rules");
   }
 
   // ---- satın alma -----------------------------------------------------------------------------------------------
@@ -1245,6 +1571,18 @@ export class FakeWorld {
         return this.planUnpublish(c, raw);
       case "moderationDecide":
         return this.moderationDecide(c, raw);
+      case "moderationCurate":
+        return this.moderationCurate(c, raw);
+      case "showcaseSubmit":
+        return this.showcaseSubmit(c, raw);
+      case "showcaseList":
+        return this.showcaseList(c, raw);
+      case "showcaseReact":
+        return this.showcaseReact(c, raw);
+      case "showcaseRemove":
+        return this.showcaseRemove(c, raw);
+      case "discoverList":
+        return this.discoverList(c, raw);
       default:
         return fail("unimplemented");
     }

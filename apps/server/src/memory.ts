@@ -4,6 +4,16 @@ import type { Blobs, Clock, Db, Deps, Doc, Ids, Logger, Tx, Where } from "./port
 
 const clone = <T>(v: T): T => structuredClone(v);
 
+/**
+ * Gercek Firestore `undefined` degeri REDDEDER (`ignoreUndefinedProperties` kapali): bellek ici taklit de ayni sekilde patlar ki
+ * "yalniz emulatorde cikan" hata (ornek: `idempotent` onbellegine `ok(undefined)` yazmak) birim testte yakalansin.
+ */
+function assertStorable(path: string, v: unknown, at = ""): void {
+  if (v === undefined) throw new Error(`firestore_undefined:${path}:${at || "(kok)"}`);
+  if (Array.isArray(v)) v.forEach((x, i) => assertStorable(path, x, `${at}[${i}]`));
+  else if (v !== null && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) for (const [k, x] of Object.entries(v)) assertStorable(path, x, at ? `${at}.${k}` : k);
+}
+
 function matches(data: Doc, w: Where): boolean {
   const v = data[w.field];
   switch (w.op) {
@@ -32,11 +42,13 @@ export class MemoryDb implements Db {
     return d ? (clone(d) as T) : undefined;
   }
   async set(path: string, data: object): Promise<void> {
+    assertStorable(path, data);
     this.docs.set(path, clone(data as Doc));
   }
   async update(path: string, patch: Doc): Promise<void> {
     const d = this.docs.get(path);
     if (!d) throw new Error(`not_found:${path}`);
+    assertStorable(path, patch);
     this.docs.set(path, { ...d, ...clone(patch) });
   }
   async delete(path: string): Promise<void> {
@@ -82,13 +94,18 @@ export class MemoryDb implements Db {
         if (writes.length > 0) throw new Error("tx_read_after_write");
         return this.get<T>(path);
       },
-      set: (path, data) => void writes.push(() => void this.docs.set(path, clone(data as Doc))),
-      update: (path, patch) =>
-        void writes.push(() => {
+      set: (path, data) => {
+        assertStorable(path, data);
+        writes.push(() => void this.docs.set(path, clone(data as Doc)));
+      },
+      update: (path, patch) => {
+        assertStorable(path, patch);
+        writes.push(() => {
           const d = this.docs.get(path);
           if (!d) throw new Error(`not_found:${path}`);
           this.docs.set(path, { ...d, ...clone(patch) });
-        }),
+        });
+      },
       delete: (path) => void writes.push(() => void this.docs.delete(path)),
     };
     const r = await fn(tx);

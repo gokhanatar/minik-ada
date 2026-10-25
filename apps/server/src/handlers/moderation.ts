@@ -1,7 +1,7 @@
-import { LIMITS, REPORT_CATEGORIES, REPORT_TARGET_TYPES, type ReportCategory } from "../config";
+import { LIMITS, REPORT_CATEGORIES, REPORT_TARGET_TYPES, RETENTION, type ReportCategory } from "../config";
 import { fail, ok, toMs, type Caller, type Res } from "../ports";
 import { checkNameServer, evaluateReports, hitRate, updateHitRate, type ReportEvidence } from "../pure/moderation";
-import type { IslandMetaDoc, ModerationDecisionDoc, ModerationQueueItem, PlayerDoc, PublishedPlanDoc, ReportDoc, ReviewStatus } from "../types";
+import type { IslandMetaDoc, ModerationDecisionDoc, ModerationQueueItem, PlayerDoc, PublishedPlanDoc, ReportDoc, ReviewStatus, ShowcaseEntryDoc } from "../types";
 import { buildQueueDoc, priorityFor } from "../shared/moderation-queue";
 import { bandOf, paths, rateLimit, storagePaths, type Env } from "./common";
 
@@ -20,6 +20,10 @@ async function resolveTarget(env: Env, type: Target, id: string): Promise<{ owne
     const isl = await db.get<IslandMetaDoc>(paths.island(pid));
     return isl ? { ownerId: pid, context: isl.visibility === "public" ? "public" : "friends", severe: false } : null;
   }
+  if (type === "showcase") {
+    const entry = await db.get<ShowcaseEntryDoc>(paths.showcase(id));
+    return entry ? { ownerId: entry.ownerId, context: entry.audience === "public" ? "public" : "friends", severe: false } : null;
+  }
   const plan = await db.get<PublishedPlanDoc>(paths.plan(id));
   if (!plan) return null;
   const name = plan.name.text;
@@ -34,6 +38,8 @@ async function setTargetStatus(env: Env, type: Target, id: string, status: Revie
   } else if (type === "island") {
     const pid = id.split(":")[0]!;
     if (await db.get(paths.island(pid))) await db.update(paths.island(pid), { status });
+  } else if (type === "showcase") {
+    if (await db.get(paths.showcase(id))) await db.update(paths.showcase(id), { status });
   }
 }
 
@@ -172,6 +178,9 @@ export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?
     }
   } else if (q.targetType === "plan") {
     await db.update(paths.plan(q.targetId), { status, nameStatus: status === "approved" ? "approved" : "rejected" });
+  } else if (q.targetType === "showcase") {
+    // Moderatör reddi/gizlemesinde ham ret kodu yok: sahibine kategori `review` görünür (planRejectKind: kod yok -> review).
+    if (await db.get(paths.showcase(q.targetId))) await db.update(paths.showcase(q.targetId), { status });
   }
   if (input.decision === "severe") {
     const s = (await db.get<{ count: number }>(sanctionsPath(q.ownerId))) ?? { count: 0 };
@@ -188,7 +197,8 @@ export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?
     // Haksiz sikayet: icerik geri acilir.
     if (!upheld) await setTargetStatus(env, q.targetType, q.targetId, "approved");
   }
-  await db.update(paths.queue(input.queueId), { state: "decided", status });
+  // Karar kaydı 1 yıl saklanır (docs/33 §3.11); Firestore TTL alanı yedek ağdır, temizlik işi birincildir.
+  await db.update(paths.queue(input.queueId), { state: "decided", status, decidedAt: clock.nowMs(), expireAt: clock.nowMs() + RETENTION.moderationRecordsMs + RETENTION.ttlGraceMs });
   await audit(env, { actorUid: caller.uid, action: `decide:${raw.decision}`, itemId: input.queueId, rule: input.rule });
   // Olumsuz karar itiraz hakki dogurur: ikinci inceleme farkli kisiye, 24 saat sogutmadan sonra.
   if (status !== "approved") {
@@ -236,6 +246,8 @@ export async function moderationResolveAppeal(env: Env, caller: Caller, input: {
       }
     } else if (q.targetType === "plan") {
       await db.update(paths.plan(q.targetId), { status: "approved", nameStatus: "approved" });
+    } else if (q.targetType === "showcase") {
+      await db.update(paths.showcase(q.targetId), { status: "approved" });
     }
   }
   await db.update(`appeals/${input.appealId}`, { status: input.outcome });

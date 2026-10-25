@@ -154,7 +154,11 @@ export const blueprintRestore = handler({
 
 // --- blueprint.import ----------------------------------------------------------------
 
-const Import = z.object({ code: z.string().min(1).max(PLAN_TEXT_MAX) });
+/**
+ * `from`: rafa al (Keşfet / arkadaş planı / vitrin) ile gelen planın KAYNAK amblemi (sahibin 3 amblem simgesi; ham ad/kimlik yok). Plan rafında
+ * kaynak amblemle gösterilir; yoksa (kod yapıştırma) çıkmaz.
+ */
+const Import = z.object({ code: z.string().min(1).max(PLAN_TEXT_MAX), from: z.tuple([z.number().int().min(0).max(4095), z.number().int().min(0).max(4095), z.number().int().min(0).max(4095)]).optional() });
 
 /** İçe aktarma önizlemesi (UI sonuç ekranı): doğrulanmış gövde, eksik tarifler, miras sayısı. */
 export function previewImport(root: SaveRoot, content: ContentLookup, code: string) {
@@ -180,7 +184,7 @@ export const blueprintImport = handler({
     const rec = canonBlueprint({
       id,
       hash: res.hash,
-      origin: { kind: "import", importedAtPlayMs: ctx.now },
+      origin: { kind: "import", importedAtPlayMs: ctx.now, ...(p.from ? { from: p.from } : {}) },
       nameStatus: res.nameDropped ? "local_blocked" : "local_ok",
       visibility: "private",
       publish: null,

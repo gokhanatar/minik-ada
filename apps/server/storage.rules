@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Minik - Cloud Storage Guvenlik Kurallari (docs/40 s3.8-3.9).
 // Buyuk ikili dosyalar (kayit, anlik goruntu, plan) burada; ada durumu Firestore belgesine sigdirilmaz.
-// Istemci YALNIZCA `saves/{p}/incoming/` ve `plans-incoming/{p}/` altina yazar; terfi eden her sey Function yazar.
+// Istemci YALNIZCA `saves/{p}/incoming/`, `plans-incoming/{p}/` ve `showcase-incoming/{p}/` altina yazar; terfi eden her sey Function yazar.
+// Saklama: yasam dongusu yedek agi `storage-lifecycle.json` (birincil temizlik zamanlanmis `cleanupDaily`).
 // App Check Storage'da urun duzeyinde zorunlu kipte uygulanir (README).
 service firebase.storage {
   match /b/{bucket}/o {
@@ -28,6 +29,13 @@ service firebase.storage {
     function consent(p, feature) {
       let c = firestore.get(/databases/(default)/documents/accounts/$(request.auth.uid)/consents/$(p)).data;
       return c.state == 'granted' && c.features.get(feature, false) == true;
+    }
+    function grantedAny(p) {
+      return firestore.get(/databases/(default)/documents/accounts/$(request.auth.uid)/consents/$(p)).data.state == 'granted';
+    }
+    function curatedReadable(d) {
+      return d.get('curated', false) == true && d.audience == 'public' && signedIn() && activePid() != null && grantedAny(activePid())
+        && (ageBand() == 'adult' || d.get('kidSafe', false) == true);
     }
     function isActiveFriend(owner, other) {
       return firestore.exists(/databases/(default)/documents/players/$(owner)/friends/$(other))
@@ -101,7 +109,36 @@ service firebase.storage {
                 && ((firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.audience == 'friends'
                      && isFriendViewer(firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.ownerId))
                     || (firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data.audience == 'public'
-                        && ageBand() == 'adult'))));
+                        && ageBand() == 'adult')
+                    || curatedReadable(firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data))));
+    }
+
+    // --- haftalik tema vitrini fotografi (B5) -----------------------------------------------------------------
+
+    // Yukleme kutusu: yalniz sahip + yayin onayi (`publishPlans`; 13 alti: dogrulanmis ebeveyn izni), 192 KB, JPEG; `public` yalniz yetiskin. Okunamaz.
+    // Sunucu (`showcasePhotoPublish`) bicim/EXIF/boyut denetler ve HER ZAMAN insan incelemesine alir.
+    match /showcase-incoming/{p}/{file} {
+      allow read: if false;
+      allow write: if isMe(p) && consent(p, 'publishPlans')
+        && request.resource != null
+        && request.resource.size <= 192 * 1024
+        && request.resource.contentType == 'image/jpeg'
+        && file.matches('[A-Za-z0-9_-]{8,40}[.]jpg')
+        && request.resource.metadata.get('audience', 'friends') in ['friends', 'public']
+        && (request.resource.metadata.get('audience', 'friends') != 'public' || ageBand() == 'adult');
+    }
+    // Yayinlanan foto: moderator (inceleme) + sahip (her durum); baskasina yalniz ONAYLI ve kitleye uygunsa.
+    match /showcase/{entryId}/photo.jpg {
+      allow write: if false;
+      allow read: if signedIn() && firestore.exists(/databases/(default)/documents/showcaseEntries/$(entryId))
+        && (moderatorClaim()
+            || isMe(firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data.ownerId)
+            || (firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data.status == 'approved'
+                && (isFriendViewer(firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data.ownerId)
+                    || (firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data.audience == 'public'
+                        && ageBand() == 'adult'
+                        && firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data.ownerBand == 'adult')
+                    || curatedReadable(firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data))));
     }
 
     // --- veri indirme paketi -----------------------------------------------------------------------------

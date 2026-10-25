@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { event as coreEvent, planFileToCode } from "@minik/core";
 import { ParentGate, type GateScope } from "@minik/platform";
 import type { SaveRoot } from "@minik/schema";
 import { type GameContext } from "../../app/context";
@@ -9,6 +10,7 @@ import { APP_VERSION } from "../../ui/locales";
 import { saveMinikFile } from "../save/file-io";
 import { applyImport } from "../save/lifecycle";
 import { flagOn, getLocalDeps, getServices, replaceServices } from "../services";
+import { thumbnails } from "../thumbs";
 import { activateProfileSafely } from "./activate";
 import { ageGateStore, decideGate, type KeyValueStore } from "./age-gate";
 import { cdnBase, readAudienceMode, readFirebaseConfig } from "./config";
@@ -19,7 +21,7 @@ import { planFileOf, planShelf } from "./plan-shelf";
 import { buildProfile } from "./profile";
 import { qrModules } from "./qr";
 import { canScanQr, scanQr } from "./scan";
-import { accountSource, ageGateSource, backupsSource, conflictSource, consentSource, dataRightsSource, friendsSource, guestbookSource, parentFriendsSource, publishSource, reportSource, visitsSource, type OnlineEnv, type ReportTarget } from "./sources";
+import { accountSource, ageGateSource, backupsSource, conflictSource, consentSource, dataRightsSource, discoverSource, friendsSource, guestbookSource, noteShowcasePhotoSent, parentFriendsSource, publishSource, reportSource, showcaseSource, visitsSource, type OnlineEnv, type ReportTarget } from "./sources";
 
 /**
  * Çevrim içi katmanı kurar (yalnızca `VITE_ONLINE=1` derlemesinde ve `online` bayrağı açıkken,
@@ -36,6 +38,35 @@ function safeStorage(): KeyValueStore | null {
   } catch {
     return null;
   }
+}
+
+/** Yerel küçük resim ref'i -> ~96 px WebP veri adresi (hazır olana dek ≤ 4 sn bekler); olmazsa null. Yalnız oturumlar arası yerel önbellek içindir. */
+async function thumbDataUrl(ref: string): Promise<string | null> {
+  const svc = thumbnails();
+  if (!svc || typeof document === "undefined") return null;
+  for (let i = 0; i < 40; i++) {
+    const url = svc.url(ref, 96);
+    if (url) {
+      return new Promise<string | null>((res) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const c = document.createElement("canvas");
+            c.width = 96;
+            c.height = 96;
+            c.getContext("2d")?.drawImage(img, 0, 0, 96, 96);
+            res(c.toDataURL("image/webp", 0.7));
+          } catch {
+            res(null);
+          }
+        };
+        img.onerror = () => res(null);
+        img.src = url;
+      });
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return null;
 }
 
 export async function composeOnline(ctx: GameContext): Promise<() => void> {
@@ -101,7 +132,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     device,
     content: ctx.content,
     cdnBase: cdnBase(import.meta.env),
-    openableFlags: ["online.account", "online.sync", "online.friends", "online.visit", "online.publish"],
+    openableFlags: ["online.account", "online.sync", "online.friends", "online.visit", "online.publish", "online.challenge", "online.discover"],
     appVersion: APP_VERSION,
     platform: platform(),
   });
@@ -152,6 +183,22 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     // Yerel plan rafı (yayın adayları) ve plan dosyası: saf okuma (`plan-shelf.ts`); küçük resim yereldir, sunucuya gitmez.
     planShelf: () => planShelf(ctx.store.getRoot()),
     planFile: (id, withName) => planFileOf(ctx.store.getRoot(), id, withName),
+    store: safeStorage(),
+    // Sunucu vitrin haftası -> tema anahtarı (çevrimdışı haftalık tema listesiyle aynı çözüm; sunucu tema bilmez).
+    themeOfWeek: (week) => coreEvent.weeklyThemeOfWeek(ctx.content, week)?.key ?? null,
+    // Rafa al: plan yerel içe aktarma hattından geçer (`blueprint.import`; ad süzgeci, bütçe, bilinmeyen parça) ve kaynak amblemiyle rafa girer.
+    shelve: (bytes, from) => {
+      const code = planFileToCode(bytes);
+      if (code === null) return { ok: false, code: "invalid" };
+      const r = ctx.ui.dispatch({ type: "blueprint.import", payload: { code, ...(from ? { from: [from[0], from[1], from[2]] } : {}) } });
+      return r.ok ? { ok: true } : { ok: false, code: r.code ?? "invalid" };
+    },
+    beginShowcasePhoto: () => {
+      // Paneller kapanır, foto modu açılır; çekimden sonra incelemedeki "vitrine gönder" düğmesi göndericiyi çalıştırır.
+      for (let i = 0; i < 8 && ctx.ui.panels.list.length > 0; i++) ctx.ui.close();
+      if (!ctx.services.photo.active) ctx.services.photo.toggle();
+    },
+    thumbData: (ref) => thumbDataUrl(ref),
   };
 
   const parentEntries = (): readonly OnlineParentEntry[] => {
@@ -182,8 +229,11 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     else if (panel === "visits" && flagOn("online.visit")) ctx.ui.open("online.visits", { source: visitsSource(env) });
     else if (panel === "publish" && flagOn("online.publish")) ctx.ui.open("online.publish", { source: publishSource(env) });
     else if (panel === "guestbook" && flagOn("online.visit")) ctx.ui.open("online.guestbook", { source: guestbookSource(env) });
+    else if (panel === "showcase" && flagOn("online.challenge")) ctx.ui.open("online.showcase", { source: showcaseSource(env) });
+    else if (panel === "discover" && flagOn("online.discover")) ctx.ui.open("online.discover", { source: discoverSource(env) });
   };
-  const available = (panel: OnlinePanelName): boolean => (panel === "account" ? flagOn("online.account") : panel === "friends" ? flagOn("online.friends") : panel === "visits" || panel === "guestbook" ? flagOn("online.visit") : flagOn("online.publish"));
+  const available = (panel: OnlinePanelName): boolean =>
+    panel === "account" ? flagOn("online.account") : panel === "friends" ? flagOn("online.friends") : panel === "visits" || panel === "guestbook" ? flagOn("online.visit") : panel === "showcase" ? flagOn("online.challenge") : panel === "discover" ? flagOn("online.discover") : flagOn("online.publish");
   // Çevrim içi bir özellik İLK KEZ açılırken (gerçek akışta) tarafsız yaş ekranı: cihazda bant yoksa önce o çıkar.
   // `kids` kipinde atlanır. Varsayılan derlemede bu dosya hiç yüklenmez, dolayısıyla ekran ASLA çıkmaz.
   const open = (panel: OnlinePanelName) => {
@@ -191,7 +241,24 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     if (d.need) ctx.ui.open("online.agegate", { source: ageGateSource(env, () => openNow(panel)) });
     else openNow(panel);
   };
-  setOnlineHost({ open, available, parentEntries, openParent });
+  // Vitrin fotoğrafı göndericisi (foto modu incelemesi): bayrak + yayın izni varsa; 13 altı için ebeveyn kapısı (`share`) işlevin içindedir.
+  const showcasePhoto = (): ((jpeg: Uint8Array) => Promise<boolean>) | null => {
+    if (!flagOn("online.challenge")) return null;
+    const social = (getServices() ?? services).social;
+    if (!social.capabilities().publishPlans) return null;
+    return async (jpeg) => {
+      const g = decideGate(audienceMode, ageGate.read());
+      if ((g.need || g.band === "under_13") && !(await env.gate("share"))) return false;
+      const r = await social.submitShowcasePhoto({ file: jpeg });
+      // Gönderim sonrası vitrin açılır (durum: bekliyor); foto modu çıkışı bittikten sonra bir sonraki turda.
+      if (r.ok) {
+        noteShowcasePhotoSent();
+        setTimeout(() => open("showcase"), 0);
+      }
+      return r.ok;
+    };
+  };
+  setOnlineHost({ open, available, parentEntries, openParent, showcasePhoto });
 
   // Çatışma kartı: ayrışma tespit edilince bir sonraki doğal durakta (açık panel yokken) bir kez.
   let wantConflict = false;

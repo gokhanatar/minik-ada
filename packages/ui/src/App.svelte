@@ -142,13 +142,14 @@
 
   /* --- Ortak düğme ve ikon stilleri (docs/35 §3.15) --- */
   .minik-ui :global(.mi-btn) {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
+    /* Tek sütunlu ızgara: genişlik = fit-content(taban + 24 dp x metin ölçeği). Etiket bu genişliğe sığınca satır kırar; en uzun SÖZCÜK
+       sığmazsa düğme o sözcüğe kadar genişler (min-content), sözcük ortadan bölünmez ("yönlendirm|e" hatası). */
+    display: inline-grid;
+    grid-template-columns: fit-content(calc(var(--btn) + 24px * var(--ts, 1)));
+    justify-items: center;
+    align-content: start;
     gap: 2px;
     min-inline-size: var(--btn);
-    /* Etiket genişliği metin ölçeğiyle büyür: %150 metinde sözcükler kesilmez. */
-    max-inline-size: calc(var(--btn) + 24px * var(--ts, 1));
     padding: 0;
     border: 0;
     background: none;
@@ -168,8 +169,17 @@
     box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
   }
+  /* Yuvarlak düğme etiketi: `break-word` (anywhere DEĞİL) -> min-content en uzun sözcüktür; düğme sözcüğe kadar genişler, sözcük bölünmez.
+     Üst sınır 45vw: absürt uzun sözcük (pseudo-long) ekranı doldurmasın; yalnız o zaman sözcük içinden kırılır. */
+  .minik-ui :global(.mi-btn:not(.tile) .mi-label) {
+    max-inline-size: min(100%, 45vw);
+    overflow-wrap: break-word;
+  }
   /* Karo (alt çubuk): taban + ikon + etiket tek 64 dp kutuda; ikon altı etiket kutuyu uzatmaz (HUD alan bütçesi, docs/66 İP-24). */
   .minik-ui :global(.mi-btn.tile) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
     box-sizing: border-box;
     inline-size: var(--btn);
     max-inline-size: none;

@@ -25,6 +25,8 @@ export interface PlanCard {
   /** Desteksiz parça içeriyor: dışa aktarılamaz. */
   draft: boolean;
   imported: boolean;
+  /** Rafa al ile gelen planın KAYNAK amblemi (3 simge); kod yapıştırmada ve kendi planında null. */
+  from: readonly number[] | null;
 }
 
 export type PlanPreview =
@@ -105,7 +107,7 @@ export interface WorldActions {
 }
 
 /** Dünya'dan açılan çevrim içi paneller: hesap, arkadaş ekle, arkadaş adaları, plan yayını (Planlar), ziyaretçi defteri (alt satır). */
-export type WorldOnlinePanel = "account" | "friends" | "visits" | "publish" | "guestbook";
+export type WorldOnlinePanel = "account" | "friends" | "visits" | "publish" | "guestbook" | "showcase" | "discover";
 
 export interface WorldSource extends WorldActions {
   view(): WorldView;
