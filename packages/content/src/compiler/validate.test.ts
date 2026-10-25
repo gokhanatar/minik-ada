@@ -33,4 +33,14 @@ describe("içerik doğrulayıcı", () => {
     const rules = new Set(validateDefs(defs).issues.map((i) => i.rule));
     for (const r of ["V-T01", "V-R01", "V-P02", "V-P04", "V-P06", "V-S02", "V-E05"]) expect(rules, r).toContain(r);
   });
+  it("kilitli varyanta başka tanımdan atıf V-U02 ile kırmızı olur", () => {
+    const deco = (id: string, extra: object) => ({ file: `${id}.json`, data: { ...base(id), kind: "decoration", category: "garden", colorChannels: 1, defaultColors: [1], material: "wood", sizeClass: "small", spatial, recipe: "rcp.deco.missing_01", cpValue: 0, ...extra } });
+    const defs = [
+      deco("deco.garden.bench_01", { cpValue: 4 }),
+      deco("deco.garden.bench_02", { variantOf: "deco.garden.bench_01", unlock: { type: "progress_gte", value: 50 } }),
+      { file: "cur.soft.sikke_01.json", data: { ...base("cur.soft.sikke_01"), role: "soft", module: "wallet", purchasable: true, hudVisible: "always", convertOnExpire: { to: "deco.garden.bench_02", rateNum: 1, rateDen: 1 } } },
+    ];
+    const hits = validateDefs(defs).issues.filter((x) => x.rule === "V-U02");
+    expect(hits.map((x) => x.id)).toEqual(["cur.soft.sikke_01"]);
+  });
 });

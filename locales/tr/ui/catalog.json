@@ -32,5 +32,8 @@
   "ui.tone.lilac": "Leylak",
   "ui.tone.clay": "Kil",
   "ui.tone.pebble": "Çakıl",
-  "a11y.build.open_editor": "{name}: editörde aç ve değiştir"
+  "a11y.build.open_editor": "{name}: editörde aç ve değiştir",
+  "ui.build.variant_earn": "Az kaldı",
+  "a11y.build.tile_earn": "{name}: kilitli, %{pct} hazır, dokununca ne kadar kaldığını gösterir",
+  "a11y.build.tile_family_new": "{name}: {n} seçenek, yeni var, dokununca açılır"
 }

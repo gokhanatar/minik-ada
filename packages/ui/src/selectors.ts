@@ -1,6 +1,6 @@
 import { AS_MAX, AS_THRESHOLDS, economyBalance, type State, type UndoStack } from "@minik/core";
 import type { SaveRoot } from "@minik/schema";
-import type { CatalogItem, CurrencyEntry, ItemSize, ItemStatus, UiCatalog } from "./types";
+import type { CatalogItem, CurrencyEntry, ItemGate, ItemSize, ItemStatus, UiCatalog } from "./types";
 
 /**
  * Saf seçiciler (docs/46 §3.6): UI ham durum ağacında gezinmez, yalnızca bunları okur.
@@ -246,6 +246,18 @@ export function selectFlags(root: SaveRoot, catalog: UiCatalog): CatalogFlags {
   }
   return { statuses, favorites, owned, fresh };
 }
+
+/** Kilitli varyantın ilerleme oranı, tam sayı yüzde (0..99): kilitliyken hiçbir zaman 100 görünmez. Sayı göstermek zorunlu değil, çubuk yeter. */
+export function lockPercent(gate: ItemGate | null | undefined): number {
+  if (!gate || gate.kind !== "progress" || gate.need <= 0) return 0;
+  return Math.max(0, Math.min(99, Math.floor((gate.have * 100) / gate.need)));
+}
+
+/** Basınca "az kaldı" balonu açan kilitli varyant mı (ölü düğme olmasın). */
+export const isProgressLocked = (st: ItemStatus | null | undefined): boolean => st?.phase === "locked" && st.gate?.kind === "progress";
+
+/** Aile karosunda "yeni" noktası: seçeneklerden biri yeni açıldı ve görülmedi. */
+export const familyHasNew = (options: readonly CatalogItem[], flags: CatalogFlags): boolean => options.some((o) => flags.statuses[o.ref]?.isNew === true);
 
 /** Filtre uygular; renk ve boyutu tanımsız öğe renk/boyut süzgecinde elenir. */
 export function filterItems(items: readonly CatalogItem[], f: CatalogFilters, flags: CatalogFlags): CatalogItem[] {

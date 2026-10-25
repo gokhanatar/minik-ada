@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useModel } from "../context";
-  import { costView, filterFamilies, filterItems, filtersActive, groupVariants } from "../selectors";
+  import { costView, familyHasNew, filterFamilies, filterItems, filtersActive, groupVariants } from "../selectors";
   import type { FamilyView } from "../selectors";
   import type { CatalogCategory, CatalogItem } from "../types";
   import CatalogFilters from "./CatalogFilters.svelte";
@@ -39,6 +39,14 @@
   $effect(() => {
     void m.category;
     openHead = null;
+  });
+  // Şerit kapanınca (başka aile, kapat düğmesi, kategori, sayfa) açılmış ve görülmüş seçeneklerin "yeni" noktası söner.
+  $effect(() => {
+    const opts = strip?.options ?? [];
+    return () => {
+      const seen = opts.filter((o) => m.flags.statuses[o.ref]?.isNew === true).map((o) => o.ref);
+      if (seen.length) m.markSeen(seen);
+    };
   });
   const favorites = $derived(filterItems(m.shelves.favorites.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
   const recent = $derived(filterItems(m.shelves.recent.map((r) => m.itemsByRef.get(r)).filter((x): x is CatalogItem => x !== undefined), m.filters, m.flags));
@@ -158,7 +166,7 @@
       {/if}
       <div class="grid" style:--tile={m.easy ? "96px" : "72px"}>
         {#each families as fam (fam.head.ref)}
-          <CatalogTile item={fam.head} options={fam.options.length} open={openHead === fam.head.ref} onopen={() => (openHead = openHead === fam.head.ref ? null : fam.head.ref)} />
+          <CatalogTile item={fam.head} options={fam.options.length} hasNew={familyHasNew(fam.options, m.flags)} open={openHead === fam.head.ref} onopen={() => (openHead = openHead === fam.head.ref ? null : fam.head.ref)} />
         {/each}
       </div>
       {/if}

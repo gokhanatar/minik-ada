@@ -570,6 +570,30 @@ export const inventoryTouchRecent: CommandHandler<Ref> = {
   },
 };
 
-export const placementHandlers = [islandPlaceObject, islandRemoveObjects, islandMoveObjects, trashRestore, islandAdjustCopies, islandSetPrint, islandSetColor, inventoryToggleFavorite, inventoryTouchRecent];
+const Refs = z.object({ refs: z.array(ContentId).min(1).max(64) });
+type Refs = z.infer<typeof Refs>;
+
+/** Açılan varyantın "yeni" noktasını söndürür (`seenNew`); son kullanılan rafına dokunmaz. Geri alınmaz. */
+export const inventoryMarkSeen: CommandHandler<Refs> = {
+  type: "inventory.markSeen",
+  schema: Refs,
+  undoable: false,
+  important: false,
+  validate(_root, p, ctx) {
+    for (const r of p.refs) if (!ctx.content.get(r)) return reject("unknown_ref", r);
+    return null;
+  },
+  apply(root, p) {
+    let cur = root;
+    for (const ref of p.refs) {
+      const it = internId(cur, ref);
+      const inv = it.root.inventory;
+      cur = inv.seenNew.includes(it.ix) ? it.root : { ...it.root, inventory: { ...inv, seenNew: [...inv.seenNew, it.ix] } };
+    }
+    return { root: cur, events: [], inverse: [] };
+  },
+};
+
+export const placementHandlers = [islandPlaceObject, islandRemoveObjects, islandMoveObjects, trashRestore, islandAdjustCopies, islandSetPrint, islandSetColor, inventoryToggleFavorite, inventoryTouchRecent, inventoryMarkSeen];
 export { validatePlacement, spatialOf, buildingLevel, islandIndex, CONFIRMABLE, CREATION_REF, type PlacementStatus, type ValidationResult, type Candidate, type Fix, type Reason } from "./validate";
 export { worldShape, footprintCells, type Transform } from "./geometry";

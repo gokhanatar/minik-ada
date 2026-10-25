@@ -1,6 +1,6 @@
 import { AS_THRESHOLDS, createProfile, createRegistry, Store } from "@minik/core";
 import { describe, expect, it } from "vitest";
-import { costView, dotCount, jarFill, lineCostView, selectGate, selectHistory, selectHud, selectNav, selectSettings, selectShelves, tutorialOn } from "./selectors";
+import { costView, dotCount, familyHasNew, isProgressLocked, lockPercent, jarFill, lineCostView, selectGate, selectHistory, selectHud, selectNav, selectSettings, selectShelves, tutorialOn } from "./selectors";
 import type { UiCatalog } from "./types";
 
 // Kimlikler uygulamanın katalogundan gelir; testte yapay kimlikler kullanılır.
@@ -119,5 +119,28 @@ describe("seçiciler", () => {
     expect(jarFill(0)).toBe(0);
     expect(jarFill(50)).toBe(1);
     expect(jarFill(60)).toBeCloseTo(0.6);
+  });
+  it("kilitli varyant: ilerleme yüzdesi tam sayı ve kilitliyken 100'e çıkmaz", () => {
+    expect(lockPercent({ kind: "progress", have: 0, need: 200 })).toBe(0);
+    expect(lockPercent({ kind: "progress", have: 50, need: 200 })).toBe(25);
+    expect(lockPercent({ kind: "progress", have: 199, need: 200 })).toBe(99);
+    expect(lockPercent({ kind: "progress", have: 999, need: 200 })).toBe(99);
+    expect(lockPercent({ kind: "progress", have: 5, need: 0 })).toBe(0);
+    expect(lockPercent({ kind: "as", n: 3 })).toBe(0);
+    expect(lockPercent(null)).toBe(0);
+  });
+
+  it("kilitli varyant basınca balon açar; bina kilidi ve açık öğe açmaz", () => {
+    expect(isProgressLocked({ phase: "locked", gate: { kind: "progress", have: 1, need: 9 } })).toBe(true);
+    expect(isProgressLocked({ phase: "locked", gate: { kind: "as", n: 4 } })).toBe(false);
+    expect(isProgressLocked({ phase: "ready", gate: null, isNew: true })).toBe(false);
+    expect(isProgressLocked(null)).toBe(false);
+  });
+
+  it("aile karosu yeni noktası: yalnız görülmemiş açılmış seçenek varsa", () => {
+    const item = (ref: string) => ({ ref, nameKey: ref, category: "decor", tint: "#fff", cost: [] });
+    const flags = { statuses: { a: { phase: "ready", gate: null, isNew: true }, b: { phase: "ready", gate: null, isNew: false } }, favorites: new Set<string>(), owned: new Set<string>(), fresh: new Set<string>() } as const;
+    expect(familyHasNew([item("a"), item("b")], flags)).toBe(true);
+    expect(familyHasNew([item("b"), item("c")], flags)).toBe(false);
   });
 });

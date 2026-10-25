@@ -134,5 +134,17 @@
   "a11y.build.open_editor": {
     "context": "Katalog karosundaki küçük düğmenin ekran okuyucu etiketi: hazır nesneyi yaratım editöründe kopya olarak açar. {name} nesne adı.",
     "maxLen": 48
+  },
+  "ui.build.variant_earn": {
+    "context": "Kilitli dekor seçeneğine basınca çıkan küçük balonun metni: ilerleme çubuğunun yanında, 'biraz daha çalış, açılacak' anlamı. Çocuk yazı okumadan çubuk ve kilit ikonundan anlar.",
+    "maxLen": 14
+  },
+  "a11y.build.tile_earn": {
+    "context": "Kilitli dekor seçeneği karosunun ekran okuyucu etiketi. {name} seçeneğin adı, {pct} ilerleme yüzdesi (tam sayı).",
+    "maxLen": 80
+  },
+  "a11y.build.tile_family_new": {
+    "context": "Birden çok seçeneği olan dekor ailesi karosu; içinde yeni açılmış, henüz görülmemiş seçenek var. {name} ailenin adı, {n} seçenek sayısı.",
+    "maxLen": 64
   }
 }

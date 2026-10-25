@@ -157,6 +157,38 @@ describe("ara açılım: kilitli varyant", () => {
   });
 });
 
+describe("ara açılım: kilit yalnızca yeni yerleştirmede", () => {
+  const lockedGround = () => content.withPrefix("deco").find((x) => {
+    const d = content.get<{ unlock?: { value: number }; spatial: { placementRule: string } }>(x)!;
+    return (d.unlock?.value ?? 0) > 5000 && d.spatial.placementRule === "ground";
+  })!;
+
+  it("Geri Dönüşüm Kutusu'ndan geri getirme ve geri alma kilitten etkilenmez (oyuncunun kendi nesnesi)", () => {
+    const id = lockedGround();
+    const s = newGameStore(content);
+    fundStore(s);
+    fundProcessed(s);
+    // Kayıtta zaten duran kilitli varyant (eski kayıt / içe aktarma): ham geri alma kipiyle konur.
+    expect(s.dispatch({ type: "island.placeObject", payload: { ref: id, pos: [0, 0, 0], yaw: 0, mode: "undo", uid: 9001 } }).ok).toBe(true);
+    expect(s.dispatch({ type: "island.removeObjects", payload: { uids: [9001], island: 0, mode: "trash" } }).ok).toBe(true);
+    const r = s.dispatch({ type: "trash.restore", payload: { uid: 9001, island: 0 } });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    // Yeni yerleştirme ise hâlâ kilitli.
+    const again = place(s, id, 3, 3);
+    expect(again.ok === false && again.code).toBe("locked");
+  });
+
+  it("inventory.markSeen yalnız seenNew'e ekler, son kullanılanlara dokunmaz, tekrarda çoğalmaz", () => {
+    const id = lockedGround();
+    const s = newGameStore(content);
+    expect(s.dispatch({ type: "inventory.markSeen", payload: { refs: [id, id] } }).ok).toBe(true);
+    const inv = s.getRoot().inventory;
+    expect(inv.seenNew).toHaveLength(1);
+    expect(inv.recent).toEqual([]);
+    expect(s.dispatch({ type: "inventory.markSeen", payload: { refs: ["deco.yok.yok_01"] } }).ok).toBe(false);
+  });
+});
+
 describe("QA botu (G4): her nesne x her izinli dönüş", () => {
   it("boş adada merkezde her dönüşte geçerli; yerleştir-kaldır ekonomiyi değiştirmez", () => {
     const failures: string[] = [];

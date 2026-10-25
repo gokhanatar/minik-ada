@@ -1,7 +1,8 @@
 <script lang="ts">
   import { useModel } from "../context";
-  import { costView, dotCount } from "../selectors";
+  import { costView, dotCount, isProgressLocked, lockPercent } from "../selectors";
   import type { CatalogItem } from "../types";
+  import { place } from "./balloon-place";
   import Icon from "./Icon.svelte";
 
   interface Props {
@@ -11,8 +12,10 @@
     /** Aile şeridi şu an bu karoya ait mi. */
     open?: boolean;
     onopen?: () => void;
+    /** Aile karosunda: seçeneklerden biri yeni açıldı, henüz görülmedi ("yeni" noktası). */
+    hasNew?: boolean;
   }
-  let { item, options = 1, open = false, onopen }: Props = $props();
+  let { item, options = 1, open = false, onopen, hasNew = false }: Props = $props();
   const family = $derived(options > 1 && onopen !== undefined);
   const m = useModel();
 
@@ -22,6 +25,12 @@
   const locked = $derived(status?.phase === "locked");
   const placed = $derived(status?.phase === "built");
   const stored = $derived(status?.phase === "stored");
+  // Kilitli varyant ölü düğme değil: basınca "az kaldı" balonu açılır (ilerleme çubuğu), yerleştirme denenmez.
+  const earn = $derived(isProgressLocked(status));
+  const pct = $derived(lockPercent(status?.gate));
+  const fresh = $derived(status?.isNew === true || hasNew);
+  let shown = $state(false);
+  let btn: HTMLElement | undefined = $state();
   const fav = $derived(m.flags.favorites.has(item.ref));
   // Saklı bina bedelsiz yeniden konur; kilitli silüette bedel yerine şart gösterilir.
   const cost = $derived(costView(stored ? { ...item, cost: [] } : item, m.balances, m.deps.catalog));
@@ -29,23 +38,35 @@
   const name = $derived(m.t(item.nameKey));
   const aria = $derived(
     family
-      ? m.t("a11y.build.tile_family", { name, n: options })
-      : locked
-        ? m.t("a11y.build.tile_locked", { name })
-        : placed
-          ? m.t("a11y.build.tile_placed", { name })
-          : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
+      ? m.t(hasNew ? "a11y.build.tile_family_new" : "a11y.build.tile_family", { name, n: options })
+      : earn
+        ? m.t("a11y.build.tile_earn", { name, pct })
+        : locked
+          ? m.t("a11y.build.tile_locked", { name })
+          : placed
+            ? m.t("a11y.build.tile_placed", { name })
+            : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
   );
   const firstMiss = $derived(cost.lines.find((l) => !l.enough) ?? null);
+  // Balon dışında bir yere dokunulunca kapanır (zamanlayıcı yok).
+  function away(e: PointerEvent) {
+    if (shown && btn && !btn.contains(e.target as Node)) shown = false;
+  }
   function press() {
+    if (earn) {
+      shown = !shown;
+      return;
+    }
     if (locked || placed) return;
     if (family) onopen?.();
     else m.beginPlace(item.ref);
   }
 </script>
 
+<svelte:window onpointerdown={away} onresize={() => (shown = false)} />
+
 <div class="wrap" style:--tile={`${tile}px`}>
-<button type="button" class="tile" data-ref={item.ref} class:short={!cost.affordable && !locked} class:locked class:placed class:family aria-disabled={locked || placed} aria-label={aria} aria-expanded={family ? open : undefined} onclick={press}>
+<button type="button" class="tile" bind:this={btn} data-ref={item.ref} data-earn={earn ? "" : undefined} data-new={fresh ? "" : undefined} class:short={!cost.affordable && !locked} class:locked class:earn class:placed class:family aria-disabled={(locked && !earn) || placed} aria-label={aria} aria-expanded={family ? open : undefined} onclick={press}>
   <span class="thumb">
     {#if thumb}
       <img src={thumb} alt="" draggable="false" />
@@ -56,6 +77,10 @@
     {#if family}
       <!-- Seçenek yığını: üst üste iki karo çizgisi + sayı; metin yok. -->
       <span class="stack" aria-hidden="true"><span class="n" dir="ltr">{m.number(options)}</span></span>
+    {/if}
+    {#if fresh}
+      <!-- "Yeni" noktası: yazısız; görülene (şerit kapanana ya da yerleştirilene) kadar durur. -->
+      <span class="newdot" aria-hidden="true"></span>
     {/if}
     {#if locked}
       <span class="badge"><Icon id="st.locked" size={24} mode="sleep" /></span>
@@ -84,6 +109,13 @@
     {/if}
   </span>
 </button>
+{#if shown && earn}
+  <span class="balloon" role="status" data-earn-balloon use:place={btn}>
+    <Icon id="st.locked" size={28} />
+    <span class="bar" aria-hidden="true"><span class="fill" style:inline-size="{pct}%"></span></span>
+    <b>{m.t("ui.build.variant_earn")}</b>
+  </span>
+{/if}
 {#if !locked && !placed && firstMiss}
   <button type="button" class="where" aria-label={m.t("ui.economy.where")} onclick={(e) => m.openHelp(firstMiss.id, e.currentTarget)}>
     <Icon id={firstMiss.icon} size={20} mode="missing" />
@@ -154,9 +186,62 @@
     filter: brightness(0.25) saturate(0);
     opacity: 0.45;
   }
-  .tile.locked,
+  /* Kazanılacak varyant: silüet değil, rengi görünür ama soluk (ulaşılabilir hedef). */
+  .tile.earn .thumb > :global(.blob),
+  .tile.earn .thumb > :global(img) {
+    filter: saturate(0.4);
+    opacity: 0.5;
+  }
+  .tile.earn {
+    cursor: pointer;
+  }
+  .tile.locked:not(.earn),
   .tile.placed {
     cursor: default;
+  }
+  .newdot {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-end: 2px;
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--paper);
+    pointer-events: none;
+  }
+  /* Kabuk köküne taşınır (place action); konum ve boyut sınırı orada hesaplanır. */
+  .balloon {
+    position: fixed;
+    z-index: 60;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+    pointer-events: none;
+  }
+  .bar {
+    display: inline-block;
+    inline-size: 56px;
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    block-size: 100%;
+    background: var(--accent);
+  }
+  :global(.minik-ui.hc) .balloon {
+    border-color: var(--ink);
   }
   .tile.placed {
     opacity: 0.7;

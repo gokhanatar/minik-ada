@@ -17,6 +17,8 @@ interface DecoDef {
   sizeClass?: "small" | "medium" | "large";
   defaultColors?: number[];
   variantOf?: string;
+  /** Varyant kilidi (yalnızca progress_gte; V-U01). */
+  unlock?: Condition;
   /** Yapı parçalarından kurulu kaynak plan (aç ve değiştir). */
   sourcePlan?: unknown[];
 }
@@ -104,6 +106,16 @@ function buildingStatus(content: ContentDb, ref: string, def: BuildingDef, root:
   return { phase: "locked", gate: n !== null ? { kind: "as", n } : { kind: "other" } };
 }
 
+/** Kilitli varyant: kilitliyken ilerleme oranı (görsel çubuk), açıksa "yeni" mi (görülmedi). Kök ve kilitsiz seçenek durum taşımaz. */
+function variantStatus(content: ContentDb, ref: string, unlock: Condition, root: SaveRoot): ItemStatus {
+  if (!conditions.evalCondition(root, unlock, content)) {
+    const need = unlock.type === "progress_gte" ? unlock.value : 0;
+    return { phase: "locked", gate: { kind: "progress", have: conditions.progressOf(root, 0), need } };
+  }
+  const ix = root.idTable.indexOf(ref);
+  return { phase: "ready", gate: null, isNew: ix < 0 || !root.inventory.seenNew.includes(ix) };
+}
+
 const buildingSize = (def: BuildingDef): ItemSize => {
   const f = def.levels[0]?.spatial?.footprint;
   const area = f ? f.w * f.d : 9;
@@ -134,7 +146,7 @@ export function buildCatalog(content: ContentDb): UiCatalog {
     if (!d) return [];
     const rcp = d.recipe && !d.free ? content.get<RecipeDef>(d.recipe) : undefined;
     const cost = [...(rcp?.inputs ?? []).map((i) => ({ id: i.id, n: i.n })), ...(rcp?.coin && soft ? [{ id: soft, n: rcp.coin }] : [])];
-    return [{ ref, nameKey: d.nameKey, category: CATEGORY_OF[d.category] ?? "decor", tint: TINT_OF[d.material ?? ""] ?? TONES.clay[1], cost, kind: "deco" as const, ...(d.sizeClass ? { size: d.sizeClass } : {}), tone: (d.defaultColors?.[0] ?? 0) % 12, ...(d.variantOf ? { variantOf: d.variantOf } : {}), ...(Array.isArray(d.sourcePlan) ? { editable: true } : {}) }];
+    return [{ ref, nameKey: d.nameKey, category: CATEGORY_OF[d.category] ?? "decor", tint: TINT_OF[d.material ?? ""] ?? TONES.clay[1], cost, kind: "deco" as const, ...(d.sizeClass ? { size: d.sizeClass } : {}), tone: (d.defaultColors?.[0] ?? 0) % 12, ...(d.variantOf ? { variantOf: d.variantOf } : {}), ...(d.variantOf && d.unlock ? { status: (root: SaveRoot) => variantStatus(content, ref, d.unlock!, root) } : {}), ...(Array.isArray(d.sourcePlan) ? { editable: true } : {}) }];
   });
 
   const buildings: CatalogItem[] = content.withPrefix("bld").flatMap((ref) => {

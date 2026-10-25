@@ -200,6 +200,11 @@ export class UiModel {
     if (!ref.startsWith("-")) this.deps.controller.dispatch({ type: "inventory.touchRecent", payload: { ref } });
   }
 
+  /** Açılmış varyantların "yeni" noktasını söndürür (görüldü). */
+  markSeen(refs: string[]): void {
+    if (refs.length) this.deps.controller.dispatch({ type: "inventory.markSeen", payload: { refs } });
+  }
+
   /** Eksik kaynağa/paraya dokunuşta balonu açar; aynı kimliğe ikinci dokunuş kapatır. */
   openHelp(id: string, el: Element, go: (() => void) | null = null): void {
     if (this.help?.id === id) {

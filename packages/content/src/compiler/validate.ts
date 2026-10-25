@@ -98,6 +98,20 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   };
   for (const [id, { def }] of defs) walkRefs(`${id}.json`, id, def);
 
+  // V-U02: kilitli varyant (progress_gte) çocuğa ulaşılamaz hedef olamaz; istek, görev, ödül vb. yalnızca açık tanıma atıf yapar.
+  const lockedVariants = new Set<string>();
+  for (const [id, { def }] of defs) {
+    const d = def as { variantOf?: string; unlock?: unknown };
+    if (d.variantOf && d.unlock) lockedVariants.add(id);
+  }
+  const walkLocked = (file: string, id: string, v: unknown): void => {
+    if (typeof v === "string") {
+      if (lockedVariants.has(v)) issues.push({ rule: "V-U02", file, id, message: `kilitli varyanta atıf (ulaşılamaz hedef olur): ${v}` });
+    } else if (Array.isArray(v)) for (const x of v) walkLocked(file, id, x);
+    else if (v && typeof v === "object") for (const x of Object.values(v)) walkLocked(file, id, x);
+  };
+  for (const [id, { prefix, def }] of defs) if (prefix !== "deco") walkLocked(`${id}.json`, id, def);
+
   // 2) Çapraz kurallar.
   const buildings: { id: string; file: string; def: Building }[] = [];
   const researchNodes: { id: string; file: string; def: Research }[] = [];

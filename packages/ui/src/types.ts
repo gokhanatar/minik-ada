@@ -136,7 +136,7 @@ export interface CostLine {
 export type ItemSize = "small" | "medium" | "large";
 
 /** Kilitli bina kutusunun ipucu: Ada Seviyesi (sayı) ya da başka koşul (resimli, yazısız). */
-export type ItemGate = { kind: "as"; n: number } | { kind: "other" };
+export type ItemGate = { kind: "as"; n: number } | { kind: "progress"; have: number; need: number } | { kind: "other" };
 
 /**
  * Bina kutusunun aşaması: kilitli silüet -> açık kutu (`ready`) -> adada (`built`) / saklıda (`stored`).
@@ -145,6 +145,8 @@ export type ItemGate = { kind: "as"; n: number } | { kind: "other" };
 export interface ItemStatus {
   phase: "ready" | "locked" | "built" | "stored";
   gate: ItemGate | null;
+  /** Kilidi yeni açılmış varyant: oyuncu henüz görmedi ("yeni" noktası). */
+  isNew?: boolean;
 }
 
 export interface CatalogItem {
