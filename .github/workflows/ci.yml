@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
 
+# The job only reads the repo and uploads an artifact: no write scopes needed.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
