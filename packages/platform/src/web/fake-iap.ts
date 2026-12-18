@@ -3,22 +3,22 @@ import type { Iap, IapResult, OwnedTransaction, PurchaseOutcome, StoreProduct } 
 import { redeemGateToken, type GateToken } from "../parent-gate";
 
 /**
- * Sahte mağaza (web/geliştirme/test; docs/42 §3.4 `FakeIap`). Mağaza tarafının durumunu bellekte
- * tutar ve betiklenebilir: iptal, bekleyen (Ask to Buy) -> onay/ret, iade, çift dokunma (askıda
- * satın alma), çift bildirim, aile paylaşımı, doğrulanmamış işlem, ağ yok, onay (acknowledge)
- * hatası. Zamanlayıcı kullanmaz: gecikme `hold()` / `release()` ile elle sürülür.
- * Üretimde kullanılmaz.
+ * Fake store (web/development/test; docs/42 §3.4 `FakeIap`). Keeps the store-side state in memory
+ * and is scriptable: cancel, pending (Ask to Buy) -> approve/deny, refund, double tap (purchase
+ * on hold), duplicate notification, family sharing, unverified transaction, no network, acknowledge
+ * failure. Uses no timers: delays are driven manually with `hold()` / `release()`.
+ * Not used in production.
  */
 
 export type FakeScenario = "success" | "cancel" | "pending" | "fail" | "unverified";
 
 export interface FakeIapOptions {
-  /** Duvar saati (ms); işlem zamanı için. */
+  /** Wall clock (ms); for transaction times. */
   now?: () => number;
   /**
-   * Mağaza tarafı durumunun kalıcılığı (yalnızca geliştirme `?iapdev=1`): gerçek mağaza uygulama
-   * yeniden açılınca sahipliği hatırlar; bellekteki sahte mağaza hatırlamazsa açılış uzlaştırması
-   * yetkiyi "iade" sayıp düşürür. Testlerde verilmez.
+   * Persistence of the store-side state (development `?iapdev=1` only): a real store remembers ownership
+   * when the app reopens; if the in-memory fake store did not, launch reconciliation would treat the
+   * entitlement as "refunded" and drop it. Not provided in tests.
    */
   persist?: { load(): OwnedTransaction[]; save(txs: OwnedTransaction[]): void };
 }
@@ -54,9 +54,9 @@ export class FakeIap implements Iap {
     this.persist?.save([...this.txs.values()]);
   }
 
-  // --- Senaryo enjeksiyonu ------------------------------------------------------------------
+  // --- Scenario injection -------------------------------------------------------------------
 
-  /** Sonraki satın almaların sonucu (sırayla); kuyruk boşsa başarılı. */
+  /** Outcomes of the next purchases (in order); succeeds when the queue is empty. */
   script(...s: FakeScenario[]): this {
     this.queue.push(...s);
     return this;
@@ -67,7 +67,7 @@ export class FakeIap implements Iap {
     return this;
   }
 
-  /** Sonraki satın alma `release()` çağrılana dek askıda kalır (gecikmiş yanıt, çift dokunma). */
+  /** The next purchase stays on hold until `release()` is called (delayed response, double tap). */
   hold(): this {
     let release!: () => void;
     const promise = new Promise<void>((r) => (release = r));
@@ -81,13 +81,13 @@ export class FakeIap implements Iap {
     h?.release();
   }
 
-  /** Sonraki `n` finish/acknowledge çağrısı başarısız olur. */
+  /** The next `n` finish/acknowledge calls fail. */
   failFinish(n = 1): this {
     this.finishFailures = n;
     return this;
   }
 
-  /** Ebeveyn onayı geldi: bekleyen işlem tamamlanır ve dinleyiciye bildirilir. */
+  /** Parental consent arrived: the pending transaction completes and the listener is notified. */
   approvePending(productId: string): void {
     const tx = this.txs.get(productId);
     if (tx?.state !== "pending") return;
@@ -97,7 +97,7 @@ export class FakeIap implements Iap {
     this.emit(done);
   }
 
-  /** Ebeveyn reddetti / süresi doldu: işlem kaybolur (bildirim yok; açılış uzlaştırması görür). */
+  /** Parent denied / it expired: the transaction disappears (no notification; launch reconciliation sees it). */
   declinePending(productId: string): void {
     if (this.txs.get(productId)?.state === "pending") {
       this.txs.delete(productId);
@@ -105,7 +105,7 @@ export class FakeIap implements Iap {
     }
   }
 
-  /** İade/iptal: işlem sahiplik listesinden düşer; dinleyiciye iptal edilmiş olarak gelir. */
+  /** Refund/revoke: the transaction drops from the ownership list; the listener gets it as revoked. */
   refund(productId: string): void {
     const tx = this.txs.get(productId);
     if (!tx || tx.state !== "purchased") return;
@@ -114,7 +114,7 @@ export class FakeIap implements Iap {
     this.emit({ ...tx, state: "revoked", needsFinish: false });
   }
 
-  /** Başka cihazda satın alma veya aile paylaşımı: mağazada sahiplik oluşur, bildirim gelir. */
+  /** Purchase on another device or family sharing: ownership appears in the store and a notification arrives. */
   grantExternally(productId: string, ownership: OwnedTransaction["ownership"] = "purchased", notify = true): OwnedTransaction {
     const tx = this.newTx(productId, "purchased", ownership, true);
     this.txs.set(productId, tx);
@@ -123,13 +123,13 @@ export class FakeIap implements Iap {
     return tx;
   }
 
-  /** Aynı işlem ikinci kez bildirilir (StoreKit `updates` / Play dinleyicisi tekrarı). */
+  /** The same transaction is notified a second time (StoreKit `updates` / Play listener repeat). */
   emitDuplicate(productId: string): void {
     const tx = this.txs.get(productId);
     if (tx) this.emit(tx);
   }
 
-  /** Mağaza tarafının ham durumu (test gözlemi). */
+  /** Raw store-side state (for test observation). */
   storeSide(productId: string): OwnedTransaction | undefined {
     return this.txs.get(productId);
   }
@@ -146,8 +146,8 @@ export class FakeIap implements Iap {
   }
 
   async purchase(id: string, gate: GateToken): IapResult<PurchaseOutcome> {
-    // Belirteç yanma sırası (docs/25 §5): busy / kullanılamaz / çevrimdışı / not_found belirteci YAKMAZ;
-    // belirteç mağaza çağrısından hemen önce tüketilir.
+    // Token burn order (docs/25 §5): busy / unavailable / offline / not_found do NOT burn the token;
+    // the token is consumed right before the store call.
     if (this.inFlight) return err({ code: "busy" });
     if (!this.available) return err({ code: "unsupported" });
     if (!this.online) return err({ code: "offline" });
@@ -173,7 +173,7 @@ export class FakeIap implements Iap {
         case "unverified":
           return ok({ kind: "purchased", tx: this.newTx(id, "purchased", "purchased", false) });
         case "success": {
-          // Tüketilmeyen ürün: zaten sahipse mağaza mevcut işlemi döndürür (ikinci ödeme yok).
+          // Non-consumable product: if it is already owned, the store returns the existing transaction (no second charge).
           if (have?.state === "purchased") return ok({ kind: "purchased", tx: have });
           const tx = this.newTx(id, "purchased", "purchased", true);
           this.txs.set(id, tx);
@@ -223,7 +223,7 @@ export class FakeIap implements Iap {
   }
 }
 
-/** Geliştirme vitrini: 1.0 kataloğunun kimlikleri, TRY kademe fiyatlarıyla (docs/25 §3.4). */
+/** Development storefront: the 1.0 catalog IDs with TRY tier prices (docs/25 §3.4). */
 export function fakeCatalog(entries: readonly { id: string; tier: string }[]): StoreProduct[] {
   const TIER: Record<string, number> = { K1: 2999, K2: 4999, K3: 5999, K4: 7999, K5: 9999, K6: 14999, K7: 19999 };
   return entries.map(({ id, tier }) => {

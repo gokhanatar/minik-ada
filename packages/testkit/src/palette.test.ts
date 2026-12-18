@@ -2,7 +2,7 @@ import { PALETTE_SLOTS, savedPalettes } from "@minik/core";
 import { describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Kendi paletim (docs/14 §3.7): kaydet, sil, geri al; 12 yuva; 8 renk. */
+/** My own palette (docs/14 §3.7): save, delete, undo; 12 slots; 8 colors. */
 
 const setup = () => {
   const store = newGameStore(loadRepoContent());

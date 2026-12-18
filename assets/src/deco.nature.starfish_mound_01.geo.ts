@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Deniz yıldızlı kum tepeciği: tombul kum tepesi, üstüne yaslanmış beş kollu deniz yıldızı.
+// Starfish sand mound: chubby sand mound with a five-armed starfish leaning on it.
 export default defineRecipe({
   id: "deco.nature.starfish_mound_01",
   kitVer: 1,

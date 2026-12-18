@@ -3,11 +3,11 @@ import { npc, pet } from "@minik/core";
 import type { Npc, Pet, SaveRoot } from "@minik/schema";
 
 /**
- * NPC/hayvan özelliğinin saf parçaları (Babylon ve DOM yok; test edilir): sim çıktısı -> görünüm
- * girdisi, balon tanımı, ödül önizlemesi, otomatik açılma/istek sunumu kararı, dokunuş çözümü.
+ * Pure parts of the NPC/animal feature (no Babylon or DOM; tested): sim output -> view
+ * input, bubble definition, reward preview, auto-unlock/request offer decision, tap resolution.
  */
 
-/** Görünür hücre dikdörtgeni (core `ViewRect`): ekran köşelerinin zemin izdüşümü + pay. */
+/** Visible cell rectangle (core `ViewRect`): ground projection of the screen corners + margin. */
 export function viewRectFrom(corners: ReadonlyArray<{ x: number; z: number } | null>, focus: { x: number; z: number }, fallbackR: number, margin = 2): npc.ViewRect {
   const pts = corners.filter((p): p is { x: number; z: number } => !!p);
   if (pts.length < corners.length || pts.length === 0) {
@@ -23,15 +23,15 @@ export function viewRectFrom(corners: ReadonlyArray<{ x: number; z: number } | n
   return { x0: Math.floor(x0) - margin, z0: Math.floor(z0) - margin, x1: Math.ceil(x1) + margin, z1: Math.ceil(z1) + margin };
 }
 
-/** Sim konumu U -> metre (1 hücre = 16 U = 1 m). */
+/** Sim position U -> meters (1 cell = 16 U = 1 m). */
 export const uToM = (u: number): number => u / 16;
 export const cellCenterM = (c: number): number => c + 0.5;
 
-/** Ziyaretçi anahtarı `kimlik#sıra`. */
+/** Visitor key `id#index`. */
 export const isVisitorKey = (key: string): boolean => key.includes("#");
 export const defOfKey = (key: string): string => key.split("#")[0] ?? key;
 
-/** Görünüm varyasyon tohumu: ziyaretçide ziyaret tohumu (her gelen farklı görünür), sakinde 0. */
+/** Appearance variation seed: the visit seed for visitors (each arrival looks different), 0 for residents. */
 export function variantOf(root: SaveRoot, key: string): number {
   if (!isVisitorKey(key)) return 0;
   const seq = Number(key.split("#")[1]);
@@ -39,12 +39,12 @@ export function variantOf(root: SaveRoot, key: string): number {
   return e?.visit?.seed ?? seq;
 }
 
-/** Oturma programı (`sit`/`eat`) hedefindeki NPC varınca oturur. */
+/** An NPC targeted by a sitting program (`sit`/`eat`) sits down on arrival. */
 export const sitsAt = (a: npc.NpcActor): boolean => a.target.want === "sit" || a.target.want === "eat";
 
 /**
- * Ödül resmi: Sikke her zaman; tarif, sakinin bu isteği her 3. istekse ve havuzda verilecek
- * tarif kaldıysa (core `npc.completeRequest` ile aynı kural).
+ * Reward picture: Coins always; a recipe if this is the resident's every-3rd request and there is still
+ * a recipe left in the pool (same rule as core `npc.completeRequest`).
  */
 export function rewardPreview(root: SaveRoot, content: ContentLookup, key: string): { coin: boolean; recipe: boolean } {
   if (isVisitorKey(key)) return { coin: true, recipe: false };
@@ -63,12 +63,12 @@ export function rewardPreview(root: SaveRoot, content: ContentLookup, key: strin
   return { coin: true, recipe: due && given < pool.length };
 }
 
-/** Açılabilir NPC'ler (koşulu sağlanmış, henüz açılmamış). */
+/** Unlockable NPCs (condition met, not yet unlocked). */
 export function unlockable(root: SaveRoot, content: ContentLookup & { withPrefix(p: string): readonly string[] }): string[] {
   return npc.npcUnlockable(root, content, content.withPrefix("npc"));
 }
 
-/** İstek sunumu denemesi zamanı: eylem sayacı aralığı doldu ve son denemeden beri durum değişti. */
+/** Time to attempt a request offer: the action counter interval has elapsed and state changed since the last attempt. */
 export function offerDue(root: SaveRoot, lastTriedSeq: number): boolean {
   return root.meta.seq !== lastTriedSeq && npc.npcOfferDue(root);
 }
@@ -85,7 +85,7 @@ export interface PetInput {
   speed: number;
 }
 
-/** Hayvan sim çıktısı -> görünüm girdisi (hücre merkezi, m/sn hız, renk kanalları). */
+/** Animal sim output -> view input (cell center, m/s speed, color channels). */
 export function petInputs(root: SaveRoot, content: ContentLookup, poses: readonly pet.PetActor[]): PetInput[] {
   return poses.map((p) => {
     const def = content.get<Pet>(p.pet);
@@ -107,7 +107,7 @@ export function petInputs(root: SaveRoot, content: ContentLookup, poses: readonl
   });
 }
 
-/** Görünen (sahiplenilmemiş ama dostluk yolunda) ya da sahip olunan hayvanın tanımı; uid -> kimlik. */
+/** Definition of a visible (unadopted but on the friendship path) or owned animal; uid -> ID. */
 export function petIdOfUid(root: SaveRoot, uid: number): string | null {
   const sx = pet.strangerDefIx(uid);
   const e = sx === null ? root.pets.find((x) => x.owned && x.uid === uid) : root.pets.find((x) => !x.owned && x.defIx === sx);
@@ -119,11 +119,11 @@ export interface ScreenTarget {
   key: string;
   x: number;
   y: number;
-  /** Ekranda dokunma yarıçapı (px). */
+  /** On-screen touch radius (px). */
   r: number;
 }
 
-/** Dokunuş noktasına en yakın hedef (yarıçap içinde); balon önceliklidir. */
+/** Nearest target to the tap point (within the radius); bubbles take priority. */
 export function pickTarget(targets: readonly ScreenTarget[], x: number, y: number): ScreenTarget | null {
   let best: ScreenTarget | null = null;
   let bestD = Infinity;
@@ -139,7 +139,7 @@ export function pickTarget(targets: readonly ScreenTarget[], x: number, y: numbe
   return best;
 }
 
-/** Basma sınıflandırması: kısa dokunuş -> ver/tamamla; uzun basış -> "şimdi değil". */
+/** Press classification: short tap -> give/complete; long press -> "not now". */
 export const HOLD_MS = 650;
 export const TAP_MAX_MS = 450;
 export const TAP_MAX_PX = 14;
@@ -151,7 +151,7 @@ export function classifyPress(durationMs: number, movedPx: number): "tap" | "hol
   return "none";
 }
 
-/** Ada merkezi -> Varış Noktası yönü (tekne bu yönden gelir). */
+/** Direction from the island center -> Arrival Point (the boat comes from this direction). */
 export function seaDirection(arrival: { x: number; z: number }, center: { x: number; z: number }): { x: number; z: number } {
   const dx = arrival.x - center.x;
   const dz = arrival.z - center.z;

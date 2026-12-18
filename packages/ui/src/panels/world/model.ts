@@ -1,8 +1,8 @@
 /**
- * Dünya paneli sözleşmesi (docs/66 İP-12, docs/29 §3.1, docs/28, docs/30). UI içerik kimliği
- * bilmez ve servis/platform bilmez: oyun özelliği (`apps/game/src/features/world`) görünümü
- * hesaplar, eylemleri (ziyaret, ebeveyn kapılı plan kodu, komut gönderimi) `WorldActions`
- * ile üstlenir. Kapalı bayraklı alt sekmeler görünümde hiç yoktur (docs/29: DOM'da yok).
+ * World panel contract (docs/66 İP-12, docs/29 §3.1, docs/28, docs/30). The UI knows no content IDs
+ * and no services/platform: the game feature (`apps/game/src/features/world`) computes the view
+ * and handles the actions (visit, parent-gated blueprint code, sending commands) through `WorldActions`.
+ * Sub-tabs behind disabled flags are not in the view at all (docs/29: not in the DOM).
  */
 
 export type WorldTab = "islands" | "plans" | "theme" | "event" | "friends" | "map" | "discover";
@@ -10,22 +10,22 @@ export type WorldTab = "islands" | "plans" | "theme" | "event" | "friends" | "ma
 export interface SampleCard {
   id: string;
   nameKey: string;
-  /** Örnek adanın Ada Seviyesi. */
+  /** Island Level of the sample island. */
   as: number;
   objects: number;
-  /** Amblem parçaları (şekil, renk, simge); kimlik çözümü uygulamada. */
+  /** Emblem parts (shape, color, symbol); ID resolution is in the app. */
   emblem: readonly string[] | null;
 }
 
 export interface PlanCard {
   id: number;
-  /** Oyuncunun verdiği ad (ikincil etiket); yoksa null. */
+  /** Name given by the player (secondary label); null if none. */
   name: string | null;
   parts: number;
-  /** Desteksiz parça içeriyor: dışa aktarılamaz. */
+  /** Contains unsupported parts: cannot be exported. */
   draft: boolean;
   imported: boolean;
-  /** Rafa al ile gelen planın KAYNAK amblemi (3 simge); kod yapıştırmada ve kendi planında null. */
+  /** SOURCE emblem (3 symbols) of a blueprint added via add to shelf; null for code paste and your own blueprint. */
   from: readonly number[] | null;
 }
 
@@ -35,7 +35,7 @@ export type PlanPreview =
 
 export interface ThemeCard {
   key: string;
-  /** Tema resmi anahtarı (varlık); çizim uygulamanın resim sağlayıcısında. */
+  /** Theme picture key (asset); drawing is in the app's picture provider. */
   picture: string;
   done: boolean;
   current: boolean;
@@ -43,7 +43,7 @@ export interface ThemeCard {
 
 export interface ShopItemView {
   event: string;
-  /** Ürün (dekor) kimliği: küçük resim anahtarı. */
+  /** Product (decor) ID: thumbnail key. */
   id: string;
   nameKey: string;
   price: number;
@@ -54,7 +54,7 @@ export interface ShopItemView {
 export interface EventShopView {
   event: string;
   nameKey: string;
-  /** Jeton para birimi kimliği (katalog ikonu). */
+  /** Token currency ID (catalog icon). */
   token: string;
   balance: number;
   stall: string | null;
@@ -62,9 +62,9 @@ export interface EventShopView {
 }
 
 export interface ShopView {
-  /** ETKİN etkinliklerin jeton dükkânları. */
+  /** Token shops of ACTIVE events. */
   events: readonly EventShopView[];
-  /** Anı Dükkânı: geçmiş etkinliklerin alınmamış ürünleri (Sikke fiyatı). */
+  /** Memory Shop: unbought products from past events (Coin price). */
   memory: readonly ShopItemView[];
   sikke: number;
 }
@@ -73,14 +73,14 @@ export const EMPTY_SHOP: ShopView = { events: [], memory: [], sikke: 0 };
 
 export interface WorldView {
   tabs: readonly WorldTab[];
-  /** Örnek adada gezintidesin (eve dön düğmesi). */
+  /** You are touring a sample island (go home button). */
   visiting: boolean;
   samples: readonly SampleCard[];
   plans: readonly PlanCard[];
-  /** Bu haftanın teması (yoksa null) ve geçmiş haftalar. */
+  /** This week's theme (null if none) and past weeks. */
   theme: readonly ThemeCard[];
   shop: ShopView;
-  /** Arkadaşlar alt sekmesi (bayrak açıksa). */
+  /** Friends sub-tab (if the flag is on). */
   friends: number;
 }
 
@@ -88,25 +88,25 @@ export const EMPTY_WORLD: WorldView = { tabs: ["islands", "plans", "theme", "eve
 
 export type ActionResult = { ok: true } | { ok: false; code: string };
 
-/** Panelin dünyaya dokunduğu tek yüz (komutlar dahil). */
+/** The only face through which the panel touches the world (commands included). */
 export interface WorldActions {
   visit(id: string): ActionResult;
   leave(): void;
-  /** Ebeveyn kapısı sonrası plan kodu; kapı geçilmezse null. */
+  /** Blueprint code after the parent gate; null if the gate is not passed. */
   exportPlan(id: number): Promise<string | null>;
   previewPlan(code: string): PlanPreview;
-  /** Ebeveyn kapısı sonrası içe aktarma. */
+  /** Import after the parent gate. */
   importPlan(code: string): Promise<ActionResult>;
   markTheme(key: string): ActionResult;
   buy(event: string, item: string): ActionResult;
   buyMemory(event: string, item: string): ActionResult;
-  /** Çevrim içi paneller (yalnızca bayrak + derleme değişkeni açıkken sağlanır; docs/29). */
+  /** Online panels (provided only when the flag + build variable are on; docs/29). */
   openOnline?: ((panel: WorldOnlinePanel) => void) | undefined;
-  /** Bu çevrim içi giriş bu derlemede ve bayraklarda sunuluyor mu (yoksa düğme hiç çıkmaz). `openOnline` ile birlikte sağlanır. */
+  /** Whether this online entry is offered in this build and with these flags (if not, the button never appears). Provided together with `openOnline`. */
   onlineAvailable?: ((panel: WorldOnlinePanel) => boolean) | undefined;
 }
 
-/** Dünya'dan açılan çevrim içi paneller: hesap, arkadaş ekle, arkadaş adaları, plan yayını (Planlar), ziyaretçi defteri (alt satır). */
+/** Online panels opened from World: account, add friend, friend islands, blueprint publishing (Blueprints), guestbook (bottom row). */
 export type WorldOnlinePanel = "account" | "friends" | "visits" | "publish" | "guestbook" | "showcase" | "discover";
 
 export interface WorldSource extends WorldActions {
@@ -132,17 +132,17 @@ const TAB_ICON: Readonly<Record<WorldTab, string>> = {
 };
 export const tabIcon = (t: WorldTab): string => TAB_ICON[t];
 
-/** Plan kodu alanı: boşlukları ve satır sonlarını atar (yapıştırma payı). */
+/** Blueprint code field: strips spaces and line breaks (paste tolerance). */
 export function cleanCode(raw: string): string {
   return raw.replace(/\s+/g, "");
 }
 
-/** Ödül uçuşu: kutlamada gösterilecek en çok açılım sayısı. */
+/** Reward flight: the most unlocks to show in the celebration. */
 export const LEVELUP_MAX_PICS = 6;
 
 export interface LevelUpUnlock {
   ref: string;
-  /** Küçük resmi olmayan açılım (düğme/özellik) için ikon kavramı. */
+  /** Icon concept for an unlock without a thumbnail (button/feature). */
   icon: string | null;
 }
 

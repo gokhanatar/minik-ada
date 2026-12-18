@@ -8,9 +8,9 @@
   import CardChip from "./CardChip.svelte";
   import { isSource, PLAN_CATEGORY_ICON, PLAN_CATEGORY_VIEWS, type DiscoverSource, type DiscoverView, type OnlineResult } from "./model";
 
-  // Keşfet (ADR 0010, docs/29 §3.11, docs/32 §3.7): yalnızca moderasyon ONAYLI ve yayındaki planlar. ARAMA YOK, serbest metin YOK:
-  // resimli kategorilerle göz atılır. Kitleyi sunucu belirler: 13 altı yalnız küratörlü ("çocuklara uygun") + arkadaş planları; yetişkin
-  // küratörlü + `public` onaylı. Puan/sıralama/oy yoktur. "Rafa al" planın kopyasını yerel rafa koyar (kaynak amblemiyle); raporla (B3).
+  // Discover (ADR 0010, docs/29 §3.11, docs/32 §3.7): only moderation-APPROVED, published blueprints. NO SEARCH, NO free text:
+  // browsing is by pictured categories. The server decides the audience: under 13 only curated ("suitable for children") + friends' blueprints; adult
+  // curated + `public` approved. No score/ranking/votes. "Rafa al" ("Add to shelf") puts a copy of the blueprint on the local shelf (with the source emblem); report (B3).
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<DiscoverView>(args["source"]) ? (args["source"] as DiscoverSource) : null));
@@ -41,7 +41,7 @@
       <IconButton icon="icon.nav.me" size={TARGET} variant="confirm" label={m.t("ui.online.publish.ask_parent")} attention sleep={busy} onpress={() => run(() => source.openConsent())} />
     </div>
   {:else}
-    <!-- Kategoriler: kapalı küme, resimli; "tümü" = seçimi kaldır. Arama kutusu yoktur. -->
+    <!-- Categories: closed set, pictured; "all" = clear the selection. There is no search box. -->
     <div class="cats" role="group" aria-label={m.t("ui.online.category.title")} data-categories>
       <IconButton icon="icon.world.discover" size={48} label={m.t("ui.online.category.all")} pressed={view.category === null} sleep={busy} onpress={() => run(() => source.pick(null))} />
       {#each PLAN_CATEGORY_VIEWS as c (c)}

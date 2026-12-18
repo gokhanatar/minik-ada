@@ -28,7 +28,7 @@
   let showGrid = $state(false);
   let collapsed = $state(false);
 
-  // 200 DOM düğümlü envanter taklidi: HUD açık/kapalı kare maliyetini ölçmek için (docs/37).
+  // Mock inventory with 200 DOM nodes: to measure the frame cost of the HUD open/closed (docs/37).
   const tiles = Array.from({ length: 48 }, (_, i) => i);
 
   onMount(() => {

@@ -3,7 +3,7 @@ import { creationFixture } from "@minik/testkit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { planFileOf, planShelf } from "./plan-shelf";
 
-/** Yayın adayları ve plan dosyası: gerçek bir yaratımdan kaydedilen plan. */
+/** Publishing candidates and blueprint file: a blueprint saved from a real creation. */
 let fx: ReturnType<typeof creationFixture>;
 beforeAll(() => {
   fx = creationFixture({ copies: 0 });

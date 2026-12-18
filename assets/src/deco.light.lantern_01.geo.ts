@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Fener: torna gövde (taban, ışıklı cam, sivri çatı), tepede yarım halka sap.
+// Lantern: lathe body (base, glowing glass, pointed roof), half-ring handle on top.
 export default defineRecipe({
   id: "deco.light.lantern_01",
   kitVer: 1,

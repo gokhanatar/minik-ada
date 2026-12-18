@@ -1,7 +1,7 @@
-// Istemci (packages/services-firebase) + sunucu islevleri sozlesme testi, yerel emulatorle:
-// `pnpm --filter @minik/server test:contract`. GERCEK PROJEYE BAGLANMAZ (proje `demo-minik`, deploy yok).
-// Once islevler paketlenir (build:functions), sonra Auth+Functions+Firestore+Storage emulatoru ayaga kalkar
-// ve `MINIK_FIREBASE_EMULATOR=1` ile sozlesme testi kosar. Java 21+ gerekir.
+// Contract test of the client (packages/services-firebase) + server functions, with the local emulator:
+// `pnpm --filter @minik/server test:contract`. NEVER CONNECTS TO A REAL PROJECT (project `demo-minik`, no deploy).
+// First the functions are bundled (build:functions), then the Auth+Functions+Firestore+Storage emulator starts up
+// and the contract test runs with `MINIK_FIREBASE_EMULATOR=1`. Requires Java 21+.
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -37,7 +37,7 @@ if (chosen !== "java") {
   env.PATH = `${join(home, "bin")}${process.platform === "win32" ? ";" : ":"}${env.PATH}`;
 }
 
-// Emulatorun istedigi parametre/gizli degerleri: yalniz sahte test degerleri (gitignore'da; depoya girmez).
+// Parameter/secret values the emulator asks for: fake test values only (gitignored; never committed).
 writeFileSync(
   join(root, "functions", ".env.demo-minik"),
   ["MINIK_BUNDLE_ID=app.minik.test", "MINIK_ANDROID_PACKAGE=app.minik.test", "MINIK_APPLE_ISSUER_ID=test-issuer", "MINIK_APPLE_KEY_ID=test-key", `MINIK_APPLE_ROOT_SHA256=${"00".repeat(32)}`, "MINIK_APPLE_ENV=sandbox", "MINIK_EMULATOR_FAKE_STORE=1", ""].join(String.fromCharCode(10)),

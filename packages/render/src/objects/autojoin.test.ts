@@ -6,7 +6,7 @@ const N = JOIN_N;
 const W = JOIN_W;
 const S = JOIN_S;
 
-/** Kanonik kolları yaw kadar döndür (render/core formülü: yerel +x -> (cos, -sin), yerel +z -> (sin, cos)). */
+/** Rotate canonical arms by yaw (render/core formula: local +x -> (cos, -sin), local +z -> (sin, cos)). */
 function armsAt(canon: number, yaw: number): number {
   const r = (yaw * Math.PI) / 180;
   let m = 0;
@@ -67,17 +67,17 @@ describe("otomatik köşe birleşimi: komşuluk maskesi tablosu (docs/16 §3.6)"
     expect(g.mask(fence(0, 0))).toBe(E | N);
     expect(g.resolve(fence(0, 0))).toEqual({ shape: 3, yaw: 0 });
     expect(g.resolve(fence(1, 0, 0, "fence", 90))).toEqual({ shape: 1, yaw: 180 });
-    // Tekil parça kayıttaki yaw'ını korur.
+    // A single piece keeps the yaw from its record.
     expect(g.resolve(fence(5, 5, 0, "fence", 90))).toEqual({ shape: 0, yaw: 90 });
-    // Serbest konumlu (hücre ortasında olmayan) ya da eğik parça birleşmez.
+    // A freely positioned (not at a cell center) or tilted piece does not join.
     expect(g.mask({ family: "fence", x: 4, y: 0, z: 8, yaw: 0 })).toBe(0);
     expect(g.mask({ family: "fence", x: 8, y: 0, z: 8, yaw: 45 })).toBe(0);
   });
 
   it("pivot düzeltmesi: kollu şekilde kol ucu yarım parça boyuna oturur, simetrik eksende kayma yok", () => {
-    // Köşe (+x, +z kollar): normalleştirilmiş kutu [-0.29, 0.29]; kol ucu 0.5'e gelmeli.
+    // Corner (+x, +z arms): normalized box [-0.29, 0.29]; the arm tip must reach 0.5.
     expect(joinOffset(3, { min: [-0.29, 0, -0.29], max: [0.29, 1, 0.29] }, 0.5)).toEqual([0.5 - 0.29, 0.5 - 0.29]);
-    // T (+x, -x, +z): x simetrik, yalnız z kayar.
+    // T (+x, -x, +z): x is symmetric, only z shifts.
     const [dx, dz] = joinOffset(4, { min: [-0.5, 0, -0.29], max: [0.5, 1, 0.29] }, 0.5);
     expect(dx).toBe(0);
     expect(dz).toBeCloseTo(0.21, 9);

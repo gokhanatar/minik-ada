@@ -30,8 +30,8 @@ import {
 import type { PlacementStatus } from "@minik/core";
 
 /**
- * Ses tahtası (geliştirici sayfası): tüm prosedürel sesleri tek tek çalar; ürün sahibi
- * dinleme onayı buradan verilir (docs/34 §3.12, G8). Oyun durumuna dokunmaz.
+ * Sound board (developer page): plays every procedural sound one by one; the product owner
+ * gives listening sign-off here (docs/34 §3.12, G8). Does not touch game state.
  */
 
 let volume: VolumeSettings = { ...DEFAULT_VOLUME, levels: { ...DEFAULT_VOLUME.levels } };
@@ -128,7 +128,7 @@ function select<T extends string>(parent: HTMLElement, options: readonly T[], na
   return s;
 }
 
-// ---------- Üst çubuk: kilit ve ses kaydırıcıları ----------
+// ---------- Top bar: unlock and volume sliders ----------
 document.getElementById("unlock")!.onclick = () => void engine.unlock();
 const statusEl = document.getElementById("status")!;
 const sliders = document.getElementById("sliders")!;
@@ -155,7 +155,7 @@ const addSlider = (name: string, get: () => number, set: (v: number) => void): v
 addSlider("Ana ses", () => volume.master, (v) => (volume = { ...volume, master: v }));
 for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (volume = { ...volume, levels: { ...volume.levels, [b]: v } }));
 
-// ---------- Malzeme sesleri ----------
+// ---------- Material sounds ----------
 {
   const s = section("Malzeme sesleri", "Her nesne malzemesine göre ses çıkarır. Her basışta 4 varyanttan sıradaki çalar (perde +/- 1 yarım ton, kazanç +/- 1.5 dB).");
   const sz = row(s, "Boyut");
@@ -180,7 +180,7 @@ for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (v
   button(lad, "Ara ver (sıfırla)", () => director.ladder.reset());
 }
 
-// ---------- 10 yerleştirme durumu ----------
+// ---------- 10 placement states ----------
 {
   const s = section(
     "Yerleştirme durumları (10)",
@@ -200,7 +200,7 @@ for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (v
   button(g, "Onaylı yerleştirme (tahta + dizi 1)", () => play("build.place", { material: "wood", ladderStep: 1 }));
 }
 
-// ---------- Arayüz ----------
+// ---------- UI ----------
 {
   const s = section("Arayüz", "Tek arayüz çalgısı (yumuşak ahşap + keçe), müziğin tonunda. Olmadı tınısı yumuşak ve alçaktır; yanlış zili yoktur.");
   const r = row(s, "Düğmeler");
@@ -222,7 +222,7 @@ for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (v
   for (const n of [1, 5, 20, 100, 1000]) button(w, `${n}`, () => play("ui.reward", { amount: n }));
 }
 
-// ---------- İnşa ----------
+// ---------- Construction ----------
 {
   const s = section("İnşa araçları", "Döndür, ölçekle, çoğalt, aynala, boya, sakla, sil, geri al / yinele ve kutudan çıkma.");
   const r = row(s, "Araçlar");
@@ -248,7 +248,7 @@ for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (v
   button(big, "Yükseltme", () => play("build.upgrade", { material: "stone" }));
 }
 
-// ---------- Çevre ve kutlamalar ----------
+// ---------- Ambience and celebrations ----------
 {
   const s = section("Çevre ve kutlamalar", "Toplama sesleri ve 2-4 sn'lik kutlama cümleleri; hepsi müzikle aynı tonda, müziği kesmeden üstüne biner.");
   const r = row(s, "Toplama");
@@ -265,7 +265,7 @@ for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (v
   button(e, "İnci", () => play("event.pearl"));
 }
 
-// ---------- Mırıltı dili ----------
+// ---------- Murmur language ----------
 {
   const s = section("Mırıltı dili", "Karakterler sözcük değil hece dizisiyle konuşur; her karakterin sesi tohumundan gelir, her dilde aynıdır. Aynı tohum + satır her zaman aynı mırıltıyı verir.");
   let kind: VoiceKind = "adult";
@@ -303,7 +303,7 @@ for (const b of BUSES) addSlider(BUS_NAMES[b], () => volume.levels[b], (v) => (v
   button(ex, "Oyuncu ünlemi", () => play("char.exclaim", { voiceSeed: seed, lineSeed: ++line }));
 }
 
-// ---------- Katmanlı müzik ----------
+// ---------- Layered music ----------
 {
   const s = section(
     "Katmanlı müzik",

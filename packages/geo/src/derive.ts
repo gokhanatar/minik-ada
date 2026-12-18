@@ -12,23 +12,23 @@ import {
   U_PER_M,
 } from "./quality";
 
-/** Tamsayı U kutusu (K8). */
+/** Integer U box (K8). */
 export interface BoxU {
   readonly min: readonly [number, number, number];
   readonly max: readonly [number, number, number];
 }
 
 export interface Footprint {
-  /** Hücre sayısı (x). */
+  /** Cell count (x). */
   readonly w: number;
-  /** Hücre sayısı (z). */
+  /** Cell count (z). */
   readonly d: number;
-  /** Satır öncelikli (z satır, x sütun), 1 = dolu. */
+  /** Row-major (z row, x column), 1 = filled. */
   readonly mask: readonly number[];
   readonly full: boolean;
-  /** Izgaranın pivota göre en küçük köşesi (U). */
+  /** Smallest corner of the grid relative to the pivot (U). */
   readonly origin: readonly [number, number];
-  /** Pivot paritesi tutuyor mu (tek boyut hücre ortası, çift boyut hücre kenarı). */
+  /** Whether the pivot parity holds (odd size at a cell center, even size at a cell edge). */
   readonly parityOk: boolean;
 }
 
@@ -43,7 +43,7 @@ export interface SocketU {
 }
 
 const toU = (m: number) => m * U_PER_M;
-/** Ayak izine yalnızca tabanı bu yüksekliğin (0.5 m) altında başlayan kutular girer. */
+/** Only boxes whose base starts below this height (0.5 m) go into the footprint. */
 export const FOOTPRINT_SLAB_U = 8;
 
 export function visualBoundsU(mesh: Mesh): BoxU {
@@ -66,8 +66,8 @@ export interface VoxelGrid {
 }
 
 /**
- * Katı voksellemesi (U uzayında, `size` U'luk hücre). Yüzey örneklemesi + dikey ışınla
- * sarım sayısı (iç içe geçen kapalı parçalarda da doğru dolum).
+ * Solid voxelization (in U space, cells of `size` U). Surface sampling + winding number with vertical rays
+ * (correct fill for interpenetrating closed parts too).
  */
 export function voxelize(mesh: Mesh, size = COLL_VOXEL_U): VoxelGrid {
   const vb = visualBoundsU(mesh);
@@ -86,7 +86,7 @@ export function voxelize(mesh: Mesh, size = COLL_VOXEL_U): VoxelGrid {
     const g = (k: number): Vec3 => [toU(P[k * 3]!), toU(P[k * 3 + 1]!), toU(P[k * 3 + 2]!)];
     return [g(I[t]!), g(I[t + 1]!), g(I[t + 2]!)];
   };
-  // 1) yüzey: üçgen içi örnekler, normalin tersine hafif içeri itilerek
+  // 1) surface: samples inside triangles, pushed slightly inward against the normal
   for (let t = 0; t < I.length; t += 3) {
     const [a, b, c] = tri(t);
     const fn = v3.cross(v3.sub(b, a), v3.sub(c, a));
@@ -103,7 +103,7 @@ export function voxelize(mesh: Mesh, size = COLL_VOXEL_U): VoxelGrid {
       }
     }
   }
-  // 2) iç: her sütun merkezinden yukarı ışın, sarım sayısı > 0 olan aralıklar
+  // 2) interior: an upward ray from each column center, intervals with winding number > 0
   const tris: { a: Vec3; b: Vec3; c: Vec3; ny: number; x0: number; x1: number; z0: number; z1: number }[] = [];
   for (let t = 0; t < I.length; t += 3) {
     const [a, b, c] = tri(t);
@@ -144,19 +144,19 @@ export function voxelize(mesh: Mesh, size = COLL_VOXEL_U): VoxelGrid {
   return { origin: o, size, n, occ };
 }
 
-type VBox = [number, number, number, number, number, number]; // x0 y0 z0 x1 y1 z1 (üst sınır hariç)
+type VBox = [number, number, number, number, number, number]; // x0 y0 z0 x1 y1 z1 (upper bound exclusive)
 
 export interface CollisionResult {
   readonly boxes: BoxU[];
-  /** 4 kutuda da boşluk oranı tutmadıysa true (bilgi; hata değil). */
+  /** true if the empty-space ratio did not hold even with 4 boxes (informational; not an error). */
   readonly coarse: boolean;
 }
 
-/** docs/48 §3.4: 1..4 AABB, boşluk oranı <= %25, görsel sınırdan 1 U içeri. */
+/** docs/48 §3.4: 1..4 AABBs, empty-space ratio <= 25%, 1 U inside the visual bounds. */
 export function deriveCollision(mesh: Mesh, grid: VoxelGrid = voxelize(mesh)): CollisionResult {
   const { n, occ } = grid;
   const [nx, ny, nz] = n;
-  // 3B önek toplamı
+  // 3D prefix sum
   const S = new Int32Array((nx + 1) * (ny + 1) * (nz + 1));
   const si = (x: number, y: number, z: number) => x + (nx + 1) * (y + (ny + 1) * z);
   for (let z = 1; z <= nz; z++) {
@@ -211,7 +211,7 @@ export function deriveCollision(mesh: Mesh, grid: VoxelGrid = voxelize(mesh)): C
     let bestCost = Infinity;
     let bestGood = -1;
     for (let a = 0; a < 3; a++) {
-      // ince dilim kutuları üretmemek için her parça en az 2 voksel kalın
+      // each piece is at least 2 voxels thick to avoid producing thin slice boxes
       for (let c = b[a]! + 2; c <= b[a + 3]! - 2; c++) {
         const L: VBox = [...b];
         L[a + 3] = c;
@@ -228,7 +228,7 @@ export function deriveCollision(mesh: Mesh, grid: VoxelGrid = voxelize(mesh)): C
         }
       }
     }
-    // hacim azalmıyorsa yalnızca en az bir parçayı "iyi" yapan bölmeye izin ver (masa: tabla + bacaklar)
+    // if the volume does not shrink, only allow a split that makes at least one piece "good" (table: top + legs)
     if (!best || bestCost > vol(b) || (bestCost === vol(b) && bestGood < 1)) break;
     boxes = [...boxes.slice(0, pick), best[0], best[1], ...boxes.slice(pick + 1)];
   }
@@ -254,11 +254,11 @@ export function deriveCollision(mesh: Mesh, grid: VoxelGrid = voxelize(mesh)): C
 }
 
 /**
- * Ayak izi (docs/48 §3.4): çarpışma kutularının xz izdüşümü 16 U hücrelere; hücrenin
- * >= %25'i doluysa dolu. Pivot paritesine uyan hizalama seçilir.
+ * Footprint (docs/48 §3.4): the xz projection of the collision boxes onto 16 U cells; a cell is filled
+ * if >= 25% of it is covered. The alignment that matches the pivot parity is chosen.
  */
 export function deriveFootprint(all: readonly BoxU[]): Footprint {
-  // zemin katmanındaki kutular (taç, şemsiye kubbesi, posta kutusu gövdesi zemini işgal etmez)
+  // boxes in the ground layer (a canopy, umbrella dome or mailbox body does not occupy the ground)
   const floor = all.reduce((m, q) => Math.min(m, q.min[1]), Infinity);
   const grounded = all.filter((b) => b.min[1] < floor + FOOTPRINT_SLAB_U);
   const boxes = grounded.length > 0 ? grounded : all;
@@ -270,7 +270,7 @@ export function deriveFootprint(all: readonly BoxU[]): Footprint {
     z0 = Math.min(z0, b.min[2]);
     z1 = Math.max(z1, b.max[2]);
   }
-  // 1 U çözünürlükte xz kapsama haritası
+  // xz coverage map at 1 U resolution
   const W = x1 - x0, D = z1 - z0;
   const cov = new Uint8Array(Math.max(1, W * D));
   for (const b of boxes) {
@@ -283,7 +283,7 @@ export function deriveFootprint(all: readonly BoxU[]): Footprint {
   const cands: Cand[] = [];
   for (const ox of [8, 0]) {
     for (const oz of [8, 0]) {
-      // hücre cx = [ox + 16cx, ox + 16cx + 16); ox = 8 ise pivot hücre ortasında
+      // cell cx = [ox + 16cx, ox + 16cx + 16); if ox = 8 the pivot is at a cell center
       const cx0 = Math.floor((x0 - ox) / 16), cx1 = Math.ceil((x1 - ox) / 16);
       const cz0 = Math.floor((z0 - oz) / 16), cz1 = Math.ceil((z1 - oz) / 16);
       const filled: [number, number][] = [];
@@ -313,15 +313,15 @@ export function deriveFootprint(all: readonly BoxU[]): Footprint {
     }
   }
   if (cands.length === 0) return { w: 1, d: 1, mask: [1], full: true, origin: [-8, -8], parityOk: true };
-  // ayak izi yukarı yuvarlanır (plan §4.6): dışarıda kalan kapsama en az olan hizalama
+  // the footprint rounds up (plan §4.6): the alignment with the least coverage left outside
   cands.sort((a, b) => Number(b.parityOk) - Number(a.parityOk) || a.spill - b.spill || a.area - b.area);
   const c = cands[0]!;
   return { w: c.w, d: c.d, mask: c.mask, full: c.mask.every((m) => m === 1), origin: c.origin, parityOk: c.parityOk };
 }
 
 /**
- * Düz yüz soketleri: yukarı bakan (1 derece içinde), bağlantılı, alanı >= 64 U^2 yüz kümeleri;
- * küme merkezinde `flat` soket. Üstü 4 U içinde kapalı olanlar atılır.
+ * Flat face sockets: connected face clusters facing up (within 1 degree) with area >= 64 U^2;
+ * a `flat` socket at the cluster center. Those blocked within 4 U above are dropped.
  */
 export function deriveFlatSockets(mesh: Mesh): SocketU[] {
   const P = mesh.positions, I = mesh.indices;
@@ -333,7 +333,7 @@ export function deriveFlatSockets(mesh: Mesh): SocketU[] {
     const l = v3.len(fn);
     if (l > 0 && fn[1] / l >= cos1) up.push(t);
   }
-  // bağlantılı bileşenler (konumu çakışan köşeler üzerinden)
+  // connected components (via vertices at the same position)
   const key = (k: number) => `${Math.round(P[k * 3]! * 1e4)},${Math.round(P[k * 3 + 1]! * 1e4)},${Math.round(P[k * 3 + 2]! * 1e4)}`;
   const parent = up.map((_, i) => i);
   const find = (i: number): number => {

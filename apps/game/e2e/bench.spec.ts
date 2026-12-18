@@ -3,11 +3,11 @@ import { openGame, waitFrames, watch, type MinikHandle } from "./helpers/game";
 import { snap, writeReport } from "./helpers/screenshot";
 
 /**
- * 5000 nesneli kıyas (docs/66 İP-17 madde 6; docs/37 §3.14 S-5K): geliştirici `setBench(5000)`
- * sentetik adası (kayda yazılmaz). Ölçülen: birleştirme bitince 5 sn ortalama fps, kare süresi
- * yüzdelikleri, JS yığını (Chromium `performance.memory`), çizim çağrısı ve chunk sayaçları.
- * Yazılım işleyicide (SwiftShader) fps cihaz değerini temsil etmez; rapor eğilim izlemek içindir.
- * Eşik yalnız "çöküş yok, kareler akıyor" düzeyindedir; cihaz eşiği (min 30 fps) cihaz testinde.
+ * 5000-object benchmark (docs/66 İP-17 item 6; docs/37 §3.14 S-5K): developer `setBench(5000)`
+ * synthetic island (not written to the save). Measured: 5 s average fps after merging finishes, frame time
+ * percentiles, JS heap (Chromium `performance.memory`), draw call and chunk counters.
+ * On a software renderer (SwiftShader) fps does not represent device values; the report is for tracking trends.
+ * The threshold is only at the "no crash, frames keep flowing" level; the device threshold (min 30 fps) is in device testing.
  */
 const N = 5000;
 const SAMPLE_MS = 5000;

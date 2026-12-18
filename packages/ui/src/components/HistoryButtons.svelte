@@ -4,17 +4,17 @@
   import IconButton from "./IconButton.svelte";
 
   /**
-   * Geri al / yinele (plan §4.10): dokun = 1 adım; basılı tut = neyin geri alınacağını
-   * gösteren balon (çekirdeğin `labelKey`'i). RTL'de ikonlar ve yerleri aynalanır (docs/45 §3.9).
-   * Yinele her kademede yalnızca geri alınmış adım varken belirir (docs/14 §3.3; HUD alan bütçesi %15).
+   * Undo / redo (plan §4.10): tap = 1 step; press-and-hold = a bubble showing what will be undone
+   * (the core's `labelKey`). In RTL the icons and their positions are mirrored (docs/45 §3.9).
+   * Redo appears at every tier only while there is an undone step (docs/14 §3.3; HUD area budget 15%).
    */
   const m = useModel();
   let bubble = $state<"undo" | "redo" | null>(null);
 
   const h = $derived(m.history);
-  // Karo (etiket kutunun içinde): HUD alan bütçesi için kutu 56 x 56 (Kolay Yapı dahil; hedef >= 48 dp).
+  // Tile (label inside the box): the box is 56 x 56 for the HUD area budget (Easy Build included; target >= 48 dp).
   const size = 56;
-  // Arazi aracı modunun çubuğunda kendi geri al/yinele düğmeleri var: üstteki çift düğme gizlenir (iki katman üst üste binmesin).
+  // The terrain tool mode's bar has its own undo/redo buttons: the pair at the top is hidden (so the two layers do not overlap).
   const terrainMode = $derived(m.panels.some((p) => p.id === "terrain"));
   const showRedo = $derived(h.redoCount > 0);
 

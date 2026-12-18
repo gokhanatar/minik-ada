@@ -14,17 +14,17 @@ describe("Türkçe büyük/küçük harf (docs/45 §3.11)", () => {
   });
 
   it("sonuç cihaz dilinden bağımsızdır (yardımcı her zaman caseLocale kullanır)", () => {
-    // Cihaz dili tr/en/az/lt olsa da çağrı caseLocale ile yapıldığı için sonuç aynıdır.
+    // Even if the device language is tr/en/az/lt, the result is the same because the call uses caseLocale.
     const results = ["tr", "en", "az", "lt"].map(() => upper(SRC, "tr"));
     expect(new Set(results).size).toBe(1);
-    // Yerelsiz dönüşüm yanlış sonuç verir (kuralın gerekçesi).
+    // A locale-less conversion gives the wrong result (the reason for the rule).
     expect("i".toUpperCase()).toBe("I");
   });
 });
 
 describe("grafem", () => {
   it("birleşik grafemi tek sayar, ortasından kırmaz", () => {
-    const flag = `e${String.fromCharCode(0x301)}`; // e + birleşen akut
+    const flag = `e${String.fromCharCode(0x301)}`; // e + combining acute
     expect(graphemeLength(`a${flag}b`)).toBe(3);
     expect(truncateGraphemes(`a${flag}b`, 2)).toBe(`a${flag}`);
     expect(graphemes("çiğ")).toEqual(["ç", "i", "ğ"]);

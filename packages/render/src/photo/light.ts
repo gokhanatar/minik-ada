@@ -1,23 +1,23 @@
 import type { Vec3 } from "../camera/rig";
 
 /**
- * Foto modu ışığı (docs/31 §3.3, K16): gün evresi ve hava serbest seçilir, oyun durumuna yazılmaz.
- * Gün içi konum 0..1439 (1.440 adım); güneş yönü ve renkler anahtar kareler arasında ara değerlenir.
- * Saf; Babylon bilmez (uygulama sonucu ışıklara kopyalar).
+ * Photo mode lighting (docs/31 §3.3, K16): time of day and weather are chosen freely and never
+ * written to game state. Time of day 0..1439 (1,440 steps); sun direction and colors are interpolated
+ * between keyframes. Pure; knows nothing of Babylon (the app copies the result to the lights).
  */
 
 export type LightPhase = "sunrise" | "day" | "sunset" | "night";
 export type PhotoWeather = "clear" | "partly" | "fog" | "rain" | "snow";
 
 export const DAY_POS_MAX = 1439;
-/** Dört büyük düğmenin gün içi konumu. */
+/** Time-of-day positions of the four big buttons. */
 export const PHASE_DAY_POS: Readonly<Record<LightPhase, number>> = { sunrise: 390, day: 720, sunset: 1110, night: 1380 };
 
 type RGB = [number, number, number];
 
 interface Key {
   m: number;
-  /** Güneş (gece: ay) yükseliş açısı, derece. */
+  /** Sun (moon at night) elevation angle, degrees. */
   elev: number;
   sun: RGB;
   sunI: number;
@@ -29,7 +29,7 @@ interface Key {
 
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 
-// Palet tonlarına yakın anahtarlar (docs/35); gün ortası oyunun varsayılan ışığıyla aynı.
+// Keys close to the palette tones (docs/35); midday matches the game's default lighting.
 const KEYS: readonly Key[] = [
   { m: 0, elev: 40, sun: hex("#8FA6D9"), sunI: 0.25, hemiI: 0.35, sky: hex("#6F7FB8"), ground: hex("#2E2C45"), clear: hex("#27304F") },
   { m: 330, elev: 4, sun: hex("#F2A877"), sunI: 0.35, hemiI: 0.45, sky: hex("#E9B9B0"), ground: hex("#5A4E66"), clear: hex("#E7B7A8") },
@@ -42,7 +42,7 @@ const KEYS: readonly Key[] = [
 ];
 
 export interface PhotoLight {
-  /** Işığın yönü (güneşten sahneye), birim vektör. */
+  /** Light direction (from the sun toward the scene), unit vector. */
   sunDir: Vec3;
   sunColor: RGB;
   sunIntensity: number;
@@ -50,10 +50,10 @@ export interface PhotoLight {
   hemiSky: RGB;
   hemiGround: RGB;
   clearColor: RGB;
-  /** 0 = sis yok. */
+  /** 0 = no fog. */
   fogDensity: number;
   fogColor: RGB;
-  /** Fenerler yanık mı (otomatik: gece ve gün batımı sonu). */
+  /** Whether the lanterns are lit (automatic: at night and at the end of sunset). */
   lampsOn: boolean;
 }
 
@@ -69,8 +69,8 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const lerp3 = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 /**
- * Işık: `dayPos` gün içi konum, `sunYaw` güneşin pusula açısı (0..359, 15° adım; gölgeyi kadraja
- * göre çevirmek için). Hava ön ayarı yoğunlukları ve sisi değiştirir.
+ * Lighting: `dayPos` time of day, `sunYaw` the sun's compass angle (0..359, 15° steps; for turning the
+ * shadows to suit the framing). The weather preset changes intensities and fog.
  */
 export function photoLight(dayPos: number, sunYaw: number, weather: PhotoWeather = "clear", lamps: "auto" | "on" | "off" = "auto"): PhotoLight {
   const m = Math.min(DAY_POS_MAX, Math.max(0, Math.round(dayPos)));

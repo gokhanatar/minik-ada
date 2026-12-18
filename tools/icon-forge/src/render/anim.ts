@@ -1,4 +1,4 @@
-// Animasyon tanımı -> CSS @keyframes (docs/35 §3.11). İlk kare = statik ikon.
+// Animation definition -> CSS @keyframes (docs/35 §3.11). First frame = static icon.
 import { fmt } from "../grammar/geom.ts";
 import type { Ease, Key, Recipe } from "../recipe.ts";
 
@@ -9,7 +9,7 @@ export const EASE: Record<Ease, string> = {
   out: "cubic-bezier(0.33,1,0.68,1)",
   in: "cubic-bezier(0.32,0,0.67,0)",
   inout: "cubic-bezier(0.65,0,0.35,1)",
-  // esnek bitiş: yaklaşık %8 aşım
+  // springy ending: roughly 8% overshoot
   back: "cubic-bezier(0.34,1.4,0.64,1)",
 };
 
@@ -50,7 +50,7 @@ export function animCss(r: Recipe, pre: string): string {
       css.push(`${root}.is-hold ${cls}{animation:${h} ${HOLD_CYCLE_MS}ms linear infinite both}`);
     }
   }
-  // Azaltılmış hareket: durağan kare (ilk kare = statik ikon)
+  // Reduced motion: a still frame (first frame = static icon)
   css.push(`@media (prefers-reduced-motion:reduce){${root} *{animation:none!important}}`);
   return css.join("");
 }

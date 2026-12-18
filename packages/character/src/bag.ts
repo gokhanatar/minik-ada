@@ -8,9 +8,10 @@ import { B, rigid, type Weight2 } from "./skeleton";
 import { channelsOf, num, type PartDef } from "./types";
 
 /**
- * Çanta (docs/13 §3.5): askı, etkin yüzey (en dış giysi) üzerinde omuzdan karşı kalçaya en kısa
- * yol (Dijkstra + düzleştirme) boyunca süpürülen şerittir; ağırlığını yüzey adresinden alır
- * (yüzeyi izler). Bel çantası bel hattı halkası + önde kese. Kese gövdesi kalçaya rijit.
+ * Bag (docs/13 §3.5): the strap is a ribbon swept along the shortest path (Dijkstra + smoothing)
+ * on the effective surface (outermost garment) from the shoulder to the opposite hip; it takes its
+ * weights from the surface address (it follows the surface). The waist bag is a waistline ring + a
+ * pouch at the front. The pouch body is rigid to the hip.
  */
 
 export const STRAP_GAP = 0.4;
@@ -21,7 +22,7 @@ export interface UV {
   v: number;
 }
 
-/** Etkin gövde yüzeyi üzerinde (u, v) adresli nokta ve normal. */
+/** Point and normal addressed by (u, v) on the effective body surface. */
 export function eff(f: OffsetField, u: number, v: number, extra = 0): { p: V3; n: V3; base: V3 } {
   const s = seg("torso");
   const vv = ((v % 1) + 1) % 1;
@@ -29,7 +30,7 @@ export function eff(f: OffsetField, u: number, v: number, extra = 0): { p: V3; n
   return { p: vec.madd(p, n, f.top("torso", u, vv) + extra), n, base: p };
 }
 
-/** Izgara üzerinde Dijkstra; `allow` düğüm süzgeci. Dönen yol (u, v sarılmamış). */
+/** Dijkstra on the grid; `allow` is a node filter. Returned path (u, v unwrapped). */
 export function geodesic(f: OffsetField, a: UV, b: UV, allow: (p: RV3) => boolean): UV[] {
   const { rows, cols } = f.grid("torso");
   const R = rows.length;
@@ -81,7 +82,7 @@ export function geodesic(f: OffsetField, a: UV, b: UV, allow: (p: RV3) => boolea
   path.reverse();
   path[0] = { ...a };
   path[path.length - 1] = { ...b };
-  // v sarmasını aç
+  // unwrap v
   for (let i = 1; i < path.length; i++) {
     let v = path[i]!.v;
     while (v - path[i - 1]!.v > 0.5) v -= 1;
@@ -122,7 +123,7 @@ export function resample(f: OffsetField, pts: UV[], n: number): UV[] {
   return out;
 }
 
-/** Şerit: merkez yolu boyunca, genişlik yüzeyde (u, v) Jakobyeniyle açılır. */
+/** Ribbon: along the center path, the width opens on the surface via the (u, v) Jacobian. */
 export function ribbon(f: OffsetField, path: UV[], width: number, color: number, acc: MeshAcc, samples: FitSample[], tag: string): void {
   const s = seg("torso");
   const n = path.length;
@@ -134,7 +135,7 @@ export function ribbon(f: OffsetField, path: UV[], width: number, color: number,
     const qa = path[Math.max(0, i - 1)]!, qb = path[Math.min(n - 1, i + 1)]!;
     const T = vec.norm(vec.sub(eff(f, qb.u, qb.v).p, eff(f, qa.u, qa.v).p));
     const side = vec.norm(vec.cross(a.n, T));
-    // side yönünü (du, dv) adımına çevir
+    // convert the side direction to a (du, dv) step
     const eps = 1e-3;
     const pu = vec.scale(vec.sub(s.point(clamp(q.u + eps, 0, 1), mod1(q.v)), s.point(clamp(q.u - eps, 0, 1), mod1(q.v))), 1 / (2 * eps));
     const pv = vec.scale(vec.sub(s.point(q.u, mod1(q.v + eps)), s.point(q.u, mod1(q.v - eps))), 1 / (2 * eps));
@@ -178,21 +179,21 @@ export function addGeo(acc: MeshAcc, m: Mesh, origin: RV3, axes: readonly [RV3, 
 }
 
 export interface BagResult {
-  /** Kese (rijit) köşe aralığı. */
+  /** Vertex range of the pouch (rigid). */
   readonly pouch: { start: number; end: number; triStart: number; bone: number };
   readonly contacts: { p: V3; surface: V3 }[];
 }
 
-/** Kese: arka yüzü etkin yüzeye yaslı yuvarlatılmış kutu + kapak + toka. */
+/** Pouch: rounded box with its back face resting on the effective surface + flap + buckle. */
 function pouch(f: OffsetField, at: UV, size: V3, ch: { A: number; B: number; C: number }, acc: MeshAcc, _detail: 0 | 1): BagResult["pouch"] & { contact: { p: V3; surface: V3 } } {
   const start = acc.count;
   const triStart = acc.tris;
   const e = eff(f, at.u, at.v);
-  // gövde yan yüzeyinde dikey duran kese: yatay dışa normal
+  // pouch standing vertically on the side surface of the body: horizontal outward normal
   const out = vec.norm([e.n[0], 0, e.n[2]]);
   const up: V3 = [0, 1, 0];
   const right = vec.norm(vec.cross(up, out));
-  // kese yükseklik boyunca alttaki en dış noktaya göre dışa itilir
+  // along its height the pouch is pushed outward relative to the outermost point beneath it
   let push = 0;
   for (const dy of [-size[1] / 2, 0, size[1] / 2]) {
     const uu = torsoUAtY(e.p[1] + dy);
@@ -217,7 +218,7 @@ function pouch(f: OffsetField, at: UV, size: V3, ch: { A: number; B: number; C: 
 export function buildBag(part: PartDef, colors: readonly number[] | undefined, f: OffsetField, detail: 0 | 1, acc: MeshAcc): BagResult {
   const p = part.fit.kind === "anchor" ? (part.fit.params ?? {}) : {};
   const ch = channelsOf(part, colors);
-  const kind = num(p, "kind", 0); // 0 çapraz, 1 bel
+  const kind = num(p, "kind", 0); // 0 crossbody, 1 waist
   const width = clamp(num(p, "strapW", 6), 5, 8);
   const samples: FitSample[] = [];
   const contacts: { p: V3; surface: V3 }[] = [];
@@ -234,7 +235,7 @@ export function buildBag(part: PartDef, colors: readonly number[] | undefined, f
     res = pc;
     contacts.push(pc.contact);
   } else {
-    // çapraz: sağ (D) omuz üstünden sol (S) kalça yanına
+    // crossbody: over the right (D) shoulder to the side of the left (S) hip
     const shoulderU = uAtRingA(23);
     const A: UV = { u: shoulderU, v: 0.75 };
     const hipY = 98;

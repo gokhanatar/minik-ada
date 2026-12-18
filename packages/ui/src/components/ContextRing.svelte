@@ -5,10 +5,10 @@
   import IconButton from "./IconButton.svelte";
 
   /**
-   * Bağlamsal halka (plan §5.3, docs/14 §3.5): seçili nesnenin araçları bir yay üzerinde.
-   * Kolay: döndür, renk, çoğalt, sakla, sil (64 dp). Serbest: + yükseklik (56 dp).
-   * Döndür: dokunuş bir adım, basılı tutma sürekli döner (bırakınca tek geri al adımı).
-   * Sil iki dokunuş ister (yıkıcı eylem onayı; yine de geri alınır, docs/19 §3.7 kural 8).
+   * Context ring (plan §5.3, docs/14 §3.5): the selected object's tools along an arc.
+   * Easy: rotate, color, duplicate, store, delete (64 dp). Free: + height (56 dp).
+   * Rotate: a tap is one step, press-and-hold rotates continuously (one undo step on release).
+   * Delete needs two taps (destructive action confirmation; still undoable, docs/19 §3.7 rule 8).
    */
   type Tool = "rotate" | "raise" | "color" | "duplicate" | "store" | "delete";
   const m = useModel();
@@ -83,7 +83,7 @@
   >
     {#each tools as t, i (t)}
       {@const s = layout.slots[i]!}
-      <!-- Yay konumu fiziksel ekran geometrisidir (el düzeni aynalar, dil yönü aynalamaz). -->
+      <!-- The arc position is physical screen geometry (handedness mirrors it, text direction does not). -->
       <div class="slot" style:transform={`translate(${s.x - dims.button / 2}px, ${s.y - dims.button / 2}px)`}>
         <IconButton
           icon={ICON[t]}
@@ -131,7 +131,7 @@
     pointer-events: none;
   }
   .ring-wrap.anchored .ring {
-    /* 3B izdüşümüne bağlı katman: konum fiziksel ekran pikselidir (docs/45 §3.9 istisnası). */
+    /* Layer tied to the 3D projection: positions are physical screen pixels (exception to docs/45 §3.9). */
     position: fixed;
     inset: 0 auto auto 0;
   }

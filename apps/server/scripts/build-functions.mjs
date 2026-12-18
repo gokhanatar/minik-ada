@@ -1,6 +1,6 @@
-// Functions paketini uretir: (1) icerik paketi `functions/content-pack.json`, (2) esbuild ile `functions/lib/index.js`.
-// Deploy ETMEZ. @minik/core ve @minik/schema pakete gomulur; firebase-* ve google-auth-library dis kalir
-// (functions/package.json'dan kurulur).
+// Builds the Functions bundle: (1) content pack `functions/content-pack.json`, (2) `functions/lib/index.js` with esbuild.
+// Does NOT deploy. @minik/core and @minik/schema are bundled in; firebase-* and google-auth-library stay external
+// (installed from functions/package.json).
 import { build } from "esbuild";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

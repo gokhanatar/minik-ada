@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GLYPH_IDS, GLYPHS, piePath } from "./glyphs";
 import { fillOf, FREE_TOOLS, HANDLE_KINDS, handleGlyph, INSTANT_TOOLS, MASTER_TOOLS, STEPS, toolsOfTier, toolsPortOf, boardPortOf, YAW_STEPS } from "./model";
 
-/** İP-11: araç sözleşmesinin saf kısımları (Svelte'siz). */
+/** İP-11: the pure parts of the tool contract (without Svelte). */
 
 const root = join(__dirname, "..", "..", "..", "..", "..", "locales", "tr");
 const ui = JSON.parse(readFileSync(join(root, "ui", "editor-tools.json"), "utf8")) as Record<string, string>;

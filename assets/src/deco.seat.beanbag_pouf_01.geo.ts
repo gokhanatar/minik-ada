@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Armut puf: geniş tombul gövde, ortası oturma çukuru, arkası hafif kabarık.
+// Beanbag pouf: wide chubby body with a seat hollow in the middle and a slightly raised back.
 const TONES = ["apricot", "sky", "grass"] as const;
 
 export default defineRecipe({

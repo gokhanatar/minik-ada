@@ -3,8 +3,8 @@ import { checkNameText, graphemeCount, tidyText } from "../../shared/name-filter
 import { NAME_MAX_GRAPHEMES } from "./model";
 
 /**
- * Yazılı ad (docs/14 §3.14, docs/33): en çok 24 grafem; süzgecin kendisi ortak saf modüldedir
- * (`shared/name-filter`, docs/32 §3.5) ve plan adı, içe aktarma da aynısını kullanır.
+ * Written name (docs/14 §3.14, docs/33): at most 24 graphemes; the filter itself lives in the shared pure module
+ * (`shared/name-filter`, docs/32 §3.5) and blueprint names and imports use the same one.
  */
 
 export { graphemeCount };

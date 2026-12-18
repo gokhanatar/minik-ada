@@ -1,4 +1,4 @@
-// Yerleştirme: OVERLAPPING / yumuşak çakışma (docs/35 §3.12)
+// Placement: OVERLAPPING / soft overlap (docs/35 §3.12)
 import { clay, part } from "../grammar/motifs.ts";
 import { disc, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

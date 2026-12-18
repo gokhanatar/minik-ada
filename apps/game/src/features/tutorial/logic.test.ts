@@ -23,7 +23,7 @@ describe("öğretici içeriği", () => {
       expect(s.network).toBe(false);
       expect(s.maxInputBlockMs).toBeLessThanOrEqual(3000);
       expect(Object.keys(s)).not.toContain("nameKey");
-      // Merdiven docs/61 §3.2: 0/6/14/25/45 sn; bağlamsal ipuçları yalnız 0 ve 3 sn (halka + parmak).
+      // Ladder per docs/61 §3.2: 0/6/14/25/45 s; contextual hints only at 0 and 3 s (ring + finger).
       expect(s.hints.map((h) => h.afterIdleSec).every((n) => [0, 3, 6, 14, 25, 45].includes(n))).toBe(true);
       if (s.tier === "context") expect(s.hints.map((h) => h.afterIdleSec).every((n) => n <= 3)).toBe(true);
     }
@@ -33,7 +33,7 @@ describe("öğretici içeriği", () => {
   it("çekirdek kısa ve sıralı: şişe, Ben, ev, bahçe, dekor, döndür, geri al, toplama (+ tepkisel geçersiz yer)", () => {
     const core = steps.filter((s) => s.tier === "core").map((s) => stepNo(s.id));
     expect(core).toEqual([1, 5, 6, 7, 8, 9, 10, 11, 12]);
-    // Toplam hedef tempo 8-10 dakika civarı; çekirdekte yaratım, parsel, Kafe, araştırma yok.
+    // Overall target pace around 8-10 minutes; no creation, parcel, Cafe or research in the core.
     expect(steps.filter((s) => s.tier === "core").every((s) => s.targetSec <= 600)).toBe(true);
   });
 
@@ -64,14 +64,14 @@ describe("plan", () => {
     g.finish("tut.arrive.bottle_01");
     p = g.doPlan();
     expect(p.active?.id).toBe("tut.self.outfit_05");
-    // Uygun olmayan adımın olayı sayılmaz (şişe daha açılmadan kıyafet olayı).
+    // The event of an ineligible step is not counted (an outfit event before the bottle is even opened).
     const g2 = game();
     expect(g2.doPlan(["character.equipped"]).finish.filter((f) => f.state === "done")).toEqual([]);
   });
 
   it("sıra dışı: ilk bina yapılınca önceki adımlar sessizce atlanır, ev adımı biter", () => {
     const g = game();
-    // Ev'i ipucundan önce kur (kutuyu yerleştirmek yerine bina durumu).
+    // Build the House before the hint (building state instead of placing the box).
     const store = g.store;
     store.dispatch({ type: "economy.grant", payload: { id: "cur.soft.sikke_01", n: 10, reason: "t" } }, "system");
     const root = store.getRoot();
@@ -85,7 +85,7 @@ describe("plan", () => {
     const skipped = p.finish.filter((f) => f.state === "skipped").map((f) => stepNo(f.id));
     expect(done).toContain("tut.build.house_box_06");
     expect(skipped).toEqual(expect.arrayContaining([1, 5]));
-    // Bağlamsal adımlar sıra dışı oynamayla atlanmaz.
+    // Contextual steps are not skipped by out-of-order play.
     expect(skipped.filter((n) => steps.find((s) => stepNo(s.id) === n)?.tier === "context")).toEqual([]);
   });
 
@@ -102,7 +102,7 @@ describe("plan", () => {
     const g = game();
     g.finish("tut.arrive.bottle_01", "skipped");
     expect(g.store.getRoot().player.flags["tut.arrive.bottle_01.skip"]).toBe(true);
-    // Ödülü ödenmemiş atlanan şişe dünyada kalır ("atlanan hedef kaybolmaz").
+    // A skipped bottle whose reward has not been paid stays in the world ("a skipped goal does not vanish").
     expect(wantedProps(g.store.getRoot(), steps, CAPS, content).some((w) => w.kind === "bottle")).toBe(true);
     const cp = () => g.store.getRoot().islands[0]!.cp;
     expect(cp()).toBe(0);

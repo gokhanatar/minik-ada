@@ -7,32 +7,32 @@
 
   interface Props {
     item: CatalogItem;
-    /** Ailede kaç seçenek var (kök dahil); 1'den büyükse karo aileyi temsil eder, dokununca şerit açılır. */
+    /** How many variants the family has (root included); if more than 1, the tile represents the family and tapping opens the strip. */
     options?: number;
-    /** Aile şeridi şu an bu karoya ait mi. */
+    /** Whether the family strip currently belongs to this tile. */
     open?: boolean;
     onopen?: () => void;
-    /** Aile karosunda: seçeneklerden biri yeni açıldı, henüz görülmedi ("yeni" noktası). */
+    /** On a family tile: one of the variants was just unlocked and not seen yet ("new" dot). */
     hasNew?: boolean;
   }
   let { item, options = 1, open = false, onopen, hasNew = false }: Props = $props();
   const family = $derived(options > 1 && onopen !== undefined);
   const m = useModel();
 
-  /** Katalog karosu 72 dp, Kolay Yapı'da 96 dp (docs/19 §3.9). */
+  /** Catalog tile 72 dp, 96 dp in Easy Build (docs/19 §3.9). */
   const tile = $derived(m.easy ? 96 : 72);
   const status = $derived(m.flags.statuses[item.ref] ?? null);
   const locked = $derived(status?.phase === "locked");
   const placed = $derived(status?.phase === "built");
   const stored = $derived(status?.phase === "stored");
-  // Kilitli varyant ölü düğme değil: basınca "az kaldı" balonu açılır (ilerleme çubuğu), yerleştirme denenmez.
+  // A locked variant is not a dead button: pressing opens an "almost there" bubble (progress bar); placement is not attempted.
   const earn = $derived(isProgressLocked(status));
   const pct = $derived(lockPercent(status?.gate));
   const fresh = $derived(status?.isNew === true || hasNew);
   let shown = $state(false);
   let btn: HTMLElement | undefined = $state();
   const fav = $derived(m.flags.favorites.has(item.ref));
-  // Saklı bina bedelsiz yeniden konur; kilitli silüette bedel yerine şart gösterilir.
+  // A stored building is placed again for free; a locked silhouette shows the requirement instead of the cost.
   const cost = $derived(costView(stored ? { ...item, cost: [] } : item, m.balances, m.deps.catalog));
   const thumb = $derived(m.thumbnail(item.ref, tile * 2));
   const name = $derived(m.t(item.nameKey));
@@ -48,7 +48,7 @@
             : m.t(cost.affordable ? "a11y.build.tile_ready" : "a11y.build.tile_missing", { name }),
   );
   const firstMiss = $derived(cost.lines.find((l) => !l.enough) ?? null);
-  // Balon dışında bir yere dokunulunca kapanır (zamanlayıcı yok).
+  // Closes when tapping anywhere outside the bubble (no timer).
   function away(e: PointerEvent) {
     if (shown && btn && !btn.contains(e.target as Node)) shown = false;
   }
@@ -71,15 +71,15 @@
     {#if thumb}
       <img src={thumb} alt="" draggable="false" />
     {:else}
-      <!-- Küçük resim yoksa palet renginde yuvarlak karo (metin/emoji yok). -->
+      <!-- Without a thumbnail, a round tile in the palette color (no text/emoji). -->
       <span class="blob" style:background={item.tint}></span>
     {/if}
     {#if family}
-      <!-- Seçenek yığını: üst üste iki karo çizgisi + sayı; metin yok. -->
+      <!-- Variant stack: two stacked tile outlines + a count; no text. -->
       <span class="stack" aria-hidden="true"><span class="n" dir="ltr">{m.number(options)}</span></span>
     {/if}
     {#if fresh}
-      <!-- "Yeni" noktası: yazısız; görülene (şerit kapanana ya da yerleştirilene) kadar durur. -->
+      <!-- "New" dot: text-free; stays until seen (strip closed or placed). -->
       <span class="newdot" aria-hidden="true"></span>
     {/if}
     {#if locked}
@@ -91,7 +91,7 @@
   <span class="name mi-label" class:hidden={!m.settings.labels}>{name}</span>
   <span class="cost" aria-hidden="true">
     {#if locked && status?.gate?.kind === "as"}
-      <!-- Kilit şartı: Ada Seviyesi ikonu + sayı (okumadan: ikon, sayı ikincil). -->
+      <!-- Lock requirement: Island Level icon + number (no reading needed: icon first, number secondary). -->
       <span class="line"><Icon id="level" size={20} /><span class="n" dir="ltr">{m.number(status.gate.n)}</span></span>
     {:else if locked}
       <Icon id="st.locked" size={20} mode="sleep" />
@@ -186,7 +186,7 @@
     filter: brightness(0.25) saturate(0);
     opacity: 0.45;
   }
-  /* Kazanılacak varyant: silüet değil, rengi görünür ama soluk (ulaşılabilir hedef). */
+  /* Variant still to earn: not a silhouette; its color shows but faded (a reachable goal). */
   .tile.earn .thumb > :global(.blob),
   .tile.earn .thumb > :global(img) {
     filter: saturate(0.4);
@@ -210,7 +210,7 @@
     box-shadow: 0 0 0 2px var(--paper);
     pointer-events: none;
   }
-  /* Kabuk köküne taşınır (place action); konum ve boyut sınırı orada hesaplanır. */
+  /* Moved to the shell root (place action); position and size limits are computed there. */
   .balloon {
     position: fixed;
     z-index: 60;

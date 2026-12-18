@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Oval paspas: basık elips paspas, üstünde daha koyu iç elips.
+// Oval mat: flat elliptical mat with a darker inner ellipse on top.
 export default defineRecipe({
   id: "deco.rug.oval_mat_01",
   kitVer: 1,

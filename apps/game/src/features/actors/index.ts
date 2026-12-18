@@ -23,15 +23,15 @@ import {
 } from "./logic";
 
 /**
- * NPC ve hayvanlar dünyada (docs/66 İP-06; plan §3.6–3.7, docs/20, docs/21). Sim tiki (4 Hz):
- * koşulu sağlanan NPC'yi açar (`npc.unlock`), eylem sayacı dolunca istek sunar
- * (`npc.offerRequest`), görünür NPC'leri simüle eder (`npcSimulate`; kamera dışı simüle edilmez),
- * hayvan pozlarını hesaplar (`petPoses`). Kare kancası görünümü yürütür, dünya uzayı balonları
- * ve dokunma hedeflerini yerleştirir. Balona dokun -> `npc.completeRequest`; basılı tut ->
- * `npc.declineRequest`; öyküsü hazır sakine dokun -> `npc.advanceStory`; hayvana dokun -> `pet.interact`.
+ * NPCs and animals in the world (docs/66 İP-06; plan §3.6-3.7, docs/20, docs/21). Sim tick (4 Hz):
+ * unlocks NPCs whose condition is met (`npc.unlock`), makes a request when the action counter fills
+ * (`npc.offerRequest`), simulates visible NPCs (`npcSimulate`; off-camera ones are not simulated),
+ * computes animal poses (`petPoses`). The frame hook drives the view and positions the world-space bubbles
+ * and touch targets. Tap a bubble -> `npc.completeRequest`; long press ->
+ * `npc.declineRequest`; tap a resident whose story is ready -> `npc.advanceStory`; tap an animal -> `pet.interact`.
  *
- * Oyuncu karakteri (İP-04) konumunu `character.moved` özel olayıyla (`{ cx, cz, facing }`) bildirirse
- * peşteki hayvan onu izler; bildirim yoksa kamera odağını izler.
+ * If the player character (İP-04) reports its position via the `character.moved` custom event (`{ cx, cz, facing }`),
+ * the following animal tracks it; without reports it tracks the camera focus.
  */
 
 const ISLAND = 0;
@@ -86,7 +86,7 @@ function mount(ctx: GameContext): void {
 
   const dispatchSystem = (type: string, payload: unknown) => store.dispatch({ type, payload } as Parameters<typeof store.dispatch>[0], "system");
 
-  // ---------------------------------------------------------------- sim tiki (4 Hz)
+  // ---------------------------------------------------------------- sim tick (4 Hz)
   const tick = () => {
     if (ctx.services.visit.active) {
       view.syncNpcs([]);
@@ -145,7 +145,7 @@ function mount(ctx: GameContext): void {
     view.setBubbles(bubbles);
   };
 
-  // ---------------------------------------------------------------- eylemler
+  // ---------------------------------------------------------------- actions
   const complete = (key: string) => {
     const req = requests.get(key);
     if (!req) return;
@@ -183,7 +183,7 @@ function mount(ctx: GameContext): void {
     if (id) ctx.ui.dispatch({ type: "pet.interact", payload: { pet: id, kind: "pet" } });
   };
 
-  // ---------------------------------------------------------------- olaylar
+  // ---------------------------------------------------------------- events
   const layer = new BubbleLayer(ctx.uiHost, {
     label: (key) => (storyReady.has(key) ? ctx.i18n.t("ui.actors.bubble.story") : ctx.i18n.t("ui.actors.bubble.give")),
     caption: (key) => {
@@ -235,7 +235,7 @@ function mount(ctx: GameContext): void {
     }
   });
 
-  // NPC/hayvana dokunuş: tuvaldeki dokunuşu engellemeden dinler (zemin dokunuşu zararsızdır).
+  // Tap on an NPC/animal: listens without blocking the canvas tap (a ground tap is harmless).
   let down: { x: number; y: number; t: number } | null = null;
   const onDown = (ev: PointerEvent) => {
     down = ev.isPrimary ? { x: ev.offsetX, y: ev.offsetY, t: performance.now() } : null;
@@ -292,7 +292,7 @@ function mount(ctx: GameContext): void {
   view.setQualityScale(ctx.quality.actorScale);
   const offQuality = ctx.quality.onChange((_level, scale) => view.setQualityScale(scale));
 
-  // Geliştirici/doğrulama erişimi (kıyas: bütçe sayaçları).
+  // Developer/verification access (benchmark: budget counters).
   (window as unknown as Record<string, unknown>)["__minikActors"] = { view, sim, stats: () => view.stats() };
 
   off = [

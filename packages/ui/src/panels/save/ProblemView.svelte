@@ -5,7 +5,7 @@
   import type { SaveArtId } from "./art";
   import type { SaveProblem } from "./bridge";
 
-  // Resimli hata kartı: bozuk / eski / yeni sürüm / yedek değil / yazılamadı. Çökme yerine sakin resim.
+  // Pictured error card: corrupt / old / newer version / not a backup / could not write. A calm picture instead of a crash.
   let { problem, onok }: { problem: SaveProblem; onok: () => void } = $props();
   const m = useModel();
   const ART: Record<SaveProblem, readonly SaveArtId[]> = {

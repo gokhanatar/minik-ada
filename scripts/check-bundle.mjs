@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// İlk paket kapısı (docs/37 §3.12): giriş + statik içe aktarılan + modulepreload JS'inin gzip toplamı <= 1,5 MB.
-// Kullanım: node scripts/check-bundle.mjs [dist-klasörü] [--limit-mb=1.5]
+// Initial bundle gate (docs/37 §3.12): gzip total of entry + statically imported + modulepreload JS <= 1.5 MB.
+// Usage: node scripts/check-bundle.mjs [dist-folder] [--limit-mb=1.5]
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -32,7 +32,7 @@ while (queue.length > 0) {
   const code = readFileSync(file);
   seen.set(file, gzipSync(code).length);
   const text = code.toString("utf8");
-  // Yalnız statik içe aktarma: `from"./x.js"` ve `import"./x.js"`; `import("./x.js")` dinamiktir, sayılmaz.
+  // Static imports only: `from"./x.js"` and `import"./x.js"`; `import("./x.js")` is dynamic and not counted.
   for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*)["'](\.{1,2}\/[^"']+\.js)["']/g)) queue.push(resolve(dirname(file), m[1]));
 }
 
@@ -47,8 +47,8 @@ if (total > limitBytes) {
   process.exit(1);
 }
 
-// Varsayılan derlemede çevrim içi katman YOK (K12; B2): Firebase SDK'sı ve yaş ekranı depolama anahtarı hiçbir dosyada geçmemeli.
-// `VITE_ONLINE=1` derlemesinde (--allow-online) atlanır. Bu, yaş ekranının varsayılan derlemede ASLA çıkmadığının derleme düzeyi kanıtıdır.
+// The default build has NO online layer (K12; B2): the Firebase SDK and the age screen storage key must not appear in any file.
+// Skipped in a `VITE_ONLINE=1` build (--allow-online). This is build-level proof that the age screen NEVER appears in the default build.
 if (!args.includes("--allow-online")) {
   const { readdirSync } = await import("node:fs");
   const assets = join(distDir, "assets");

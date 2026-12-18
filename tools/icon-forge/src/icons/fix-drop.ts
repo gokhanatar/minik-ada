@@ -1,9 +1,9 @@
-// Yere indir (docs/35 §3.14 #81)
+// Drop to ground (docs/35 §3.14 #81)
 import { accent, blok, clay, iz, part, shiftRecipe } from "../grammar/motifs.ts";
 import { arrow, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.fix.drop",

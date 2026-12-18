@@ -3,7 +3,7 @@ import { buildCatalog, type Catalog } from "./catalog";
 import { loadContent } from "./content";
 import { runTask, type Scenario } from "./sim";
 
-/** Alt süreç: ana süreçten (sim.ts) koşu görevleri alır, sonucu geri yollar. */
+/** Child process: takes run jobs from the main process (sim.ts) and sends the results back. */
 
 let cfg: SimConfig | null = null;
 let list: Scenario[] = [];

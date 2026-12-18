@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Hibiskus: parlak yeşil yaprak tümseği, borazan biçimli iri tropik çiçekler, uzun sarı başçık.
+// Hibiscus: glossy green leaf mound, large trumpet-shaped tropical flowers, long yellow stamen.
 export default defineRecipe({
   id: "deco.plant.hibiscus_bed_01",
   kitVer: 1,

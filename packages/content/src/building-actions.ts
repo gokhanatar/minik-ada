@@ -1,9 +1,9 @@
 /**
- * Bina eylem anahtarlarının yönlendirme tablosu (docs/66 İP-18). Saf veri: hem derleyici
- * (işleyicisiz anahtar = hata, V-B05) hem oyun (`features/buildings/actions.ts`) okur.
- * Biçim: "panel:<hedef>" panel açar, "view:<alt>" bina panelinin alt ekranını açar,
- * "act:<anim>[,<anim>]" karakteri binanın etkileşim noktasına yürütür (`life.doActivity`;
- * virgül = sırayla tercih), "defer" 1.1'e ertelenir (docs/adr/0007) ve panelde çizilmez.
+ * Routing table for building action keys (docs/66 İP-18). Pure data: read by both the compiler
+ * (key without a handler = error, V-B05) and the game (`features/buildings/actions.ts`).
+ * Format: "panel:<target>" opens a panel, "view:<sub>" opens a sub-screen of the building panel,
+ * "act:<anim>[,<anim>]" walks the character to the building's interaction point (`life.doActivity`;
+ * comma = preference order), "defer" is deferred to 1.1 (docs/adr/0007) and not drawn in the panel.
  */
 
 export const PANEL_TARGETS = ["me", "sky", "terrain", "shop", "editor", "editor.free", "photo", "world.theme", "world.event", "world.map", "book.quests", "book.collection", "minigame.fish", "minigame.shell", "minigame.rhythm", "minigame.pads", "minigame.studio"] as const;
@@ -16,7 +16,7 @@ export type BuildingActionRoute =
   | { via: "defer" };
 
 export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
-  // Müzik Stüdyosu
+  // Music Studio
   rhythm_game: "panel:minigame.rhythm",
   music_layers: "panel:minigame.studio",
   play_records: "act:play_music",
@@ -61,7 +61,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "tower_house.mannequin": "panel:me",
   home_gathering: "act:host",
   night_windows: "defer",
-  // Usta Kulübesi
+  // Master's Hut
   milestone_project: "panel:book.quests",
   skin_apply: "view:skin",
   bulk_move: "defer",
@@ -75,7 +75,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "pantry.cafe_delivery": "act:shelve",
   "mine.project_delivery": "act:shelve",
   overflow_chest: "act:shelve",
-  // Atölye
+  // Workshop
   craft: "view:craft",
   creation_editor: "panel:editor",
   free_workshop: "panel:editor.free",
@@ -94,7 +94,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "mechanics.mechanism_parts": "view:craft",
   mirror_chrome: "defer",
   experiment_log: "panel:book.collection",
-  // Kütüphane
+  // Library
   read: "act:read",
   research: "view:research",
   story_listen: "act:sit,read",
@@ -102,7 +102,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "archive.map_view": "panel:world.map",
   "reading_garden.read_together": "act:read,sit",
   own_book: "act:read",
-  // Gözlemevi
+  // Observatory
   sky_dial_phase: "panel:sky",
   stargaze: "act:stargaze",
   sky_dial_weather: "panel:sky",
@@ -110,14 +110,14 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "star_house.night_sky_preset": "panel:sky",
   "weather_station.weather_event": "panel:sky",
   sky_event: "panel:sky",
-  // Spor Sahası
+  // Sports Field
   play_ball: "act:ball",
   field_surface: "panel:terrain",
   play_together: "act:ball,exercise",
   "athletics_track.run": "act:exercise",
   "gymnastics_hall.jump_balance": "act:exercise",
   parkour: "act:exercise",
-  // Bahçe
+  // Garden
   gather_fiber: "act:garden",
   seed_collection: "panel:book.collection",
   seed_select: "act:garden",
@@ -126,7 +126,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "flower_garden.grow_flowers": "act:garden",
   "vegetable_patch.grow_vegetables": "act:garden",
   hybridize: "act:garden",
-  // Koru ve Taş Ocağı
+  // Grove and Quarry
   chop_wood: "act:gather",
   break_stone: "act:gather",
   dig_metal: "act:gather",
@@ -136,7 +136,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "forest_grove.grow_rare_trees": "act:gather",
   "mine.search_vein": "act:gather",
   master_strike: "act:gather",
-  // Evcil Hayvan Köşesi
+  // Pet Corner
   friendship_path: "panel:me",
   call_pet: "act:pet_play",
   play_with_pet: "act:pet_play",
@@ -144,7 +144,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   "bird_house.flock_flight": "act:pet_play",
   "paw_park.teach_trick": "act:pet_play",
   pet_walk: "act:pet_play,sit",
-  // İskele
+  // Pier
   fishing: "panel:minigame.fish",
   shell_collect: "panel:minigame.shell",
   bait_select: "act:fish",
@@ -154,7 +154,7 @@ export const BUILDING_ACTION_ROUTES: Readonly<Record<string, string>> = {
   aquarium: "panel:book.collection",
 };
 
-/** Yönlendirmeyi çözer; tabloda yoksa ya da biçim bozuksa null (doğrulayıcı hata verir). */
+/** Resolves the routing; null if absent from the table or malformed (the validator reports an error). */
 export function parseActionRoute(key: string): BuildingActionRoute | null {
   const r = BUILDING_ACTION_ROUTES[key];
   if (r === undefined) return null;
@@ -168,5 +168,5 @@ export function parseActionRoute(key: string): BuildingActionRoute | null {
   return null;
 }
 
-/** 1.1'e ertelenmiş eylem: panelde çizilmez. */
+/** Action deferred to 1.1: not drawn in the panel. */
 export const isDeferredAction = (key: string): boolean => BUILDING_ACTION_ROUTES[key] === "defer";

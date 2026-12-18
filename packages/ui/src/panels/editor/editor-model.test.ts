@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { emblemId, editorPortOf, jarOf, PICT_CATEGORIES, PICTOGRAMS, pictOfEmblem, toneColorIx, toneOfColorIx, TONE_COUNT } from "./model";
 import { PICT_SHAPES, pictShapes } from "./pict";
 
-/** İP-10: editör paneli sözleşmesinin saf kısımları (Svelte'siz). */
+/** İP-10: the pure parts of the editor panel contract (without Svelte). */
 
 const ui = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "..", "..", "locales", "tr", "ui", "editor.json"), "utf8")) as Record<string, string>;
 

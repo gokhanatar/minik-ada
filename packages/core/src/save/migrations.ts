@@ -1,14 +1,14 @@
 import { SAVE_VERSION } from "@minik/schema";
 
 /**
- * Migration zinciri (docs/39 §3.7): `MIGRATIONS[n]` saveVersion n -> n+1.
- * Saf; zaman/rastgelelik/içerik kullanmaz. Yayınlanmış migration asla değiştirilmez.
- * Girdi Zod'dan önceki düz nesnedir; her adım eski şemayı kendi koruyucularıyla okur.
+ * Migration chain (docs/39 §3.7): `MIGRATIONS[n]` is saveVersion n -> n+1.
+ * Pure; uses no time/randomness/content. A published migration is never changed.
+ * Input is the plain object before Zod; each step reads the old schema with its own guards.
  */
 export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
-  // 1 -> 2 yayınlandığında buraya eklenir. 1.0 ilk sürümdür.
+  // 1 -> 2 is added here when it ships. 1.0 is the first version.
 };
 
 export class MigrationError extends Error {

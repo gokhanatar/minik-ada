@@ -1,8 +1,8 @@
 import { defineRecipe, openingPath, um, wallSockets, withHullSockets } from "../../packages/geo/src/index";
 
-// Kapı boşluklu duvar: boşluk zeminden 24 U (1.5 m) yükselir; biçim kare / basık kemer /
-// yarım daire. Tek pahlı ekstrüzyon (boşluk çevrenin parçası). Konum ve genişlik bağımlı
-// kısıtla çekilir; boşluk üstünde en az 8 U duvar kalır.
+// Wall with a door opening: the opening rises 24 U (1.5 m) from the floor; shape square / segmental
+// arch / semicircle. Single chamfered extrusion (the opening is part of the outline). Position and
+// width are clamped by a dependent constraint; at least 8 U of wall remains above the opening.
 export default defineRecipe({
   id: "part.wall.door_01",
   kitVer: 1,

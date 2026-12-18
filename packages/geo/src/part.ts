@@ -4,30 +4,30 @@ import { addMark, bounds, type Mesh } from "./mesh";
 import { BEVEL_FAMILY, BEVEL_MIN, U_PER_M } from "./quality";
 
 /**
- * Yapı parçası yardımcıları (docs/14 §3.6, §3.22; docs/15 §3.7). Parçalar 1 hücre = 1 m = 16 U
- * ızgarasına oturur; ölçüler reçete parametresinde U cinsinden tamsayıdır.
+ * Structure part helpers (docs/14 §3.6, §3.22; docs/15 §3.7). Parts sit on the 1 cell = 1 m = 16 U
+ * grid; dimensions are integers in U in the recipe parameters.
  */
 
-/** Şekil tutamacı türleri (docs/47 `Handle.kind`). */
+/** Shape handle kinds (docs/47 `Handle.kind`). */
 export type HandleKind = "length" | "width" | "height" | "bend" | "taper" | "round" | "pitch" | "span" | "steps";
 export const HANDLE_KINDS: readonly HandleKind[] = ["length", "width", "height", "bend", "taper", "round", "pitch", "span", "steps"];
 
-/** Parça soket tipleri: docs/15 §3.7.2 (uyum tablosu `content/rules/socket-compat.json`) + menteşe. */
+/** Part socket types: docs/15 §3.7.2 (compatibility table `content/rules/socket-compat.json`) + hinge. */
 export const PART_SOCKET_TYPES = ["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic", "hinge"] as const;
 export type PartSocketType = (typeof PART_SOCKET_TYPES)[number];
 
 /** U -> m. */
 export const um = (u: number): number => u / U_PER_M;
 
-/** FREE ölçek: çeyrek adım q = 1..12 (0.25..3.0), eksen başına (docs/15 §3.12). Ölçek reçete parametresidir; pah gerilmez. */
+/** FREE scale: quarter step q = 1..12 (0.25..3.0), per axis (docs/15 §3.12). Scale is a recipe parameter; bevels are not stretched. */
 export const FREE_Q = { min: 1, max: 12, step: 1, default: 4 } as const;
-/** LIMITED ölçek: tekdüze q = 3..6 (0.75..1.5). */
+/** LIMITED scale: uniform q = 3..6 (0.75..1.5). */
 export const LIMITED_Q = { min: 3, max: 6, step: 1, default: 4 } as const;
 
 /**
- * Köşe yuvarlaklığı kademesi (docs/14 R, docs/35 §3.6): 0..3 = P1..P4, 4 = tam yuvarlak.
- * Kısa kenarın yarısını aşan değer `roundedBox` içinde kıstırılır. "Tam yuvarlak" yarı kenardan
- * 1 cm kısa tutulur: düz yüz yaması kalır, LOD1 kaba vekilden (12 üçgen) aşağı düşmez.
+ * Corner roundness tier (docs/14 R, docs/35 §3.6): 0..3 = P1..P4, 4 = fully round.
+ * A value exceeding half the short edge is clamped inside `roundedBox`. "Fully round" is kept 1 cm short
+ * of the half edge: a flat face patch remains, and LOD1 does not fall below the coarse proxy (12 triangles).
  */
 export function roundRadius(step: number, shortEdge: number): number {
   const s = Math.max(0, Math.min(4, Math.round(step)));
@@ -38,12 +38,12 @@ export function roundRadius(step: number, shortEdge: number): number {
 export interface PartSocket {
   readonly id: string;
   readonly type: PartSocketType;
-  /** Reçetenin kurduğu mesh uzayında (m); pivot normalleştirmesi işaretlerle birlikte taşır. */
+  /** In the mesh space built by the recipe (m); pivot normalization carries it along with the markers. */
   readonly pos: Vec3;
   readonly normal: AxisDir;
 }
 
-/** Soketleri mesh işareti olarak ekler (dönüşümlerden sonra çağrılmalı; normal metni dönmez). */
+/** Adds sockets as mesh markers (must be called after transforms; does not rotate the normal text). */
 export function withSockets(m: Mesh, list: readonly PartSocket[]): Mesh {
   let out = m;
   for (const s of list) out = addMark(out, { kind: "socket", id: s.id, pos: s.pos, data: { type: s.type, normal: s.normal } });
@@ -59,7 +59,7 @@ const AXIS_OF: Readonly<Record<AxisDir, [0 | 1 | 2, 1 | -1]>> = {
   "-z": [2, -1],
 };
 
-/** Soket sınır kutusunun normal yönündeki yüzünde mi (tolerans yarım U)? */
+/** Whether the socket is on the bounding box face in the normal's direction (tolerance half a U)? */
 export function socketOnHull(b: { min: Vec3; max: Vec3 }, s: { pos: Vec3; normal: AxisDir }, tol = 0.5 / U_PER_M): boolean {
   const [a, sg] = AXIS_OF[s.normal];
   const face = sg > 0 ? b.max[a] : b.min[a];
@@ -69,8 +69,8 @@ export function socketOnHull(b: { min: Vec3; max: Vec3 }, s: { pos: Vec3; normal
 }
 
 /**
- * Sınır kutusu yüz merkezlerine soket (yuvarlak gövdeler için: çokgen yaklaşımı analitik uç
- * noktaya varmadığından konum ölçülen kutudan alınır). Yan yüzlerde yükseklik kutu ortası.
+ * Sockets at the bounding box face centers (for round bodies: since the polygonal approximation does not reach the analytic
+ * extreme point, the position is taken from the measured box). On side faces the height is the box middle.
  */
 export function faceCenterSockets(m: Mesh, spec: Partial<Record<AxisDir, PartSocketType>>, ids: Partial<Record<AxisDir, string>> = {}): PartSocket[] {
   const b = bounds(m);
@@ -87,7 +87,7 @@ export function faceCenterSockets(m: Mesh, spec: Partial<Record<AxisDir, PartSoc
 }
 
 /**
- * Sınır kutusu yüzeyinden çekilmiş soket işaretlerini atar (bükme gibi deformasyonlardan sonra).
+ * Drops socket markers that were pulled off the bounding box surface (after deformations such as bend).
  */
 export function keepHullSockets(m: Mesh): Mesh {
   const b = bounds(m);
@@ -98,8 +98,8 @@ export function keepHullSockets(m: Mesh): Mesh {
 }
 
 /**
- * Yalnızca sınır kutusu yüzeyinde kalan soketleri ekler. Değişken şekilli parçalarda (bükülmüş
- * panel, kısmi yay) bir yüz kutu yüzeyinden çekilince ona bağlı soket de düşer.
+ * Adds only the sockets that remain on the bounding box surface. On variable-shape parts (bent
+ * panel, partial arc) when a face is pulled off the box surface, the socket attached to it drops too.
  */
 export function withHullSockets(m: Mesh, list: readonly PartSocket[]): Mesh {
   const b = bounds(m);
@@ -110,8 +110,8 @@ export function withHullSockets(m: Mesh, list: readonly PartSocket[]): Mesh {
 }
 
 /**
- * Bir boy boyunca hücre ortası konumları (m, merkezli). 1 hücreden kısa boyda yalnız merkez;
- * adet `maxN`'i aşarsa aralık büyür (en çok `maxN` nokta). Uzun yüzlerde ızgara soketleri için (docs/15 §3.7.1).
+ * Cell-center positions along a length (m, centered). For a length shorter than 1 cell only the center;
+ * if the count exceeds `maxN` the spacing grows (at most `maxN` points). For grid sockets on long faces (docs/15 §3.7.1).
  */
 export function cellCenters(lenM: number, maxN = 4): number[] {
   const cells = Math.floor(lenM + 1e-9);
@@ -123,8 +123,8 @@ export function cellCenters(lenM: number, maxN = 4): number[] {
 }
 
 /**
- * Kutu biçimli parçanın altı yüzüne hücre ızgarası soketleri (yüz başına en çok 4; 1 hücrelik
- * yüzde yalnız merkez). `types[yön] = null` o yüzü atlar. Taban y = 0, x/z merkezli.
+ * Cell grid sockets on the six faces of a box-shaped part (at most 4 per face; only the center on a
+ * 1-cell face). `types[direction] = null` skips that face. Base y = 0, x/z centered.
  */
 export function boxGridSockets(w: number, h: number, d: number, types: Partial<Record<AxisDir, PartSocketType | null>> = {}): PartSocket[] {
   const t = (k: AxisDir): PartSocketType | null => (types[k] === undefined ? "flat" : types[k]!);
@@ -144,7 +144,7 @@ export function boxGridSockets(w: number, h: number, d: number, types: Partial<R
   return out;
 }
 
-/** Kutu biçimli parçanın altı yüz merkezine soket (w x h x d, taban y = 0, x/z merkezli). */
+/** Sockets at the six face centers of a box-shaped part (w x h x d, base y = 0, x/z centered). */
 export function boxSockets(
   w: number,
   h: number,

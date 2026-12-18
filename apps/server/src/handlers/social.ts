@@ -29,7 +29,7 @@ import { bandOf, hasConsent, idempotent, paths, rateLimit, requireProfile, type 
 const enc = new TextEncoder();
 export const hashToken = (t: string): string => toHex(sha256(enc.encode(t)));
 
-/** Karisan karakterler cikarilmis 31 harflik alfabe (docs/29 s3.8 yol B). */
+/** 31-letter alphabet with confusable characters removed (docs/29 s3.8 path B). */
 export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export function formatParentCode(bytes: Uint8Array): string {
@@ -44,8 +44,8 @@ const pairingPath = (id: string) => `pairings/${id}`;
 const parentCodePath = (hash: string) => `parentCodes/${hash}`;
 
 /**
- * Tel bicimi: yalnizca belgelenen alanlar cikar (belgeye sonradan eklenen alan sizmaz). Yetiskinin serbest takma adi
- * (`nickText`) 13 alti izleyiciye HIC gonderilmez (ADR 0010: cocuk yuzeyinde serbest metin yok).
+ * Wire format: only documented fields go out (fields added to the document later do not leak). An adult's free-text nickname
+ * (`nickText`) is NEVER sent to an under-13 viewer (ADR 0010: no free text on a child's surface).
  */
 const cardOf = (c: ProfileCard, viewer: AgeBand): ProfileCard => ({
   nick: { adjId: c.nick.adjId, nounId: c.nick.nounId },
@@ -76,14 +76,14 @@ async function eligible(env: Env, caller: Caller): Promise<Res<PlayerDoc & { id:
   return me;
 }
 
-/** Yol A adim 1: yan yana QR. Belirtec 120 sn gecerli, tek kullanimlik; ham belirtec saklanmaz. */
+/** Path A step 1: side-by-side QR. The token is valid for 120 s and single-use; the raw token is not stored. */
 export async function pairingCreate(env: Env, caller: Caller, raw: unknown): Promise<Res<PairingCreateResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
   if (!me.ok) return me;
   const parsed = PairingCreateRequest.safeParse(raw);
   if (!parsed.success) return fail("bad_request");
-  // Ayni `requestId` ikinci kez: ilk belirtec doner (yeniden deneme yeni belge ve kota harcamaz).
+  // The same `requestId` a second time: the first token is returned (a retry does not create a new document or spend quota).
   return idempotent<PairingCreateResponse>(env.deps, caller.uid, parsed.data.requestId, async () => {
     const rl = await rateLimit(env.deps, "pairingCreate", me.value.id);
     if (!rl.ok) return rl;
@@ -104,7 +104,7 @@ export async function pairingCreate(env: Env, caller: Caller, raw: unknown): Pro
   });
 }
 
-/** Adim 2-3: tarayan cihaz; ev sahibinin karti + 3 piktogramlik eslesme isareti doner. */
+/** Steps 2-3: the scanning device; returns the host's card + a 3-pictogram matching marker. */
 export async function pairingRedeem(env: Env, caller: Caller, raw: unknown): Promise<Res<PairingRedeemResponse>> {
   const { db, clock } = env.deps;
   const me = await eligible(env, caller);
@@ -113,7 +113,7 @@ export async function pairingRedeem(env: Env, caller: Caller, raw: unknown): Pro
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
   const viewer = bandOf(env, me.value);
-  // Yanit kaybolursa yeniden deneme `pairing_invalid` degil, ayni sonucu alir.
+  // If the response is lost, a retry gets the same result, not `pairing_invalid`.
   return idempotent<PairingRedeemResponse>(env.deps, caller.uid, input.requestId, () =>
     db.runTransaction<Res<PairingRedeemResponse>>(async (tx) => {
       const p = await tx.get<PairingDoc>(pairingPath(input.pairingId));
@@ -130,7 +130,7 @@ export async function pairingRedeem(env: Env, caller: Caller, raw: unknown): Pro
   );
 }
 
-/** Adim 4: ev sahibi, karsi ekrandaki isareti secer. Dogruysa iki taraf icin `pending_parent` istegi acilir. */
+/** Step 4: the host picks the marker shown on the other screen. If correct, a `pending_parent` request is opened for both sides. */
 export async function pairingConfirm(env: Env, caller: Caller, raw: unknown): Promise<Res<PairingConfirmResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
@@ -138,7 +138,7 @@ export async function pairingConfirm(env: Env, caller: Caller, raw: unknown): Pr
   const parsed = PairingConfirmRequest.safeParse(raw);
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
-  // Yeniden deneme ikinci bir `friendRequests` belgesi acmaz (ayni `requestId` -> ayni istek).
+  // A retry does not open a second `friendRequests` document (same `requestId` -> same request).
   return idempotent<PairingConfirmResponse>(env.deps, caller.uid, input.requestId, async () => {
     const p = await db.get<PairingDoc>(pairingPath(input.pairingId));
     if (!p || p.state !== "redeemed" || p.hostPlayerId !== me.value.id || !p.guestPlayerId) return fail("pairing_invalid");
@@ -158,7 +158,7 @@ export async function pairingConfirm(env: Env, caller: Caller, raw: unknown): Pr
   });
 }
 
-/** Yol B: ebeveyn kodu. Yalnizca ebeveyn alaninda uretilir (istemci kapisi); 48 saat, tek kullanimlik. */
+/** Path B: parent code. Generated only in the parent area (client gate); 48 hours, single-use. */
 export async function parentCodeCreate(env: Env, caller: Caller, raw: unknown): Promise<Res<ParentCodeCreateResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await eligible(env, caller);
@@ -183,9 +183,9 @@ export async function parentCodeRedeem(env: Env, caller: Caller, raw: unknown): 
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
   const viewer = bandOf(env, me.value);
-  // Yeniden deneme: kod ilk denemede tuketildiyse ikinci deneme `code_invalid` degil, ayni sonucu alir.
+  // Retry: if the code was consumed on the first attempt, the second attempt gets the same result, not `code_invalid`.
   return idempotent<ParentCodeRedeemResponse>(env.deps, caller.uid, input.requestId, async () => {
-    // Hatali deneme siniri: saatte 5 (yanlis kodlar da sayilir).
+    // Failed attempt limit: 5 per hour (wrong codes count too).
     const rl = await rateLimit(env.deps, "parentCodeAttempt", me.value.id);
     if (!rl.ok) return rl;
     const hash = hashToken(input.code.trim().toUpperCase());
@@ -209,19 +209,19 @@ export async function parentCodeRedeem(env: Env, caller: Caller, raw: unknown): 
 
 type Side = "from" | "to";
 
-/** Bu profilin arkadaslik onayini kim verir: 13 alti (ve esik alti 13-17) dogrulanmis ebeveyn; digerleri kendisi (B2 `consentModeFor`). */
+/** Who approves this profile's friendships: a verified parent for under-13 (and 13-17 below the threshold); everyone else themselves (B2 `consentModeFor`). */
 const needsParent = (env: Env, p: PlayerDoc): boolean => consentModeFor(bandOf(env, p), p.country) === "parent";
 
-/** Tel disi: kisinin KENDI onayi (`self_*`) ebeveyn gereken profilde gecerli ebeveyn izni sayilmaz. */
+/** Not on the wire: a person's OWN consent (`self_*`) does not count as valid parental consent on a profile that requires a parent. */
 const parentVerified = (c: ConsentDoc | undefined): boolean => c?.state === "granted" && c.features.friendsVisit === true && !String(c.method).startsWith("self_");
 
 /**
- * Ebeveyn onayi/reddi (istemcide ebeveyn kapisi arkasinda). HER arkadaslik tek tek onaylanir (docs/29 s3.8, ADR 0010):
- *  - Onaylayan, kendi taraf profilinde `friendsVisit` onayi OLMADAN onaylayamaz (`consent_required`).
- *  - Ebeveyn izni gereken taraf (13 alti; esik alti 13-17) icin onay, dogrulanmis ebeveyn izni kaydina dayanmalidir
- *    (`parent_approval_required`); karsi taraf hangi bant olursa olsun (yetiskin dahil) bu kural degismez.
- *  - Iki taraf da onaylarsa `Friend` iki tarafta `active`; etkinlestirme ani tum kosullari yeniden denetler.
- * Red sessizdir: karsi tarafa bilgi gitmez, istek 14 gun sonra temizlenir. Red her zaman serbesttir.
+ * Parental approval/rejection (behind the parent gate on the client). EACH friendship is approved individually (docs/29 s3.8, ADR 0010):
+ *  - The approver cannot approve WITHOUT `friendsVisit` consent on their own side's profile (`consent_required`).
+ *  - For a side that requires parental consent (under 13; 13-17 below the threshold), the approval must rest on a verified parental consent record
+ *    (`parent_approval_required`); this rule does not change whatever the other side's band is (adults included).
+ *  - If both sides approve, `Friend` is `active` on both sides; activation re-checks all conditions at that moment.
+ * Rejection is silent: nothing is sent to the other side, the request is cleaned up after 14 days. Rejection is always allowed.
  */
 export async function friendResolve(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendResolveResponse>> {
   const { db, clock } = env.deps;
@@ -249,7 +249,7 @@ export async function friendResolve(env: Env, caller: Caller, raw: unknown): Pro
     const mine = side === "from" ? from : to;
     const myId = side === "from" ? r.fromPlayerId : r.toPlayerId;
     const myConsent = await tx.get<ConsentDoc>(paths.consent(caller.uid, myId));
-    // Onaysiz hicbir arkadaslik islemi yok (C-02); ebeveyn izni gereken tarafta onay VPC dogrulamali olmali.
+    // No friendship operation without consent (C-02); on a side that requires parental consent, the consent must be VPC-verified.
     if (myConsent?.state !== "granted" || myConsent.features.friendsVisit !== true) return fail("consent_required");
     if (needsParent(env, mine) && !parentVerified(myConsent)) return fail("parent_approval_required");
     const parentOk = { ...r.parentOk, [side]: true };
@@ -258,7 +258,7 @@ export async function friendResolve(env: Env, caller: Caller, raw: unknown): Pro
       tx.update(requestPath(input.requestId), { parentOk, approvedBy });
       return ok({ state: "pending_parent" });
     }
-    // Etkinlestirme: kosullar bu anda yeniden denetlenir (ilk onaydan sonra baska taraf onayini geri cekmis, engellemis olabilir).
+    // Activation: conditions are re-checked at this moment (after the first approval the other side may have withdrawn consent or blocked).
     for (const [sd, pd, pid] of [["from", from, r.fromPlayerId], ["to", to, r.toPlayerId]] as const) {
       const c = sd === side ? myConsent : await tx.get<ConsentDoc>(paths.consent(pd.ownerUid, pid));
       if (c?.state !== "granted" || c.features.friendsVisit !== true) return fail(sd === side ? "consent_required" : "request_invalid");
@@ -279,8 +279,8 @@ export const cardFor = async (deps: Deps, pid: string, viewer: AgeBand): Promise
 };
 
 /**
- * Ebeveyn alani: bekleyen arkadaslik istekleri (kabul/ret listesi). Karsi profilin karti burada gelir (bekleyen istek
- * karti Guvenlik Kurallariyla okunamaz). Yetiskin serbest takma adi 13 alti izleyiciye gonderilmez.
+ * Parent area: pending friend requests (accept/reject list). The other profile's card comes here (a pending request's
+ * card cannot be read under the Security Rules). An adult's free-text nickname is not sent to an under-13 viewer.
  */
 export async function friendRequestList(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendRequestListResponse>> {
   const me = await eligible(env, caller);
@@ -309,7 +309,7 @@ export async function friendRequestList(env: Env, caller: Caller, raw: unknown):
   return ok({ items });
 }
 
-/** Ebeveyn alani: aktif arkadaslar + kartlari (kaldir/engelle icin). */
+/** Parent area: active friends + their cards (for remove/block). */
 export async function friendList(env: Env, caller: Caller, raw: unknown): Promise<Res<FriendListResponse>> {
   const me = await eligible(env, caller);
   if (!me.ok) return me;
@@ -321,7 +321,7 @@ export async function friendList(env: Env, caller: Caller, raw: unknown): Promis
   return ok({ items });
 }
 
-/** Ebeveyn alani: engellenen profiller. Onay gerekmez (engeli yonetmek korumadir). */
+/** Parent area: blocked profiles. No consent needed (managing blocks is protection). */
 export async function blockList(env: Env, caller: Caller, raw: unknown): Promise<Res<BlockListResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -333,7 +333,7 @@ export async function blockList(env: Env, caller: Caller, raw: unknown): Promise
   return ok({ items });
 }
 
-/** Engeli kaldirir (yalnizca ebeveyn alanindan, docs/29 s3.8). Arkadaslik geri gelmez; yeniden eslesme mumkun olur. */
+/** Removes a block (only from the parent area, docs/29 s3.8). The friendship does not come back; pairing again becomes possible. */
 export async function blockRemove(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -343,7 +343,7 @@ export async function blockRemove(env: Env, caller: Caller, raw: unknown): Promi
   return ok(undefined);
 }
 
-/** Arkadas silme tek tarafli ve aninda; engelleme yeniden eslesmeyi kalici kapatir (docs/29 s3.8). */
+/** Removing a friend is one-sided and immediate; blocking permanently prevents pairing again (docs/29 s3.8). */
 export async function friendRemove(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const { db, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
@@ -355,7 +355,7 @@ export async function friendRemove(env: Env, caller: Caller, raw: unknown): Prom
   await db.delete(paths.friend(input.friendId, me.value.id));
   if (input.block) {
     await db.set(paths.block(me.value.id, input.friendId), { at: clock.nowMs() });
-    // Engellenen profilin cikartmalari silinir.
+    // The blocked profile's stickers are deleted.
     const inbox = await db.query<ReactionDoc>("reactions", [{ field: "toPlayerId", op: "==", value: me.value.id }]);
     for (const r of inbox) if (r.data.fromPlayerId === input.friendId) await db.delete(`reactions/${r.id}`);
   }
@@ -365,9 +365,9 @@ export async function friendRemove(env: Env, caller: Caller, raw: unknown): Prom
 const isActiveFriend = async (deps: Deps, owner: string, other: string): Promise<boolean> => (await deps.db.get<FriendDoc>(paths.friend(owner, other)))?.status === "active";
 
 /**
- * `reactions/{id}` olusturma tetikleyicisi: kota ve gecerlilik (kurallar sekli denetler, kota burada).
- * `stickerLeave` islemi belgeyi kendi olusturup kendisi isler (`viaCallable`); tetikleyici o belgeyi atlar, aksi halde
- * gunluk kota iki kez harcanir ve ayni cikartma ikinci kez degerlendirilir.
+ * Creation trigger for `reactions/{id}`: quota and validity (the rules check the shape, the quota is checked here).
+ * The `stickerLeave` callable creates and processes the document itself (`viaCallable`); the trigger skips that document, otherwise
+ * the daily quota would be spent twice and the same sticker evaluated a second time.
  */
 export async function onReactionCreated(env: Env, reactionId: string, opts: { fromCallable?: boolean } = {}): Promise<"kept" | "removed"> {
   const { db, clock } = env.deps;
@@ -386,7 +386,7 @@ export async function onReactionCreated(env: Env, reactionId: string, opts: { fr
   const rl = await rateLimit(env.deps, "stickerPerHostPerDay", `${r.fromPlayerId}_${r.toPlayerId}`);
   if (!rl.ok) return drop();
   await db.update(path, { createdAtMs: toMs(r.createdAt) || clock.nowMs() });
-  // Ada basina saklanan cikartma 40: dolunca en eski duser (docs/29 s3.10 madde 4).
+  // Stickers kept per island: 40; when full the oldest drops (docs/29 s3.10 item 4).
   const inbox = await db.query<ReactionDoc & { createdAtMs?: number }>("reactions", [{ field: "toPlayerId", op: "==", value: r.toPlayerId }, { field: "state", op: "==", value: "new" }]);
   const cap = 40;
   if (inbox.length > cap) {
@@ -396,7 +396,7 @@ export async function onReactionCreated(env: Env, reactionId: string, opts: { fr
   return "kept";
 }
 
-/** `visits/{id}` tetikleyicisi: yalnizca aktif arkadas adasi icin kayit tutulur; ev sahibine gosterilmez. */
+/** `visits/{id}` trigger: a record is kept only for an active friend's island; it is not shown to the host. */
 export async function onVisitCreated(env: Env, visitId: string): Promise<"kept" | "removed"> {
   const { db, clock } = env.deps;
   const path = `visits/${visitId}`;

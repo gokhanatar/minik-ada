@@ -1,6 +1,6 @@
 /**
- * Ekran ışını -> zemin noktası (m). Önce y = 0 düzlemi, sonra arazi yüksekliğine birkaç sabit
- * nokta yinelemesiyle oturtulur (basamaklı arazide dokunulan basamağın üstü). Saf.
+ * Screen ray -> ground point (m). First the y = 0 plane, then settled onto the terrain height with a few fixed-point
+ * iterations (on stepped terrain, the top of the tapped step). Pure.
  */
 export interface RayLike {
   o: { x: number; y: number; z: number };

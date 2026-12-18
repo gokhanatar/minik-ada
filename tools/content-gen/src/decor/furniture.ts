@@ -1,6 +1,6 @@
 import type { DecorSpec } from "./types";
 
-// Mobilya ve aydınlatma: lambalar, oturaklar, masa/tezgah/raf/sehpa.
+// Furniture and lighting: lamps, seats, table/workbench/shelf/coffee table.
 export const DECOR: Record<string, DecorSpec> = {
   "deco.light.garden_stone_lamp_01": { category: "light", line: 48, overlap: "deco", material: "stone", step: 45, inputs: [["res.raw.stone_01", 3]], tr: "Taş bahçe lambası", trRecipe: "Taş lamba tarifi" },
   "deco.light.twin_street_lamp_01": { category: "light", line: 64, overlap: "deco", material: "metal", step: 45, inputs: [["res.raw.metal_01", 2], ["res.proc.glass_01", 1]], tr: "Çift sokak lambası", trRecipe: "Sokak lambası tarifi" },

@@ -2,8 +2,8 @@ import type { Log } from "@minik/core";
 import { browserFontHost, FontManager, globSource, I18n, matchLocale, PackLoader } from "@minik/i18n";
 
 /**
- * Dil paketleri `locales/<kod>/` klasörlerinden keşfedilir (docs/45 §3.1): yeni klasör =
- * yeni dil, kod değişmez. Paketler tembel yüklenir; yazı tipi dosyaları URL olarak gelir.
+ * Locale packs are discovered from the `locales/<code>/` folders (docs/45 §3.1): new folder =
+ * new language, no code change. Packs are lazy-loaded; font files arrive as URLs.
  */
 const packs = import.meta.glob([
   "../../../../locales/*/locale.config.json",
@@ -18,9 +18,9 @@ const fontUrls = import.meta.glob("../../../../locales/*/fonts/*.woff2", { query
 export const APP_VERSION = "1.0.0";
 
 export interface I18nSetup {
-  /** Kayıttaki dil ayarı (`"auto"` = cihaz dili). */
+  /** Locale setting in the save (`"auto"` = device language). */
   saved: string;
-  /** Geliştirici derlemesi: sahte diller açık, `?lang=` geçersiz kılar. */
+  /** Developer build: pseudo-locales enabled, `?lang=` overrides. */
   dev: boolean;
   override: string | null;
   log: Log;

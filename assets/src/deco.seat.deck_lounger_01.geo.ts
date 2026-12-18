@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Şezlong: alçak ahşap çerçeve, uzun minderli oturak, geriye yatık minderli sırtlık.
+// Deck lounger: low wooden frame, long cushioned seat, reclined cushioned backrest.
 export default defineRecipe({
   id: "deco.seat.deck_lounger_01",
   kitVer: 1,

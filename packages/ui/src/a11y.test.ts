@@ -4,13 +4,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Erişilebilir ad denetimi (docs/66 İP-24, docs/44): kaynakta görünen her düğmenin Türkçe etiketi
- * vardır. Svelte derleyicisi olmadan, bileşen kaynaklarını tarar:
- *  - `<button>`: `aria-label` ya da görünür içerik (yalnız rakam tuşları gibi) taşır,
- *  - `<IconButton>`: `label` ya da `aria` verir; `<Btn>` / `<ArtButton>`: `aria` verir,
- *  - etiket sabit anahtardan geliyorsa o anahtar `locales/tr` paketinde vardır (boş değildir),
- *  - kayıtlardaki `labelKey` / `a11yKey` sabitleri de tr paketinde vardır.
- * Dinamik anahtarlar (`ui.board.tool.${id}`) için en az bir anahtarın öneki eşleşmelidir.
+ * Accessible name check (docs/66 İP-24, docs/44): every button visible in the source has a Turkish label.
+ * Without the Svelte compiler, it scans the component sources:
+ *  - `<button>`: carries an `aria-label` or visible content (only, e.g., digit keys),
+ *  - `<IconButton>`: provides `label` or `aria`; `<Btn>` / `<ArtButton>`: provide `aria`,
+ *  - if the label comes from a constant key, that key exists (non-empty) in the `locales/tr` pack,
+ *  - the `labelKey` / `a11yKey` constants in the registries exist in the tr pack too.
+ * For dynamic keys (`ui.board.tool.${id}`) at least one key's prefix must match.
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..", "..");
@@ -44,7 +44,7 @@ interface Tag {
   line: number;
 }
 
-/** `{...}` ve tırnak iç içeliğini sayarak etiketin sonunu bulur. */
+/** Finds the end of the tag by counting `{...}` and quote nesting. */
 function tagsOf(file: string, text: string): Tag[] {
   const out: Tag[] = [];
   const re = /<(button|IconButton|Btn|ArtButton)(?=[\s/>])/g;
@@ -80,7 +80,7 @@ function tagsOf(file: string, text: string): Tag[] {
   return out;
 }
 
-/** Nitelik değeri: `name="..."` ya da `name={...}` ham metni; yoksa null. */
+/** Attribute value: the raw text of `name="..."` or `name={...}`; null if missing. */
 function attr(attrs: string, name: string): string | null {
   const re = new RegExp(`(?:^|\\s)${name}\\s*=\\s*`, "g");
   const m = re.exec(attrs);
@@ -108,7 +108,7 @@ function attr(attrs: string, name: string): string | null {
 const svelte = walk(join(here)).filter((f) => f.endsWith(".svelte"));
 const tags = svelte.flatMap((f) => tagsOf(relative(repo, f), readFileSync(f, "utf8")));
 
-/** Etiket ifadesindeki `m.t("...")` / `m.t(\`...\`)` anahtarları (sabit ve önek). */
+/** `m.t("...")` / `m.t(\`...\`)` keys in the label expression (constant and prefix). */
 function keysIn(expr: string): { literal: string[]; prefix: string[] } {
   const literal: string[] = [];
   const prefix: string[] = [];
@@ -139,7 +139,7 @@ describe("düğme etiketleri (tr)", () => {
       } else if (t.name === "IconButton") {
         const label = attr(t.attrs, "label");
         const aria = attr(t.attrs, "aria");
-        // Boş `label=""` yalnız `aria` ile birlikte kabul edilir (görünür yazı kapalı, ad ekran okuyucuda).
+        // An empty `label=""` is accepted only together with `aria` (visible text off, the name is for the screen reader).
         if ((label === null || label === "") && (aria === null || aria === "")) missing.push(where);
       } else if (attr(t.attrs, "aria") === null && attr(t.attrs, "aria-label") === null && attr(t.attrs, "label") === null) {
         missing.push(where);

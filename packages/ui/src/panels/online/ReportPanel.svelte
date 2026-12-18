@@ -6,10 +6,10 @@
   import type { PanelProps } from "../registry";
   import { isSource, REPORT_CATEGORIES_UI, type OnlineResult, type ReportCategoryName, type ReportSource, type ReportView } from "./model";
 
-  // Raporla / engelle (docs/33 §3.5): ziyaret edilen adada ve gelen çıkartmada. İki hazır resimli kategori (kırıcı/uygunsuz,
-  // rahatsız ediyor) + engelle. Çocuk için ebeveyn kapısı GEREKMEZ (yardım istemek engellenmez); serbest metin alanı yoktur
-  // (13 altı ve genç). İsteğe bağlı 200 karakterlik not yalnızca yetişkin profilde sorulur. Gönderince "büyüğüne de söyle".
-  // Engeli yalnızca ebeveyn alanı kaldırır. Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Report / block (docs/33 §3.5): on a visited island and on an incoming sticker. Two preset pictured categories (hurtful/inappropriate,
+  // bothering me) + block. A child does NOT need the parent gate (asking for help is never blocked); there is no free text field
+  // (under 13 and teen). An optional 200-character note is asked only on an adult profile. After sending: "büyüğüne de söyle" ("tell a grown-up too").
+  // Only the parent area removes a block. With the flag off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<ReportView>(args["source"]) ? (args["source"] as ReportSource) : null));
@@ -40,7 +40,7 @@
     <div class="thanks" role="status" data-thanks>
       <Icon id="icon.book.done" size={72} />
       <span class="mi-label" class:hidden={!m.settings.labels}>{m.t(view.blocked ? "ui.online.report.blocked" : "ui.online.report.thanks")}</span>
-      <!-- "Büyüğüne de söyle": çocuk yardım ister; ebeveyne özet düşer. -->
+      <!-- "Büyüğüne de söyle" ("Tell a grown-up too"): the child asks for help; a summary goes to the parent. -->
       <span class="tell" aria-label={m.t("ui.online.report.tell")}><Icon id="icon.nav.me" size={48} /><Icon id="icon.nav.me" size={64} /></span>
     </div>
   {:else}

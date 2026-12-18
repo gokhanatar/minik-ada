@@ -10,9 +10,9 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { AB_PER_M, petPose, petRestPose, type PetClip, type PetMesh, type PetPose } from "@minik/character";
 
 /**
- * Hayvan görünümü (docs/21 §3.6): vekil mesh + türün küçük iskeleti, karakterle aynı palet
- * materyali (1 çizim çağrısı). CharacterView ile aynı eksen kuralı: veri ab ve sağ el, kök 1/256
- * ölçekle metreye iner, sol el sahnede z aynalanır.
+ * Animal view (docs/21 §3.6): proxy mesh + the species' small skeleton, same palette material as
+ * the character (1 draw call). Same axis convention as CharacterView: data in ab units and
+ * right-handed, the root scales down to meters by 1/256, z is mirrored in the left-handed scene.
  */
 export class PetView {
   readonly root: TransformNode;
@@ -66,7 +66,7 @@ export class PetView {
     this.pose = petRestPose(rig);
   }
 
-  /** Klibi örnekleyip kemiklere yazar. */
+  /** Samples the clip and writes it to the bones. */
   animate(clip: PetClip, tMs: number, phase: number, amp: number): void {
     const rig = this.body.rig;
     petPose(rig, clip, tMs, phase, amp, this.pose);

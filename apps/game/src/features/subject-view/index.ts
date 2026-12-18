@@ -2,10 +2,10 @@ import { cameraPosition, OcclusionFade, type Vec3 } from "@minik/render";
 import { registerFeature, type GameContext } from "../../app/context";
 
 /**
- * Odak öznesi görünümü (docs/18 §3.8, §3.9): seçili ya da taşınan nesne için (1) kamera özneyi
- * rahat çerçevede yumuşakça tutar (kenara yaklaşınca kayar; kullanıcı kamerayı elle oynatınca
- * durur, yeni özne ya da Odakla düğmesiyle sürer), (2) özne ile kamera arasındaki nesneler
- * yarı saydam olur. Öznenin kendisi `placement.subject()` verir.
+ * Focus subject view (docs/18 §3.8, §3.9): for the selected or moved object, (1) the camera smoothly keeps the subject
+ * in a comfortable frame (it pans as the subject nears the edge; it stops when the user moves the camera manually
+ * and resumes with a new subject or the Focus button), (2) objects between the subject and the camera
+ * become semi-transparent. The subject itself comes from `placement.subject()`.
  */
 
 let off: Array<() => void> = [];

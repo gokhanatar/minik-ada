@@ -11,10 +11,10 @@ import { AvatarNav, cellOfM, centerOf, type Pt } from "./nav";
 import { amountOf, footprintOf, gatherCheck, hasPlayerPoints, iconIdOf, isDecorNode, pivotOf, playerPoints, SEATED, type WorldPoint } from "./points";
 
 /**
- * Karakter dünyada (docs/66 İP-04, docs/12 §3.4, docs/23 §3.4): giydirilmiş karakter sahnede;
- * zemine dokununca A* ile yürür, toplama düğümüne dokununca yürüyüp 3 vuruşla toplar
- * (`gather.collect`), etkileşim noktasına dokununca etkinlik yapar (`life.doActivity`), boşta
- * otonom davranır (ödülsüz). Karakter konumu kayda yazılmaz (görünüm durumu).
+ * Character in the world (docs/66 İP-04, docs/12 §3.4, docs/23 §3.4): the dressed character in the scene;
+ * tapping the ground walks there with A*, tapping a gather node walks there and gathers with 3 hits
+ * (`gather.collect`), tapping an interaction point does an activity (`life.doActivity`), and when idle
+ * it behaves autonomously (no reward). The character position is not written to the save (view state).
  */
 
 const ILHAM = "cur.unlock.ilham_01";
@@ -27,7 +27,7 @@ function spawnPoint(root: SaveRoot, nav: AvatarNav): Pt {
   let want: Pt;
   if (pos) want = { x: pos[0] / 16, z: pos[2] / 16 };
   else if (parcels.length) {
-    // Açık parsellerin ortası (ilk profil: başlangıç 2x2 parselin merkezi).
+    // Middle of the open parcels (first profile: center of the starting 2x2 parcels).
     const sx = parcels.reduce((a, p) => a + p.px * 8 + 4, 0) / parcels.length;
     const sz = parcels.reduce((a, p) => a + p.pz * 8 + 4, 0) / parcels.length;
     want = { x: sx, z: sz };
@@ -48,7 +48,7 @@ function mount(ctx: GameContext): void {
   const viewport = () => ({ width: ctx.canvas.clientWidth, height: ctx.canvas.clientHeight });
   const casters = (ctx.objects as unknown as { casters?: ShadowCasters | null }).casters ?? null;
 
-  // ---------------------------------------------------------------- görünüm: giysi derleme
+  // ---------------------------------------------------------------- view: outfit assembly
   let key = "";
   const rebuild = (root: SaveRoot) => {
     const k = avatarKey(root.character);
@@ -57,7 +57,7 @@ function mount(ctx: GameContext): void {
     const t0 = performance.now();
     view.setMesh(compileAvatar(root.character, root.idTable, content));
     if (view.mesh) {
-      // Canlı gölge düşüren: karakter hareket ettikçe gölge haritası yenilenir.
+      // Live shadow caster: the shadow map refreshes as the character moves.
       casters?.add(view.mesh, true);
       view.mesh.receiveShadows = true;
     }
@@ -73,7 +73,7 @@ function mount(ctx: GameContext): void {
   };
   applySettings(store.getRoot());
 
-  // ---------------------------------------------------------------- yardımcılar
+  // ---------------------------------------------------------------- helpers
   const screenOf = (x: number, y: number, z: number): Point | null => {
     proj.set(ctx.rig.current, viewport());
     const p = proj.project(x, y, z);
@@ -93,7 +93,7 @@ function mount(ctx: GameContext): void {
     return true;
   };
 
-  // Etkinlik noktası -> oturma kaydı + yaklaşma hücresi.
+  // Activity point -> seat entry + approach cell.
   const seatOf = (p: WorldPoint): Seat => ({ uid: p.uid, point: p.id, x: p.x, y: p.y, z: p.z, fx: p.fx, fz: p.fz, seated: SEATED.has(p.kind) || SEATED.has(p.animKey) });
   const approachSeat = (p: WorldPoint): Pt | null => {
     const front = cellOfM(p.x + p.fx * 0.8, p.z + p.fz * 0.8);
@@ -122,7 +122,7 @@ function mount(ctx: GameContext): void {
     return walkTo(target, { kind: "gather", uid, face: pivot, can: chk.ok });
   };
 
-  // ---------------------------------------------------------------- olaylar -> komutlar
+  // ---------------------------------------------------------------- events -> commands
   function onEvent(e: BrainEvent): void {
     switch (e.type) {
       case "gatherStart":
@@ -166,7 +166,7 @@ function mount(ctx: GameContext): void {
     }
   }
 
-  // Otonom: 12 hücre içinde boş nokta (ağırlıklı rastgele), yoksa 4–10 hücre dolaşma. Ödül yok.
+  // Autonomous: a free point within 12 cells (weighted random), otherwise wander 4-10 cells. No reward.
   const autonomous = () => {
     if (ctx.services.visit.active) return;
     const pts = playerPoints(store.getRoot(), content).filter((p) => Math.hypot(p.x - brain.x, p.z - brain.z) <= AUTO_RADIUS);
@@ -187,7 +187,7 @@ function mount(ctx: GameContext): void {
     }
   };
 
-  // ---------------------------------------------------------------- girdi
+  // ---------------------------------------------------------------- input
   let ghost = false;
   let selected: number | null = null;
   off.push(
@@ -197,10 +197,10 @@ function mount(ctx: GameContext): void {
     }),
   );
 
-  // Zemin dokunuşu: İP-00 yönlendiricisi yalnızca nesne dokunuşlarını işler. Örneğin yöntemini
-  // sarıp önce asıl yönlendiriciye sorarız; dokunuşu hiçbir zaman tüketmeyiz, yerleştirme
-  // denetleyicisi seçim bırakmayı eskisi gibi yapar. Hayalet ya da seçim varken yürüme yok
-  // (ilk dokunuş seçimi bırakır).
+  // Ground tap: the İP-00 router only handles object taps. We wrap the instance's method
+  // and ask the real router first; we never consume the tap, and the placement
+  // controller releases the selection as before. No walking while a ghost or selection exists
+  // (the first tap releases the selection).
   const inter = ctx.interactions;
   const origHandle = inter.handleIntent;
   inter.handleIntent = function (this: typeof inter, i: Intent): boolean {
@@ -240,8 +240,8 @@ function mount(ctx: GameContext): void {
     ),
   );
 
-  // Bina eylem şeridi (features/buildings/actions.ts): binanın etkileşim noktasına yürü ve etkinlik yap.
-  // `anims` tercih sırasıdır; ilk bulunan anahtarın en yakın noktası seçilir. Nokta/yol yoksa false.
+  // Building action strip (features/buildings/actions.ts): walk to the building's interaction point and do the activity.
+  // `anims` is the preference order; the nearest point of the first key found is chosen. False if there is no point/path.
   setActivityRunner((uid, anims) => {
     if (ctx.services.visit.active || ctx.services.photo.active) return false;
     const pts = playerPoints(store.getRoot(), content, uid);
@@ -255,7 +255,7 @@ function mount(ctx: GameContext): void {
   });
   off.push(() => setActivityRunner(null));
 
-  // ---------------------------------------------------------------- durum değişimi
+  // ---------------------------------------------------------------- state change
   let lastIsland = store.getRoot().islands[0];
   off.push(
     store.subscribe((s) => {
@@ -267,7 +267,7 @@ function mount(ctx: GameContext): void {
       lastIsland = isl;
       if (nav.refresh(root) === 0) return;
       const g = brain.goal;
-      // Hedef nesne kalktıysa eylem ödülsüz kesilir.
+      // If the target object was removed, the action is interrupted with no reward.
       if (g && (g.kind === "gather" || g.kind === "activity")) {
         const uid = g.kind === "gather" ? g.uid : g.seat.uid;
         if (!isl?.objects.some((o) => o[0] === uid)) brain.abort();
@@ -275,11 +275,11 @@ function mount(ctx: GameContext): void {
       if (brain.phase === "activity") return;
       const c = cellOfM(brain.x, brain.z);
       if (!nav.walkable(c)) {
-        // Üstüne nesne kondu: en yakın boş hücreye alınır (docs/12 §3.4 kural 7).
+        // An object was placed on top: move to the nearest free cell (docs/12 §3.4 rule 7).
         const n = nav.nearest(c, 16);
         if (n) brain.place(centerOf(n));
       }
-      // Yürürken yol kapandıysa aynı hedefe yeniden rota.
+      // If the path got blocked while walking, reroute to the same target.
       const rest = brain.remaining;
       if (brain.phase === "walk" && rest.some((p) => !nav.walkable(cellOfM(p.x, p.z)))) {
         const end = rest[rest.length - 1]!;
@@ -291,7 +291,7 @@ function mount(ctx: GameContext): void {
     }),
   );
 
-  // Öğretici işareti (ipucu basamağı 2): karakter hedefe döner (features/tutorial).
+  // Tutorial marker (hint step 2): the character turns toward the target (features/tutorial).
   off.push(
     ctx.ui.onEvent((e) => {
       if (e.type !== "custom" || e.name !== "avatar.look") return;
@@ -301,12 +301,12 @@ function mount(ctx: GameContext): void {
     }),
   );
 
-  // ---------------------------------------------------------------- kare
+  // ---------------------------------------------------------------- frame
   let y = groundY(brain.x, brain.z);
   view.faceDir(brain.fx, brain.fz, true);
   off.push(
     ctx.loop.onFrame(() => {
-      // Yürüyüş ve etkinlik süresi gerçek kare süresiyle (en çok 250 ms) akar: yavaş cihazda karakter oyun saatinden yavaş kalmaz.
+      // Walking and activity time flow with the real frame duration (at most 250 ms): on a slow device the character does not lag behind the game clock.
       const ms = ctx.loop.frameElapsedMs;
       const hidden = ctx.services.visit.active;
       view.setVisible(!hidden);

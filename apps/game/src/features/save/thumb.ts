@@ -1,9 +1,9 @@
 import type { GameContext } from "../../app/context";
 
 /**
- * `.minik` başlık küçük resmi (docs/41 §4.2: WebP, <= 24 KB): bir sonraki karenin çiziminden
- * hemen sonra tuvalden ortalanmış kare kesit. Kare akmıyorsa (sekme gizli), WebP desteklenmiyorsa
- * ya da sınır aşılırsa küçük resim yoktur; kart çizimle gösterilir.
+ * `.minik` header thumbnail (docs/41 §4.2: WebP, <= 24 KB): a centered square crop from the canvas right after
+ * the next frame is drawn. If frames are not flowing (tab hidden), WebP is not supported
+ * or the limit is exceeded, there is no thumbnail; the card is shown with an illustration.
  */
 const SIZE = 128;
 const MAX_BYTES = 24 * 1024;

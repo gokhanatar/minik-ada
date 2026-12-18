@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Hasır sepet: bal tonlarında örgü bantlı tombul sepet, isteğe bağlı yarım halka sap.
+// Wicker basket: chubby basket with woven bands in honey tones, optional half-ring handle.
 export default defineRecipe({
   id: "deco.prop.wicker_basket_01",
   kitVer: 1,

@@ -3,7 +3,7 @@ import type { ContentDb } from "@minik/content";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Zanaat (docs/22): istasyonda anında; işlenmiş malzeme; depo tavanı; geri al. */
+/** Crafting (docs/22): instant at the station; processed materials; storage cap; undo. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -27,7 +27,7 @@ const reachAs = (s: Store, as: number) => {
 const craft = (s: Store, recipe: string, qty = 1) => s.dispatch({ type: "craft.make", payload: { recipe, qty } });
 const undo = (s: Store) => s.dispatch({ type: "history.undo", payload: { stack: "island" } });
 
-/** Atölye L1 kurulu ada. */
+/** An island with Workshop L1 built. */
 function withWorkshop(as = 3): Store {
   const s = newGameStore(content);
   reachAs(s, as);
@@ -48,7 +48,7 @@ describe("zanaat", () => {
     expect(economyBalance(s.getRoot(), WOOD)).toBe(4);
     expect(economyBalance(s.getRoot(), PLANK)).toBe(3);
     expect(s.getRoot().inventory.effort!.total).toBe(ep + 3);
-    // Tahta bir sonraki halkaya girer: bank (3 tahta) eşya tarifi.
+    // Planks enter the next ring: the bench (3 planks) item recipe.
     expect(craft(s, "rcp.workshop.bench_01").ok).toBe(true);
     expect(economyBalance(s.getRoot(), PLANK)).toBe(0);
   });
@@ -82,7 +82,7 @@ describe("zanaat", () => {
   it("depo tavanı: çıktı tavana sığmıyorsa üretim başlamaz; sığan miktar üretilir", () => {
     const s = withWorkshop();
     grant(s, WOOD, 20);
-    grant(s, PLANK, 14); // Depo yok: işlenmiş tavanı 15
+    grant(s, PLANK, 14); // No Storehouse: processed cap is 15
     const full = craft(s, "rcp.process.plank_01", 2);
     expect(full.ok === false && full.code).toBe("storage_full");
     expect(craft(s, "rcp.process.plank_01", 1).ok).toBe(true);
@@ -114,7 +114,7 @@ describe("zanaat", () => {
     expect(s.getRoot().inventory.effort!.total).toBe(ep);
     expect(s.dispatch({ type: "history.redo", payload: { stack: "island" } }).ok).toBe(true);
     expect(economyBalance(s.getRoot(), PLANK)).toBe(2);
-    // Çıktıyı harca (sistem harcaması ayrı işlem), sonra eski üretimi geri almayı dene.
+    // Spend the output (the system spend is a separate operation), then try to undo the old production.
     s.dispatch({ type: "economy.spend", payload: { id: PLANK, n: 2, reason: "test" } }, "replay");
     const blocked = undo(s);
     expect(blocked.ok === false && blocked.code).toBe("undo_blocked");

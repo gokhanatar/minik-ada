@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { MemoryStorage } from "./memory-storage";
 
 /**
- * Kayıt öldürme testleri (plan G2, docs/49): her depolama işleminde süreci öldür, yeniden aç.
- * Beklenen: yüklenen durum, işlenmiş bir seq'in tam durumudur; kalıcı olduğu bildirilmiş
- * hiçbir işlem kaybolmaz; hiçbir dal çökmez.
+ * Save-kill tests (plan G2, docs/49): kill the process at every storage operation, reopen.
+ * Expected: the loaded state is the full state of a committed seq; no operation reported as
+ * durable is lost; no branch crashes.
  */
 
 const PID = "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70";
@@ -54,7 +54,7 @@ const toCommand = (a: Action): Command | null => {
   }
 };
 
-/** Karşılaştırma: geri al yığını hariç (anlık görüntüde son 20'ye kırpılır, docs/39 §3.11). */
+/** Comparison: excluding the undo stack (trimmed to the last 20 in the snapshot, docs/39 §3.11). */
 const fingerprint = (root: SaveRoot) => {
   const p = toPersisted(root);
   return Array.from(encodePayload({ ...p, undo: [] }), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -79,7 +79,7 @@ async function runScenario(actions: Action[], crashAt: number) {
     const cmd = toCommand(a);
     if (cmd) {
       store.dispatch(cmd);
-      // Önemli komut (İnci) hemen fsync edilir; tamamlanmasını bekle.
+      // An important command (Pearls) is fsynced immediately; wait for it to complete.
       if (a.k === "pearl") {
         try {
           await mgr.flush();

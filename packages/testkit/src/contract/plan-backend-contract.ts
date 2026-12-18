@@ -5,9 +5,9 @@ import { planFileBytes, planPartCount } from "./plan-fixture";
 import { ALL_FEATURES, expectFail, onboard, WireCallError, type Actor, type WireGuest, type WireHarness } from "./wire-harness";
 
 /**
- * Plan yayını arka uç sözleşmesi (docs/30 §3.9, docs/32, docs/33 §3.4/§3.6, B4). Yükleme Storage'dır (Güvenlik Kuralları + `planPublish`
- * tetikleyicisi); durum `planList`, geri çekme `planUnpublish`, insan kararı `moderationDecide` (moderatör talebi). Aynı senaryolar sahte
- * sunucuya, Firebase bağdaştırıcısına ve emülatöre koşar. Sunucu ret NEDENİ ham kod değil KATEGORİdir (`name | plan | limit | consent | review`).
+ * Blueprint publishing backend contract (docs/30 §3.9, docs/32, docs/33 §3.4/§3.6, B4). Upload goes through Storage (Security Rules + `planPublish`
+ * trigger); status via `planList`, withdrawal via `planUnpublish`, the human decision via `moderationDecide` (moderator claim). The same scenarios
+ * run against the fake server, the Firebase adapter and the emulator. The server rejection REASON is a CATEGORY, not a raw code (`name | plan | limit | consent | review`).
  */
 
 const PUBLISH = { ...ALL_FEATURES, publishPlans: true };
@@ -26,12 +26,12 @@ async function pair(a: Actor, b: Actor): Promise<void> {
   await b.call("friendResolve", { requestId: confirmed.requestId, approve: true });
 }
 
-/** Moderatör: kuyruk kimliği `plan_<planId>` (docs/33 §3.7). */
+/** Moderator: queue ID `plan_<planId>` (docs/33 §3.7). */
 const decide = (mod: WireGuest, id: string, decision: "approve" | "reject" | "severe", rule = "offensive") => mod.call("moderationDecide", { itemId: `plan_${id}`, decision, rule });
 
 export function planBackendContract(name: string, make: () => Promise<WireHarness> | WireHarness, opts: { skip?: boolean } = {}): void {
   describe.skipIf(opts.skip === true)(`Plan yayını arka uç sözleşmesi: ${name}`, () => {
-    /** Hesap yaşı kuralı (7 gün): sahte sunucuda saat ilerletilir; emülatörde kural kapalıdır (yalnız emülatör). */
+    /** Account age rule (7 days): the fake server advances its clock; the rule is off in the emulator (emulator only). */
     const aged = (h: WireHarness) => h.advanceTime?.(8 * DAY);
 
     it("PLN-W01: 13 altı, adsız plan: yükle -> HEMEN yayında (otomatik onay); sahibi görür; arkadaşı yalnız onaylıyı görür; yabancı görmez; veri özeti sayar", async () => {
@@ -47,12 +47,12 @@ export function planBackendContract(name: string, make: () => Promise<WireHarnes
       expect(mine).toMatchObject({ planId: id, ownerId: a.playerId, status: "approved", audience: "friends", parts: planPartCount() });
       expect(mine?.name).toBeUndefined();
       expect(mine?.reason).toBeUndefined();
-      // Arkadaşı (ayrı ebeveyn) görür; kart = amblem + kapalı küme takma ad; ad yok.
+      // The friend (separate parent) sees it; card = emblem + closed-set nickname; no name.
       const seen = await list(b, "friends");
       expect(seen.map((i) => i.planId)).toEqual([id]);
       expect(seen[0]).toMatchObject({ ownerId: a.playerId, status: "approved", owner: { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3] } });
       expect(seen[0]?.name).toBeUndefined();
-      // Arkadaş olmayan hiçbir şey görmez; kendi kapsamı boştur.
+      // A non-friend sees nothing; its own scope is empty.
       expect(await list(c, "friends")).toEqual([]);
       expect(await list(c, "mine")).toEqual([]);
       expect(DataSummaryResponse.parse(await a.call("dataSummary", {})).counts.plansPublished).toBe(1);
@@ -83,10 +83,10 @@ export function planBackendContract(name: string, make: () => Promise<WireHarnes
       const id = planId("c");
       await adult.upload(id, planFileBytes("Mavi Kule"));
       expect(await byId(adult, id)).toMatchObject({ status: "pending", name: "Mavi Kule" });
-      // Onaysız plan görünmez: ne yetişkin arkadaşa ne çocuk arkadaşa.
+      // An unapproved Blueprint is invisible: neither to the adult friend nor to the child friend.
       expect(await list(adultFriend, "friends")).toEqual([]);
       expect(await list(child, "friends")).toEqual([]);
-      // Yalnız moderatör karar verir; sahibi kendi planını onaylayamaz.
+      // Only a moderator decides; the owner cannot approve its own Blueprint.
       await expectFail(adult.guest.call("moderationDecide", { itemId: `plan_${id}`, decision: "approve" }), "permission-denied", "moderator_required");
       expect(await decide(mod, id, "approve")).toEqual({ status: "approved" });
       await expectFail(decide(mod, id, "approve"), "failed-precondition", "already_decided");
@@ -132,13 +132,13 @@ export function planBackendContract(name: string, make: () => Promise<WireHarnes
 
     it("PLN-W06: onay: yayın izni (publishPlans) olmayan profil yükleyemez (Storage kuralı); izin yokken kendi listesi yine açık", async () => {
       const h = await make();
-      const noScope = await onboard(h); // publishPlans kapalı
+      const noScope = await onboard(h); // publishPlans off
       const none = await onboard(h, { consent: null });
       aged(h);
       await expectFail(noScope.upload(planId("h"), planFileBytes(null)), "permission-denied", "storage_rules");
       await expectFail(none.upload(planId("i"), planFileBytes(null)), "permission-denied", "storage_rules");
       expect(await list(noScope, "mine")).toEqual([]);
-      // İzin yeniden açılırsa yayın çalışır; kapatılınca yeniden reddedilir.
+      // If the permission is turned back on publishing works; when it is turned off it is rejected again.
       await noScope.guest.grantConsent(noScope.playerId, PUBLISH);
       const id = planId("j");
       await noScope.upload(id, planFileBytes(null));
@@ -214,7 +214,7 @@ export function planBackendContract(name: string, make: () => Promise<WireHarnes
       expect(EmptyResponse.parse(await a.call("planUnpublish", { planId: live }))).toEqual({});
       expect(await list(b, "friends")).toEqual([]);
       expect(await byId(a, live)).toBeUndefined();
-      // Bekleyen plan geri çekilince inceleme kaydı da düşer.
+      // When a pending Blueprint is withdrawn, its review record is dropped too.
       expect(EmptyResponse.parse(await a.call("planUnpublish", { planId: waiting }))).toEqual({});
       await expectFail(decide(mod, waiting, "approve"), "failed-precondition", "not_found");
       await expectFail(a.call("planUnpublish", { planId: live }), "failed-precondition", "not_found");
@@ -247,7 +247,7 @@ export function planBackendContract(name: string, make: () => Promise<WireHarnes
       await expectFail(b.guest.call("planList", { scope: "dunya" }), "invalid-argument", "bad_request");
       expect(await b.call("consentRevoke", { playerId: b.playerId })).toEqual({ ok: true });
       await expectFail(b.call("planList", { scope: "friends" }), "permission-denied", "consent_required");
-      // Sahibi kendi planını onaysız da görür.
+      // The owner sees its own Blueprint even without approval.
       expect((await list(b, "mine")).length).toBe(0);
     });
 

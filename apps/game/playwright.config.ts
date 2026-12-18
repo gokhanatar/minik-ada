@@ -1,12 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Uçtan uca testler (docs/49, docs/50, docs/66 İP-17). Geliştirme sunucusu kullanılır: sahte diller
- * (`pseudo-*`, `empty`) yalnız geliştirici derlemesinde açıktır (docs/45 §3.15).
- * WebGL zorlanır (`?engine=webgl`) ve GPU'suz makinede yazılım işleyici (SwiftShader) kullanılır;
- * CI'da da aynı yol çalışır.
- * Tek işçi: 3B sahne yazılım işleyicide CPU yoğun; ayrıca deneme dil klasörü testi Vite'ın
- * dosya izleyicisini tetikler, paralel sayfaları yeniden yükletmemelidir.
+ * End-to-end tests (docs/49, docs/50, docs/66 İP-17). Uses the dev server: pseudo-locales
+ * (`pseudo-*`, `empty`) are enabled only in the developer build (docs/45 §3.15).
+ * WebGL is forced (`?engine=webgl`) and on a machine without a GPU the software renderer (SwiftShader) is used;
+ * CI runs the same path.
+ * Single worker: the 3D scene is CPU-heavy on the software renderer; the trial locale folder test also triggers
+ * Vite's file watcher and must not cause parallel pages to reload.
  */
 const PORT = Number(process.env["MINIK_E2E_PORT"] ?? 5199);
 const CI = !!process.env["CI"];

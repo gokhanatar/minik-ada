@@ -1,9 +1,9 @@
-// Kilitli (docs/35 §3.14 #246)
+// Locked (docs/35 §3.14 #246)
 import { clay, flat, part, shiftRecipe } from "../grammar/motifs.ts";
 import { arc, disc, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.st.locked",

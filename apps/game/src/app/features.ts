@@ -1,8 +1,8 @@
 ﻿import { registeredFeatures, type GameContext } from "./context";
 
 /**
- * Oyun Ã¶zellikleri listesi (docs/66 Ä°P-00): Ã¶zellik baÅŸÄ±na TEK satÄ±r, kayÄ±t sÄ±rasÄ± = kurulum
- * sÄ±rasÄ±. Her modÃ¼l `registerFeature({ id, mount, dispose? })` ile kendini kaydeder.
+ * Game feature list (docs/66 İP-00): ONE line per feature, registration order = setup
+ * order. Each module registers itself with `registerFeature({ id, mount, dispose? })`.
  */
 import "../features/world-clock";
 import "../features/save";
@@ -26,11 +26,11 @@ import "../features/economy-help";
 import "../features/trash";
 import "../features/health";
 import "../features/minigames";
-// Öğretici en sona: dokunuş sarmalayıcısı en dışta olsun (avatar'dan sonra), HUD yuvaları hazır olsun.
+// Tutorial last: its tap wrapper must be outermost (after avatar), and the HUD slots must be ready.
 import "../features/tutorial";
 import "../features/creation-motion";
 
-/** KayÄ±tlÄ± Ã¶zellikleri sÄ±rayla kurar; biri hata verirse diÄŸerleri yine kurulur. DÃ¶nen fonksiyon hepsini sÃ¶ker. */
+/** Sets up the registered features in order; if one fails, the others are still set up. The returned function tears them all down. */
 export async function mountFeatures(ctx: GameContext): Promise<() => void> {
   const mounted: Array<{ dispose?(): void }> = [];
   for (const f of registeredFeatures()) {

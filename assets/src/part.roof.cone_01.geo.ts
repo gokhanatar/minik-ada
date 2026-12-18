@@ -1,7 +1,7 @@
 import { DEG, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Konik çatı: kule ve fener başlığı. Koni tabanında saçak bandı, tepede tepelik topu.
-// Yarıçap, eğim ve saçak tutamaçlı; tepe 96 U'yu aşarsa eğim geri çekilir.
+// Conical roof: tower and lantern cap. Eave band at the base of the cone, finial ball on top.
+// Radius, slope and eave have handles; if the peak exceeds 96 U, the slope is pulled back.
 export default defineRecipe({
   id: "part.roof.cone_01",
   kitVer: 1,

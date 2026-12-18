@@ -3,15 +3,15 @@ import type { Achievement, Collection, Objective, Quest, Reward, SaveRoot } from
 import type { bookPanel as B } from "@minik/ui";
 
 /**
- * Defter görünümü (docs/26, docs/27): kayıt + içerikten düz veri. Saf (Babylon/Svelte yok);
- * panel bunu `BookSource` ile alır. Seçiciler core'dan (`quest.questView`, `collection.*`).
+ * Notebook view (docs/26, docs/27): plain data from save + content. Pure (no Babylon/Svelte);
+ * the panel receives it via `BookSource`. Selectors come from core (`quest.questView`, `collection.*`).
  */
 
 export type ContentLike = collection.ContentCatalog;
 
 const REWARD_ORDER: Record<string, number> = { recipe: 0, item: 1, cpart: 1, emblem: 1, card: 1, pet: 1, cp: 4 };
 
-/** Ödüller değer sırasıyla: tarif > kozmetik > İnci > Sikke/malzeme > CP (docs/27 §3.4). */
+/** Rewards in value order: recipe > cosmetic > Pearls > Coins/material > CP (docs/27 §3.4). */
 export function rewardViews(rewards: readonly Reward[]): B.RewardView[] {
   const rank = (r: B.RewardView): number => (r.ref.startsWith("cur.premium.") ? 2 : (REWARD_ORDER[r.kind] ?? 3));
   const out: B.RewardView[] = [];
@@ -24,7 +24,7 @@ export function rewardViews(rewards: readonly Reward[]): B.RewardView[] {
   return out.sort((a, b) => rank(a) - rank(b));
 }
 
-/** Görev ödülleri: son adım + görev ödülü (teslimde verilenler). */
+/** Quest rewards: last step + quest reward (those granted on claim). */
 export function questRewards(def: Quest): B.RewardView[] {
   return rewardViews([...(def.steps[def.steps.length - 1]?.rewards ?? []), ...def.rewards]);
 }
@@ -72,7 +72,7 @@ function pageView(root: SaveRoot, content: ContentLike, id: string, found: Set<s
 export function buildBookView(root: SaveRoot, content: ContentLike): B.BookView {
   const q = quest.questsOf(root);
   const cards = q.active.map((e) => questCard(root, content, e.id)).filter((c): c is B.QuestCardView => !!c);
-  // Ödülü bekleyen önce, sonra sabitlenen; gerisi önceliğe göre (kimlik sırası kararlı).
+  // Reward-pending first, then pinned; the rest by priority (ID order is stable).
   const prio = (c: B.QuestCardView) => content.get<Quest>(c.id)?.priority ?? 0;
   cards.sort((a, b) => Number(b.status === "claimable") - Number(a.status === "claimable") || Number(b.pinned) - Number(a.pinned) || prio(b) - prio(a) || (a.id < b.id ? -1 : 1));
 
@@ -121,7 +121,7 @@ export function buildBookView(root: SaveRoot, content: ContentLike): B.BookView 
   };
 }
 
-/** HUD'daki tek görev balonu verisi (core `selectHudQuest`); görev yoksa null. */
+/** Data for the single quest bubble in the HUD (core `selectHudQuest`); null if there is no quest. */
 export function bubbleView(root: SaveRoot, content: ContentLike): { card: B.QuestCardView; reason: string } | null {
   const h = quest.selectHudQuest(root, content);
   if (!h) return null;

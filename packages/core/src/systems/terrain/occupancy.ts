@@ -3,9 +3,9 @@ import type { ContentLookup } from "../../ports";
 import { rotY } from "../../shared/fixed";
 
 /**
- * Hücre -> üstündeki nesneler (docs/17 §3.8–3.9). Arazi sistemi yerleştirme sistemini içe
- * aktaramaz; ayak izi kuralı burada aynı tamsayı aritmetiğiyle yeniden hesaplanır ve
- * testkit'te yerleştirmenin `footprintCells` çıktısıyla birebir karşılaştırılır.
+ * Cell -> objects on top of it (docs/17 §3.8–3.9). The terrain system cannot import the placement
+ * system; the footprint rule is recomputed here with the same integer arithmetic and
+ * compared one-to-one in testkit against placement's `footprintCells` output.
  */
 
 export interface Occupant {
@@ -22,7 +22,7 @@ function spatialFor(content: ContentLookup, ref: string): Spatial | undefined {
   return def?.spatial ?? def?.levels?.[0]?.spatial;
 }
 
-/** Ayak izi hücreleri; 90'ın katı olmayan yaw'da muhafazakâr (placement/geometry ile aynı kural). */
+/** Footprint cells; conservative for yaw that is not a multiple of 90 (same rule as placement/geometry). */
 export function objectFootprint(sp: Spatial, pos: readonly [number, number, number], yaw: number): Array<[number, number]> {
   const fp = sp.footprint;
   const ox = fp.origin ? fp.origin[0] : -(fp.w * CELL_U) / 2;
@@ -67,8 +67,8 @@ export function objectFootprint(sp: Spatial, pos: readonly [number, number, numb
 const cache = new WeakMap<readonly IslandObjectTuple[], Map<number, Occupant[]>>();
 
 /**
- * Ada nesnelerinin işgal ettiği hücreler (nesne dizisi kimliğiyle önbellekli). Uzay tanımı
- * bulunamayan nesne (ör. içerikte olmayan ref) en azından pivot hücresini korur.
+ * Cells occupied by island objects (cached by object array identity). An object whose spatial definition
+ * cannot be found (e.g. a ref missing from content) at least protects its pivot cell.
  */
 export function occupancy(root: SaveRoot, content: ContentLookup, islandIx: number): Map<number, Occupant[]> {
   const objects = root.islands[islandIx]!.objects;

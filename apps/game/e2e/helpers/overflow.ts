@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 
 /**
- * Taşma taraması (docs/45 §3.15, docs/50): UI kabuğundaki görünür metin taşıyan öğeler için
- *  - `clipped`: içerik kutusundan taşan metin (scrollWidth/Height > client + 1) — kesilme ya da taşma,
- *  - `offscreen`: görünüm alanı dışına çıkan öğe,
- *  - `overlap`: iki bağımsız etiketin/düğmenin kutuları üst üste biniyor (ata-çocuk hariç).
- * Ölçüm tarayıcıda yapılır; sonuç düz veri döner.
+ * Overflow scan (docs/45 §3.15, docs/50): for visible text-bearing elements in the UI shell
+ *  - `clipped`: text overflowing its content box (scrollWidth/Height > client + 1) - clipping or overflow,
+ *  - `offscreen`: element extending outside the viewport,
+ *  - `overlap`: the boxes of two independent labels/buttons overlap (ancestor-descendant excluded).
+ * Measurement runs in the browser; the result is returned as plain data.
  */
 export interface OverflowIssue {
   kind: "clipped" | "offscreen" | "overlap";
@@ -15,7 +15,7 @@ export interface OverflowIssue {
   detail: string;
 }
 
-/** Varsayılan kök `#ui`: Svelte kabuğu + foto modu giriş düğmesi gibi kabuk dışı katmanlar (gizli geliştirici paneli boyutsuz kalır). */
+/** Default root `#ui`: the Svelte shell + layers outside the shell such as the photo mode entry button (the hidden developer panel stays zero-size). */
 export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIssue[]> {
   return page.evaluate((rootSel) => {
     const out: { kind: "clipped" | "offscreen" | "overlap"; el: string; other?: string; text: string; detail: string }[] = [];
@@ -34,16 +34,16 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       if (r.width < 1 || r.height < 1) return false;
       const cs = getComputedStyle(el);
       if (!(cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05)) return false;
-      // Örtülü öğe (üstünde modal panel/perde var) kullanıcıya görünmez: taranmaz. Üstündeki öğe arayüz
-      // dışındaysa (dünya kanvası: pointer-events geçişi) örtü sayılmaz.
+      // An occluded element (a modal panel/scrim on top) is invisible to the user: not scanned. If the element on top is outside
+      // the UI (world canvas: pointer-events pass-through), it does not count as occlusion.
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      // Merkez görünüm dışındaysa örtü sınanamaz (taşma bulgusu olarak kalır).
+      // If the center is outside the viewport, occlusion cannot be tested (it remains an overflow finding).
       const hit = cx >= 0 && cy >= 0 && cx < vw && cy < vh ? document.elementFromPoint(cx, cy) : null;
       if (hit && host.contains(hit) && !el.contains(hit) && !hit.contains(el)) return false;
       return true;
     };
-    // Kendi doğrudan metni olan öğeler (yaprak metin taşıyıcıları).
+    // Elements with their own direct text (leaf text carriers).
     const texty: HTMLElement[] = [];
     for (const el of Array.from(host.querySelectorAll<HTMLElement>("*"))) {
       if (el.closest(".sr-only")) continue;
@@ -55,7 +55,7 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       const r = el.getBoundingClientRect();
       if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) out.push({ kind: "clipped", el: describe(el), text: text(el), detail: `yatay ${el.scrollWidth} > ${el.clientWidth}` });
       else if (el.scrollHeight > el.clientHeight + 1 && el.clientHeight > 0) out.push({ kind: "clipped", el: describe(el), text: text(el), detail: `dikey ${el.scrollHeight} > ${el.clientHeight}` });
-      // Satır içi öğe kendi kutusunda taşmaz ama kırpan ata taşar: en yakın overflow:hidden atası.
+      // An inline element does not overflow its own box but its clipping ancestor does: the nearest overflow:hidden ancestor.
       let a = el.parentElement;
       while (a && a !== host) {
         const cs = getComputedStyle(a);
@@ -70,7 +70,7 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
         a = a.parentElement;
       }
       if (r.left < -1 || r.top < -1 || r.right > vw + 1 || r.bottom > vh + 1) {
-        // Kaydırılabilir kap içindeyse (katalog ızgarası) görünüm dışı olağandır.
+        // Being outside the viewport is normal inside a scrollable container (catalog grid).
         let sc: Element | null = el.parentElement;
         let inScroller = false;
         while (sc && sc !== host) {
@@ -84,8 +84,8 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
         if (!inScroller) out.push({ kind: "offscreen", el: describe(el), text: text(el), detail: `kutu ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.right)}x${Math.round(r.bottom)} görünüm ${vw}x${vh}` });
       }
     }
-    // Üst üste binme: etiketler ve düğmeler arasında, ata-çocuk olmayan çiftler.
-    // Görünür kutu: kırpan (overflow != visible) atalarla kesişim; kaydırma kabında saklı kısım sayılmaz.
+    // Overlap: between labels and buttons, for non-ancestor-descendant pairs.
+    // Visible box: intersection with clipping (overflow != visible) ancestors; the part hidden in a scroll container does not count.
     const clipped = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       let l = r.left, t = r.top, rr = r.right, b = r.bottom;
@@ -104,8 +104,8 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       return { left: l, top: t, right: rr, bottom: b };
     };
     const boxes = Array.from(host.querySelectorAll<HTMLElement>("button, .mi-label, h3"))
-      // Arka perde (scrim/veil: tüm ekran, içeriğin altında) ve dünyaya bağlı tutamaç (knob: nesnenin
-      // ekran izdüşümünde yüzer) bilerek başka düğmelerle kesişebilir; içerik çakışması sayılmaz.
+      // The backdrop (scrim/veil: full screen, below content) and the world-anchored handle (knob: floats at the object's
+      // screen projection) may intentionally intersect other buttons; this is not a content collision.
       .filter((el) => visible(el) && !el.closest(".sr-only") && !el.matches(".scrim, .veil, .knob"))
       .map((el) => ({ el, r: clipped(el) }))
       .filter((x) => x.r.right - x.r.left > 1 && x.r.bottom - x.r.top > 1);
@@ -114,13 +114,13 @@ export async function scanOverflow(page: Page, root = "#ui"): Promise<OverflowIs
       for (let j = i + 1; j < boxes.length; j++) {
         const { el: b, r: rb } = boxes[j]!;
         if (a.contains(b) || b.contains(a)) continue;
-        // Karo köşe rozetleri (favori, düzenle, nerede): aynı sarmalayıcıdaki karoyla bilerek kesişir.
+        // Tile corner badges (favorite, edit, where): intentionally intersect the tile in the same wrapper.
         const badge = (x: HTMLElement, y: HTMLElement) => x.matches(".wrap > .fav, .wrap > .edit, .wrap > .where") && x.parentElement === y.parentElement;
         if (badge(a, b) || badge(b, a)) continue;
         const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
         const iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
         if (ix > 2 && iy > 2) {
-          // Kesişimin ortasında üçüncü bir öğe (modal panel, perde) varsa çift kullanıcıya birlikte görünmez.
+          // If a third element (modal panel, scrim) sits in the middle of the intersection, the pair is not visible to the user together.
           const px = Math.max(ra.left, rb.left) + ix / 2;
           const py = Math.max(ra.top, rb.top) + iy / 2;
           const top = px >= 0 && py >= 0 && px < vw && py < vh ? document.elementFromPoint(px, py) : null;

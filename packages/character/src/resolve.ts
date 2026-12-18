@@ -2,9 +2,9 @@ import { conflictAction, SLOT_INFO, SLOTS, type Action, type Slot } from "./regi
 import type { PartDef } from "./types";
 
 /**
- * Çakışma çözümü (docs/13 §3.6): yasaklama yok, çözüm var. Önce `hidesSlots`, sonra her slot çifti
- * için maskeler kesişiyorsa matristeki eylem. Matriste tanımsız (".") bir kesişim içerik hatasıdır;
- * çalışma zamanında düşük öncelikli parça gizlenir.
+ * Conflict resolution (docs/13 §3.6): no prohibitions, only resolutions. First `hidesSlots`, then for each slot pair
+ * whose masks intersect, the action from the matrix. An intersection undefined in the matrix (".") is a content error;
+ * at runtime the lower-priority part is hidden.
  */
 
 export interface ResolvedAction {
@@ -15,12 +15,12 @@ export interface ResolvedAction {
 }
 
 export interface Resolution {
-  /** Görünür parçalar. */
+  /** Visible parts. */
   readonly parts: Partial<Record<Slot, PartDef>>;
-  /** Gizlenen slotlar (seçim kayıtlı kalır). */
+  /** Hidden slots (the selection stays saved). */
   readonly hidden: Slot[];
   readonly actions: ResolvedAction[];
-  /** Tanımsız kesişimler (içerik doğrulayıcı hata sayar). */
+  /** Undefined intersections (the content validator counts them as errors). */
   readonly undefinedConflicts: ResolvedAction[];
 }
 
@@ -52,7 +52,7 @@ export function resolveOutfit(input: Partial<Record<Slot, PartDef>>): Resolution
       const act = conflictAction(a, b);
       if (act === "." || act === "G") {
         if (act === ".") undef.push({ a, b, action: ".", mask: m });
-        // düşük öncelikli parça gizlenir; oyun sürer
+        // the lower-priority part is hidden; the game continues
         const lose = SLOT_INFO[a].priority <= SLOT_INFO[b].priority ? a : b;
         hidden.add(lose);
         delete parts[lose];

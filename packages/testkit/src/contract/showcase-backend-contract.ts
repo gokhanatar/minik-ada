@@ -17,10 +17,10 @@ import { planFileBytes, planPartCount } from "./plan-fixture";
 import { ALL_FEATURES, expectFail, onboard, requestId, type Actor, type WireGuest, type WireHarness } from "./wire-harness";
 
 /**
- * Haftalık tema vitrini, Keşfet, rafa al ve küratörlük arka uç sözleşmesi (B5; ADR 0010, docs/28 §3.7, docs/29 §3.11, docs/32 §3.7,
- * docs/33). Aynı senaryolar sahte sunucuya, Firebase bağdaştırıcısına ve emülatöre koşar. SIRALAMA/PUAN/OY ALANI YOKTUR: her yanıt ortak
- * `.strict()` şemayla ayrıştırılır ve yasak anahtarlar ayrıca denetlenir. Doğrulanmış yetişkin gerektiren senaryolar yalnız saat/doğrulama
- * oynatılabilen sunucularda koşar (`h.verifyAdult`); emülatörde aynı kurallar sunucu birim testi ve kural testleriyle sınanır.
+ * Backend contract for the weekly theme showcase, Explore, shelving and curation (B5; ADR 0010, docs/28 §3.7, docs/29 §3.11, docs/32 §3.7,
+ * docs/33). The same scenarios run against the fake server, the Firebase adapter and the emulator. THERE ARE NO RANKING/SCORE/VOTE FIELDS: every
+ * response is parsed with the shared `.strict()` schema and forbidden keys are checked separately. Scenarios that need a verified adult run only
+ * on servers that can replay the clock/verification (`h.verifyAdult`); in the emulator the same rules are tested by server unit tests and rules tests.
  */
 
 const PUBLISH = { ...ALL_FEATURES, publishPlans: true };
@@ -49,7 +49,7 @@ async function pair(a: Actor, b: Actor): Promise<void> {
   await b.call("friendResolve", { requestId: confirmed.requestId, approve: true });
 }
 const decide = (mod: WireGuest, queueId: string, decision: "approve" | "reject" | "severe" = "approve") => mod.call("moderationDecide", { itemId: queueId, decision, rule: "offensive" });
-/** Adsız plan yükler (otomatik yayında) ve kimliğini döner. */
+/** Uploads an unnamed Blueprint (auto-published) and returns its ID. */
 async function publishPlan(a: Actor, tag: string, opts: { audience?: "friends" | "public"; category?: string } = {}): Promise<string> {
   const id = uid(`pln${tag}`);
   await a.upload(id, planFileBytes(null), opts);
@@ -80,7 +80,7 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       expect(seen[0]).toMatchObject({ entryId: sub.entryId, ownerId: a.playerId, status: "approved", owner: { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3] } });
       expect(seen[0]?.mine).toBeUndefined();
       expect(await items(c, "week")).toEqual([]);
-      // Tepki: öğe başına tek (değişir); sahibi yalnız alınan TÜRLERİ görür.
+      // Reaction: one per item (it changes); the owner sees only the received TYPES.
       expect(EmptyResponse.parse(await b.call("showcaseReact", { entryId: sub.entryId, sticker: 2 }))).toEqual({});
       await b.call("showcaseReact", { entryId: sub.entryId, sticker: 5 });
       expect((await items(b, "week"))[0]?.myReaction).toBe(5);
@@ -88,7 +88,7 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       await expectFail(a.call("showcaseReact", { entryId: sub.entryId, sticker: 1 }), "failed-precondition", "own_entry");
       await expectFail(c.call("showcaseReact", { entryId: sub.entryId, sticker: 1 }), "failed-precondition", "not_found");
       await expectFail(b.call("showcaseReact", { entryId: sub.entryId, sticker: 8 }), "invalid-argument", "bad_request");
-      // Sıralama/puan/oy alanı isteği reddedilir.
+      // A request for a ranking/score/vote field is rejected.
       await expectFail(a.guest.call("showcaseSubmit", { requestId: requestId("x"), planId: pid, score: 3 }), "invalid-argument", "bad_request");
       await expectFail(b.call("showcaseList", { scope: "top" }), "invalid-argument", "bad_request");
     });
@@ -108,12 +108,12 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       await expectFail(other.call("showcaseSubmit", { planId: p1 }), "failed-precondition", "not_found");
       await expectFail(a.call("showcaseSubmit", { planId: "planYOKYOKYOK1" }), "failed-precondition", "not_found");
       await expectFail(a.call("showcaseSubmit", { planId: p1, audience: "public" }), "permission-denied", "public_not_allowed");
-      // Bekleyen plan (yetişkin adlı plan insan incelemesinde) vitrine gönderilemez.
+      // A pending Blueprint (an adult's named Blueprint under human review) cannot be submitted to the showcase.
       const pending = uid("plnpend");
       await adultNamed.upload(pending, planFileBytes("Mavi Kule"));
       expect((await mine(adultNamed, pending))?.status).toBe("pending");
       await expectFail(adultNamed.call("showcaseSubmit", { planId: pending }), "failed-precondition", "plan_not_approved");
-      // requestId idempotent: ikinci çağrı aynı sonucu döner, ikinci öğe oluşmaz.
+      // requestId is idempotent: the second call returns the same result and no second item is created.
       const rq = requestId("sub");
       const first = ShowcaseSubmitResponse.parse(await a.guest.call("showcaseSubmit", { requestId: rq, planId: p1 }));
       expect(ShowcaseSubmitResponse.parse(await a.guest.call("showcaseSubmit", { requestId: rq, planId: p1 }))).toEqual(first);
@@ -189,7 +189,7 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       await expectFail(b.call("showcaseReact", { entryId: sub.entryId, sticker: 1 }), "failed-precondition", "archived");
       expect(await items(c, "archive")).toEqual([]);
       expect((await items(a, "archive")).map((i) => i.entryId)).toEqual([sub.entryId]);
-      // Yeni hafta: yeni gönderim yapılabilir (hafta sınırı sıfırlanır).
+      // New week: a new submission is possible (the weekly limit resets).
       await submitPlan(a, await publishPlan(a, "g"));
       expect(await items(a, "week")).toHaveLength(1);
       h.advanceTime(54 * 7 * DAY);
@@ -214,11 +214,11 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       await expectFail(b.call("showcaseRemove", { entryId: s1.entryId }), "failed-precondition", "not_found");
       expect(EmptyResponse.parse(await a.call("showcaseRemove", { entryId: s1.entryId }))).toEqual({});
       expect((await items(b, "week")).map((i) => i.entryId).sort()).toEqual([s2.entryId, s3.entryId].sort());
-      // Plan geri çekilince vitrin öğesi de gider.
+      // When the Blueprint is withdrawn, its showcase item goes too.
       await a.call("planUnpublish", { planId: p2 });
       expect((await items(b, "week")).map((i) => i.entryId)).toEqual([s3.entryId]);
-      // Plan gizlendi (moderatör "ağır" kararı; şikâyet eşiği de aynı durumu yazar): sahibine `hidden` (istemcide "inceleniyor"),
-      // başkasına hiç görünmez, vitrine gönderilemez. Bağlı vitrin öğesinin gizlenmesi sunucu birim testindedir.
+      // Blueprint hidden (moderator "severe" decision; the report threshold writes the same state): `hidden` for the owner ("under review" in the client),
+      // invisible to everyone else, cannot be submitted to the showcase. Hiding the linked showcase item is covered in the server unit test.
       const named = await onboard(h, { consent: PUBLISH, profile: { ageBand: "adult" } });
       const friend = await onboard(h, { profile: { ageBand: "adult" } });
       aged(h);
@@ -268,7 +268,7 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       await decide(mod, `showcase_${sub.entryId}`);
       expect((await items(e, "week")).map((i) => i.entryId)).toEqual([sub.entryId]);
       expect(await items(child, "week")).toEqual([]);
-      // Yalnız arkadaş kitleli plana `public` vitrin istenemez.
+      // A `public` showcase cannot be requested for a friends-only Blueprint.
       const fp = await publishPlan(d, "l");
       await expectFail(d.call("showcaseSubmit", { planId: fp, audience: "public" }), "failed-precondition", "plan_not_public");
     });
@@ -290,20 +290,20 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       const adultPlan = uid("plnadu");
       await d.upload(kidPlan, planFileBytes(null), { audience: "public", category: "lights" });
       await d.upload(adultPlan, planFileBytes(null), { audience: "public", category: "nature" });
-      // Onaysız: kimseye görünmez.
+      // Unapproved: visible to no one.
       expect((await discover(e)).map((i) => i.planId)).toEqual([]);
       await decide(mod, `plan_${kidPlan}`);
       await decide(mod, `plan_${adultPlan}`);
-      // `public` onaylı: yetişkin görür; 13 altı görmez.
+      // `public` approved: adults see it; under-13s do not.
       expect((await discover(e)).map((i) => i.planId).sort()).toEqual([adultPlan, kidPlan].sort());
       expect((await discover(c)).map((i) => i.planId)).toEqual([]);
-      // Küratörlük: yalnız moderatör; yalnız herkese açık (yetişkin) öğe.
+      // Curation: moderator only; public (adult) items only.
       await expectFail(d.call("moderationCurate", { targetType: "plan", targetId: kidPlan, curated: true, kidSafe: true }), "permission-denied", "moderator_required");
       await expectFail(mod.call("moderationCurate", { targetType: "plan", targetId: friendsPlan, curated: true, kidSafe: true }), "failed-precondition", "not_public");
       await expectFail(mod.call("moderationCurate", { targetType: "plan", targetId: "yokyokyok1", curated: true }), "failed-precondition", "not_found");
       expect(ModerationCurateResponse.parse(await mod.call("moderationCurate", { targetType: "plan", targetId: kidPlan, curated: true, kidSafe: true, category: "lights" }))).toEqual({ curated: true, kidSafe: true });
       expect(ModerationCurateResponse.parse(await mod.call("moderationCurate", { targetType: "plan", targetId: adultPlan, curated: true }))).toEqual({ curated: true, kidSafe: false });
-      // 13 altı: yabancı çocuk yalnız küratörlü+uygun (kartsız, adsız); arkadaş planı arkadaşa.
+      // Under 13: a stranger child sees only curated + suitable (no card, no name); a friend's Blueprint goes to the friend.
       const cSees = await discover(c);
       expect(cSees.map((i) => i.planId)).toEqual([kidPlan]);
       expect(cSees[0]).toMatchObject({ curated: true, category: "lights", owner: null });
@@ -311,17 +311,17 @@ export function showcaseBackendContract(name: string, make: () => Promise<WireHa
       expect((await discover(b)).map((i) => i.planId).sort()).toEqual([friendsPlan, kidPlan].sort());
       const bFriend = (await discover(b)).find((i) => i.planId === friendsPlan);
       expect(bFriend).toMatchObject({ category: "home", owner: { emblem: [1, 2, 3] } });
-      // Yetişkin: küratörlü hepsi + public; çocuğun arkadaş kitleli planı yabancı yetişkine GİTMEZ.
+      // Adult: all curated + public; a child's friends-only Blueprint does NOT go to a stranger adult.
       expect((await discover(e)).map((i) => i.planId).sort()).toEqual([adultPlan, kidPlan].sort());
-      // Kategori ile göz atma (kapalı küme); serbest metin/arama reddedilir.
+      // Browsing by category (closed set); free text/search is rejected.
       expect((await discover(e, "nature")).map((i) => i.planId)).toEqual([adultPlan]);
       expect(await discover(e, "paths")).toEqual([]);
       await expectFail(e.call("discoverList", { category: "Mavi Kule" }), "invalid-argument", "bad_request");
       await expectFail(e.call("discoverList", { query: "kule" }), "invalid-argument", "bad_request");
-      // Küratörlükten çıkar: çocuk artık görmez.
+      // Removed from curation: the child no longer sees it.
       await mod.call("moderationCurate", { targetType: "plan", targetId: kidPlan, curated: false });
       expect(await discover(c)).toEqual([]);
-      // Engel: sahibini engelleyen yetişkin planı görmez.
+      // Block: an adult who blocked the owner does not see the Blueprint.
       await e.call("friendBlock", { friendId: d.playerId }).catch(() => undefined);
     });
 

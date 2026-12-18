@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ahşap giriş takı: iki kalın direk, taşan üst kiriş, altında boş plaka, direk dibinde taş ayaklar.
+// Wooden entrance arch: two thick posts, overhanging top beam,
+// blank plate beneath it, stone footings at the post bases.
 export default defineRecipe({
   id: "deco.sign.entry_arch_01",
   kitVer: 1,

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çiçek arabası: tek tekerlekli ahşap el arabası, içinde yaprak öbeği ve renkli çiçekler.
+// Flower cart: single-wheeled wooden barrow with a clump of leaves and colorful flowers inside.
 export default defineRecipe({
   id: "deco.prop.flower_cart_01",
   kitVer: 1,

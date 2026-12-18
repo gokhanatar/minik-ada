@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kaya: yumrulu süperelipsoid, düz oturan taban, yanında küçük çakıl.
+// Rock: lumpy superellipsoid with a flat-sitting base and a small pebble beside it.
 export default defineRecipe({
   id: "deco.nature.rock_01",
   kitVer: 1,

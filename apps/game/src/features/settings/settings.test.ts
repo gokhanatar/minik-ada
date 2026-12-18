@@ -24,7 +24,7 @@ const newStore = () =>
     { dev: true },
   );
 
-/** Tohumlu kapı: soru belirleyici, yanıt sorudan hesaplanır. */
+/** Seeded gate: the question is deterministic, the answer is computed from the question. */
 function seededGate() {
   let now = 1_000;
   let x = 0.37;
@@ -70,7 +70,7 @@ describe("destek kodu (docs/43 §3.8)", () => {
   it("tek karakter bozulunca denetim yakalar; en sık hatalar belirleyici", () => {
     const A = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
     const code = encodeSupportCode(DIAG);
-    // Bir karakterin en alt bitini çevir: bit sayısı tek değişir, denetim tutmaz.
+    // Flip the lowest bit of one character: the bit count changes by one and the checksum fails.
     const flip = (i: number) => code.slice(0, i) + A[A.indexOf(code[i]!) ^ 1] + code.slice(i + 1);
     for (const i of [0, 4, 7, 11]) expect(decodeSupportCode(flip(i))).toBeNull();
     expect(decodeSupportCode(code.slice(0, 11))).toBeNull();

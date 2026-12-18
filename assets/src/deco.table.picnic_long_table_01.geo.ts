@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Uzun piknik masası: iki geniş tahta tabla, uçlarda çapraz A ayaklar, ortada uzun kuşak.
+// Long picnic table: two wide plank tops, crossed A-legs at the ends, long stretcher in the middle.
 export default defineRecipe({
   id: "deco.table.picnic_long_table_01",
   kitVer: 1,

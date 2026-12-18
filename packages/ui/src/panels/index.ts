@@ -35,8 +35,8 @@ import ShopPanel from "./world/ShopPanel.svelte";
 import WorldPanel from "./world/WorldPanel.svelte";
 
 /**
- * Yerleşik paneller: panel başına tek satır (paralel ajanlar yalnızca kendi satırını ekler).
- * `mountUi` bu modülü kabuk kurulmadan önce yükler.
+ * Built-in panels: one line per panel (parallel agents only add their own line).
+ * `mountUi` loads this module before the shell is set up.
  */
 registerPanel({ id: "me", component: MePanel });
 registerPanel({ id: "parent.backup", component: BackupPanel });
@@ -57,7 +57,7 @@ registerPanel({ id: "levelup", component: LevelUpPanel, layer: "overlay" });
 registerPanel({ id: "hint", component: HintLayer, layer: "overlay" });
 registerPanel({ id: "trash", component: TrashPanel });
 registerPanel({ id: "health.paused", component: PausedPanel, layer: "overlay" });
-// Çevrim içi paneller (docs/40, docs/29): bayrak + derleme değişkeni kapalıyken hiçbir yerden açılmaz.
+// Online panels (docs/40, docs/29): with the flag + build variable off, they cannot be opened from anywhere.
 registerPanel({ id: "online.account", component: AccountPanel });
 registerPanel({ id: "online.agegate", component: AgeGatePanel });
 registerPanel({ id: "online.consent", component: ConsentPanel });

@@ -1,6 +1,6 @@
 import type { Recipe } from "@minik/geo";
 
-// Reçeteler dosya sisteminden toplanır: yeni nesne = yeni .geo.ts dosyası, kod değişmez.
+// Recipes are collected from the file system: a new object = a new .geo.ts file, no code change.
 const mods = import.meta.glob<Recipe>("../../../assets/src/*.geo.ts", { eager: true, import: "default" });
 const raws = import.meta.glob<string>("../../../assets/src/*.geo.ts", { eager: true, import: "default", query: "?raw" });
 

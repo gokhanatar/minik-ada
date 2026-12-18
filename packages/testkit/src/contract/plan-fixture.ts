@@ -3,8 +3,8 @@ import type { PlanBody } from "@minik/schema";
 import { creationFixture } from "../creation-fixture";
 
 /**
- * Plan yayını sözleşmesi için geçerli plan dosyaları (`MNKP` zarfı, docs/30 §3.4). Gerçek bir yaratımdan üretilir (aynı kod yolu:
- * `blueprint.save` -> `exportPlanFile`); ad ve amblem sonradan değiştirilir, böylece sunucu doğrulayıcısı gerçek bir planı görür.
+ * Valid Blueprint files for the Blueprint publishing contract (`MNKP` envelope, docs/30 §3.4). Generated from a real Creation (same code path:
+ * `blueprint.save` -> `exportPlanFile`); the name and emblem are changed afterwards, so the server validator sees a real Blueprint.
  */
 let body: PlanBody | null = null;
 
@@ -20,11 +20,11 @@ function baseBody(): PlanBody {
   return body;
 }
 
-/** Geçerli plan dosyası; `name` null ise adsız (yalnız amblem). */
+/** A valid Blueprint file; unnamed (emblem only) when `name` is null. */
 export function planFileBytes(name: string | null): Uint8Array {
   const b = baseBody();
   return encodePlanFile([b[0], b[1], name, b[3], b[4], b[5], b[6], b[7], b[8], b[9]]);
 }
 
-/** Gövdedeki üst düzey parça sayısı (sunucunun `parts` alanıyla aynı). */
+/** Number of top-level parts in the body (same as the server's `parts` field). */
 export const planPartCount = (): number => baseBody()[5].length;

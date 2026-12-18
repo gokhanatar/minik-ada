@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Devrik kütük: yatan gövde, iki uçta yıllık halkalar, kısa dal güdüğü ve yosun lekesi.
+// Fallen log: lying trunk, growth rings at both ends, short branch stub and a patch of moss.
 export default defineRecipe({
   id: "deco.nature.fallen_log_01",
   kitVer: 1,

@@ -1,9 +1,9 @@
 /**
- * Bina içerik üreteci (docs/48 §3.4): her bina reçetesinin her seviyesi için `geo`
- * (`{recipe, params: {stage}}`) ve `spatial` alanını geometriden türetir ve
- * `packages/content/defs/bld/<id>.json` içindeki seviye kayıtlarına yazar. Diğer alanlar
- * (maliyet, açılımlar, kapasite, uzmanlıklar ...) korunur. Tanım dosyası yoksa uyarı verip geçer:
- * bina tanımlarını içerik yazarı oluşturur, üreteç yalnızca geometri alanlarını tazeler.
+ * Building content generator (docs/48 §3.4): for every level of every building recipe, derives the `geo`
+ * (`{recipe, params: {stage}}`) and `spatial` fields from geometry and writes them into the level records
+ * in `packages/content/defs/bld/<id>.json`. Other fields (cost, unlocks, capacity, specializations ...)
+ * are kept. If the definition file is missing it warns and skips it: the content author creates building
+ * definitions, the generator only refreshes the geometry fields.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
     if (out.updated.length === 0) continue;
     const check = Building.safeParse(out.def);
     if (!check.success) {
-      // şemayı bozan sonuç yazılmaz; içerik derleyicisi zaten aynı hatayı verirdi
+      // a result that breaks the schema is not written; the content compiler would report the same error anyway
       console.warn(`yazılmadı (şema): ${id}: ${check.error.issues.slice(0, 3).map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
       continue;
     }

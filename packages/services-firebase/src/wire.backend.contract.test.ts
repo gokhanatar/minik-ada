@@ -19,10 +19,10 @@ import { createEmulatorRuntime, EMU, grantConsentViaWebhook, setCustomClaims, sp
 import { FakeServerRuntime } from "./testing/fake-server-runtime";
 
 /**
- * Hesap / sosyal / satın alma TEL sözleşmesi (testkit/contract) Firebase uygulamasının çalışma zamanı portlarına karşı:
- *  (b) sahte sunucu bağdaştırıcısıyla her zaman koşar (`FakeServerRuntime`: `PortError` sınıfları + belge okuma yolu),
- *  (c) emülatörle yalnızca `MINIK_FIREBASE_EMULATOR=1` iken koşar (gerçek SDK, App Check, Güvenlik Kuralları).
- * Gözlem (arkadaş listesi, gelen kutusu, cüzdan) istemcinin kullandığı `DocPort` yoluyla yapılır.
+ * Account / social / purchase WIRE contract (testkit/contract) against the Firebase implementation's runtime ports:
+ *  (b) always runs with the fake server adapter (`FakeServerRuntime`: `PortError` classes + the document read path),
+ *  (c) runs against the emulator only while `MINIK_FIREBASE_EMULATOR=1` (real SDK, App Check, Security Rules).
+ * Observation (friend list, inbox, wallet) goes through the `DocPort` path the client uses.
  */
 
 function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Partial<ConsentFeaturesWire>, o?: WebhookOptions) => Promise<void>, retryNoAccount: boolean, emulator = false): WireGuest {
@@ -33,7 +33,7 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
         return await runtime.calls.call(name, data);
       } catch (e) {
         const split = splitPortError(e);
-        // Hesap belgesini Auth tetikleyicisi eşzamansız yazar: soğuk başlangıçta ilk `accountLink` `no_account` dönebilir (başarısız sonuç önbelleğe alınmaz).
+        // The Auth trigger writes the account document asynchronously: on a cold start the first `accountLink` may return `no_account` (a failed result is not cached).
         if (split && retryNoAccount && name === "accountLink" && split.reason === "no_account" && Date.now() < deadline) {
           await new Promise((r) => setTimeout(r, 250));
           continue;
@@ -43,7 +43,7 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
       }
     }
   };
-  /** Plan dosyası: Storage yazımı (kurallar) + tetikleyici. Kural reddi `storage_rules`; emülatörde tetikleyicinin bitişi beklenir. */
+  /** Blueprint file: Storage write (rules) + trigger. A rule rejection is `storage_rules`; in the emulator, waits for the trigger to finish. */
   const uploadPlan: WireGuest["uploadPlan"] = async (playerId, id, bytes, o = {}) => {
     const path = planIncomingPath(playerId, id);
     try {
@@ -55,7 +55,7 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
     }
     if (!emulator) return;
     await waitStorageObjectGone(path);
-    // Belge, kutu bosaldiktan hemen sonra gorunur olmalidir; yine de kisa sure yokla (planId baskasina aitse hic gorunmez).
+    // The document should be visible right after the inbox empties; still, poll briefly (if the planId belongs to someone else it never appears).
     const until = Date.now() + 2_000;
     while (Date.now() < until) {
       const r = (await call("planList", { scope: "mine" })) as { items: Array<{ planId: string }> };
@@ -63,7 +63,7 @@ function guestOf(runtime: Runtime, uid: string, grant: (playerId: string, f: Par
       await new Promise((res) => setTimeout(res, 100));
     }
   };
-  /** Vitrin fotoğrafı: aynı desen (Storage kuralları + tetikleyici); sonuç `showcaseList({scope:"mine"})` ile okunur. */
+  /** Showcase photo: same pattern (Storage rules + trigger); the result is read via `showcaseList({scope:"mine"})`. */
   const uploadShowcasePhoto: WireGuest["uploadShowcasePhoto"] = async (playerId, id, bytes, o = {}) => {
     const path = showcaseIncomingPath(playerId, id);
     try {

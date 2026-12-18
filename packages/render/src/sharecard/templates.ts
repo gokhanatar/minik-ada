@@ -1,12 +1,12 @@
 import type { PhotoRatio } from "../photo/ratio";
 
 /**
- * Paylaşım kartı şablonları (docs/30 §3.3). Şablon veri tanımıdır: katman sırası, bant, başlık
- * kaynakları. Kartta yazı yalnızca i18n anahtarlarından gelir; ad değişkeni kendi satırında yalın
- * durur (Türkçe ek gerektiren konuma konmaz, K17), uygun değilse amblem basılır.
+ * Share card templates (docs/30 §3.3). A template is a data definition: layer order, band, title
+ * sources. Card text comes only from i18n keys; the name variable stands alone on its own line
+ * (never placed where Turkish suffixes would be needed, K17), and the emblem is printed if it is not suitable.
  *
- * Not: docs/30 bunları `content/share/cards/*.json` olarak öngörür; içerik şeması gelene dek
- * burada tutulur (alan adları tanımla birebir).
+ * Note: docs/30 plans these as `content/share/cards/*.json`; they live here until the content schema
+ * arrives (field names match the definition exactly).
  */
 
 export type NameSource = "islandName" | "creationName";
@@ -19,11 +19,11 @@ export type TitleSpec =
 export interface CardTemplate {
   id: string;
   ratios: readonly PhotoRatio[];
-  /** Alt bant (yüksekliği kart yüksekliğinin yüzdesi); null = bantsız (yalnız amblem/filigran). */
+  /** Bottom band (height as a percentage of the card height); null = no band (emblem/watermark only). */
   band: { heightPct: number; paletteIndex: number; cornerPct: number } | null;
   title: TitleSpec;
   subtitle: TitleSpec;
-  /** Yazısız şablon: bant yerine büyük amblem. */
+  /** Text-free template: a large emblem instead of the band. */
   emblemOnly?: boolean;
 }
 
@@ -77,7 +77,7 @@ export function cardTemplate(id: string): CardTemplate | undefined {
   return CARD_TEMPLATES.find((t) => t.id === id);
 }
 
-/** Kartta kullanılan bütün i18n anahtarları (yerleşim taraması ve dil paketi denetimi için). */
+/** All i18n keys used on the card (for the layout sweep and the locale pack check). */
 export function cardKeys(): string[] {
   const keys = new Set<string>(["share.card.name", "share.watermark.name"]);
   for (const t of CARD_TEMPLATES) for (const s of [t.title, t.subtitle]) if (s.kind === "text") keys.add(s.key);

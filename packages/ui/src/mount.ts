@@ -1,7 +1,7 @@
 import { mount, unmount } from "svelte";
 import App from "./App.svelte";
 import { UiModel } from "./model.svelte";
-// Yerleşik panellerin kaydı (yan etki): kabuk kurulmadan önce.
+// Registration of the built-in panels (side effect): before the shell is set up.
 import "./panels/index";
 import type { UiDeps } from "./types";
 
@@ -10,11 +10,11 @@ export interface UiHandle {
   destroy(): void;
 }
 
-/** Arayüz kabuğunu kanvasın üstündeki katmana bağlar (önyükleme adımı 7, docs/46 §3.8). */
+/** Attaches the UI shell to the layer above the canvas (boot step 7, docs/46 §3.8). */
 export function mountUi(target: HTMLElement, deps: UiDeps): UiHandle {
   const model = new UiModel(deps);
   const stop = model.start();
-  // Sprite ikonlarının animasyon stili belgeye bir kez eklenir (kare başına JS yok).
+  // The sprite icons' animation style is added to the document once (no per-frame JS).
   let style: HTMLStyleElement | null = null;
   if (deps.icons?.css) {
     style = document.createElement("style");

@@ -10,7 +10,7 @@
   }
 </script>
 
-<!-- Alt 4 düğme (plan §5.3): yeni oyuncuda yalnızca Kur ve Ben; Dünya AS 8'de. -->
+<!-- Bottom 4 buttons (plan §5.3): only Build and Me for a new player; World at AS 8. -->
 <nav class="bottom-nav" aria-label={m.t("a11y.nav.bar")}>
   {#if m.nav.build}
     <IconButton icon="build" tut="hud.build" size={CORE} tile label={m.t("ui.icon.nav.build")} expanded={m.sheet !== "closed"} onpress={toggleBuild} />

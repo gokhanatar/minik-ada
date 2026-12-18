@@ -7,50 +7,50 @@ import { hash32 } from "../../shared/rng";
 import { activeOf, defIdOf, petDef } from "./model";
 
 /**
- * Hayvan görünüm konumu (docs/21 §3.5). NPC sim deseninin küçük kardeşi: saf fonksiyon, kalıcı
- * duruma yazmaz; konum ve anlık durum kaydedilmez, kipten, ev noktasından ve oyun saatinden
- * hesaplanır. Yürüyüş/uçuş animasyonu görünüm katmanının işidir; burada hedef hücre seçilir.
+ * Animal display position (docs/21 §3.5). The little sibling of the NPC sim pattern: a pure function that writes nothing
+ * to persistent state; position and momentary state are not saved, they are computed from the mode, the home point and the game clock.
+ * Walk/flight animation is the display layer's job; here the target cell is picked.
  *
- * - `follow`: karakterin 2-3 hücre gerisi (sıradaki ikinci hayvan bir hücre daha geride); kuş omuza konar.
- * - `roam`: ev noktası çevresinde (8 hücre) ilgi noktası; yoksa gezinme hücresi. Seçim tohumludur:
- *   özet(uid, gün, dilim) -> aynı saatte aynı sonuç.
- * - gece: `pet` uyku noktası, yoksa ev noktası (Hayvan Köşesi kapısı) -> `Sleep`.
+ * - `follow`: 2-3 cells behind the character (the second animal in line one cell further back); a bird lands on the shoulder.
+ * - `roam`: a point of interest around the home point (8 cells); otherwise a wander cell. The choice is seeded:
+ *   hash(uid, day, slot) -> same result at the same time.
+ * - night: the `pet` sleep point, otherwise the home point (Animal Corner door) -> `Sleep`.
  */
 
 export const PET_SIM_TICK_MS = 250;
 const ROAM_RADIUS = 8;
 const FOLLOW_BACK = 2;
-/** Roam hedefi dilimi: 5 oyun dakikası (NPC program dilimiyle aynı). */
+/** Roam target slot: 5 game minutes (same as the NPC schedule slot). */
 const SLOT_MS = 5 * 60 * 1000;
 const PET_CORNER = "bld.nature.pet_corner_01";
 
 export type PetSimState = "Follow" | "Roam" | "Interact" | "Sleep";
 
 export interface PetSimInput {
-  /** Oyuncu karakterinin hücresi ve baktığı yön (0 K, 1 D, 2 G, 3 B). */
+  /** The player character's cell and facing direction (0 north K, 1 east D, 2 south G, 3 west B). */
   player?: { cell: Cell; facing?: 0 | 1 | 2 | 3 };
-  /** Verilmezse kökteki saat. */
+  /** The clock in the root if not given. */
   clock?: { dayCount: number; cycleMs: number };
   islandIx?: number;
-  /** Hazır gezinme ızgarası (NPC sim'iyle paylaşılabilir); yoksa kurulur. */
+  /** Prebuilt wander grid (can be shared with the NPC sim); built if absent. */
   nav?: IslandNav;
 }
 
 export interface PetActor {
-  /** Sahip olunan hayvanda kayıt uid'i; dostluk yolundaki yabancıda `strangerUid(defIx)` (negatif). */
+  /** Record uid for an owned animal; `strangerUid(defIx)` (negative) for a stranger on the friendship path. */
   uid: number;
   pet: string;
   species: string;
   state: PetSimState;
-  /** Hedef hücre (görünüm katmanı buraya yürür/uçar). */
+  /** Target cell (the display layer walks/flies here). */
   cell: Cell;
-  /** İlgi/uyku noktasının ada nesnesi. */
+  /** Island object of the interest/sleep point. */
   objectUid?: number;
-  /** Kuş: karakterin omzunda. */
+  /** Bird: on the character's shoulder. */
   onShoulder?: boolean;
 }
 
-/** Dostluk yolundaki (henüz edinilmemiş) hayvanın görünüm anahtarı: kayıt uid'i yoktur, negatif tanım indeksi. */
+/** Display key of an animal on the friendship path (not yet acquired): it has no record uid, so a negative definition index. */
 export const strangerUid = (defIx: number): number => -(defIx + 1);
 export const strangerDefIx = (uid: number): number | null => (uid < 0 ? -uid - 1 : null);
 
@@ -78,7 +78,7 @@ function walkCell(nav: IslandNav, c: Cell, flies: boolean): Cell {
   return i >= 0 ? cellXZ(nav.grid, i) : c;
 }
 
-/** Ev noktası: Hayvan Köşesi kapısı; yoksa ilk açık parselin ortası. */
+/** Home point: the Animal Corner door; otherwise the center of the first open parcel. */
 function homeCell(root: SaveRoot, nav: IslandNav, fps: readonly Footprint[], islandIx: number): Cell {
   const ix = root.idTable.indexOf(PET_CORNER);
   const row = ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
@@ -95,7 +95,7 @@ interface Spot {
   sleep: boolean;
 }
 
-/** İlgi noktaları: `pet` için açık etkileşim noktaları + etiketi türün ilgisine uyan nesneler. */
+/** Points of interest: interaction points open to `pet` + objects whose tag matches the species' interests. */
 function spots(content: ContentLookup, def: Pet, fps: readonly Footprint[], nav: IslandNav, flies: boolean): Spot[] {
   const out: Spot[] = [];
   for (const fp of fps) {
@@ -111,11 +111,11 @@ function spots(content: ContentLookup, def: Pet, fps: readonly Footprint[], nav:
 
 const cheb = (a: Cell, b: Cell) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
-/** Aktif hayvanların hedef konumları (activePets sırasıyla). Durumu değiştirmez. */
+/** Target positions of active animals (in activePets order). Does not change state. */
 export function petPoses(root: SaveRoot, content: ContentLookup, input: PetSimInput = {}): PetActor[] {
   const islandIx = input.islandIx ?? 0;
   const active = activeOf(root, islandIx);
-  // Dostluk yolunun 1. aşamasını geçmiş yabancılar da adada görünür (docs/21 §3.2 A2: yaklaşır, sevilmesine izin verir).
+  // Strangers past stage 1 of the friendship path are also visible on the island (docs/21 §3.2 A2: approaches, lets itself be petted).
   const strangers = root.pets.filter((p) => !p.owned && p.friendship.step >= 1);
   if (active.length === 0 && strangers.length === 0) return [];
   const nav = input.nav ?? buildIslandNav(root, content, { islandIx });
@@ -156,7 +156,7 @@ export function petPoses(root: SaveRoot, content: ContentLookup, input: PetSimIn
       out.push({ ...base, state: "Interact", cell: s.cell, objectUid: s.uid });
       continue;
     }
-    // Gezinme: ev çevresinde tohumlu bir hücre (yürünebilir olana çekilir).
+    // Wander: a seeded cell around home (snapped to a walkable one).
     const dx = (hash32(seed, 1) % (2 * ROAM_RADIUS + 1)) - ROAM_RADIUS;
     const dz = (hash32(seed, 2) % (2 * ROAM_RADIUS + 1)) - ROAM_RADIUS;
     const c = walkCell(nav, [home[0] + dx, home[1] + dz], flies);
@@ -172,7 +172,7 @@ export function petPoses(root: SaveRoot, content: ContentLookup, input: PetSimIn
       out.push({ ...base, state: "Sleep", cell: home });
       continue;
     }
-    // Ev noktasının yakınında kalır (yabancı uzağa gitmez): 3 hücre çevresinde tohumlu gezinme.
+    // Stays near the home point (a stranger does not wander far): seeded wandering within 3 cells.
     const seed = hash32(uid, clock.dayCount * 64 + slot);
     const dx = (hash32(seed, 1) % 7) - 3;
     const dz = (hash32(seed, 2) % 7) - 3;

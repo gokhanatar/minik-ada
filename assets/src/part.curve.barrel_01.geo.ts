@@ -1,7 +1,7 @@
 import { defineRecipe, faceCenterSockets, FREE_Q, um, withHullSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Fıçı gövde: ortası şişkin torna gövde, iki koyu çember bandı. Şişkinlik tutamacı (incelt),
-// delik oranı değişken parametre (içi boş gövde, duvar >= 1 U).
+// Barrel body: lathe body bulging in the middle, two dark hoop bands. Bulge handle (taper);
+// hole ratio is a variant parameter (hollow body, wall >= 1 U).
 export default defineRecipe({
   id: "part.curve.barrel_01",
   kitVer: 1,

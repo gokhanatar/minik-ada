@@ -2,12 +2,13 @@ import { bounds, merge, rotate, type Mesh as GeoMesh } from "@minik/geo";
 import { JOIN_CORNER, JOIN_CROSS, JOIN_TEE, type JoinShape } from "./autojoin";
 
 /**
- * Genel köşe birleşimi: reçetesinde `join` parametresi olmayan doğrusal parçalar (çit, duvar, yol)
- * düz parçadan türetilir. Düz parça x = 0 düzleminde ikiye kesilir; yarım kollar döndürülüp
- * kanonik şekillere (uç/düz = tam parça, köşe, T, artı) eklenir. Kollar hücre merkezinde buluşur.
+ * Generic corner joining: linear pieces whose recipe has no `join` parameter (fence, wall, path)
+ * are derived from the straight piece. The straight piece is cut in two at the x = 0 plane; the half
+ * arms are rotated and added into the canonical shapes (end/straight = full piece, corner, T, cross).
+ * The arms meet at the cell center.
  */
 
-/** Mesh'i x >= 0 (keepPositive) ya da x <= 0 yarı uzayında tutar; kesen üçgenler bölünür. */
+/** Keeps the mesh in the x >= 0 (keepPositive) or x <= 0 half-space; triangles crossing the cut are split. */
 export function clipHalfX(m: GeoMesh, keepPositive: boolean): GeoMesh {
   const pos: number[] = [];
   const nor: number[] = [];
@@ -34,7 +35,7 @@ export function clipHalfX(m: GeoMesh, keepPositive: boolean): GeoMesh {
   };
   for (let i = 0; i < m.indices.length; i += 3) {
     const tri = [get(m.indices[i]!), get(m.indices[i + 1]!), get(m.indices[i + 2]!)];
-    // Sutherland-Hodgman: tek düzlem.
+    // Sutherland-Hodgman: a single plane.
     const out: V[] = [];
     for (let a = 0; a < 3; a++) {
       const cur = tri[a]!;
@@ -58,7 +59,7 @@ export function clipHalfX(m: GeoMesh, keepPositive: boolean): GeoMesh {
 
 const toZ = (m: GeoMesh): GeoMesh => rotate(m, [0, -90, 0]);
 
-/** Düz parçadan şekil: köşe (+x, +z), T (+x, -x, +z), artı. Diğer şekillerde parçanın kendisi. */
+/** Shape from the straight piece: corner (+x, +z), T (+x, -x, +z), cross. Other shapes use the piece itself. */
 export function genericJoin(straight: GeoMesh, shape: JoinShape): GeoMesh {
   if (shape !== JOIN_CORNER && shape !== JOIN_TEE && shape !== JOIN_CROSS) return straight;
   const arm = clipHalfX(straight, true);

@@ -64,9 +64,9 @@ import { playHaptic } from "./features/settings/haptics";
 import { bindPhotoI18n } from "./photo/strings";
 
 /**
- * Bileşim kökü (docs/46 §3.8): önyükleme sırası 1 yetenek -> 2 Storage -> 3 içerik ->
- * 4 kayıt -> 5 depo -> 6 render -> 7 ui -> 8 servisler -> 9 özellikler. Tekiller yalnızca burada;
- * yeni oyun özellikleri buraya değil `features/<ad>/` + `app/features.ts`'e eklenir (docs/66 İP-00).
+ * Composition root (docs/46 §3.8): boot order 1 capabilities -> 2 Storage -> 3 content ->
+ * 4 save -> 5 store -> 6 render -> 7 ui -> 8 services -> 9 features. Singletons live only here;
+ * new game features are added not here but in `features/<name>/` + `app/features.ts` (docs/66 İP-00).
  */
 
 const APP_BUILD = 1;
@@ -79,7 +79,7 @@ const log: Log = {
   },
 };
 
-/** `?iapdev=1`: sahte mağazanın sahiplik tarafı yeniden yüklemede kalır (gerçek mağaza da hatırlar). */
+/** `?iapdev=1`: the fake store's ownership side survives a reload (the real store remembers too). */
 function fakeIapPersistence(): NonNullable<FakeIapOptions["persist"]> {
   const KEY = "minik.fakeiap.v1";
   return {
@@ -95,7 +95,7 @@ function fakeIapPersistence(): NonNullable<FakeIapOptions["persist"]> {
       try {
         localStorage.setItem(KEY, JSON.stringify(txs));
       } catch {
-        // Depolama kapalı: yalnızca bu oturumda bellekte kalır.
+        // Storage disabled: data stays in memory for this session only.
       }
     },
   };
@@ -125,8 +125,8 @@ function uuid(): string {
 }
 
 /**
- * Cihaz katmanı (docs/00 §7.6): `?tier=min|mid|top` zorlar; yoksa bellek/çekirdek/dokunmatik
- * ipuçlarından seçilir. Katman, üçgen/çizim bütçesini ve uyarlamalı kalite eşiklerini belirler.
+ * Device tier (docs/00 §7.6): `?tier=min|mid|top` forces it; otherwise chosen from memory/core/touch
+ * hints. The tier sets the triangle/draw call budget and the adaptive quality thresholds.
  */
 function pickTier(): { name: "min" | "mid" | "top"; budget: Budget; lowFps: number; highFps: number } {
   const forced = params.get("tier");
@@ -140,7 +140,7 @@ function pickTier(): { name: "min" | "mid" | "top"; budget: Budget; lowFps: numb
   return { name, budget: BUDGET_TOP, lowFps: 45, highFps: 56 };
 }
 
-/** Birleştirme worker'ı; yoksa ya da `?mergeWorker=0` ise eşzamanlı yedek (undefined). */
+/** Merge worker; synchronous fallback (undefined) if unavailable or with `?mergeWorker=0`. */
 function createMerger(log: Log): MergeBackend | undefined {
   if (typeof Worker === "undefined" || params.get("mergeWorker") === "0") return undefined;
   try {
@@ -153,19 +153,19 @@ function createMerger(log: Log): MergeBackend | undefined {
 }
 
 async function main(): Promise<void> {
-  // 1) Yetenek denetimi.
+  // 1) Capability check.
   const canvas = document.getElementById("scene") as HTMLCanvasElement;
   if (!("Intl" in window) || typeof Promise === "undefined") throw new Error("desteklenmeyen cihaz");
 
-  // 2) Storage, 3) içerik.
+  // 2) Storage, 3) content.
   const storage = pickStorage();
-  // Etkinlik paketleri (evt_*) da yüklenir: takvim etkinliği açılınca tanım ve dekorları gerekir.
+  // Event packs (evt_*) are loaded too: when a calendar event opens, its definitions and decorations are needed.
   const extraPacks = Object.entries(import.meta.glob("../../../packages/content/dist/*.pack.json", { eager: true, import: "default" }))
     .filter(([p]) => !p.endsWith("/core.pack.json"))
     .map(([, v]) => v as unknown as ContentPack);
   const content = new ContentDb([corePack as unknown as ContentPack, ...extraPacks]);
 
-  // 4) Kayıt yükle (kurtarma ağacı), 5) depo. Oyun saati döngüden gelir (oynama süresi).
+  // 4) Load the save (recovery tree), 5) store. The game clock comes from the loop (play time).
   const loop = new GameLoop((where, e) => log.event("app", "hook_error", { where, err: String((e as Error)?.stack ?? e) }));
   const gameClock = () => loop.playMs;
   const registry = createRegistry();
@@ -180,15 +180,15 @@ async function main(): Promise<void> {
     store = new Store(registry, root, { dev: DEV, content, gameClock });
     await storage.write("device/id", new TextEncoder().encode(root.meta.deviceId), true);
   } else {
-    // Daha yeni sürüm veya kurtarma: resimli ekranlar (features/save); oyun kurulmaz.
+    // Newer version or recovery: illustrated screens (features/save); the game is not set up.
     await showLoadProblem({ outcome, storage, content, log, appBuild: APP_BUILD, manifestHash: manifest.packs.map((p) => p.sha256).join("").slice(0, 16), dev: DEV, params });
     return;
   }
-  // Son bilinen oyun saati: saat eşitlemesinin çapası (world-clock dakikada bir yazar).
+  // Last known game clock: anchor for clock synchronization (world-clock writes it once a minute).
   loop.resumePlayAt(Math.max(store.getRoot().meta.playTimeMs, (store.getRoot().world as { anchorMs?: number }).anchorMs ?? 0));
   const save = new SaveManager({ storage, store, wallClock: { nowMs: () => Date.now() }, log, appBuild: APP_BUILD });
   await save.start();
-  // Mağaza yetkileri (docs/25 §3.7): web -> sahte, yerel -> MinikIap; açılış ve ön plana dönüşte uzlaştırma.
+  // Store entitlements (docs/25 §3.7): web -> fake, native -> MinikIap; reconciliation on startup and on return to foreground.
   const iapDefs = (corePack as unknown as { defs: { id: string; priceTier?: string }[] }).defs.filter((d) => d.id.startsWith("iap."));
   const iap = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("MinikIap") ? new NativeIap() : new FakeIap(fakeCatalog(iapDefs.map((d) => ({ id: d.id, tier: d.priceTier ?? "" }))), params.get("iapdev") === "1" ? { persist: fakeIapPersistence() } : {});
   const entitlements = new StoreEntitlements(iap, storeHost(store), { now: () => Date.now(), persist: () => save.flush(), tzOffsetMin: () => -new Date().getTimezoneOffset() });
@@ -209,7 +209,7 @@ async function main(): Promise<void> {
   sun.position = new Vector3(20, 40, 14);
   const material = createPaletteMaterial(scene);
 
-  // Gölge: tek kaskad 1024 (docs/37 "orta"); düşürenler görüş alanındaki yakın chunk'lar + canlı nesneler.
+  // Shadows: single cascade 1024 (docs/37 "medium"); casters are the nearby chunks in view + live objects.
   const shadowGen = new ShadowGenerator(1024, sun);
   shadowGen.usePercentageCloserFiltering = true;
   shadowGen.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
@@ -230,7 +230,7 @@ async function main(): Promise<void> {
   const cam = new RigCamera(scene, rig);
   const instr = new SceneInstrumentation(scene);
 
-  // Ada nesneleri (Faz 4): chunk başına birleşik mesh, hayalet, seçim vurgusu.
+  // Island objects (Phase 4): merged mesh per chunk, ghost, selection highlight.
   const reduced = store.getRoot().player.settings.reducedMotion;
   rig.reducedMotion = reduced;
   const merger = createMerger(log);
@@ -244,7 +244,7 @@ async function main(): Promise<void> {
   const lineGhost = new LineGhostView(scene, material.diffuseTexture);
   lineGhost.reducedMotion = reduced;
 
-  // Girdi: jest makinesi -> niyet -> yerleştirme denetleyicisi, kalanlar kamera.
+  // Input: gesture machine -> intent -> placement controller, the rest goes to the camera.
   const easy = store.getRoot().player.tier === "easy";
   const machine = new GestureMachine({ lassoTool: false, carryMode: easy, longPressPickup: true, objectTwist: true }, easy ? THRESHOLDS_EASY : undefined);
   const placement = new PlacementController({
@@ -256,12 +256,12 @@ async function main(): Promise<void> {
     lineGhost,
     selection,
     machine,
-    // Titreşim (docs/19 §3.10): platform haptics portu, ayar düzeyi ve hız sınırı features/settings/haptics.
+    // Haptics (docs/19 §3.10): platform haptics port, settings level and rate limit in features/settings/haptics.
     haptic: (k) => void playHaptic(k, store.getRoot().player.settings.haptics),
     easy,
     viewport: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
   });
-  // Ziyaret modu (docs/29): store'a yazmadan gösterim kökü; çıkışta oyuncunun adası geri gelir.
+  // Visit mode (docs/29): display root that does not write to the store; on exit the player's island comes back.
   const visit = createVisitMode({
     content,
     contentVersion: content.contentVersion,
@@ -276,7 +276,7 @@ async function main(): Promise<void> {
       rig.bounds = island.bounds;
     },
   });
-  // Foto modu (docs/31) + paylaşım (docs/30): ayrı kamera; dışarı çıkış ebeveyn kapısı -> sistem paylaşım sayfası.
+  // Photo mode (docs/31) + sharing (docs/30): separate camera; exporting goes through the parent gate -> system share sheet.
   const nativeShare = new NativeShare();
   const webShare = new WebShare();
   const photo = createPhotoMode({
@@ -293,20 +293,20 @@ async function main(): Promise<void> {
     gate: new ParentGate({ now: () => Date.now(), random: Math.random }),
     share: new ShareGateway(nativeShare.canShare("image") ? nativeShare : webShare.canShare("image") ? webShare : new FakeShare()),
     onToggle: () => placement.select(null),
-    // Yenilik anahtarı (docs/24 §3.2 kural 8): açık foto görevi ya da bu haftanın teması; konu etiketleri kadrajdan.
+    // Novelty key (docs/24 §3.2 rule 8): the open photo quest or this week's theme; subject tags come from the frame.
     taskKey: () => photoTaskKey(store.getRoot(), content, deviceDate(new Date(), DEV ? params.get("date") : null)),
     subjectTargets: () => photoSubjectTargets(store, content),
     soon: () => soonVisible(import.meta.env),
-    // Çevrim içi katman kurulduysa ve yayın açıksa foto incelemesindeki "çevrim içi paylaş" düğmesi gerçek akışa bağlanır.
+    // If the online layer is set up and publishing is on, the "share online" button in the photo review is wired to the real flow.
     online: () => {
       const h = getOnlineHost();
       return h?.available("publish") ? () => h.open("publish") : null;
     },
-    // Haftalık vitrin (B5): foto incelemesindeki "vitrine gönder" düğmesi; yalnız katman + bayrak + yayın izni varken.
+    // Weekly showcase (B5): the "send to showcase" button in the photo review; only with the layer + flag + publishing permission.
     showcase: () => getOnlineHost()?.showcasePhoto() ?? null,
   });
   let bench: ReturnType<typeof benchRoot> | null = null;
-  // Nesne dokunuşu yönlendirici: denetleyiciye dokunmadan, hayalet yokken önce özelliklere sorar.
+  // Object tap router: without touching the controller, asks the features first when there is no ghost.
   let ghostActive = false;
   placement.onStatus((s) => (ghostActive = s.status !== "NONE"));
   const interactions = new Interactions({
@@ -356,12 +356,12 @@ async function main(): Promise<void> {
   };
   canvas.addEventListener("wheel", (e) => (photo.active ? photo.wheel(e.deltaY) : rig.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.offsetX, e.offsetY)), { passive: true });
 
-  // Bağlam kaybı: Babylon tamponları geri kurar; chunk mesh'leri yine de baştan kurulur (docs/18 §3.10).
+  // Context loss: Babylon rebuilds its buffers; the chunk meshes are still rebuilt from scratch (docs/18 §3.10).
   engine.onContextRestoredObservable.add(() => objects.rebuildAll());
 
   let fps = 60;
   const meter = new FrameMeter();
-  // Uyarlamalı kalite (docs/00 §7.6): FPS düşünce kademeli düşür (çözünürlük, LOD tavanı, gölge, karakter sayısı).
+  // Adaptive quality (docs/00 §7.6): step down when FPS drops (resolution, LOD cap, shadows, character count).
   const baseScaling = 1 / Math.min(window.devicePixelRatio || 1, 2);
   const adaptive = new AdaptiveQuality({ lowFps: tier.lowFps, highFps: tier.highFps });
   const adaptiveOn = params.get("adaptive") !== "0";
@@ -386,7 +386,7 @@ async function main(): Promise<void> {
     for (const fn of qualityListeners) fn(adaptive.level, q.actorScale);
     log.event("render", "quality_level", { level: adaptive.level });
   };
-  // Açılışın ilk saniyeleri (chunk kurulumu, JIT) kalite kararına girmez.
+  // The first seconds of startup (chunk setup, JIT) are excluded from the quality decision.
   let qualityHoldUntil = performance.now() + 5000;
   let last = performance.now();
   const camPos: Vec3 = { x: 0, y: 0, z: 0 };
@@ -414,7 +414,7 @@ async function main(): Promise<void> {
   });
   window.addEventListener("resize", () => engine.resize());
 
-  // Geliştirici kıyası: store'a yazmadan sentetik ada (36 parsel, N nesne).
+  // Developer benchmark: synthetic island that does not write to the store (36 parcels, N objects).
   const decoIds = content.withPrefix("deco");
   const setBench = (n: number | null) => {
     placement.select(null);
@@ -434,7 +434,7 @@ async function main(): Promise<void> {
     qualityHoldUntil = performance.now() + 5000;
   };
 
-  // 7) UI: Svelte kabuğu (HUD, Kur, bağlamsal halka) + geliştirici menüsü.
+  // 7) UI: Svelte shell (HUD, Build, context ring) + developer menu.
   const cameraOp = (op: string, uid: number | null) => {
     switch (op) {
       case "orbit_l":
@@ -448,7 +448,7 @@ async function main(): Promise<void> {
       case "tilt":
         return rig.tiltPreset();
       default: {
-        // Seçili nesneyi odağa al; hayalet/boşta kamera hedefini yaklaştırır.
+        // Focus on the selected object; for a ghost/idle state, moves the camera target closer.
         const o = uid === null ? undefined : store.getRoot().islands.flatMap((i) => i.objects).find((x) => x[0] === uid);
         if (o) rig.focus(o[2] * M_PER_U, (o[3] + 4) * M_PER_U, o[4] * M_PER_U, 4);
         else rig.focus(rig.desired.tx, rig.desired.ty, rig.desired.tz, null);
@@ -489,12 +489,12 @@ async function main(): Promise<void> {
       },
     );
   }
-  // 8) Servisler: ses (docs/34); kilit ilk dokunuşta açılır.
+  // 8) Services: audio (docs/34); unlocked on the first tap.
   const audio = mountAudio({ store, content, log });
-  // Arayüz sesleri: düğme dokunuşu ses motoruna gider (bilinmeyen kimlik motorda sessiz geçer).
+  // UI sounds: button taps go to the audio engine (an unknown ID passes silently in the engine).
   gameUi.controller.setSfx((cue) => void audio.engine.play(cue as never, {}, {}));
 
-  // 9) Oyun özellikleri (app/features.ts listesi) tek bağlamla kurulur.
+  // 9) Game features (app/features.ts list) are set up with a single context.
   const ctx: GameContext = {
     dev: DEV,
     params,
@@ -519,7 +519,7 @@ async function main(): Promise<void> {
     quality,
   };
   await mountFeatures(ctx);
-  // Üretimde tutamaç yok (plan §7.8); yalnızca geliştirme ya da ?debug=1.
+  // No handle in production (plan §7.8); only in development or with ?debug=1.
   if (DEV || params.get("debug") === "1") {
     (window as unknown as Record<string, unknown>)["__minikAudio"] = audio;
     (window as unknown as Record<string, unknown>)["__minik"] = { store, save, rig, scene, objects, placement, setBench, engine, entitlements, perf: { meter, drawCalls: () => instr.drawCallsCounter.current, tier: tier.name, adaptive, far, casters }, i18n: gameUi.i18n, ui: gameUi.ui, photo, ctx };

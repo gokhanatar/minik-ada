@@ -3,12 +3,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-/** İçerik doğrulayıcının bina, araştırma ve kaynak noktası kuralları (docs/11 §3.1, docs/24, docs/65 §4). */
+/** Content validator rules for buildings, research and resource nodes (docs/11 §3.1, docs/24, docs/65 §4). */
 
 const defsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "content", "defs");
 const sources = () => loadSources(defsDir);
 
-/** Tek tanımı değiştirip doğrular; dönen kural kodları. */
+/** Changes a single definition and validates it; returns the rule codes. */
 function rulesAfter(id: string, mutate: (d: Record<string, unknown>) => void): string[] {
   const list: SourceDef[] = sources().map((s) => {
     const d = structuredClone(s.data) as Record<string, unknown>;

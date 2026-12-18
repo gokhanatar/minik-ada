@@ -9,9 +9,9 @@ import { checkPlausibility, type PlausibilityResult } from "./plausibility";
 import type { PlausibilityLimits } from "../config";
 
 /**
- * Yukleme dogrulayicilari. Istemcideki ice aktarma hattinin AYNI core fonksiyonlarini cagirir
- * (plan s7.10: "core saf TS -> Cloud Functions'ta aynen"); burada yalnizca sunucu ekleri vardir:
- * boyut tavani, genisletilmis ad listesi, butce ozeti, makulluk.
+ * Upload validators. Call THE SAME core functions as the client's import pipeline
+ * (plan s7.10: "core pure TS -> as is in Cloud Functions"); only server extras are here:
+ * size cap, extended name list, budget summary, plausibility.
  */
 
 export interface ValidatorContext {
@@ -27,12 +27,12 @@ export interface PlanCheck {
   legacy: number;
 }
 
-/** Plan dosyasi (`MNKP` zarfi) -> dogrulanmis ozet. Hata kodlari core `reject` kodlaridir. */
+/** Blueprint file (`MNKP` envelope) -> verified summary. Error codes are core `reject` codes. */
 export function validatePlanUpload(bytes: Uint8Array, ctx: ValidatorContext): Res<PlanCheck> {
   if (bytes.length > LIMITS.planMaxBytes) return fail("too_large");
   const code = planFileToCode(bytes);
   if (code === null) return fail("not_a_plan");
-  // previewImport yalnizca meta.contentVersion, blueprints ve inventory.recipes okur.
+  // previewImport reads only meta.contentVersion, blueprints and inventory.recipes.
   const stub = { meta: { contentVersion: ctx.contentVersion }, blueprints: [], inventory: { recipes: [] }, idTable: [] } as unknown as SaveRoot;
   const res = previewImport(stub, ctx.content, code);
   if ("ok" in res) return fail(res.code, res.reasons.join(","));
@@ -52,7 +52,7 @@ export interface SnapshotCheck {
   profile: SaveRoot | null;
 }
 
-/** Ada anlik goruntusu (`island_snapshot`) yuklemesi: kap + sema + butce (core importIsland) + ad suzgeci. */
+/** Island snapshot (`island_snapshot`) upload: container + schema + budget (core importIsland) + name filter. */
 export function validateSnapshotUpload(bytes: Uint8Array, ctx: ValidatorContext): Res<SnapshotCheck> {
   if (bytes.length > LIMITS.snapshotMaxBytes) return fail("too_large");
   const r = importIsland(bytes, {
@@ -63,7 +63,7 @@ export function validateSnapshotUpload(bytes: Uint8Array, ctx: ValidatorContext)
   });
   if (!r.ok) return fail(r.report.reason ?? "corrupt", r.reasons.join(","));
   const s = r.snapshot;
-  // Mutlak tavanlar importIsland'da da var; burada acik ikinci kapi (sozlesme testi icin).
+  // Absolute caps also exist in importIsland; here an explicit second gate (for the contract test).
   if (s.island.objects.length > SNAPSHOT_LIMITS.objects || s.island.parcels.length > SNAPSHOT_LIMITS.parcels) return fail("over_budget");
   if (r.report.header === null) return fail("corrupt", "header");
   return ok({ snapshot: s, header: r.report.header, report: r.report, profile: null });
@@ -73,7 +73,7 @@ export interface FullSaveCheck extends SnapshotCheck {
   plausibility: PlausibilityResult;
 }
 
-/** Tam kayit (`island_full`) yukleme: kap -> sema -> makulluk (docs/40 s3.4 adim 4). */
+/** Full save (`island_full`) upload: container -> schema -> plausibility (docs/40 s3.4 step 4). */
 export function validateFullSaveUpload(bytes: Uint8Array, ctx: ValidatorContext, nowMs: number, limits?: PlausibilityLimits): Res<FullSaveCheck> {
   if (bytes.length > LIMITS.saveMaxBytes) return fail("too_large");
   const r = importIsland(bytes, { content: ctx.content, contentVersion: ctx.contentVersion, expectKind: "island_full" });

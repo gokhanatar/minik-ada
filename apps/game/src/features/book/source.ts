@@ -5,11 +5,11 @@ import { buildBookView, type ContentLike } from "./view";
 export interface BookSourceDeps {
   root(): SaveRoot;
   content: ContentLike;
-  /** Depo değişim aboneliği. */
+  /** Store change subscription. */
   subscribe(fn: () => void): () => void;
 }
 
-/** Görünümü kök kimliğine göre önbelleğe alır (kök yalnızca komutla değişir; docs/46 §3.6). */
+/** Caches the view by root identity (the root changes only via commands; docs/46 §3.6). */
 export function createBookSource(d: BookSourceDeps): B.BookSource {
   let lastRoot: SaveRoot | null = null;
   let last: B.BookView | null = null;

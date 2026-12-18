@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çiçek biçimli halı: altı yapraklı dalgalı çevre, ortada yuvarlak göbek.
+// Flower-shaped rug: wavy six-petal outline with a round center.
 export default defineRecipe({
   id: "deco.rug.flower_rug_01",
   kitVer: 1,

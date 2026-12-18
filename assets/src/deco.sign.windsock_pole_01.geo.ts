@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Rüzgar çorabı direği: direk tepesinde halka, ona bağlı çizgili koni biçimli çorap.
+// Windsock pole: ring at the top of the pole with a striped cone-shaped sock attached to it.
 export default defineRecipe({
   id: "deco.sign.windsock_pole_01",
   kitVer: 1,

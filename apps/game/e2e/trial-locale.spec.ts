@@ -7,13 +7,13 @@ import { openGame, sel, watch, type MinikHandle } from "./helpers/game";
 import { snap } from "./helpers/screenshot";
 
 /**
- * Deneme dil klasörü (docs/66 İP-17 madde 4; docs/45 §3.1 "yeni klasör = yeni dil, kod değişmez"):
- * `locales/tr` -> `locales/xx` kopyalanır, yalnız `locale.config.json` kodu ve iletilerin önüne
- * işaret eklenir. Oyun hiçbir kod değişikliği olmadan `xx` dilinde açılmalıdır.
+ * Trial locale folder (docs/66 İP-17 item 4; docs/45 §3.1 "new folder = new language, no code change"):
+ * `locales/tr` -> `locales/xx` is copied, changing only the `locale.config.json` code and prefixing the messages
+ * with a marker. The game must open in `xx` without any code change.
  *
- * `locales/` Vite kökünün (apps/game) dışında olduğundan çalışan sunucunun izleyicisi yeni klasörü
- * görmez; gerçek kullanımdaki gibi klasör eklendikten sonra ayrı bir geliştirme sunucusu açılır.
- * Klasör test sonunda silinir; yarıda kalan koşudan artakalan klasör başta temizlenir.
+ * Since `locales/` is outside the Vite root (apps/game), the running server's watcher does not see the
+ * new folder; as in real use, a separate dev server is started after the folder is added.
+ * The folder is deleted at the end of the test; a folder left over from an interrupted run is cleaned up at the start.
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = join(HERE, "..");
@@ -36,7 +36,7 @@ async function waitHttp(url: string, ms: number): Promise<void> {
       const r = await fetch(url);
       if (r.ok) return;
     } catch {
-      // sunucu henüz dinlemiyor
+      // server not listening yet
     }
     if (Date.now() > end) throw new Error(`sunucu açılmadı: ${url}`);
     await new Promise((r) => setTimeout(r, 500));
@@ -68,7 +68,7 @@ test.describe("deneme dil klasörü", () => {
   test("locales/xx kopyası kod değişmeden o dilde açılır", async ({ page }, info) => {
     test.setTimeout(900_000);
     const s = watch(page, ORIGIN);
-    // Soğuk sunucu: ilk açılışta Vite bağımlılıkları yeniden iyileştirip sayfayı tazeleyebilir; bir kez yeniden dene.
+    // Cold server: on first open Vite may re-optimize dependencies and refresh the page; retry once.
     try {
       await openGame(page, { lang: "xx", origin: ORIGIN, readyTimeout: 240_000 });
     } catch {

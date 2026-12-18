@@ -10,7 +10,7 @@ describe("waysFor: gerçek içerik", () => {
     const w = waysFor(env(["deco.nature.rock_01"]), "res.raw.stone_01");
     expect(w.length).toBeGreaterThan(0);
     expect(w.every((x) => x.kind === "gather" && !!x.ref)).toBe(true);
-    // Adada olan öne gelir.
+    // Those present on the island come first.
     expect(w[0]?.here).toBe(true);
     expect(w.length).toBeLessThanOrEqual(3);
   });

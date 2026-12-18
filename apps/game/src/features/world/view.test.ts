@@ -30,7 +30,7 @@ describe("Dünya görünümü", () => {
     expect(visibleTabs(() => false)).toEqual(["islands", "plans", "theme", "event"]);
     expect(visibleTabs((n) => n === "online.friends")).toEqual(["islands", "plans", "theme", "event", "friends"]);
     expect(visibleTabs((n) => n === "world.map" || n === "online.discover")).toContain("map");
-    // Keşfet sekmesi `online.discover` bayrağına bağlı (küratörlü + onaylı); `publicDiscovery` (herkese açık yetişkin kitle) sekme açmaz.
+    // The Discover tab depends on the `online.discover` flag (curated + approved); `publicDiscovery` (public adult audience) does not open a tab.
     expect(visibleTabs((n) => n === "online.discover")).toContain("discover");
     expect(visibleTabs((n) => n === "online.publicDiscovery")).not.toContain("discover");
   });

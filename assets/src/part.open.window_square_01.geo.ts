@@ -1,7 +1,8 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Kare pencere: 1 U taşan kasa (delikli tek ekstrüzyon), içeride cam, önde denizlik. Genişlik
-// tutamacı 16 ya da 32 U (duvar açıklığıyla eşleşir), yükseklik 12 U; bölme yok / artı / dikey.
+// Square window: frame overhanging 1 U (single extrusion with a hole),
+// glass inside, sill in front. Width handle is 16 or 32 U (matches the
+// wall opening), height 12 U; mullions none / cross / vertical.
 export default defineRecipe({
   id: "part.open.window_square_01",
   kitVer: 1,

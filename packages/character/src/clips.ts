@@ -3,14 +3,14 @@ import type { BoneEuler, Clip, PoseKey } from "./anim";
 import type { BoneName } from "./skeleton";
 
 /**
- * 1.0 klip verisi (docs/36 §3.1 biçimi) ve oturma testinin 20 anahtar pozu (docs/13 §6.3).
- * Açılar [burkulma, öne eğim, yana eğim] derece. Kol için: negatif eğim öne kaldırır; sol kolda
- * pozitif, sağ kolda negatif yana eğim yukarı kaldırır. Uylukta negatif eğim öne; dizde pozitif büker.
+ * 1.0 clip data (docs/36 §3.1 format) and the 20 key poses of the fit test (docs/13 §6.3).
+ * Angles are [twist, forward tilt, side tilt] in degrees. For arms: negative tilt raises forward; on the left
+ * arm positive, on the right arm negative side tilt raises upward. On the thigh negative tilt is forward; on the knee positive bends.
  */
 
 type Bones = Partial<Record<BoneName, BoneEuler>>;
 
-/** Sol (S) tarafı tanımlı pozun sağ (D) aynası: burkulma ve yana eğim işaret değiştirir. */
+/** Right (D) mirror of a pose defined for the left (S) side: twist and side tilt flip sign. */
 export function mirrorBones(b: Bones): Bones {
   const out: Bones = {};
   for (const [k, e] of Object.entries(b) as [BoneName, BoneEuler][]) {
@@ -185,12 +185,12 @@ export const FIT_POSES: readonly FitPose[] = [
   },
 ];
 
-/** Temas sayfası pozları: 1 dinlenme, 5 oturma, 7 el sallama, 9 öne eğilme (docs/13 §6.2). */
+/** Contact sheet poses: 1 rest, 5 sitting, 7 waving, 9 leaning forward (docs/13 §6.2). */
 export const CONTACT_POSES = ["pose.fit.rest", "pose.fit.sit_chair", "pose.fit.wave", "pose.fit.bend"] as const;
 
 const k = (t: number, bones: Bones, extra: Omit<PoseKey, "t" | "bones"> = {}): PoseKey => ({ t, bones, ...extra });
 
-/** El sallama (üst katman, sağ kol). */
+/** Waving (upper layer, right arm). */
 export const CLIP_WAVE: Clip = {
   id: "anim.emote.wave_01",
   rigVersion: RIG_VERSION,
@@ -211,7 +211,7 @@ export const CLIP_WAVE: Clip = {
 
 const sitPose = FIT_POSES.find((p) => p.id === "pose.fit.sit_chair")!;
 
-/** Oturma döngüsü (hafif nefes ve ayak sallama). */
+/** Sitting loop (light breathing and leg swinging). */
 export const CLIP_SIT: Clip = {
   id: "anim.activity.sit_01",
   rigVersion: RIG_VERSION,
@@ -228,7 +228,7 @@ export const CLIP_SIT: Clip = {
   ],
 };
 
-/** Zıplama: çömelme hazırlığı (backIn), kalkış stretch, tepe, iniş squash (backOut). */
+/** Jump: crouch anticipation (backIn), takeoff stretch, apex, landing squash (backOut). */
 export const CLIP_JUMP: Clip = {
   id: "anim.move.jump_01",
   rigVersion: RIG_VERSION,

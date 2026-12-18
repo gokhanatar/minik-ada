@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Taş yol (hücre çizimi): hücreyi tam dolduran ince taban, üstünde düz kayrak taşları; komşuyla dikişsiz.
+// Stone path (cell-drawn): thin base filling the whole cell with flat slate stones on top; seamless with its neighbors.
 export default defineRecipe({
   id: "deco.path.stone_path_01",
   kitVer: 1,

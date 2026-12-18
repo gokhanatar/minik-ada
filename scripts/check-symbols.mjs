@@ -1,5 +1,5 @@
-// icons/no-symbol-chars (docs/46 §3.9, K19): kaynakta, içerikte ve dil paketlerinde
-// emoji ve süs amaçlı Unicode sembolleri yasaktır. İkonlar yalnızca prosedürel üretilir.
+// icons/no-symbol-chars (docs/46 §3.9, K19): emoji and decorative Unicode symbols are forbidden in
+// source, content and language packs. Icons are only generated procedurally.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 
@@ -7,7 +7,7 @@ const ROOTS = ["packages", "apps", "tools", "locales", "assets"];
 const EXT = new Set([".ts", ".js", ".mjs", ".cjs", ".svelte", ".json", ".html", ".css"]);
 const SKIP = /(node_modules|dist|android|ios|coverage|\.vite)/;
 
-// Emoji ve piktografik semboller; oklar, kutu çizimi, geometrik şekiller, dingbat'ler.
+// Emoji and pictographic symbols; arrows, box drawing, geometric shapes, dingbats.
 const FORBIDDEN =
   /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{2500}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}]|\u{FE0F}/u;
 

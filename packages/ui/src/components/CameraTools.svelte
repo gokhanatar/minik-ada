@@ -4,12 +4,12 @@
   import IconButton from "./IconButton.svelte";
 
   /**
-   * Kamera düğmeleri (jestlerin yedeği): yerleştirme/seçim sürerken her açıdan görmek için çevir,
-   * yakınlaş/uzaklaş, eğ, odakla. Tek "göz" düğmesi açar/kapar; çekirdek 64 dp'yi kaplamaz (48 dp).
-   * Başlangıçta kapalı: yeni oyuncuda tek küçük düğme.
+   * Camera buttons (fallback for gestures): rotate, zoom in/out, tilt and focus to see from every angle while
+   * placement/selection is in progress. A single "eye" button opens/closes them; does not take the core 64 dp (48 dp).
+   * Closed at start: a single small button for a new player.
    */
   const m = useModel();
-  /** Verilirse bileşen yerleştirme kipinden bağımsız çalışır (yaratım editörü) ve işlemi buraya yollar. */
+  /** If given, the component works independently of placement mode (Creation editor) and sends the action here. */
   let { onop }: { onop?: (op: CameraOp) => void } = $props();
   let open = $state(false);
   const send = (op: CameraOp) => (onop ? onop(op) : m.deps.controller.camera?.(op));
@@ -45,13 +45,13 @@
     gap: 4px;
     pointer-events: none;
   }
-  /* Editörde küçük ızgara: dar ekranda alt rafı kaplamaz (2 satır x 4 sütun; göz düğmesi sağda). */
-  /* Resim Tahtası tam ekran açıkken kamera düğmesi onun düğmelerinin üstüne binmesin. */
+  /* Small grid in the editor: does not cover the bottom shelf on a narrow screen (2 rows x 4 columns; eye button on the right). */
+  /* While the Drawing Board is open full screen, the camera button must not overlap its buttons. */
   :global(.minik-ui:has([data-panel="editor.board"])) .cam.ed {
     visibility: hidden;
   }
   .cam.ed {
-    /* Sağ alt köşe: araç sütunu ve sağ üst düğmelerle çakışmaz; açılınca yukarı doğru büyür. */
+    /* Bottom right corner: does not collide with the tool column and the top-right buttons; grows upward when opened. */
     inset-block-start: auto;
     inset-block-end: max(12px, env(safe-area-inset-bottom));
     inset-inline-end: max(12px, env(safe-area-inset-right));

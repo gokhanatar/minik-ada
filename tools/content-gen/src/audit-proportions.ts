@@ -1,4 +1,4 @@
-/** `pnpm --filter @minik/content-gen audit`: oran raporu (docs/35 §3.5). Hata varsa çıkış kodu 1. */
+/** `pnpm --filter @minik/content-gen audit`: proportion report (docs/35 §3.5). Exit code 1 on errors. */
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

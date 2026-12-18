@@ -5,14 +5,14 @@ import { fakeStoreProof, type FakeTx } from "./fake-store";
 import { expectFail, onboard, requestId, type Actor, type WireHarness } from "./wire-harness";
 
 /**
- * Satın alma sözleşmesi (docs/42 §3.5.4, docs/25 §3.7; IAP-C10/C11): `purchaseVerify({requestId, platform, proof})`.
- * Teslim idempotenttir (aynı işlem iki kez teslim edilmez, başka oyuncuya geçmez), iade bakiyeyi 0'ın altına indirmez,
- * hata sınıfları istemcinin kararına (`confirmed`/`retry`/`denied`) temel olur.
+ * Purchase contract (docs/42 §3.5.4, docs/25 §3.7; IAP-C10/C11): `purchaseVerify({requestId, platform, proof})`.
+ * Delivery is idempotent (the same transaction is never delivered twice or moved to another player), a refund never takes
+ * the balance below 0, and the error classes drive the client's decision (`confirmed`/`retry`/`denied`).
  */
 
 const PEARLS_SMALL = "iap.inci.small_01";
 const PEARLS_LARGE = "iap.inci.large_01";
-/** İçerikteki tüketilmeyen ürün (`type: non_consumable`). */
+/** The non-consumable product in the content (`type: non_consumable`). */
 const ENTITLEMENT = "iap.deco.garden_party_01";
 
 const uniq = (tag: string): string => `${tag}${randomUUID().replace(/-/g, "").slice(0, 12)}`;
@@ -38,7 +38,7 @@ export function purchaseBackendContract(name: string, make: () => Promise<WireHa
       const again = parse(await verify(a, "appstore", tx));
       expect(again).toMatchObject({ status: "already_delivered", productId: PEARLS_SMALL, pearls: null, balance: 80 });
       expect((await a.guest.wallet(a.playerId)).pearls).toBe(80);
-      // Her yeni işlem İnci ekler.
+      // Each new transaction adds Pearls.
       expect(parse(await verify(a, "appstore", { txId: uniq("tx"), productId: PEARLS_LARGE }))).toMatchObject({ status: "delivered", pearls: 450, balance: 530 });
     });
 

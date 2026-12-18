@@ -1,8 +1,8 @@
 import type { LocaleConfig } from "./config";
 
 /**
- * Yerele duyarlı metin yardımcıları (docs/45 §3.7, §3.10, §3.11). Uzunluk bayt değil grafem;
- * büyük/küçük harf her zaman `caseLocale` ile ("görünen metin yerelli, makine metni yerelsiz").
+ * Locale-aware text helpers (docs/45 §3.7, §3.10, §3.11). Length is graphemes, not bytes;
+ * case is always done with `caseLocale` ("displayed text is localized, machine text is not").
  */
 
 type SegmenterCtor = new (locale?: string, opts?: { granularity: "grapheme" | "word" | "sentence" }) => {
@@ -13,7 +13,7 @@ function segmenter(): SegmenterCtor | undefined {
   return (Intl as unknown as { Segmenter?: SegmenterCtor }).Segmenter;
 }
 
-/** Grafem kümeleri; `Intl.Segmenter` yoksa kod noktası sayımına düşer (docs/45 §5). */
+/** Grapheme clusters; falls back to counting code points when `Intl.Segmenter` is missing (docs/45 §5). */
 export function graphemes(text: string, locale?: string): string[] {
   const S = segmenter();
   if (!S) return Array.from(text);
@@ -24,13 +24,13 @@ export function graphemeLength(text: string, locale?: string): number {
   return graphemes(text, locale).length;
 }
 
-/** En çok `max` grafem; birleşik grafem/emoji ortasından kırılmaz. */
+/** At most `max` graphemes; never breaks in the middle of a combined grapheme/emoji. */
 export function truncateGraphemes(text: string, max: number, locale?: string): string {
   const g = graphemes(text, locale);
   return g.length <= max ? text : g.slice(0, Math.max(0, max)).join("");
 }
 
-/** Sözcük bölütleri (boşluksuz dillerde satır kırma adayları). */
+/** Word segments (line break candidates in languages without spaces). */
 export function wordSegments(text: string, locale?: string): string[] {
   const S = segmenter();
   if (!S) return text.split(/(\s+)/).filter((s) => s.length > 0);
@@ -45,7 +45,7 @@ export function lower(text: string, caseLocale: string): string {
   return text.toLocaleLowerCase(caseLocale);
 }
 
-/** Satır kırma kipinin CSS karşılığı (docs/45 §3.7). Taşma asla: son çare grafem sınırı. */
+/** CSS equivalent of the line break mode (docs/45 §3.7). Never overflow: the grapheme boundary is the last resort. */
 export function lineBreakCss(c: LocaleConfig): Record<string, string> {
   return {
     "word-break": c.lineBreak === "keep-all" ? "keep-all" : "normal",
@@ -59,8 +59,8 @@ const GENERIC = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy
 const TAIL = ["ui-rounded", "system-ui", "sans-serif"];
 
 /**
- * CSS `font-family` dizgisi. Yığın her zaman sistem geri düşüşüyle biter (docs/45 §3.5):
- * paket yazı tipinde olmayan karakter "tofu" yerine sistem yazı tipine düşer.
+ * CSS `font-family` string. The stack always ends with the system fallback (docs/45 §3.5):
+ * a character missing from the pack font falls back to the system font instead of "tofu".
  */
 export function fontFamilyCss(stack: readonly string[]): string {
   const list = [...stack];
@@ -68,7 +68,7 @@ export function fontFamilyCss(stack: readonly string[]): string {
   return list.map((f) => (GENERIC.has(f) ? f : `"${f.replace(/"/g, "")}"`)).join(", ");
 }
 
-/** Kök öğeye uygulanacak CSS değişkenleri: düzen bu katsayılarla esner (docs/45 §3.8). */
+/** CSS variables applied to the root element: the layout stretches with these factors (docs/45 §3.8). */
 export function localeCssVars(c: LocaleConfig): Record<string, string> {
   const lb = lineBreakCss(c);
   return {
@@ -82,7 +82,7 @@ export function localeCssVars(c: LocaleConfig): Record<string, string> {
     "--letter-spacing": `${c.letterSpacing}em`,
     "--word-break": lb["word-break"]!,
     "--line-break": lb["line-break"]!,
-    // Etiketin alt sınırı: Latin %85 ölçekte 11 sp, CJK her ölçekte 14 sp (docs/44 §3.3, docs/45 §3.8).
+    // Label floor: Latin 11 sp at 85% scale, CJK 14 sp at every scale (docs/44 §3.3, docs/45 §3.8).
     "--label-min": c.script === "hans" || c.script === "hant" || c.script === "jpan" || c.script === "kore" ? "14px" : "11px",
   };
 }

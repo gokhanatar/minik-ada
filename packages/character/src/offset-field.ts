@@ -3,31 +3,31 @@ import { lerp, smoothstep, vec, type RV3, type V3 } from "./math";
 import { SEGMENTS, segGrid, type SegDef, type SegId } from "./segments";
 
 /**
- * Ofset alanı (docs/13 §3.3): her bölütün ızgara düğümlerinde, yığma sırasıyla her katmanın dış
- * yüzeyinin tenden normal yönündeki uzaklığı. Yığma kuralı:
+ * Offset field (docs/13 §3.3): at each segment's grid nodes, the distance of each layer's outer surface
+ * from the skin along the normal, in stacking order. Stacking rule:
  *
- *   G_k(n) = kaplıyorsa  genişlet(G_{k-1})(n) + kalınlık + bolluk(n),  değilse G_{k-1}(n)
+ *   G_k(n) = if covering  dilate(G_{k-1})(n) + thickness + looseness(n),  else G_{k-1}(n)
  *
- * "genişlet" 3x3 en büyük değerdir: alt giysinin kenarı yakınında üst katman önceden kalkar,
- * böylece üstteki kabuk alttakinin kenarını hiçbir yerde kesemez. "Kaplıyor" bilgisi hücre
- * düzeyindedir (kesim çokgeni üreten her hücrenin dört düğümü), dolayısıyla bir giysinin her
- * köşesinin çift doğrusal ofseti en az alt katmanın ofseti + kalınlıktır (M1 >= 0 yapı gereği).
+ * "dilate" is a 3x3 maximum: near the edge of the garment beneath, the upper layer lifts early,
+ * so the shell above can never cut through the edge of the one below. "Covering" is decided at
+ * cell level (the four nodes of every cell that produces a cut polygon), so every vertex of a garment
+ * has a bilinear offset of at least the layer beneath + thickness (M1 >= 0 by construction).
  */
 
 export type FieldFn = (s: SegDef, u: number, v: number, p: RV3) => number;
 
 export interface ShellLayer {
-  /** Parça kimliği ya da "underwear". */
+  /** Part ID or "underwear". */
   readonly key: string;
-  /** Yığma sırası (küçük = içte). Aynı sıradaki katmanlar tek katman sayılır. */
+  /** Stacking order (smaller = inner). Layers with the same order count as one layer. */
   readonly order: number;
   readonly thick: number;
-  /** Bölüt başına kapsama alanı (ab, >= 0 içeride). */
+  /** Coverage field per segment (ab, >= 0 inside). */
   readonly field: (s: SegDef) => FieldFn | null;
   readonly ease?: FieldFn;
-  /** Üstteki (daha büyük sıralı) bir katmanın kapladığı düğümde bolluk tavanı. */
+  /** Looseness cap at a node covered by a layer above (higher order). */
   readonly easeUnder?: { readonly order: number; readonly max: number };
-  /** Opak mı (alt katman hücrelerini maskeleyebilir). */
+  /** Whether it is opaque (can mask cells of the layer beneath). */
   readonly opaque: boolean;
 }
 
@@ -35,13 +35,13 @@ interface SegField {
   readonly s: SegDef;
   readonly rows: number[];
   readonly cols: number;
-  /** Düğüm konumları ve normalleri (dinlenme). */
+  /** Node positions and normals (rest). */
   readonly pos: V3[];
-  /** Sıra -> düğüm değerleri. */
+  /** Order -> node values. */
   readonly G: Map<number, Float64Array>;
-  /** Sıra -> düğüm kapsama (hücre tabanlı). */
+  /** Order -> node coverage (cell-based). */
   readonly cov: Map<number, Uint8Array>;
-  /** Sıra -> düğüm alanı değeri (birleşim). */
+  /** Order -> node field value (union). */
   readonly f: Map<number, Float64Array>;
 }
 
@@ -70,7 +70,7 @@ export class OffsetField {
     const G = new Map<number, Float64Array>();
     const cov = new Map<number, Uint8Array>();
     const fmap = new Map<number, Float64Array>();
-    // 1) her sıra için alan ve hücre tabanlı kapsama
+    // 1) field and cell-based coverage for each order
     for (const ord of this.orders) {
       const fl = this.layers.filter((l) => l.order === ord);
       const fns = fl.map((l) => l.field(s)).filter((x): x is FieldFn => x !== null);
@@ -99,7 +99,7 @@ export class OffsetField {
       }
       cov.set(ord, cv);
     }
-    // 2) yığma
+    // 2) stacking
     let prev = new Float64Array(N);
     for (const ord of this.orders) {
       const fl = this.layers.filter((l) => l.order === ord);
@@ -134,7 +134,7 @@ export class OffsetField {
     return { s, rows, cols, pos, G, cov, f: fmap };
   }
 
-  /** Verilen sıraya kadar (dahil) yığılmış ofset; sıra yoksa altındaki en yakın. */
+  /** Offset stacked up to (and including) the given order; if the order is absent, the nearest one below. */
   at(id: SegId, order: number, u: number, v: number): number {
     const sf = this.segs.get(id)!;
     let arr: Float64Array | null = null;
@@ -143,19 +143,19 @@ export class OffsetField {
     return bilinear(arr, sf.rows, sf.cols, u, v);
   }
 
-  /** Verilen sıranın altındaki (kesin küçük) en dış ofset. */
+  /** Outermost offset below (strictly lower than) the given order. */
   below(id: SegId, order: number, u: number, v: number): number {
     return this.at(id, order - 1e-6, u, v);
   }
 
-  /** En dış giysi yüzeyi (etkin yüzey ofseti). */
+  /** Outermost garment surface (effective surface offset). */
   top(id: SegId, u: number, v: number): number {
     return this.at(id, Infinity, u, v);
   }
 
   /**
-   * Hücre (r, c), `above` sırasından büyük opak katmanlarca tamamen kapanıyor mu: hücrenin
-   * 9 örneğinin her biri bir katmanın alanında en az `margin` içeride.
+   * Whether cell (r, c) is fully covered by opaque layers with an order above `above`: each of the
+   * cell's 9 samples is at least `margin` inside some layer's field.
    */
   covered(id: SegId, r: number, c: number, above: number, margin: number = LAYER.maskOverlap): boolean {
     const sf = this.segs.get(id)!;
@@ -182,7 +182,7 @@ export class OffsetField {
     return true;
   }
 
-  /** Bir sıranın birleşik kapsama alanı (ham). */
+  /** Merged coverage field of an order (raw). */
   fieldAt(id: SegId, order: number, u: number, v: number, p: V3): number {
     const sf = this.segs.get(id)!;
     let m = -1e9;
@@ -248,8 +248,8 @@ export function bilinear(arr: Float64Array, rows: readonly number[], cols: numbe
 }
 
 /**
- * Büküm inceltmesi (dirsek/diz iç bandında bolluk sıfır) ve iç bacak sınırı (uyluk iç yüzünde
- * toplam ofset <= 4 ab; docs/13 §3.3 kural 3-4).
+ * Bend thinning (zero looseness in the inner elbow/knee band) and inner-leg limit (total offset
+ * <= 4 ab on the inner thigh; docs/13 §3.3 rules 3-4).
  */
 function bendAndInnerLimit(s: SegDef, u: number, p: RV3, below: number, thick: number, ease: number): number {
   if (s.kind !== "limb") return ease;
@@ -258,7 +258,7 @@ function bendAndInnerLimit(s: SegDef, u: number, p: RV3, below: number, thick: n
   const joint = s.id.startsWith("upperArm") || s.id.startsWith("thigh") ? s.length : 0;
   const nearJoint = Math.abs(a - joint) <= 8;
   if (nearJoint) {
-    // dirsek içi önde (+z), diz içi arkada (-z)
+    // inner elbow at the front (+z), inner knee at the back (-z)
     const inner = isArm ? p[2] > 2 : p[2] < -2;
     if (inner) ease = 0;
   }

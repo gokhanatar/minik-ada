@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Masa: tombul tabla, dört yuvarlak bacak, tabla altında kuşak.
+// Table: chubby top, four round legs, apron under the top.
 export default defineRecipe({
   id: "deco.table.table_01",
   kitVer: 1,

@@ -4,9 +4,9 @@ import { isObj } from "../errors";
 import { PortError, type AuthPort, type CallableName, type DocData, type DocPort, type FilePort, type Runtime } from "../ports";
 
 /**
- * Test bağdaştırıcısı: `Runtime` portlarını testkit `FakeServer`'ına bağlar. Böylece Firebase
- * uygulamasının protokol mantığı (senkron, çatışma) emülatör olmadan, sahte sunucuyla AYNI
- * sözleşme testlerinden geçer. Üretim kodu değildir; paketin dışa aktarımında yer almaz.
+ * Test adapter: wires the `Runtime` ports to the testkit `FakeServer`. This way the protocol logic of the Firebase
+ * implementation (sync, conflict) runs through the SAME contract tests as the fake server, without the emulator.
+ * Not production code; not part of the package's exports.
  */
 
 function unwrap<T>(r: ServiceResult<T>): T {
@@ -15,8 +15,8 @@ function unwrap<T>(r: ServiceResult<T>): T {
 }
 
 /**
- * Belge okuma yüzeyi: cihaz belgeleri (`set`) bellekte; cüzdan, arkadaş listesi, gelen kutusu ve bekleyen istekler
- * sahte sunucunun dünyasından okunur (gerçekte Firestore'dan sahibi okur; Güvenlik Kuralları docs/40 §3.9).
+ * Document read surface: device documents (`set`) live in memory; the wallet, friend list, inbox and pending requests
+ * are read from the fake server's world (in reality the owner reads them from Firestore; Security Rules docs/40 §3.9).
  */
 class MemoryDocs implements DocPort {
   private readonly data = new Map<string, DocData>();
@@ -34,7 +34,7 @@ class MemoryDocs implements DocPort {
   async get(path: string) {
     const wallet = /^players\/([^/]+)\/private\/wallet$/.exec(path);
     if (wallet) return { ...this.server.world.walletOf(wallet[1]!), updatedAt: 0 };
-    // Hesap ve silme belgeleri (sahibi okur): silme durumu ebeveyn alanında gösterilir.
+    // Account and deletion documents (read by the owner): the deletion status is shown in the parent area.
     if (path === `accounts/${this.uid}`) return this.server.world.accountDoc(this.uid);
     const del = /^deletionRequests\/([^/]+)$/.exec(path);
     if (del) return this.server.world.deletionDoc(this.uid, del[1]!);
@@ -66,10 +66,10 @@ class MemoryDocs implements DocPort {
 
 export class FakeServerRuntime implements Runtime {
   readonly docs: MemoryDocs;
-  /** Çağıran bağlamı: gerçek sunucuda oturumun `pid` talebi; burada ilk `syncBegin`'den (ya da kurucudan) öğrenilir. */
+  /** Caller context: on the real server, the session's `pid` claim; here it is learned from the first `syncBegin` (or the constructor). */
   private playerId: string | null;
   private clock = 1_790_000_000_000;
-  /** Yükleme yolu -> bileti isteyen `requestId` (sunucunun cihaz belgesine yazdığı `lastRequestId`). */
+  /** Upload path -> the `requestId` that requested the ticket (the `lastRequestId` the server writes to the device document). */
   private readonly lastRequestId = new Map<string, string>();
 
   constructor(
@@ -98,7 +98,7 @@ export class FakeServerRuntime implements Runtime {
     return this.playerId;
   }
 
-  /** Ham yük sunucuya OLDUĞU GİBİ gider (sunucu ortak şemayla ayrıştırır); yanıt da ham döner (istemci ayrıştırır). */
+  /** The raw payload goes to the server AS IS (the server parses it with the shared schema); the response also comes back raw (the client parses it). */
   readonly calls = {
     call: async (name: CallableName, data: unknown): Promise<unknown> => {
       switch (name) {
@@ -116,8 +116,8 @@ export class FakeServerRuntime implements Runtime {
         case "backupRestore":
           return unwrap(await this.server.backupRestore(this.pid(), data));
         default: {
-          // Hesap, onay, sosyal, satın alma: sahte sunucu ortak tel sözleşmesiyle yanıtlar; hata gerçek bağlayıcıyla
-          // aynı sınıfta (`PortError.code`) ve aynı nedenle (`message`) fırlar.
+          // Account, consent, social, purchase: the fake server responds per the shared wire contract; errors are thrown with the
+          // same class (`PortError.code`) and the same reason (`message`) as the real adapter.
           const out = await this.server.call({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true, ...(this.moderator ? { moderator: true } : {}) }, name, data);
           if (!out.ok) throw new PortError(out.http === "unavailable" && out.reason === "unimplemented" ? "unavailable" : out.http, out.reason);
           return out.value;
@@ -129,14 +129,14 @@ export class FakeServerRuntime implements Runtime {
   readonly files: FilePort = {
     put: async (path, bytes, meta) => {
       if (path.startsWith("plans-incoming/")) {
-        // Storage kuralları (sahip + onay + boyut + tür + kitle) ve sunucu tetikleyicisi sahte dünyada eşzamanlı çalışır.
+        // Storage rules (owner + consent + size + type + audience) and the server trigger run synchronously in the fake world.
         const r = this.server.world.planUploaded({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, path, bytes, { ...(meta?.contentType ? { contentType: meta.contentType } : {}), ...(meta?.customMetadata?.["audience"] ? { audience: meta.customMetadata["audience"] } : {}), ...(meta?.customMetadata?.["category"] ? { category: meta.customMetadata["category"] } : {}) });
-        // Kural reddi istemciye hata olur; sunucu reddi (tetikleyici) belgeye yazılır, yükleme başarılıdır.
+        // A rule rejection becomes an error for the client; a server rejection (trigger) is written to the document and the upload succeeds.
         if (!r.ok && r.code === "rules") throw new PortError("unauthorized", path);
         return;
       }
       if (path.startsWith("showcase-incoming/")) {
-        // Vitrin fotoğrafı: aynı desen (Storage kuralları + tetikleyici eşzamanlı).
+        // Showcase photo: same pattern (Storage rules + synchronous trigger).
         const r = this.server.world.showcasePhotoUploaded({ uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true }, path, bytes, { ...(meta?.contentType ? { contentType: meta.contentType } : {}), ...(meta?.customMetadata?.["audience"] ? { audience: meta.customMetadata["audience"] } : {}) });
         if (!r.ok && r.code === "rules") throw new PortError("unauthorized", path);
         return;
@@ -146,7 +146,7 @@ export class FakeServerRuntime implements Runtime {
       const outcome = unwrap(await this.server.upload(path, bytes));
       const [, pid, did] = m as unknown as [string, string, string];
       const seq = Number(m[3]);
-      // Sunucu tetikleyicisinin cihaz belgesine yazdığı sonuç (docs/40 §3.4 adım 5–6).
+      // The result the server trigger writes to the device document (docs/40 §3.4 steps 5–6).
       this.docs.set(`players/${pid}/devices/${did}`, {
         lastSeq: seq,
         lastAckSeq: outcome === "conflict" ? 0 : seq,
@@ -156,7 +156,7 @@ export class FakeServerRuntime implements Runtime {
       });
     },
     get: async (path) => {
-      // Yayınlanmış plan / vitrin fotoğrafı: Storage okuma kuralları sahte dünyada uygulanır (sahip, arkadaş, herkese açık yetişkin, küratörlü).
+      // Published Blueprint / showcase photo: Storage read rules are applied in the fake world (owner, friend, public adult, curated).
       const caller = { uid: this.uidValue, playerId: this.server.world.activeProfile(this.uidValue), appCheck: true, ...(this.moderator ? { moderator: true } : {}) };
       const plan = /^plans\/([^/]+)\/plan\.minikplan$/.exec(path);
       if (plan) {
@@ -170,7 +170,7 @@ export class FakeServerRuntime implements Runtime {
         if (!r.ok) throw new PortError("unauthorized", path);
         return r.value;
       }
-      // Veri indirme paketi (`exports/{uid}/...`): yalnızca sahibine (Storage kuralı); sahte paket.
+      // Data download package (`exports/{uid}/...`): owner only (Storage rule); a fake package.
       const pack = /^exports\/([^/]+)\//.test(path) ? this.server.world.exportBytes(path) : null;
       if (pack) return pack;
       return unwrap(await this.server.download(path));

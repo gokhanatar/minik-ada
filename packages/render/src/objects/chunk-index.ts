@@ -2,8 +2,8 @@ import type { IslandObjectTuple } from "@minik/schema";
 import { chunkOfU } from "./coords";
 
 /**
- * Görünümün bildiği nesne tablosu ve chunk üyelikleri (docs/37 §3.3). Saf: durumdan gelen
- * nesne dizisiyle karşılaştırıp yalnızca etkilenen chunk'ları "kirli" olarak döndürür.
+ * The object table known to the view and chunk memberships (docs/37 §3.3). Pure: compares against
+ * the object array from state and returns only the affected chunks as "dirty".
  */
 
 export interface ObjRec {
@@ -11,7 +11,7 @@ export interface ObjRec {
   tuple: IslandObjectTuple;
 }
 
-/** Görsel imza: ref, konum, yaw, tilt, ölçek, renkler (alan 1..12); bayraklar görüntüyü değiştirmez. */
+/** Visual signature: ref, position, yaw, tilt, scale, colors (fields 1..12); flags do not change the look. */
 export function sameVisual(a: readonly number[], b: readonly number[]): boolean {
   if (a === b) return true;
   for (let i = 1; i <= 12; i++) if (a[i] !== b[i]) return false;
@@ -22,8 +22,8 @@ type Lookup = (uid: number) => IslandObjectTuple | undefined;
 const lookups = new WeakMap<readonly IslandObjectTuple[], Lookup>();
 
 /**
- * uid -> kayıt. Core diziyi uid sırasında tutar (`insertSorted`); sıralıysa ikili arama,
- * değilse (bozuk/içe aktarılmış kayıt) bir kerelik harita. Dizi kimliğiyle önbellekli.
+ * uid -> record. Core keeps the array in uid order (`insertSorted`); if sorted, binary search,
+ * otherwise (corrupt/imported save) a one-off map. Cached by array identity.
  */
 export function uidLookup(objects: readonly IslandObjectTuple[]): Lookup {
   const hit = lookups.get(objects);
@@ -94,7 +94,7 @@ export class ChunkIndex {
     dirty.add(old.chunk);
   }
 
-  /** Olay yolu: yalnızca verilen uid'ler (yerleştirildi / kaldırıldı / taşındı) karşılaştırılır. */
+  /** Event path: only the given uids (placed / removed / moved) are compared. */
   syncUids(objects: readonly IslandObjectTuple[], uids: readonly number[]): Set<number> {
     const dirty = new Set<number>();
     const find = uidLookup(objects);
@@ -106,7 +106,7 @@ export class ChunkIndex {
     return dirty;
   }
 
-  /** Tam karşılaştırma (yükleme, sıfırlama, olaysız değişim): O(n), yine yalnızca farkı kirletir. */
+  /** Full comparison (load, reset, change without events): O(n), still dirties only the difference. */
   diffAll(objects: readonly IslandObjectTuple[]): Set<number> {
     const dirty = new Set<number>();
     const seen = new Set<number>();

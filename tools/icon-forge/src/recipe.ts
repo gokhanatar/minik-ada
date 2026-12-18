@@ -1,4 +1,4 @@
-// İkon reçetesi tipleri (docs/35 §4.3'ün kod karşılığı).
+// Icon recipe types (the code counterpart of docs/35 §4.3).
 import type { Pt } from "./grammar/geom.ts";
 import type { ColorRef, RampRef } from "./grammar/palette.ts";
 import type { Shape } from "./grammar/shapes.ts";
@@ -6,28 +6,28 @@ import type { Shape } from "./grammar/shapes.ts";
 export type Paint =
   | { style: "clay"; ramp: RampRef }
   | { style: "flat"; color: ColorRef }
-  /** Kontur / kesik kontur: şeklin çevresi tek çizgi kalınlığıyla çizilir (kesik = capsule tekrarı). */
+  /** Outline / dashed outline: the shape's perimeter is drawn with a single stroke width (dashed = repeated capsules). */
   | { style: "line"; color: ColorRef; dash?: readonly [number, number] };
 
 export interface Part {
   id: string;
   shapes: Shape[];
   paint: Paint;
-  /** Alttaki katmanlarda bu parçanın çevresine açılan krem boşluk (birim). */
+  /** Cream gap (units) cut around this part in the layers below. */
   gap?: number;
-  /** Parça bu şekillerin içinde kırpılır (maskeyle kırpma). */
+  /** The part is clipped inside these shapes (mask clipping). */
   clip?: Shape[];
-  /** Kırpma şekli bu parçanın animasyonunu izler (iç içe iki şeklin kesişimi gibi). */
+  /** The clip shape follows this part's animation (like the intersection of two nested shapes). */
   clipFollows?: string;
-  /** Bu pikselin altında çizilmez (24 px ayrıntı gizleme). */
+  /** Not drawn below this pixel size (24 px detail hiding). */
   minSize?: number;
-  /** Bu parçadan oyulan delikler (boşluk; örn. dişli göbeği). */
+  /** Holes cut out of this part (gaps; e.g. a gear hub). */
   cut?: Shape[];
-  /** Tekrar grubu anahtarı: aynı anahtarlı parçalar Q6 sayımında tek tekrar dizisi sayılır. */
+  /** Repeat group key: parts with the same key count as a single repeat sequence in the Q6 count. */
   rep?: string;
-  /** Düğme zemini (onay dairesi, iptal karesi): Q2/Q3 siluetinde sayılmaz, iç şekil sayılır (docs/35 §3.10). */
+  /** Button background (confirm circle, cancel square): not counted in the Q2/Q3 silhouette, the inner shape is (docs/35 §3.10). */
   plate?: boolean;
-  /** Statik karede görünmez; yalnız animasyonda belirir. */
+  /** Invisible in the static frame; appears only in the animation. */
   hidden?: boolean;
 }
 
@@ -52,7 +52,7 @@ export interface PartAnim {
 }
 
 export interface Anim {
-  /** act: dokununca bir kez; loop: durum piktogramı döngüsü. */
+  /** act: once on tap; loop: status pictogram loop. */
   kind: "act" | "loop";
   durMs: number;
   parts: PartAnim[];
@@ -63,20 +63,20 @@ export type IconFamily = 1 | 2 | 3;
 export interface Recipe {
   id: string;
   concept: string;
-  /** Önizleme ve rapor içindir; SVG'ye yazılmaz. */
+  /** For the preview and the report; not written to the SVG. */
   label: string;
   family: IconFamily;
   core: boolean;
   coOccurs: string[];
-  /** docs/35 kaynağı: "§3.14 #18" ya da "yeni". */
+  /** docs/35 source: "§3.14 #18" or "yeni" (new). */
   source: string;
-  /** docs/35 reçetesinden ayrılma notu. */
+  /** Note on deviating from the docs/35 recipe. */
   deviation?: string;
-  /** Durum piktogramı mı (renk körü kapısı için). */
+  /** Whether this is a status pictogram (for the color-blindness gate). */
   state?: "valid" | "warn" | "block" | "float";
-  /** Ayna çifti (geri al / yinele): Q3 aynalanmış karşılaştırmadan muaf, yön anlamın kendisidir. */
+  /** Mirror pair (undo / redo): exempt from the Q3 mirrored comparison, the direction is the meaning itself. */
   mirrorOf?: string;
-  /** Ton ailesi sınırı istisnası (varsayılan 2; nesne ikonu yer tutucularında 3). Gerekçe deviation alanında. */
+  /** Tone family limit exception (default 2; 3 for object icon placeholders). The rationale is in the deviation field. */
   maxFamilies?: number;
   parts: Part[];
   anim: Anim;

@@ -1,50 +1,50 @@
 # @minik/server
 
-Minik 1.5+ Firebase arka ucu: guvenlik kurallari, Cloud Functions, emulator testleri. Karar kaydi: `docs/adr/0008-backend-firebase.md`.
+Firebase backend for Minik 1.5+: security rules, Cloud Functions, emulator tests. Decision record: `docs/adr/0008-backend-firebase.md`.
 
-**Bu paket kullanilmiyor ve DEPLOY EDILMEYECEK.** 1.0 tamamen cevrimdisidir. `apps/game` bu pakete bagimli olamaz (`pnpm lint`).
+**This package is not in use and WILL NOT BE DEPLOYED.** 1.0 is fully offline. `apps/game` must not depend on this package (`pnpm lint`).
 
-## Duzen
+## Layout
 
-| Yol | Icerik |
+| Path | Contents |
 |---|---|
-| `firestore.rules`, `storage.rules`, `firestore.indexes.json` | Guvenlik Kurallari ve dizinler; `firestore.indexes.json` `fieldOverrides[].ttl` = Firestore TTL ilkeleri (`expireAt`) |
-| `storage-lifecycle.json` | Storage yasam dongusu (saklama YEDEK agi); kovaya elle uygulanir, deploy ETMEZ |
-| `firebase.json`, `.firebaserc` | emulator yapilandirmasi; yer tutucu projeler `minik-dev` / `minik-prod` |
-| `src/pure/` | saf mantik: dogrulayicilar, makulluk, moderasyon, hiz siniri, silme bildirimi |
-| `src/handlers/` | Functions is mantigi (Firebase'siz, `ports.ts` uzerinden) |
-| `src/adapters/` | Firestore/Storage, App Store, Google Play baglayicilari |
-| `src/functions/index.ts` | Cloud Functions baglayicisi (tetikleyici/cagrilabilir tanimlari) |
-| `functions/` | dagitim paketi (`package.json`; `lib/` ve `content-pack.json` derlemede uretilir) |
-| `emulator-tests/` | Kural testleri (emulator gerekir; kok `vitest` icermez) |
+| `firestore.rules`, `storage.rules`, `firestore.indexes.json` | Security Rules and indexes; `firestore.indexes.json` `fieldOverrides[].ttl` = Firestore TTL policies (`expireAt`) |
+| `storage-lifecycle.json` | Storage lifecycle (retention BACKUP safety net); applied to the bucket by hand, NOT deployed |
+| `firebase.json`, `.firebaserc` | emulator configuration; placeholder projects `minik-dev` / `minik-prod` |
+| `src/pure/` | pure logic: validators, plausibility checks, moderation, rate limiting, deletion notice |
+| `src/handlers/` | Functions business logic (Firebase-free, via `ports.ts`) |
+| `src/adapters/` | Firestore/Storage, App Store, Google Play adapters |
+| `src/functions/index.ts` | Cloud Functions binding layer (trigger/callable definitions) |
+| `functions/` | deployment package (`package.json`; `lib/` and `content-pack.json` are generated at build time) |
+| `emulator-tests/` | Rules tests (require the emulator; not part of the root `vitest` run) |
 
-## Komutlar
+## Commands
 
 ```
 pnpm --filter @minik/server typecheck
-npx vitest run apps/server              # saf testler (emulatorsuz)
+npx vitest run apps/server              # pure tests (no emulator)
 pnpm --filter @minik/server build:functions   # content-pack.json + functions/lib/index.js (esbuild)
-pnpm --filter @minik/server test:emulator     # Firestore+Storage emulatoru ile kural testleri + saklama (zaman ilerletmeli) testi (Java 21+)
-pnpm --filter @minik/server emulators         # emulator suite'i elle baslat
+pnpm --filter @minik/server test:emulator     # rules tests + retention (time-advancing) test on the Firestore+Storage emulator (Java 21+)
+pnpm --filter @minik/server emulators         # start the emulator suite manually
 ```
 
-Java 21+ gerekir; yoksa `D:\install\android-studio\jbr` denenir. Emulator testleri proje kimligi `minik-test` ile yalnizca emulatore baglanir.
+Requires Java 21+; if it is missing, `D:\install\android-studio\jbr` is tried. Emulator tests connect only to the emulator, with project ID `minik-test`.
 
-## Deploy ADIMLARI (yazili, YAPILMAYACAK)
+## Deploy STEPS (documented, NOT TO BE CARRIED OUT)
 
-Yalnizca 1.5 acilisinda, urun sahibi onayiyla:
+Only at the 1.5 launch, with the product owner's approval:
 
-1. Firebase projeleri olustur (`minik-dev`, sonra `minik-prod`); `.firebaserc` kimliklerini gercekleriyle degistir. Bolge: AB.
-2. Authentication: anonim + Apple + Google + e-posta baglantisi. Moderator hesabina `{ moderator: true }` ozel talebi ver (yalnizca konsol/Admin SDK).
-3. Firestore (native, AB) ve Storage olustur. **App Check**: iOS App Attest, Android Play Integrity; Firestore, Storage ve Functions icin **zorunlu kip** ac (kural dilinde `request.app` yok; sadece konsol ayari uygular).
-4. Secret/parametre degerlerini gir: `MINIK_BUNDLE_ID`, `MINIK_ANDROID_PACKAGE`, `MINIK_APPLE_ISSUER_ID`, `MINIK_APPLE_KEY_ID`, `MINIK_APPLE_ROOT_SHA256` (Apple Root CA G3 parmak izi), `MINIK_APPLE_ENV`, `MINIK_SERVER_APP_VERSION`; secret: `MINIK_APPLE_PRIVATE_KEY`, `MINIK_CONSENT_WEBHOOK_SECRET`, `MINIK_DELETE_LINK_SECRET`. Play: Functions hizmet hesabini Play Console'a "Finansal veriler" yetkisiyle ekle; Pub/Sub konusu `minik-play-rtdn`; App Store Connect sunucu bildirimi adresi `appleNotification`.
+1. Create the Firebase projects (`minik-dev`, then `minik-prod`); replace the IDs in `.firebaserc` with the real ones. Region: EU.
+2. Authentication: anonymous + Apple + Google + email link. Grant the moderator account the `{ moderator: true }` custom claim (console/Admin SDK only).
+3. Create Firestore (native, EU) and Storage. **App Check**: iOS App Attest, Android Play Integrity; turn on **enforcement mode** for Firestore, Storage and Functions (the rules language has no `request.app`; only the console setting enforces it).
+4. Enter the secret/parameter values: `MINIK_BUNDLE_ID`, `MINIK_ANDROID_PACKAGE`, `MINIK_APPLE_ISSUER_ID`, `MINIK_APPLE_KEY_ID`, `MINIK_APPLE_ROOT_SHA256` (Apple Root CA G3 fingerprint), `MINIK_APPLE_ENV`, `MINIK_SERVER_APP_VERSION`; secrets: `MINIK_APPLE_PRIVATE_KEY`, `MINIK_CONSENT_WEBHOOK_SECRET`, `MINIK_DELETE_LINK_SECRET`. Play: add the Functions service account to Play Console with the "Financial data" permission; Pub/Sub topic `minik-play-rtdn`; App Store Connect server notification URL `appleNotification`.
 5. `pnpm --filter @minik/server build:functions`.
-6. `firebase deploy --only firestore:rules,firestore:indexes,storage --project minik-dev` ve emulator testlerinin yesil oldugunu dogrula; sonra `--only functions`.
-7. Zamanlanmis isler (`cleanupDaily`, `processDeletionsHourly`) ve bolge/maliyet alarmlarini (docs/40 s3.11) dogrula. Firestore PITR/yedek saklamasini silme penceresiyle (en gec 60 gun) uyumlu ayarla. Saklama yedek aglari (U-03, docs/33 s3.11.1): `firestore:indexes` TTL ilkelerini de uygular (`expireAt`); Storage yasam dongusu: `gcloud storage buckets update gs://<kova> --lifecycle-file=apps/server/storage-lifecycle.json` (`matchesPattern` RE2 destegi hedef surumde dogrulanir).
-8. Uzaktan yapilandirma: `config/flags` belgesini yaz (`online.enabled` once `false`). Istemcide `online.enabled` ancak derleme zamanindan acik bayraklari acar.
-9. Hosting: `hosting/` yalnizca yer tutucudur; icerik paketleri `content/{surum}/manifest.json` + `packs/{hash}.pack` altina yuklenir.
+6. `firebase deploy --only firestore:rules,firestore:indexes,storage --project minik-dev` and confirm the emulator tests are green; then `--only functions`.
+7. Verify the scheduled jobs (`cleanupDaily`, `processDeletionsHourly`) and the region/cost alerts (docs/40 s3.11). Configure Firestore PITR/backup retention to match the deletion window (60 days at most). Retention safety nets (U-03, docs/33 s3.11.1): `firestore:indexes` also applies the TTL policies (`expireAt`); Storage lifecycle: `gcloud storage buckets update gs://<bucket> --lifecycle-file=apps/server/storage-lifecycle.json` (verify `matchesPattern` RE2 support on the target version).
+8. Remote config: write the `config/flags` document (`online.enabled` initially `false`). On the client, `online.enabled` can only turn on flags that are already enabled at build time.
+9. Hosting: `hosting/` is only a placeholder; content packs are uploaded under `content/{surum}/manifest.json` + `packs/{hash}.pack`.
 
-## Guvenlik notlari
+## Security notes
 
-- Hicbir anahtar/sir depoda yok; hepsi parametre/secret.
-- Yeni koleksiyon: `firestore.rules`a ekle, `src/pure/deletion.ts` `COLLECTION_POLICY`ye ekle (yoksa `adapters-rules.test.ts` kirilir), emulator testine bir ret + bir izin yaz.
+- No keys/secrets are in the repository; all of them are parameters/secrets.
+- New collection: add it to `firestore.rules`, add it to `COLLECTION_POLICY` in `src/pure/deletion.ts` (otherwise `adapters-rules.test.ts` breaks), and write one deny + one allow test in the emulator tests.

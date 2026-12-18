@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yuvarlak ağaç: kökü genişleyen gövde, yumrulu taç, iki küçük taç topu, isteğe bağlı elmalar.
+// Round tree: trunk flaring at the base, lumpy crown, two small crown balls, optional apples.
 export default defineRecipe({
   id: "deco.plant.round_tree_01",
   kitVer: 1,

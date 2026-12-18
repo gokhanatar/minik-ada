@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Deniz kabuğu öbeği: alçak kum tümseği, dilimli tarak kabukları ve sivri burgulu kabuk.
+// Seashell pile: low sand mound, ribbed scallop shells and a pointed spiral shell.
 export default defineRecipe({
   id: "deco.nature.seashell_pile_01",
   kitVer: 1,

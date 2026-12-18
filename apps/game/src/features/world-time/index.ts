@@ -7,10 +7,10 @@ import { deviceDate, runPendingEvents } from "./events";
 import { lampPoints, type DefLite } from "./lamps";
 
 /**
- * Dünya zamanı görünümü (docs/08 §3.12, docs/35 §3.4, K16): `world.skyState` (oyun saati) ->
- * güneş, yarımküre ışığı, gök/sis rengi, gece fenerleri, hava parçacıkları. Evre değişince
- * `world.sync` yazılır (ses yönetmeni müzik evresini `world.dayPhase`'ten alır). Gök Kadranı
- * HUD düğmesi Gözlemevi erişimiyle belirir. Açılışta ve ön plana dönüşte takvim etkinlikleri.
+ * World time view (docs/08 §3.12, docs/35 §3.4, K16): `world.skyState` (game clock) ->
+ * sun, hemispheric light, sky/fog color, night lanterns, weather particles. When the phase changes
+ * `world.sync` is written (the audio director takes the music phase from `world.dayPhase`). The Sky Dial
+ * HUD button appears with Observatory access. Calendar events at startup and on return to foreground.
  */
 
 let teardown: Array<() => void> = [];
@@ -38,7 +38,7 @@ function mountWorldTime(ctx: GameContext): void {
     if (!r.ok) ctx.log.event("world", "sync_rejected", { code: r.code });
   };
 
-  // Kare başı değil 4 Hz: evre/hava değişimi ve evre içi kayma (fenerler tek tek).
+  // 4 Hz, not per frame: phase/weather changes and in-phase drift (lanterns one by one).
   const tick = () => {
     const s = state();
     const l = skyLook(s.phase, s.t, s.weather);
@@ -62,7 +62,7 @@ function mountWorldTime(ctx: GameContext): void {
     sky.setLamps(lampPoints(ctx.store.getRoot(), (id) => ctx.content.get<DefLite>(id)));
   };
 
-  // --- Gök Kadranı ---
+  // --- Sky Dial ---
   const dialListeners = new Set<(v: unknown) => void>();
   const dialView = () => {
     const root = ctx.store.getRoot();
@@ -113,12 +113,12 @@ function mountWorldTime(ctx: GameContext): void {
     }
   };
 
-  // Bina eylem şeridinden (features/buildings/actions.ts) Gök paneli.
+  // The Sky panel from the building action strip (features/buildings/actions.ts).
   const offDialOpen = ctx.ui.onEvent((ev) => {
     if (ev.type === "custom" && ev.name === "sky.open") ctx.ui.open("sky", { port: dialPort });
   });
 
-  // --- Takvim etkinlikleri ---
+  // --- Calendar events ---
   const events = () => runPendingEvents(ctx.store, ctx.content, deviceDate(new Date(), dateOverride), (ev, data) => ctx.log.event("event", ev, data));
 
   tick();

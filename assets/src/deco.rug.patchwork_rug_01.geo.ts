@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yama halı: dört renkli kare yama yan yana.
+// Patchwork rug: four colored square patches side by side.
 export default defineRecipe({
   id: "deco.rug.patchwork_rug_01",
   kitVer: 1,

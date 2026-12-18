@@ -3,9 +3,9 @@ import { ContentId } from "./ids";
 import { ColorIx, count, Deg, int, U, Vec3U } from "./units";
 
 /**
- * İçerik modelleri (docs/47 §3.3–3.6, §4.1). Salt okunur; `pnpm content:build` doğrular.
- * Faz 2 kapsamı: ortak alanlar, koşul dili, maliyet/ödül, uzay tanımı, Item, Decoration,
- * Building, Recipe, Resource, Currency. Diğer modeller ilgili fazda eklenir.
+ * Content models (docs/47 §3.3–3.6, §4.1). Read-only; `pnpm content:build` validates.
+ * Phase 2 scope: common fields, condition language, cost/reward, space definition, Item, Decoration,
+ * Building, Recipe, Resource, Currency. Other models are added in their phase.
  */
 
 const LocKey = z.string().regex(/^[a-z0-9_.]+$/);
@@ -25,7 +25,7 @@ const RemapTransform = z.object({
   colorMap: z.array(ColorIx).optional(),
 });
 
-/** Koşul: durum üzerinde saf yüklem (docs/47 §3.4). Derinlik <= 3, çocuk 1..8. */
+/** Condition: pure predicate on state (docs/47 §3.4). Depth <= 3, children 1..8. */
 export type Condition =
   | { type: "all"; of: Condition[] }
   | { type: "any"; of: Condition[] }
@@ -38,7 +38,7 @@ export type Condition =
   | { type: "collection_page"; id: string; page: number }
   | { type: "affinity_gte"; affinity: z.infer<typeof AffinityId>; value: number }
   | { type: "parcels_gte"; value: number }
-  /** İlerleme puanı: Emek Puanı toplamı + CP / 5 (docs/24 §3.12 ara açılımlar). */
+  /** Progress score: Effort Points total + CP / 5 (docs/24 §3.12 intermediate unlocks). */
   | { type: "progress_gte"; value: number }
   | { type: "placed"; tag?: string; id?: string; count: number; zoneTag?: string; skipBuildings?: boolean; skipGather?: boolean }
   | { type: "creations_gte"; value: number; minParts?: number }
@@ -72,7 +72,7 @@ export const Condition: z.ZodType<Condition> = z.lazy(() =>
     z.object({ type: z.literal("day_phase"), phase: z.enum(["sunrise", "day", "sunset", "night"]) }),
     z.object({ type: z.literal("weather"), kind: z.enum(["clear", "rain", "snow", "fog"]) }),
     z.object({ type: z.literal("season"), season: z.enum(["spring", "summer", "autumn", "winter"]) }),
-    /** `memory: true`: etkinlik ETKİN ya da ANI (bitmiş) durumda; anı zinciri böyle açılır (docs/28 §3.3-4). */
+    /** `memory: true`: the event is in ACTIVE or MEMORY (ended) state; this is how the memory chain opens (docs/28 §3.3-4). */
     z.object({ type: z.literal("event_active"), id: ContentId, memory: z.boolean().optional() }),
   ]),
 ) as z.ZodType<Condition>;
@@ -110,7 +110,7 @@ export const Reward = z.discriminatedUnion("kind", [
 ]);
 export type Reward = z.infer<typeof Reward>;
 
-/** docs/15 §3.7.2 tipleri; `post` (= peg) ve `hinge` (Canlandır aç/kapa menteşesi) eski adlar olarak kalır. */
+/** docs/15 §3.7.2 types; `post` (= peg) and `hinge` (Animate open/close hinge) stay as legacy names. */
 export const SocketType = z.enum(["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic", "post", "hinge"]);
 const Unit3 = z.tuple([int().min(-1).max(1), int().min(-1).max(1), int().min(-1).max(1)]);
 export const Socket = z.object({ id: z.string().min(1), type: SocketType, pos: Vec3U, normal: Unit3, gender: z.enum(["plug", "hole", "flat"]).optional() });
@@ -131,7 +131,7 @@ export const Spatial = z.object({
     w: int().min(1).max(16),
     d: int().min(1).max(16),
     mask: z.array(z.string().regex(/^[01]+$/)).optional(),
-    /** Izgaranın pivota göre en küçük köşesi (U); yoksa ayak izi pivotta ortalanır. */
+    /** Smallest corner of the grid relative to the pivot (U); if absent the footprint is centred on the pivot. */
     origin: z.tuple([U, U]).optional(),
   }),
   collision: z.array(Box).min(1).max(4),
@@ -166,8 +166,8 @@ const Handle = z.object({
 const Material = z.enum(["wood", "stone", "metal", "fabric", "glass", "clay", "plant", "paper"]);
 
 /**
- * Kaynak noktası (docs/23 §3.3): dokununca malzeme veren nesne. `regen` = 1 şarjın Emek Puanı
- * bedeli (docs/24 §3.8 `T[r]`); saatle değil oynadıkça yenilenir (K15).
+ * Resource node (docs/23 §3.3): an object that gives materials when tapped. `regen` = Effort Points
+ * cost of 1 charge (docs/24 §3.8 `T[r]`); refills with play, not with the clock (K15).
  */
 export const Gather = z.object({ res: ContentId, yield: int().min(1).max(10), max: int().min(1).max(20), regen: int().min(1).max(100) });
 export type Gather = z.infer<typeof Gather>;
@@ -181,9 +181,9 @@ const ItemFields = {
   recipe: ContentId.optional(),
   colorChannels: int().min(0).max(3),
   defaultColors: z.array(ColorIx).max(3),
-  /** Varyant ailesi: bu tanım `variantOf` tanımının bir seçeneğidir (katalogda tek karo altında, koleksiyonda aile kimliği). */
+  /** Variant family: this definition is an option of the `variantOf` definition (under one tile in the catalogue, family ID in the collection). */
   variantOf: ContentId.optional(),
-  /** Mesh'in gerçekte pişirildiği ton sütunları; varyant renkli ise `defaultColors` ile farklıdır (yeniden renklendirme bu sütundan başlar). */
+  /** Tone columns the mesh was actually baked with; if the variant is coloured it differs from `defaultColors` (recolouring starts from this column). */
   bakedColors: z.array(ColorIx).max(3).optional(),
   patternSlots: int().min(0).max(1).optional(),
   handles: z.array(Handle).max(6).optional(),
@@ -191,9 +191,9 @@ const ItemFields = {
   openable: z.boolean().optional(),
   sourceBlueprint: z.string().optional(),
   /**
-   * "Aç ve değiştir" kaynak planı (docs/14 §3.11): taşınabilir plan gövdesi (`PlanBody`, save-root.ts);
-   * döngüsel içe aktarım olmasın diye burada gevşek, biçim `validate.ts` (V-P12) ve `creation.fromPlan` ile doğrulanır.
-   * Yapı parçalarından kurulu, <= 40 parça, modülsüz; `openable: true` ister.
+   * "Open and modify" source plan (docs/14 §3.11): portable plan body (`PlanBody`, save-root.ts);
+   * loose here to avoid a circular import, the format is validated by `validate.ts` (V-P12) and `creation.fromPlan`.
+   * Built from structure parts, <= 40 parts, no modules; requires `openable: true`.
    */
   sourcePlan: z.array(z.unknown()).length(10).optional(),
   material: Material,
@@ -211,7 +211,7 @@ export const Decoration = ContentBase.extend({
   cpValue: int().min(0).max(100),
   theme: z.array(Tag).optional(),
   linear: z.object({ kind: z.enum(["fence", "wall", "path", "hedge"]), autoCorner: z.boolean(), pieceLenU: U.min(1) }).optional(),
-  /** Dizi kipi (çizgi-sürükle) için doğrusal olmayan dizilebilir dekor: çiçek sırası, aralıklı lamba. */
+  /** Non-linear arrayable decor for array mode (line-drag): flower row, spaced lamps. */
   line: z.object({ spacingU: U.min(1).max(256) }).optional(),
   brush: z.object({ density: int().min(1), jitterU: U.min(0) }).optional(),
   seasonal: z.array(z.enum(["spring", "summer", "autumn", "winter"])).optional(),
@@ -239,7 +239,7 @@ export const BuildingLevel = z.object({
   capacity: z.record(z.string(), int()).optional(),
   cpValue: int().min(0),
   needsSpec: z.boolean().optional(),
-  /** Binanın kaynak noktaları (docs/23 §3.3): tür başına yuva sayısı. */
+  /** The building's resource nodes (docs/23 §3.3): slot count per type. */
   gather: z.array(Gather.extend({ slots: int().min(1).max(16) })).max(6).optional(),
 });
 
@@ -272,7 +272,7 @@ export type Recipe = z.infer<typeof Recipe>;
 
 export const Resource = ContentBase.extend({
   class: z.enum(["raw", "processed"]),
-  /** Depo L0..L5 tavanı (docs/24 §3.9 yetkili tablo; doğrusal değil). */
+  /** Storehouse L0..L5 cap (docs/24 §3.9 authoritative table; not linear). */
   caps: z.array(count()).length(6),
   sellCoin: count(),
   buyCoin: count().optional(),
@@ -293,7 +293,7 @@ export const Currency = ContentBase.extend({
 });
 export type Currency = z.infer<typeof Currency>;
 
-/** Tek hedef sayaç tavanı (docs/47 §8; öğütme yasağı, plan §3.10). */
+/** Single-goal counter cap (docs/47 §8; grind ban, plan §3.10). */
 export const OBJECTIVE_MAX_COUNT = 30;
 
 export const ObjectiveType = z.enum([
@@ -304,7 +304,7 @@ export const ObjectiveType = z.enum([
   "drawing_make", "behavior_attach", "visit_island", "sell", "spend", "earn", "minigame_play",
 ]);
 
-/** Olay sayan hedef (docs/47 §3.4). `state` = adadaki güncel durum, `event` = sunulduktan sonraki eylemler. */
+/** Event-counting goal (docs/47 §3.4). `state` = current state on the island, `event` = actions after it is offered. */
 export const Objective = z.object({
   type: ObjectiveType,
   count: int().min(1).max(OBJECTIVE_MAX_COUNT),
@@ -327,7 +327,7 @@ export const Quest = ContentBase.extend({
   rewards: z.array(Reward),
   repeat: z.enum(["once", "pool"]),
   optional: z.literal(true),
-  /** Öğretici: atlanabilir, atlanınca ödül yine verilir (docs/27 §3.8). */
+  /** Tutorial: skippable, the reward is still given when skipped (docs/27 §3.8). */
   skippable: z.boolean().optional(),
   priority: int().min(0).max(100),
   picture: z.object({ target: z.string(), rewardIcon: z.string() }),
@@ -335,10 +335,10 @@ export const Quest = ContentBase.extend({
 export type Quest = z.infer<typeof Quest>;
 
 /**
- * NPC (docs/47 §4.1.12, docs/20). Görünüm, karakter parça sistemi (docs/13) gelene kadar
- * tohum + palet indeksidir. Program docs/20 §3.3'teki 8 dilimlik ağırlıklı hedef tablosudur.
- * İstek ve öykü adımları resimlidir: `picture` istenen şeyin render'ı, `pictogram` koşul resmi;
- * yazı yalnızca ikincil etiket anahtarıdır (K18).
+ * NPC (docs/47 §4.1.12, docs/20). Appearance is seed + palette index until the character
+ * part system (docs/13) arrives. The schedule is the 8-slice weighted target table in docs/20 §3.3.
+ * Request and story steps are pictorial: `picture` is the render of the requested thing, `pictogram` the condition picture;
+ * text is only a secondary label key (K18).
  */
 export const NpcWant = z.enum(["sit", "use", "sleep", "read", "eat", "play", "look", "stand", "own_building", "view_water", "wander"]);
 export const NpcPictogram = z.enum(["water", "home", "npc", "hand", "together", "camera", "sparkle", "flower", "note"]);
@@ -353,7 +353,7 @@ export const NpcRequest = z
     give: z.array(Amount).max(3).optional(),
     near: NpcNear.optional(),
     weight: int().min(1).max(100),
-    /** Sikke çarpanı yüzde (docs/20 §3.5: 0,8–1,5). */
+    /** Coins multiplier in percent (docs/20 §3.5: 0.8–1.5). */
     coinMul: int().min(80).max(150).optional(),
     minAs: int().min(1).max(40).optional(),
     rewards: z.array(Reward).max(3).optional(),
@@ -409,12 +409,12 @@ export const Npc = ContentBase.extend({
 });
 export type Npc = z.infer<typeof Npc>;
 
-/** Kütüphane araştırma düğümü (docs/47 §4.1.8, docs/65). Bedel yalnızca İlham. */
+/** Library research node (docs/47 §4.1.8, docs/65). Cost is Inspiration only. */
 export const ResearchBranch = z.enum(["yapi", "editor", "renk", "arazi", "doga", "yasam"]);
 export const Research = ContentBase.extend({
   branch: ResearchBranch,
   tier: int().min(1).max(7),
-  /** Yan düğüm (docs/65 §3.3 "Y"): omurga değildir, hiçbir şeyin ön koşulu olmaz. */
+  /** Side node (docs/65 §3.3 "Y"): not the spine, never a prerequisite of anything. */
   side: z.boolean().optional(),
   requires: z.array(ContentId).max(4),
   minAs: int().min(1).max(40),
@@ -424,14 +424,14 @@ export const Research = ContentBase.extend({
 });
 export type Research = z.infer<typeof Research>;
 
-/** Karakter parçası yuvası (docs/47 §4.1.4; 19 yuva). */
+/** Character part slot (docs/47 §4.1.4; 19 slots). */
 export const Slot = z.enum(["hair", "beard", "brow", "eyes", "face", "skin", "top", "jacket", "bottom", "shoes", "hat", "glasses", "earring", "necklace", "wrist", "bag", "mask", "back", "effect"]);
 export type Slot = z.infer<typeof Slot>;
 export const AnchorFrame = z.enum(["headTop", "forehead", "noseBridge", "ear_l", "ear_r", "neck", "shoulder_l", "shoulder_r", "back", "waist", "wrist_l", "wrist_r", "hand_l", "hand_r", "foot_l", "foot_r"]);
 const CPartParams = z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9]*$/), int());
 const SLOT_LAYER: Record<Slot, number> = { skin: 0, eyes: 0, brow: 0, face: 0, beard: 1, top: 2, bottom: 2, shoes: 2, jacket: 4, hair: 6, hat: 6, glasses: 6, earring: 6, necklace: 6, wrist: 6, bag: 6, mask: 6, back: 6, effect: 6 };
 const SLOT_FIT: Partial<Record<Slot, "shell" | "anchor" | "volume">> = { top: "shell", bottom: "shell", shoes: "shell", jacket: "shell", hair: "volume", beard: "volume", hat: "anchor", glasses: "anchor", earring: "anchor", necklace: "anchor", wrist: "anchor", bag: "anchor", mask: "anchor", back: "anchor", effect: "anchor" };
-/** Karakter parçası (docs/47 §4.1.4, docs/13 §4). Ölçü tablosuna göre üretilen reçete parametreleri. */
+/** Character part (docs/47 §4.1.4, docs/13 §4). Recipe parameters generated from the size table. */
 export const CharacterPart = ContentBase.extend({
   slot: Slot,
   layer: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4), z.literal(6)]),
@@ -462,17 +462,17 @@ export const CharacterPart = ContentBase.extend({
 });
 export type CharacterPart = z.infer<typeof CharacterPart>;
 /**
- * Ada Defteri sayfası (docs/26 §3.4, §4). docs/47 §4.1.13 bir tanımda çok sayfa öngörür; burada
- * docs/26'daki gibi tanım = sayfa (`col.<kategori>.<isim>_nn`): yeni içerik var olan sayfaya
- * eklenmez, yeni kimlikle yeni sayfa açar (§3.8). `frozen` olmayan sayfa taslaktır: girdileri
- * değişebileceği için ödül taşıyamaz ve alınamaz (doğrulayıcı V-K04).
+ * Island Notebook page (docs/26 §3.4, §4). docs/47 §4.1.13 foresees many pages per definition; here,
+ * as in docs/26, definition = page (`col.<kategori>.<isim>_nn`): new content is not added to an
+ * existing page, it opens a new page with a new ID (§3.8). A page that is not `frozen` is a draft: since its
+ * entries may change it cannot carry a reward and cannot be claimed (validator V-K04).
  */
 export const CollectionKind = z.enum([
   "furniture", "decor", "clothing", "hair", "pet", "building", "material", "theme",
   "music", "discovery", "sea", "seed", "recipe", "card", "creation", "pack",
 ]);
 export type CollectionKind = z.infer<typeof CollectionKind>;
-/** Sayfa başına en çok çıkartma (docs/26 §3.1). */
+/** Maximum stickers per page (docs/26 §3.1). */
 export const COLLECTION_PAGE_MAX = 24;
 
 export const Collection = ContentBase.extend({
@@ -482,15 +482,15 @@ export const Collection = ContentBase.extend({
     .max(COLLECTION_PAGE_MAX),
   rewards: z.array(Reward).max(4),
   frozen: z.boolean(),
-  /** Yaratımlar portfolyosu: girdiler oyuncu durumundan gelir, ödülsüzdür (docs/26 §3.5). */
+  /** Creations portfolio: entries come from player state, no reward (docs/26 §3.5). */
   dynamic: z.literal("player_creations").optional(),
 });
 export type Collection = z.infer<typeof Collection>;
 
-/** Başarım sayaç eşiği tavanı (docs/26 §3.6 tablosundaki en yüksek eşik; gündelik 30 gün, A11). */
+/** Achievement counter threshold cap (highest threshold in the docs/26 §3.6 table; daily 30 days, A11). */
 export const ACHIEVEMENT_AT_MAX = 60;
 
-/** Başarım ailesi (docs/26 §3.6): 3 kademe, yalnızca İnci; sayaç bir hedef türüdür (docs/47 §3.4). */
+/** Achievement family (docs/26 §3.6): 3 tiers, Pearls only; the counter is a goal type (docs/47 §3.4). */
 export const Achievement = ContentBase.extend({
   counter: z.object({ type: ObjectiveType, distinct: z.boolean(), tag: Tag.optional() }),
   tiers: z.array(z.object({ at: int().min(1).max(ACHIEVEMENT_AT_MAX), inci: count().min(1).max(5) })).length(3),
@@ -498,10 +498,10 @@ export const Achievement = ContentBase.extend({
 export type Achievement = z.infer<typeof Achievement>;
 
 /**
- * Mağaza ürünü (docs/47 §4.1.15, docs/25 §3.3, §4). 1.0'da yalnızca tüketilmeyen ürün; ürün
- * kimliği iki mağazada aynıdır ve tanım kimliğine eşittir. Sikke/malzeme/İlham/CP/İnci veren
- * ödül türü şemada yoktur (para ilerleme satın almaz, docs/25 §1). Fiyat koda/içeriğe gömülmez:
- * yalnızca kademe; ekranda mağazanın yerel fiyatı gösterilir.
+ * Store product (docs/47 §4.1.15, docs/25 §3.3, §4). In 1.0 only non-consumable products; the product
+ * ID is the same in both stores and equals the definition ID. The schema has no reward type that gives
+ * Coins/materials/Inspiration/CP/Pearls (money does not buy progress, docs/25 §1). Price is not embedded in code/content:
+ * only the tier; the screen shows the store's local price.
  */
 export const PRICE_TIERS = ["K1", "K2", "K3", "K4", "K5", "K6", "K7"] as const;
 export const PurchaseGrant = z.discriminatedUnion("kind", [
@@ -517,42 +517,42 @@ export const Purchase = ContentBase.extend({
   productId: ContentId,
   type: z.literal("non_consumable"),
   section: z.enum(["cosmetic", "decor", "outfit", "skin", "creator", "bundle"]),
-  /** Tam içerik listesi; mağaza sayfasında aynen gösterilir. İçerik üretildikçe dolar. */
+  /** Full content list; shown as is on the store page. Fills as content is produced. */
   grants: z.array(PurchaseGrant).max(40),
-  /** Dekor/parça paketlerinde nesne başına hediye kopya (docs/25 §3.3-3). */
+  /** Gift copies per object in decor/part packs (docs/25 §3.3-3). */
   giftCopies: int().min(0).max(2),
   oneTime: z.boolean().optional(),
   priceTier: z.enum(PRICE_TIERS),
   parentGate: z.literal(true),
   familyShareable: z.boolean(),
-  /** İade: yerleştirilmiş/giyilmiş olan yerinde kalır, yeni kopya üretilemez (docs/25 §3.8). */
+  /** Refund: what is placed/worn stays in place, no new copy can be produced (docs/25 §3.8). */
   refundPolicy: z.literal("keep_placed"),
 });
 export type Purchase = z.infer<typeof Purchase>;
 
 /**
- * Evcil hayvan türü (docs/47 §4.1.11, docs/21). Kumar yok: her hayvan baştan sona görünen
- * dostluk yoluyla gelir; adımlar toplam sayaçlı hedeflerdir ("üst üste" ifade edilemez, K15).
- * `paid` varsa hayvan doğrudan fiyatlıdır ve yolu yoktur (satın alınınca dost gelir).
- * Bakım/açlık/mutluluk alanı bilinçli olarak yoktur.
+ * Pet species (docs/47 §4.1.11, docs/21). No gambling: every animal comes through a friendship path
+ * visible from start to end; steps are total-counter goals ("in a row" cannot be expressed, K15).
+ * If `paid` is set the animal has a direct price and no path (the friend arrives when bought).
+ * There is deliberately no care/hunger/happiness field.
  */
 export const PET_SLOTS = ["neck", "head", "back"] as const;
 export const PetSlot = z.enum(PET_SLOTS);
 export type PetSlot = z.infer<typeof PetSlot>;
-/** Yol aşaması sayısı (İz, Yakınlaşma, Dost; docs/21 §3.2). */
+/** Number of path stages (Trace, Approach, Friend; docs/21 §3.2). */
 export const PET_PATH_STEPS = 3;
 
 export const Pet = ContentBase.extend({
   species: Tag,
-  /** Tür beden vekili ve çerçeve seti (docs/21 §3.6); render karakter sistemindedir. */
+  /** Species body proxy and frame set (docs/21 §3.6); rendering is in the character system. */
   proxy: z.string().regex(/^[a-z][a-z0-9_]*$/),
   friendship: z.object({
     steps: z.array(z.object({ objectives: z.array(Objective).min(1).max(3), picture: ContentId })).max(PET_PATH_STEPS),
   }),
   paid: ContentId.optional(),
-  /** Hareket: hız onda bir hücre/sn (kedi 14 = 1,4 hücre/sn). */
+  /** Movement: speed in tenths of a cell/s (cat 14 = 1.4 cells/s). */
   move: z.object({ mode: z.enum(["walk", "fly", "swim"]), speed: int().min(1).max(40) }),
-  /** İlgi noktası etiketleri (dekor etiketi ya da `pet` etkileşim noktası türü). */
+  /** Point-of-interest tags (decor tag or `pet` interaction point type). */
   interests: z.array(Tag).min(1).max(8),
   behaviors: z.array(z.enum(["follow", "sleep", "play", "sit", "explore"])).min(1).max(5),
   accessorySlots: z.array(PetSlot).max(PET_SLOTS.length),
@@ -567,11 +567,11 @@ export const Pet = ContentBase.extend({
 export type Pet = z.infer<typeof Pet>;
 
 /**
- * Etkinlik paketi (docs/47 §4.1.10, docs/28 §3.2). Kod etkinlik adı bilmez; her şey bu kayıttan
- * okunur. Pencere cihazın yerel takvim tarihidir (tek gerçek-saat alanı, K15 istisnası): başlangıç
- * ay/gün + gün sayısı, iki uç dahil, yıl geçişini kapsayabilir. Süre/geri sayım/seri alanı yoktur.
- * `creative_week` (haftalık yaratıcı tema) paket değil gömülü listedir: yalnızca `weeklyThemes`.
- * Jeton -> Sikke kuru jetonun `Currency.convertOnExpire` alanındadır (`r5(oran * g(AS))`).
+ * Event pack (docs/47 §4.1.10, docs/28 §3.2). The code knows no event names; everything is read from
+ * this record. The window is the device's local calendar date (the only real-clock field, K15 exception): start
+ * month/day + day count, both ends included, may span a year change. There are no duration/countdown/streak fields.
+ * `creative_week` (weekly creative theme) is not a pack but an embedded list: only `weeklyThemes`.
+ * The token -> Coins rate is in the token's `Currency.convertOnExpire` field (`r5(oran * g(AS))`).
  */
 export const EVENT_TEMPLATES = ["season", "festival", "creative_week"] as const;
 const AssetKey = z.string().regex(/^[a-z][a-z0-9_.]*$/);
@@ -581,7 +581,7 @@ export const EventWindow = z.object({
   startDay: int().min(1).max(31),
   days: int().min(1).max(366),
   repeatYearly: z.literal(true),
-  /** Güney yarımkürede pencere 6 ay kayar (docs/47 §8 madde 10). */
+  /** In the southern hemisphere the window shifts by 6 months (docs/47 §8 item 10). */
   hemisphereFlip: z.boolean().optional(),
 });
 export type EventWindow = z.infer<typeof EventWindow>;
@@ -589,27 +589,27 @@ export type EventWindow = z.infer<typeof EventWindow>;
 export const EventDef = ContentBase.extend({
   template: z.enum(EVENT_TEMPLATES),
   window: EventWindow.optional(),
-  /** Etkinliğin açılması için en düşük AS (öğreticiyi bölmemek için >= 5). */
+  /** Lowest AS for the event to open (>= 5 so as not to interrupt the tutorial). */
   minAs: int().min(1).max(40).optional(),
-  /** İlk yayın yılı: daha önceki pencereler yok sayılır (Anı Dükkânı'na düşmez). */
+  /** First release year: earlier windows are ignored (they do not drop into the Memory Shop). */
   firstYear: int().min(2020).max(2200).optional(),
   theme: z.object({ look: z.enum(["spring", "summer", "autumn", "winter"]).optional(), music: AssetKey.optional(), particles: AssetKey.optional() }).optional(),
   token: z.object({ currency: ContentId }).optional(),
-  /** Adada beliren geçici jeton noktaları (EP ile yenilenen `gather` dekoru); bitişte kalkar. */
+  /** Temporary token nodes that appear on the island (`gather` decor refilled with EP); removed at the end. */
   tokenNodes: z.array(z.object({ id: ContentId, count: int().min(1).max(6) })).max(2).optional(),
   questChain: z.array(ContentId).max(8).default([]),
   photoQuest: ContentId.optional(),
-  /** Etkinlik tezgahı: dükkânın ve zincirin kapısı; bitişte "anı" dekoru olarak kalır. */
+  /** Event stall: the gate of the shop and the chain; stays as a "memory" decor at the end. */
   stall: ContentId.optional(),
-  /** Jeton fiyatlı dükkân: ürün = tarif + hediye kopya (docs/28 §3.5). */
+  /** Token-priced shop: product = recipe + gift copy (docs/28 §3.5). */
   shop: z.array(z.object({ id: ContentId, price: count().min(1).max(200), giftCopies: int().min(0).max(2) })).max(16).default([]),
-  /** Pencere dışında kendiliğinden kalkan ada süsleri (oyuncunun koyduğu nesnelere dokunmaz). */
+  /** Island decorations that remove themselves outside the window (they do not touch objects the player placed). */
   tempDecor: z.array(z.object({ id: ContentId, count: int().min(1).max(6) })).max(4).optional(),
   collectionPage: ContentId.optional(),
-  /** Anı Dükkânı Sikke fiyatı: jeton fiyatı x `r5(oran * g(AS))` (docs/28 §3.8). */
+  /** Memory Shop Coins price: token price x `r5(oran * g(AS))` (docs/28 §3.8). */
   memoryShop: Rate.optional(),
   weeklyThemes: z.array(z.object({ key: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/), picture: AssetKey })).max(64).optional(),
-  /** Haftalık tema ödülü: `r5(coinK * g(AS))` Sikke + CP (docs/28 §3.7). */
+  /** Weekly theme reward: `r5(coinK * g(AS))` Coins + CP (docs/28 §3.7). */
   weeklyReward: z.object({ coinK: int().min(1).max(100), cp: int().min(0).max(100) }).optional(),
 }).superRefine((e, ctx) => {
   const need = (ok: boolean, message: string) => {
@@ -628,9 +628,9 @@ export const EventDef = ContentBase.extend({
 export type EventDef = z.infer<typeof EventDef>;
 
 /**
- * Öğretici adımı (docs/61 §4, docs/66 İP-14). Yazısızdır (K18): ad/açıklama anahtarı yok.
- * Durum oyuncu bayraklarında tutulur (`<id>.done`, `<id>.skip`); koşullar mevcut koşul dilini
- * kullanır (docs/47 §3.4).
+ * Tutorial step (docs/61 §4, docs/66 İP-14). Text-free (K18): no name/description key.
+ * State is kept in player flags (`<id>.done`, `<id>.skip`); conditions use the existing
+ * condition language (docs/47 §3.4).
  */
 const TutEvent = z.string().regex(/^[a-z][A-Za-z0-9_.:]{1,47}$/);
 export const TUT_SPAWN_KINDS = ["bottle", "ring", "chest", "gift_box", "invite_bottle"] as const;
@@ -639,7 +639,7 @@ export const TutHint = z.object({
   afterIdleSec: int().min(0).max(120),
   kind: z.enum(TUT_HINT_KINDS),
   gesture: z.enum(["tap", "drag", "pinch", "tap_then_drag"]).optional(),
-  /** Hedef: dünya nesnesi (`prop`) ya da arayüz öğesi (`ui:<anahtar>`). */
+  /** Target: world object (`prop`) or UI element (`ui:<anahtar>`). */
   target: z.string().regex(/^[a-z][a-z0-9_.:]*$/).optional(),
   voice: z.string().regex(/^[a-z0-9_.]+$/).optional(),
 });
@@ -650,33 +650,33 @@ export const Tutorial = z.object({
   pack: z.string().regex(/^[a-z][a-z0-9_]*$/),
   tags: z.array(Tag).min(1).max(16),
   block: z.enum(["A", "B", "C", "D", "E", "F"]),
-  /** Hedef tempo (saniye; kural değil, docs/61 §1). */
+  /** Target pace (seconds; not a rule, docs/61 §1). */
   targetSec: int().min(0).max(3600),
-  /** `reactive`: sıradaki adım olmaz; yalnızca `startOn` olayında kendiliğinden belirir (geçersiz yerleşim ipucu). */
+  /** `reactive`: never the next step; appears by itself only on the `startOn` event (invalid placement hint). */
   mode: z.enum(["sequence", "reactive"]).default("sequence"),
   /**
-   * `core`: kısa yönlendirmeli çekirdek (sıralı, ~8-10 dk; bitince tüm temel HUD açılır).
-   * `context`: oyuncu o yere/özelliğe geldiğinde tek seferlik bağlamsal ipucu + isteğe bağlı görev;
-   * hiçbir zaman zorunlu değildir, sıra dışı oynama bunları atlatmaz (docs/61 §0).
+   * `core`: short guided core (sequential, ~8-10 min; when done the whole basic HUD opens).
+   * `context`: one-time contextual hint + optional quest when the player reaches that place/feature;
+   * never mandatory, playing out of order does not make you skip them (docs/61 §0).
    */
   tier: z.enum(["core", "context"]).default("core"),
   startWhen: Condition.optional(),
-  /** Durum tabanlı bitiş: oyuncu ipucundan önce yaparsa adım sessizce biter. */
+  /** State-based completion: if the player does it before the hint, the step ends silently. */
   doneWhen: Condition.optional(),
-  /** Olay tabanlı bitiş (depo olayı, `panel:<kimlik>` ya da `tut.*` oyun olayı); yalnızca adım uygunken sayılır. */
+  /** Event-based completion (store event, `panel:<kimlik>` or `tut.*` game event); counted only while the step is eligible. */
   doneOn: z.array(TutEvent).max(6).optional(),
   startOn: z.array(TutEvent).max(4).optional(),
-  /** Gereken yetenek yoksa adım atlanır (ör. yaratım editörü paneli kayıtlı değil). */
+  /** If the required capability is missing the step is skipped (e.g. the creation editor panel is not registered). */
   needs: z.array(z.enum(["editor", "sample_island"])).max(2).optional(),
   spawn: z.object({ kind: z.enum(TUT_SPAWN_KINDS), asset: ContentId.optional(), at: z.string().regex(/^[a-z][a-z0-9_]*$/) }).optional(),
-  /** HUD öğeleri: kuyruğa girer (aynı anda en çok 1, >= 20 sn arayla). */
+  /** HUD elements: enter the queue (at most 1 at a time, >= 20 s apart). */
   reveals: z.array(z.string().regex(/^hud\.[a-z0-9_]+$/)).max(4).default([]),
-  /** Adımın birincil öğesi: kuyruk aralığına takılmadan hemen belirir (bunsuz adım ilerlemez). */
+  /** The step's primary element: appears at once without waiting for the queue gap (without it the step does not progress). */
   revealNow: z.array(z.string().regex(/^hud\.[a-z0-9_]+$/)).max(1).default([]),
   hints: z.array(TutHint).max(5),
   balloon: z.object({ image: ContentId, of: int().min(1).max(5).optional() }).optional(),
   celebration: z.string().regex(/^[a-z0-9_.]+$/).optional(),
-  /** Adımı bitirince bir kez verilen ödül (docs/61 §3.6); diğer ödüller kendi eyleminden gelir. */
+  /** Reward given once when the step is finished (docs/61 §3.6); other rewards come from their own action. */
   reward: z.object({ cp: count().optional(), coins: count().optional() }).optional(),
   skippable: z.literal(true),
   maxInputBlockMs: int().min(0).max(3000),
@@ -684,7 +684,7 @@ export const Tutorial = z.object({
 });
 export type Tutorial = z.infer<typeof Tutorial>;
 
-/** Kimlik önekine göre şema (derleyici bunu kullanır). */
+/** Schema by ID prefix (the compiler uses this). */
 export const SCHEMA_BY_PREFIX = {
   part: Item,
   item: Item,

@@ -1,20 +1,20 @@
 import { MeshRegistry, runMergeJob, type MergeJob, type MergeMessage, type MergeReply, type MergeResult, type MeshData } from "./merge-core";
 
 /**
- * Birleştirme arka ucu: iş gönder, biteni sorgula. Eşzamanlı yedek (testler, Worker yok) işi
- * kare bütçesi içinde ana iş parçacığında çalıştırır; Worker arka ucu işi iş parçacığı dışına
- * alır ve çökerse bekleyen işleri eşzamanlı yedeğe devreder (oyun durmaz).
+ * Merge backend: submit jobs, poll for finished ones. The synchronous fallback (tests, no Worker) runs
+ * jobs on the main thread within the frame budget; the Worker backend moves jobs off the main thread
+ * and, if it crashes, hands pending jobs to the synchronous fallback (the game does not stop).
  */
 
 export interface MergeBackend {
-  /** İş parçacığı dışında mı çalışıyor. */
+  /** Whether it runs off the main thread. */
   readonly offThread: boolean;
-  /** Mesh verisini bir kez kaydeder. */
+  /** Registers mesh data once. */
   register(id: number, data: MeshData): void;
   submit(job: MergeJob): void;
-  /** Biten işler; eşzamanlı arka uç en çok `budgetMs` harcar (en az bir iş). */
+  /** Finished jobs; the synchronous backend spends at most `budgetMs` (at least one job). */
   poll(budgetMs: number): MergeResult[];
-  /** Gönderilmiş, henüz alınmamış iş sayısı. */
+  /** Number of submitted jobs not yet collected. */
   pending(): number;
   dispose(): void;
 }
@@ -53,7 +53,7 @@ export class SyncMerger implements MergeBackend {
   }
 }
 
-/** Worker benzeri uç (gerçek `Worker` ya da testte sahte). */
+/** Worker-like endpoint (a real `Worker` or a fake in tests). */
 export interface MergePort {
   postMessage(msg: MergeMessage, transfer?: Transferable[]): void;
   onmessage: ((e: { data: MergeReply }) => void) | null;
@@ -75,7 +75,7 @@ export class WorkerMerger implements MergeBackend {
         this.inflight.delete(r.result.id);
         this.done.push(r.result);
       } else {
-        // İş hatası: eşzamanlı yedekle yeniden dene (aynı hata orada da çıkarsa çağıran yakalar).
+        // Job error: retry with the synchronous fallback (if the same error happens there too, the caller catches it).
         const job = this.inflight.get(r.id);
         this.inflight.delete(r.id);
         if (job) this.fallback.submit(job);

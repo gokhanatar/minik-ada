@@ -12,22 +12,22 @@ import { Props, type PropSpec } from "./props";
 import { Wow } from "./wow";
 
 /**
- * İlk oturum öğreticisi (docs/61, docs/66 İP-14, İP-23). 33 adım `packages/content/defs/tut`: kısa
- * çekirdek (`tier: core`, ~8-10 dk, bitince `hud.all` + `tut.core_done`) ve bağlamsal ipuçları
- * (`tier: context`: oyuncu o yere gelince tek seferlik, isteğe bağlı, kendiliğinden kapanır; ipuçları
- * arası en az `CONTEXT_GAP_MS`). Durum `player.flags` (`tut.on`, `tut.off`, `hud.*`, `<adım>.done|skip|paid`). Adımlar mevcut komut ve olaylarla
- * ilerler (durum koşulu ya da olay adı); yaratım editörü yokken D bölümü atlanır, editör paneli
- * kayıtlanınca aynı olay adlarıyla (`panel:creation`, `creation.*`) ilerler. İpucu merdiveni
- * 0/6/14/25/45 sn (boşta süre, oyuncu komutuyla sıfırlanır); HUD öğeleri kuyrukla (>= 20 sn arayla,
- * aynı anda 1) belirir. Yazı yoktur: parmak hayaleti, halka, piktogram, ses ve titreşim.
- * `?tut=0`: öğretici kapalı (HUD tam), e2e ve geliştirme için.
+ * First-session tutorial (docs/61, docs/66 İP-14, İP-23). 33 steps in `packages/content/defs/tut`: a short
+ * core (`tier: core`, ~8-10 min, on completion `hud.all` + `tut.core_done`) and contextual hints
+ * (`tier: context`: one-time when the player reaches that spot, optional, self-dismissing; at least
+ * `CONTEXT_GAP_MS` between hints). State lives in `player.flags` (`tut.on`, `tut.off`, `hud.*`, `<step>.done|skip|paid`). Steps advance
+ * through existing commands and events (state condition or event name); without the creation editor, section D is skipped, and once the editor panel
+ * is registered it advances with the same event names (`panel:creation`, `creation.*`). Hint ladder
+ * 0/6/14/25/45 s (idle time, reset by player commands); HUD elements appear via a queue (>= 20 s apart,
+ * 1 at a time). There is no text: finger ghost, ring, pictogram, sound and haptics.
+ * `?tut=0`: tutorial off (full HUD), for e2e and development.
  */
 
 const PANEL = "hint";
 const SKIPPED_PANEL_IDS = new Set([PANEL]);
 const VOICE_SLOT = "tut.voice";
 const STEP = { camera: "tut.arrive.camera_03" } as const;
-/** Başlangıç adası doğa nesneleri (konum 1/16 m): ağaç, ağaç, kaya. */
+/** Nature objects on the starting island (position in 1/16 m): tree, tree, rock. */
 const SEED_ITEMS = [
   { ref: "deco.plant.round_tree_01", x: -6, z: 2, yaw: 30 },
   { ref: "deco.plant.pine_tree_01", x: 5.5, z: 4.5, yaw: 200 },
@@ -42,7 +42,7 @@ function mount(ctx: GameContext): void {
   const flag = (k: string) => root().player.flags[k] === true;
   if (steps.length === 0 || !flag("tut.on") || flag("tut.off")) return;
   const setFlag = (key: string, value = true) => void ctx.store.dispatch({ type: "tutorial.flag", payload: { key, value } }, "system");
-  // Atlama = bitirme: çekirdek bayrakları ve tüm adımların açtığı HUD öğeleri (Defter dahil) birlikte konur.
+  // Skip = finish: the core flags and the HUD elements unlocked by all steps (Notebook included) are set together.
   const skipAll = () => {
     setFlag("hud.all");
     for (const k of allRevealKeys(steps)) setFlag(k);
@@ -53,7 +53,7 @@ function mount(ctx: GameContext): void {
     skipAll();
     return;
   }
-  // Foto düğmesi çekirdek bitene dek gizli (ilk karede HUD boştur; docs/61 §3.3).
+  // The photo button stays hidden until the core is done (the HUD is empty on the first frame; docs/61 §3.3).
   let photoHidden = !flag("hud.all");
   ctx.services.photo.setEntryHidden(photoHidden);
 
@@ -88,15 +88,15 @@ function mount(ctx: GameContext): void {
   let lastDismissMs: number | null = null;
   let gapOpened = true;
 
-  // Açılış sisi: şişe bitmediyse ada soluk görünür (docs/61 §3.4 A1).
+  // Opening fog: if the bottle is not finished, the island looks faded (docs/61 §3.4 A1).
   const bottle = steps[0];
   wow.reducedMotion = reduced();
   fly.reducedMotion = reduced();
   if (bottle && stepState(root().player.flags, bottle.id) === "open") wow.setHaze(true);
 
-  // Başlangıç adasına toplanacak 2 ağaç + 1 kaya (bir kez; bedelsiz, CP vermez). Konumlar sabit çapalardan uzaktır.
+  // 2 trees + 1 rock to gather on the starting island (once; free, grants no CP). Positions are away from the fixed anchors.
   if (!flag("tut.seeded") && !flag("tut.core_done")) {
-    // Suya (açık olmayan hücre) düşen konum merkeze doğru çekilir.
+    // A position that falls into water (a non-open cell) is pulled toward the center.
     const items = SEED_ITEMS.map((it) => {
       let k = 1;
       while (k > 0.25 && ctx.island.heightAt(it.x * k, it.z * k) < 0) k -= 0.15;
@@ -115,7 +115,7 @@ function mount(ctx: GameContext): void {
     dirty = true;
   });
 
-  // ---------------------------------------------------------------- HUD yuvaları
+  // ---------------------------------------------------------------- HUD slots
   const model = ctx.uiHandle.model;
   const voiceSlot = (attention: boolean) =>
     ctx.ui.hudSlots.add({
@@ -125,15 +125,15 @@ function mount(ctx: GameContext): void {
       labelKey: "ui.tut.voice",
       order: -50,
       attention,
-      // Açılınca anında mırıltı çalar (düğmenin işe yaradığı duyulur); açıkken her adım başında ve
-      // karakter işaret edince adım ipucu sesi çalar (docs/adr/0008).
+      // When turned on it plays a murmur immediately (so you hear the button works); while on, a step hint sound plays at the start of each step and
+      // when the character points (docs/adr/0008).
       press: () => {
         const on = !root().player.settings.voiceGuide;
         void ctx.ui.dispatch({ type: "settings.set", payload: { set: { voiceGuide: on } } });
         if (on) ctx.audio.director.cue("char.murmur");
       },
     });
-  // İlk karede köşede tek öğe: bir kez hafifçe atar (dikkat), sonra durur. Yalnızca çekirdek süresince.
+  // A single element in the corner on the first frame: pulses gently once (attention), then stops. Only during the core.
   let voiceOn = !flag(CORE_DONE_FLAG);
   if (voiceOn) voiceSlot(true);
   let voiceCalm = false;
@@ -150,7 +150,7 @@ function mount(ctx: GameContext): void {
     }
   };
 
-  // ---------------------------------------------------------------- ekran noktaları ve hedefler
+  // ---------------------------------------------------------------- screen points and targets
   const screenOf = (x: number, y: number, z: number): HintPoint | null => {
     proj.set(ctx.rig.current, viewport());
     const p = proj.project(x, y, z);
@@ -195,7 +195,7 @@ function mount(ctx: GameContext): void {
     return screenOf(near.x, 1.2, near.z);
   };
 
-  /** Hedefin dünya noktası (kamera kayması, karakter bakışı); arayüz hedefinde null. */
+  /** World point of the target (camera pan, character gaze); null for a UI target. */
   const worldOf = (t: HintTarget | null, step: Tutorial): { x: number; z: number } | null => {
     if (!t || t.kind === "ui") return null;
     if (t.kind === "prop") {
@@ -206,14 +206,14 @@ function mount(ctx: GameContext): void {
     return objectMatches(t)[0] ?? null;
   };
 
-  // ---------------------------------------------------------------- adım bitirme
+  // ---------------------------------------------------------------- step completion
   const celebrate = (s: Tutorial) => {
     if (!s.celebration) return;
     wow.show(s.celebration.includes("letter") ? "letter" : "sparkle");
     if (!root().player.settings.reducedEffects) ctx.audio.director.cue("event.confetti");
     navigator.vibrate?.(12);
   };
-  /** Bağlamsal ipucu kapandı: sıradakinin çıkması için aralık başlar. */
+  /** A contextual hint closed: the gap before the next one can appear starts. */
   const markDismiss = () => {
     lastDismissMs = ctx.loop.playMs;
     gapOpened = false;
@@ -241,12 +241,12 @@ function mount(ctx: GameContext): void {
     for (const f of p.finish) finish(f);
     const r = root();
     props.sync(wantedProps(r, steps, caps(), ctx.content));
-    // Biten ve açılan adımların HUD öğeleri kuyruğa girer (kapanıp açılmada da tutarlı kalır).
+    // HUD elements of finished and unlocked steps enter the queue (stays consistent across close/reopen).
     for (const s of steps) {
       const st = stepState(r.player.flags, s.id);
       if (st !== "open" || s === p.active) queue.enqueue([...s.reveals, ...(st !== "open" ? s.revealNow : [])], flag);
     }
-    // Etkin adımın hedeflediği HUD öğesi aralığa takılmadan belirir (çocuk adımı yapabilmeli).
+    // The HUD element targeted by the active step appears without waiting for the gap (the child must be able to do the step).
     const need = p.active ? parseTarget(p.active.hints[0]?.target) : null;
     if (need && need.kind === "ui" && need.key.startsWith("hud.") && !flag(need.key)) setFlag(queue.now(need.key, ctx.loop.playMs));
     if (p.active !== active) {
@@ -257,10 +257,10 @@ function mount(ctx: GameContext): void {
       camBase = null;
       autoPlace = false;
       shownSec = 0;
-      // Adım başında sesli yönlendirme açıksa adım ipucu sesi (mırıltı) çalar.
+      // At step start, if voice guidance is on, the step hint sound (murmur) plays.
       if (active && root().player.settings.voiceGuide) ctx.audio.director.cue("char.murmur");
     }
-    // Çekirdek bitti: tüm temel HUD açılır; bağlamsal ipuçları sürer.
+    // Core done: the full basic HUD opens; contextual hints continue.
     if (!flag(CORE_DONE_FLAG) && coreClosed(r, steps)) {
       setFlag(CORE_DONE_FLAG);
       setFlag("hud.all");
@@ -268,7 +268,7 @@ function mount(ctx: GameContext): void {
     if (allClosed(r, steps)) setFlag("tut.off");
   };
 
-  // ---------------------------------------------------------------- sinyaller
+  // ---------------------------------------------------------------- signals
   const signal = (name: string) => {
     signals.add(name);
     dirty = true;
@@ -276,7 +276,7 @@ function mount(ctx: GameContext): void {
   offs.push(
     ctx.store.events.subscribe((e, origin) => {
       if (origin === "replay") return;
-      // Oyuncunun her komutu merdiveni sıfırlar; öğreticinin kendi (sistem) komutları sıfırlamaz.
+      // Every player command resets the ladder; the tutorial's own (system) commands do not.
       if (origin !== "system") ladder.reset();
       signal(e.type);
     }),
@@ -299,7 +299,7 @@ function mount(ctx: GameContext): void {
       if (invalidNow && !wasInvalid) signal("tut.placement_invalid");
       if (!invalidNow && wasInvalid && ghost) signal("tut.placement_fixed");
       wasInvalid = invalidNow;
-      // "Benim yerime yap": hayalet gelince geçerliyse onayla, değilse bir kez en yakın geçerliye kaydır.
+      // "Do it for me": when the ghost arrives, confirm it if valid; otherwise nudge it once to the nearest valid spot.
       if (autoPlace && ghost) {
         if (!invalidNow) {
           autoPlace = false;
@@ -313,7 +313,7 @@ function mount(ctx: GameContext): void {
     }),
   );
 
-  // Tepki: görünen reaktif adım (geçersiz yerleşim) açık mı.
+  // Reaction: whether the visible reactive step (invalid placement) is open.
   const reactiveStep = steps.find((s) => s.mode === "reactive") ?? null;
   const syncReactive = () => {
     if (!reactiveStep) return;
@@ -333,7 +333,7 @@ function mount(ctx: GameContext): void {
     }
   };
 
-  // ---------------------------------------------------------------- dünya dokunuşları
+  // ---------------------------------------------------------------- world taps
   const tapProp = (at: Point): string | null => {
     proj.set(ctx.rig.current, viewport());
     let best: { key: string; d: number } | null = null;
@@ -385,7 +385,7 @@ function mount(ctx: GameContext): void {
     }
   };
 
-  /** Zemin dokunuşu: halka ve sandığa yürüme (karakteri avatar özelliği yürütür). */
+  /** Ground tap: walking to the ring and the chest (the avatar feature walks the character). */
   const onGroundTap = (at: Point): void => {
     proj.set(ctx.rig.current, viewport());
     const g = groundHit(proj.ray(at.x, at.y), (x, z) => Math.max(0, ctx.island.heightAt(x, z)));
@@ -400,12 +400,12 @@ function mount(ctx: GameContext): void {
   const inter = ctx.interactions;
   const origHandle = inter.handleIntent;
   inter.handleIntent = function (this: typeof inter, i: Intent): boolean {
-    // Oyuncunun her girdisi (dokunuş, kamera hareketi) merdiveni sıfırlar.
+    // Every player input (tap, camera movement) resets the ladder.
     if (i.type !== "cam.pan.end" && i.type !== "cam.two.end") ladder.reset();
     if (i.type === "tap" && !i.double && !ghost && !ctx.services.photo.active && !ctx.services.visit.active) {
       const key = tapProp(i.at);
       const spec = key ? props.get(key)?.spec : undefined;
-      // Seçili nesne varken yalnızca hediye kutusu dokunuşu geçer (önceki bina seçili kalmışsa kutu yine açılır).
+      // While an object is selected only the gift box tap passes (the box still opens if a previous building stayed selected).
       if (spec && (selected === null || spec.kind === "gift_box")) {
         if (selected !== null) ctx.placement.cancel();
         onPropTap(spec);
@@ -419,7 +419,7 @@ function mount(ctx: GameContext): void {
     inter.handleIntent = origHandle;
   });
 
-  // ---------------------------------------------------------------- atla ve "benim yerime yap"
+  // ---------------------------------------------------------------- skip and "do it for me"
   const teardown = () => {
     if (dead) return;
     dead = true;
@@ -490,7 +490,7 @@ function mount(ctx: GameContext): void {
   };
   ctx.ui.open(PANEL, { source });
 
-  // ---------------------------------------------------------------- kare
+  // ---------------------------------------------------------------- frame
   const busy = (): boolean => {
     const panelOpen = model.panels.some((p) => !SKIPPED_PANEL_IDS.has(p.id));
     const placingBox = ghost && !!active?.spawn && active.spawn.kind === "gift_box";
@@ -503,7 +503,7 @@ function mount(ctx: GameContext): void {
     const reached = ladder.reached(s.hints);
     const has = (k: Tutorial["hints"][number]["kind"]) => reached.find((h) => h.kind === k);
     let target = parseTarget(s.hints[0]?.target);
-    // Kutu hayalet olarak elde: hedef onay düğmesi.
+    // The box is in hand as a ghost: target is the confirm button.
     if (ghost && active === s && s.spawn?.kind === "gift_box") target = { kind: "ui", key: "place.confirm" };
     const at = resolve(target, s);
     const f = has("ghost_finger");
@@ -516,7 +516,7 @@ function mount(ctx: GameContext): void {
       ring: !!at && !!has("object_wiggle"),
       doIt: !!at && !!has("offer_do_it_for_me") && (!!propKeyOf(s) || target?.kind === "ui"),
       skipBounce: bounceT > 0,
-      // Bağlamsal ipucu görünmüyorsa (hedef ekranda değil) atla düğmesi de çıkmaz.
+      // If the contextual hint is not visible (target not on screen), the skip button does not appear either.
       skip: s.tier === "core" || s.mode === "reactive" || !!at,
       key,
     };
@@ -554,26 +554,26 @@ function mount(ctx: GameContext): void {
         syncSlots();
       }
       syncReactive();
-      // HUD belirme kuyruğu: aynı anda 1, >= 20 sn arayla.
+      // HUD reveal queue: 1 at a time, >= 20 s apart.
       const k = queue.next(ctx.loop.playMs, flag);
       if (k) setFlag(k);
-      // Köşedeki hoparlörün "bir kez atma"sı ilk 4 sn'den sonra söner.
+      // The corner speaker's "single pulse" fades after the first 4 s.
       if (voiceOn && !voiceCalm && ctx.loop.playMs > 4000) {
         voiceCalm = true;
         voiceSlot(false);
       }
-      // Ziyaret kenarları: örnek adaya giriş ve eve dönüş.
+      // Visit edges: entering the sample island and returning home.
       const visiting = ctx.services.visit.active;
       if (visiting && !wasVisiting) signal("tut.sample_visited");
       if (!visiting && wasVisiting) signal("tut.sample_returned");
       wasVisiting = visiting;
-      // Kamera adımı: uzaklıkta %20 değişim.
+      // Camera step: a 20% change in distance.
       if (active?.id === STEP.camera) {
         const d = ctx.rig.desired.dist;
         if (camBase === null) camBase = d;
         else if (Math.abs(d - camBase) / camBase >= CAMERA_PASS_DELTA) signal("tut.camera_zoomed");
       }
-      // Merdiven.
+      // Ladder.
       const s = stepNow();
       const b = busy();
       prevIdle = ladder.idle;
@@ -594,7 +594,7 @@ function mount(ctx: GameContext): void {
       fly.frame(dt * 1000);
       wow.frame(dt);
       publish(computeView());
-      // Bağlamsal ipucu: hedef ekrandayken yeterince göründüyse tek seferlik sayılıp kapanır (zorunlu değil).
+      // Contextual hint: once it has been visible long enough with the target on screen, it counts as shown once and closes (not mandatory).
       if (!reactive && active?.tier === "context" && !b && view.at) {
         shownSec += dt;
         if (shownSec >= CONTEXT_SHOW_SEC) {
@@ -603,7 +603,7 @@ function mount(ctx: GameContext): void {
           dirty = true;
         }
       }
-      // Bağlamsal aralık dolunca sıradaki ipucu için yeniden planla.
+      // When the contextual gap elapses, reschedule for the next hint.
       if (lastDismissMs !== null && !gapOpened && ctx.loop.playMs - lastDismissMs >= CONTEXT_GAP_MS) {
         gapOpened = true;
         dirty = true;

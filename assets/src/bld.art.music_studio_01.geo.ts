@@ -22,7 +22,7 @@ import {
 
 const ID = "bld.art.music_studio_01";
 
-/** Hoparlör kabini: gövde + bas ve tiz konisi; pos taban orta, ön yüz yaw yönüne bakar. */
+/** Speaker cabinet: body + woofer and tweeter cones; pos is the base center, the front faces the yaw direction. */
 function speaker(g: BuildCtx, w: number, h: number, d: number, body: C, cone: C, pos: Vec3, yaw = 0): Mesh {
   const m = g.merge(
     g.stand(g.paint(g.roundedBox([w, h, d], g.P2), body), [0, 0, 0]),
@@ -32,12 +32,12 @@ function speaker(g: BuildCtx, w: number, h: number, d: number, body: C, cone: C,
   return g.at(m, pos, [0, yaw, 0]);
 }
 
-/** Davul: gövde rengi yanlarda, deri üstte (tek torna, iki renk); taban pos.y'de. */
+/** Drum: shell color on the sides, head on top (single lathe, two colors); base at pos.y. */
 function drum(g: BuildCtx, r: number, h: number, shell: C, skin: C, pos: Vec3): Mesh {
   return g.stand(g.lathe([{ p: [0, 0], c: shell }, { p: [r, 0], r: g.P1 }, { p: [r, h], r: g.P1, c: skin }, [0, h]]), pos);
 }
 
-/** Davul seti: yatık bas davul, trampet, yer tomu, zil; pos taban orta, set +z'ye bakar. */
+/** Drum kit: bass drum on its side, snare, floor tom, cymbal; pos is the base center, the kit faces +z. */
 function drumKit(g: BuildCtx, shell: C, skin: C, metal: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -52,7 +52,7 @@ function drumKit(g: BuildCtx, shell: C, skin: C, metal: C, pos: Vec3): Mesh {
   );
 }
 
-/** Ayaklı mikrofon; taban pos.y'de. */
+/** Microphone on a stand; base at pos.y. */
 function micStand(g: BuildCtx, h: number, metal: C, head: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -62,7 +62,7 @@ function micStand(g: BuildCtx, h: number, metal: C, head: C, pos: Vec3): Mesh {
   );
 }
 
-/** Klavye sehpası: çapraz ayak, tuşlu kasa; uzun kenar x boyunca. */
+/** Keyboard stand: X-shaped legs, case with keys; long edge along x. */
 function keyboard(g: BuildCtx, body: C, keys: C, leg: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -75,7 +75,7 @@ function keyboard(g: BuildCtx, body: C, keys: C, leg: C, pos: Vec3): Mesh {
   );
 }
 
-/** Gitar (gövde iki basık top + sap); kabine yaslanır. pos taban orta. */
+/** Guitar (body of two flattened balls + neck); leans against the cabinet. pos is the base center. */
 function guitar(g: BuildCtx, body: C, neck: C, pos: Vec3, lean = -12): Mesh {
   const m = g.merge(
     ball(g, 0.2, body, [0, 0.2, 0], [1, 1, 0.45]),
@@ -86,7 +86,7 @@ function guitar(g: BuildCtx, body: C, neck: C, pos: Vec3, lean = -12): Mesh {
   return g.stand(m, pos, [0, 0, lean]);
 }
 
-/** Çift sekizlik nota heykeli (çatı imzası); ön yüz +z. pos taban orta, s ölçek. */
+/** Beamed eighth-note statue (roof signature); front faces +z. pos is the base center, s is the scale. */
 function noteSculpture(g: BuildCtx, c: C, base: C, pos: Vec3, s = 1): Mesh {
   const [x, y, z] = pos;
   const head = (hx: number) => g.at(g.paint(g.scale(g.sphere(0.22 * s), [1.3, 0.95, 0.75]), c), [x + hx, y + 0.32 * s, z], [0, 0, 18]);
@@ -101,7 +101,7 @@ function noteSculpture(g: BuildCtx, c: C, base: C, pos: Vec3, s = 1): Mesh {
   );
 }
 
-/** Dev mikrofon başı: ızgaralı top, halka ve sap; taban pos.y'de. */
+/** Giant microphone head: grilled ball, ring and stem; base at pos.y. */
 function micHead(g: BuildCtx, r: number, grille: C, band: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -112,11 +112,11 @@ function micHead(g: BuildCtx, r: number, grille: C, band: C, pos: Vec3): Mesh {
   );
 }
 
-/** Işık direği: kafes gövde, çapraz başlık, iki spot. Taban pos.y'de. */
+/** Light tower: lattice body, cross-shaped head, two spotlights. Base at pos.y. */
 function lightPole(g: BuildCtx, h: number, frame: C, lamp: C, glow: C, pos: Vec3, aim: number, id: string): Mesh {
   const [x, y, z] = pos;
   const head = y + h;
-  // spot: tek torna, yanlar koyu, ön yüz ışıklı
+  // spotlight: single lathe, dark sides, lit front face
   const spot = (dx: number) =>
     g.at(g.lathe([{ p: [0, -0.12], c: lamp }, { p: [0.12, -0.12], r: g.P1 }, { p: [0.14, 0.12], r: g.P1, c: glow }, [0, 0.12]]), [x + dx, head + 0.12, z + 0.06], [70, aim, 0]);
   return g.markLight(
@@ -131,7 +131,7 @@ function lightPole(g: BuildCtx, h: number, frame: C, lamp: C, glow: C, pos: Vec3
   );
 }
 
-/** Sahne kabuğu: arka yarım disk + öne doğru küçülen kemer halkaları; ön +z. pos taban orta. */
+/** Stage shell: half-disc back + arch rings shrinking toward the front; front is +z. pos is the base center. */
 function bandShell(g: BuildCtx, R: number, back: C, ringA: C, ringB: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const disc: PNode[] = [{ p: [-R, 0], r: 0.06 }, { p: [R, 0], r: 0.06 }, ...g.arc([0, 0], R, 0, 180)];
@@ -144,9 +144,10 @@ function bandShell(g: BuildCtx, R: number, back: C, ringA: C, ringB: C, pos: Vec
   );
 }
 
-// Müzik Stüdyosu (docs/11 §3.7): L1 küçük sahne, davul -> L2 hoparlörlü stüdyo kulübesi -> L3 cam
-// cepheli, çatı antenli stüdyo -> L4 A çatıda açık hava sahnesi, ışık direkleri / B ses yalıtımlı
-// kayıt odası, mikrofon kulesi -> L5 iki katlı ışıklı müzik evi, çatıda nota heykeli.
+// Music Studio (docs/11 §3.7): L1 small stage, drum -> L2 studio cabin with
+// speakers -> L3 studio with a glass facade and a roof antenna -> L4 A open-air
+// rooftop stage with light towers / B soundproofed recording room with a
+// microphone tower -> L5 two-story lit music house with a note statue on the roof.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -176,7 +177,7 @@ export default defineRecipe({
     let path: Part;
 
     if (L === 1) {
-      // açık sahne: tahta kürsü, kemerli fon perdesi, davul seti, hoparlör, mikrofon
+      // open stage: wooden platform, arched backdrop curtain, drum kit, speaker, microphone
       const sx = 0.1, sz = -0.5, sw = 2.4, sd = 1.56, sh = 0.32;
       const SY = Y0 + sh;
       parts.push(
@@ -195,7 +196,7 @@ export default defineRecipe({
       pts.push(pt("work_1", "work", [-0.35, SY, -1.08], 0), pt("look_1", "look", [-0.6, Y0, 1.0], 180));
       path = pathStones(g, sand, 0, 1.24, 0.75, 2);
     } else if (L === 2) {
-      // stüdyo kulübesi: kalın düz çatı, çatıda plak tabelası, iki yanda hoparlör, önde klavye
+      // studio cabin: thick flat roof, record sign on the roof, speakers on both sides, keyboard in front
       const cx = -0.15, cz = -0.65, w = 2.1, d = 1.5, h = 2.2;
       const fz = cz + d / 2;
       parts.push(
@@ -205,7 +206,7 @@ export default defineRecipe({
         arched(g, 0.8, 1.6, wood, [0, Y0, fz]),
         windowPane(g, 0.42, 0.5, glass, [-0.75, Y0 + 0.95, fz], 0, white),
         roundWindow(g, 0.22, glass, [cx + w / 2, Y0 + 1.3, cz], 90, white),
-        // plak tabelası: siyah disk, renkli etiket, ayaklı
+        // record sign: black disc, colored label, on legs
         box(g, [0.3, 0.2, 0.2], wood, [0.25, Y0 + h + 0.2, cz], g.P1),
         g.at(g.paint(g.cylinder(0.5, 0.5, 0.1, g.P1), dark), [0.25, Y0 + h + 0.88, cz], [90, 0, 0]),
         g.at(g.paint(g.cylinder(0.18, 0.18, 0.06, g.P1), sky), [0.25, Y0 + h + 0.88, cz + 0.06], [90, 0, 0]),
@@ -221,7 +222,7 @@ export default defineRecipe({
       );
       path = pathStones(g, sand, 0, 1.24, fz + 0.4, 2);
     } else {
-      // L3+: cam cepheli stüdyo (L5'te iki kat); A çatı sahnesi, B kayıt odası ve mikrofon kulesi
+      // L3+: glass-fronted studio (two stories at L5); A rooftop stage, B recording room and microphone tower
       const cx = -0.05, cz = -0.62, w = 2.5, d = 1.6;
       const h = L >= 5 ? 4.3 : 2.8;
       const fz = cz + d / 2;
@@ -232,7 +233,7 @@ export default defineRecipe({
         box(g, [w + 0.06, 0.14, d + 0.06], wood, [cx, Y0, cz], g.P1),
         box(g, [w + 0.24, 0.26, d + 0.16], lilDk, [cx, roofY, cz + 0.04], g.P2),
         arched(g, 0.8, 1.6, wood, [0, Y0, fz]),
-        // cam cephe: iki yan cam, üst bant cam, beyaz kayıtlar
+        // glass facade: two side panes, upper band of glass, white frames
         windowPane(g, 0.72, 1.5, pane, [-0.78, Y0 + 0.35, fz], 0, white),
         windowPane(g, 0.62, 1.5, pane, [0.76, Y0 + 0.35, fz], 0, white),
         windowPane(g, 2.1, 0.62, pane, [cx, Y0 + 2.0, fz]),
@@ -240,7 +241,7 @@ export default defineRecipe({
         keyboard(g, plum, white, metal, [0.92, Y0, 0.98]),
       );
       if (L >= 5) {
-        // ikinci kat: kat kuşağı, üç ışıklı pencere, ön balkon
+        // second story: floor band, three lit windows, front balcony
         parts.push(
           box(g, [w + 0.06, 0.12, d + 0.06], plum, [cx, Y0 + 2.8, cz], g.P1),
           windowPane(g, 0.5, 0.7, pane, [-0.8, Y0 + 3.25, fz]),
@@ -254,7 +255,7 @@ export default defineRecipe({
         pts.push(pt("look_3", "look", [0.1, Y0 + 2.98, fz + 0.2], 0));
       }
       if (S === 0) {
-        // çatı anteni ve plak tabelası
+        // roof antenna and record sign
         parts.push(
           cyl(g, 0.05, 0.06, 1.7, metal, [-0.7, top, -0.95], undefined, g.P1),
           rod(g, [-1.0, top + 1.05, -0.95], [-0.4, top + 1.05, -0.95], 0.03, metal),
@@ -267,7 +268,7 @@ export default defineRecipe({
         );
       }
       if (S === 1) {
-        // çatı sahnesi: kemer kabuk, iki ışık direği; zeminde hoparlör
+        // rooftop stage: arched shell, two light towers; speaker on the ground
         const glow = g.emit("pink");
         parts.push(
           box(g, [w + 0.1, 0.1, d + 0.04], woodLt, [cx, top - 0.02, cz + 0.04], g.P1),
@@ -279,20 +280,20 @@ export default defineRecipe({
         );
         pts.push(pt("work_2", "work", [0.0, top + 0.08, -0.5], 0));
       } else if (S === 2) {
-        // kayıt odası: çatıda yastıklı kutu, kırmızı yerine pembe "kayıtta" lambası; mikrofon kulesi
+        // recording room: padded box on the roof, pink "on air" lamp instead of red; microphone tower
         const rx = -0.35, rw = 1.6, rd = 1.2, rh = 1.25;
         parts.push(
           box(g, [rw, rh, rd], lilDk, [rx, top, cz - 0.05], g.P3),
           box(g, [rw + 0.16, 0.16, rd + 0.16], plum, [rx, top + rh - 0.06, cz - 0.05], g.P2),
           box(g, [0.5, 0.22, 0.12], g.emit("pink"), [rx, top + rh - 0.42, cz - 0.05 + rd / 2], g.P1),
           windowPane(g, 0.5, 0.4, pane, [rx + rw / 2, top + 0.45, cz - 0.05], 90),
-          // mikrofon kulesi: önde solda yuvarlak gövde, tepesinde dev mikrofon
+          // microphone tower: round body at front left, giant microphone on top
           cyl(g, 0.34, 0.4, L >= 5 ? 4.6 : 3.3, lilLt, [-1.06, Y0, 0.98], undefined, g.P2),
           box(g, [0.06 + 0.7, 0.12, 0.06 + 0.7], plum, [-1.06, Y0 + 1.4, 0.98], g.P1),
           micHead(g, 0.36, grey, plum, [-1.06, Y0 + (L >= 5 ? 4.6 : 3.3), 0.98]),
         );
         if (fine) {
-          // yastık dokusu: ön yüzde iki sıra tombul minder
+          // padding texture: two rows of plump cushions on the front face
           for (const yy of [0.25, 0.62]) for (const xx of [-0.55, 0, 0.55]) parts.push(box(g, [0.4, 0.28, 0.1], lil, [rx + xx * 0.95, top + yy - 0.05, cz - 0.05 + rd / 2], g.P1));
         }
         pts.push(pt("work_2", "work", [-0.5, Y0, 0.6], 270));
@@ -304,7 +305,7 @@ export default defineRecipe({
         pt("look_2", "look", [0.25, Y0, 1.15], 180),
       );
       if (L >= 5) {
-        // çatıda nota heykeli: A kabuğun yanında, B kayıt odasının yanında
+        // note statue on the roof: next to the shell for A, next to the recording room for B
         parts.push(noteSculpture(g, S === 2 ? plum : lil, wood, [S === 2 ? 0.72 : 0.62, top + (S === 1 ? 0.08 : 0), S === 2 ? -0.3 : -0.25], S === 2 ? 0.95 : 0.85));
       }
       path = pathStones(g, sand, 0, 1.24, fz + 0.4, 2);

@@ -3,27 +3,27 @@ import type { SaveRoot } from "@minik/schema";
 import type { CatalogItem, CurrencyEntry, ItemGate, ItemSize, ItemStatus, UiCatalog } from "./types";
 
 /**
- * Saf seçiciler (docs/46 §3.6): UI ham durum ağacında gezinmez, yalnızca bunları okur.
- * Hepsi deterministik ve küçük düz nesne döndürür (bileşen yalnızca kendi dilimi değişince çizilir).
+ * Pure selectors (docs/46 §3.6): the UI does not walk the raw state tree, it only reads these.
+ * All are deterministic and return small plain objects (a component redraws only when its own slice changes).
  */
 
-/** Dünya düğmesi AS 8'de belirir (plan §5.3, docs/61 §3.3). */
+/** The World button appears at AS 8 (plan §5.3, docs/61 §3.3). */
 export const WORLD_UNLOCK_LEVEL = 8;
 
 /**
- * Öğretici açıkken HUD kademeli belirir (docs/61 §3.3): `tut.on` var, `hud.all` yok. Eski kayıtlarda
- * `tut.on` bulunmaz: HUD eskisi gibi tam kalır. Öğeler `hud.*` bayraklarıyla açılır; açma sırasını
- * (aynı anda en çok 1, >= 20 sn arayla) oyun özelliği (features/tutorial) yürütür.
+ * While the tutorial is on, the HUD appears step by step (docs/61 §3.3): `tut.on` is set, `hud.all` is not. Old saves
+ * have no `tut.on`: the HUD stays full as before. Items unlock with `hud.*` flags; the unlock order
+ * (at most 1 at a time, >= 20 s apart) is driven by the game feature (features/tutorial).
  */
 export const tutorialOn = (root: SaveRoot): boolean => root.player.flags["tut.on"] === true && root.player.flags["hud.all"] !== true;
 const hudOpen = (root: SaveRoot, key: string): boolean => !tutorialOn(root) || root.player.flags[key] === true;
 
-/** Para birimi rolünün HUD açılış bayrağı. */
+/** HUD unlock flag for the currency role. */
 const CURRENCY_FLAG: Record<string, string> = { soft: "hud.coins", unlock: "hud.ilham" };
 
 export interface GateView {
   on: boolean;
-  /** Açılmış `hud.*` bayrakları (sıralı). */
+  /** Unlocked `hud.*` flags (sorted). */
   open: readonly string[];
 }
 
@@ -40,7 +40,7 @@ export interface CurrencyView {
 export interface HudView {
   level: number;
   cp: number;
-  /** Sonraki Ada Seviyesine ilerleme, 0..1 (tavanda 1). */
+  /** Progress to the next Island Level, 0..1 (1 at the cap). */
   progress: number;
   showLevel: boolean;
   currencies: CurrencyView[];
@@ -53,12 +53,12 @@ export function selectHud(root: SaveRoot, catalog: UiCatalog, islandIx = 0): Hud
   const next = level < AS_MAX ? AS_THRESHOLDS[level + 1] : undefined;
   const progress = next === undefined || next <= floor ? 1 : Math.min(1, Math.max(0, (island.cp - floor) / (next - floor)));
   const earned = root.meta.integrity.earned;
-  // İnci HUD'da yok (yalnızca mağaza, ebeveyn kapısı ardında; plan §5.3).
+  // Pearls are not in the HUD (only in the store, behind the parent gate; plan §5.3).
   const currencies = catalog.currencies
     .filter((c) => c.role !== "premium")
     .map((entry) => {
       const amount = economyBalance(root, entry.id);
-      // Kademeli belirme: ilk kazançtan önce gösterge yok (docs/61 §3.3).
+      // Step-by-step appearance: no indicator before the first earning (docs/61 §3.3).
       return { entry, amount, visible: (amount > 0 || (earned[entry.id] ?? 0) > 0) && hudOpen(root, CURRENCY_FLAG[entry.role] ?? "hud.coins") };
     });
   return { level, cp: island.cp, progress, showLevel: (island.cp > 0 || level > 1) && hudOpen(root, "hud.as"), currencies };
@@ -71,7 +71,7 @@ export interface NavView {
   world: boolean;
 }
 
-/** Yeni oyuncuda yalnızca Kur ve Ben; Defter öğretici bayrağıyla, Dünya AS 8'de (docs/61 §3.3). */
+/** A new player has only Build and Me; Notebook with the tutorial flag, World at AS 8 (docs/61 §3.3). */
 export function selectNav(root: SaveRoot, islandIx = 0): NavView {
   const level = root.islands[islandIx]?.level ?? 1;
   return { build: hudOpen(root, "hud.build"), me: hudOpen(root, "hud.me"), book: root.player.flags["hud.book"] === true, world: level >= WORLD_UNLOCK_LEVEL };
@@ -82,7 +82,7 @@ export interface HistoryView {
   redoKey: string | null;
   undoCount: number;
   redoCount: number;
-  /** İlk yerleştirmeden sonra belirir (docs/61 §3.3 B2). */
+  /** Appears after the first placement (docs/61 §3.3 B2). */
   visible: boolean;
 }
 
@@ -123,7 +123,7 @@ export function selectSettings(root: SaveRoot): SettingsView {
   };
 }
 
-/** Katalogdaki her para birimi ve malzeme için eldeki miktar. */
+/** Amount on hand for each currency and material in the catalog. */
 export function selectBalances(root: SaveRoot, catalog: UiCatalog): Record<string, number> {
   const out: Record<string, number> = {};
   for (const c of catalog.currencies) out[c.id] = economyBalance(root, c.id);
@@ -146,7 +146,7 @@ export interface CostView {
   affordable: boolean;
 }
 
-/** Resimli maliyet (plan §5.4): eldeki dolu ve parlak, eksik soluk kontur. */
+/** Pictured cost (plan §5.4): what is on hand is filled and bright, what is missing is a faded outline. */
 export function costView(item: CatalogItem, balances: Readonly<Record<string, number>>, catalog: UiCatalog): CostView {
   const lines = item.cost.map((c): CostLineView => {
     const mat = catalog.materials.find((m) => m.id === c.id);
@@ -165,7 +165,7 @@ export function costView(item: CatalogItem, balances: Readonly<Record<string, nu
   return { lines, affordable: lines.every((l) => l.enough) };
 }
 
-/** Dizi kipinin bedel toplamı (docs/16 §3.5 adım 5): birim bedel x konacak parça sayısı. */
+/** Total cost of array mode (docs/16 §3.5 step 5): unit cost x number of parts to place. */
 export function lineCostView(item: CatalogItem, count: number, balances: Readonly<Record<string, number>>, catalog: UiCatalog): CostView {
   const n = Math.max(0, Math.floor(count));
   return costView({ ...item, cost: item.cost.map((c) => ({ id: c.id, n: c.n * n })) }, balances, catalog);
@@ -176,7 +176,7 @@ export interface ShelvesView {
   recent: string[];
 }
 
-/** Favori ve son kullanılan rafları (envanterde idTable indeksi; katalogda olanlar). */
+/** Favorite and recently used shelves (idTable index in the inventory; those in the catalog). */
 export function selectShelves(root: SaveRoot, catalog: UiCatalog): ShelvesView {
   const known = new Set(catalog.items.map((i) => i.ref));
   const refs = (ixs: readonly number[]) => ixs.map((ix) => root.idTable[ix]).filter((r): r is string => r !== undefined && known.has(r));
@@ -185,19 +185,19 @@ export function selectShelves(root: SaveRoot, catalog: UiCatalog): ShelvesView {
 
 const JAR_STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 
-/** Sayı okumadan miktar (plan §5.4): 6+ için kavanoz dolumu 0..1 (bir sonraki basamağa göre). */
+/** Amount without reading numbers (plan §5.4): for 6+, jar fill 0..1 (relative to the next digit). */
 export function jarFill(n: number): number {
   if (n <= 0) return 0;
   const step = JAR_STEPS.find((s) => n <= s) ?? n;
   return Math.min(1, n / step);
 }
 
-/** 1–5 arası miktar nokta dizisiyle gösterilir; daha büyükse null (kavanoz). */
+/** Amounts 1–5 are shown as a row of dots; null if larger (jar). */
 export function dotCount(n: number): number | null {
   return n >= 1 && n <= 5 ? n : null;
 }
 
-/** Kur filtreleri (docs/16, plan §5.3): renk dairesi, boyut silüeti, yeni, favori, sahip olunan. */
+/** Build filters (docs/16, plan §5.3): color circle, size silhouette, new, favorite, owned. */
 export interface CatalogFilters {
   color: number | null;
   size: ItemSize | null;
@@ -210,7 +210,7 @@ export const NO_FILTERS: CatalogFilters = { color: null, size: null, onlyNew: fa
 
 export const filtersActive = (f: CatalogFilters): boolean => f.color !== null || f.size !== null || f.onlyNew || f.onlyFav || f.onlyOwned;
 
-/** Katalogdaki bina kutularının aşaması (yalnızca `status` taşıyanlar). */
+/** Stage of the building boxes in the catalog (only those that carry `status`). */
 export function selectStatuses(root: SaveRoot, catalog: UiCatalog): Record<string, ItemStatus> {
   const out: Record<string, ItemStatus> = {};
   for (const i of catalog.items) if (i.status) out[i.ref] = i.status(root);
@@ -220,9 +220,9 @@ export function selectStatuses(root: SaveRoot, catalog: UiCatalog): Record<strin
 export interface CatalogFlags {
   statuses: Readonly<Record<string, ItemStatus>>;
   favorites: ReadonlySet<string>;
-  /** Hazır kopyası olan dekor ya da kurulu (adada/saklıda) bina. */
+  /** Decor with a ready copy, or a built building (on the island/stored). */
   owned: ReadonlySet<string>;
-  /** Henüz seçilip yerleştirilmemiş, kilidi açık kutular. */
+  /** Unlocked boxes not yet chosen and placed. */
   fresh: ReadonlySet<string>;
 }
 
@@ -247,19 +247,19 @@ export function selectFlags(root: SaveRoot, catalog: UiCatalog): CatalogFlags {
   return { statuses, favorites, owned, fresh };
 }
 
-/** Kilitli varyantın ilerleme oranı, tam sayı yüzde (0..99): kilitliyken hiçbir zaman 100 görünmez. Sayı göstermek zorunlu değil, çubuk yeter. */
+/** Progress ratio of a locked variant, integer percent (0..99): never shows 100 while locked. Showing the number is optional, a bar is enough. */
 export function lockPercent(gate: ItemGate | null | undefined): number {
   if (!gate || gate.kind !== "progress" || gate.need <= 0) return 0;
   return Math.max(0, Math.min(99, Math.floor((gate.have * 100) / gate.need)));
 }
 
-/** Basınca "az kaldı" balonu açan kilitli varyant mı (ölü düğme olmasın). */
+/** Whether this is a locked variant that opens an "az kaldı" ("almost there") bubble when pressed (so there is no dead button). */
 export const isProgressLocked = (st: ItemStatus | null | undefined): boolean => st?.phase === "locked" && st.gate?.kind === "progress";
 
-/** Aile karosunda "yeni" noktası: seçeneklerden biri yeni açıldı ve görülmedi. */
+/** "New" dot on a family tile: one of the options was just unlocked and has not been seen. */
 export const familyHasNew = (options: readonly CatalogItem[], flags: CatalogFlags): boolean => options.some((o) => flags.statuses[o.ref]?.isNew === true);
 
-/** Filtre uygular; renk ve boyutu tanımsız öğe renk/boyut süzgecinde elenir. */
+/** Applies the filter; an item without a color or size is filtered out by the color/size filter. */
 export function filterItems(items: readonly CatalogItem[], f: CatalogFilters, flags: CatalogFlags): CatalogItem[] {
   return items.filter(
     (i) =>
@@ -271,16 +271,16 @@ export function filterItems(items: readonly CatalogItem[], f: CatalogFilters, fl
   );
 }
 
-/** Aile karosu: kök öğe + seçenekleri (kök ilk). Seçeneksiz öğe tek elemanlı ailedir. */
+/** Family tile: the root item + its options (root first). An item without options is a one-item family. */
 export interface FamilyView {
   head: CatalogItem;
   options: CatalogItem[];
 }
 
 /**
- * Seçenekleri (`variantOf`) köklerinin altında toplar; ana ızgarada yalnız kökler görünür, dokununca
- * seçenek şeridi açılır. Kökü katalogda olmayan (başka kategori / süzülmüş) seçenek kendi ailesini kurar.
- * Sıra girdi sırasıdır; çıktı deterministiktir.
+ * Groups options (`variantOf`) under their roots; only roots appear in the main grid, and tapping
+ * opens the option strip. An option whose root is not in the catalog (another category / filtered out) forms its own family.
+ * The order is the input order; the output is deterministic.
  */
 export function groupVariants(items: readonly CatalogItem[]): FamilyView[] {
   const byRef = new Map(items.map((i) => [i.ref, i]));
@@ -297,8 +297,8 @@ export function groupVariants(items: readonly CatalogItem[]): FamilyView[] {
 }
 
 /**
- * Süzgeç aile bazında uygulanır: bir aile, seçeneklerinden en az biri geçerse görünür; şeritte yalnız
- * geçen seçenekler kalır. Kök geçmiyorsa karo olarak ilk geçen seçenek gösterilir.
+ * The filter is applied per family: a family is visible if at least one of its options passes; only the
+ * passing options remain in the strip. If the root does not pass, the first passing option is shown as the tile.
  */
 export function filterFamilies(families: readonly FamilyView[], f: CatalogFilters, flags: CatalogFlags): FamilyView[] {
   if (!filtersActive(f)) return [...families];
@@ -315,11 +315,11 @@ export interface CreationEntry {
   ref: string;
   id: number;
   name: string | null;
-  /** Amblem: üç piktogramın idTable indeksi (adın yerine geçer). */
+  /** Emblem: idTable indexes of three pictograms (stands in for the name). */
   emblem: readonly number[] | null;
 }
 
-/** Bitmiş ve adaya konabilir yaratımlar (yeni olan başta). */
+/** Finished creations that can be placed on the island (newest first). */
 export function selectCreations(root: SaveRoot): CreationEntry[] {
   return root.creations
     .filter((c) => c.state === "finished" && c.space !== undefined)
@@ -331,14 +331,14 @@ export interface PlanEntry {
   id: number;
   name: string | null;
   emblem: readonly number[] | null;
-  /** Desteksiz parça içeriyor: adaya konamaz, yalnızca Atölye'de açılır. */
+  /** Contains unsupported parts: cannot be placed on the island, opens only in the Workshop. */
   draft: boolean;
   favorite: boolean;
-  /** Küçük resim ref'i: planın türetildiği yaratım (`-<id>`); içe aktarılan/yerleşik planda null. */
+  /** Thumbnail ref: the creation the blueprint was derived from (`-<id>`); null for an imported/built-in blueprint. */
   thumbRef: string | null;
 }
 
-/** Kayıtlı planlar (favoriler başta, sonra yeniden eskiye). */
+/** Saved blueprints (favorites first, then newest to oldest). */
 export function selectPlans(root: SaveRoot): PlanEntry[] {
   const byId = new Map(root.creations.map((c) => [c.id, c]));
   return root.blueprints

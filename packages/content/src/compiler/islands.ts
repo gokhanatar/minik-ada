@@ -5,9 +5,9 @@ import { z } from "zod";
 import type { Issue, SourceDef } from "./validate";
 
 /**
- * Gömülü örnek ada doğrulaması (docs/29 §3.2, docs/41 §3.10). Kaynak: `packages/content/islands/<id>.json`.
- * Biçim `core/visit/sample.ts` ile aynıdır (content core'a bağımlı olamadığı için şema burada
- * yinelenir; testkit `sample-island.test.ts` ikisinin uyumunu ve tam yerleştirme geçerliliğini sınar).
+ * Validation of embedded sample islands (docs/29 §3.2, docs/41 §3.10). Source: `packages/content/islands/<id>.json`.
+ * The format matches `core/visit/sample.ts` (content cannot depend on core, so the schema is duplicated
+ * here; testkit `sample-island.test.ts` checks that the two agree and that full placement is valid).
  */
 
 const SampleObject = z.strictObject({
@@ -50,7 +50,7 @@ export function loadIslandSources(dir: string): SourceDef[] {
   });
 }
 
-/** Ayak izi hücreleri; yalnızca 90'ın katı yaw'da (diğerlerinde merkez hücre). */
+/** Footprint cells; only for yaw in multiples of 90 (otherwise the center cell). */
 function cells(sp: Spatial, pos: readonly [number, number, number], yaw: number): [number, number][] {
   const w = sp.footprint.w * CELL;
   const d = sp.footprint.d * CELL;
@@ -107,7 +107,7 @@ export function validateIslands(sources: readonly SourceDef[], defs: ReadonlyMap
         return;
       }
       const def = entry.def as { origin?: string; pack?: string; colorChannels?: number; spatial?: Spatial };
-      // Örnek ada vitrin yoluyla satış yapmaz: yalnızca ücretsiz içerik (docs/29 §3.2).
+      // A sample island does not sell through the showcase: free content only (docs/29 §3.2).
       if (def.origin === "paid" || (def.pack !== undefined && def.pack !== "core")) issues.push({ rule: "V-I05", file: s.file, id, message: `nesne ${n}: ücretli/paket içeriği örnek adada yasak (${o.ref})` });
       if (o.colors.length > 0 && o.colors.length !== def.colorChannels) issues.push({ rule: "V-I06", file: s.file, id, message: `nesne ${n}: renk sayısı ${def.colorChannels} olmalı` });
       const sp = def.spatial;

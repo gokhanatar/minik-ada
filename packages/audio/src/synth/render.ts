@@ -2,17 +2,17 @@ import { seeded } from "../rng";
 import { envEnd, recipeDuration, type Env, type FilterSpec, type Layer, type NoiseColor, type Recipe } from "./recipe";
 
 /**
- * Reçete -> WebAudio düğümleri. Her çalınan ses kendi düğümlerini kurar ve son kaynak
- * bittiğinde hepsinin bağlantısını keser (sızıntı yok, docs/34 §6 "Sızıntı").
- * Zamanlama yalnız `AudioContext.currentTime` üzerinden (setTimeout yok).
+ * Recipe -> WebAudio nodes. Each played sound builds its own nodes and disconnects all of
+ * them when the last source ends (no leaks, docs/34 §6 "Leaks").
+ * Timing goes only through `AudioContext.currentTime` (no setTimeout).
  */
 
 export interface RenderedVoice {
-  /** Sesin doğal bitişi (bağlam saati, sn). */
+  /** Natural end of the sound (context clock, s). */
   readonly end: number;
-  /** Ses çıkışı (kazanç); öncelik kesmesinde 30 ms'de söndürülür. */
+  /** Sound output (gain); faded out over 30 ms when cut by priority. */
   readonly out: GainNode;
-  /** Erken kesme: `fade` sn'de söner, sonra kaynaklar durur. */
+  /** Early cut: fades out over `fade` s, then the sources stop. */
   stop(fade?: number): void;
   readonly done: boolean;
 }
@@ -20,7 +20,7 @@ export interface RenderedVoice {
 const NOISE_SECONDS = 2;
 const noiseCache = new WeakMap<BaseAudioContext, Map<NoiseColor, AudioBuffer>>();
 
-/** Deterministik gürültü tamponları (bağlam başına bir kez üretilir). */
+/** Deterministic noise buffers (generated once per context). */
 export function noiseBuffer(ctx: BaseAudioContext, color: NoiseColor): AudioBuffer {
   let m = noiseCache.get(ctx);
   if (!m) {
@@ -41,7 +41,7 @@ export function noiseBuffer(ctx: BaseAudioContext, color: NoiseColor): AudioBuff
     const w = r.signed();
     if (color === "white") d[i] = w * 0.5;
     else if (color === "pink") {
-      // Paul Kellet'in ekonomik pembe gürültü süzgeci.
+      // Paul Kellet's economy pink-noise filter.
       b0 = 0.99765 * b0 + w * 0.099046;
       b1 = 0.963 * b1 + w * 0.2965164;
       b2 = 0.57 * b2 + w * 1.0526913;
@@ -78,9 +78,9 @@ function makeFilter(ctx: BaseAudioContext, f: FilterSpec, t: number, dur: number
 }
 
 export interface RenderOptions {
-  /** Çıkış kazancı çarpanı (kazanç varyasyonu, uzaklık). */
+  /** Output gain multiplier (gain variation, distance). */
   gain?: number;
-  /** -1..1 sol-sağ; 0 ise kaydırıcı düğüm kurulmaz. */
+  /** -1..1 left-right; at 0 no panner node is built. */
   pan?: number;
   onDone?: () => void;
 }
@@ -143,7 +143,7 @@ export function renderRecipe(ctx: BaseAudioContext, recipe: Recipe, dest: AudioN
       src.loop = true;
       src.connect(head);
       nodes.push(src);
-      // Katman sırasından deterministik başlangıç noktası: üst üste binen gürültüler aynı olmasın.
+      // Deterministic start offset from the layer index, so overlapping noises differ.
       src.start(t, (ix * 0.173) % (NOISE_SECONDS - 0.5));
       src.stop(stopAt);
       track(src);
@@ -187,7 +187,7 @@ export function renderRecipe(ctx: BaseAudioContext, recipe: Recipe, dest: AudioN
   });
 
   if (pending === 0) {
-    // Boş reçete (ör. kumaş soket yakalaması): düğümleri hemen bırak.
+    // Empty recipe (e.g. fabric socket snap): release the nodes right away.
     finish();
   }
 
@@ -209,7 +209,7 @@ export function renderRecipe(ctx: BaseAudioContext, recipe: Recipe, dest: AudioN
         try {
           s.stop(now + fade + 0.005);
         } catch {
-          // Zaten durmuş kaynak: yok say.
+          // Source already stopped: ignore.
         }
       }
       end = Math.min(end, now + fade + 0.005);

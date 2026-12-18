@@ -1,6 +1,6 @@
 /**
- * Reçete mesh önbelleği: anahtar `(recipeId, params, detail)`. Parametre sırası anahtarı
- * değiştirmez; boş parametre ile parametresiz aynıdır. Basit LRU (erişilen sona taşınır).
+ * Recipe mesh cache: key `(recipeId, params, detail)`. Parameter order does not change the key;
+ * empty parameters are the same as no parameters. Simple LRU (an accessed entry moves to the end).
  */
 
 export function meshCacheKey(recipeId: string, params: Readonly<Record<string, number>> | undefined, detail: number): string {

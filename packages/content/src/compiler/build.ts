@@ -6,8 +6,8 @@ import { loadIslandSources, validateIslands } from "./islands";
 import { validateDefs, validateParcelRules, type Issue, type SourceDef, type ValidatedSet } from "./validate";
 
 /**
- * `pnpm content:build` (docs/48): tanımları topla -> doğrula -> paket + manifest.
- * Paket uygulamanın içinde gelir (K0); 1.5+'ta aynı manifest CDN'den.
+ * `pnpm content:build` (docs/48): collect definitions -> validate -> bundle + manifest.
+ * The bundle ships inside the app (K0); from 1.5+ the same manifest comes from a CDN.
  */
 
 export interface PackOutput {
@@ -42,14 +42,14 @@ export function loadSources(defsDir: string): SourceDef[] {
   return out;
 }
 
-/** Kararlı JSON: anahtarlar alfabetik; paket özeti platformdan bağımsız. */
+/** Stable JSON: keys sorted alphabetically; the bundle hash is platform-independent. */
 function stable(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(stable);
   if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable((v as Record<string, unknown>)[k])]));
   return v;
 }
 
-/** Kural dosyaları (çakışma matrisi vb.): şekil ve simetri denetimi. */
+/** Rule files (conflict matrix etc.): shape and symmetry check. */
 export function loadRules(rulesDir: string, issues: Issue[], defs?: ValidatedSet["defs"]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   let names: string[];

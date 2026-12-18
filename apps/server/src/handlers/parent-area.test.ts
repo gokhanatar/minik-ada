@@ -10,9 +10,9 @@ import { blockList, blockRemove, friendList, friendRemove, friendRequestList, fr
 import { onReportCreated } from "./moderation";
 
 /**
- * Ebeveyn alani (B3): her arkadaslik tek tek ebeveyn onayi (sunucu otoriter), bekleyen istek / arkadas / engel listeleri,
- * veri haklari (inceleme, silme), bulut yedegi yetkisi. Sozlesme testleri (3 arka uc) ayni davranisi tel duzeyinde sinar;
- * burada sunucunun savunma katmanlari ve sozlesmeden uretilemeyen durumlar (sahte/bozuk belgeler) sinanir.
+ * Parent area (B3): every friendship needs individual parental consent (server-authoritative), pending request / friend / block lists,
+ * data rights (review, deletion), cloud backup permission. The contract tests (3 backends) test the same behavior at the wire level;
+ * here the server's defense layers and states that the contract cannot produce (fake/corrupt documents) are tested.
  */
 
 const UA = "u-a";
@@ -79,15 +79,15 @@ describe("friendResolve: onay ve ebeveyn dogrulamasi", () => {
     const t = makeEnv();
     await seedPlayer(t, { uid: UA, pid: PLAYER_A, ageBand: "adult", features: ["friendsVisit"] });
     await seedPlayer(t, { uid: UB, pid: PLAYER_B, ageBand: "under_13", features: ["friendsVisit"] });
-    // Sahte/bozuk belge: B (13 alti, `from`) tarafi onayli gorunuyor ama onaylayan kayit yok.
+    // Fake/corrupt document: side B (under 13, `from`) appears approved but there is no approving record.
     await pending(t, "fr1", { parentOk: { from: true, to: false } });
     expect(await friendResolve(t.env, A(), { requestId: "fr1", approve: true })).toMatchObject({ code: "parent_approval_required" });
     expect(await t.db.get(`players/${PLAYER_A}/friends/${PLAYER_B}`)).toBeUndefined();
     expect(await t.db.get(`players/${PLAYER_B}/friends/${PLAYER_A}`)).toBeUndefined();
-    // Baskasinin hesabi onaylayan olarak yazilmisssa da (`approvedBy.from` != sahibi) aktif olmaz.
+    // Also not active if someone else's account is recorded as the approver (`approvedBy.from` != owner).
     await pending(t, "fr2", { parentOk: { from: true, to: false }, approvedBy: { from: "baska-hesap" } });
     expect(await friendResolve(t.env, A(), { requestId: "fr2", approve: true })).toMatchObject({ code: "parent_approval_required" });
-    // Dogru kayitla aktif olur.
+    // With the correct record it becomes active.
     await pending(t, "fr3", { parentOk: { from: true, to: false }, approvedBy: { from: UB } });
     expect(await friendResolve(t.env, A(), { requestId: "fr3", approve: true })).toEqual({ ok: true, value: { state: "active" } });
     expect(await t.db.get<FriendDoc>(`players/${PLAYER_A}/friends/${PLAYER_B}`)).toMatchObject({ status: "active" });
@@ -139,13 +139,13 @@ describe("ebeveyn alani listeleri", () => {
     const forAdult = await friendRequestList(t.env, B(), {});
     if (!forAdult.ok) throw new Error(forAdult.code);
     expect(forAdult.value.items[0]).toMatchObject({ side: "from", mineApproved: true, needsParent: false });
-    // Yetiskin izleyiciye (baska bir yetiskin) serbest ad gider.
+    // To an adult viewer (another adult) the free-text name is sent.
     await seedPlayer(t, { uid: "u-c", pid: "c-c-c", ageBand: "adult", features: ["friendsVisit"] });
     await t.db.set("friendRequests/fr9", { fromPlayerId: "c-c-c", toPlayerId: PLAYER_B, via: "code", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: 1, expiresAt: t.clock.nowMs() + 1000 } satisfies FriendRequestDoc);
     const c = await friendRequestList(t.env, caller("u-c", "c-c-c"), {});
     if (!c.ok) throw new Error(c.code);
     expect(c.value.items[0]!.other.nickText).toBe("Deniz Kaptan");
-    // Gizli profil karti listelenmez; biçim dışı yük ve onaysiz profil reddedilir.
+    // A hidden profile card is not listed; a malformed payload and a profile without consent are rejected.
     await t.db.update(`profiles/${PLAYER_B}`, { hidden: true });
     const hidden = await friendRequestList(t.env, A(), {});
     expect(hidden).toEqual({ ok: true, value: { items: [] } });
@@ -168,7 +168,7 @@ describe("ebeveyn alani listeleri", () => {
     const bl = await blockList(t.env, A(), {});
     if (!bl.ok) throw new Error(bl.code);
     expect(BlockListResponse.parse(bl.value).items.map((b) => b.playerId)).toEqual([PLAYER_B]);
-    // B kendi engel listesine bakar: A tarafindaki engeli GORMEZ ve KALDIRAMAZ.
+    // B checks their own block list: B does NOT SEE and CANNOT REMOVE the block on A's side.
     expect(await blockList(t.env, B(), {})).toEqual({ ok: true, value: { items: [] } });
     expect(await blockRemove(t.env, B(), { playerId: PLAYER_A })).toEqual({ ok: true, value: undefined });
     expect(await t.db.get(`players/${PLAYER_A}/blocks/${PLAYER_B}`)).toBeDefined();
@@ -260,14 +260,14 @@ describe("veri haklari: inceleme, silme", () => {
     t.clock.advance(3_600_000);
     expect(await accountDelete(t.env, A(), { requestId: "del-00002" })).toEqual(first);
     expect(await t.db.get("deletionRequests/del-00002")).toBeUndefined();
-    // Tetikleyici ayni belgeyi yeniden calistirir: pencere kaymaz, hiz siniri harcanmaz.
+    // The trigger reruns the same document: the window does not shift, the rate limit is not spent.
     const again = await onDeletionRequested(t.env, "del-00001");
     expect(again).toEqual({ ok: true, value: { executeAfter: first.value.executeAfter } });
     expect((await t.db.get<DeletionRequestDoc>("deletionRequests/del-00001"))?.executeAfter).toBe(first.value.executeAfter);
-    // Profil gizlendi; dataSummary / eslesme kapali.
+    // Profile hidden; dataSummary / pairing closed.
     expect((await t.db.get<PlayerDoc>(`players/${PLAYER_A}`))?.deleted).toBe(true);
     expect(await dataSummary(t.env, A(), {})).toMatchObject({ code: "not_owner" });
-    // Geri alma: pencere icinde; sonra yeni silme istenebilir.
+    // Undo: within the window; afterwards a new deletion can be requested.
     expect(await deletionCancel(t.env, A(), "del-00001")).toEqual({ ok: true, value: undefined });
     expect((await t.db.get<PlayerDoc>(`players/${PLAYER_A}`))?.deleted).toBe(false);
     const second = await accountDelete(t.env, A(), { requestId: "del-00003" });
@@ -296,15 +296,15 @@ describe("bulut yedegi yetkisi", () => {
     if (!list.ok) throw new Error(list.code);
     expect(list.value.items.map((i) => i.id)).toEqual(["history/3"]);
     expect(await backupRestore(t.env, A(), { id: "history/3" })).toEqual({ ok: true, value: { path: storagePaths.history(PLAYER_A, 3) } });
-    // Baska hesabin profili: kendi profilinde bu yedek yok.
+    // Another account's profile: this backup is not on their own profile.
     expect(await backupRestore(t.env, B(), { id: "history/3" })).toMatchObject({ code: "not_found" });
     expect(await backupRestore(t.env, caller(UB, PLAYER_A), { id: "history/3" })).toMatchObject({ code: "not_owner" });
     expect(await backupRestore(t.env, { ...A(), appCheck: false }, { id: "history/3" })).toMatchObject({ code: "app_check_required" });
-    // Cevrim ici durdur: onay geri cekilir -> liste ve geri yukleme kapanir.
+    // Stop online: consent is withdrawn -> listing and restore close.
     await consentRevoke(t.env, { uid: UA, playerId: PLAYER_A });
     expect(await backupList(t.env, A())).toMatchObject({ code: "consent_required" });
     expect(await backupRestore(t.env, A(), { id: "history/3" })).toMatchObject({ code: "consent_required" });
-    // Bulut kaydi kapali ama baska kapsam acik: yine kapali.
+    // Cloud save is off but another scope is on: still closed.
     await t.db.set(`accounts/${UB}/consents/${PLAYER_B}`, { state: "granted", features: { friendsVisit: true }, policyVersion: "1", method: "test", at: 1 } satisfies ConsentDoc);
     expect(await backupList(t.env, B())).toMatchObject({ code: "consent_required" });
   });

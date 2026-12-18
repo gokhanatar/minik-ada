@@ -34,14 +34,14 @@ const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.s
 const flagsKey = (f: CatalogFlags) => ({ s: f.statuses, f: [...f.favorites], o: [...f.owned], n: [...f.fresh] });
 
 /**
- * Svelte köprüsü (docs/46 §3.6 `fromStore`): depo değişince seçiciler yeniden hesaplanır,
- * yalnızca değişen dilim rune durumuna yazılır; bileşen kullandığı dilim değişince çizilir.
- * UI'nın kendi geçici hali (sayfa açık mı, seçili kategori) burada; oyun durumu değil.
+ * Svelte bridge (docs/46 §3.6 `fromStore`): when the store changes, selectors are recomputed and only the
+ * changed slice is written to rune state; a component redraws when the slice it uses changes.
+ * The UI's own transient state (whether the sheet is open, the selected category) lives here; not game state.
  */
 export class UiModel {
   hud = $state.raw<HudView>({ level: 1, cp: 0, progress: 0, showLevel: false, currencies: [] });
   nav = $state.raw<NavView>({ build: true, me: true, book: false, world: false });
-  /** Öğretici HUD kapısı (docs/61 §3.3): açıkken yalnızca `hud.*` bayrağı açılmış öğeler görünür. */
+  /** Tutorial HUD gate (docs/61 §3.3): while on, only items with an enabled `hud.*` flag are visible. */
   gate = $state.raw<GateView>({ on: false, open: [] });
   history = $state.raw<HistoryView>({ undoKey: null, redoKey: null, undoCount: 0, redoCount: 0, visible: false });
   settings = $state.raw<SettingsView>({ labels: true, handed: "right", textScale: 100, reducedMotion: false, reducedEffects: false, highContrast: false, tier: "easy" });
@@ -52,28 +52,28 @@ export class UiModel {
   plans = $state.raw<readonly PlanEntry[]>([]);
   filters = $state.raw<CatalogFilters>(NO_FILTERS);
   placement = $state.raw<PlacementView>(NO_PLACEMENT);
-  /** Döndürme halkasının çapası (nesnenin ekran izdüşümü); kamera oynadıkça güncellenir. */
+  /** Anchor of the rotation ring (the object's screen projection); updated as the camera moves. */
   rotateAnchor = $state.raw<RotateAnchor | null>(null);
   localeRev = $state(0);
   thumbRev = $state(0);
   systemReducedMotion = $state(false);
   sheet = $state<SheetState>("closed");
   category = $state<string | null>(null);
-  /** Son başlatılan yerleştirmenin tanımı (onay düğmesinin uyuma hali için). */
+  /** Definition of the most recently started placement (for the confirm button's sleep state). */
   placingRef = $state<string | null>(null);
-  /** Açık paneller (denetleyicinin panel olaylarından tutulan ayna; en üstteki son). */
+  /** Open panels (a mirror kept from the controller's panel events; the topmost is last). */
   panels = $state.raw<readonly OpenPanel[]>([]);
   hudSlots = $state.raw<readonly HudSlot[]>([]);
-  /** Defter düğmesindeki tek nokta (alınabilir sayfa/başarım); Defter özelliği yazar. */
+  /** The single dot on the Notebook button (claimable page/achievement); written by the Notebook feature. */
   bookDot = $state(false);
-  /** Açık "nereden bulunur" balonu: kaynak/para kimliği, çapa kutusu, varsa kamera eylemi. */
+  /** Open "where to find it" bubble: resource/currency ID, anchor box, camera action if any. */
   help = $state.raw<{ id: string; anchor: Box; go: (() => void) | null } | null>(null);
   private readonly panelMirror = new PanelStack();
   private lastCreations: unknown = null;
   private lastBlueprints: unknown = null;
   private lastCreationsForPlans: unknown = null;
 
-  /** "Yakında" yer tutucuları görünsün mü (VITE_SOON_FEATURES, docs/64). */
+  /** Whether the "coming soon" placeholders are visible (VITE_SOON_FEATURES, docs/64). */
   get soonOn(): boolean {
     return this.deps.soon ? this.deps.soon() : true;
   }
@@ -85,7 +85,7 @@ export class UiModel {
     this.category = deps.catalog.categories.find((c) => deps.catalog.items.some((i) => i.category === c.id))?.id ?? null;
   }
 
-  /** Abonelikleri kurar; dönen fonksiyon hepsini kaldırır. */
+  /** Sets up the subscriptions; the returned function removes them all. */
   start(): () => void {
     const { store, i18n, controller, thumbnails } = this.deps;
     const pull = () => {
@@ -107,7 +107,7 @@ export class UiModel {
       if (!same(this.shelves, shelves)) this.shelves = shelves;
       const flags = selectFlags(root, this.deps.catalog);
       if (!same(flagsKey(this.flags), flagsKey(flags))) this.flags = flags;
-      // Yaratım ve plan dizileri kök değişmedikçe aynı kalır: yalnızca değişince yeniden hesapla.
+      // The Creation and Blueprint arrays stay the same unless the root changes: recompute only when they change.
       if (root.creations !== this.lastCreations) {
         this.lastCreations = root.creations;
         this.creations = selectCreations(root);
@@ -148,7 +148,7 @@ export class UiModel {
     };
   }
 
-  /** Çeviri; dil değişince bağlı şablonlar yeniden çizilir. */
+  /** Translation; bound templates redraw when the language changes. */
   t = (key: string, args?: MessageArgs): string => {
     void this.localeRev;
     return this.deps.i18n.t(key, args);
@@ -159,7 +159,7 @@ export class UiModel {
     return this.deps.i18n.number(n);
   };
 
-  /** Tarih (ms ya da Date), etkin dilin kısa biçimiyle. Ziyaretçi defteri tarihi. */
+  /** Date (ms or Date) in the active language's short format. Guestbook date. */
   date = (d: number | Date): string => {
     void this.localeRev;
     return this.deps.i18n.date(d, "short");
@@ -202,16 +202,16 @@ export class UiModel {
     this.placingRef = ref;
     this.sheet = "closed";
     this.deps.controller.beginPlace(ref);
-    // Son kullanılan rafı (yaratım ref'i `-<id>` envanterde tutulmaz).
+    // The last used shelf (Creation refs `-<id>` are not kept in the inventory).
     if (!ref.startsWith("-")) this.deps.controller.dispatch({ type: "inventory.touchRecent", payload: { ref } });
   }
 
-  /** Açılmış varyantların "yeni" noktasını söndürür (görüldü). */
+  /** Clears the "new" dot of unlocked variants (seen). */
   markSeen(refs: string[]): void {
     if (refs.length) this.deps.controller.dispatch({ type: "inventory.markSeen", payload: { refs } });
   }
 
-  /** Eksik kaynağa/paraya dokunuşta balonu açar; aynı kimliğe ikinci dokunuş kapatır. */
+  /** Opens the bubble on a tap on a missing resource/currency; a second tap on the same ID closes it. */
   openHelp(id: string, el: Element, go: (() => void) | null = null): void {
     if (this.help?.id === id) {
       this.help = null;
@@ -225,13 +225,13 @@ export class UiModel {
     this.help = null;
   }
 
-  /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir. */
+  /** Turns a saved Blueprint into a Creation and brings it to the island as a ghost. */
   placePlan(id: number): void {
     this.sheet = "closed";
     this.deps.controller.placePlan?.(id);
   }
 
-  /** Katalog nesnesini editörde aç ve değiştir olarak açar; yapı çekmecesi kapanır. */
+  /** Opens a catalog object in the editor as open-and-modify; the build drawer closes. */
   editDef(ref: string): void {
     this.sheet = "closed";
     this.deps.controller.editDef?.(ref);

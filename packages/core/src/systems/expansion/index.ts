@@ -27,18 +27,18 @@ import {
 } from "./model";
 
 /**
- * Ada genişlemesi (docs/09): parsel açma, kilometre taşı projeleri, keşif işaretleri.
+ * Island expansion (docs/09): parcel unlocking, milestone projects, discovery markers.
  *
- * Geri alınamaz (docs/46 §3.3 "parsel açma"; docs/09 §1-4 "geri dönüşsüz ama zararsız") ve önemlidir
- * (Sikke harcar; günlükte hemen fsync). Bedel türetilmiş `economy.spend`, ödül türetilmiş
- * `economy.grant` / `progression.grantCp`. Proje adımları zamanlayıcısızdır (K15).
+ * Not undoable (docs/46 §3.3 "parcel unlock"; docs/09 §1-4 "irreversible but harmless") and important
+ * (spends Coins; immediate fsync in the journal). The cost is a derived `economy.spend`, the reward a derived
+ * `economy.grant` / `progression.grantCp`. Project steps have no timers (K15).
  */
 
 const Unlock = z.object({
   island: int().min(0).max(7).default(0),
   px: int().min(PARCEL_HARD_MIN).max(PARCEL_HARD_MAX),
   pz: int().min(PARCEL_HARD_MIN).max(PARCEL_HARD_MAX),
-  /** Çift dokunuş koruması (docs/09 §5): açık parsel sayısı bununla aynı değilse reddedilir. */
+  /** Double-tap protection (docs/09 §5): rejected if the open parcel count differs from this. */
   expected: count().optional(),
 });
 type Unlock = z.infer<typeof Unlock>;
@@ -58,7 +58,7 @@ type Deliver = z.infer<typeof Deliver>;
 const Advance = z.object({
   island: int().min(0).max(7).default(0),
   key: MilestoneKey,
-  /** Tamamlanacak adımın dizini (idempotentlik). */
+  /** Index of the step to complete (idempotency). */
   step: int().min(0).max(7),
 });
 type Advance = z.infer<typeof Advance>;
@@ -123,7 +123,7 @@ export const unlockParcel: CommandHandler<Unlock> = {
     const derived = [
       ...spend(row.sikke > 0 ? [{ id: SIKKE, n: row.sikke }] : [], "parcel"),
       ...spend(row.materials, "parcel"),
-      // Emek Puanı (docs/24 §3.8): parsel açmak 5 EP.
+      // Effort Points (docs/24 §3.8): unlocking a parcel is 5 EP.
       { type: "gather.effort", payload: { n: 5, cat: "expand", island: p.island } },
     ];
     return { root: r, events, inverse: [], derived };
@@ -131,8 +131,8 @@ export const unlockParcel: CommandHandler<Unlock> = {
 };
 
 /**
- * Keşif eylemi (docs/09 §3.8): işaret parsel açılınca görünür, oyuncu istediği zaman keşfeder.
- * Ödül türün kaçıncı keşfi olduğuna bağlıdır (konum şansı yok); keşif başına bir kez CP (`cp.discovery`).
+ * Discovery action (docs/09 §3.8): the marker appears when the parcel opens; the player discovers it whenever they like.
+ * The reward depends on which discovery of that type it is (no positional luck); CP once per discovery (`cp.discovery`).
  */
 export const claimDiscovery: CommandHandler<Claim> = {
   type: "island.claimDiscovery",
@@ -166,7 +166,7 @@ export const claimDiscovery: CommandHandler<Claim> = {
       ...grant(sikke > 0 ? [{ id: SIKKE, n: sikke }] : [], "discovery"),
       ...grant(kind.rewards[order - 1], "discovery"),
       ...(rules.discovery.cp > 0 ? [{ type: "progression.grantCp", payload: { n: rules.discovery.cp, island: p.island, reason: "cp.discovery" } }] : []),
-      // Emek Puanı (docs/24 §3.8): keşif 3 EP.
+      // Effort Points (docs/24 §3.8): a discovery is 3 EP.
       { type: "gather.effort", payload: { n: 3, cat: "discover", island: p.island } },
     ];
     return { root: r, events: [{ type: "island.discoveryFound", data: { island: p.island, px: p.px, pz: p.pz, kind: kind.key, order } }], inverse: [], derived };
@@ -181,12 +181,12 @@ function milestoneGate(root: SaveRoot, rules: ParcelRules, key: string, island: 
   if (!root.islands[island]) return { err: reject("no_island") };
   const status = milestoneStatus(root, rules, key, island);
   if (status === "LOCKED" || status === "DONE" || status === "READY") return { err: reject("milestone_" + status.toLowerCase(), key) };
-  // Projeyi Usta Kulübesi yürütür (docs/09 §3.7): ilgili seviyenin `milestone.<anahtar>` özelliği.
+  // The project is run by the Master's Hut (docs/09 §3.7): the `milestone.<key>` feature of the relevant level.
   if (!unlockedKey(root, ctx.content, "feature", `milestone.${key}`)) return { err: reject("locked", `milestone.${key}`) };
   return { m, progress: milestoneOf(root, key, island) };
 }
 
-/** Teslim adımı: kısmi teslim serbest, teslim edilen geri alınmaz (docs/09 §3.7-1). */
+/** Delivery step: partial delivery allowed, delivered items are not refunded (docs/09 §3.7-1). */
 export const deliver: CommandHandler<Deliver> = {
   type: "expansion.deliver",
   schema: Deliver,
@@ -225,7 +225,7 @@ function stepEvent(island: number, key: string, step: number, total: number): Do
     : { type: "expansion.stepDone", data: { island, key, step } };
 }
 
-/** Bileşen (Atölye) ve birlikte kurma adımları; teslim adımı yalnızca `expansion.deliver` ile ilerler. */
+/** Component (Workshop) and build-together steps; the delivery step advances only via `expansion.deliver`. */
 export const advance: CommandHandler<Advance> = {
   type: "expansion.advance",
   schema: Advance,

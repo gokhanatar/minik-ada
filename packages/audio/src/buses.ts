@@ -1,5 +1,5 @@
 /**
- * 7 veri yolu + ana ses (docs/34 §3.2). Saf hesap: kaydırıcı eğrisi, kısma, ayar eşlemesi.
+ * 7 buses + master volume (docs/34 §3.2). Pure math: slider curve, ducking, settings mapping.
  */
 
 export const BUSES = ["music", "ambience", "ui", "build", "character", "environment", "event"] as const;
@@ -15,7 +15,7 @@ export const DEFAULT_LEVELS: Readonly<Record<BusId, number>> = {
   event: 90,
 };
 
-/** Min cihazda veri yolu başına eşzamanlı ses sınırı (docs/34 §3.2). */
+/** Per-bus concurrent voice limit on the minimum-spec device (docs/34 §3.2). */
 export const BUS_VOICE_LIMIT: Readonly<Record<BusId, number>> = {
   music: 12,
   ambience: 5,
@@ -26,7 +26,7 @@ export const BUS_VOICE_LIMIT: Readonly<Record<BusId, number>> = {
   event: 2,
 };
 
-/** Efekt veri yolları 9 kHz üstü kısılmış ortak süzgeçten geçer (docs/34 §3.10 tiz sınırı). */
+/** Effect buses go through a shared filter that cuts above 9 kHz (docs/34 §3.10 treble limit). */
 export const SFX_BUSES: ReadonlySet<BusId> = new Set(["ui", "build", "character", "environment", "event"]);
 
 export interface VolumeSettings {
@@ -39,7 +39,7 @@ export const DEFAULT_VOLUME: VolumeSettings = { master: 100, levels: { ...DEFAUL
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** Algısal kaydırıcı eğrisi: kazanç = (değer/100)^2. */
+/** Perceptual slider curve: gain = (value/100)^2. */
 export function levelToGain(level: number): number {
   if (!Number.isFinite(level)) return 0;
   const x = clamp01(level / 100);
@@ -54,12 +54,12 @@ export function gainToDb(g: number): number {
   return g <= 0 ? -Infinity : 20 * Math.log10(g);
 }
 
-/** Veri yolunun son kazancı: ana * yol * kısma. */
+/** Final bus gain: master * bus * duck. */
 export function busGain(v: VolumeSettings, bus: BusId, duckDb = 0): number {
   return levelToGain(v.master) * levelToGain(v.levels[bus]) * dbToGain(Math.min(0, duckDb));
 }
 
-/** Kayıttaki `player.settings.volume` biçimi (docs/47); `master` ve `mono` henüz şemada yok. */
+/** The `player.settings.volume` shape in the save (docs/47); `master` and `mono` are not in the schema yet. */
 export interface SaveVolume {
   music: number;
   ambient: number;
@@ -95,7 +95,7 @@ export function sameVolume(a: VolumeSettings, b: VolumeSettings): boolean {
   return true;
 }
 
-/** Kısma türleri (docs/34 §3.2 tablo). */
+/** Duck kinds (docs/34 §3.2 table). */
 export type DuckKind = "voiceGuide" | "murmur" | "celebration" | "editor";
 
 export interface DuckSpec {
@@ -113,8 +113,8 @@ export const DUCKS: Readonly<Record<DuckKind, DuckSpec>> = {
 };
 
 /**
- * Etkin kısmaların birleşimi: aynı yolda birden çok kısma varsa en derini geçerlidir
- * (toplanmaz; müzik aniden yok olmasın).
+ * Combines the active ducks: when several ducks hit the same bus, the deepest one wins
+ * (they do not stack, so the music never drops out abruptly).
  */
 export function duckDbFor(bus: BusId, active: Iterable<DuckKind>): number {
   let db = 0;

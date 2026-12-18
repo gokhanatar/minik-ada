@@ -1,8 +1,9 @@
 /**
- * Köşe kümeleme ile sadeleştirme (saf): uzak katmanın "pişmiş düşük detay" temsili.
- * Köşeler `cell` (m) boyutlu ızgaraya ve normalin baskın eksen yönüne (6 kova) göre kümelenir;
- * kümenin konum/normali ortalaması, UV'si (palet hücresi = renk) ilk köşeden alınır. Aynı
- * kümeye düşen üçgenler elenir. Sarım ve tampon düzeni korunur; girdi indeksli ya da değil.
+ * Simplification by vertex clustering (pure): the "baked low detail" representation of the far layer.
+ * Vertices are clustered by a grid of size `cell` (m) and by the dominant axis of the normal (6 buckets);
+ * the cluster's position/normal is the average, its UV (palette cell = color) comes from the first vertex.
+ * Triangles that collapse into the same cluster are dropped. Winding and buffer layout are preserved;
+ * input may be indexed or not.
  */
 
 export interface Buffers {
@@ -14,7 +15,7 @@ export interface Buffers {
 
 const AXES = 1 << 14;
 
-/** Baskın normal ekseni: 0..5 (+x, -x, +y, -y, +z, -z). */
+/** Dominant normal axis: 0..5 (+x, -x, +y, -y, +z, -z). */
 function bucketOf(nx: number, ny: number, nz: number): number {
   const ax = Math.abs(nx);
   const ay = Math.abs(ny);
@@ -40,7 +41,7 @@ export function decimateCluster(src: Buffers, cell: number): Buffers {
   const inv = 1 / cell;
   const clusterOf = new Map<number, number>();
   const remap = new Int32Array(nv);
-  // Küme birikimleri (en çok nv küme).
+  // Cluster accumulators (at most nv clusters).
   const sx: number[] = [];
   const sy: number[] = [];
   const sz: number[] = [];
@@ -107,8 +108,8 @@ export function decimateCluster(src: Buffers, cell: number): Buffers {
 }
 
 /**
- * Üçgen sayısı `maxTris` altına inene kadar hücreyi büyüterek sadeleştirir (uzak katmanın ada
- * büyüklüğünden bağımsız üçgen bütçesi). `maxTris` <= 0: yalnız `cell` hücresi.
+ * Simplifies by growing the cell until the triangle count drops below `maxTris` (a triangle budget for
+ * the far layer that is independent of island size). `maxTris` <= 0: the `cell` size only.
  */
 export function decimateToTarget(src: Buffers, cell: number, maxTris: number, growth = 1.5, maxIter = 10): Buffers {
   let out = decimateCluster(src, cell);
@@ -121,7 +122,7 @@ export function decimateToTarget(src: Buffers, cell: number, maxTris: number, gr
   return out;
 }
 
-/** Birkaç tampon çiftini art arda ekler (indeksler kaydırılır); aralıklar [ilk indeks, sayı]. */
+/** Concatenates several buffer pairs (indices are offset); ranges are [first index, count]. */
 export function concatBuffers(parts: ReadonlyArray<{ id: number; buf: Buffers }>): { buf: Buffers; ranges: Map<number, [number, number]> } {
   let nv = 0;
   let ni = 0;

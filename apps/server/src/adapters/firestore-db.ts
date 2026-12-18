@@ -5,11 +5,11 @@ import { withTtl } from "../pure/retention";
 
 type Bucket = ReturnType<ReturnType<typeof getStorage>["bucket"]>;
 
-/** Admin SDK uygulamasi: yalnizca baglayici kod; is mantigi `ports.ts` arayuzlerini kullanir. */
+/** Admin SDK implementation: adapter code only; business logic uses the `ports.ts` interfaces. */
 
 /**
- * Saklama TTL alani (`expireAt`): sunucu mantigi sayisal ms ile calisir; Firestore TTL ilkesi Timestamp ister. Yazarken sayisal `expireAt`
- * Timestamp'e (ve kurali olan koleksiyonda otomatik doldurularak) cevrilir, okurken geri ms yapilir.
+ * Retention TTL field (`expireAt`): server logic works with numeric ms; the Firestore TTL policy requires a Timestamp. On write the numeric `expireAt`
+ * is converted to a Timestamp (and auto-filled in collections that have a rule), and converted back to ms on read.
  */
 const encode = (path: string, data: object, now: number): DocumentData => {
   const d = withTtl(path, data, now) as Record<string, unknown>;

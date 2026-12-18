@@ -1,5 +1,5 @@
-// Android Gradle sarmalayıcısı: JAVA_HOME / ANDROID_HOME yoksa geliştirme makinesi varsayılanlarını
-// dener, local.properties yoksa sdk.dir yazar, sonra gradlew'u verilen görevlerle çalıştırır.
+// Android Gradle wrapper: if JAVA_HOME / ANDROID_HOME are missing, tries the dev machine defaults;
+// if local.properties is missing, writes sdk.dir; then runs gradlew with the given tasks.
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,7 +18,7 @@ if (!env.ANDROID_HOME && env.ANDROID_SDK_ROOT) env.ANDROID_HOME = env.ANDROID_SD
 
 const localProps = join(androidDir, "local.properties");
 if (!existsSync(localProps) && env.ANDROID_HOME) {
-  // .properties biçimi: ters bölü yerine düz bölü, iki nokta kaçışlı.
+  // .properties format: forward slashes instead of backslashes, colons escaped.
   writeFileSync(localProps, `sdk.dir=${env.ANDROID_HOME.replace(/\\/g, "/").replace(/:/g, "\\:")}\n`);
 }
 

@@ -1,29 +1,29 @@
 /**
- * Ada/dünya araç panellerinin uygulama kapısı (docs/66 İP-13). UI içerik kimliği bilmez:
- * oyun özelliği paneli `open(id, { port })` ile açar; port yalnızca veri (görünüm) yayar ve
- * eylemleri alır. Aynı şekil `apps/game/src/features/*` tarafında yapısal olarak kurulur.
+ * App port for the island/world tool panels (docs/66 İP-13). The UI knows no content IDs:
+ * the game feature opens the panel with `open(id, { port })`; the port only emits data (views) and
+ * receives actions. The same shape is built structurally on the `apps/game/src/features/*` side.
  */
 
 export interface Subscribable<S> {
-  /** Abone hemen güncel görünümü alır; dönen fonksiyon aboneliği kaldırır. */
+  /** The subscriber immediately receives the current view; the returned function unsubscribes. */
   subscribe(fn: (s: S) => void): () => void;
 }
 
-// --- Arazi fırçaları (docs/17 §3.6) ---
+// --- Terrain brushes (docs/17 §3.6) ---
 
 export type TerrainToolId = "paint" | "path" | "erase" | "raise" | "lower" | "flatten" | "water" | "land";
 
 export interface TerrainToolView {
   id: TerrainToolId;
   icon: string;
-  /** Kilitliyse açan Ada Seviyesi. */
+  /** The Island Level that unlocks it, if locked. */
   locked: boolean;
   need: number;
 }
 
 export interface TerrainPaintView {
   ix: number;
-  /** CSS rengi (palet). */
+  /** CSS color (palette). */
   color: string;
   labelKey: string;
 }
@@ -35,9 +35,9 @@ export interface TerrainView {
   paint: number;
   tools: readonly TerrainToolView[];
   paints: readonly TerrainPaintView[];
-  /** Son darbede atlanan hücrelerin baskın nedeni (piktogram), yoksa null. */
+  /** Main reason for the cells skipped in the last stroke (pictogram), null if none. */
   skipped: string | null;
-  /** Darbe sürüyor mu (gösterge). */
+  /** Whether a stroke is in progress (indicator). */
   stroking: boolean;
 }
 
@@ -48,7 +48,7 @@ export interface TerrainPort extends Subscribable<TerrainView> {
   exit(): void;
 }
 
-// --- Parsel açma kartı (docs/09 §3.5) ---
+// --- Parcel unlock card (docs/09 §3.5) ---
 
 export interface ParcelCostLine {
   id: string;
@@ -60,15 +60,15 @@ export interface ParcelCardView {
   px: number;
   pz: number;
   cost: readonly ParcelCostLine[];
-  /** Gereken Ada Seviyesi ve oyuncunun seviyesi. */
+  /** Required Island Level and the player's level. */
   as: number;
   level: number;
-  /** Bekleyen kilometre taşı (varsa). */
+  /** Pending milestone (if any). */
   milestone: string | null;
   discovery: string | null;
-  /** Tüm şartlar tamam mı. */
+  /** Whether all requirements are met. */
   ready: boolean;
-  /** Açılış sonucu: hata kodu (piktogram) ya da null. */
+  /** Unlock result: error code (pictogram) or null. */
   error: string | null;
 }
 
@@ -77,14 +77,14 @@ export interface ParcelPort extends Subscribable<ParcelCardView> {
   cancel(): void;
 }
 
-// --- Keşif ödülü (docs/09 §3.8) ---
+// --- Exploration reward (docs/09 §3.8) ---
 
 export interface RewardView {
   kind: string;
   items: readonly ParcelCostLine[];
 }
 
-// --- Gök Kadranı (docs/08 §3.12) ---
+// --- Sky Dial (docs/08 §3.12) ---
 
 export type SkyPhaseChoice = "auto" | "sunrise" | "day" | "sunset" | "night";
 export type SkyWeatherChoice = "auto" | "clear" | "rain" | "fog" | "snow";
@@ -92,7 +92,7 @@ export type SkyWeatherChoice = "auto" | "clear" | "rain" | "fog" | "snow";
 export interface SkyDialView {
   phase: SkyPhaseChoice;
   weather: SkyWeatherChoice;
-  /** Şu anki (doğal ya da seçili) evre ve hava. */
+  /** Current (natural or selected) phase and weather. */
   nowPhase: string;
   nowWeather: string;
   phaseOpen: boolean;
@@ -104,7 +104,7 @@ export interface SkyPort extends Subscribable<SkyDialView> {
   setWeather(w: SkyWeatherChoice): void;
 }
 
-/** Panel argümanından port (savunmacı: yanlış argümanla panel boş çizilir). */
+/** Port from the panel argument (defensive: with a wrong argument the panel is drawn empty). */
 export function portOf<P>(args: Readonly<Record<string, unknown>>): P | null {
   const p = args["port"];
   return typeof p === "object" && p !== null && typeof (p as { subscribe?: unknown }).subscribe === "function" ? (p as P) : null;

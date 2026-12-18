@@ -4,9 +4,9 @@ import { makePseudoPack, PackLoader, TEST_LOCALES } from "../src/index";
 import { fsSource, REPO_ROOT } from "./fs-source";
 
 /**
- * `pnpm i18n:pseudo` (docs/45 §3.13): `tr`'den dört sahte dil paketi üretir. Varsayılan çıktı
- * derleme klasörüdür (yayına ve depoya girmez); `--out <klasör>` ile başka yere yazılır.
- * Oyun geliştirici derlemesinde aynı üreteci çalışma zamanında kullanır.
+ * `pnpm i18n:pseudo` (docs/45 §3.13): generates four pseudo-locale packs from `tr`. The default
+ * output is the build folder (never shipped or committed); `--out <folder>` writes elsewhere.
+ * The game's developer build uses the same generator at runtime.
  */
 
 const outArg = process.argv.indexOf("--out");

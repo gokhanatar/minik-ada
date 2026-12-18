@@ -1,6 +1,6 @@
 import { defineRecipe, faceCenterSockets, FREE_Q, keepHullSockets, um, withSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Küre: çap 16 U. Kesit açısı (90..360) portakal dilimi verir; kesik yüzler düz kapaklı.
+// Sphere: diameter 16 U. Section angle (90..360) gives an orange-slice cut; the cut faces have flat caps.
 export default defineRecipe({
   id: "part.prim.sphere_01",
   kitVer: 1,

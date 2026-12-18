@@ -1,7 +1,7 @@
 /**
- * Canlandır davranışları (docs/14 §3.9). Davranış kimliği `beh.motion.<tür>_01`; hız ve genlik
- * parametreleri 1..3 (yavaş / orta / hızlı, küçük / orta / büyük). Hareket oyun saatinden türer,
- * kayda girmez; tetik `always` (hep) ya da `tap` (adada dokununca). Animasyon matematiği render'dadır.
+ * Animate behaviors (docs/14 §3.9). Behavior ID `beh.motion.<type>_01`; speed and amplitude
+ * parameters 1..3 (slow / medium / fast, small / medium / large). Motion derives from the game clock and
+ * is never saved; the trigger is `always` or `tap` (on tap on the island). Animation math lives in render.
  */
 
 export const MOTION_KINDS = ["spin", "sway", "bounce", "blink", "toggle"] as const;
@@ -15,7 +15,7 @@ export const MOTION_ID: Readonly<Record<MotionKind, string>> = {
   toggle: "beh.motion.toggle_01",
 };
 
-/** `toggle` yalnızca dokununca; diğerleri hep. */
+/** `toggle` only on tap; the others always. */
 export const MOTION_TRIGGER: Readonly<Record<MotionKind, "always" | "tap">> = { spin: "always", sway: "always", bounce: "always", blink: "always", toggle: "tap" };
 
 export const MOTION_PARAM = { min: 1, max: 3, def: 2 } as const;

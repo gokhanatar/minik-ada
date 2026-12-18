@@ -3,8 +3,8 @@ import type { SaveRoot } from "@minik/schema";
 import type { UiCommand } from "../../types";
 
 /**
- * Geri Dönüşüm Kutusu görünümü (docs/14 §3.21): her öğe küçük resim + amblemle durur, tek
- * dokunuşla geri gelir. Süre/geri sayım yok (K15 ruhu); doluluk yalnızca sarı rozetle belli olur.
+ * Recycle Bin view (docs/14 §3.21): each item stands with a thumbnail + emblem and comes back with one
+ * tap. No time/countdown (K15 spirit); fullness shows only through a yellow badge.
  */
 
 export type TrashKind = "creation" | "plan" | "drawing" | "object" | "other";
@@ -12,20 +12,20 @@ export type TrashKind = "creation" | "plan" | "drawing" | "object" | "other";
 export interface TrashItem {
   uid: number;
   kind: TrashKind;
-  /** Küçük resim ref'i (yaratım `-<id>`, ada nesnesinde içerik kimliği); yoksa simge gösterilir. */
+  /** Thumbnail ref (creation `-<id>`, content ID for an island object); if missing, an icon is shown. */
   thumbRef: string | null;
   emblem: readonly number[] | null;
   name: string | null;
-  /** Yedek simge kavramı (küçük resim yokken). */
+  /** Fallback icon concept (when there is no thumbnail). */
   icon: string;
-  /** Geri getiren komut; tanınmayan türde null (düğme çalışmaz, soluk görünür). */
+  /** Restore command; null for an unknown type (the button does nothing and looks faded). */
   restore: UiCommand | null;
 }
 
 export interface TrashView {
   items: readonly TrashItem[];
   count: number;
-  /** Rozet sarı: kutu dolmak üzere (en eski öğeler düşecek). */
+  /** Yellow badge: the bin is almost full (the oldest items will drop out). */
   warn: boolean;
   max: number;
 }
@@ -76,13 +76,13 @@ function itemOf(root: SaveRoot, e: SaveRoot["trash"][number]): TrashItem {
   }
 }
 
-/** Yeniden eskiye: en son silinen başta. */
+/** Newest to oldest: the most recently deleted first. */
 export function selectTrash(root: SaveRoot): TrashView {
   const items = root.trash.map((e) => itemOf(root, e)).reverse();
   return { items, count: items.length, warn: items.length >= TRASH_WARN, max: TRASH_MAX };
 }
 
-/** Geri getirme reddinin kullanıcıya gösterilecek anahtarı. */
+/** Key shown to the user when a restore is rejected. */
 export function restoreErrorKey(code: string): string {
   return code === "not_in_trash" ? "ui.trash.error.gone" : "ui.trash.error.blocked";
 }

@@ -1,8 +1,8 @@
 import type { Shape } from "../icons/shapes";
 
 /**
- * Kamera düğmelerinin geometrik yedek ikonları (docs/35 §3.9 grameri): çevir, yakınlaş/uzaklaş,
- * eğ, odakla. Etiketler `locales/tr/ui/ux.json` (erişilebilirlik adı; görünür yazı yok).
+ * Geometric fallback icons for the camera buttons (docs/35 §3.9 grammar): rotate, zoom in/out,
+ * tilt, focus. Labels live in `locales/tr/ui/ux.json` (accessible name; no visible text).
  */
 
 interface Entry {

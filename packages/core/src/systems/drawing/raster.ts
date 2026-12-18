@@ -2,20 +2,20 @@ import { deflateSync, inflateSync } from "fflate";
 import { fromBase64, toBase64 } from "../../shared/terrain";
 
 /**
- * Resim Tahtası rasterleştirme (docs/14 §3.8): saf, tamsayı. Tuval 64x64; piksel değeri -1
- * (saydam) veya palet rengi (ColorIx 0..255). Bir çizimde en çok 15 farklı renk.
+ * Drawing Board rasterization (docs/14 §3.8): pure, integer. Canvas 64x64; pixel value -1
+ * (transparent) or a palette color (ColorIx 0..255). At most 15 distinct colors per drawing.
  *
- * Kayıt biçimi (base64): [biçim][iç]. biçim 1 = düz, 2 = deflate'li iç. İç: [n, pal[0..n),
- * kip, gövde]; yerel indeks 0 saydam, i = pal[i-1] (pal artan sıralı, yalnızca kullanılanlar:
- * aynı resim -> aynı bayt). kip 0 RLE: bayt b, üst 4 bit yerel indeks, alt 4 bit L; L < 15 ise
- * koşu L+1, L = 15 ise koşu 16 + sonraki bayt (16..271). kip 1: piksel başına 4 bit, üst yarım önce.
+ * Save format (base64): [format][inner]. format 1 = plain, 2 = deflated inner. Inner: [n, pal[0..n),
+ * mode, body]; local index 0 is transparent, i = pal[i-1] (pal ascending, only colors in use:
+ * same image -> same bytes). mode 0 RLE: byte b, upper 4 bits local index, lower 4 bits L; if L < 15
+ * run L+1, if L = 15 run 16 + next byte (16..271). mode 1: 4 bits per pixel, upper nibble first.
  */
 
 export const SIZE = 64;
 export const PIXELS = SIZE * SIZE;
 export const MAX_COLORS = 15;
 export const BRUSH_SIZES = [3, 5, 9] as const;
-/** Damga yarıçapları (3 boy). */
+/** Stamp radii (3 sizes). */
 export const STAMP_RADII = [4, 7, 11] as const;
 
 export type Pixels = Int16Array;
@@ -27,7 +27,7 @@ const INNER_MAX = 2 + MAX_COLORS + PIXELS * 2;
 
 export const blankPixels = (): Pixels => new Int16Array(PIXELS).fill(-1);
 
-/** Kullanılan renkler (artan). */
+/** Colors in use (ascending). */
 export function colorsOf(px: Pixels): number[] {
   const seen = new Set<number>();
   for (let i = 0; i < PIXELS; i++) if (px[i]! >= 0) seen.add(px[i]!);
@@ -54,7 +54,7 @@ function encodeInner(px: Pixels, pal: number[]): number[] {
   return [...head, 1, ...nib];
 }
 
-/** Pikselleri kayıt metnine çevirir; 15 renk aşılırsa null. */
+/** Converts pixels to save text; null if more than 15 colors. */
 export function encodeDrawing(px: Pixels): string | null {
   const pal = colorsOf(px);
   if (pal.length > MAX_COLORS) return null;
@@ -64,7 +64,7 @@ export function encodeDrawing(px: Pixels): string | null {
   return toBase64(out);
 }
 
-/** Kayıt metninden pikseller; bozuk/kanonik olmayan girdi null. */
+/** Pixels from save text; null for corrupt/non-canonical input. */
 export function decodeDrawing(data: string): Pixels | null {
   const bytes = fromBase64(data);
   if (!bytes || bytes.length < 2) return null;
@@ -110,7 +110,7 @@ export function decodeDrawing(data: string): Pixels | null {
   return px;
 }
 
-/** Simetri (docs/14 §3.8): 0 yok, 1 dikey ayna (x), 2 yatay ayna (y), 3 dörtlü. */
+/** Symmetry (docs/14 §3.8): 0 none, 1 vertical mirror (x), 2 horizontal mirror (y), 3 four-way. */
 export function mirrorPoints(points: ReadonlyArray<readonly [number, number]>, sym: Sym): Array<Array<[number, number]>> {
   const base = points.map(([x, y]) => [x, y] as [number, number]);
   const out = [base];
@@ -122,7 +122,7 @@ export function mirrorPoints(points: ReadonlyArray<readonly [number, number]>, s
   return out;
 }
 
-/** Kalın yuvarlak fırça: çapı `size` olan disk, merkez pikselde (4(dx²+dy²) <= size²). */
+/** Thick round brush: a disc of diameter `size`, centered on the pixel (4(dx²+dy²) <= size²). */
 function disc(px: Pixels, cx: number, cy: number, size: number, value: number): void {
   const r = size >> 1;
   const lim = size * size;
@@ -137,7 +137,7 @@ function disc(px: Pixels, cx: number, cy: number, size: number, value: number): 
   }
 }
 
-/** Bresenham: ardışık örnekler arası boşluk kalmaz. */
+/** Bresenham: no gaps between consecutive samples. */
 function line(x0: number, y0: number, x1: number, y1: number, plot: (x: number, y: number) => void): void {
   const dx = Math.abs(x1 - x0);
   const dy = -Math.abs(y1 - y0);
@@ -159,7 +159,7 @@ function line(x0: number, y0: number, x1: number, y1: number, plot: (x: number, 
   }
 }
 
-/** Damga şekilleri: (dx, dy, r) -> içeride mi. y aşağı doğru artar. */
+/** Stamp shapes: (dx, dy, r) -> inside or not. y grows downward. */
 export const STAMPS: ReadonlyArray<(dx: number, dy: number, r: number) => boolean> = [
   // 0 daire
   (dx, dy, r) => dx * dx + dy * dy <= r * r,
@@ -167,11 +167,11 @@ export const STAMPS: ReadonlyArray<(dx: number, dy: number, r: number) => boolea
   (dx, dy, r) => Math.abs(dx) <= r && Math.abs(dy) <= r,
   // 2 karo
   (dx, dy, r) => Math.abs(dx) + Math.abs(dy) <= r,
-  // 3 üçgen (sivri uç yukarı)
+  // 3 triangle (point up)
   (dx, dy, r) => dy <= r && 2 * Math.abs(dx) <= dy + r,
-  // 4 yıldız (dört kollu)
+  // 4 star (four-armed)
   (dx, dy, r) => 3 * Math.abs(dx) + Math.abs(dy) <= r + 1 || Math.abs(dx) + 3 * Math.abs(dy) <= r + 1,
-  // 5 kalp: iki daire + aşağı üçgen
+  // 5 heart: two circles + downward triangle
   (dx, dy, r) => {
     const c = Math.max(1, r >> 1);
     const top = (dx + c) * (dx + c) + (dy + (c >> 1)) * (dy + (c >> 1)) <= c * c || (dx - c) * (dx - c) + (dy + (c >> 1)) * (dy + (c >> 1)) <= c * c;
@@ -206,11 +206,11 @@ export interface StrokeSpec {
   size: number;
   points: ReadonlyArray<readonly [number, number]>;
   sym: Sym;
-  /** Verilirse fırça yerine her noktaya damga basılır. */
+  /** If given, a stamp is placed at each point instead of the brush. */
   stamp?: { shape: number; size: number };
 }
 
-/** Toplu nokta dizisi -> yeni piksel dizisi (girdi değişmez). */
+/** Batch point array -> new pixel array (the input is not modified). */
 export function rasterStroke(src: Pixels, s: StrokeSpec): Pixels {
   const px = src.slice();
   const v = s.color ?? -1;
@@ -227,7 +227,7 @@ export function rasterStroke(src: Pixels, s: StrokeSpec): Pixels {
   return px;
 }
 
-/** Kova: 4 komşulu taşma dolgusu (docs/14 §3.8). */
+/** Bucket: 4-connected flood fill (docs/14 §3.8). */
 export function floodFill(src: Pixels, x: number, y: number, color: number | null): Pixels {
   const px = src.slice();
   const v = color ?? -1;

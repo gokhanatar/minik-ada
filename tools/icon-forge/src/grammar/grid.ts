@@ -1,4 +1,4 @@
-// Çizim grameri sabitleri (docs/35 §3.9). Birim = tuvalin 1/48'i.
+// Drawing grammar constants (docs/35 §3.9). Unit = 1/48 of the canvas.
 export const GRID = 48;
 export const SAFE_MIN = 4;
 export const SAFE_MAX = 44;
@@ -15,7 +15,7 @@ export const WEDGE_RADII = [2, 4] as const;
 
 export type Radius = (typeof RADIUS_FAMILY)[number] | "full";
 
-/** rbox köşe yarıçapı kısa kenara göre (docs/35 §3.9). */
+/** rbox corner radius relative to the short side (docs/35 §3.9). */
 export function radiusFor(shortSide: number): number {
   if (shortSide <= 8) return 2;
   if (shortSide <= 16) return 4;
@@ -23,7 +23,7 @@ export function radiusFor(shortSide: number): number {
   return 12;
 }
 
-/** Izgara hizası: değer 0.5 birimin katı mı. */
+/** Grid alignment: whether the value is a multiple of 0.5 units. */
 export function onHalfGrid(v: number): boolean {
   return Math.abs(v * 2 - Math.round(v * 2)) < 1e-6;
 }

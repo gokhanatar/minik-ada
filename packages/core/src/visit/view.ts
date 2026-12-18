@@ -4,9 +4,9 @@ import type { IslandSnapshot, SnapshotName } from "../save/snapshot-island";
 import { deepFreeze } from "../shared/invariants";
 
 /**
- * Salt-okunur ziyaret görünüm modeli (docs/29 §3.3, docs/46 §3.6 "ziyaret modu ayrı salt-okunur
- * depo örneği"). Anlık görüntüden render girdisi üretir; komut hattı yoktur, oyuncu durumuna
- * dokunmaz. Kimlikler çözülmüş metin olarak verilir (görünüm kimlik tablosu bilmez).
+ * Read-only visit view model (docs/29 §3.3, docs/46 §3.6 "visit mode is a separate read-only
+ * store instance"). Produces render input from a snapshot; there is no command pipeline and it does not touch
+ * player state. IDs are given as resolved text (the view does not know the ID table).
  */
 
 export interface VisitObject {
@@ -20,7 +20,7 @@ export interface VisitObject {
 }
 
 export interface VisitView {
-  /** Mevcut ada görünümünün (`IslandView.build`) girdisiyle aynı şekil. */
+  /** Same shape as the input of the current island view (`IslandView.build`). */
   island: Island;
   objects: readonly VisitObject[];
   buildings: readonly { uid: number; id: string; level: number }[];

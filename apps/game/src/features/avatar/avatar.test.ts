@@ -39,7 +39,7 @@ function fresh(): SaveRoot {
   return createProfile({ playerId: "p", deviceId: "d", createdAt: 0, seed: 1, contentVersion: "t", appBuild: 1, manifestHash: "" });
 }
 
-/** Nesneleri ekler (idTable'a kimlik yazar). Konum hücre merkezine göre U. */
+/** Adds objects (writes IDs to idTable). Position in U relative to the cell center. */
 function withObjects(root: SaveRoot, objs: Array<[uid: number, ref: string, cx: number, cz: number, yaw?: number]>): SaveRoot {
   const idTable = [...root.idTable];
   const tuples: IslandObjectTuple[] = objs.map(([uid, ref, cx, cz, yaw]) => {
@@ -70,7 +70,7 @@ describe("avatar nav", () => {
   });
 
   it("katı nesnenin hücresine girmez, etrafından dolaşır", () => {
-    // Duvar: x = 2 sütunu z = -8..6 boyunca (z = 7 açık).
+    // Wall: column x = 2 along z = -8..6 (z = 7 open).
     const objs: Array<[number, string, number, number]> = [];
     for (let z = -8; z <= 6; z++) objs.push([100 + z + 8, TREE, 2, z]);
     const root = withObjects(fresh(), objs);
@@ -78,7 +78,7 @@ describe("avatar nav", () => {
     expect(nav.walkable([2, 0])).toBe(false);
     const r = nav.route({ x: 0.5, z: 0.5 }, { x: 4.5, z: 0.5 })!;
     expect(r.partial).toBe(false);
-    // Ara noktalar arasındaki her örnek yürünebilir hücrede.
+    // Every sample between waypoints is on a walkable cell.
     let prev = { x: 0.5, z: 0.5 };
     for (const p of r.points) {
       for (let k = 0; k <= 20; k++) {
@@ -97,7 +97,7 @@ describe("avatar nav", () => {
     const cells = nav.approachCells({ x: 0.5, z: 0.5 }, [[3, 3]]);
     expect(cells.length).toBe(8);
     expect(cells.every((c) => !(c[0] === 3 && c[1] === 3) && nav.walkable(c))).toBe(true);
-    // En yakın (çapraz 2,2), sonra dik komşular.
+    // Nearest (diagonal 2,2), then the orthogonal neighbors.
     expect(cells[0]).toEqual([2, 2]);
     expect(cells.slice(1, 3).sort()).toEqual([[2, 3], [3, 2]]);
   });
@@ -109,7 +109,7 @@ describe("avatar points", () => {
     const pts = playerPoints(root, content);
     expect(pts.map((p) => p.id)).toEqual(["p0"]);
     const p = pts[0]!;
-    // Pivot (1, 0.5) m; yerel (-5, 0) U, yaw 90: x' = x cos + z sin = 0, z' = z cos - x sin = 5 U.
+    // Pivot (1, 0.5) m; local (-5, 0) U, yaw 90: x' = x cos + z sin = 0, z' = z cos - x sin = 5 U.
     expect(p.x).toBeCloseTo(1, 5);
     expect(p.z).toBeCloseTo(0.5 + 5 / 16, 5);
     expect(p.y).toBeCloseTo(7 / 16, 5);

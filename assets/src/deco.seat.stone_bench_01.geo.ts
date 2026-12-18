@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Taş bank: iki tombul taş blok üstünde kalın taş levha, isteğe bağlı yosun lekesi.
+// Stone bench: thick stone slab on two chubby stone blocks, optional moss patch.
 export default defineRecipe({
   id: "deco.seat.stone_bench_01",
   kitVer: 1,

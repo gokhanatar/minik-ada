@@ -38,42 +38,42 @@ import {
 import type { IslandObjectTuple } from "@minik/schema";
 
 /**
- * Ada yerleştirme denetleyicisi (docs/19 §3.3–3.5, docs/15 §3.4): jest niyetlerini seçime,
- * hayalete ve komutlara çevirir. Geçersiz aday asla duruma yazılmaz; hayalet olarak kalır ve
- * düzeltmeler sunulur (plan §4.3). Her jest tek komuttur (tek geri al adımı, plan §4.10).
+ * Island placement controller (docs/19 §3.3-3.5, docs/15 §3.4): turns gesture intents into selection,
+ * ghosts and commands. An invalid candidate is never written to state; it stays as a ghost and
+ * fixes are offered (plan §4.3). Every gesture is a single command (a single undo step, plan §4.10).
  *
- * Hızlı kurma araçları (plan §13 madde 12–13, docs/16 §3.5–3.7):
- * - Dizi kipi: dizilebilir hayaleti sürüklemek çizgi boyunca parçalar dizer; bırakınca tek
- *   `core.batch`. Doğrusal ailede (çit) kip varsayılan açık ve parçalar yöne bakar.
- * - Döndürme oturumu: halka tutamacı, iki parmak burma ve basılı tutulan döndür düğmesi aynı
- *   önizlemeyi sürer (adıma yumuşak snap, 15 derecede titreşim tıkı); bırakınca tek komut.
- * - Art arda koy: onaydan sonra hayalet aynı nesneyle elde kalır, bir adım ötede; zemine her
- *   dokunuş bir tane daha koyar. "Çoğalt" son iki yerleştirmenin adımını izler.
+ * Quick build tools (plan §13 items 12-13, docs/16 §3.5-3.7):
+ * - Line mode: dragging a lineable ghost lays parts along the line; on release a single
+ *   `core.batch`. For a linear family (fence) the mode is on by default and the parts face the direction.
+ * - Rotate session: the ring handle, two-finger twist and the held rotate button drive the same
+ *   preview (soft snap to the step, a haptic tick every 15 degrees); a single command on release.
+ * - Repeat place: after confirming, the ghost stays in hand with the same object, one step further; every
+ *   tap on the ground places one more. "Duplicate" follows the step of the last two placements.
  *
- * Arayüz katmanının kullandığı kesin API: beginPlace, confirm, cancel, applyFix, rotate,
+ * Exact API used by the UI layer: beginPlace, confirm, cancel, applyFix, rotate,
  * duplicate, raise, remove, select, onStatus, rotateBegin/rotateBy/rotateEnd/rotateHold,
  * setLineMode, setRepeat, setFaceDir, onAnchor.
  */
 
 export interface PlacementStatusInfo {
   status: string;
-  /** Neden kodları (doğrulayıcı `reasons[].code` veya komut ret kodu). */
+  /** Reason codes (validator `reasons[].code` or the command rejection code). */
   reasons: string[];
-  /** Tek dokunuş düzeltme türleri (`applyFix(index)` sırası): nudgeToValid | dropToGround | rotate90. */
+  /** Single-tap fix kinds (order of `applyFix(index)`): nudgeToValid | dropToGround | rotate90. */
   fixes: string[];
   selected: number | null;
-  /** Yeni yerleştirilen nesnenin tanım kimliği (beginPlace / duplicate); taşımada null. */
+  /** Definition ID of the newly placed object (beginPlace / duplicate); null when moving. */
   placing: string | null;
-  /** Elde dizilebilir yeni nesne var (dizi kipi düğmesi görünür). */
+  /** A lineable new object is in hand (the line mode button is visible). */
   lineable: boolean;
   lineMode: boolean;
   repeat: boolean;
   faceDir: boolean;
-  /** Çizilen dizi: konacak (geçerli + malzemesi yeten) ve toplam parça. */
+  /** The drawn line: parts to place (valid + enough materials) and the total. */
   line: { count: number; total: number } | null;
 }
 
-/** Halka tutamacının ekran çapası (CSS px): nesnenin taban merkezi ve halka yarıçapı. */
+/** Screen anchor of the ring handle (CSS px): the object's base center and the ring radius. */
 export interface PlacementAnchor {
   x: number;
   y: number;
@@ -82,14 +82,14 @@ export interface PlacementAnchor {
 
 export type HapticKind = "tick" | "pickup" | "place";
 
-/** Sürüklenen nesnenin parmak üstü ofseti (docs/19 §3.2), dp. */
+/** Above-finger offset of the dragged object (docs/19 §3.2), dp. */
 export const FINGER_OFFSET = 48;
 export const FINGER_OFFSET_EASY = 64;
 const OFFSET_RAMP_MS = 120;
 const TOP_EDGE = 96;
-/** Basılı tutulan döndür düğmesinin hızı (derece / sn). */
+/** Speed of the held rotate button (degrees / s). */
 const HOLD_DEG_PER_S = 120;
-/** "Yöne bak": yönün güncellenmesi için gereken sürükleme (U). */
+/** "Face direction": drag distance needed to update the direction (U). */
 const FACE_MIN_U = 12;
 const SIKKE = "cur.soft.sikke_01";
 
@@ -109,7 +109,7 @@ interface Ghost {
   result: ValidationResult;
   carry: boolean;
   drag: Drag | null;
-  /** Son komut reddinin kodları (ör. malzeme yetersiz). */
+  /** Codes of the last command rejection (e.g. insufficient materials). */
   rejected: string[];
 }
 
@@ -133,7 +133,7 @@ interface RotateSession {
   base: number;
   raw: number;
   before: Transform;
-  /** Seçili nesne için oturumun açtığı taşıma hayaleti (bitince komut ya da düşer). */
+  /** The move ghost opened by the session for the selected object (on completion it becomes a command or is dropped). */
   created: boolean;
   hold: 0 | 1 | -1;
 }
@@ -148,7 +148,7 @@ export interface PlacementControllerOptions {
   selection: SelectionView;
   machine: GestureMachine;
   easy: boolean;
-  /** Ekranın canlı boyutu (CSS px = dp). */
+  /** Live screen size (CSS px = dp). */
   viewport: () => { width: number; height: number };
   now?: () => number;
   haptic?: (kind: HapticKind) => void;
@@ -174,9 +174,9 @@ export class PlacementController {
   private twistDeg = 0;
   private repeat = false;
   private faceDir = false;
-  /** Tanım başına dizi kipi tercihi; yoksa doğrusal aile (çit) için açık. */
+  /** Line mode preference per definition; if absent, on for a linear family (fence). */
   private readonly lineModes = new Map<string, boolean>();
-  /** Son yeni yerleştirme ve aynı nesnede iki yerleştirme arası adım (çoğalt / art arda koy). */
+  /** Last new placement and the step between two placements of the same object (duplicate / repeat place). */
   private lastPlaced: { ref: string; x: number; z: number } | null = null;
   private lastStep: { ref: string; dx: number; dz: number } | null = null;
   private anchor: PlacementAnchor | null = null;
@@ -196,11 +196,11 @@ export class PlacementController {
     this.unsub = o.store.subscribe(() => this.onState());
   }
 
-  // ---------------------------------------------------------------- arayüz API'si
+  // ---------------------------------------------------------------- UI API
 
-  /** Katalogdan yeni nesne: ekran ortasında hayalet; onay düğmesiyle yerleşir. */
+  /** New object from the catalog: a ghost in the middle of the screen; placed with the confirm button. */
   beginPlace(ref: string): void {
-    // Kök verilir: yaratım (`-<id>`) uzayı kayıttadır, bina gerçek seviyesiyle okunur.
+    // The root is passed in: the creation (`-<id>`) space is in the save, and a building is read with its real level.
     const sp = spatialOf(this.o.content, ref, undefined, this.o.store.getRoot());
     if (!sp) return;
     this.endLine();
@@ -209,7 +209,7 @@ export class PlacementController {
     const c = this.centerGround();
     const t: Transform = { pos: [c.x, 0, c.z], yaw: 0, scale: [4, 4, 4] };
     if (this.lineDef(ref)) {
-      // Dizilebilir nesne ızgaraya oturur: dizi parçaları hücre hücre hizalı başlasın.
+      // A lineable object snaps to the grid: so line parts start aligned cell by cell.
       t.pos[0] = snapToGrid(c.x, sp.footprint.w);
       t.pos[2] = snapToGrid(c.z, sp.footprint.d);
     }
@@ -219,7 +219,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Hayaleti onayla (yalnızca VALID / WARNING / OVERLAPPING). */
+  /** Confirm the ghost (only VALID / WARNING / OVERLAPPING). */
   confirm(): void {
     const g = this.ghost;
     if (!g) return;
@@ -228,7 +228,7 @@ export class PlacementController {
     else this.refresh();
   }
 
-  /** Hayaleti bırak (taşımada nesne eski yerinde kalır); hayalet yoksa seçimi kaldır. */
+  /** Drop the ghost (when moving, the object stays where it was); without a ghost, clear the selection. */
   cancel(): void {
     this.o.machine.cancelCarry();
     this.rot = null;
@@ -238,7 +238,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** `fixes[index]` dönüşümünü uygula; taşımada geçerliyse tek komutla yazılır (docs/15 §3.5). */
+  /** Apply the `fixes[index]` transform; when moving, it is written as a single command if valid (docs/15 §3.5). */
   applyFix(index: number): void {
     const g = this.ghost;
     const fix = g?.result.fixes[index];
@@ -251,13 +251,13 @@ export class PlacementController {
     else this.refresh();
   }
 
-  /** Döndür (tek dokunuş): tanımın adımının 45'e yuvarlanmışı; seçili nesnede geçerliyse tek komut. */
+  /** Rotate (single tap): the definition's step rounded to 45; a single command on the selected object if valid. */
   rotate(dir: 1 | -1): void {
     if (this.rot) return;
     this.transformTarget((t, step) => ({ ...t, yaw: wrapDeg(t.yaw + dir * step) }));
   }
 
-  /** Döndürme oturumu başlat (halka tutamacı, burma, basılı tutma). */
+  /** Start a rotate session (ring handle, twist, long press). */
   rotateBegin(): boolean {
     if (this.rot || this.line) return !!this.rot;
     let created = false;
@@ -275,7 +275,7 @@ export class PlacementController {
     return true;
   }
 
-  /** Oturum başından bu yana açı farkı (derece, saat yönü +): önizleme, adıma yumuşak snap. */
+  /** Angle delta since the session started (degrees, clockwise +): preview, soft snap to the step. */
   rotateBy(deltaDeg: number): void {
     const r = this.rot;
     const g = this.ghost;
@@ -291,7 +291,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Oturumu bitir: seçili nesnede geçerliyse tek `island.moveObjects` (yaw ile). */
+  /** End the session: a single `island.moveObjects` (with yaw) on the selected object if valid. */
   rotateEnd(): void {
     const r = this.rot;
     const g = this.ghost;
@@ -312,7 +312,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** İkinci parmak / iptal: önizleme geri alınır. */
+  /** Second finger / cancel: the preview is reverted. */
   rotateCancel(): void {
     const r = this.rot;
     const g = this.ghost;
@@ -326,22 +326,22 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Döndür düğmesi basılı: oyun döngüsünde sürekli döner (zamanlayıcı yok); bırakınca tek komut. */
+  /** Rotate button held: rotates continuously in the game loop (no timers); a single command on release. */
   rotateHold(dir: 1 | -1, active: boolean): void {
     if (active) {
       if (this.rotateBegin() && this.rot) this.rot.hold = dir;
     } else if (this.rot?.hold) this.rotateEnd();
   }
 
-  /** Yükseklik (U). Zemin nesnesi için y != 0 FLOATING'dir; "yere indir" düzeltmesi gelir. */
+  /** Height (U). For a ground object y != 0 is FLOATING; the "drop to ground" fix is offered. */
   raise(dy: number): void {
     this.transformTarget((t) => ({ ...t, pos: [t.pos[0], Math.max(-64, Math.min(1023, t.pos[1] + Math.round(dy))), t.pos[2]] }));
   }
 
   /**
-   * Seçili nesnenin (veya hayaletin) kopyası bir adım ötede hayalet olarak belirir. Adım, aynı
-   * nesnenin son iki yerleştirmesi arasındaki fark (çit/çiçek sırası sürer); yoksa nesnenin
-   * kendi yönünde ayak izi kadar.
+   * A copy of the selected object (or the ghost) appears as a ghost one step away. The step is the difference
+   * between the last two placements of the same object (a fence/flower row continues); otherwise one footprint
+   * in the object's own direction.
    */
   duplicate(): void {
     const src = this.ghost ? { ref: this.ghost.ref, t: this.ghost.t } : this.selectedRefT();
@@ -362,7 +362,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Seçili nesneyi kaldır: "store" envantere (malzeme iadesi), "trash" Geri Dönüşüm Kutusu. */
+  /** Remove the selected object: "store" to inventory (material refund), "trash" to the Recycle Bin. */
   remove(mode: "store" | "trash"): void {
     if (this.ghost?.kind === "new") {
       this.cancel();
@@ -393,7 +393,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Dizi kipi aç/kapa (elde dizilebilir yeni nesne varken; tanım başına hatırlanır). */
+  /** Toggle line mode (while a lineable new object is in hand; remembered per definition). */
   setLineMode(on: boolean): void {
     const g = this.ghost;
     if (!g || !this.lineDef(g.ref)) return;
@@ -401,13 +401,13 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Art arda koy kipi: onaydan sonra hayalet aynı nesneyle elde kalır. */
+  /** Repeat place mode: after confirming, the ghost stays in hand with the same object. */
   setRepeat(on: boolean): void {
     this.repeat = on;
     this.refresh();
   }
 
-  /** "Yöne bak": sürüklenen nesne sürükleme yönüne döner (doğrusal ailede dizerken kendiliğinden). */
+  /** "Face direction": the dragged object turns toward the drag direction (automatically when laying a linear family). */
   setFaceDir(on: boolean): void {
     this.faceDir = on;
     this.refresh();
@@ -419,16 +419,16 @@ export class PlacementController {
     return () => this.listeners.delete(cb);
   }
 
-  /** Halka tutamacının ekran çapası; kamera oynadıkça karede güncellenir (değişince bildirilir). */
+  /** Screen anchor of the ring handle; updated per frame as the camera moves (notified on change). */
   onAnchor(cb: (a: PlacementAnchor | null) => void): () => void {
     this.anchorListeners.add(cb);
     cb(this.anchor);
     return () => this.anchorListeners.delete(cb);
   }
 
-  // ---------------------------------------------------------------- girdi
+  // ---------------------------------------------------------------- input
 
-  /** Pointer iniş noktasında ne var (docs/19 §3.4 öncelik sırası). */
+  /** What is at the pointer-down point (docs/19 §3.4 priority order). */
   classify(p: Point): Target {
     this.syncProjector();
     const ray = this.proj.ray(p.x, p.y);
@@ -444,7 +444,7 @@ export class PlacementController {
     return "object";
   }
 
-  /** Niyeti işle; kamera niyetleri (ve çift dokunuş odaklaması) çağırana kalır. */
+  /** Process the intent; camera intents (and double-tap focus) are left to the caller. */
   handleIntent(i: Intent): boolean {
     const now = this.now();
     switch (i.type) {
@@ -533,10 +533,10 @@ export class PlacementController {
   private carryPending: number | null = null;
 
   private onTap(at: Point, target: Target, double: boolean): boolean {
-    if (double) return false; // ilk dokunuş zaten seçti; odaklama kameraya
+    if (double) return false; // the first tap already selected; focusing is the camera's job
     const g = this.ghost;
     if (target === "object") {
-      // Hayalet varken başka nesneye dokunuş yok sayılır (docs/19 §3.4).
+      // While a ghost exists, taps on other objects are ignored (docs/19 §3.4).
       if (g) return true;
       const uid = this.pickAt(at);
       this.setSelected(uid);
@@ -546,11 +546,11 @@ export class PlacementController {
     }
     if (target === "selected") {
       if (!g && this.selected !== null && this.o.easy) this.beginCarry(at, this.selected);
-      // Art arda koy: hayalete dokunmak da bir tane koyar.
+      // Place in a row: tapping the ghost also places one.
       else if (g?.kind === "new" && this.repeat) this.confirm();
       return true;
     }
-    // Zemin: hayalet varsa oraya taşı (dokun-bırak); art arda kipte doğrudan koy. Yoksa seçimi bırak.
+    // Ground: if there is a ghost, move it there (tap-to-drop); in repeat mode place directly. Otherwise release the selection.
     if (g) {
       const gp = this.ground(at);
       if (gp) this.setPos(gp.x, gp.z, this.lineDef(g.ref) !== null);
@@ -563,14 +563,14 @@ export class PlacementController {
     return true;
   }
 
-  /** Dokun-al (docs/19 satır 34): nesne ekran ortasında süzülür, sonraki dokunuş bırakır. */
+  /** Tap-to-pick (docs/19 row 34): the object floats at the center of the screen, the next tap drops it. */
   private beginCarry(at: Point, uid: number): void {
     this.carryPending = uid;
     for (const i of this.o.machine.beginCarry(at)) this.handleIntent(i);
     this.carryPending = null;
   }
 
-  // ---------------------------------------------------------------- dizi kipi
+  // ---------------------------------------------------------------- array mode
 
   private lineDef(ref: string): { spacing: number; linear: boolean } | null {
     const d = this.o.content.get<LineDef>(ref);
@@ -593,7 +593,7 @@ export class PlacementController {
     const quarter = g.t.yaw % 180 !== 0;
     const sx = snapToGrid(g.t.pos[0], quarter ? sp.footprint.d : sp.footprint.w);
     const sz = snapToGrid(g.t.pos[2], quarter ? sp.footprint.w : sp.footprint.d);
-    // Aralık ayak izinden kısa olamaz; çapraz bacak yalnızca adımı 45 ve altı olan tanımda.
+    // The spacing cannot be shorter than the footprint; a diagonal leg only for definitions with a step of 45 or less.
     const spacing = Math.max(def.spacing, sp.footprint.w * 16, sp.footprint.d * 16);
     this.line = {
       builder: new LineBuilder({ x: sx, z: sz }, { spacing, diagonal: sp.rotation.step <= 45, max: DEFAULT_LIMITS.batchMax }),
@@ -623,7 +623,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Her parça ayrı doğrulanır; geçersizler atlanır, malzeme/bütçe yetmeyenler soluk kalır. */
+  /** Each part is validated separately; invalid ones are skipped, those lacking materials/budget stay faded. */
   private evalLine(list: ReadonlyArray<{ x: number; z: number; yaw: number | null }>): void {
     const l = this.line;
     const g = this.ghost;
@@ -638,7 +638,7 @@ export class PlacementController {
       if (!v) {
         let t: Transform = { pos: [p.x, g.t.pos[1], p.z], yaw, scale: [g.t.scale[0], g.t.scale[1], g.t.scale[2]] };
         let r = validatePlacement(root, this.o.content, { ref: l.ref, transform: t }, { fast: true });
-        // Yükseltilmiş zeminde parça seviyesine iner (aynı hücre yüksekliği docs/17).
+        // On raised ground the part drops to that level (same cell height, docs/17).
         const drop = CONFIRMABLE.has(r.status) ? undefined : r.fixes.find((f) => f.kind === "dropToGround");
         if (drop) {
           t = { ...t, pos: [t.pos[0], drop.transform.pos[1], t.pos[2]] };
@@ -654,7 +654,7 @@ export class PlacementController {
     });
   }
 
-  /** Bırakış: geçerli ve malzemesi yeten parçalar tek `core.batch` (tek geri al adımı). */
+  /** Release: valid parts with enough materials go into a single `core.batch` (a single undo step). */
   private commitLine(): void {
     const l = this.line;
     const g = this.ghost;
@@ -673,7 +673,7 @@ export class PlacementController {
       return;
     }
     this.o.haptic?.("place");
-    // Hayalet elde kalır: son parçanın bir adım ötesinde, son yönle (çizgi kaldığı yerden sürer).
+    // The ghost stays in hand: one step past the last part, in the last direction (the line continues where it left off).
     const last = put[put.length - 1]!.t;
     const prev = put.length > 1 ? put[put.length - 2]!.t : null;
     let dx = prev ? last.pos[0] - prev.pos[0] : 0;
@@ -693,7 +693,7 @@ export class PlacementController {
     this.o.lineGhost?.hide();
   }
 
-  /** Eldeki bakiyeyle kaç tane konabilir (hazır kopya + tarif + Detay Puanı bütçesi). */
+  /** How many can be placed with the current balance (ready copies + recipe + Detail Points budget). */
   private affordable(ref: string): number {
     const root = this.o.store.getRoot();
     const c = this.o.content;
@@ -712,14 +712,14 @@ export class PlacementController {
     return Math.max(0, k);
   }
 
-  /** Bir adım: aynı nesnenin son adımı, yoksa yaw yönünde `len` (yerel +x -> (cos, -sin)). */
+  /** One step: the same object's last step, otherwise `len` in the yaw direction (local +x -> (cos, -sin)). */
   private stepFor(ref: string, yaw: number, len: number): [number, number] {
     if (this.lastStep?.ref === ref) return [this.lastStep.dx, this.lastStep.dz];
     const r = (yaw * Math.PI) / 180;
     return [Math.round(Math.cos(r) * len), Math.round(-Math.sin(r) * len)];
   }
 
-  // ---------------------------------------------------------------- hayalet
+  // ---------------------------------------------------------------- ghost
 
   private startMove(uid: number, at: Point | null, now: number, carry: boolean): void {
     const tuple = this.tuple(uid);
@@ -756,7 +756,7 @@ export class PlacementController {
     };
   }
 
-  /** Işın parmaktan değil ofsetli noktadan; ofset 120 ms'de gelir, üst kenarda söner (docs/19 §3.5). */
+  /** The ray comes from the offset point, not the finger; the offset ramps in over 120 ms and fades at the top edge (docs/19 §3.5). */
   private offsetPoint(at: Point, elapsed: number): Point {
     const full = this.o.easy ? FINGER_OFFSET_EASY : FINGER_OFFSET;
     const off = full * Math.min(1, elapsed / OFFSET_RAMP_MS) * Math.max(0, Math.min(1, at.y / TOP_EDGE));
@@ -772,7 +772,7 @@ export class PlacementController {
     if (!gp) return;
     let turned = false;
     if (this.faceDir) {
-      // Yöne bak: nesne sürükleme yönüne döner (adıma oturur; kısa titremelerde değişmez).
+      // Face direction: the object turns toward the drag direction (snaps to the step; unchanged by short jitters).
       const vx = (gp.x + d.grabX) * 16 - d.before.pos[0];
       const vz = (gp.z + d.grabZ) * 16 - d.before.pos[2];
       if (Math.hypot(vx, vz) >= FACE_MIN_U) {
@@ -789,7 +789,7 @@ export class PlacementController {
     }
   }
 
-  /** Konumu (m) ızgaraya oturt; nicemlenmiş dönüşüm değiştiyse hızlı doğrula (docs/15 §3.4.3). */
+  /** Snap the position (m) to the grid; if the quantized transform changed, validate quickly (docs/15 §3.4.3). */
   private setPos(xm: number, zm: number, cellSnap = false): boolean {
     const g = this.ghost;
     if (!g) return false;
@@ -811,7 +811,7 @@ export class PlacementController {
     const g = this.ghost;
     if (!g) return;
     this.validate(false);
-    // Taşıma geçerliyse doğrudan yazılır; katalogdan yeni nesne onay ister (docs/19 §3.5).
+    // A valid move is written directly; a new object from the catalog requires confirmation (docs/19 §3.5).
     if (g.kind === "move" && CONFIRMABLE.has(g.result.status)) this.commit();
     else this.refresh();
   }
@@ -836,7 +836,7 @@ export class PlacementController {
       }
       this.lastPlaced = { ref: g.ref, x: g.t.pos[0], z: g.t.pos[2] };
       if (this.repeat || this.lineActive(g)) {
-        // Art arda koy: aynı nesnenin hayaleti bir adım ötede, son yönle elde kalır.
+        // Repeat place: the ghost of the same object stays in hand one step away, in the last direction.
         const sp = spatialOf(this.o.content, g.ref);
         const [dx, dz] = this.stepFor(g.ref, g.t.yaw, Math.max(16, (sp?.footprint.w ?? 1) * 16));
         g.t = { ...copyT(g.t), pos: [g.t.pos[0] + dx, g.t.pos[1], g.t.pos[2] + dz] };
@@ -867,8 +867,8 @@ export class PlacementController {
   }
 
   /**
-   * Yeni hayaletin onay komutu, ref önekine göre: kurulmamış bina (`bld.*`) -> `building.build`
-   * (bedel + ada nesnesi türetilir); saklı bina, dekor ve yaratım (`-<id>`) -> `island.placeObject`.
+   * The confirm command for a new ghost, by ref prefix: an unbuilt building (`bld.*`) -> `building.build`
+   * (cost + island object are derived); a stored building, decor and creation (`-<id>`) -> `island.placeObject`.
    */
   private placeCommand(g: Ghost): Command {
     if (g.ref.startsWith("bld.")) {
@@ -879,7 +879,7 @@ export class PlacementController {
     return { type: "island.placeObject", payload: { ref: g.ref, pos: g.t.pos, yaw: g.t.yaw, scale: g.t.scale } };
   }
 
-  /** Hayaleti kaldır; taşınan nesne seçili değilse chunk'ta yeniden görünür. */
+  /** Remove the ghost; if the moved object is not selected, it reappears in its chunk. */
   private dropGhost(): void {
     const g = this.ghost;
     if (!g) return;
@@ -887,7 +887,7 @@ export class PlacementController {
     if (g.kind === "move" && g.uid !== null && g.uid !== this.selected) this.o.objects.setHidden(g.uid, false);
   }
 
-  /** Döndür/yükselt: hayalete veya seçili nesneye uygulanır; seçili nesnede geçerliyse tek komut. */
+  /** Rotate/raise: applied to the ghost or the selected object; a single command on the selected object if valid. */
   private transformTarget(fn: (t: Transform, step: number) => Transform): void {
     const g = this.ghost;
     if (g) {
@@ -908,7 +908,7 @@ export class PlacementController {
         return;
       }
     }
-    // Geçersiz: nedenleri ve düzeltmeleri göstermek için taşıma hayaleti olur.
+    // Invalid: becomes a move ghost so the reasons and fixes can be shown.
     this.ghost = { kind: "move", ref: sel.ref, uid: this.selected, t, result: v, carry: false, drag: null, rejected: [] };
     this.refresh();
   }
@@ -933,7 +933,7 @@ export class PlacementController {
     g.result = validatePlacement(this.o.store.getRoot(), this.o.content, { ref: g.ref, transform: g.t, movingUids: g.uid !== null ? [g.uid] : [] }, { fast });
   }
 
-  // ---------------------------------------------------------------- görünüm ve durum
+  // ---------------------------------------------------------------- view and state
 
   private setSelected(uid: number | null): void {
     if (uid !== null && !this.tuple(uid)) uid = null;
@@ -944,7 +944,7 @@ export class PlacementController {
     return this.ghost?.kind === "move" ? this.ghost.uid : null;
   }
 
-  /** Görselleri (hayalet, seçim, gizli nesne) durumla eşitle ve dinleyicilere bildir. */
+  /** Sync the visuals (ghost, selection, hidden object) with the state and notify listeners. */
   private refresh(): void {
     const { objects, ghost: gv, selection } = this.o;
     const root = this.o.store.getRoot();
@@ -967,7 +967,7 @@ export class PlacementController {
 
     const l = this.line;
     if (l && this.o.lineGhost) {
-      // Dizi çizilirken tekil hayalet yerine parça hayaletleri (ilk parça hayaletin yerinde).
+      // While drawing a line, part ghosts instead of a single ghost (the first part in the ghost's place).
       if (gv.isVisible) gv.hide();
       const vis = objects.lineVisuals(l.ref, l.pieces.map((p) => p.t));
       this.o.lineGhost.show(l.pieces.map((p, i): LineGhostPiece => ({ geo: vis[i]!.geo, t: vis[i]!.t, tone: p.tone })));
@@ -1018,7 +1018,7 @@ export class PlacementController {
     };
   }
 
-  /** Halka tutamacı: hayaletin ya da seçili nesnenin taban merkezi; sürükleme/dizi sırasında yok. */
+  /** Ring handle: the base center of the ghost or the selected object; absent during drag/line. */
   private updateAnchor(): void {
     let a: PlacementAnchor | null = null;
     const g = this.ghost;
@@ -1048,7 +1048,7 @@ export class PlacementController {
     for (const fn of this.anchorListeners) fn(a);
   }
 
-  /** Durum değişti (komut, geri al, yükleme): seçim ve hayaleti eşitle. */
+  /** State changed (command, undo, load): sync the selection and the ghost. */
   private onState(): void {
     if (this.selected !== null && !this.tuple(this.selected)) {
       this.o.objects.setHidden(this.selected, false);
@@ -1067,7 +1067,7 @@ export class PlacementController {
     this.refresh();
   }
 
-  /** Kare güncellemesi: taşıma (dokun-al) ekran ortasını izler, parmak ofseti rampası, sürekli döndürme. */
+  /** Frame update: the move (tap-to-pick) follows the screen center, finger offset ramp, continuous rotation. */
   update(dt: number): void {
     const g = this.ghost;
     const now = this.now();
@@ -1093,7 +1093,7 @@ export class PlacementController {
     this.anchorListeners.clear();
   }
 
-  // ---------------------------------------------------------------- yardımcılar
+  // ---------------------------------------------------------------- helpers
 
   private tuple(uid: number): IslandObjectTuple | undefined {
     return uidLookup(this.o.store.getRoot().islands[0]!.objects)(uid);
@@ -1109,9 +1109,9 @@ export class PlacementController {
   }
 
   /**
-   * Odak öznesi (docs/18 §3.9): sürüklenen hayalet, yoksa seçili nesne. Dünya konumu metre;
-   * `key` özne değişince değişir (kamera takibi yeni özne için yeniden başlar). Dizi çizilirken
-   * son parçanın yeri esas alınır.
+   * Focus subject (docs/18 §3.9): the dragged ghost, otherwise the selected object. World position in meters;
+   * `key` changes when the subject changes (camera tracking restarts for the new subject). While drawing a line
+   * the position of the last part is used.
    */
   subject(): { key: string; ref: string; uid: number | null; x: number; y: number; z: number } | null {
     const g = this.ghost;
@@ -1155,7 +1155,7 @@ export class PlacementController {
     return hit?.uid ?? null;
   }
 
-  /** Ekran noktasının zemin (y = 0) kesişimi, m; çizilen pozla (current) aynı. */
+  /** Intersection of a screen point with the ground (y = 0), m; same as the drawn pose (current). */
   private ground(p: Point): { x: number; z: number } | null {
     this.syncProjector();
     const r = this.proj.ray(p.x, p.y);
@@ -1164,7 +1164,7 @@ export class PlacementController {
     return { x: r.o.x + r.d.x * t, z: r.o.z + r.d.z * t };
   }
 
-  /** Ekran ortasının zemin noktası (U, ızgaraya oturtulmuş). */
+  /** Ground point at the screen center (U, snapped to the grid). */
   private centerGround(snap = true): { x: number; z: number } {
     const vp = this.o.viewport();
     const gp = this.ground({ x: vp.width / 2, y: vp.height / 2 }) ?? { x: this.o.rig.current.tx, z: this.o.rig.current.tz };

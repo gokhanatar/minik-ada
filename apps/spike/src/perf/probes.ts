@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 
-/** Bilgi amaçlı ölçümler (docs/37 §3.15; kapı değil). */
+/** Informational measurements (docs/37 §3.15; not a gate). */
 export function intlCapabilities(): Record<string, boolean> {
   const I = Intl as unknown as Record<string, unknown>;
   return {
@@ -15,7 +15,7 @@ export function intlCapabilities(): Record<string, boolean> {
   };
 }
 
-/** 1 MB geçici dosya yaz + yeniden adlandır (docs/39 atomik yazma deseninin ölçümü). */
+/** Write a 1 MB temp file + rename (measurement of the docs/39 atomic write pattern). */
 export async function atomicWriteProbe(): Promise<{ ms: number; ok: boolean; error?: string }> {
   const payload = "x".repeat(1024 * 1024);
   const t0 = performance.now();

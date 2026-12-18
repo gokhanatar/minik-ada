@@ -1,9 +1,9 @@
-// Yerleştirme: UNSUPPORTED / desteksiz (docs/35 §3.12)
+// Placement: UNSUPPORTED / no support (docs/35 §3.12)
 import { clay, part, shiftRecipe, sig } from "../grammar/motifs.ts";
 import { disc, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.place.unsupported",

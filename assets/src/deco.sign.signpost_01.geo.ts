@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yön tabelası: pahlı direk, ok biçimli boş levha (yazı yok, K19), yuvarlak tepe.
+// Signpost: chamfered post, blank arrow-shaped board (no text, K19), round top.
 export default defineRecipe({
   id: "deco.sign.signpost_01",
   kitVer: 1,

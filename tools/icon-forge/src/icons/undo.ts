@@ -1,4 +1,4 @@
-// Geri al (docs/35 §3.14 #20). Yinele bu reçetenin aynasıdır.
+// Undo (docs/35 §3.14 #20). Redo is the mirror of this recipe.
 import { accent, clay, kblok, part } from "../grammar/motifs.ts";
 import { arc, arcArrowHead, type Shape } from "../grammar/shapes.ts";
 import type { Part, Recipe } from "../recipe.ts";

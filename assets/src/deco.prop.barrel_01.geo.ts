@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Fıçı: göbekli torna gövde, boyalı iki çember bandı, koyu kapak.
+// Barrel: bellied lathe body, two painted hoop bands, dark lid.
 export default defineRecipe({
   id: "deco.prop.barrel_01",
   kitVer: 1,

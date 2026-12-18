@@ -2,29 +2,29 @@ import type { SaveRoot } from "@minik/schema";
 import type { DispatchResult, UiCommand } from "../../types";
 
 /**
- * Profil menüsü / Ayarlar / Ebeveyn alanı (docs/66 İP-02, plan §5.3-5.4, docs/44, K14).
- * UI paketi platformu (ParentGate) bilmez: kapı, dil değişimi ve destek kodu oyunun verdiği
- * `SettingsPort` üzerinden gelir (panel argümanı `port`). Her ayar `settings.set` komutudur.
+ * Profile menu / Settings / Parent area (docs/66 İP-02, plan §5.3-5.4, docs/44, K14).
+ * The UI package knows nothing about the platform (ParentGate): the gate, language change and support code come
+ * through the `SettingsPort` given by the game (panel argument `port`). Every setting is a `settings.set` command.
  */
 
 export type Tier = "easy" | "free" | "master";
 export type Relaxation = "freeTextNames" | "shareSheet" | "importExport";
 
-/** Ses kaydırıcıları: kayıt anahtarı -> audio bus'ı (`@minik/audio` fromSaveVolume). */
+/** Volume sliders: save key -> audio bus (`@minik/audio` fromSaveVolume). */
 export const VOLUME_KEYS = ["master", "music", "ambient", "ui", "build", "character", "env", "event"] as const;
 export type VolumeKey = (typeof VOLUME_KEYS)[number];
 
 export const TEXT_SCALE = { min: 85, max: 150, step: 5 } as const;
 export const TIERS: readonly Tier[] = ["easy", "free", "master"];
 export const RELAXATIONS: readonly Relaxation[] = ["freeTextNames", "shareSheet", "importExport"];
-/** 0 = sınır yok (core `effectiveSpendLimit`). */
+/** 0 = no limit (core `effectiveSpendLimit`). */
 export const SPEND_OPTIONS = [100, 250, 500, 0] as const;
 export const SPEND_DEFAULT = 250;
 
-/** Titreşim: 0 kapalı, 1 hafif, 2 normal. */
+/** Vibration: 0 off, 1 light, 2 normal. */
 export const HAPTIC_LEVELS = [0, 1, 2] as const;
 
-/** Ebeveyn alanındaki başka iş paketlerinin panelleri (yoksa yer tutucu). */
+/** Panels of other work packages in the parent area (placeholder if missing). */
 export const PARENT_ENTRIES = [
   { id: "parent.backup", labelKey: "settings.parent.entry.backup" },
   { id: "parent.wipe", labelKey: "settings.parent.entry.wipe" },
@@ -44,7 +44,7 @@ export interface SettingsData {
   tier: Tier;
   locale: string;
   relaxations: readonly Relaxation[];
-  /** Kayıtta yoksa varsayılan (250). */
+  /** Default if missing from the save (250). */
   spendLimit: number;
 }
 
@@ -71,7 +71,7 @@ export function selectSettingsData(root: SaveRoot): SettingsData {
   };
 }
 
-/** Kısmi ayar yaması komutu (kapısız: koruma gevşetmeyen değişiklikler). */
+/** Partial settings patch command (ungated: changes that do not relax protection). */
 export function setCmd(patch: Record<string, unknown>): UiCommand {
   return { type: "settings.set", payload: { set: patch } };
 }
@@ -80,7 +80,7 @@ export function tierCmd(tier: Tier): UiCommand {
   return { type: "settings.set", payload: { set: {}, tier } };
 }
 
-/** Ses yaması: `volume` dalı bütün olarak yazılır (diğer bus'lar korunur). */
+/** Volume patch: the `volume` branch is written as a whole (other buses are kept). */
 export function volumePatch(root: SaveRoot, key: VolumeKey, value: number): Record<string, unknown> {
   return { volume: { ...root.player.settings.volume, [key]: clamp(value, 0, 100, 0) } };
 }
@@ -90,18 +90,18 @@ export function textScalePatch(value: number): Record<string, unknown> {
   return { textScale: TEXT_SCALE.min + Math.round((v - TEXT_SCALE.min) / TEXT_SCALE.step) * TEXT_SCALE.step };
 }
 
-/** Gevşetme aç/kapa: listenin yeni hali (sıra core'da kanonikleşir). */
+/** Toggle a relaxation: the new state of the list (the order is canonicalized in core). */
 export function toggleRelaxation(list: readonly Relaxation[], r: Relaxation, on: boolean): Relaxation[] {
   const rest = list.filter((x) => x !== r);
   return on ? [...rest, r] : rest;
 }
 
-/** Destek kodu 4'lü gruplar halinde (telefonda okunur). */
+/** Support code in groups of 4 (read out on the phone). */
 export function groupCode(code: string): string {
   return code.match(/.{1,4}/g)?.join(" ") ?? code;
 }
 
-// --- Oyunun sağladığı yüz ---
+// --- The face the game provides ---
 
 export interface GateQuestionView {
   a: number;
@@ -114,7 +114,7 @@ export type GateAnswerView =
   | { kind: "cooldown" }
   | { kind: "closed" };
 
-/** Dil seçeneği: ad dilin kendi adıdır (özad), çevrilmez. */
+/** Language option: the name is the language's own name (endonym), not translated. */
 export interface LocaleOption {
   code: string;
   name: string;
@@ -126,42 +126,42 @@ export interface SupportLine {
 }
 
 export interface SupportInfo {
-  /** 12 karakter Crockford base32 (docs/43 §3.8). */
+  /** 12 characters of Crockford base32 (docs/43 §3.8). */
   code: string;
   lines: readonly SupportLine[];
 }
 
-/** Ebeveyn alanındaki çevrim içi girişler (B3): yalnızca çevrim içi katman kuruluysa ve bayrak açıksa sunulur. */
+/** Online entries in the parent area (B3): offered only if the online layer is installed and the flag is on. */
 export type OnlineParentEntry = "consent" | "friends" | "backups" | "data";
 export interface OnlineParentPort {
   entries(): readonly OnlineParentEntry[];
-  /** `gateOpen`: ebeveyn alanının kapı belirteci hâlâ geçerli mi (alt panel yeniden sormasın). */
+  /** `gateOpen`: whether the parent area's gate token is still valid (so the sub-panel does not ask again). */
   open(entry: OnlineParentEntry, gateOpen: () => boolean): void;
 }
 
 export interface SettingsPort {
-  /** Keşfedilen dil paketleri. */
+  /** Discovered language packs. */
   locales(): readonly LocaleOption[];
-  /** Dili yeniden başlatmadan değiştirir ve `settings.set { locale }` yazar. `"auto"` = cihaz dili. */
+  /** Changes the language without restarting and writes `settings.set { locale }`. `"auto"` = device language. */
   setLocale(code: string): Promise<DispatchResult>;
-  /** Usta kademesi açık mı (ilk Usta aracı araştırıldı mı; docs/14 §3.3). */
+  /** Whether the Master tier is unlocked (whether the first Master tool was researched; docs/14 §3.3). */
   masterUnlocked(): boolean;
   gate: {
     isOpen(): boolean;
-    /** Yeni soru; bekleme sürerken null. */
+    /** A new question; null while the wait is running. */
     ask(): GateQuestionView | null;
     answer(input: string): GateAnswerView;
   };
-  /** Kapı geçilmişken (belirteç geçerli) korumayı gevşetebilen yama: `gate: "settings"` ile. */
+  /** A patch that can relax protection while the gate is passed (token valid): with `gate: "settings"`. */
   setGated(patch: Record<string, unknown>): DispatchResult;
-  /** Tek dokunuşla sıfırla: gevşetmeler boşalır, harcama sınırı varsayılandan gevşekse varsayılana iner. */
+  /** One-tap reset: relaxations are cleared; if the spending limit is looser than the default, it drops to the default. */
   resetProtections(): DispatchResult;
   supportInfo(): SupportInfo;
-  /** Çevrim içi ebeveyn girişleri; katman kurulu değilse (varsayılan 1.0 derlemesi) yoktur. */
+  /** Online parent entries; absent if the layer is not installed (default 1.0 build). */
   readonly online?: OnlineParentPort | undefined;
 }
 
-/** Panel argümanından port (tip denetimi yapısal; yoksa null). */
+/** Port from the panel argument (structural type check; null if missing). */
 export function portOf(args: Readonly<Record<string, unknown>>): SettingsPort | null {
   const p = args["port"] as Partial<SettingsPort> | undefined;
   return p && typeof p.setLocale === "function" && typeof p.setGated === "function" && p.gate ? (p as SettingsPort) : null;

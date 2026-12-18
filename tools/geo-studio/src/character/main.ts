@@ -17,8 +17,8 @@ import { CharacterAnimator, CharacterView, type BaseState } from "@minik/render"
 import { createStudioScene, hex } from "../scene";
 
 /**
- * Geo Studio karakter sayfası: canlı giydirme (slot şeridi, renk, animasyon, oturma testi) ve
- * ürün sahibi onayı için temas sayfası (8 kıyafet x 4 poz, ön ve 3/4 açı).
+ * Geo Studio character page: live dress-up (slot strip, color, animation, sitting test) and
+ * a contact sheet for product owner sign-off (8 outfits x 4 poses, front and 3/4 view).
  */
 
 const defs = import.meta.glob<PartDef>("../../../../packages/content/defs/cpart/*.json", { eager: true, import: "default" });
@@ -61,7 +61,7 @@ function compile(l: Look) {
   return compileOutfit({ parts: l.parts, skin: l.skin, colors: { hair: [l.hair] } });
 }
 
-// ---------------------------------------------------------------- canlı görünüm
+// ---------------------------------------------------------------- live view
 
 const engine = new Engine($("viewport"), true, { preserveDrawingBuffer: true, stencil: true });
 const live = makeScene(engine);
@@ -190,7 +190,7 @@ engine.runRenderLoop(() => {
 window.addEventListener("resize", () => engine.resize());
 rebuild();
 
-// ---------------------------------------------------------------- temas sayfası
+// ---------------------------------------------------------------- contact sheet
 
 const OUTFITS: { name: string; ids: string[]; skin: number; hair: number }[] = [
   { name: "kısa saç + tişört + pantolon + spor + kep", ids: ["hair.crop", "top.tee", "bottom.pants", "shoes.sneaker", "hat.cap"], skin: 1, hair: 2 },
@@ -268,7 +268,7 @@ async function buildSheet(): Promise<string> {
       }
     }
   }
-  // sütun başlıkları
+  // column headers
   g.font = "12px Segoe UI, sans-serif";
   g.fillStyle = "#8C7F77";
   let c = 0;

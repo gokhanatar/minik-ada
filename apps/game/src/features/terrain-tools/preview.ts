@@ -7,8 +7,8 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 /**
- * Fırça önizlemesi (docs/17 §3.6, §3.10): parmak altındaki ve darbedeki hücreler ışıklı kare;
- * atlanan hücreler kırmızı. Arazi mesh'i yeniden kurulmaz; ayrı ince kaplama (thin instance).
+ * Brush preview (docs/17 §3.6, §3.10): cells under the finger and in the stroke are lit squares;
+ * skipped cells are red. The terrain mesh is not rebuilt; a separate thin overlay (thin instance).
  */
 export class BrushPreview {
   private readonly mesh: Mesh;
@@ -34,12 +34,12 @@ export class BrushPreview {
     this.bad = mk("terrain-brush-bad", new Color3(0.85, 0.28, 0.25), 0.55);
   }
 
-  /** Hücreler: [x, z]; `height` hücre üst yüzeyi (m). */
+  /** Cells: [x, z]; `height` is the cell top surface (m). */
   show(cells: ReadonlyArray<readonly [number, number]>, height: (x: number, z: number) => number): void {
     this.set(this.mesh, cells, height);
   }
 
-  /** Atlanan hücreleri kısa süre kırmızı gösterir. */
+  /** Briefly shows skipped cells in red. */
   flashBad(cells: ReadonlyArray<readonly [number, number]>, height: (x: number, z: number) => number): void {
     this.set(this.bad, cells, height);
     this.badLeft = 1.2;

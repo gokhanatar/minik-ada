@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import corePack from "../../../../../packages/content/dist/core.pack.json";
 import { applyImport, buildExport, cardOf, finishPendingWipe, inspectImport, problemOf, restoreOnRecovery, runWipeOps, supportCode, wipeBackupBytes, writeRecoveredRoot } from "./lifecycle";
 
-// Basit bellek içi Storage (çökme modeli testkit'te; burada yalnızca akışlar).
+// Simple in-memory Storage (the crash model is in testkit; only the flows here).
 class MapStorage implements Storage {
   files = new Map<string, Uint8Array>();
   async write(p: string, b: Uint8Array, _sync = true): StorageResult<void> {
@@ -59,7 +59,7 @@ const PLAYER_B = "7b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b71";
 const profile = (playerId: string, deviceId: string, seed: number) => createProfile({ playerId, deviceId, createdAt: 1_790_000_000_000, seed, contentVersion: content.contentVersion, appBuild: 1, manifestHash: "t" });
 const check = { content, contentVersion: content.contentVersion };
 
-/** Oynanmış ada: Sikke + oyun saati ilerlemiş. */
+/** A played island: Coins + game clock advanced. */
 function playedStore(clock: { ms: number }): Store {
   const s = new Store(createRegistry(), profile(PLAYER_A, DEV_A, 7), { content, gameClock: () => clock.ms });
   for (const n of [5, 9, 11]) {
@@ -86,7 +86,7 @@ describe("oynama süresi kayda", () => {
     expect(cardOf(s.getRoot()).playMin).toBe(3);
     const storage = new MapStorage();
     const m = await persist(storage, s);
-    // Anlık görüntüden sonraki komut yalnızca günlükte: yükleme ileri sarar, süre aynı.
+    // The command after the snapshot is only in the log: loading replays forward, duration unchanged.
     clock.ms += 30_000;
     s.dispatch({ type: "economy.grant", payload: { id: "cur.soft.sikke_01", n: 1, reason: "t" } }, "system");
     await m.flush();
@@ -103,7 +103,7 @@ describe(".minik dışa aktar -> temizle -> içe aktar", () => {
     const clock = { ms: 0 };
     const src = playedStore(clock);
     const bytes = buildExport(src.getRoot(), { exportedAt: 1_790_000_200_000, appVersion: "1.0.0", platform: "web" });
-    // Temizle: başka cihazda yepyeni profil.
+    // Wipe: a brand-new profile on another device.
     const storage = new MapStorage();
     const local = new Store(createRegistry(), profile(PLAYER_B, DEV_B, 3), { content });
     const m = await persist(storage, local);
@@ -144,7 +144,7 @@ describe(".minik dışa aktar -> temizle -> içe aktar", () => {
       expect(r.ok, want).toBe(false);
       if (!r.ok) expect(r.problem).toBe(want);
     }
-    // Bölüm özeti tutmayan dosya da reddedilir ya da (MAC) işaretli kabul edilir; çökme yok.
+    // A file whose section digest does not match is also rejected or accepted as flagged (MAC); no crash.
     expect(() => inspectImport(bad, check)).not.toThrow();
     const older = inspectImport(good, { content, contentVersion: "0.0.1" });
     expect(older.ok).toBe(false);

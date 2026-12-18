@@ -2,10 +2,10 @@ import type { ContentLookup } from "@minik/core";
 import { nickModeFor, type AccountLinkProfile, type AgeGateResult, type AudienceMode } from "@minik/schema";
 
 /**
- * Sunucu profil alanları (`accountLink.profile`): yaş ekranının sonucu BURADAN sunucuya gider — yalnızca bant (+ kaba
- * ülke). Takma ad kapalı kümeden (kelime seçici) türetilir; yetişkin bandında yerel `displayName.text` (varsa) serbest
- * takma ad olarak gider ve sunucu ad süzgecinden geçirir. Gerçek ad/foto/konum/doğum tarihi alanı yoktur.
- * `kids` kipinde ya da yaş ekranı atlandıysa `under_13` gider (en korumalı).
+ * Server profile fields (`accountLink.profile`): the age screen result goes to the server FROM HERE - only the band (+ coarse
+ * country). The nickname is derived from a closed set (word picker); in the adult band the local `displayName.text` (if any) goes as a free-text
+ * nickname and the server runs it through the name filter. There is no real name/photo/location/date-of-birth field.
+ * In `kids` mode, or if the age screen was skipped, `under_13` is sent (the most protective).
  */
 
 interface WordPicker {
@@ -15,9 +15,9 @@ interface WordPicker {
 
 export interface ProfileSource {
   playerId: string;
-  /** Yerel profilin amblemi (3 piktogram); yoksa kimlikten türetilir. */
+  /** Emblem of the local profile (3 pictograms); derived from the ID if absent. */
   emblem?: readonly number[] | undefined;
-  /** Yerel serbest ad metni (`Player.displayName.text`); yalnızca yetişkin bandında gönderilir. */
+  /** Local free-text name (`Player.displayName.text`); sent only in the adult band. */
   displayText?: string | undefined;
 }
 

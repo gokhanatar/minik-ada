@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Asılı fener direği: ahşap direk, yana uzanan kol ve payanda, koldan zincirle sarkan fener.
+// Hanging lantern post: wooden post, side arm with a brace, lantern hanging from the arm on a chain.
 export default defineRecipe({
   id: "deco.light.hanging_lantern_post_01",
   kitVer: 1,

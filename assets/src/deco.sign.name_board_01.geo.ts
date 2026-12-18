@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// İsim panosu: iki direk arasında çerçeveli boş pano, tepede küçük çatı kapağı (yazı yok).
+// Name board: framed blank board between two posts, small roof cap on top (no text).
 export default defineRecipe({
   id: "deco.sign.name_board_01",
   kitVer: 1,

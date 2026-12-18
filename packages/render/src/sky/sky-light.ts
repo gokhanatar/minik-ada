@@ -1,9 +1,10 @@
 import type { Vec3 } from "../camera/rig";
 
 /**
- * Oyun gökyüzü ışığı (docs/35 §3.4, docs/08 §3.12, K16): `world.skyState` evresi + evre içi
- * konum + hava -> güneş yönü/rengi, yarımküre ışığı, gök ve sis rengi, fener düzeyi. Saf; Babylon
- * bilmez. Evre geçişi (45 sn doğal, 2 sn Gök Kadranı) `SkyView`'de iki görünüm arasında karışımdır.
+ * Game sky lighting (docs/35 §3.4, docs/08 §3.12, K16): `world.skyState` phase + position within the
+ * phase + weather -> sun direction/color, hemisphere light, sky and fog color, lantern level. Pure;
+ * knows nothing of Babylon. The phase transition (45 s natural, 2 s Sky Dial) is a blend between two
+ * looks in `SkyView`.
  */
 
 export type SkyPhase = "sunrise" | "day" | "sunset" | "night";
@@ -11,19 +12,19 @@ export type SkyWeather = "clear" | "rain" | "snow" | "fog";
 export type SkyRgb = [number, number, number];
 
 export interface SkyLook {
-  /** Işığın yönü (güneşten sahneye), birim vektör. */
+  /** Light direction (from the sun toward the scene), unit vector. */
   sunDir: Vec3;
   sunColor: SkyRgb;
   sunIntensity: number;
   hemiSky: SkyRgb;
   hemiGround: SkyRgb;
   hemiIntensity: number;
-  /** Arka plan (ufuk ağırlıklı gök). */
+  /** Background (horizon-weighted sky). */
   clearColor: SkyRgb;
   fogColor: SkyRgb;
-  /** EXP2 yoğunluğu. */
+  /** EXP2 density. */
   fogDensity: number;
-  /** Fenerler, 0..1 (eşik altındakiler sönük: "tek tek" yanma). */
+  /** Lanterns, 0..1 (those below the threshold are off: they light "one by one"). */
   lamps: number;
 }
 
@@ -40,7 +41,7 @@ interface PhaseKey {
   power: number;
 }
 
-/** docs/35 §3.4 tablosu (gece: ay). */
+/** docs/35 §3.4 table (moon at night). */
 export const PHASE_KEYS: Readonly<Record<SkyPhase, PhaseKey>> = {
   sunrise: { elev: 18, azim: 100, sun: hex("#FFD7B0"), skyTop: hex("#BFD9F2"), horizon: hex("#FFE2CF"), ground: hex("#E8D9C8"), fog: hex("#FFE9DA"), power: 0.85 },
   day: { elev: 50, azim: 315, sun: hex("#FFF6E6"), skyTop: hex("#9CCBF5"), horizon: hex("#E3F2FB"), ground: hex("#DCE8D2"), fog: hex("#EAF4FB"), power: 1 },
@@ -48,7 +49,7 @@ export const PHASE_KEYS: Readonly<Record<SkyPhase, PhaseKey>> = {
   night: { elev: 38, azim: 320, sun: hex("#BFD0FF"), skyTop: hex("#2E3A6B"), horizon: hex("#5A5C99"), ground: hex("#4B4F73"), fog: hex("#4A4F80"), power: 0.45 },
 };
 
-/** Oyunun gündüz varsayılanı (bootstrap 0.7/0.7) güç 1.0'a karşılık gelir. */
+/** The game's daytime default (bootstrap 0.7/0.7) corresponds to intensity 1.0. */
 const SUN_I = 0.72;
 const HEMI_I: Readonly<Record<SkyPhase, number>> = { sunrise: 0.66, day: 0.7, sunset: 0.62, night: 0.55 };
 const CLEAR_FOG = 0.0035;
@@ -57,13 +58,13 @@ const WEATHER_FOG: Readonly<Record<SkyWeather, number>> = { clear: 1, rain: 2, s
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const mixRgb = (a: SkyRgb, b: SkyRgb, k: number): SkyRgb => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const gray = (c: SkyRgb): number => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-/** Doygunluk çarpanı (hava: x0.85). */
+/** Saturation multiplier (weather: x0.85). */
 const saturate = (c: SkyRgb, s: number): SkyRgb => {
   const g = gray(c);
   return [g + (c[0] - g) * s, g + (c[1] - g) * s, g + (c[2] - g) * s];
 };
 
-/** Evre içi konum (0..1023) -> fener düzeyi: gün doğumunda söner, gün batımında yanar. */
+/** Position within the phase (0..1023) -> lantern level: off at sunrise, on at sunset. */
 export function lampLevel(phase: SkyPhase, t: number): number {
   const k = Math.min(1, Math.max(0, t / 1023));
   if (phase === "night") return 1;
@@ -79,8 +80,8 @@ function dirOf(elevDeg: number, azimDeg: number): Vec3 {
 }
 
 /**
- * Evre + evre içi konum + hava -> görünüm. Güneş evre boyunca hafifçe kayar (±10° azimut);
- * hava güneş gücünü x0.7, doygunluğu x0.85, sisi x2 yapar (sis havası daha yoğun).
+ * Phase + position within the phase + weather -> look. The sun drifts slightly across the phase
+ * (±10° azimuth); weather sets sun intensity x0.7, saturation x0.85, fog x2 (foggy weather is denser).
  */
 export function skyLook(phase: SkyPhase, t: number, weather: SkyWeather = "clear"): SkyLook {
   const p = PHASE_KEYS[phase];
@@ -94,7 +95,7 @@ export function skyLook(phase: SkyPhase, t: number, weather: SkyWeather = "clear
     sunDir: dirOf(p.elev, p.azim + (k - 0.5) * 20),
     sunColor: saturate(p.sun, sat),
     sunIntensity: SUN_I * p.power * (wet ? 0.7 : 1),
-    // Yarımküre üst rengi beyaza yakın tutulur: nesne paleti boğulmasın (gece en koyu piksel kuralı).
+    // The hemisphere top color is kept near white so the object palette is not drowned out (darkest-pixel rule at night).
     hemiSky: saturate(mixRgb([1, 1, 1], p.skyTop, phase === "night" ? 0.45 : 0.25), sat),
     hemiGround: saturate(p.ground, sat),
     hemiIntensity: HEMI_I[phase] * (wet ? 0.92 : 1),
@@ -113,7 +114,7 @@ const nlerpDir = (a: Vec3, b: Vec3, k: number): Vec3 => {
   return { x: x / l, y: y / l, z: z / l };
 };
 
-/** İki görünüm arası doğrusal karışım (k 0..1). */
+/** Linear blend between two looks (k 0..1). */
 export function mixLook(a: SkyLook, b: SkyLook, k: number): SkyLook {
   const t = Math.min(1, Math.max(0, k));
   return {
@@ -130,13 +131,13 @@ export function mixLook(a: SkyLook, b: SkyLook, k: number): SkyLook {
   };
 }
 
-/** Evre geçiş süresi (sn): doğal 45, Gök Kadranı seçimi 2 (docs/08 §3.12). */
+/** Phase transition duration (s): 45 natural, 2 when chosen on the Sky Dial (docs/08 §3.12). */
 export const PHASE_BLEND_SEC = 45;
 export const DIAL_BLEND_SEC = 2;
 
 /**
- * Hava parçacık oranı (docs/44 §3.7): azaltılmış efekt %20, azaltılmış hareket %50; ikisi
- * birlikte en düşüğü. Sis havası parçacık kullanmaz.
+ * Weather particle ratio (docs/44 §3.7): reduced effects 20%, reduced motion 50%; with both, the
+ * lower one. Foggy weather uses no particles.
  */
 export function particleRate(weather: SkyWeather, reducedEffects: boolean, reducedMotion: boolean): number {
   if (weather === "clear" || weather === "fog") return 0;
@@ -146,7 +147,7 @@ export function particleRate(weather: SkyWeather, reducedEffects: boolean, reduc
   return r;
 }
 
-/** Fener eşiği (0..1): aynı fener her zaman aynı sırada yanar (konumdan kararlı karma). */
+/** Lantern threshold (0..1): the same lantern always lights in the same order (stable hash of its position). */
 export function lampThreshold(x: number, z: number): number {
   let h = (Math.imul(Math.round(x * 16) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(z * 16) | 0, 0x165667b1)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;

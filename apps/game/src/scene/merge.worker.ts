@@ -1,7 +1,7 @@
 import { createMergeHandler, type MergeMessage } from "@minik/render/merge-core";
 
-// Chunk birleştirme worker'ı (docs/00 §7.7 "yeniden birleştirme worker'da"): mesh'ler bir kez
-// kaydedilir, işler yalnızca (uid, mesh kimliği, dönüşüm) taşır. Babylon'a dokunmaz.
+// Chunk merge worker (docs/00 §7.7 "re-merging in a worker"): meshes are registered once,
+// jobs carry only (uid, mesh ID, transform). Does not touch Babylon.
 const handle = createMergeHandler();
 const scope = self as unknown as { onmessage: ((e: MessageEvent<MergeMessage>) => void) | null; postMessage(msg: unknown, transfer: Transferable[]): void };
 scope.onmessage = (e) => {

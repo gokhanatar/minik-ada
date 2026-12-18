@@ -9,14 +9,14 @@ import { B, forwardKinematics, poseRot, setPoseRot, skinPoint, skinVector, type 
 import type { PartDef } from "./types";
 
 /**
- * Otomatik oturma testi (docs/13 §6.1; CI kapısı). Ölçümler:
- *  M1 katmanlar arası işaretli uzaklık (aynı adres, derilenmiş) < -0,1 ab -> hata
- *  M2 aksesuar temas noktası etkin yüzeyden > 2 ab -> hata (havada)
- *  M4 farklı bölüt kabukları arası bastırma > 3 ab -> hata
- *  M5 rijit aksesuar ile başka bölüt arası geçme > 2 ab -> hata
- *  M6 saç-şapka: oturma hattı üstünde |R + H' - I| > 0,5 -> hata
- *  M7 ikincil kemik uçlarında (+/-15 derece) M1/M4/M5
- *  M8 bütçe (üçgen, köşe, etki)   M9 belirlenimcilik   M10 çözülmemiş `ister`
+ * Automatic fit test (docs/13 §6.1; CI gate). Measurements:
+ *  M1 signed distance between layers (same address, skinned) < -0.1 ab -> error
+ *  M2 accessory contact point > 2 ab from the effective surface -> error (floating)
+ *  M4 compression between shells of different segments > 3 ab -> error
+ *  M5 penetration between a rigid accessory and another segment > 2 ab -> error
+ *  M6 hair-hat: above the seating line |R + H' - I| > 0.5 -> error
+ *  M7 M1/M4/M5 at secondary bone extremes (+/-15 degrees)
+ *  M8 budget (triangles, vertices, influences)   M9 determinism   M10 unresolved `ister`
  */
 
 export const THRESH = { M1: -0.1, M2: 2, M4: 3, M5: 2, M6: 0.5, tris: 6000, influences: 2 } as const;
@@ -30,20 +30,20 @@ export interface FitFailure {
 }
 
 export interface FitStats {
-  /** Ölçüm başına en kötü değer (M1 en küçük, diğerleri en büyük). */
+  /** Worst value per measurement (smallest for M1, largest for the others). */
   readonly worst: Record<string, number>;
   readonly checks: number;
 }
 
-// ---------------------------------------------------------------- bedenin yaklaşık SDF'si (pozlu)
+// ---------------------------------------------------------------- approximate SDF of the body (posed)
 
 interface BodyVolume {
   readonly id: SegId;
-  /** Pozlu noktadan bu bölüte işaretli uzaklık (negatif = içeride), giysi dahil. */
+  /** Signed distance from a posed point to this segment (negative = inside), including clothing. */
   sdf(q: RV3): number;
 }
 
-/** Poza bağlı olmayan dış ofset tavanı; her poz için yeniden taranmasın diye mesh başına önbellek. */
+/** Pose-independent outer offset cap; cached per mesh so it is not rescanned for every pose. */
 const OUTER_CACHE = new WeakMap<CharacterMesh, Map<string, number>>();
 
 function maxOuter(m: CharacterMesh, id: SegId, toward?: RV3): number {
@@ -162,12 +162,12 @@ function volumes(m: CharacterMesh, sk: Skinning): Map<SegId, BodyVolume> {
 }
 
 function radiusOf(s: SegDef, end: 0 | 1): number {
-  // eksen üzerindeki uç halka yarıçapı
+  // radius of the end ring on the axis
   const u = end === 0 ? s.rows[3]! : s.rows[s.rows.length - 4]!;
   return vec.dist(s.point(u, 0), s.axisPoint(u));
 }
 
-/** Uzuv ekseni boyunca örnek noktalar (pozlu) ve yarıçapları. */
+/** Sample points along the limb axis (posed) and their radii. */
 function probes(s: SegDef, sk: Skinning, outer: number, from = 0): { q: V3; r: number }[] {
   const bone = BONE_OF[s.id];
   const out: { q: V3; r: number }[] = [];
@@ -197,7 +197,7 @@ function uAtAxial(s: SegDef, a: number): number {
   return (lo + hi) / 2;
 }
 
-/** M4 çiftleri (komşu olmayan bölütler). */
+/** M4 pairs (non-adjacent segments). */
 const M4_PAIRS: readonly [SegId, SegId, number][] = [
   ["hand_S", "torso", 0],
   ["hand_D", "torso", 0],
@@ -222,7 +222,7 @@ const M4_PAIRS: readonly [SegId, SegId, number][] = [
   ["foot_S", "foot_D", 0],
 ];
 
-// ---------------------------------------------------------------- tek kıyafet x tek poz
+// ---------------------------------------------------------------- single outfit x single pose
 
 export interface MeasureCtx {
   readonly combo: string;
@@ -250,7 +250,7 @@ export function measure(m: CharacterMesh, pose: Pose, ctx: MeasureCtx, part: Par
     note(ctx, "M1", d, true);
     if (d < THRESH.M1) ctx.fail({ combo: ctx.combo, pose: ctx.pose, measure: "M1", value: d, where: `${s.tag} ${sg.id} (${s.u.toFixed(2)}, ${s.v.toFixed(2)})` });
   }
-  // M4 bölütler arası bastırma
+  // M4 compression between segments
   const vols = volumes(m, sk);
   const legVols = vols;
   for (const [a, b, from] of M4_PAIRS) {
@@ -264,7 +264,7 @@ export function measure(m: CharacterMesh, pose: Pose, ctx: MeasureCtx, part: Par
       if (pen > THRESH.M4) ctx.fail({ combo: ctx.combo, pose: ctx.pose, measure: "M4", value: pen, where: `${a} x ${b}` });
     }
   }
-  // M4 etek (birleşik kabuk) x bacaklar
+  // M4 skirt (merged shell) x legs
   for (const pc of m.pieces) {
     if (pc.kind !== "free" || !(pc.slot === "top" || pc.slot === "bottom")) continue;
     for (let i = pc.start; i < pc.end; i++) {
@@ -279,7 +279,7 @@ export function measure(m: CharacterMesh, pose: Pose, ctx: MeasureCtx, part: Par
       }
     }
   }
-  // M5 rijit aksesuar x başka bölüt
+  // M5 rigid accessory x another segment
   for (const pc of m.pieces) {
     if (pc.kind !== "rigid" || pc.bone === undefined) continue;
     const exclude = pc.bone === B.head ? ["head", "neck"] : pc.bone === B.hips ? ["torso", "thigh_S", "thigh_D"] : pc.bone === B.foreArm_S ? ["foreArm_S", "hand_S", "upperArm_S"] : pc.bone === B.foreArm_D ? ["foreArm_D", "hand_D", "upperArm_D"] : [];
@@ -301,14 +301,14 @@ function weightOf(m: CharacterMesh, i: number): Weight2 {
   return { b0: m.boneIndices[i * 2]!, w0: m.boneWeights[i * 2]!, b1: m.boneIndices[i * 2 + 1]!, w1: m.boneWeights[i * 2 + 1]! };
 }
 
-/** Dinlenmede ölçülen, poza bağlı olmayan denetimler: M2, M6, M8, M10 ve rijit-rijit. */
+/** Pose-independent checks measured at rest: M2, M6, M8, M10 and rigid-rigid. */
 export function measureStatic(m: CharacterMesh, ctx: MeasureCtx): void {
   for (const c of m.contacts) {
     const d = vec.dist(c.p, c.surface);
     note(ctx, "M2", d);
     if (d > THRESH.M2) ctx.fail({ combo: ctx.combo, pose: "rest", measure: "M2", value: d, where: c.tag });
   }
-  // M6: şapka kabuğu örneklerinde iç yüzey = sıkıştırılmış saç
+  // M6: on hat shell samples, inner surface = compressed hair
   const hat = m.pieces.find((p) => p.slot === "hat" && p.kind === "rigid");
   if (hat) {
     for (const s of m.samples) {
@@ -323,7 +323,7 @@ export function measureStatic(m: CharacterMesh, ctx: MeasureCtx): void {
       }
     }
   }
-  // M8 bütçe ve etki sayısı
+  // M8 budget and influence count
   note(ctx, "M8.tris", m.tris);
   if (m.tris > THRESH.tris) ctx.fail({ combo: ctx.combo, pose: "rest", measure: "M8", value: m.tris, where: "tris" });
   for (let i = 0; i < m.verts; i++) {
@@ -333,7 +333,7 @@ export function measureStatic(m: CharacterMesh, ctx: MeasureCtx): void {
       break;
     }
   }
-  // M10: gizlenen parça yüzünden çözülmemiş "ister"
+  // M10: "ister" left unresolved because of a hidden part
   const parts = m.resolution.parts;
   for (const [slot, p] of Object.entries(parts) as [Slot, PartDef][]) {
     if (!p.needs) continue;
@@ -344,7 +344,7 @@ export function measureStatic(m: CharacterMesh, ctx: MeasureCtx): void {
       if ((q.covers & p.needs) !== 0 && SLOT_INFO[s2].layer > SLOT_INFO[slot].layer && !handled) ctx.fail({ combo: ctx.combo, pose: "rest", measure: "M10", value: q.covers & p.needs, where: `${p.id} x ${q.id}` });
     }
   }
-  // rijit-rijit (aynı kemik): şapka x gözlük köşe aralığı
+  // rigid-rigid (same bone): hat x glasses vertex range
   const rig = m.pieces.filter((p) => p.kind === "rigid" && p.bone === B.head);
   for (let a = 0; a < rig.length; a++) {
     for (let b = a + 1; b < rig.length; b++) {
@@ -375,7 +375,7 @@ export interface SlotValues {
   readonly values: readonly (PartDef | null)[];
 }
 
-/** İkili kombinasyon kapsaması (IPOG benzeri açgözlü; belirleyici). */
+/** Pairwise combination coverage (IPOG-like greedy; deterministic). */
 export function pairwise(slots: readonly SlotValues[]): Partial<Record<Slot, PartDef>>[] {
   const key = (i: number, a: number, j: number, b: number) => `${i}:${a}|${j}:${b}`;
   const uncovered = new Set<string>();
@@ -429,7 +429,7 @@ export function slotValues(parts: readonly PartDef[], slots: readonly Slot[]): S
   });
 }
 
-/** İkincil kemik ucu: kemiği x ekseninde `deg` döndür (M7). */
+/** Secondary bone extreme: rotate the bone by `deg` around the x axis (M7). */
 export function withSecondary(pose: Pose, deg: number): Pose {
   const p: Pose = { rot: new Float64Array(pose.rot), rootPos: [...pose.rootPos] as V3, rootScale: [...pose.rootScale] as V3 };
   for (const b of [B.hair_a, B.hair_b, B.hem, B.dangle]) {
@@ -453,7 +453,7 @@ export interface FitRunResult {
   readonly maxTris: number;
 }
 
-/** Kombinasyon kümesi x pozlar; her kombinasyon bir kez derlenir. */
+/** Combination set x poses; each combination is compiled once. */
 export function runFit(combos: readonly Partial<Record<Slot, PartDef>>[], opts: FitRunOptions = {}): FitRunResult {
   const poses = opts.poses ?? FIT_POSES;
   const failures: FitFailure[] = [];

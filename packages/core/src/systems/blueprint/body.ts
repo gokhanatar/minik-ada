@@ -4,11 +4,11 @@ import { encodePayload } from "../../save/codec";
 import { sha256, toHex } from "../../save/hash";
 
 /**
- * Yaratım -> taşınabilir plan gövdesi (docs/14 §3.18.2). Kanonik: parçalar (y, z, x, kimlik, ...)
- * sırasında, gruplar ilk görünüşe göre yeniden numaralanır, modüller alt-önce (post-order)
- * dizilir, varlık tablosu ilk görünüş sırasıdır. Aynı yaratım -> aynı bayt; çöz -> kur -> kodla
- * bayt-eşittir (eşit anahtarlı parçalarda son ayırıcı pid'dir; kurulumda pid gövde sırasıdır).
- * Kilit/gizli bayrakları paylaşılan kodda sıfırlanır; miras/yer tutucu bayrakları korunur.
+ * Creation -> portable blueprint body (docs/14 §3.18.2). Canonical: parts in (y, z, x, ID, ...)
+ * order, groups renumbered by first appearance, modules laid out children-first (post-order),
+ * the asset table in first-appearance order. Same creation -> same bytes; decode -> build -> encode
+ * is byte-identical (for parts with equal keys the final tiebreaker is pid; on build, pid is body order).
+ * Lock/hidden flags are reset in shared code; legacy/placeholder flags are preserved.
  */
 
 export const FORMAT_VER = 1;
@@ -16,7 +16,7 @@ const KEEP_FLAGS = 8 | 16;
 
 interface CanonRow {
   key: string;
-  /** Varlık kimliği (modülde boş) ve modül anahtarı (alt modülün özeti). */
+  /** Asset ID (empty for modules) and module key (hash of the child module). */
   id: string;
   mod: string | null;
   t: CreationPartTuple;
@@ -92,7 +92,7 @@ function canonBody(ctx: BodyContext, c: Creation, depth: number): CanonBody | nu
   return out;
 }
 
-/** Yaratımın plan gövdesi; çözülemeyen modül veya aşırı derinlikte null. */
+/** Blueprint body of the creation; null for an unresolvable module or excessive depth. */
 export function creationToBody(root: SaveRoot, content: ContentLookup, c: Creation): PlanBody | null {
   const byId = new Map(root.creations.map((x) => [x.id, x]));
   const ctx: BodyContext = { root, content, byId, memo: new Map() };
@@ -100,7 +100,7 @@ export function creationToBody(root: SaveRoot, content: ContentLookup, c: Creati
   if (!top) return null;
   const byHash = new Map<string, CanonBody>();
   for (const b of ctx.memo.values()) byHash.set(b.hash, b);
-  // Alt-önce modül sırası: modül i yalnızca küçük indeksli modüllere başvurur.
+  // Children-first module order: module i references only modules with smaller indices.
   const order: string[] = [];
   const visit = (b: CanonBody) => {
     for (const h of b.modules) {
@@ -165,12 +165,12 @@ export function creationToBody(root: SaveRoot, content: ContentLookup, c: Creati
   ];
 }
 
-/** İçerik özeti: varlıklar + parçalar + modüller + kenarlar + çizimler (ad/amblem hariç), SHA-256 ilk 16 bayt. */
+/** Content hash: assets + parts + modules + edges + drawings (excluding name/emblem), first 16 bytes of SHA-256. */
 export function bodyHash(body: PlanBody): string {
   return toHex(sha256(encodePayload([body[4], body[5], body[6], body[7], body[8]]))).slice(0, 32);
 }
 
-/** Gövdedeki tüm satırlar (modüller dahil). */
+/** All rows in the body (modules included). */
 export function allRows(body: PlanBody): PlanPartRow[] {
   return [...body[5], ...body[6].flatMap((m) => m[0])];
 }

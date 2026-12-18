@@ -5,11 +5,11 @@ import { createBookSource } from "./source";
 import { bubbleView } from "./view";
 
 /**
- * Defter ve görev balonu (docs/66 İP-12, docs/26, docs/27). Defter düğmesi `book` panelini
- * argümansız açar; bu özellik açılışı yakalayıp paneli görünüm kaynağıyla yeniden açar.
- * HUD'da tek görev balonu (`selectHudQuest`) bir HUD yuvası olarak durur; ödül hazırsa dokunuş
- * teslim eder, değilse Defter'i görevler sekmesinde açar. Günlük öneriler oturum başında
- * (`quest.refreshDaily`) yenilenir; AS 6 öncesi ve aynı gün istemci sessiz kalır.
+ * Notebook and quest bubble (docs/66 İP-12, docs/26, docs/27). The Notebook button opens the `book` panel
+ * without arguments; this feature intercepts the open and reopens the panel with the view source.
+ * A single quest bubble (`selectHudQuest`) sits in the HUD as a HUD slot; if the reward is ready a tap
+ * claims it, otherwise it opens the Notebook on the quests tab. Daily suggestions are refreshed at session start
+ * (`quest.refreshDaily`); before AS 6 and on the same day the client stays silent.
  */
 
 const PANEL = "book";
@@ -22,7 +22,7 @@ function mount(ctx: GameContext): void {
   const model = ctx.uiHandle.model;
   const source = createBookSource({ root, content: ctx.content, subscribe: (fn) => ctx.store.subscribe(() => fn()) });
 
-  // --- Günlük öneriler: oturum başında ve ön plana dönüşte (gün sayacı değiştiyse) ---
+  // --- Daily suggestions: at session start and on return to foreground (if the day counter changed) ---
   const refreshDaily = () => {
     const r = ctx.store.dispatch({ type: "quest.refreshDaily", payload: {} }, "system");
     if (!r.ok && r.code !== "locked" && r.code !== "same_day") ctx.log.event("book", "daily_rejected", { code: r.code });
@@ -33,7 +33,7 @@ function mount(ctx: GameContext): void {
   };
   document.addEventListener("visibilitychange", onVisible);
 
-  // --- Görev balonu ---
+  // --- Quest bubble ---
   let shown: string | null = null;
   let hidden = false;
   const press = (id: string, claimable: boolean) => () => {
@@ -73,7 +73,7 @@ function mount(ctx: GameContext): void {
     ctx.ui.hudSlots.add({ id: SLOT, area: "top", icon: "book", labelKey: "ui.quest.bubble", order: -10, quest: data, press: press(data.id, data.status === "claimable") });
   };
 
-  // --- Defter noktası: yalnızca koleksiyon durumu değişince hesaplanır ---
+  // --- Notebook dot: computed only when the collection state changes ---
   let lastCollections: unknown = null;
   const syncDot = () => {
     const c = root().collections;
@@ -91,7 +91,7 @@ function mount(ctx: GameContext): void {
   offs.push(
     () => document.removeEventListener("visibilitychange", onVisible),
     ctx.store.subscribe(sync),
-    // Foto ve ziyaret modunda balon gizlenir (docs/27 §3.4).
+    // The bubble is hidden in photo and visit modes (docs/27 §3.4).
     ctx.loop.onFrame(() => {
       const h = ctx.services.visit.active || ctx.services.photo.active;
       if (h !== hidden) {
@@ -105,7 +105,7 @@ function mount(ctx: GameContext): void {
       ctx.ui.open(PANEL, { ...e.args, source });
     }),
     ctx.ui.onEvent((e) => {
-      // Defter kapanınca alınan ödüller hemen diske (teslim komutları "önemli" değilse tampon beklemesin).
+      // When the Notebook closes, claimed rewards go to disk immediately (so they do not wait in the buffer if the claim commands are not "important").
       if (e.type === "panel.closed" && e.id === PANEL) void ctx.services.save.flush();
     }),
   );

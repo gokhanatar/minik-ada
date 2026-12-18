@@ -23,7 +23,7 @@ const entries = Object.entries(mods)
   .map(([path, recipe]) => ({ path, recipe, file: path.split("/").pop()!.replace(/\.geo\.ts$/, ""), source: sources[path] ?? "" }))
   .sort((a, b) => a.file.localeCompare(b.file));
 
-/** docs/14 §3.22: 10 aile, 60 parça. */
+/** docs/14 §3.22: 10 families, 60 parts. */
 const EXPECTED = [
   ...["block", "panel", "cylinder", "sphere", "wedge", "dome", "cone", "pyramid", "ring", "capsule"].map((n) => `part.prim.${n}_01`),
   ...["panel", "pipe", "elbow", "corner", "halfpipe", "barrel"].map((n) => `part.curve.${n}_01`),
@@ -37,7 +37,7 @@ const EXPECTED = [
   ...["balloon", "cloud", "magnet", "rope"].map((n) => `part.magic.${n}_01`),
 ].sort();
 
-/** Varsayılan boyda x/z boyu 4 U'nun katına oturan (ızgara) aileler. */
+/** Families whose x/z size at the default dimensions sits on a multiple of 4 U (grid). */
 const GRID_FAMILIES = new Set(["prim", "wall", "floor", "post"]);
 
 interface SocketMark {
@@ -53,7 +53,7 @@ function socketsOf(m: Mesh): SocketMark[] {
     .map((k) => ({ id: k.id, type: String(k.data?.["type"]), pos: k.pos, normal: k.data?.["normal"] as AxisDir }));
 }
 
-/** Parametre uç kümeleri: her parametre tek başına min/max, sonra hepsi min ve hepsi max. */
+/** Parameter extreme sets: each parameter alone at min/max, then all at min and all at max. */
 function extremes(r: Recipe): Record<string, number>[] {
   const specs = Object.entries(r.params);
   const out: Record<string, number>[] = [];
@@ -62,7 +62,7 @@ function extremes(r: Recipe): Record<string, number>[] {
   return out;
 }
 
-/** Konumu çakışan köşeler kaynatıldığında her kenar çift sayıda üçgende mi (kapalı kabuklar)? */
+/** When vertices at the same position are welded, is every edge in an even number of triangles (closed shells)? */
 function oddEdges(m: Mesh): number {
   const P = m.positions;
   const ids = new Map<string, number>();

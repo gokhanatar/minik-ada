@@ -21,11 +21,11 @@ describe("yaş bandı hesabı", () => {
     for (const bad of [-1, 121, 12.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(bandFromAge(bad)).toBeNull();
   });
   it("doğum yılı muhafazakâr: alt sınır yaş alınır", () => {
-    // 2026'da 2013 doğumlu 12 ya da 13'tür -> 12 (under_13).
+    // In 2026 someone born in 2013 is 12 or 13 -> 12 (under_13).
     expect(bandFromBirthYear(2013, 2026)).toBe("under_13");
     expect(bandFromBirthYear(2012, 2026)).toBe("13_15"); // en az 13
     expect(bandFromBirthYear(2008, 2026)).toBe("16_17"); // en az 17
-    expect(bandFromBirthYear(2007, 2026)).toBe("adult"); // alt sınır 18
+    expect(bandFromBirthYear(2007, 2026)).toBe("adult"); // lower bound 18
   });
   it("doğum yılı geleceğe ya da tam sayı değilse null; bu yıl doğan under_13", () => {
     expect(bandFromBirthYear(2027, 2026)).toBeNull();

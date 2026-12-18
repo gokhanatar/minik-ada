@@ -2,7 +2,7 @@ import type { InstrumentId } from "../synth/instruments";
 import type { LayerPick } from "./conductor";
 import { applyVariant, cueMelody, getPattern, type DayPhase, type MusicLayer } from "./patterns";
 
-/** Bir ölçünün zamanlanmış notaları (saf). Müzik çalıcı bunları 120 ms ileriden çalar. */
+/** Scheduled notes of one bar (pure). The music player plays them 120 ms ahead. */
 
 export interface ScheduledNote {
   t: number;
@@ -10,7 +10,7 @@ export interface ScheduledNote {
   instrument: InstrumentId;
   midi: number;
   vel: number;
-  /** Saniye. */
+  /** Seconds. */
   dur: number;
 }
 

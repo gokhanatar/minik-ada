@@ -2,8 +2,8 @@ import { sha256, toHex } from "@minik/core";
 import { Listeners, now, sErr, sOk, type ServiceResult, type Unsubscribe } from "./result";
 
 /**
- * İçerik teslimi (docs/41 §3.9). 1.0 `BundledContentService`: tüm paketler uygulamanın içinde,
- * hash ilk kullanımda doğrulanır; ağ yok. 1.5'te `CdnContentService` aynı manifest biçimini okur.
+ * Content delivery (docs/41 §3.9). 1.0 `BundledContentService`: all packs are inside the app, the hash is
+ * verified on first use; no network. In 1.5, `CdnContentService` reads the same manifest format.
  */
 
 export interface PackEntry {
@@ -38,19 +38,19 @@ export interface UpdateInfo {
 
 export interface RemoteContentService {
   capabilities(): { remote: boolean };
-  /** Eşzamanlı; açılışta bellekte (CNT-C01). */
+  /** Synchronous; in memory at launch (CNT-C01). */
   getManifest(): ContentManifest;
   ensurePack(name: string): Promise<ServiceResult<PackHandle>>;
   checkForUpdates(): Promise<ServiceResult<UpdateInfo>>;
   getEventCalendar(): EventWindow[];
-  /** Yerel özellik bayrakları (`flags.json`); 1.5'te uzaktan yapılandırma aynı anahtarları besler. */
+  /** Local feature flags (`flags.json`); in 1.5 remote config feeds the same keys. */
   flags(): Readonly<Record<string, boolean>>;
   onPackReady(listener: (name: string) => void): Unsubscribe;
 }
 
 export interface BundledContentDeps {
   manifest: ContentManifest;
-  /** Uygulama paketindeki paket baytları (yerel varlık yükleyici). */
+  /** Pack bytes in the app bundle (local asset loader). */
   readPack: (name: string) => Promise<Uint8Array | null>;
   flags?: Readonly<Record<string, boolean>>;
 }
@@ -68,7 +68,7 @@ export class BundledContentService implements RemoteContentService {
     return this.deps.manifest;
   }
 
-  /** Hash tutmazsa paket yok sayılır (yer tutucu + tanılama, CNT-C02); oyun sürer. */
+  /** If the hash does not match, the pack is ignored (placeholder + diagnostics, CNT-C02); the game goes on. */
   async ensurePack(name: string): Promise<ServiceResult<PackHandle>> {
     const cached = this.verified.get(name);
     if (cached) return sOk({ name, bytes: cached });

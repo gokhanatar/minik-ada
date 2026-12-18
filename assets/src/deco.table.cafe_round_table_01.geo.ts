@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yuvarlak kafe masası: tombul yuvarlak tabla, tek ayak, geniş yuvarlak taban.
+// Round cafe table: chubby round top, single leg, wide round base.
 export default defineRecipe({
   id: "deco.table.cafe_round_table_01",
   kitVer: 1,

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tuğla yol (hücre çizimi): kiremit tonlu taban, üstünde şaşırtmalı dizilmiş koyu tuğlalar.
+// Brick path (cell-drawn): terracotta-toned base with staggered dark bricks on top.
 export default defineRecipe({
   id: "deco.path.brick_path_01",
   kitVer: 1,

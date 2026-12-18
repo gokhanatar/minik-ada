@@ -4,24 +4,24 @@
 
   interface Props {
     icon: string;
-    /** Görünür ikincil etiket (yazı ikincildir; ikon tek başına anlatır). */
+    /** Visible secondary label (text is secondary; the icon speaks on its own). */
     label?: string;
-    /** Ekran okuyucu etiketi; yoksa `label`. */
+    /** Screen reader label; `label` if missing. */
     aria?: string;
-    /** Düğme çapı (dp): çekirdek 64, standart 56, en az 48 (docs/19 §3.9). */
+    /** Button diameter (dp): core 64, standard 56, at least 48 (docs/19 §3.9). */
     size?: number;
     variant?: "plain" | "confirm" | "cancel" | "danger";
     sleep?: boolean;
-    /** Karo: etiket ikonla aynı tabanın içinde (alt çubuk; HUD alan bütçesi için kutu `size` x `size` kalır). */
+    /** Tile: the label sits inside the same base as the icon (bottom bar; the box stays `size` x `size` for the HUD area budget). */
     tile?: boolean;
     attention?: boolean;
     armed?: boolean;
     expanded?: boolean | undefined;
     pressed?: boolean | undefined;
-    /** Öğretici ipucu hedefi: ipucu katmanı düğmeyi `data-tut` anahtarıyla bulur (yazısız parmak hayaleti). */
+    /** Tutorial hint target: the hint layer finds the button by its `data-tut` key (text-free finger ghost). */
     tut?: string | undefined;
     onpress: () => void;
-    /** Basılı tutma (350 ms): true başlar, false biter; tutulan dokunuş eylem sayılmaz. */
+    /** Press-and-hold (350 ms): true starts, false ends; a held touch does not count as the action. */
     onhold?: ((active: boolean) => void) | undefined;
   }
 
@@ -37,8 +37,8 @@
 
   let holding = $state(false);
 
-  // Basılı tutunca ikon eylemi döngüde önizler (docs/35 §3.11 `hold`); anlamı olmayan
-  // düğmede bırakınca yine dokunuş sayılır (docs/19 §3.7 kural 3).
+  // Holding previews the icon's action in a loop (docs/35 §3.11 `hold`); on a button where that has no meaning,
+  // releasing still counts as a tap (docs/19 §3.7 rule 3).
   function down(e: PointerEvent) {
     if (e.button > 0) return;
     held = false;
@@ -64,7 +64,7 @@
       e.preventDefault();
       return;
     }
-    // Art arda hızlı dokunuş koruması: çift yerleştirme/silme olmaz (docs/19 §3.7 kural 11).
+    // Rapid repeated tap guard: no double placement/deletion (docs/19 §3.7 rule 11).
     const now = e.timeStamp;
     if (now - lastPress < REPEAT_GUARD_MS) return;
     lastPress = now;

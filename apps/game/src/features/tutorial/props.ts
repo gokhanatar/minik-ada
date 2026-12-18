@@ -7,17 +7,17 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 /**
- * Öğretici dünya nesneleri (docs/61 §3.4): şişe, yürüme halkası, sandık, hediye kutuları, davet
- * şişesi. Prosedürel basit geometri (kutu, silindir, simit); metin ve doku yoktur. Yaşam
- * döngüsü kare kancasıyla ilerler (zamanlayıcı yok). Konumlar ada hücre ızgarasında sabit
- * çapalardır (`ANCHORS`); ada 16 m, başlangıç parselleri x,z in [-8, 8].
+ * Tutorial world objects (docs/61 §3.4): bottle, walk ring, chest, gift boxes, invitation
+ * bottle. Simple procedural geometry (box, cylinder, torus); no text or textures. The lifecycle
+ * advances with the frame hook (no timers). Positions are fixed anchors on the island cell grid
+ * (`ANCHORS`); the island is 16 m, starting parcels x,z in [-8, 8].
  */
 
 export type PropKind = "bottle" | "ring" | "chest" | "gift_box" | "invite_bottle";
 
 /**
- * Çapalar ekran düzleminde verilir: varsayılan kamera (yaw 45) için `u` sağa, `v` yukarı (m).
- * Dar dikey ekranda (~4 m genişlik) hepsi görünür kalır; dünya konumuna döndürülür.
+ * Anchors are given in the screen plane: for the default camera (yaw 45), `u` to the right, `v` up (m).
+ * On a narrow portrait screen (~4 m wide) all stay visible; rotated into world position.
  */
 const at = (u: number, v: number): { x: number; z: number } => ({ x: -(u + v) * Math.SQRT1_2, z: (u - v) * Math.SQRT1_2 });
 export const ANCHORS: Readonly<Record<string, { x: number; z: number }>> = {
@@ -30,11 +30,11 @@ export const ANCHORS: Readonly<Record<string, { x: number; z: number }>> = {
 };
 
 export interface PropSpec {
-  /** Aynı kimlikli istekler tek nesneyi paylaşır (ör. kamera ve sandık adımları aynı sandık). */
+  /** Requests with the same ID share a single object (e.g. the camera and chest steps use the same chest). */
   key: string;
   kind: PropKind;
   at: string;
-  /** Hediye kutusunun bina tanımı (renk ve dokunuşta yerleştirilecek varlık). */
+  /** The gift box's building definition (color and the asset to place on tap). */
   asset?: string | undefined;
 }
 
@@ -50,17 +50,17 @@ const mat = (scene: Scene, hex: string, alpha = 1, glow = 0): StandardMaterial =
 
 export class Prop {
   readonly node: TransformNode;
-  /** Yerden yükseklik (m): ipucu ve dokunma noktası. */
+  /** Height above ground (m): hint and touch point. */
   readonly lift: number;
   private lid: TransformNode | null = null;
   private body: TransformNode | null = null;
   private cork: Mesh | null = null;
   private t = 0;
   private base = 0;
-  /** 0 kapalı .. 1 açık (sandık kapağı, şişe mantarı). */
+  /** 0 closed .. 1 open (chest lid, bottle cork). */
   opened = 0;
   private opening = false;
-  /** Kaybolurken 0..1 küçülme; 1'de siler. */
+  /** 0..1 shrink while disappearing; deleted at 1. */
   private fade = 0;
   leaving = false;
   gone = false;
@@ -100,7 +100,7 @@ export class Prop {
       const cork = part(MeshBuilder.CreateCylinder("tut:cork", { diameterTop: 0.2, diameterBottom: 0.16, height: 0.2, tessellation: 10 }, s), 1.12, body);
       cork.material = mat(s, "#c9904f");
       this.cork = cork;
-      // İçindeki rulo (şişe) ya da minik ada (davet şişesi).
+      // The scroll inside (bottle) or a tiny island (invitation bottle).
       if (kind === "bottle") part(MeshBuilder.CreateCylinder("tut:roll", { diameter: 0.2, height: 0.7, tessellation: 8 }, s), 0, body).material = mat(s, "#fff3d6", 1, 0.3);
       else {
         part(MeshBuilder.CreateSphere("tut:isl", { diameter: 0.36, segments: 8 }, s), -0.05, body).material = mat(s, "#6fbf73", 1, 0.2);
@@ -137,7 +137,7 @@ export class Prop {
       part(MeshBuilder.CreateBox("tut:clock", { width: 0.18, height: 0.22, depth: 0.1 }, s), 0.1, lid).position.z = 0.88;
       this.node.rotation.y = 0.6;
     } else {
-      // Hediye kutusu: bina kimliğine göre renk; kurdele.
+      // Gift box: color by building ID; ribbon.
       const hex = asset?.includes("garden") ? "#7ec27e" : asset?.includes("workshop") ? "#e8975a" : asset?.includes("cafe") ? "#b3a8ee" : asset?.includes("library") ? "#84d5de" : "#e2705f";
       part(MeshBuilder.CreateBox("tut:gb", { size: 1.0 }, s), 0.5).material = mat(s, hex);
       part(MeshBuilder.CreateBox("tut:gl", { width: 1.1, height: 0.22, depth: 1.1 }, s), 1.06).material = mat(s, hex, 1, 0.1);
@@ -148,12 +148,12 @@ export class Prop {
     }
   }
 
-  /** Açılma animasyonunu başlatır (sandık kapağı, şişe mantarı). */
+  /** Starts the opening animation (chest lid, bottle cork). */
   open(): void {
     this.opening = true;
   }
 
-  /** Kaybolmaya başlar (kare kancasıyla küçülür). */
+  /** Starts disappearing (shrinks via the frame hook). */
   leave(): void {
     this.leaving = true;
   }
@@ -169,19 +169,19 @@ export class Prop {
     }
     let sc = 1;
     if (this.leaving) {
-      // Açılma animasyonu bitince (en çok ~1 sn) küçülerek kaybolur.
+      // Once the opening animation finishes (at most ~1 s), it shrinks away.
       if (!this.opening || this.opened >= 1) this.fade = Math.min(1, this.fade + dt * (reduced ? 6 : 1.8));
       sc = 1 - this.fade;
       if (this.fade >= 1) this.gone = true;
     } else if (this.spec.kind === "ring") {
       sc = 1 + Math.sin(this.t * 3.2) * 0.07;
     } else if (this.spec.kind === "bottle" || this.spec.kind === "invite_bottle") {
-      // Dalgada sallanma: hep.
+      // Sway on the wave: always.
       this.node.rotation.z = Math.sin(this.t * 1.6) * 0.06;
       this.node.position.y = this.base + Math.sin(this.t * 1.1) * 0.03;
     }
     if (wiggle && !reduced && !this.leaving && this.spec.kind !== "ring") {
-      // İpucu animasyonu: hafif sallanma + soluk alma.
+      // Hint animation: gentle sway + breathing.
       this.node.rotation.z = Math.sin(this.t * 7) * 0.09;
       sc *= 1 + Math.sin(this.t * 4) * 0.05;
     } else if (this.spec.kind !== "bottle" && this.spec.kind !== "invite_bottle") {
@@ -204,7 +204,7 @@ export class Prop {
   }
 }
 
-/** Öğretici nesne yöneticisi: istenen kümeye göre kurar, artıkları söndürür. */
+/** Tutorial object manager: builds according to the requested set, fades out leftovers. */
 export class Props {
   private readonly map = new Map<string, Prop>();
   private readonly tmp = new Vector3();
@@ -214,7 +214,7 @@ export class Props {
     private readonly heightAt: (x: number, z: number) => number,
   ) {}
 
-  /** `want` içinde olmayan nesneler kaybolur; yeni olanlar kurulur. */
+  /** Objects not in `want` disappear; new ones are built. */
   sync(want: readonly PropSpec[]): void {
     const keys = new Set(want.map((w) => w.key));
     for (const w of want) {
@@ -246,7 +246,7 @@ export class Props {
     }
   }
 
-  /** Dünya noktası (ipucu ve ekran izdüşümü için). */
+  /** World point (for hints and screen projection). */
   centerOf(key: string): { x: number; y: number; z: number } | null {
     const p = this.map.get(key);
     if (!p || p.leaving) return null;

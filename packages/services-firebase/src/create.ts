@@ -24,9 +24,9 @@ import { FirebaseSocialService } from "./social";
 import { FirebaseSyncService, type SyncDevice } from "./sync";
 
 /**
- * Bileşim (docs/46 §3.8 DI): `createLocalServices` ile AYNI girdiler + Firebase çalışma zamanı.
- * Dönen kayıt `Services` ile aynı şekildedir; oyun yalnızca kaydı değiştirir (plan §7.10).
- * Çevrim içi yüzeyler onay kapısı arkasındadır; onay yoksa Local/Null davranışına döner.
+ * Composition (docs/46 §3.8 DI): the SAME inputs as `createLocalServices` + the Firebase runtime.
+ * The returned record has the same shape as `Services`; the game only swaps the record (plan §7.10).
+ * Online surfaces sit behind the consent gate; without consent they fall back to Local/Null behavior.
  */
 
 export interface FirebaseServicesDeps extends LocalServicesDeps {
@@ -35,18 +35,18 @@ export interface FirebaseServicesDeps extends LocalServicesDeps {
   device: SyncDevice;
   content: ImportContent;
   /**
-   * Yeni sunucu profili alanları (yaş bandı, takma ad, amblem, kaba ülke): yaş ekranının sonucu BURADAN sunucuya gider
-   * (doğum tarihi hiçbir yerde yok). Sağlanmazsa `accountLink` yeni profil oluşturamaz (`profile_required`).
+   * New server profile fields (age band, nickname, emblem, coarse country): the age screen's result goes to the server FROM
+   * HERE (no date of birth anywhere). If not provided, `accountLink` cannot create a new profile (`profile_required`).
    */
   profile?: () => AccountLinkProfile;
-  /** Doğrulanmış ebeveyn kapısı profili "adult"; aksi "child". */
+  /** A verified parent gate profile is "adult"; otherwise "child". */
   band?: () => "child" | "adult";
-  /** Ebeveyn "anonim kullanım bilgisi gönder" anahtarı (varsayılan kapalı). */
+  /** The parent's "send anonymous usage data" switch (off by default). */
   analyticsUpload?: () => boolean;
-  /** Rastgele, sıfırlanabilir anonim analitik kimliği. */
+  /** Random, resettable anonymous analytics identity. */
   iid?: () => string;
   cdnBase: string;
-  /** Pakette kodu bulunan ve uzaktan açılabilen bayrak anahtarları. */
+  /** Flag keys whose code ships in the bundle and that can be enabled remotely. */
   openableFlags?: readonly string[];
   entitlementCache?: EntitlementCache;
   store?: EntitlementService;
@@ -61,7 +61,7 @@ export interface FirebaseServices extends Services {
   entitlements: FirebaseEntitlementService;
   content: CdnContentService;
   moderation: FirebaseModerationService;
-  /** Açılışta bir kez: onay önbelleği, dinleyiciler, uzak bayraklar. Bloklamaz; hata oyunu durdurmaz. */
+  /** Once at launch: consent cache, listeners, remote flags. Non-blocking; errors never stop the game. */
   start(): Promise<void>;
   dispose(): void;
 }
@@ -148,7 +148,7 @@ export function createFirebaseServices(d: FirebaseServicesDeps): FirebaseService
       try {
         if (rt.auth.uid() !== null) await account.getConsent();
       } catch {
-        // Onay okunamazsa çevrim içi yüzeyler kapalı kalır.
+        // If consent cannot be read, online surfaces stay off.
       }
       social.start();
       await entitlements.start().catch(() => {});

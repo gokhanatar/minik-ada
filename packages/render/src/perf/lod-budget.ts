@@ -1,40 +1,40 @@
 import { chooseLod, type LodOptions } from "../objects/lod";
 
 /**
- * Üçgen ve çizim çağrısı bütçesi denetleyicisi (docs/00 §7.6-7.7). LOD eşikleri (yakın/uzak
- * mesafe) tek bir ölçekle daraltılır: ölçek küçüldükçe daha az chunk ayrıntılı çizilir, kalanı
- * uzak katmana (birleşik, sadeleşmiş) düşer. Saf; görünümün tahminlerini alır, ölçek döndürür.
+ * Triangle and draw call budget controller (docs/00 §7.6-7.7). LOD thresholds (near/far distance) are
+ * narrowed by a single scale: as the scale shrinks, fewer chunks are drawn in detail and the rest fall
+ * to the far layer (merged, simplified). Pure; takes the view's estimates and returns a scale.
  */
 
 export interface Budget {
-  /** Ayarlanabilir kısmın (yakın/orta chunk + yakın arazi) görünür üçgen üst sınırı. */
+  /** Visible triangle cap of the adjustable part (near/mid chunks + near terrain). */
   tris: number;
-  /** Ayarlanabilir çizim çağrısı üst sınırı (yakın/orta chunk + yakın arazi parseli). */
+  /** Adjustable draw call cap (near/mid chunks + near terrain parcels). */
   draws: number;
-  /** Uzak katmanın (nesne parçaları) toplam üçgen bütçesi; chunk sayısına bölünür. */
+  /** Total triangle budget of the far layer (object pieces); divided by the chunk count. */
   farTris: number;
 }
 
-/** docs/00 §7.6 katmanları; uzak katman (<=36), su, gökyüzü ve karakter payı düşülmüş değerler. */
+/** docs/00 §7.6 tiers; values with the far layer (<=36), water, sky and character share subtracted. */
 export const BUDGET_MIN: Budget = { tris: 90_000, draws: 56, farTris: 60_000 };
 export const BUDGET_MID: Budget = { tris: 200_000, draws: 110, farTris: 110_000 };
 export const BUDGET_TOP: Budget = { tris: 360_000, draws: 170, farTris: 200_000 };
 
-/** Bir chunk'ın uzak parçası için üçgen üst sınırı: toplam bütçe chunk sayısına bölünür (alt/üst kırpmalı). */
+/** Triangle cap for a chunk's far piece: the total budget divided by the chunk count (clamped low/high). */
 export function farTrisPerChunk(farTris: number, chunks: number): number {
   return Math.max(60, Math.min(4000, Math.floor(farTris / Math.max(1, chunks))));
 }
 
 export interface LodCandidate {
-  /** Kameraya uzaklık (m). */
+  /** Distance to the camera (m). */
   d: number;
-  /** Görüş alanında mı (dışındakiler hiçbir bütçeye girmez). */
+  /** Whether it is in view (those outside count toward no budget). */
   visible: boolean;
-  /** Tahmini üçgen: LOD0, LOD1, uzak katman. */
+  /** Estimated triangles: LOD0, LOD1, far layer. */
   tris: readonly [number, number, number];
-  /** Yakın katmanda ek çizim çağrısı (yakın arazi parseli gibi): bu aday ayrıntılıysa. */
+  /** Extra draw calls in the near layer (such as a near terrain parcel): if this candidate is detailed. */
   extraDraws?: number;
-  /** Yakın katmandaki ek üçgen (yakın arazi parseli). */
+  /** Extra triangles in the near layer (near terrain parcel). */
   extraTris?: number;
 }
 
@@ -42,7 +42,7 @@ export interface LodPlan {
   scale: number;
   tris: number;
   draws: number;
-  /** En küçük ölçekte bile bütçe aşıldı. */
+  /** The budget is exceeded even at the smallest scale. */
   over: boolean;
 }
 
@@ -52,7 +52,7 @@ export function scaledLod(base: LodOptions, scale: number): LodOptions {
   return { nearM: base.nearM * scale, farM: base.farM * scale, hysteresis: base.hysteresis };
 }
 
-/** Verilen ölçekte toplam tahmini maliyet. */
+/** Total estimated cost at the given scale. */
 export function costAt(cands: readonly LodCandidate[], base: LodOptions, scale: number): { tris: number; draws: number } {
   const o = scaledLod(base, scale);
   let tris = 0;
@@ -69,7 +69,7 @@ export function costAt(cands: readonly LodCandidate[], base: LodOptions, scale: 
   return { tris, draws };
 }
 
-/** Bütçeyi karşılayan en büyük ölçek (ikili arama; maliyet ölçekle tekdüze artar). */
+/** Largest scale that meets the budget (binary search; cost grows monotonically with scale). */
 export function planLodScale(cands: readonly LodCandidate[], budget: Budget, base: LodOptions, ceiling = 1): LodPlan {
   const fit = (s: number) => {
     const c = costAt(cands, base, s);
@@ -88,16 +88,16 @@ export function planLodScale(cands: readonly LodCandidate[], budget: Budget, bas
 }
 
 /**
- * Ölçeği kareler arasında yumuşatır: bütçe aşılırken hemen düşer, boşalınca yavaş artar
- * (LOD gidip gelmesi = titreme olmasın).
+ * Smooths the scale across frames: drops immediately when over budget, rises slowly when there is room
+ * (so LOD does not oscillate = flicker).
  */
 export class LodScaleController {
   scale = 1;
 
-  /** `step`: ölçek bu adımlara yuvarlanır (aşağı); artış her çağrıda en çok bir adım. */
+  /** `step`: the scale is rounded (down) to these steps; it grows at most one step per call. */
   constructor(private readonly step = 0.05) {}
 
-  /** `target`: planın ölçeği; `cap`: uyarlamalı kalite tavanı. */
+  /** `target`: the plan's scale; `cap`: the adaptive quality ceiling. */
   update(target: number, cap = 1): number {
     const goal = Math.max(MIN_SCALE, Math.floor((Math.min(target, cap) + 1e-9) / this.step) * this.step);
     if (goal < this.scale) this.scale = goal;

@@ -7,12 +7,12 @@ import { internId } from "../../shared/id-table";
 import { actionUnlocked, buildingDef, evalCondition, factsOf, islandOf, placementKey, stateOf, type CostDef } from "./read";
 
 /**
- * Binalar (docs/10, docs/11). Bina bir ada nesnesidir (`island.placeObject` türetilir) + `BuildingState`.
- * Kurma ve yükseltme anındadır (K15) ve geri alınmaz (docs/46 §3.3). Bedel türetilmiş
- * `economy.spend`, CP türetilmiş `progression.*`, Emek Puanı türetilmiş `gather.effort`.
+ * Buildings (docs/10, docs/11). A building is an island object (derives `island.placeObject`) + `BuildingState`.
+ * Building and upgrading are instant (K15) and not undoable (docs/46 §3.3). The cost is a derived
+ * `economy.spend`, CP a derived `progression.*`, Effort Points a derived `gather.effort`.
  *
- * Yerleştirme doğrulayıcısı placement sistemindedir; sistemler birbirini içe aktarmadığı için
- * kayıt sırasında enjekte edilir (`createBuildingHandlers`).
+ * The placement validator lives in the placement system; since systems do not import each other, it is
+ * injected at registration (`createBuildingHandlers`).
  */
 
 export interface PlacementPort {
@@ -37,7 +37,7 @@ type Build = z.infer<typeof Build>;
 
 const Upgrade = z.object({
   id: ContentId,
-  /** İdempotentlik: mevcut seviye bununla aynı değilse reddedilir (çift dokunuş). */
+  /** Idempotency: rejected if the current level differs from this (double tap). */
   expectedLevel: int().min(1).max(6),
   spec: z.string().min(1).max(32).optional(),
 });
@@ -58,7 +58,7 @@ function spend(cost: CostDef | undefined, reason: string): Command[] {
 
 const fromPlacement = (v: { status: string; reasons: { code: string }[] }): Reject => ({ ok: false, code: v.status, reasons: v.reasons.map((r) => r.code) });
 
-/** Tanımın uzayını verilen seviyeninkiyle değiştiren içerik görünümü (doğrulayıcı `def.spatial`'ı önce okur). */
+/** Content view that replaces the definition's spatial data with the given level's (the validator reads `def.spatial` first). */
 function withSpatial(content: ContentLookup, id: string, sp: Spatial): ContentLookup {
   return {
     get: <T>(x: string) => (x === id ? ({ ...content.get(x), spatial: sp } as T) : content.get<T>(x)),
@@ -81,7 +81,7 @@ export function createBuildingHandlers(placement: PlacementPort): CommandHandler
       if (def.unlock && !evalCondition(def.unlock, f)) return reject("locked", "unlock");
       const lv = def.levels[0]!;
       if (lv.requires && !evalCondition(lv.requires, f)) return reject("locked", "requires");
-      // Binanın uzayı levels[0].spatial (doğrulayıcının `spatialOf` kuralı).
+      // The building's spatial data is levels[0].spatial (the validator's `spatialOf` rule).
       const v = placement.validate(root, ctx.content, { ref: p.id, transform: { pos: p.pos, yaw: p.yaw, scale: [4, 4, 4] } }, { islandIx: p.island, fast: true });
       if (!placement.confirmable.has(v.status)) return fromPlacement(v);
       return null;
@@ -90,7 +90,7 @@ export function createBuildingHandlers(placement: PlacementPort): CommandHandler
       const def = buildingDef(ctx.content, p.id)!;
       const lv = def.levels[0]!;
       const { root: r0, ix } = internId(root, p.id);
-      // Türetilmiş ilk komut `island.placeObject` sıradaki uid'i (nextUid) alır; bina durumu onu gösterir.
+      // The first derived command `island.placeObject` takes the next uid (nextUid); the building state points to it.
       const uid = r0.meta.nextUid;
       const r: SaveRoot = { ...r0, buildings: [...r0.buildings, { objectUid: uid, defIx: ix, level: 1 }] };
       const derived: Command[] = [
@@ -122,11 +122,11 @@ export function createBuildingHandlers(placement: PlacementPort): CommandHandler
         if (!p.spec) return reject("spec_required");
         if (!def.specializations?.some((s) => s.key === p.spec)) return reject("unknown_spec", p.spec);
       } else if (p.spec) return reject("spec_not_allowed");
-      // Seviyenin uzayı yerleşimi etkileyecek biçimde değişiyorsa yeni uzayla yeniden doğrula.
+      // If the level's spatial data changes in a way that affects placement, revalidate with the new spatial data.
       const cur = def.levels[st.level - 1]!.spatial;
       if (placementKey(cur) !== placementKey(lv.spatial)) {
         const o = root.islands[isl]!.objects.find((x) => x[0] === st.objectUid)!;
-        // Taze nesne dizisi: doğrulayıcının nesne dizisine bağlı indeks önbelleği bu görünümle kirlenmesin.
+        // Fresh object array: so the validator's index cache, keyed on the object array, is not polluted by this view.
         const view: SaveRoot = { ...root, islands: root.islands.map((x, k) => (k === isl ? { ...x, objects: [...x.objects] } : x)) };
         const v = placement.validate(
           view,
@@ -148,7 +148,7 @@ export function createBuildingHandlers(placement: PlacementPort): CommandHandler
         ...root,
         buildings: root.buildings.map((b) => (b === st ? { ...b, level, ...(lv.needsSpec && p.spec ? { spec: p.spec } : {}) } : b)),
       };
-      // Yükseltme CP'si benzersizlikten bağımsızdır (tür kurulumda işaretlendi).
+      // Upgrade CP is independent of uniqueness (the type was marked at build time).
       const cp: Command[] = lv.cpValue > 0 ? [{ type: "progression.grantCp", payload: { n: lv.cpValue, island: isl, reason: "upgrade" } }] : [];
       return {
         root: r,
@@ -183,7 +183,7 @@ export function createBuildingHandlers(placement: PlacementPort): CommandHandler
         root: { ...root, buildings: root.buildings.map((b) => (b === st ? { ...b, spec: p.spec } : b)) },
         events: [{ type: "building.specialized", data: { id: p.id, spec: p.spec, from: st.spec ?? null } }],
         inverse: [],
-        // İlk seçim L4 bedeline dahildir; değiştirme bedeli uzmanlığın `switchCost`u (L4 Sikke / 2).
+        // The first choice is included in the L4 cost; switching costs the specialization's `switchCost` (L4 Coins / 2).
         derived: st.spec === undefined ? [] : spend(target.switchCost, "respec"),
       };
     },

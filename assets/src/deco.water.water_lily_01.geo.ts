@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Nilüfer yaprağı: suya yatan çentikli yuvarlak yaprak, yanında küçük yaprak ve dilimli pembe çiçek.
+// Water lily pad: notched round leaf lying on the water with a small leaf and a segmented pink flower beside it.
 export default defineRecipe({
   id: "deco.water.water_lily_01",
   kitVer: 1,

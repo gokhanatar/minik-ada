@@ -1,7 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yaprak yığını: üst üste yığılmış turuncu-kızıl yaprak tümsekleri; dokununca yapraklar uçuşur
-// (Hasat Şenliği jeton noktası).
+// Leaf pile: heaped orange-crimson mounds of leaves; leaves fly up when tapped
+// (Harvest Festival token spot).
 export default defineRecipe({
   id: "deco.event.leafpile_01",
   kitVer: 1,

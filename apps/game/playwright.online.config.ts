@@ -1,15 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Çevrim içi katman e2e (B2): geliştirme sunucusu `VITE_ONLINE=1` + emülatör yapılandırmasıyla AYRI bir portta açılır;
- * `flags.json` bayrakları yalnız bu sunucuda `MINIK_FLAGS_OVERRIDE` ile açılır (vite.config.ts). Varsayılan `playwright.config.ts`
- * (yakinda/network/textless...) çevrim içi katmansız çalışır ve bu dosyadan etkilenmez. GERÇEK Firebase'e bağlanılmaz:
- * proje `demo-minik`, emülatör bayrağı açık, anahtar sahte; bu spec'ler sunucuya hiç çağrı yapmaz (yaş ekranı yereldir).
- * Kitle kipi: `MINIK_E2E_AUDIENCE=kids` ile `VITE_AUDIENCE_MODE=kids` sunucusu (aynı spec iki kipi sınar).
+ * Online layer e2e (B2): the dev server is started on a SEPARATE port with `VITE_ONLINE=1` + emulator config;
+ * `flags.json` flags are enabled only on this server via `MINIK_FLAGS_OVERRIDE` (vite.config.ts). The default `playwright.config.ts`
+ * (yakinda/network/textless...) runs without the online layer and is not affected by this file. Never connects to REAL Firebase:
+ * project `demo-minik`, emulator flag on, fake key; these specs make no server calls at all (the age screen is local).
+ * Audience mode: `MINIK_E2E_AUDIENCE=kids` uses a `VITE_AUDIENCE_MODE=kids` server (the same spec tests both modes).
  */
 const PORT = Number(process.env["MINIK_E2E_ONLINE_PORT"] ?? 5198);
 const AUDIENCE = process.env["MINIK_E2E_AUDIENCE"] ?? "mixed";
-/** Emülatör çalışıyorsa (`pnpm --filter @minik/server test:e2e-online`) sunucu tarafı senaryoları da koşar. */
+/** If the emulator is running (`pnpm --filter @minik/server test:e2e-online`), the server-side scenarios run too. */
 const EMULATOR = process.env["MINIK_FIREBASE_EMULATOR"] === "1";
 const ACTOR_PORT = Number(process.env["MINIK_E2E_ACTOR_PORT"] ?? 5297);
 
@@ -49,7 +49,7 @@ export default defineConfig({
         MINIK_FLAGS_OVERRIDE: JSON.stringify({ online: true, "online.account": true, "online.sync": true, "online.friends": true, "online.visit": true, "online.publish": true, "online.challenge": true, "online.discover": true }),
       },
     },
-    // "Öbür taraf" hesapları (arkadaş, çıkartma, ada yayını): yalnızca emülatör varken.
+    // "Other side" accounts (friend, sticker, island publishing): only when the emulator is available.
     ...(EMULATOR
       ? [
           {

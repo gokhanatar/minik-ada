@@ -1,23 +1,23 @@
 /**
- * "Yakında" yer tutucuları (ürün kararı): sunucu gerektiren özellikler oyunda görünür ama basınca
- * yalnızca "Yakında" der. Hiçbir ağ ya da hesap kodu yok; bu dosya saf mantıktır.
- * Derleme değişkenleri: `VITE_SOON_FEATURES` ("0" = yer tutucular hiç yok; varsayılan açık) ve
- * `VITE_ONLINE` ("1" = gerçek çevrim içi katman devrede, yer tutucular kaybolur).
+ * "Yakında" ("Coming soon") placeholders (product decision): features that need a server are visible in the game but
+ * only say "Yakında" ("Coming soon") when pressed. There is no network or account code; this file is pure logic.
+ * Build variables: `VITE_SOON_FEATURES` ("0" = no placeholders at all; on by default) and
+ * `VITE_ONLINE` ("1" = the real online layer is active, the placeholders disappear).
  */
 
-/** Derleme ortamı (`import.meta.env` uyar); yalnızca iki anahtar okunur. */
+/** Build environment (`import.meta.env` fits); only two keys are read. */
 export type SoonEnv = Readonly<Record<string, unknown>>;
 
 const s = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
-/** Yer tutucu düğmeler görünsün mü. */
+/** Whether the placeholder buttons are shown. */
 export function soonVisible(env: SoonEnv): boolean {
   if (s(env["VITE_SOON_FEATURES"]) === "0") return false;
   if (s(env["VITE_ONLINE"]) === "1") return false;
   return true;
 }
 
-/** Yer tutucu özellikler: kimlik -> ikon ve etiket anahtarı. Yerleşim (nerede çıkar) panellerdedir. */
+/** Placeholder features: ID -> icon and label key. The placement (where it appears) is in the panels. */
 export const SOON_FEATURES = [
   { id: "account", icon: "icon.nav.me", labelKey: "ui.online.account.title" },
   { id: "sync", icon: "icon.world.cloud", labelKey: "ui.soon.sync" },

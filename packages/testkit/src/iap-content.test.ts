@@ -3,7 +3,7 @@ import type { Purchase } from "@minik/schema";
 import { describe, expect, it } from "vitest";
 import { loadRepoContent } from "./content-fixture";
 
-/** Ürün kataloğu içeriği (docs/25 §3.3, §3.4, §4) ve doğrulayıcı ürün kuralları (V-M*). */
+/** Product catalog content (docs/25 §3.3, §3.4, §4) and the validator product rules (V-M*). */
 
 const CATALOG: Record<string, string> = {
   "iap.pack.founder_01": "K6",

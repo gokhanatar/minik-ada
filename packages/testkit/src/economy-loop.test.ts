@@ -7,9 +7,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newFreshStore, newGameStore } from "./content-fixture";
 
 /**
- * Ekonomi döngüsü, baştan sona (docs/24, docs/61): yeni profil, yalnızca oyuncu komutları, gerçek içerik.
- * Hiçbir yerde `economy.grant`, `debug` kaynağı ya da kopya ödül yoktur; para ve malzeme yalnızca
- * oyunun kendi kazanç yollarından gelir. "Para kazanmanın yolu yok" çıkmazı bu testi kırar.
+ * The economy loop, end to end (docs/24, docs/61): new profile, player commands only, real content.
+ * There is no `economy.grant`, `debug` source or duplicate reward anywhere; currency and materials come only from
+ * the game's own earning paths. A "no way to earn currency" dead end breaks this test.
  */
 
 let content: ContentDb;
@@ -33,7 +33,7 @@ const CAFE = "bld.community.cafe_01";
 
 type Pos = [number, number, number];
 
-/** Oyuncu: tek giriş noktası komutlardır; her komut sayılır (zaman yerine eylem sayısı, K15). */
+/** Player: commands are the only entry point; every command is counted (action count instead of time, K15). */
 class Player {
   readonly s: Store;
   commands = 0;
@@ -75,7 +75,7 @@ class Player {
     const ix = this.s.getRoot().idTable.indexOf(id);
     return this.s.getRoot().buildings.find((b) => b.defIx === ix)?.level ?? 0;
   }
-  /** Bir binanın sıradaki seviyesinin bedeli (kurma ya da yükseltme). */
+  /** Cost of a building's next level (build or upgrade). */
   nextCost(id: string): Record<string, number> {
     const def = this.content.get<{ levels: { cost?: { currencies?: { id: string; n: number }[]; materials?: { id: string; n: number }[] } }[] }>(id)!;
     const lv = def.levels[this.level(id)];
@@ -83,7 +83,7 @@ class Player {
     for (const a of [...(lv?.cost?.currencies ?? []), ...(lv?.cost?.materials ?? [])]) out[a.id] = a.n;
     return out;
   }
-  /** Teslime hazır görevlerin hepsi (oyuncu görev balonuna dokunur). */
+  /** All quests ready to hand in (the player taps the quest bubble). */
   claimAll(): number {
     let n = 0;
     for (;;) {
@@ -93,7 +93,7 @@ class Player {
       n++;
     }
   }
-  /** Boş ve çakışmasız sıradaki dekor yeri (ızgara). */
+  /** Next free, non-overlapping decor spot (grid). */
   nextSpot(): Pos {
     const k = this.slot++;
     return [-108 + (k % 10) * 24, 0, 48 + Math.floor(k / 10) * 24];
@@ -112,7 +112,7 @@ class Player {
     if (r.ok) this.claimAll();
     return r;
   }
-  /** Şarjı olan ilk kaynak noktası (istenen tür ya da herhangi) toplanır. */
+  /** Gathers the first resource node that has charge (of the requested type, or any). */
   gather(res?: string): boolean {
     const root = this.s.getRoot();
     for (const n of gatherNodes(root, this.content, 0)) {
@@ -127,7 +127,7 @@ class Player {
     }
     return false;
   }
-  /** Yaratım: `k`. yaratım, k + 3 blok (farklı parça çoklu kümesi); Bitir. Core CP/EP verir. */
+  /** Creation: the `k`th Creation, k + 3 blocks (a different multiset of parts); Finish. Core grants CP/EP. */
   makeCreation(k: number): { ok: true } | { ok: false; code: string } {
     const before = this.s.getRoot().creations.length;
     const c = this.do("creation.create", { maxParts: 40 });
@@ -154,7 +154,7 @@ class Player {
     }
     return out.slice(0, 12).join("; ");
   }
-  /** Katalogdaki en ucuz, henüz konmamış dekor (bedeli şu an karşılanabilen). */
+  /** The cheapest decor in the catalog not yet placed (whose cost is affordable right now). */
   cheapestNewDecor(reserve: Record<string, number> = {}): string | undefined {
     const root = this.s.getRoot();
     const seen = new Set(root.islands[0]!.uniqueSeen.map((ix) => root.idTable[ix]));
@@ -162,7 +162,7 @@ class Player {
     for (const id of this.content.withPrefix("deco")) {
       const d = this.content.get<{ id: string; recipe?: string; pack?: string; linear?: unknown; variantOf?: string; cpValue?: number; spatial?: { placementRule?: string } }>(id)!;
       if (d.spatial?.placementRule !== "ground") continue;
-      // Seçenekler (variantOf) CP vermez; ilerleme için aile kökleri seçilir.
+      // Variants (variantOf) grant no CP; family roots are chosen for progress.
       if (seen.has(d.id) || id.startsWith("deco.event.") || !d.recipe || d.linear || d.variantOf || !d.cpValue) continue;
       const r = this.content.get<{ inputs: { id: string; n: number }[]; coin?: number }>(d.recipe);
       if (!r) continue;
@@ -182,13 +182,13 @@ describe("başlangıç parası: çift verilme yok (docs/66 satır 45, docs/24 §
     const p = new Player(content);
     expect(p.bal(SIKKE)).toBe(0);
     expect(p.s.getRoot().wallet.ledger).toEqual([]);
-    // Öğretici adımları (sandık dahil) hepsi bitirilir: ödülleri yalnızca CP olabilir, Sikke 0.
+    // All tutorial steps (including the chest) are finished: their rewards can only be CP, Coins 0.
     for (const id of content.withPrefix("tut")) {
       const d = content.get<{ id: string; reward?: { cp?: number; coins?: number } }>(id)!;
       expect(d.reward?.coins ?? 0, id).toBe(0);
       p.must("tutorial.finish", { id: d.id, state: "done", ...(d.reward?.cp ? { cp: d.reward.cp } : {}) });
     }
-    // Hediye: öğretici akışıyla ev görevi başlar (onStart) ve 200 gelir; sandık + hediye = 400 olmaz.
+    // Gift: the house quest starts with the tutorial flow (onStart) and grants 200; chest + gift does not become 400.
     expect(p.bal(SIKKE)).toBe(200);
     p.build(HOUSE, [0, 0, 0]);
     const house = content.get<{ onStart?: Reward; rewards?: Reward }>("qst.tutorial.house_01")!;
@@ -203,7 +203,7 @@ describe("başlangıç parası: çift verilme yok (docs/66 satır 45, docs/24 §
       total += sikkeOf(q.onStart) + sikkeOf(q.rewards);
     }
     expect(total).toBe(1000);
-    // Başka hiçbir öğretici görev/adım başlangıç parası vermez: Sikke veren onStart yalnızca ev görevinde.
+    // No other tutorial quest/step grants starting currency: the only onStart that grants Coins is in the house quest.
     const starters = content.withPrefix("qst").filter((id) => sikkeOf(content.get<{ onStart?: Reward }>(id)!.onStart) > 0);
     expect(starters).toEqual(["qst.tutorial.house_01"]);
   });
@@ -212,18 +212,18 @@ describe("başlangıç parası: çift verilme yok (docs/66 satır 45, docs/24 §
 describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
   it("Ev, Bahçe, Atölye, Kafe kurulur; dekor alınır; yükseltme yapılır; çıkmaz yok", () => {
     const p = new Player(content);
-    // 1) Ev ve Bahçe bedelsizdir; ilk görev başlangıç hediyesini (Sikke + malzeme) getirir.
+    // 1) House and Garden are free; the first quest brings the starter gift (Coins + materials).
     expect(p.bal(SIKKE)).toBe(0);
     p.build(HOUSE, [0, 0, 0]);
     expect(p.bal(SIKKE)).toBeGreaterThan(0);
     expect(p.bal(WOOD)).toBeGreaterThan(0);
     p.build(GARDEN, [-80, 0, 0]);
-    // 2) Öğretici zinciri: 3 dekor -> Ev L2 -> topla -> Atölye -> bank.
+    // 2) Tutorial chain: 3 decor -> House L2 -> gather -> Workshop -> bench.
     for (const ref of ["deco.plant.round_tree_01", "deco.nature.rock_01", "deco.seat.bench_01"]) expect(p.place(ref)).toEqual({ ok: true });
     expect(p.upgrade(HOUSE)).toEqual({ ok: true });
     expect(p.level(HOUSE)).toBe(2);
     expect(p.as).toBeGreaterThanOrEqual(2);
-    // eco2: Ev + Bahçe + Ev L2 AS 2'de bırakır; AS 3 için yeni dekor yerleştirilir (Atölye bedeli ayrılır).
+    // eco2: House + Garden + House L2 leave it at AS 2; for AS 3 new decor is placed (the Workshop cost is reserved).
     for (let i = 0; i < 60 && p.as < 3; i++) {
       p.claimAll();
       if (p.gather()) continue;
@@ -231,10 +231,10 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
       if (!d || !p.place(d).ok) break;
     }
     expect(p.as).toBeGreaterThanOrEqual(3);
-    // 3) Atölye (AS 3).
+    // 3) Workshop (AS 3).
     p.build(WORKSHOP, [80, 0, 0]);
     expect(p.has(WORKSHOP)).toBe(true);
-    // 4) Hedefler: bot, sıradaki hedefin bedelini ayırır; karşılanabiliyorsa yapar, değilse kazanç eylemi dener.
+    // 4) Goals: the bot reserves the cost of the next goal; builds it if affordable, otherwise tries an earning action.
     type Goal = { name: string; id: string; kind: "build" | "upgrade"; minAs: number; pos?: Pos; done: () => boolean };
     const goals: Goal[] = [
       { name: "Depo", id: STORAGE, kind: "build", minAs: 4, pos: [-80, 0, -80], done: () => p.has(STORAGE) },
@@ -253,21 +253,21 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
         else expect(p.upgrade(next.id)).toEqual({ ok: true });
         continue;
       }
-      // öğretici bank görevi: tarif tezgâhta yapılır, hazır kopya yerleştirilir
+      // tutorial bench quest: the recipe is made at the workbench, the ready copy is placed
       if (p.questActive("qst.tutorial.craft_bench_01") && p.bal(PLANK) >= 3 && p.do("craft.make", { recipe: "rcp.workshop.bench_01", qty: 1 }).ok) {
         p.place("deco.seat.bench_01");
         p.claimAll();
         continue;
       }
-      // işlenmiş malzeme eksikse Atölye'de üret
+      // produce at the Workshop if a processed material is missing
       const lack = missing(cost).map(([id]) => id);
       if (lack.includes(PLANK) && p.bal(WOOD) >= 2 && p.do("craft.make", { recipe: "rcp.process.plank_01", qty: 1 }).ok) continue;
-      // kazanç: şarjlı kaynak noktası, sonra bedeli ayrılmış malzemeye dokunmayan yeni dekor
+      // earning: a charged resource node, then new decor that does not touch materials reserved for costs
       if (p.gather()) continue;
       const { [SIKKE]: _skip, ...matsOnly } = cost;
       const d = p.cheapestNewDecor(matsOnly);
       if (d && p.place(d).ok) continue;
-      // Yaratıcı yol (docs/24 §3.1): dekor alınamıyorsa oyuncu yaratım bitirir; CP ve EP core'dan gelir.
+      // Creative path (docs/24 §3.1): if no decor can be bought the player finishes a Creation; CP and EP come from core.
       if (creations < 6 && p.makeCreation(creations).ok) {
         creations++;
         continue;
@@ -275,7 +275,7 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
       try {
         writeFileSync(join(tmpdir(), "minik-stuck.txt"), `${p.debugDecor()}\n${p.log.join("\n")}`);
       } catch {
-        /* tanı dosyası yazılamazsa asıl hata yine fırlatılır */
+        /* if the diagnostics file cannot be written, the original error is still thrown */
       }
       throw new Error(`ÇIKMAZ (${next.name} bekleniyor, ${guard}. tur, eksik ${JSON.stringify(missing(cost))})\n${p.state()}`);
     }
@@ -283,30 +283,30 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
     expect(p.as).toBeGreaterThanOrEqual(5);
     expect(creations).toBeLessThanOrEqual(6);
     expect(p.commands).toBeLessThanOrEqual(220);
-    // dekor alındı (benzersiz tür sayısı), bina var
+    // decor bought (number of unique types), building exists
     expect(p.s.getRoot().islands[0]!.uniqueSeen.length).toBeGreaterThanOrEqual(8);
 
-    // 5) Kafe kuruldu: sakin gelir; istek gelir ve tamamlanınca Sikke kazandırır (kazanç yolu: NPC isteği).
+    // 5) Café built: a resident arrives; a request arrives and earns Coins on completion (earning path: NPC request).
     const cook = "npc.resident.cook_01";
     for (const id of npc.npcUnlockable(p.s.getRoot(), content, [cook])) p.must("npc.unlock", { npc: id });
-    const keep = { [WOOD]: 6, [STONE]: 4, [FIBER]: 4 }; // istek için malzeme ayrılır
+    const keep = { [WOOD]: 6, [STONE]: 4, [FIBER]: 4 }; // materials are reserved for the request
     for (let i = 0; i < 60 && !npc.npcOfferDue(p.s.getRoot()); i++) {
       if (p.gather()) continue;
       const d = p.cheapestNewDecor(keep);
       if (d) p.place(d);
-      else p.do("quest.pin", { quest: null }); // hiçbir şey harcamayan eylem
+      else p.do("quest.pin", { quest: null }); // an action that spends nothing
     }
     p.must("npc.offerRequest", {});
     const bubble = npc.npcOpenRequests(p.s.getRoot(), content)[0]!;
     expect(bubble).toBeDefined();
-    // Ödül AS'ye bağlıdır; yerleştirme CP'si AS'yi yükseltebilir: beklenen ödül tamamlama anındaki balondan okunur.
+    // The reward depends on AS; placement CP can raise AS: the expected reward is read from the bubble at completion time.
     const rewardNow = (): number => npc.npcOpenRequests(p.s.getRoot(), content).find((r) => r.rid === bubble.rid)!.reward.coin;
     let before = p.bal(SIKKE);
     let expected = rewardNow();
-    // istenen şey: bedeli karşılanana dek toplanır (şarj yoksa istek bekler, çıkmaz değil)
+    // the requested item: gathered until its cost is covered (without charge the request waits, not a dead end)
     let done = p.do("npc.completeRequest", { rid: bubble.rid });
     for (let i = 0; i < 30 && !done.ok; i++) {
-      // istek binanın yakınında ister: Kafe çevresindeki boş yerler denenir
+      // the request wants a spot near the building: free spots around the Café are tried
       const near: Pos[] = [[112, 0, -80], [48, 0, -80], [80, 0, -112], [112, 0, -112], [48, 0, -112], [112, 0, -48]];
       const spot = near[i % near.length]!;
       if (!p.do("island.placeObject", { ref: bubble.picture, pos: spot, yaw: 0 }).ok) p.gather();
@@ -319,7 +319,7 @@ describe("ekonomi döngüsü: yeni profil, ilk 30 dakika", () => {
   });
 });
 
-/** Kazanç ve harcama yolları: önkoşul (AS, bina) kurulumu hile ile, kazanç/harcama komutları oyuncu komutudur. */
+/** Earning and spending paths: prerequisites (AS, building) are set up by cheating; earn/spend commands are player commands. */
 describe("ekonomi döngüsü: ileri kazanç ve harcama yolları", () => {
   const sys = (s: Store, type: string, payload: unknown) => {
     const r = s.dispatch({ type, payload } as never, "system");
@@ -356,7 +356,7 @@ describe("ekonomi döngüsü: ileri kazanç ve harcama yolları", () => {
     const s = setup(17);
     ok(s, "building.build", { id: "bld.community.market_01", pos: [80, 0, 0], yaw: 0 });
     ok(s, "building.upgrade", { id: "bld.community.market_01", expectedLevel: 1 });
-    // L3 "sipariş": II. kademe araştırma ister (Kütüphane L2, Yaşam dalı).
+    // L3 "order": needs tier II research (Library L2, Life branch).
     ok(s, "building.build", { id: "bld.knowledge.library_01", pos: [0, 0, -80], yaw: 0 });
     ok(s, "building.upgrade", { id: "bld.knowledge.library_01", expectedLevel: 1 });
     s.dispatch({ type: "economy.grant", payload: { id: ILHAM, n: 400, reason: "test" } } as never, "system");
@@ -365,17 +365,17 @@ describe("ekonomi döngüsü: ileri kazanç ve harcama yolları", () => {
     ok(s, "building.upgrade", { id: "bld.community.market_01", expectedLevel: 2 });
     const PAINT = "res.proc.paint_01";
     const unit = market.buyUnit(content, s.getRoot(), PAINT);
-    // 5 * g(17) * 2: AS'ye göre ölçeklenir (docs/24 §3.5, §3.10).
+    // 5 * g(17) * 2: scales with AS (docs/24 §3.5, §3.10).
     expect(unit).toBeGreaterThan(market.buyUnit(content, setup(5).getRoot(), PAINT));
     const before = bal(s, SIKKE);
     ok(s, "market.buy", { id: PAINT, n: 3 });
     expect(bal(s, SIKKE)).toBe(before - unit * 3);
     expect(bal(s, PAINT)).toBe(3);
-    // Tekrar alınabilir: aynı döngüde ikinci alım da geçer; raf sınırı döngü başına 48.
+    // Repeatable: a second purchase in the same cycle also succeeds; shelf limit is 48 per cycle.
     ok(s, "market.buy", { id: PAINT, n: 2 });
     const r = s.dispatch({ type: "market.buy", payload: { id: PAINT, n: 48 } } as never);
     expect(r.ok).toBe(false);
-    // Paket tarifle tüketilir; ödeme avantajı yok (yalnızca Sikke).
+    // The bundle is consumed by a recipe; no pay-to-win advantage (Coins only).
     ok(s, "craft.make", { recipe: "rcp.cosm.paint_01", qty: 1 });
     expect(bal(s, PAINT)).toBe(4);
   });
@@ -392,7 +392,7 @@ describe("ekonomi döngüsü: ileri kazanç ve harcama yolları", () => {
     const s = setup(6);
     ok(s, "building.build", { id: "bld.knowledge.library_01", pos: [0, 0, 0], yaw: 0 });
     const uid = s.getRoot().buildings.find((b) => s.getRoot().idTable[b.defIx] === "bld.knowledge.library_01")!.objectUid;
-    // etkileşim noktası kimliği: ilk geçerli nokta denenir
+    // interaction point ID: the first valid point is tried
     let earned = false;
     for (const point of ["p0", "p1", "p2", "p3"]) {
       const before = bal(s, ILHAM);

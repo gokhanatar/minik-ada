@@ -5,15 +5,15 @@ import { reject } from "../../commands/types";
 import { loosensSpendLimit, RELAXATIONS, SPEND_LIMIT_MAX, type Relaxation } from "../../shared/child-mode";
 
 /**
- * Ayarlar ve ebeveyn alanı (docs/46 §3.7 `settings`, docs/33 §3.2, docs/42 §3.3, K14).
- * `settings.set` kısmi yama uygular; ayar değişikliği geri al yığınına girmez (docs/46 §3.4).
+ * Settings and the parent area (docs/46 §3.7 `settings`, docs/33 §3.2, docs/42 §3.3, K14).
+ * `settings.set` applies a partial patch; a settings change does not go on the undo stack (docs/46 §3.4).
  *
- * Ebeveyn kapısı: korumayı GEVŞETEN değişiklik (gevşetme eklemek, harcama sınırını yükseltmek ya
- * da kapatmak) `gate: "settings"` taşımalıdır. Kapı sorusu ve belirteç platformdadır
- * (`parent-gate`); uygulama katmanı belirteci `isGateTokenValid(token, "settings")` ile
- * doğrulayıp yalnızca o zaman bu bayrağı koyar. Belirtecin kendisi kayda/günlüğe girmez; günlükte
- * yalnızca "kapı geçildi" bilgisi durur (yeniden oynatma aynı sonucu üretir). Korumayı sıkılaştırmak
- * (gevşetmeleri tek dokunuşla sıfırlamak, sınırı düşürmek) kapı istemez.
+ * Parent gate: a change that RELAXES protection (adding a relaxation, raising the spending limit or
+ * turning it off) must carry `gate: "settings"`. The gate question and token live in the platform
+ * (`parent-gate`); the app layer validates the token with `isGateTokenValid(token, "settings")` and
+ * only then sets this flag. The token itself never enters the save/journal; the journal holds only
+ * "gate passed" (replay produces the same result). Tightening protection
+ * (resetting relaxations with one tap, lowering the limit) needs no gate.
  */
 
 const SettingsShape = Player.shape.settings.shape;
@@ -21,18 +21,18 @@ const Patch = z.strictObject({ ...SettingsShape, monthlySpendLimit: count().max(
 
 const SettingsSet = z.object({
   set: Patch,
-  /** Editör kademesi oyuncu tercihidir (docs/14 §3.3, docs/46 §3.7 `player.tier`); kapı istemez. */
+  /** The editor tier is a player preference (docs/14 §3.3, docs/46 §3.7 `player.tier`); needs no gate. */
   tier: z.enum(["easy", "free", "master"]).optional(),
   gate: z.literal("settings").optional(),
 });
 type SettingsSet = z.infer<typeof SettingsSet>;
 
-/** Gevşetmeler kanonik sırada ve tekil saklanır (bayt-eşit kayıt). */
+/** Relaxations are stored unique and in canonical order (byte-identical save). */
 function canonRelaxations(list: readonly Relaxation[]): Relaxation[] {
   return RELAXATIONS.filter((r) => list.includes(r));
 }
 
-/** Bu yama ebeveyn kapısı gerektiriyor mu. */
+/** Whether this patch requires the parent gate. */
 export function needsGate(root: SaveRoot, set: SettingsSet["set"]): boolean {
   const cur = root.player.settings;
   if (set.relaxations && set.relaxations.some((r) => !cur.relaxations.includes(r))) return true;

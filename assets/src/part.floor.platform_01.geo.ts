@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, roundRadius, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Platform: döşeme levhası (2 x 2 hücre, 4 U kalın). Boy, genişlik, kalınlık ve köşe yuvarlaklığı
-// tutamaçlı. Alt köşelerde direk delikleri, üstte hücre ızgarası.
+// Platform: floor slab (2 x 2 cells, 4 U thick). Length, width, thickness and corner rounding have
+// handles. Post holes at the bottom corners, cell grid on top.
 export default defineRecipe({
   id: "part.floor.platform_01",
   kitVer: 1,

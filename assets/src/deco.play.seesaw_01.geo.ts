@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tahterevalli: tombul orta mesnet, eğik uzun tahta, uçlarda tutamak ve minder.
+// Seesaw: chubby central pivot, long tilted board, handles and cushions at the ends.
 export default defineRecipe({
   id: "deco.play.seesaw_01",
   kitVer: 1,

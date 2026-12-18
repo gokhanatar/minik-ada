@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Taş bahçe lambası: kaide, tombul sütun, ışıklı taş kutu, dört eğimli çatı.
+// Stone garden lamp: plinth, chubby column, glowing stone box, four-sided sloped roof.
 export default defineRecipe({
   id: "deco.light.garden_stone_lamp_01",
   kitVer: 1,

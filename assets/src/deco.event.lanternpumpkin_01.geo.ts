@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Fenerli balkabağı: yassı turuncu gövde, önde ışıklı yuvarlak pencere, sap (gece ışık verir).
+// Lantern pumpkin: flattened orange body, glowing round window in front, stem (gives light at night).
 export default defineRecipe({
   id: "deco.event.lanternpumpkin_01",
   kitVer: 1,

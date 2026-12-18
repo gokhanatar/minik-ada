@@ -4,8 +4,8 @@ import { idIndex } from "../../shared/id-table";
 import { hash32 } from "../../shared/rng";
 
 /**
- * Genişleme modeli (docs/09): kural dosyası `content/rules/parcels.json` okuyucuları ve saf seçiciler.
- * Maliyetler tablodan okunur (derleyici formülle karşılaştırır); çekirdekte kayan nokta yok.
+ * Expansion model (docs/09): readers for the rule file `content/rules/parcels.json` and pure selectors.
+ * Costs are read from the table (the compiler compares them to the formula); no floating point in core.
  */
 
 export interface Amount {
@@ -14,7 +14,7 @@ export interface Amount {
 }
 
 export interface ParcelRow {
-  /** Açıldıktan sonraki toplam parsel sayısı (5..36). */
+  /** Total parcel count after unlocking (5..36). */
   total: number;
   as: number;
   sikke: number;
@@ -26,7 +26,7 @@ export type StepKind = "deliver" | "component" | "assemble";
 export interface MilestoneStep {
   kind: StepKind;
   materials?: Amount[];
-  /** Bileşen adımının yapıldığı bina (gevşek okuma: kurulu olması yeter). */
+  /** Building where the component step is done (loose read: being built is enough). */
   station?: string;
 }
 export interface MilestoneRule {
@@ -38,7 +38,7 @@ export interface MilestoneRule {
 export interface DiscoveryKind {
   key: string;
   count: number;
-  /** Bu türün k. keşfinin ödülü (k = dizin + 1). */
+  /** Reward for the k-th discovery of this type (k = index + 1). */
   rewards: Amount[][];
 }
 
@@ -56,7 +56,7 @@ export interface ParcelRules {
   };
 }
 
-/** Kayıt şemasının parsel aralığı (2.0 alanı, docs/08 §1); kural dosyasının alanı bunun içinde kalır. */
+/** Parcel range of the save schema (the 2.0 area, docs/08 §1); the rule file's area stays within it. */
 export const PARCEL_HARD_MIN = -6;
 export const PARCEL_HARD_MAX = 5;
 export const PARCEL_MAX = 36;
@@ -86,7 +86,7 @@ export function inField(rules: ParcelRules, px: number, pz: number): boolean {
   return px >= lo && px <= hi && pz >= lo && pz <= hi;
 }
 
-/** Sınır parselleri (docs/09 §3.1): alan içinde, açılmamış, açık bir parsele kenar komşusu. Sıralı (pz, px). */
+/** Frontier parcels (docs/09 §3.1): inside the area, unopened, edge-adjacent to an open parcel. Sorted (pz, px). */
 export function frontier(root: SaveRoot, rules: ParcelRules, islandIx = 0): [number, number][] {
   const island = root.islands[islandIx];
   if (!island) return [];
@@ -105,7 +105,7 @@ export function frontier(root: SaveRoot, rules: ParcelRules, islandIx = 0): [num
 
 export const rowFor = (rules: ParcelRules, total: number): ParcelRow | undefined => rules.rows.find((r) => r.total === total);
 
-/** Sıradaki açılışın satırı (maliyet konuma değil sıraya bağlı, docs/09 §1-1). */
+/** Row of the next unlock (cost depends on order, not position, docs/09 §1-1). */
 export function nextRow(root: SaveRoot, rules: ParcelRules, islandIx = 0): ParcelRow | undefined {
   const island = root.islands[islandIx];
   return island ? rowFor(rules, island.parcels.length + 1) : undefined;
@@ -122,7 +122,7 @@ interface LevelLike {
   unlocks?: { kind: string; key?: string }[];
 }
 
-/** Kurulu binaların açtığı anahtarlar (bina sistemine bağımlı olmadan gevşek okuma). */
+/** Keys unlocked by built buildings (loose read without depending on the building system). */
 export function unlockedKey(root: SaveRoot, content: ContentLookup, kind: string, key: string): boolean {
   for (const b of root.buildings) {
     const id = root.idTable[b.defIx];
@@ -137,10 +137,10 @@ export function buildingBuilt(root: SaveRoot, id: string): boolean {
   return ix >= 0 && root.buildings.some((b) => b.defIx === ix);
 }
 
-/** Ada tohumu (docs/09 §3.6): kayıt tohumundan türetilir, ayrıca saklanmaz. */
+/** Island seed (docs/09 §3.6): derived from the save seed, not stored separately. */
 export const islandSeed = (root: SaveRoot): number => hash32(root.meta.rng.seed, ISLAND_SALT);
 
-/** Keşif işareti halkaları (docs/09 §3.8): başlangıç bloğuna göre. */
+/** Discovery marker rings (docs/09 §3.8): relative to the starting block. */
 function rings(rules: ParcelRules): { innerEdge: [number, number][]; innerCorner: [number, number][]; outer: [number, number][] } {
   const start = new Set(rules.start.map(([x, z]) => parcelKey(x, z)));
   const xs = rules.start.map((s) => s[0]);
@@ -165,9 +165,9 @@ function rings(rules: ParcelRules): { innerEdge: [number, number][]; innerCorner
 }
 
 /**
- * Keşif işaretleri (docs/09 §3.8): `islandSeed` ile belirleyici dağıtım. Değer = tür dizini
- * (`discovery.kinds` sırası). Kısıtlar: aynı tür kenar komşusu olmaz; iç halka kenar işaretleri farklı türdür.
- * Kısıtı sağlamayan deneme bir sonraki sayaçla yeniden çekilir (en çok 256 deneme).
+ * Discovery markers (docs/09 §3.8): deterministic distribution with `islandSeed`. Value = type index
+ * (`discovery.kinds` order). Constraints: the same type is never edge-adjacent; inner-ring edge markers are of different types.
+ * An attempt that violates a constraint is redrawn with the next counter (at most 256 attempts).
  */
 export function discoveryMarks(seed: number, rules: ParcelRules): Map<string, number> {
   const r = rings(rules);
@@ -210,7 +210,7 @@ function marksValid(marks: Map<string, number>, innerEdge: [number, number][]): 
   return new Set(inner).size === inner.length;
 }
 
-/** Proje ilerlemesi (kayıt şeması): `step` tamamlanan adım sayısı (`steps.length` = hazır), `delivered` teslim adımındaki miktarlar. */
+/** Project progress (save schema): `step` is the number of completed steps (`steps.length` = ready), `delivered` the amounts in the delivery step. */
 export type MilestoneProgress = NonNullable<Island["milestones"]>[number];
 
 export function milestoneOf(root: SaveRoot, key: string, islandIx = 0): MilestoneProgress {

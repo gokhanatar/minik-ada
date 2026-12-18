@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Elma ağacı: kısa gövde, yassı geniş taç, dalda ve yerde kırmızı elmalar.
+// Apple tree: short trunk, flat wide crown, red apples on the branches and on the ground.
 export default defineRecipe({
   id: "deco.plant.apple_tree_01",
   kitVer: 1,

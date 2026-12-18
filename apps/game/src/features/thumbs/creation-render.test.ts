@@ -3,7 +3,7 @@ import { creationFixture } from "@minik/testkit";
 import { describe, expect, it } from "vitest";
 import { recipeSource } from "../../scene/recipes";
 
-/** İP-09 kabul: testkit yaratım fikstürü adada doğru pişer, kopyalar tek çizim, katalog küçük resim alır. */
+/** İP-09 acceptance: the testkit creation fixture bakes correctly on the island, copies are a single draw, the catalog gets a thumbnail. */
 
 const fx = creationFixture({ copies: 2 });
 const root = () => fx.store.getRoot();
@@ -19,7 +19,7 @@ describe("yaratım render hattı (testkit fikstürü)", () => {
     expect(b.tris.lod1).toBeLessThanOrEqual(b.tris.lod0 + b.tris.moving);
     const vb = root().creations.find((c) => c.id === fx.creation)!.space!.visualBounds;
     const M = 1 / 16;
-    // Görünür sınır core'un uzay tanımıyla örtüşür (pah/bayrak payı için 0.3 m tolerans).
+    // The visible bounds match core's space definition (0.3 m tolerance for bevel/flag allowance).
     expect(Math.abs(b.bounds.min[0] - vb.min[0] * M)).toBeLessThan(0.3);
     expect(Math.abs(b.bounds.max[0] - (vb.min[0] + vb.size[0]) * M)).toBeLessThan(0.3);
     expect(b.bounds.min[1]).toBeGreaterThanOrEqual(-0.01);

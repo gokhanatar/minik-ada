@@ -1,9 +1,9 @@
 import { renderShapes, type Shape } from "../../icons/shapes";
 
 /**
- * Hata ekranlarının resimleri (docs/66 İP-22, K18): yazısız motifler, 48 birimlik ızgarada.
- * `oops`: bulutlu, şaşkın ada (bir şeyler ters gitti) · `device`: telefon + çarpı (cihaz desteklenmiyor) ·
- * `sleep`: uyuyan ada, ay ve bulut (oyun nazikçe duraklatıldı) · `backup`: dosya -> ada (yedekten dön).
+ * Pictures for the error screens (docs/66 İP-22, K18): text-free motifs on a 48-unit grid.
+ * `oops`: a cloudy, puzzled island (something went wrong) · `device`: a phone + cross (device not supported) ·
+ * `sleep`: a sleeping island, moon and cloud (the game was gently paused) · `backup`: file -> island (restore from backup).
  */
 
 export type HealthArtId = "oops" | "device" | "sleep" | "backup";
@@ -60,7 +60,7 @@ const MOTIFS: Record<HealthArtId, Shape[]> = {
   ],
 };
 
-/** Motifin SVG işaretlemesi (`aria-hidden`; anlamı çevreleyen düğme/bölge etiketi verir). */
+/** SVG markup of the motif (`aria-hidden`; the meaning comes from the label of the surrounding button/region). */
 export function healthArt(id: HealthArtId): string {
   return renderShapes(MOTIFS[id]);
 }

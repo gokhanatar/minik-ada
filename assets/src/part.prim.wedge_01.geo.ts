@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, FREE_Q, roundRadius, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Kama: 16 U küp tabanlı eğim parçası. Tepe kayması (0 / %25 / %50) değişken parametre,
-// köşe yuvarlaklığı tutamaç. Eğimli yüzde soket yok (docs/15 eğik yüzey kuralı).
+// Wedge: slope piece on a 16 U cube base. Top offset (0 / 25% / 50%) is a variant parameter,
+// corner rounding is a handle. No sockets on the sloped face (docs/15 sloped surface rule).
 export default defineRecipe({
   id: "part.prim.wedge_01",
   kitVer: 1,

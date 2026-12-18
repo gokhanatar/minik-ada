@@ -1,4 +1,4 @@
-// Dünya (docs/35 §3.14 #4)
+// World (docs/35 §3.14 #4)
 import { ada, clay, part, shiftRecipe } from "../grammar/motifs.ts";
 import { wave } from "../grammar/shapes.ts";
 import type { Part, Recipe } from "../recipe.ts";
@@ -9,7 +9,7 @@ function isle(n: string, x: number, y: number): Part[] {
 
 const bob = (d: number) => [{ t: 0 }, { t: d, e: "inout" as const }, { t: d + 0.25, y: -3, e: "inout" as const }, { t: d + 0.5 }, { t: 1 }];
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.nav.world",

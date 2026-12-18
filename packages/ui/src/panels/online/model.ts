@@ -1,14 +1,14 @@
 /**
- * Çevrim içi paneller sözleşmesi (docs/40 §3.5, docs/29 §3.3/§3.8). UI servis, Firebase ve ağ
- * bilmez: oyun özelliği (`apps/game/src/features/online`) görünümü hesaplar, eylemleri (ebeveyn
- * kapısı dahil) `args.source` ile üstlenir. Paneller yalnızca bayrak AÇIKKEN ve kaynak verilmişse
- * açılır; 1.0 yayınında hiçbir yerden açılmaz (K0).
+ * Online panels contract (docs/40 §3.5, docs/29 §3.3/§3.8). The UI knows no services, Firebase or
+ * network: the game feature (`apps/game/src/features/online`) computes the view and handles the actions
+ * (parent gate included) through `args.source`. The panels open only when the flag is ON and a source is
+ * given; in the 1.0 release they cannot be opened from anywhere (K0).
  */
 
 export type AccountStateView = "local_only" | "guest" | "linked" | "deletion_pending";
-/** Yaş bandı (cihazda saklanan TEK yaş verisi; doğum tarihi/yaş sayısı yok). */
+/** Age band (the ONLY age data stored on the device; no date of birth/age number). */
 export type AgeBandView = "under_13" | "13_15" | "16_17" | "adult";
-/** Onayı kim verir: `parent` = doğrulanabilir ebeveyn izni (VPC); `self` = kişinin kendi onayı (tek ekran). */
+/** Who gives consent: `parent` = verifiable parental consent (VPC); `self` = the person's own consent (one screen). */
 export type ConsentModeView = "parent" | "self";
 export type ConsentStateView = "none" | "pending" | "granted" | "revoked";
 export type SyncStateView = "disabled" | "idle" | "pending" | "syncing" | "conflict" | "error";
@@ -17,26 +17,26 @@ export interface AccountView {
   account: AccountStateView;
   consent: ConsentStateView;
   sync: SyncStateView;
-  /** Servis kullanılabilir mi (ör. App Check başarısızsa false). */
+  /** Whether the service is usable (e.g. false if App Check fails). */
   available: boolean;
-  /** Cihazdaki yaş bandı; yaş ekranı yapılmadıysa (ya da `kids` kipinde) `under_13`. Yoksa null. */
+  /** Age band on the device; `under_13` if the age screen was not done (or in `kids` mode). Otherwise null. */
   ageBand: AgeBandView | null;
-  /** `kids` kipi (Kids Category): yaş ekranı yok, herkese 13 altı kuralları. */
+  /** `kids` mode (Kids Category): no age screen, under-13 rules for everyone. */
   kidsMode: boolean;
-  /** Bant ve ülke eşiğine göre onayı kim verir. */
+  /** Who gives consent, based on the band and the country threshold. */
   consentMode: ConsentModeView;
 }
 
 export type OnlineResult = { ok: true } | { ok: false; code: string };
 
 export interface AccountActions {
-  /** Ebeveyn kapısı sonrası onay talebi (bulut yedek). */
+  /** Consent request after the parent gate (cloud backup). */
   requestConsent(): Promise<OnlineResult>;
-  /** Ebeveyn alanında onay ve izin kapsamları paneli (kapı arkasında). */
+  /** Consent and consent-scopes panel in the parent area (behind the gate). */
   openConsent(): Promise<OnlineResult>;
-  /** Yaş bandını değiştir: ebeveyn kapısı arkasında; sunucu profili varsa kilitli (`band_locked`). */
+  /** Change the age band: behind the parent gate; locked if a server profile exists (`band_locked`). */
   changeAge(): Promise<OnlineResult>;
-  /** Ebeveyn kapısı sonrası hesap bağlama. */
+  /** Account linking after the parent gate. */
   link(provider: "apple" | "google" | "email_link"): Promise<OnlineResult>;
   syncNow(): Promise<OnlineResult>;
   signOut(): Promise<OnlineResult>;
@@ -49,14 +49,14 @@ export interface OnlineSourceBase<V> {
 
 export interface AccountSource extends AccountActions, OnlineSourceBase<AccountView> {}
 
-/** Çatışma kartı (docs/40 §3.5): yalnızca nesnel göstergeler; önerilen kart ve ön seçim yok. */
+/** Conflict card (docs/40 §3.5): only objective indicators; no recommended card and no preselection. */
 export interface ConflictCardView {
   device: "this" | "other";
   as: number;
   playTimeSec: number;
   objectCount: number;
   lastChangeAt: number;
-  /** Bu kart diğerinden daha yeni mi (güneş işareti). */
+  /** Whether this card is newer than the other (sun mark). */
   newer: boolean;
 }
 
@@ -66,16 +66,16 @@ export interface ConflictView {
 }
 
 export interface ConflictSource extends OnlineSourceBase<ConflictView | null> {
-  /** Uzak ya da yerel adayı salt-okunur ziyaret modunda gez. */
+  /** Tour the remote or local candidate in read-only visit mode. */
   preview(which: "local" | "remote"): Promise<OnlineResult>;
   choose(which: "local" | "remote"): Promise<OnlineResult>;
-  /** "Sonra karar ver": oyun yerelde sürer, senkron durur. */
+  /** "Sonra karar ver" ("Decide later"): play continues locally, sync stops. */
   defer(): void;
 }
 
 export interface FriendRow {
   playerId: string;
-  /** Takma ad / amblem çözümü uygulamada; UI yalnızca seçilmiş piktogram dizisini çizer. */
+  /** Nickname / emblem resolution is in the app; the UI only draws the chosen pictogram sequence. */
   glyphs: readonly string[];
   status: "pending_parent" | "active" | "blocked";
 }
@@ -87,11 +87,11 @@ export interface RequestRow {
 
 export interface FriendsView {
   friends: readonly FriendRow[];
-  /** Karşı ebeveyn onayı bekleyen istekler (yalnızca gösterge: kabul/ret Ebeveyn alanındadır). */
+  /** Requests awaiting the other parent's approval (indicator only: accept/decline is in the Parent area). */
   pending: readonly RequestRow[];
-  /** Gösterilen QR (modül matrisi) ve eşleşme yükü; yoksa null. */
+  /** The shown QR (module matrix) and pairing payload; null if none. */
   qr: { size: number; modules: readonly boolean[]; payload: string } | null;
-  /** Ebeveyn kodu (varsa). */
+  /** Parent code (if any). */
   parentCode: string | null;
   canScan: boolean;
 }
@@ -99,14 +99,14 @@ export interface FriendsView {
 export interface FriendsSource extends OnlineSourceBase<FriendsView> {
   showQr(): Promise<OnlineResult>;
   showParentCode(): Promise<OnlineResult>;
-  /** QR kamerayla ya da yapıştırılan kodla kullanılır. */
+  /** The QR is used via camera or a pasted code. */
   redeem(payload: string): Promise<OnlineResult>;
   scan(): Promise<OnlineResult>;
   redeemParentCode(code: string): Promise<OnlineResult>;
 }
 
 export interface VisitRow {
-  /** Ziyaret edilebilir ada: arkadaşın salt-okunur anlık görüntüsü. */
+  /** Visitable island: a friend's read-only snapshot. */
   ownerId: string;
   as: number;
   objectCount: number;
@@ -115,26 +115,26 @@ export interface VisitRow {
 
 export interface VisitsView {
   islands: readonly VisitRow[];
-  /** Ziyaret ederken bırakılabilen hazır çıkartmalar (0..n-1); boşsa çıkartma kapalı. */
+  /** Preset stickers that can be left while visiting (0..n-1); if empty, stickers are off. */
   stickers: number;
-  /** Alınan, henüz görülmemiş tepki sayısı. */
+  /** Number of received reactions not yet seen. */
   received: number;
-  /** Gelen çıkartmalar (raporla / kaldır). */
+  /** Incoming stickers (report / remove). */
   inbox: readonly InboxRow[];
-  /** Arkadaşlarımın yayındaki planları (B5: rafa al). */
+  /** My friends' published blueprints (B5: add to shelf). */
   plans: readonly FriendPlanView[];
 }
 
 export interface VisitsSource extends OnlineSourceBase<VisitsView> {
   visit(ownerId: string): Promise<OnlineResult>;
   leaveSticker(ownerId: string, sticker: number): Promise<OnlineResult>;
-  /** Gelen çıkartmayı raporla: rapor panelini açar (ebeveyn kapısı gerekmez). */
+  /** Report an incoming sticker: opens the report panel (no parent gate needed). */
   reportSticker(reactionId: string): void;
-  /** Gelen çıkartmayı kaldır. */
+  /** Remove an incoming sticker. */
   dismissSticker(reactionId: string): Promise<OnlineResult>;
-  /** Arkadaşımın planını yerel rafa al (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma). */
+  /** Add my friend's blueprint to the local shelf (with the source emblem; parent gate: blueprint import). */
   shelvePlan(planId: string): Promise<OnlineResult>;
-  /** Arkadaşımın planını raporla (rapor paneli; ebeveyn kapısı gerekmez). */
+  /** Report my friend's blueprint (report panel; no parent gate needed). */
   reportPlan(planId: string): void;
 }
 
@@ -143,37 +143,37 @@ export function isSource<V>(x: unknown): x is OnlineSourceBase<V> {
   return typeof s === "object" && s !== null && typeof s.view === "function" && typeof s.subscribe === "function";
 }
 
-/** Oynama süresi çubuğu için 0..1 (en çok 20 saat tavan; metinsiz gösterge). */
+/** 0..1 for the playtime bar (capped at 20 hours at most; text-free indicator). */
 export function playBar(sec: number): number {
   return Math.max(0, Math.min(1, sec / (20 * 3600)));
 }
 
-/** Nesne sayısı -> ada silüeti boyutu (küçük / orta / büyük). */
+/** Object count -> island silhouette size (small / medium / large). */
 export function sizeClass(objects: number): "s" | "m" | "l" {
   return objects < 150 ? "s" : objects < 500 ? "m" : "l";
 }
 
-// ---- Tarafsız yaş ekranı (ADR 0010 madde 3) --------------------------------------------------------------------
+// ---- Neutral age screen (ADR 0010 item 3) --------------------------------------------------------------------
 
 /**
- * Yaş ekranı: yalnızca çevrim içi bir özellik İLK KEZ açılırken çıkar. Yönlendirme yok: varsayılan yaş ve ipucu yoktur.
- * Seçilen yaş sayısı yalnızca banda çevrilir; yaş cihazda saklanmaz.
+ * Age screen: appears only when an online feature is opened for the FIRST time. No nudging: there is no default age and no hint.
+ * The chosen age number is only converted to a band; the age is not stored on the device.
  */
 export interface AgeGateView {
-  /** Tekerlek aralığı (artan, sabit sıra). */
+  /** Wheel range (ascending, fixed order). */
   min: number;
   max: number;
-  /** Zaten bir bant varsa ve değiştiriliyorsa true. */
+  /** true if a band already exists and is being changed. */
   changing: boolean;
 }
 
 export interface AgeGateSource extends OnlineSourceBase<AgeGateView> {
   confirm(age: number): Promise<OnlineResult>;
-  /** Vazgeç: çevrim içi özellik açılmaz. */
+  /** Cancel: the online feature does not open. */
   cancel(): void;
 }
 
-// ---- Ebeveyn onayı ve izin kapsamları (docs/29 §3.6, docs/33 §4) -----------------------------------------------
+// ---- Parental consent and consent scopes (docs/29 §3.6, docs/33 §4) -----------------------------------------------
 
 export interface ConsentScopeFlags {
   cloudSave: boolean;
@@ -187,37 +187,37 @@ export type ConsentScopeName = keyof ConsentScopeFlags;
 export interface ConsentView {
   mode: ConsentModeView;
   state: ConsentStateView;
-  /** Şu an açık kapsamlar (onay verilmişse sunucu kaydı). */
+  /** Currently enabled scopes (the server record if consent was given). */
   scopes: ConsentScopeFlags;
-  /** Bu derlemede sunulabilen kapsamlar (bayraklara göre). */
+  /** Scopes that can be offered in this build (based on the flags). */
   offered: ConsentScopeFlags;
-  /** Doğrulama beklenirken bitiş zamanı (ms); yoksa null. */
+  /** Expiry time (ms) while verification is pending; null otherwise. */
   pendingUntil: number | null;
   band: AgeBandView | null;
 }
 
 export interface ConsentSource extends OnlineSourceBase<ConsentView> {
-  /** İzin iste. `ebeveyn` modunda ebeveyn e-postası sağlayıcıya iletilir (saklanmaz); `kendi` modunda tek ekran onayı. */
+  /** Request consent. In `ebeveyn` (parent) mode the parent's email is passed to the provider (not stored); in `kendi` (self) mode, a one-screen consent. */
   request(scopes: ConsentScopeFlags, parentContact?: string): Promise<OnlineResult>;
-  /** Verilmiş onayın kapsamlarını aç/kapa. */
+  /** Toggle the scopes of the given consent. */
   setScopes(scopes: ConsentScopeFlags): Promise<OnlineResult>;
-  /** Bekleyen doğrulamayı sağlayıcıya sor / durumu yenile. */
+  /** Ask the provider about the pending verification / refresh the status. */
   refresh(): Promise<OnlineResult>;
-  /** Onayı geri çek (her an). */
+  /** Withdraw consent (at any time). */
   revoke(): Promise<OnlineResult>;
 }
 
-// ---- Ebeveyn alanı (B3): arkadaşlıklar, yedekler, veri hakları, raporla/engelle -----------------------------------
+// ---- Parent area (B3): friendships, backups, data rights, report/block -----------------------------------
 
-/** Ebeveyn alanındaki çevrim içi girişler. Hepsi ebeveyn kapısı arkasından açılır; çocuk HUD'ında yoktur. */
+/** Online entries in the parent area. All open from behind the parent gate; they are not in the child HUD. */
 export type ParentEntryId = "consent" | "friends" | "backups" | "data";
 
-/** Profil kartı (docs/29 §3.7): amblem (3 nokta) + kapalı kümeden takma ad kimlikleri. Ham ad yoktur. */
+/** Profile card (docs/29 §3.7): emblem (3 dots) + nickname IDs from a closed set. There is no raw name. */
 export interface CardView {
   adjId: string;
   nounId: string;
   emblem: readonly [number, number, number];
-  /** Yalnızca yetişkin izleyiciye gelen serbest takma ad; 13 altı izleyiciye sunucu göndermez. */
+  /** A free nickname that arrives only for an adult viewer; the server does not send it to an under-13 viewer. */
   nickText?: string;
 }
 
@@ -225,10 +225,10 @@ export interface ParentRequestRow {
   id: string;
   card: CardView;
   via: "qr" | "code";
-  /** Bu tarafın ebeveyni onayladı mı / karşı taraf onayladı mı. */
+  /** Whether this side's parent approved / whether the other side approved. */
   mineApproved: boolean;
   theirApproved: boolean;
-  /** Bu taraf için doğrulanabilir ebeveyn izni gerekir (13 altı; ülke eşiği altındaki 13-17). */
+  /** This side needs verifiable parental consent (under 13; 13-17 below the country threshold). */
   needsParent: boolean;
 }
 
@@ -238,7 +238,7 @@ export interface ParentPlayerRow {
 }
 
 export interface ParentFriendsView {
-  /** Arkadaşlar kapsamı açık mı (kapalıyken liste yoktur; izin panelinden açılır). */
+  /** Whether the friends scope is on (while off, there is no list; it is turned on from the consent panel). */
   enabled: boolean;
   loaded: boolean;
   pending: readonly ParentRequestRow[];
@@ -246,7 +246,7 @@ export interface ParentFriendsView {
   blocked: readonly ParentPlayerRow[];
 }
 
-/** Ebeveyn kapısı sonrası: her arkadaşlık tek tek kabul/ret; mevcut arkadaşı kaldır/engelle; engeli kaldır (docs/29 §3.8). */
+/** After the parent gate: accept/decline each friendship one by one; remove/block an existing friend; unblock (docs/29 §3.8). */
 export interface ParentFriendsSource extends OnlineSourceBase<ParentFriendsView> {
   refresh(): Promise<OnlineResult>;
   resolve(requestId: string, decision: "approve" | "decline"): Promise<OnlineResult>;
@@ -255,21 +255,21 @@ export interface ParentFriendsSource extends OnlineSourceBase<ParentFriendsView>
   unblock(playerId: string): Promise<OnlineResult>;
 }
 
-/** Bulut yedek satırı (docs/40 §3.3 `CloudBackup`): Çatışma ekranıyla aynı nesnel göstergeler. */
+/** Cloud backup row (docs/40 §3.3 `CloudBackup`): the same objective indicators as the Conflict screen. */
 export interface BackupRow {
   id: string;
-  /** `history`: önceki sürüm; `conflict`: seçilmeyen dal (30 gün). */
+  /** `history`: an earlier version; `conflict`: the branch not chosen (30 days). */
   kind: "history" | "conflict";
   device: "this" | "other";
   as: number;
   playTimeSec: number;
   objectCount: number;
-  /** Son değişiklik (ms). */
+  /** Last change (ms). */
   at: number;
 }
 
 export interface BackupsView {
-  /** Bulut yedek kapsamı açık mı. */
+  /** Whether the cloud backup scope is on. */
   enabled: boolean;
   loaded: boolean;
   items: readonly BackupRow[];
@@ -277,7 +277,7 @@ export interface BackupsView {
 
 export interface BackupsSource extends OnlineSourceBase<BackupsView> {
   refresh(): Promise<OnlineResult>;
-  /** Taze ebeveyn kapısı; şimdiki ada önce bu cihazda yedeklenir, sonra seçilen yedek yeni baş olur. */
+  /** Fresh parent gate; the current island is first backed up on this device, then the chosen backup becomes the new head. */
   restore(id: string): Promise<OnlineResult>;
 }
 
@@ -285,43 +285,43 @@ export type ConsentStateName = ConsentStateView;
 
 export interface DataRightsView {
   loaded: boolean;
-  /** Sunucudan özet alınamadıysa (çevrimdışı vb.) hata kodu. */
+  /** Error code if the summary could not be fetched from the server (offline, etc.). */
   error: string | null;
-  /** Çevrim içi onay şu an açık mı (durdurma yalnızca açıkken anlamlı). */
+  /** Whether online consent is currently on (stopping only makes sense while it is on). */
   consent: ConsentStateView;
   ageBand: AgeBandView | null;
   counts: { friends: number; pendingRequests: number; blocked: number; visitsMade: number; stickersReceived: number; reportsFiled: number; plansPublished: number; backups: number } | null;
   hasCloudSave: boolean;
-  /** Bekleyen hesap silme: `executeAfter` (ms) kalıcı silmenin başlayacağı gün (geri sayım gösterilmez, K15). */
+  /** Pending account deletion: `executeAfter` (ms) is the day permanent deletion starts (no countdown is shown, K15). */
   deletion: { state: "none" | "requested"; executeAfter: number | null };
-  /** Silme onayı için ekranda gösterilen 4 haneli sayı (basılmadıysa null). */
+  /** 4-digit number shown on screen for the deletion confirmation (null if not yet shown). */
   confirmCode: string | null;
 }
 
 export interface DataRightsSource extends OnlineSourceBase<DataRightsView> {
   refresh(): Promise<OnlineResult>;
-  /** Sunucu veri paketini indirir ve paylaşır/kaydeder. */
+  /** Downloads the data package from the server and shares/saves it. */
   exportData(): Promise<OnlineResult>;
-  /** Onayı geri çek + bulut senkron durdur; yerel oyun sürer. */
+  /** Withdraw consent + stop cloud sync; local play continues. */
   stopOnline(): Promise<OnlineResult>;
-  /** Silme onay sayısını gösterir. */
+  /** Shows the deletion confirmation number. */
   beginDelete(): void;
   cancelBeginDelete(): void;
-  /** Taze ebeveyn kapısı + doğru sayı: hesabı siler (30 gün geri alma penceresi). */
+  /** Fresh parent gate + the correct number: deletes the account (30-day undo window). */
   deleteAccount(typed: string): Promise<OnlineResult>;
-  /** Bekleyen silmeyi pencere içinde geri al. */
+  /** Undo the pending deletion within the window. */
   cancelDeletion(): Promise<OnlineResult>;
 }
 
-/** Raporla / engelle (docs/33 §3.5): çocuk için ebeveyn kapısı gerekmez; hazır kategoriler, 13 altında not alanı yok. */
+/** Report / block (docs/33 §3.5): a child needs no parent gate; preset categories, no note field under 13. */
 export type ReportCategoryName = "offensive" | "bothering";
 export const REPORT_CATEGORIES_UI: readonly ReportCategoryName[] = ["offensive", "bothering"];
 
 export interface ReportView {
   target: "island" | "sticker" | "plan" | "showcase";
-  /** İsteğe bağlı 200 karakterlik not yalnızca yetişkin profilde sorulur. */
+  /** An optional 200-character note is asked only on an adult profile. */
   allowNote: boolean;
-  /** Raporlanan zaten gönderildi mi (teşekkür + "büyüğüne de söyle" gösterilir). */
+  /** Whether the report was already sent (thanks + "büyüğüne de söyle" ("tell a grown-up too") is shown). */
   sent: boolean;
   blocked: boolean;
 }
@@ -331,32 +331,32 @@ export interface ReportSource extends OnlineSourceBase<ReportView> {
   block(): Promise<OnlineResult>;
 }
 
-/** Gelen çıkartma satırı (Ziyaret panelinde): raporla ya da kaldır. */
+/** Incoming sticker row (in the Visit panel): report or remove. */
 export interface InboxRow {
   id: string;
   sticker: number;
   fromPlayerId: string | null;
 }
 
-// ---- Plan yayını (B4, docs/30 §3.9, docs/32, docs/33 §3.4) ------------------------------------------------------------
+// ---- Blueprint publishing (B4, docs/30 §3.9, docs/32, docs/33 §3.4) ------------------------------------------------------------
 
 /**
- * Sunucudaki durum (resim): bekliyor / yayında / reddedildi / inceleniyor. `reviewing` = şikâyetle gizlenen (`hidden`) plan: sahibine
- * "bekliyor" DEĞİL "inceleniyor" görünür (moderatör bakıyor; yükleme beklemesi değildir). Başkasına hiç görünmez.
+ * Status on the server (pictured): pending / published / rejected / under review. `reviewing` = a blueprint hidden after a complaint (`hidden`): the owner sees
+ * "under review", NOT "pending" (a moderator is looking; it is not an upload wait). It is never visible to others.
  */
 export type PublishStatusView = "pending" | "approved" | "rejected" | "reviewing";
-/** Ret nedeni kategorisi (resim; serbest açıklama yok): ad / plan biçimi / sınır / onay / insan incelemesi. */
+/** Rejection reason category (pictured; no free explanation): name / blueprint format / limit / consent / human review. */
 export type PublishReasonView = "name" | "plan" | "limit" | "consent" | "review";
 
-/** Yerel plan rafındaki yayın adayı. Küçük resim YEREL üretilir ve sunucuya gitmez (SHR-C05). */
+/** A publishing candidate on the local blueprint shelf. The thumbnail is made LOCALLY and is not sent to the server (SHR-C05). */
 export interface PublishCandidate {
   id: number;
-  /** Yerel plan adı (serbest metin; yalnızca yetişkin yayınlayabilir); yoksa null (yalnızca amblem). */
+  /** Local blueprint name (free text; only adults can publish it); null if none (emblem only). */
   name: string | null;
   parts: number;
-  /** Yerel küçük resim ref'i (`-<yaratımId>`); yaratımı olmayan (içe aktarılan) planda null. */
+  /** Local thumbnail ref (`-<yaratımId>`); null for a blueprint without a creation (imported). */
   thumbRef: string | null;
-  /** Desteksiz parça içeriyor: yayınlanamaz. */
+  /** Contains unsupported parts: cannot be published. */
   draft: boolean;
 }
 
@@ -367,15 +367,15 @@ export interface PublishedRow {
   parts: number;
   reason: PublishReasonView | null;
   thumbRef: string | null;
-  /** Yerel küçük resmin KALICI veri adresi (~96 px; oturumlar arası önbellek; yaratım silinse de kalır); yoksa null. */
+  /** PERSISTENT data URL of the local thumbnail (~96 px; cross-session cache; kept even if the creation is deleted); null if none. */
   thumbData: string | null;
-  /** Sunucu henüz görmedi (yükleme sürüyor); bekliyor gibi gösterilir. */
+  /** The server has not seen it yet (upload in progress); shown as pending. */
   uploading: boolean;
-  /** Göz atma kategorisi (kapalı küme). */
+  /** Browse category (closed set). */
   category: PlanCategoryView | null;
 }
 
-/** Keşfet kategorileri (kapalı küme; serbest metin/etiket/arama yok). Simge katalog kategorisindendir. */
+/** Discover categories (closed set; no free text/tags/search). The icon comes from the catalog category. */
 export type PlanCategoryView = "home" | "nature" | "lights" | "decor" | "paths";
 export const PLAN_CATEGORY_VIEWS: readonly PlanCategoryView[] = ["home", "nature", "lights", "decor", "paths"];
 export const PLAN_CATEGORY_ICON: Readonly<Record<PlanCategoryView, string>> = {
@@ -387,12 +387,12 @@ export const PLAN_CATEGORY_ICON: Readonly<Record<PlanCategoryView, string>> = {
 };
 
 export interface PublishView {
-  /** Yayın izni (kapsam) açık ve çevrim içi mi. Kapalıysa yalnızca ipucu + ebeveyn alanı yönlendirmesi çıkar. */
+  /** Whether the publish consent (scope) is on and online. If off, only a hint + a pointer to the parent area appear. */
   enabled: boolean;
   loaded: boolean;
-  /** Ad kuralı: `closed` = 13 altı ve 13-17 (yalnız amblem, kapalı küme); `free` = yetişkin serbest ad (sunucu süzgeci + insan incelemesi). */
+  /** Name rule: `closed` = under 13 and 13-17 (emblem only, closed set); `free` = adult free name (server filter + human review). */
   nameMode: "closed" | "free";
-  /** Yayın için ebeveyn kapısı gerekir (13 altı). */
+  /** Publishing needs the parent gate (under 13). */
   needsGate: boolean;
   candidates: readonly PublishCandidate[];
   published: readonly PublishedRow[];
@@ -401,31 +401,31 @@ export interface PublishView {
 export interface PublishSource extends OnlineSourceBase<PublishView> {
   refresh(): Promise<OnlineResult>;
   /**
-   * Seçili planı yayınla. `withName` yalnızca `nameMode === "free"` iken anlamlıdır. 13 altında ebeveyn kapısı, `moderationCheck`
-   * (serbest ad) ve yükleme kaynakta yapılır; karar sunucudadır (durum `view().published`).
+   * Publish the selected blueprint. `withName` is meaningful only when `nameMode === "free"`. Under 13, the parent gate, `moderationCheck`
+   * (free name) and upload are done in the source; the decision is on the server (status `view().published`).
    */
   publish(planId: number, opts: { withName: boolean; category?: PlanCategoryView }): Promise<OnlineResult>;
-  /** Yayından çek (anında). */
+  /** Unpublish (instantly). */
   unpublish(planId: string): Promise<OnlineResult>;
-  /** İzin kapalıyken: ebeveyn kapısı arkasında izin panelini aç. */
+  /** While consent is off: open the consent panel behind the parent gate. */
   openConsent(): Promise<OnlineResult>;
 }
 
-// ---- Ziyaretçi defteri (B4, docs/29 §3.10) ----------------------------------------------------------------------------
+// ---- Guestbook (B4, docs/29 §3.10) ----------------------------------------------------------------------------
 
-/** Defterdeki gönderen: amblem + kapalı küme takma ad (yetişkin izleyiciye serbest ad). Arkadaşlık bittiyse kart yoktur. */
+/** Sender in the guestbook: emblem + closed-set nickname (free name for an adult viewer). If the friendship ended, there is no card. */
 export interface GuestbookRow {
   id: string;
   sticker: number;
-  /** Gönderen profil (raporla). */
+  /** Sender profile (report). */
   fromPlayerId: string | null;
   card: CardView | null;
-  /** Bırakıldığı an (ms); bilinmiyorsa null. */
+  /** When it was left (ms); null if unknown. */
   at: number | null;
 }
 
 export interface GuestbookView {
-  /** Çıkartma alma izni açık mı (kapalıysa defter boş ve ipucu çıkar). */
+  /** Whether receiving stickers is allowed (if off, the guestbook is empty and a hint appears). */
   enabled: boolean;
   loaded: boolean;
   items: readonly GuestbookRow[];
@@ -433,17 +433,17 @@ export interface GuestbookView {
 
 export interface GuestbookSource extends OnlineSourceBase<GuestbookView> {
   refresh(): Promise<OnlineResult>;
-  /** Defterden kaldır (çocukta ebeveyn kapısı gerekmez; kendi defterini temizlemek korumadır). */
+  /** Remove from the guestbook (a child needs no parent gate; cleaning your own guestbook is protection). */
   remove(id: string): Promise<OnlineResult>;
-  /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez; docs/33 §3.5). */
+  /** Report: opens the report panel (no parent gate needed; docs/33 §3.5). */
   report(id: string): void;
 }
 
-// ---- Haftalık tema vitrini (B5; ADR 0010, docs/28 §3.7) --------------------------------------------------------------
+// ---- Weekly theme showcase (B5; ADR 0010, docs/28 §3.7) --------------------------------------------------------------
 
 /**
- * Vitrin öğesinin durumu (resim): `reviewing` = şikâyetle gizlenmiş (moderatör bakıyor). SIRALAMA, PUAN, OY SAYISI YOKTUR; tepki yalnızca
- * hazır çıkartma ve hiçbir yerde sayı olarak gösterilmez (sahibine yalnız alınan çıkartma TÜRLERİ).
+ * Status of a showcase item (pictured): `reviewing` = hidden after a complaint (a moderator is looking). NO RANKING, SCORE OR VOTE COUNT; a reaction is only
+ * a preset sticker and is never shown as a number (the owner sees only the received sticker TYPES).
  */
 export type ShowcaseStatusView = "pending" | "approved" | "rejected" | "reviewing";
 
@@ -452,31 +452,31 @@ export interface ShowcaseEntryView {
   kind: "plan" | "photo";
   status: ShowcaseStatusView;
   mine: boolean;
-  /** Başkasının öğesi: sahibin kartı; küratörlü/yabancı öğede null. */
+  /** Someone else's item: the owner's card; null for a curated/stranger item. */
   card: CardView | null;
-  /** Plan türünde parça sayısı. */
+  /** Part count for a blueprint item. */
   parts: number | null;
   reason: PublishReasonView | null;
-  /** Benim bıraktığım hazır çıkartma (0..n-1). */
+  /** The preset sticker I left (0..n-1). */
   myReaction: number | null;
-  /** YALNIZ sahibine: alınan çıkartma türleri (sayı yok). */
+  /** ONLY for the owner: received sticker types (no counts). */
   received: readonly number[];
-  /** Fotoğraf türünde görüntü (nesne adresi; kaynak yükler ve önbelleğe alır); yoksa null (yedek ikon). */
+  /** Image for a photo item (object URL; the source loads and caches it); null if none (fallback icon). */
   photoUrl: string | null;
-  /** Plan türünde plan kimliği (rafa al / raporla). */
+  /** Blueprint ID for a blueprint item (add to shelf / report). */
   planId: string | null;
-  /** Plan zaten yerel rafta mı. */
+  /** Whether the blueprint is already on the local shelf. */
   shelved: boolean;
 }
 
 export interface ShowcaseWeekView {
   week: number;
-  /** Tema anahtarı (oyun çözer; çevrimdışı tema listesiyle aynı); bilinmiyorsa null. */
+  /** Theme key (resolved by the game; same as the offline theme list); null if unknown. */
   themeKey: string | null;
   entries: readonly ShowcaseEntryView[];
 }
 
-/** Gönderilebilir plan: kendi YAYINDAKİ planın (sunucuda `approved`) bu hafta henüz gönderilmemiş olanı. */
+/** A submittable blueprint: one of your own PUBLISHED blueprints (`approved` on the server) not yet submitted this week. */
 export interface ShowcaseCandidate {
   planId: string;
   parts: number;
@@ -484,91 +484,91 @@ export interface ShowcaseCandidate {
 }
 
 export interface ShowcaseView {
-  /** Başkalarının vitrinini görmek için arkadaş onayı açık mı (kapalıysa yalnız ipucu). */
+  /** Whether friends consent is on to see others' showcases (if off, only a hint). */
   enabled: boolean;
-  /** Gönderim izni (yayın kapsamı `publishPlans`) açık mı. */
+  /** Whether submission consent (publish scope `publishPlans`) is on. */
   canSubmit: boolean;
   loaded: boolean;
-  /** Gönderim için ebeveyn kapısı gerekir (13 altı). */
+  /** Submission needs the parent gate (under 13). */
   needsGate: boolean;
-  /** Hazır çıkartma sayısı (0 ise tepki kapalı). */
+  /** Number of preset stickers (if 0, reactions are off). */
   stickers: number;
-  /** `public` kitle seçilebilir mi (yalnız yetişkin + `online.publicDiscovery` + doğrulama sunucuda). */
+  /** Whether the `public` audience can be selected (adult only + `online.publicDiscovery` + verification on the server). */
   canPublic: boolean;
-  /** Bu haftanın vitrini. */
+  /** This week's showcase. */
   current: ShowcaseWeekView;
-  /** Geçmiş haftalar (arşiv, okunur): yeniden eskiye. */
+  /** Past weeks (archive, readable): newest to oldest. */
   archive: readonly ShowcaseWeekView[];
-  /** Bu hafta gönderilebilecek yayındaki planlar. */
+  /** Published blueprints that can be submitted this week. */
   candidates: readonly ShowcaseCandidate[];
-  /** Bu hafta gönderim hakkı kaldı mı (hafta sınırı). */
+  /** Whether a submission is still allowed this week (weekly limit). */
   canSendMore: boolean;
 }
 
 export interface ShowcaseSource extends OnlineSourceBase<ShowcaseView> {
   refresh(): Promise<OnlineResult>;
-  /** Yayındaki planı bu haftanın vitrinine gönder (13 altı: ebeveyn kapısı). */
+  /** Submit a published blueprint to this week's showcase (under 13: parent gate). */
   sendPlan(planId: string, opts: { audience: "friends" | "public" }): Promise<OnlineResult>;
-  /** Fotoğraf çek ve gönder: foto kipi açılır, çekim bitince gönderilir (panel kapanır). Kitle her zaman arkadaşlardır. */
+  /** Take and submit a photo: photo mode opens, and it is submitted when the shot is done (the panel closes). The audience is always friends. */
   sendPhoto(): Promise<OnlineResult>;
-  /** Hazır çıkartma bırak (bu haftanın başkasının öğesine). */
+  /** Leave a preset sticker (on someone else's item this week). */
   react(entryId: string, sticker: number): Promise<OnlineResult>;
-  /** Kendi öğeni geri çek. */
+  /** Withdraw your own item. */
   remove(entryId: string): Promise<OnlineResult>;
-  /** Planı yerel rafa al (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma). */
+  /** Add the blueprint to the local shelf (with the source emblem; parent gate: blueprint import). */
   shelve(entryId: string): Promise<OnlineResult>;
-  /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez). */
+  /** Report: opens the report panel (no parent gate needed). */
   report(entryId: string): void;
-  /** İzin kapalıyken ebeveyn kapısı arkasında izin panelini aç. */
+  /** While consent is off, open the consent panel behind the parent gate. */
   openConsent(): Promise<OnlineResult>;
 }
 
-// ---- Keşfet (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7) ----------------------------------------------------------------
+// ---- Discover (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7) ----------------------------------------------------------------
 
 export interface DiscoverItemView {
   planId: string;
   parts: number;
   category: PlanCategoryView;
-  /** Moderatör küratörlü seçkisinde mi. */
+  /** Whether it is in the moderator's curated selection. */
   curated: boolean;
-  /** Sahibin kartı (arkadaş/herkese açık yetişkin); küratörlü/yabancı öğede null. */
+  /** Owner's card (friend/public adult); null for a curated/stranger item. */
   card: CardView | null;
-  /** Serbest plan adı: yalnız yetişkin izleyiciye gelir. */
+  /** Free blueprint name: arrives only for an adult viewer. */
   name: string | null;
   shelved: boolean;
-  /** Arkadaşımın planı (arkadaş adasında da listelenir). */
+  /** My friend's blueprint (also listed on the friend's island). */
   friend: boolean;
 }
 
 export interface DiscoverView {
-  /** Keşfet açık mı (etkin onay). */
+  /** Whether Discover is on (active consent). */
   enabled: boolean;
   loaded: boolean;
-  /** Seçili kategori (null = tümü). Arama ve serbest metin YOKTUR. */
+  /** Selected category (null = all). There is NO search and NO free text. */
   category: PlanCategoryView | null;
   items: readonly DiscoverItemView[];
 }
 
 export interface DiscoverSource extends OnlineSourceBase<DiscoverView> {
   refresh(): Promise<OnlineResult>;
-  /** Kategori ile göz at (null = tümü). */
+  /** Browse by category (null = all). */
   pick(category: PlanCategoryView | null): Promise<OnlineResult>;
-  /** Planı yerel rafa al (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma). */
+  /** Add the blueprint to the local shelf (with the source emblem; parent gate: blueprint import). */
   shelve(planId: string): Promise<OnlineResult>;
-  /** Raporla: rapor panelini açar (ebeveyn kapısı gerekmez). */
+  /** Report: opens the report panel (no parent gate needed). */
   report(planId: string): void;
   openConsent(): Promise<OnlineResult>;
 }
 
-// ---- Arkadaş planları (B4 açığı: rafa al) ----------------------------------------------------------------------------
+// ---- Friends' blueprints (B4 gap: add to shelf) ----------------------------------------------------------------------------
 
-/** Arkadaşımın YAYINDAKİ planı (Ziyaret panelinde arkadaş adalarının altında): rafa al / raporla. */
+/** My friend's PUBLISHED blueprint (in the Visit panel, below friends' islands): add to shelf / report. */
 export interface FriendPlanView {
   planId: string;
   parts: number;
   category: PlanCategoryView;
   card: CardView | null;
-  /** Serbest plan adı: yalnız yetişkin izleyiciye gelir (13 altına sunucu göndermez). */
+  /** Free blueprint name: arrives only for an adult viewer (the server does not send it under 13). */
   name: string | null;
   shelved: boolean;
 }

@@ -23,8 +23,8 @@ import {
 import { ev } from "./helpers/surfaces";
 
 /**
- * Tarayıcı oynanış turu, ikinci bölüm (docs/66 satır 33): foto + ebeveyn kapısı, parsel, Kafe ziyaretçi + Defter,
- * Kütüphane/Pazar/örnek ada, gece + mevsim etkinliği. Kurallar `oynanis.spec.ts` ile aynı.
+ * Browser gameplay tour, part two (docs/66 row 33): photo + parent gate, parcel, Cafe visitor + Notebook,
+ * Library/Market/sample island, night + seasonal event. Same rules as `oynanis.spec.ts`.
  */
 
 const HOUSE = "bld.home.house_01";
@@ -37,11 +37,11 @@ test.describe("oynanış 2 @oynanis", () => {
   test("6. foto + ebeveyn kapısı: foto modu -> çek -> kaydet; paylaşmak kapı ister (yanlış yanıt reddedilir)", async ({ page, baseURL }) => {
     const s = await boot(page, baseURL);
     await richStart(page);
-    // Kadrajda konu olsun: bir Ev (etiketli nesne) kurulur.
+    // Put a subject in the frame: a House (tagged object) is built.
     await placeFromKur(page, HOUSE);
     await deselect(page);
     const cp0 = await root(page, (r) => r.islands[0].cp as number);
-    // Foto kaydı yükünü yakala (konu etiketleri + yenilik anahtarı); komut yine olduğu gibi çalışır.
+    // Capture the photo save payload (subject tags + novelty key); the command still runs as is.
     await ev(page, (m) => {
       const w = window as unknown as Record<string, unknown>;
       w["__photoRec"] = [];
@@ -55,7 +55,7 @@ test.describe("oynanış 2 @oynanis", () => {
     await expect(page.locator("[data-photo-root]")).toBeVisible();
     await page.locator('[data-photo="shutter"]').click();
     await expect(page.locator('[data-photo="review"]')).toBeVisible({ timeout: 90_000 });
-    // Yük: kadrajdaki nesnelerin etiketleri (geçerli biçim, en çok 32) ve etkin haftalık temanın anahtarı (>= 65536).
+    // Payload: tags of the objects in frame (valid format, at most 32) and the active weekly theme key (>= 65536).
     const rec = (await ev(page, () => (window as unknown as Record<string, unknown>)["__photoRec"])) as Array<{ kind: string; ratio: string; subjects: string[]; taskKey?: number }>;
     expect(rec).toHaveLength(1);
     expect(rec[0]!.kind).toBe("island");
@@ -63,10 +63,10 @@ test.describe("oynanış 2 @oynanis", () => {
     expect(rec[0]!.subjects.length).toBeLessThanOrEqual(32);
     for (const t of rec[0]!.subjects) expect(t).toMatch(/^[a-z][a-z0-9_]{0,31}$/);
     expect(rec[0]!.taskKey).toBeGreaterThanOrEqual(65536);
-    // Kaydedildi: kayıt değeri (CP ve sayaç) artar.
+    // Saved: the save values (CP and counter) increase.
     await expect.poll(() => root(page, (r) => r.islands[0].cp as number)).toBeGreaterThan(cp0);
 
-    // Paylaş: kapı penceresi; yanlış yanıt reddedilir (pencere sürer), doğrusu geçirir.
+    // Share: gate window; a wrong answer is rejected (the window stays), the right one passes.
     await page.locator('[data-photo="share"]').click();
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
     await typeGateAnswer(page, GATE_DIALOG, { wrong: true });
@@ -74,7 +74,7 @@ test.describe("oynanış 2 @oynanis", () => {
     await typeGateAnswer(page, GATE_DIALOG);
     await expect(page.locator(GATE_DIALOG)).toHaveCount(0);
 
-    // Tekrar çek penceresini kapat, fotoğraf modundan çık.
+    // Close the retake window and exit photo mode.
     await page.locator('[data-photo="retake"]').click();
     await expect(page.locator('[data-photo="review"]')).toHaveCount(0);
     await page.locator("[data-photo-root] button").first().click();
@@ -88,7 +88,7 @@ test.describe("oynanış 2 @oynanis", () => {
     const parcels = () => root(page, (r) => r.islands[0].parcels.length as number);
     const n0 = await parcels();
     const sikke0 = await root(page, (r) => r.wallet.currencies as Record<string, number>);
-    // Sisli komşu parselleri sırayla dene: kartı açan, onayı açık olanı genişlet (bazıları kilometre taşı ister).
+    // Try the fogged neighboring parcels in turn: expand the one that opens a card with confirm enabled (some need a milestone).
     await pressSlot(page, "overview");
     await expect.poll(() => ev(page, (m) => m.ctx.rig.mode as string)).toBe("overview");
     await waitFrames(page, 60);
@@ -120,7 +120,7 @@ test.describe("oynanış 2 @oynanis", () => {
     expect(opened, "açılabilir bir komşu parsel bulunmalı").toBe(true);
     await expect.poll(parcels).toBe(n0 + 1);
     await expectPanel(page, "parcels", false);
-    // Bedel ödendi: Sikke ya da malzeme azaldı.
+    // Cost paid: Coins or materials decreased.
     const after = await root(page, (r) => r.wallet.currencies as Record<string, number>);
     expect(JSON.stringify(after)).not.toBe(JSON.stringify(sikke0));
     expectClean(s);
@@ -134,11 +134,11 @@ test.describe("oynanış 2 @oynanis", () => {
     await placeFromKur(page, CAFE);
     await deselect(page);
 
-    // Ziyaretçi kendiliğinden gelir (sim tiki) ve istek sunar.
+    // The visitor arrives on its own (sim tick) and makes a request.
     await expect.poll(() => visitorAsk(page), { timeout: 90_000 }).not.toBeNull();
     const ask = (await visitorAsk(page))!;
 
-    // İsteği karşıla: istenen nesneleri Kur'dan yerleştir (malzeme isteği zaten stokta); sonra balona dokun.
+    // Fulfill the request: place the requested objects from Build (the material request is already in stock); then tap the bubble.
     for (const o of ask.objectives) {
       for (let i = 0; i < o.count; i++) {
         const ref = o.id ?? ask.picture;
@@ -162,16 +162,16 @@ test.describe("oynanış 2 @oynanis", () => {
     expect(foundBefore).toBeGreaterThan(0);
     expect(await root(page, (r) => r.npcs.some((n: { requestsDone: number }) => n.requestsDone > 0))).toBe(true);
 
-    // Defter: görev balonu hazır görevi toplar; görev bitince balon Defter'i açar (HUD'da Defter düğmesi öğretici adımıyla gelir).
+    // Notebook: the quest bubble collects the ready quest; when the quest ends the bubble opens the Notebook (the HUD Notebook button arrives with a tutorial step).
     for (let i = 0; i < 6 && !(await panelIds(page)).includes("book"); i++) {
       await page.locator("[data-quest-bubble]").first().click();
       await waitFrames(page, 10);
     }
     await expectPanel(page, "book");
-    // Kafe görevi (hazırdı) toplandı: etkin listeden çıkar, biten sayısı artar.
+    // The Cafe quest (it was ready) was collected: it leaves the active list and the finished count goes up.
     await expect.poll(() => root(page, (r) => (r.quests.active as Array<{ id: string; status: string }>).some((q) => q.id === "qst.build.cafe_01" && q.status === "claimable"))).toBe(false);
     expect(await root(page, (r) => (r.quests.done as number[]).length)).toBeGreaterThan(0);
-    // Koleksiyon sayfası: yerleştirilen nesneler işaretli; sekme gerçek düğmeyle açılır.
+    // Collection page: placed objects are checked; the tab is opened with a real button.
     await page.locator('[data-book] .tabs [data-icon="icon.book.sticker"]').click();
     await expect(page.locator('[data-book] [data-pane="collection"]')).toBeVisible();
     expect(await root(page, (r) => (r.collections.found as number[]).length)).toBeGreaterThan(0);
@@ -186,14 +186,14 @@ test.describe("oynanış 2 @oynanis", () => {
     const market = await placeFromKur(page, "bld.community.market_01");
     await deselect(page);
 
-    // Kütüphane: araştırma ekranı açılır, geri dönülür.
+    // Library: the research screen opens and we go back.
     await openBuilding(page, lib);
     await page.locator('.minik-ui section.bld .action[data-action="research"]').click();
     await expect(page.locator(".minik-ui section.bld .research")).toBeVisible();
     await page.locator(".minik-ui section.bld .research .top [data-icon=undo]").click();
     await expect(page.locator(".minik-ui section.bld .actions")).toBeVisible();
 
-    // Pazar: alım/satım ekranı.
+    // Market: buy/sell screen.
     await openBuilding(page, market);
     await page.locator('.minik-ui section.bld .action[data-action="sell_surplus"]').click();
     await expect(page.locator(".minik-ui section.bld .market")).toBeVisible();
@@ -202,7 +202,7 @@ test.describe("oynanış 2 @oynanis", () => {
     await expect(page.locator(".minik-ui section.bld .actions")).toBeVisible();
     await ev(page, (m) => m.ctx.ui.close());
 
-    // Örnek ada: Dünya > Adalar > ilk kart -> ziyaret kipi -> eve dön.
+    // Sample island: World > Islands > first card -> visit mode -> go home.
     const visiting = () => ev(page, (m) => !!m.ctx.services.visit.active);
     expect(await visiting()).toBe(false);
     await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
@@ -220,11 +220,11 @@ test.describe("oynanış 2 @oynanis", () => {
     await richStart(page);
     const active = () => root(page, (r) => ((r.events.instances ?? []) as Array<{ state: string }>).filter((i) => i.state === "active").length as number);
     const leafPiles = () => root(page, (r) => (r.islands[0].objects as number[][]).filter((o) => String(r.idTable[o[1]!]).startsWith("deco.event.")).length as number);
-    // Takvim etkinliği açılış/ön plan dönüşünde işlenir: AS yetince yeniden değerlendirilir.
+    // The calendar event is processed on startup/return to foreground: re-evaluated once AS is high enough.
     await ev(page, () => (window as unknown as Record<string, any>)["__minikSky"].events()); // eslint-disable-line @typescript-eslint/no-explicit-any
     await expect.poll(active).toBeGreaterThan(0);
     expect(await leafPiles()).toBeGreaterThan(0);
-    // Dünya > Etkinlik sekmesi etkinliği gösterir.
+    // World > Event tab shows the event.
     await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
     await expectPanel(page, "world");
     await page.locator(".minik-ui .world .tabs button").nth(3).click();
@@ -232,7 +232,7 @@ test.describe("oynanış 2 @oynanis", () => {
     expect(await page.locator('.minik-ui .world [data-pane="event"] *').count()).toBeGreaterThan(1);
     await ev(page, (m) => m.ctx.ui.close());
 
-    // Kış (etkinlik penceresi dışı): etkinlik kapanır, geçici süsler kalkar. Cihaz tarihi geliştirmede `?date=` ile verilir.
+    // Winter (outside the event window): the event closes and temporary decorations are removed. In development the device date is given via `?date=`.
     await page.goto("/?engine=webgl&tut=0&lang=tr&date=2028-01-15");
     await page.waitForFunction(() => "__minik" in window, null, { timeout: 90_000 });
     await expect(page.locator(".minik-ui")).toBeVisible();
@@ -241,7 +241,7 @@ test.describe("oynanış 2 @oynanis", () => {
     await expect.poll(active, { timeout: 30_000 }).toBe(0);
     expect(await leafPiles()).toBe(0);
 
-    // Gece: Gözlemevi kur, Gök Kadranı'ndan gece seç; fener (ışıklı nesne) gece yanar.
+    // Night: build the Observatory, pick night on the Sky Dial; the lantern (lit object) glows at night.
     await richStart(page);
     const obs = await placeFromKur(page, "bld.knowledge.observatory_01");
     await deselect(page);
@@ -260,7 +260,7 @@ test.describe("oynanış 2 @oynanis", () => {
     await expect.poll(async () => (await sky()).phase).toBe("night");
     await expect.poll(async () => (await sky()).lamps).toBeGreaterThan(0);
     await expect.poll(async () => (await sky()).level, { timeout: 30_000 }).toBeGreaterThan(0.5);
-    // Gündüze dönünce fenerler söner.
+    // When it turns back to day the lanterns go out.
     await page.locator('.minik-ui [data-sky-dial] [data-icon="icon.sky.day"]').click();
     await expect.poll(async () => (await sky()).level, { timeout: 30_000 }).toBeLessThan(0.2);
     expectClean(s);

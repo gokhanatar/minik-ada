@@ -1,14 +1,14 @@
 import type { Log } from "@minik/core";
 
-/** `FirebaseAccountService.activateProfile` ile aynı yüz (oyun services-firebase'i statik içe aktarmaz). */
+/** Same surface as `FirebaseAccountService.activateProfile` (the game does not statically import services-firebase). */
 export interface ProfileActivator {
   activateProfile(): Promise<{ ok: true; value: "active" | "skipped" } | { ok: false; error: { code: string } }>;
 }
 
 /**
- * Açılışta aktif profili sunucuda etkinleştirir (`profileActivate` -> `pid`/`ab` talepleri -> belirteç yenileme).
- * Yalnızca çevrim içi katman kurulduğunda (backend açık) çağrılır. Çevrimdışı öncelikli: hata veya istisna
- * oyunu bozmaz; yalnızca günlüğe yazılır ve `false` döner.
+ * Activates the active profile on the server at startup (`profileActivate` -> `pid`/`ab` claims -> token refresh).
+ * Called only when the online layer is set up (backend on). Offline-first: an error or exception
+ * never breaks the game; it is only logged and `false` is returned.
  */
 export async function activateProfileSafely(account: ProfileActivator, log: Pick<Log, "event">): Promise<boolean> {
   try {

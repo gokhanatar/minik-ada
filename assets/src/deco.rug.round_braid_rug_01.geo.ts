@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yuvarlak örgü halı: ortada yassı disk, çevresinde iki basık örgü halkası (ince, yere serili).
+// Round braided rug: flat disc in the middle with two flattened braided rings around it (thin, lying on the ground).
 export default defineRecipe({
   id: "deco.rug.round_braid_rug_01",
   kitVer: 1,

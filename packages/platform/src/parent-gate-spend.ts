@@ -1,20 +1,20 @@
 import type { PurchaseRecord } from "@minik/schema";
 
 /**
- * Aylık harcama sınırı (docs/25 §3.9). Ayar `player.settings.monthlySpendLimit`: ana para birimi
- * cinsinden tamsayı (TL). Ayar yoksa varsayılan 250; 0 = "Kapalı" (sınır yok). Defter, bu
- * uygulamadan yapılan ve iade edilmemiş satın almaların takvim ayı (yerel saat) toplamıdır; fiyatlar
- * kayıtta kuruş (alt birim) tamsayısı olarak durur. Sınır yalnızca aynı para birimindeki satın
- * almaları toplar (mağaza bölgesi değişirse defter o para biriminde yeniden başlar).
- * Saat oynamasıyla atlatılması kabul edilir: asıl koruma işletim sisteminin onayıdır (docs/25 §5).
+ * Monthly spending limit (docs/25 §3.9). Setting `player.settings.monthlySpendLimit`: an integer in
+ * the major currency unit (TL). Default 250 when unset; 0 = "Off" (no limit). The ledger is the
+ * calendar-month (local time) total of non-refunded purchases made from this app; prices are stored
+ * in the save as integers in the minor unit (1/100 TL). The limit only sums purchases in the same
+ * currency (if the store region changes, the ledger restarts in that currency).
+ * Bypassing it by changing the clock is accepted: the real protection is the OS confirmation (docs/25 §5).
  */
 
 export const SPEND_LIMIT_DEFAULT = 250;
 export const SPEND_LIMIT_OPTIONS = [0, 100, 250, 500] as const;
-/** Ana birimden alt birime (kuruş). */
+/** Major unit to minor unit (1/100 TL). */
 const MINOR = 100;
 
-/** Takvim ayı anahtarı (yıl * 12 + ay) yerel saat dilimine göre; `tzOffsetMin` = UTC'den dakika farkı (TR: +180). */
+/** Calendar month key (year * 12 + month) in the local time zone; `tzOffsetMin` = minutes from UTC (TR: +180). */
 export function monthKey(wallMs: number, tzOffsetMin: number): number {
   const d = new Date(wallMs + tzOffsetMin * 60_000);
   return d.getUTCFullYear() * 12 + d.getUTCMonth();
@@ -25,7 +25,7 @@ export function effectiveLimit(setting: number | undefined): number | null {
   return v <= 0 ? null : v;
 }
 
-/** Bu ay harcanan (alt birim). İade edilen ve onaysız kalan satın almalar sayılmaz. */
+/** Spent this month (minor unit). Refunded and unacknowledged purchases are not counted. */
 export function spentThisMonth(records: readonly PurchaseRecord[], nowMs: number, tzOffsetMin: number, currency: string): number {
   const key = monthKey(nowMs, tzOffsetMin);
   let sum = 0;
@@ -40,7 +40,7 @@ export interface SpendCheckInput {
   /** `player.settings.monthlySpendLimit`. */
   limit: number | undefined;
   records: readonly PurchaseRecord[];
-  /** Satın alınacak ürünün mağaza fiyatı (alt birim). */
+  /** Store price of the product being purchased (minor unit). */
   priceMinor: number;
   currency: string;
   nowMs: number;
@@ -49,7 +49,7 @@ export interface SpendCheckInput {
 
 export type SpendCheck = { ok: true; remainingMinor: number | null } | { ok: false; reason: "limit"; remainingMinor: number };
 
-/** "Satın al" düğmesi bu sonuç `ok: false` ise uyur ve sınırı değiştirme yolu gösterilir (kapı arkasında). */
+/** If this result is `ok: false`, the "Buy" button sleeps and the way to change the limit is shown (behind the gate). */
 export function checkSpendLimit(i: SpendCheckInput): SpendCheck {
   const limit = effectiveLimit(i.limit);
   if (limit === null) return { ok: true, remainingMinor: null };

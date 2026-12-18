@@ -25,10 +25,10 @@ import {
 import { ev } from "./helpers/surfaces";
 
 /**
- * Tarayıcı oynanış turu (docs/66 satır 33; docs/49): her madde ayrı test, gerçek arayüz üzerinden
- * (tıklama, sürükleme, panel düğmeleri). Komut göndermek yalnız HAZIRLIK içindir (para, Ada Seviyesi).
- * Seçiciler yapısaldır; her test sonunda konsol hatası 0 ve dış istek 0 denetlenir.
- * Bu dosya 1-5 ve 15. maddelerin bir kısmını kapsar; kalanı `oynanis-*.spec.ts` dosyalarındadır.
+ * Browser gameplay tour (docs/66 row 33; docs/49): each item is a separate test, through the real UI
+ * (click, drag, panel buttons). Sending commands is for SETUP only (money, Island Level).
+ * Selectors are structural; at the end of every test console errors 0 and external requests 0 are checked.
+ * This file covers items 1-5 and part of item 15; the rest are in the `oynanis-*.spec.ts` files.
  */
 
 const HOUSE = "bld.home.house_01";
@@ -41,7 +41,7 @@ test.describe("oynanış @oynanis", () => {
 
   test("1. yeni profil -> Ev: öğretici atlanmış, HUD açık, Ev kurulur ve görünür", async ({ page, baseURL }) => {
     const s = await boot(page, baseURL);
-    // Yeni profil: boş ada, başlangıç parası, HUD tam (alt çubuk + sikke çipi).
+    // New profile: empty island, starting money, full HUD (bottom bar + coin chip).
     expect(await objectCount(page)).toBe(0);
     expect(await root(page, (r) => r.buildings.length)).toBe(0);
     await expect(page.locator(sel.navButtons).first()).toBeVisible();
@@ -49,13 +49,13 @@ test.describe("oynanış @oynanis", () => {
     await expect(page.locator(".minik-ui .hud-top .chip[data-currency]").first()).toBeVisible();
     expect(await root(page, (r) => r.player.flags["hud.all"] === true)).toBe(true);
 
-    // Ev'i Kur sayfasından yerleştir.
+    // Place the House from the Build sheet.
     const uid = await placeFromKur(page, HOUSE);
     await expect.poll(() => root(page, (r) => r.buildings.length)).toBe(1);
     await deselect(page);
     await expect(page.locator(sel.navButtons).first()).toBeVisible();
 
-    // Görünür: çizilen nesne var ve dokunuş binayı bulur (Bina paneli açılır).
+    // Visible: a rendered object exists and a tap finds the building (the Building panel opens).
     await expect.poll(() => ev(page, (m) => m.objects.stats().objects as number)).toBeGreaterThan(0);
     await openBuilding(page, uid);
     await expect(page.locator(".minik-ui section.bld")).toBeVisible();
@@ -66,36 +66,36 @@ test.describe("oynanış @oynanis", () => {
     const s = await boot(page, baseURL);
     await richStart(page);
 
-    // Yerleştir.
+    // Place.
     const uid = await placeFromKur(page, ROCK);
     expect(await objectCount(page)).toBe(1);
     await expect(ringButton(page, "rotate")).toBeVisible();
     const tuple = async () => (await objects(page)).find((o) => o[0] === uid)!;
     const yaw0 = (await tuple())[5]!;
 
-    // Döndür (halka).
+    // Rotate (ring).
     await ringButton(page, "rotate").click();
     await expect.poll(async () => (await tuple())[5]).not.toBe(yaw0);
 
-    // Düzelt: sürükleyerek taşı.
+    // Adjust: move by dragging.
     const pos0 = (await tuple()).slice(2, 5).join(",");
     await dragObject(page, uid, 110, 40);
     await expect.poll(async () => (await tuple()).slice(2, 5).join(",")).not.toBe(pos0);
     const posMoved = (await tuple()).slice(2, 5).join(",");
 
-    // Geri al: taşıma geri gelir.
+    // Undo: the move is reverted.
     await page.locator(sel.undo).first().click();
     await expect.poll(async () => (await tuple()).slice(2, 5).join(",")).toBe(pos0);
     expect(pos0).not.toBe(posMoved);
 
-    // Topla: sil (iki dokunuş) -> kutuya girer.
+    // Pick up: delete (two taps) -> goes into the bin.
     await expect(ringButton(page, "delete")).toBeVisible();
     await ringButton(page, "delete").click();
     await ringButton(page, "delete").click();
     await expect.poll(() => objectCount(page)).toBe(0);
     await expect.poll(() => root(page, (r) => r.trash.length)).toBe(1);
 
-    // Geri Dönüşüm Kutusu: Ayarlar -> Ebeveyn kapısı -> Kutu -> geri getir.
+    // Recycle Bin: Settings -> Parent gate -> Bin -> restore.
     await openTrashViaParent(page);
     await page.locator("[data-trash-item]").first().click();
     await expect.poll(() => objectCount(page)).toBe(1);
@@ -108,7 +108,7 @@ test.describe("oynanış @oynanis", () => {
     const s = await boot(page, baseURL);
     await richStart(page);
 
-    // Kur: Ev ve Atölye (onay düğmesiyle).
+    // Build: House and Workshop (with the confirm button).
     const houseUid = await placeFromKur(page, HOUSE);
     await deselect(page);
     const shopUid = await placeFromKur(page, WORKSHOP);
@@ -121,27 +121,27 @@ test.describe("oynanış @oynanis", () => {
       ]),
     );
 
-    // Yükselt: Ev paneli -> yükselt -> onay -> Ev 2. seviye.
+    // Upgrade: House panel -> upgrade -> confirm -> House level 2.
     await openBuilding(page, houseUid);
     await page.locator(".minik-ui section.bld .head .btn.confirm").click({ force: true });
     await expect(page.locator(".minik-ui .up .btn.confirm")).toBeVisible();
     await expect(page.locator(".minik-ui .up .btn.confirm")).not.toHaveAttribute("aria-disabled", "true");
     await page.locator(".minik-ui .up .btn.confirm").click({ force: true });
     await expect.poll(async () => (await levels()).find((b) => b[0] === houseUid)![1]).toBe(2);
-    // Yükseltme canlandırması: dokununca geçilir, panel ana ekrana döner.
+    // Upgrade animation: skipped on tap, the panel returns to the main screen.
     await page.locator(".minik-ui button.anim").click();
     await expect(page.locator(".minik-ui section.bld .actions")).toBeVisible();
 
-    // Otur: Ev'in "sundurma" eylemi (2. seviyede açılır) karakteri oturtur.
+    // Sit: the House's "porch" action (unlocked at level 2) seats the character.
     const sit = page.locator('.minik-ui section.bld .action[data-action="porch_sit"]');
     await expect(sit).toBeVisible();
     await expect(sit).not.toHaveClass(/locked/);
     await sit.click();
     await expect.poll(() => ev(page, () => ((window as unknown as Record<string, any>)["__minikAvatar"].brain.goal?.seat?.seated ?? false) && (window as unknown as Record<string, any>)["__minikAvatar"].brain.phase === "activity"), { timeout: 150_000 }).toBe(true); // eslint-disable-line @typescript-eslint/no-explicit-any
-    // Bitince kalkar (etkinlik süresi dolar).
+    // Stands up when finished (the activity duration expires).
     await expect.poll(() => ev(page, () => (window as unknown as Record<string, any>)["__minikAvatar"].brain.phase as string), { timeout: 150_000 }).not.toBe("activity"); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-    // Zanaat: Atölye paneli -> tarif seç -> yap; çıktı (malzeme ya da nesne kopyası) artar.
+    // Crafting: Workshop panel -> pick a recipe -> make; the output (material or object copy) increases.
     await openBuilding(page, shopUid);
     await page.locator('.minik-ui section.bld .action[data-action="craft"]').click();
     await expect(page.locator(".minik-ui .craft .grid")).toBeVisible();
@@ -162,25 +162,25 @@ test.describe("oynanış @oynanis", () => {
     await openEditorViaWorkshop(page);
     await addParts(page, 3);
 
-    // Plan kaydet (Serbest kademe araç çubuğu: Planlar aracı).
+    // Save blueprint (Free tier toolbar: Blueprints tool).
     await page.locator(".minik-ui .tz .tier .tb.sm").nth(1).click();
     await page.locator('.minik-ui .tz .tb[data-tool="plans"]').click();
     await expect(page.locator(".minik-ui .tz .sheet .row .pb").first()).not.toHaveAttribute("aria-disabled", "true");
     await page.locator(".minik-ui .tz .sheet .row .pb").first().click();
     await expect.poll(() => root(page, (r) => r.blueprints.length as number)).toBe(1);
 
-    // Bitir: CP artar, yaratım listede.
+    // Finish: CP increases, the creation is in the list.
     const cp0 = await root(page, (r) => r.islands[0].cp as number);
     await finishCreation(page);
     expect(await root(page, (r) => r.islands[0].cp as number)).toBeGreaterThan(cp0);
 
-    // Bitirince yaratım hayalet olarak adaya gelir: onayla.
+    // After finishing, the creation comes to the island as a ghost: confirm.
     const n00 = await objectCount(page);
     await confirmGhost(page);
     await expect.poll(() => objectCount(page)).toBe(n00 + 1);
     await deselect(page);
 
-    // Plandan yerleştir: Kur -> Planlar rafı -> plan karosu -> onay.
+    // Place from a blueprint: Build -> Blueprints shelf -> blueprint tile -> confirm.
     const n0 = await objectCount(page);
     await page.locator(sel.navButtons).first().click();
     await expect(page.locator(sel.sheet)).toBeVisible();
@@ -197,7 +197,7 @@ test.describe("oynanış @oynanis", () => {
     await openEditorViaWorkshop(page);
     await addParts(page, 2);
 
-    // Kademeler: Serbest ve Usta araç çubuğu (Usta çekmecesi) gerçek düğmelerle.
+    // Tiers: Free and Master toolbars (Master drawer) with real buttons.
     const tier = page.locator(".minik-ui .tz .tier .tb.sm");
     await tier.nth(1).click();
     await expect.poll(() => root(page, (r) => r.player.tier as string)).toBe("free");
@@ -209,7 +209,7 @@ test.describe("oynanış @oynanis", () => {
     await expect.poll(() => root(page, (r) => r.player.tier as string)).toBe("free");
     expect(freeTools).toBeGreaterThan(5);
 
-    // Resim Tahtası: Resim aracı -> tahta -> çiz -> Tamam; çizim parçaya basılır.
+    // Drawing Board: Drawing tool -> board -> draw -> Done; the drawing is stamped onto the part.
     await page.locator('.minik-ui .tz .tb[data-tool="image"]').click();
     const draw = page.locator(".minik-ui .tz .sheet .pb.big");
     await expect(draw).toBeVisible();
@@ -226,7 +226,7 @@ test.describe("oynanış @oynanis", () => {
     await expectPanel(page, "editor.board", false);
     await expect(page.locator(".minik-ui .tz .sheet .note")).toBeVisible();
 
-    // Plan kaydet, bitir (hayalet iptal), Dünya > Planlar: dışa al.
+    // Save blueprint, finish (cancel ghost), World > Blueprints: export.
     await page.locator('.minik-ui .tz .tb[data-tool="plans"]').click();
     await page.locator(".minik-ui .tz .sheet .row .pb").first().click();
     await expect.poll(() => root(page, (r) => r.blueprints.length as number)).toBe(1);
@@ -238,7 +238,7 @@ test.describe("oynanış @oynanis", () => {
     await page.locator(".minik-ui .world .tabs button").nth(1).click();
     await page.locator('.minik-ui .world [data-pane="plans"] .plan [data-icon="icon.world.copy"]').first().click();
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
-    // Yanlış yanıt kapıyı geçirmez; doğrusu geçirir.
+    // A wrong answer does not pass the gate; the right one does.
     await typeGateAnswer(page, GATE_DIALOG, { wrong: true });
     await expect(page.locator("[data-export-code]")).toHaveCount(0);
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
@@ -246,7 +246,7 @@ test.describe("oynanış @oynanis", () => {
     const code = await page.locator("[data-export-code] textarea").inputValue();
     expect(code.length).toBeGreaterThan(20);
 
-    // Aynı kodu içe al: plan yinelenmişse (zaten var) önizleme "yinelenmiş" der; planı silince içe alınır.
+    // Import the same code: if the blueprint is a duplicate (already exists) the preview says "duplicate"; after deleting the blueprint it is imported.
     await page.locator("[data-import-code]").fill(code);
     await expect(page.locator('[data-pane="plans"] [data-preview="ok"]')).toBeVisible();
     await expect(page.locator('[data-pane="plans"] .import [data-icon="confirm"]')).toHaveAttribute("aria-disabled", "true");

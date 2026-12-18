@@ -1,14 +1,14 @@
 import type { LayerCode, Slot } from "./regions";
 
-/** docs/47 §4.1.4 `fit` alanının karakter paketindeki karşılığı. */
+/** Character-package counterpart of the `fit` field from docs/47 §4.1.4. */
 export type FitDef =
   | { readonly kind: "shell"; readonly cut: Readonly<Record<string, number>> }
   | { readonly kind: "anchor"; readonly frames: readonly string[]; readonly contact: string; readonly params?: Readonly<Record<string, number>> }
   | { readonly kind: "volume"; readonly recipe: string; readonly params?: Readonly<Record<string, number>> };
 
 /**
- * Derleyicinin gördüğü parça tanımı (içerikteki `CharacterPart` ile yapısal olarak uyumlu;
- * karakter paketi şema paketine bağımlı değildir).
+ * Part definition as seen by the compiler (structurally compatible with `CharacterPart` in content;
+ * the character package does not depend on the schema package).
  */
 export interface PartDef {
   readonly id: string;
@@ -37,7 +37,7 @@ export function paramsOf(fit: FitDef): Readonly<Record<string, number>> {
   return fit.params ?? {};
 }
 
-/** Kanal renkleri: A zorunlu; B yoksa A'nın bir koyu değeri, C yoksa B. */
+/** Channel colors: A required; if B is missing, a darker value of A; if C is missing, B. */
 export interface Channels {
   readonly A: number;
   readonly B: number;

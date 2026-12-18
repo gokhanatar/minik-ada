@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tahta yol (hücre çizimi): z boyunca uzanan dört tombul tahta, tonları dönüşümlü; hücre sınırında biter.
+// Plank path (cell-drawn): four chubby planks running along z with alternating tones; ends at the cell border.
 export default defineRecipe({
   id: "deco.path.plank_path_01",
   kitVer: 1,

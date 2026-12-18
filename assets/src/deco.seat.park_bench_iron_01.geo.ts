@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Demir ayaklı park bankı: metal çubuk ayaklar, iki oturak çıtası, iki sırt çıtası, metal kolçaklar.
+// Iron-legged park bench: metal bar legs, two seat slats, two back slats, metal armrests.
 export default defineRecipe({
   id: "deco.seat.park_bench_iron_01",
   kitVer: 1,

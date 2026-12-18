@@ -1,8 +1,8 @@
 import type { I18n } from "@minik/i18n";
 
 /**
- * Foto modu ve paylaşım kartı metinleri (K17): anahtarlar ortak dil paketindedir (`locales/<kod>/ui.json`).
- * Foto modu kabuk UI'dan önce kurulur; dil paketi bağlanınca ve dil değişince etiketler yenilenir.
+ * Photo mode and share card strings (K17): the keys are in the shared locale pack (`locales/<code>/ui.json`).
+ * Photo mode is set up before the shell UI; labels refresh when the locale pack is attached and when the locale changes.
  */
 let i18n: I18n | null = null;
 const listeners = new Set<() => void>();
@@ -14,7 +14,7 @@ export function bindPhotoI18n(x: I18n): void {
   fire();
 }
 
-/** Dil bağlandığında / değiştiğinde çağrılır. */
+/** Called when the locale is attached / changed. */
 export function onLangChange(fn: () => void): void {
   listeners.add(fn);
 }
@@ -24,5 +24,5 @@ export function t(key: string, vars?: Record<string, string>): string | null {
   return i18n.t(key, vars);
 }
 
-/** Erişilebilirlik etiketi: eksik anahtar boş kalır. */
+/** Accessibility label: a missing key stays empty. */
 export const label = (key: string): string => t(key) ?? "";

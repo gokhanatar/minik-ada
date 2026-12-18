@@ -1,12 +1,12 @@
 import type { Blobs, Clock, Db, Deps, Doc, Ids, Logger, Tx, Where } from "./ports";
 
-/** Bellek ici Db/Blobs/saat: birim testleri ve yerel deneme icin. Gercek Firestore davranisini taklit etmez, sozlesmeyi uygular. */
+/** In-memory Db/Blobs/clock: for unit tests and local experiments. Does not mimic real Firestore behavior; it implements the contract. */
 
 const clone = <T>(v: T): T => structuredClone(v);
 
 /**
- * Gercek Firestore `undefined` degeri REDDEDER (`ignoreUndefinedProperties` kapali): bellek ici taklit de ayni sekilde patlar ki
- * "yalniz emulatorde cikan" hata (ornek: `idempotent` onbellegine `ok(undefined)` yazmak) birim testte yakalansin.
+ * Real Firestore REJECTS an `undefined` value (`ignoreUndefinedProperties` off): the in-memory mock blows up the same way so that
+ * an "emulator-only" bug (e.g. writing `ok(undefined)` into the `idempotent` cache) is caught in a unit test.
  */
 function assertStorable(path: string, v: unknown, at = ""): void {
   if (v === undefined) throw new Error(`firestore_undefined:${path}:${at || "(kok)"}`);
@@ -34,7 +34,7 @@ function matches(data: Doc, w: Where): boolean {
 
 export class MemoryDb implements Db {
   readonly docs = new Map<string, Doc>();
-  /** Test icin: transaction cagri sayisi. */
+  /** For tests: transaction call count. */
   txCount = 0;
 
   async get<T = Doc>(path: string): Promise<T | undefined> {
@@ -78,7 +78,7 @@ export class MemoryDb implements Db {
     }
     return out;
   }
-  /** Firestore islemleri cakisinca yeniden dener; burada ayni sonuc islemleri sirayla calistirarak saglanir. */
+  /** Firestore retries transactions on conflict; here the same result is achieved by running transactions sequentially. */
   private lock: Promise<unknown> = Promise.resolve();
   runTransaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R> {
     const run = this.lock.then(() => this.runTx(fn));
@@ -88,7 +88,7 @@ export class MemoryDb implements Db {
   private async runTx<R>(fn: (tx: Tx) => Promise<R>): Promise<R> {
     this.txCount++;
     const writes: Array<() => void> = [];
-    // Firestore kurali: islem icinde tum okumalar yazmalardan once yapilmalidir.
+    // Firestore rule: inside a transaction all reads must happen before writes.
     const tx: Tx = {
       get: async <T = Doc>(path: string) => {
         if (writes.length > 0) throw new Error("tx_read_after_write");
@@ -158,7 +158,7 @@ export class ManualClock implements Clock {
   }
 }
 
-/** Deterministik kimlik uretici (test). */
+/** Deterministic ID generator (test). */
 export class CountingIds implements Ids {
   private n = 0;
   random(bytes = 8): string {

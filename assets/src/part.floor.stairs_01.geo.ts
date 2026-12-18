@@ -1,8 +1,8 @@
 import { defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Merdiven: tek pahlı basamak profili ekstrüzyonu; -z yönünde yükselir (arka yüz dik). Genişlik,
-// toplam yükseklik ve basamak sayısı tutamaçlı; basamak rıhtı 2..6 U dışına çıkarsa basamak
-// sayısı en yakın geçerliye çekilir. Basamak derinliği 4 U.
+// Stairs: extrusion of a single chamfered step profile; rises toward -z (back face vertical).
+// Width, total height and step count have handles; if the step riser falls outside 2..6 U, the step
+// count is snapped to the nearest valid value. Step depth is 4 U.
 export default defineRecipe({
   id: "part.floor.stairs_01",
   kitVer: 1,
@@ -25,7 +25,7 @@ export default defineRecipe({
       if (k < n) outline.push([x - tread, k * rise]);
     }
     outline.push([-run / 2, H]);
-    // çevre x'i -90 derece yaw ile -z olur: arka (x = -run/2) z = -run/2'ye gelir
+    // the outline's x becomes -z with a -90 degree yaw: the back (x = -run/2) lands at z = -run/2
     const m = g.paint(g.rotate(g.extrude(outline, W, { bevel: g.P1 }), [0, -90, 0]), g.color("clay", 2));
     const socks: PartSocket[] = [
       { id: "bottom", type: "flat", pos: [0, 0, 0], normal: "-y" },

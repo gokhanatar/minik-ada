@@ -1,7 +1,7 @@
 import { FakeServer, FakeSyncService } from "../fake-server";
 import { syncBackendContract, type BackendHarness } from "./sync-backend-contract";
 
-/** Sahte sunucu referans uygulamadır: sözleşme önce burada yeşil olur. */
+/** The fake server is the reference implementation: the contract goes green here first. */
 syncBackendContract("sahte sunucu", () => {
   let server: FakeServer | null = null;
   const h: BackendHarness = {

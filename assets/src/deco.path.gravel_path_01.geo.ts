@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çakıl yol (hücre çizimi): açık tonlu ince taban, üstüne serpiştirilmiş yassı çakıllar (yakın görünüm).
+// Gravel path (cell-drawn): thin light-toned base with flat pebbles scattered on top (near view).
 export default defineRecipe({
   id: "deco.path.gravel_path_01",
   kitVer: 1,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { costView, dotCount, familyHasNew, isProgressLocked, lockPercent, jarFill, lineCostView, selectGate, selectHistory, selectHud, selectNav, selectSettings, selectShelves, tutorialOn } from "./selectors";
 import type { UiCatalog } from "./types";
 
-// Kimlikler uygulamanın katalogundan gelir; testte yapay kimlikler kullanılır.
+// IDs come from the app's catalog; the test uses synthetic IDs.
 const SOFT = "cur.soft.test_01";
 const UNLOCK = "cur.unlock.test_01";
 const PREMIUM = "cur.premium.test_01";
@@ -45,7 +45,7 @@ describe("seçiciler", () => {
     expect(selectNav(s.getRoot())).toMatchObject({ build: false, me: true });
     expect(selectGate(s.getRoot())).toEqual({ on: true, open: ["hud.me"] });
     s.dispatch({ type: "economy.grant", payload: { id: SOFT, n: 40, reason: "t" } });
-    // Sikke kazanıldı ama gösterge bayrağı yok: gizli; bayrakla belirir.
+    // Coins were earned but there is no indicator flag: hidden; appears with the flag.
     expect(selectHud(s.getRoot(), catalog).currencies.find((c) => c.entry.id === SOFT)?.visible).toBe(false);
     open("hud.coins");
     expect(selectHud(s.getRoot(), catalog).currencies.find((c) => c.entry.id === SOFT)?.visible).toBe(true);
@@ -71,7 +71,7 @@ describe("seçiciler", () => {
     s.dispatch({ type: "history.undo", payload: { stack: "island" } });
     const h2 = selectHistory(s.getState());
     expect(h2).toMatchObject({ undoCount: 0, redoCount: 1, redoKey: "undo.economy.grant", visible: true });
-    // Harcanınca sıfıra inse de bir kez kazanılmış gösterge kalır.
+    // Even if it drops to zero when spent, an indicator earned once stays.
     expect(selectHud(s.getRoot(), catalog).currencies.find((c) => c.entry.id === SOFT)?.visible).toBe(true);
   });
 

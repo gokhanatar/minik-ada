@@ -20,17 +20,17 @@ import {
 } from "./index";
 
 /**
- * Karakter sistemi testleri (docs/13 §6): oturma testi (CI kapısı), belirleyicilik, ağırlık
- * toplamı, kemik indeksi sınırı, maske türetme eşitliği, matris tamlığı, animasyon örnekleyici.
+ * Character system tests (docs/13 §6): fit test (CI gate), determinism, weight
+ * sum, bone index limit, mask derivation equality, matrix completeness, animation sampler.
  */
 
 const defs = import.meta.glob<PartDef>("../../content/defs/cpart/*.json", { eager: true, import: "default" });
 const PARTS: PartDef[] = Object.values(defs).sort((a, b) => a.id.localeCompare(b.id));
 const by = (id: string) => PARTS.find((p) => p.id === id)!;
-/** Geometri yuvaları: ten dışındaki 18 yuva (docs/13 §6.1 ikili kapsama). */
+/** Geometry slots: the 18 slots other than skin (docs/13 §6.1 pairwise coverage). */
 const SLOTS: Slot[] = ["hair", "beard", "brow", "eyes", "face", "top", "jacket", "bottom", "shoes", "hat", "glasses", "earring", "necklace", "wrist", "bag", "mask", "back", "effect"];
 
-/** Üretici kapsamı için içerik dışı örnek parçalar: ceket (L3), kolye ve saat (L4). */
+/** Non-content sample parts for generator coverage: jacket (L3), necklace and watch (L4). */
 const FIXTURES: PartDef[] = [
   {
     id: "cpart.jacket.open_99",
@@ -108,7 +108,7 @@ describe("derleyici", () => {
 });
 
 describe("otomatik oturma testi (CI kapısı)", () => {
-  // 18 yuva x 120 parça: ~260 kombinasyon x 20 poz; süre bütçesi için üç parçaya bölünür
+  // 18 slots x 120 parts: ~260 combinations x 20 poses; split into three parts for the time budget
   const combos = pairwise(slotValues(PARTS, SLOTS));
   it("ikili kapsama kümesi: her yuva çiftinin her parça çifti en az bir kez (beklenen 240..340)", () => {
     expect(combos.length).toBeGreaterThanOrEqual(240);

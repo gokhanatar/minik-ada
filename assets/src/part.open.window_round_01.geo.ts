@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Yuvarlak pencere: simit kasa (dış çap 18 U, 16 U açıklığa 1 U taşar), cam disk ve bölme:
-// yok / artı / güneş ışınları. Arka yüzde açıklığa takılan pim.
+// Round window: torus frame (outer diameter 18 U, overhangs a 16 U opening by 1 U), glass disc and
+// mullions: none / cross / sun rays. A pin on the back face plugs into the opening.
 export default defineRecipe({
   id: "part.open.window_round_01",
   kitVer: 1,

@@ -86,10 +86,10 @@ import type { Runtime } from "./ports";
 import { paths, SNAPSHOT_MAX_BYTES, STICKER_COUNT } from "./wire";
 
 /**
- * Sosyal (docs/29 §3.5): QR/kod ile arkadaşlık, salt-okunur ziyaret anlık görüntüsü indirme, hazır
- * çıkartma tepkileri. Örnek adalar ve içe aktarılan dosyalar yerel uygulamaya (`LocalSocialService`)
- * bırakılır. Her indirilen dosya oyuncu dosyalarıyla AYNI doğrulayıcıdan (`importIsland`) geçer.
- * Arkadaşlık, çıkartma ve görünürlük değişiklikleri yalnızca Functions ile yapılır (sunucu-otoriter).
+ * Social (docs/29 §3.5): friendship via QR/code, downloading read-only visit snapshots, preset sticker
+ * reactions. Sample islands and imported files are left to the local implementation (`LocalSocialService`).
+ * Every downloaded file goes through the SAME validator (`importIsland`) as the player's own files.
+ * Friendship, sticker and visibility changes happen only via Functions (server-authoritative).
  */
 
 export interface FirebaseSocialDeps {
@@ -99,13 +99,13 @@ export interface FirebaseSocialDeps {
   playerId: () => string;
   content: ImportContent;
   contentVersion: string;
-  /** Ziyaret kaydı komutla yazılır (servis durumu doğrudan yazmaz, docs/46 §3.8). */
+  /** The visit record is written via a command (services never write state directly, docs/46 §3.8). */
   onVisit?: (visit: Visit) => void;
 }
 
 const consentErr = <T>(): ServiceResult<T> => sErr("consent_required");
 
-/** Tel kartı -> servis kartı (ham ad yok; `nickText` yalnızca sunucu yetişkin izleyiciye gönderdiyse vardır). */
+/** Wire card -> service card (no raw name; `nickText` exists only if the server sent it to an adult viewer). */
 const cardOf = (c: ProfileCardWire): PlayerCard => ({ nick: { adjId: c.nick.adjId, nounId: c.nick.nounId }, emblem: [c.emblem[0], c.emblem[1], c.emblem[2]], ...(c.nickText ? { nickText: c.nickText } : {}) });
 
 export class FirebaseSocialService implements SocialService {
@@ -116,7 +116,7 @@ export class FirebaseSocialService implements SocialService {
 
   constructor(private readonly d: FirebaseSocialDeps) {}
 
-  /** Arkadaş/gelen kutusu değişimlerini dinler (yalnızca onay varken, oturum açıkken). */
+  /** Listens for friend/inbox changes (only with consent and while signed in). */
   start(): void {
     if (this.offs.length > 0 || !this.d.consent.allows("friends") || this.d.runtime.auth.uid() === null) return;
     const rt = this.d.runtime;
@@ -147,7 +147,7 @@ export class FirebaseSocialService implements SocialService {
       friends: online && this.d.consent.allows("friends"),
       visitRemote: online && this.d.consent.allows("friends"),
       stickers: online && this.d.consent.allows("stickers"),
-      // Vitrin: bu haftanın öğelerini görmek arkadaş onayı ister; gönderim ayrıca yayın izni (`publishPlans`). Keşfet: herhangi bir granted onay.
+      // Showcase: seeing this week's entries requires friends consent; submitting also requires publish permission (`publishPlans`). Discover: any granted consent.
       challenge: online && this.d.consent.allows("friends"),
       discovery: online && this.d.consent.current().state === "granted",
       publishPlans: online && this.d.consent.allows("publish"),
@@ -174,15 +174,15 @@ export class FirebaseSocialService implements SocialService {
     if (!this.friendsOk()) return consentErr();
     const dl = await this.download(ref);
     if (!dl.ok) return dl;
-    // Ziyaret yükü yalnızca `island_snapshot`: özel ilerleme (PRIV) ziyaretçiye hiç çıkmaz.
+    // The visit payload is only `island_snapshot`: private progress (PRIV) never reaches the visitor.
     const res = importIsland(dl.value, { content: this.d.content, contentVersion: this.d.contentVersion, expectKind: "island_snapshot" });
     if (!res.ok) return sErr("invalid", res.report.reason ?? "rejected");
     return sOk({ ref, snapshot: res.snapshot, report: res.report, snapshotHash: toHex(sha256(dl.value)).slice(0, 16), bytes: dl.value });
   }
 
   /**
-   * Aktif arkadaşlar. Önce sunucu (`friendList`: kartlı; ebeveyn alanı için); ulaşılamazsa yerel belge listesi (kartsız).
-   * Onay yoksa boş.
+   * Active friends. Server first (`friendList`: with cards; for the parent area); if unreachable, the local document list
+   * (without cards). Empty without consent.
    */
   async listFriends(): Promise<ServiceResult<Friend[]>> {
     if (!this.friendsOk()) return sOk([]);
@@ -200,15 +200,16 @@ export class FirebaseSocialService implements SocialService {
     );
   }
 
-  /** Arkadaşlık çağrıları onay kapısı arkasındadır; istek/yanıt ortak tel sözleşmesindedir (`@minik/schema`). */
+  /** Friendship calls sit behind the consent gate; request/response are in the shared wire contract (`@minik/schema`). */
   private callFriends<T>(name: Parameters<Runtime["calls"]["call"]>[0], request: unknown, response: WireSchema<T>): Promise<ServiceResult<T>> {
     if (!this.friendsOk()) return Promise.resolve(consentErr());
     return callWire(this.d.runtime, name, request, response);
   }
 
   /**
-   * `requestId` zorunlu çağrılar (docs/40 §3.10): kimlik bir kez üretilir; geçici hatada (çevrimdışı/zaman aşımı) AYNI
-   * kimlikle bir kez daha denenir — yanıt kaybolduysa sunucu ilk sonucu döndürür, ikinci belge/kota harcanmaz.
+   * Calls that require a `requestId` (docs/40 §3.10): the ID is generated once; on a transient error (offline/timeout) the
+   * call is retried once with the SAME ID: if the response was lost, the server returns the first result and no second
+   * document/quota is spent.
    */
   private async callIdem<Rq extends { requestId: string }, T>(name: Parameters<Runtime["calls"]["call"]>[0], tag: string, build: (requestId: string) => Rq, response: WireSchema<T>): Promise<ServiceResult<T>> {
     const request = build(newRequestId(tag));
@@ -228,7 +229,7 @@ export class FirebaseSocialService implements SocialService {
     return r.ok ? sOk({ pairingId: p.pid, mark: r.value.mark, host: { nick: r.value.host.nick, emblem: r.value.host.emblem } }) : r;
   }
   async confirmPairing(pairingId: string, confirmGlyphs: string[]): Promise<ServiceResult<FriendRequest>> {
-    // Eşleşme işareti: 3 piktogram dizini (0..11); servis yüzeyinde onluk sayı dizgesi ("0".."11").
+    // Pairing sign: 3 pictogram indices (0..11); on the service surface, decimal number strings ("0".."11").
     const mark = confirmGlyphs.map((g) => (/^\d{1,2}$/.test(g) ? Number(g) : -1));
     if (mark.length !== 3 || mark.some((m) => m < 0 || m > 11)) return sErr("invalid", "glyphs");
     const r = await this.callIdem("pairingConfirm", "cf", (requestId): PairingConfirmRequest => ({ requestId, pairingId, mark: [mark[0]!, mark[1]!, mark[2]!] }), PairingConfirmResponse);
@@ -240,13 +241,13 @@ export class FirebaseSocialService implements SocialService {
   }
   async redeemParentCode(code: string): Promise<ServiceResult<FriendRequest>> {
     const r = await this.callIdem("parentCodeRedeem", "kr", (requestId): ParentCodeRedeemRequest => ({ requestId, code }), ParentCodeRedeemResponse);
-    // İstek, kodu giren (bu) profilden ev sahibine gider.
+    // The request goes from the profile that entered the code (this one) to the host.
     return r.ok ? sOk({ id: r.value.requestId, fromPlayerId: this.d.playerId() }) : r;
   }
 
   /**
-   * Bekleyen arkadaşlık istekleri (ebeveyn alanı). Önce sunucu (`friendRequestList`: karşı kart, taraf, onay durumu);
-   * ulaşılamazsa belge sorgusu (kendi tarafı henüz onaylamamış olanlar, kartsız).
+   * Pending friend requests (parent area). Server first (`friendRequestList`: the other party's card, side, approval state);
+   * if unreachable, a document query (those not yet approved by our side, without cards).
    */
   async listPendingRequests(): Promise<ServiceResult<FriendRequest[]>> {
     if (!this.friendsOk()) return sOk([]);
@@ -267,7 +268,7 @@ export class FirebaseSocialService implements SocialService {
       );
     }
     const me = this.d.playerId();
-    // Bekleyen istekler `friendRequests/{id}` belgelerindedir (yalnızca iki tarafın onaylı profili okuyabilir); iki yönlü sorgu.
+    // Pending requests live in `friendRequests/{id}` documents (readable only by the approved profiles of both sides); a two-way query.
     const [from, to] = await Promise.all([
       guarded(() => this.d.runtime.docs.list(paths.friendRequests, { field: "fromPlayerId", value: me })),
       guarded(() => this.d.runtime.docs.list(paths.friendRequests, { field: "toPlayerId", value: me })),
@@ -277,7 +278,7 @@ export class FirebaseSocialService implements SocialService {
     const items = [...from.value.map((x) => ({ ...x, side: "from" as const })), ...to.value.map((x) => ({ ...x, side: "to" as const }))].flatMap((x) => {
       const parentOk = isObj(x.data["parentOk"]) ? x.data["parentOk"] : {};
       const fromId = str(x.data["fromPlayerId"]);
-      // Kendi ebeveynim henüz onaylamadıysa bekleyen listemde.
+      // If my own parent has not approved yet, it is in my pending list.
       return x.data["state"] === "pending_parent" && parentOk[x.side] !== true && fromId ? [{ id: x.id, fromPlayerId: fromId, side: x.side, mineApproved: false }] : [];
     });
     return sOk(items);
@@ -342,7 +343,7 @@ export class FirebaseSocialService implements SocialService {
     if (input.target.source !== "remote") return sErr("unavailable");
     if (!Number.isInteger(input.sticker) || input.sticker < 0 || input.sticker >= STICKER_COUNT) return sErr("invalid", "sticker");
     if (!this.d.consent.allows("stickers")) return consentErr();
-    // Çıkartma bir yere bırakılır (docs/29 §3.10 madde 2): konum verilmezse zemin hücresi 0.
+    // A sticker is dropped somewhere (docs/29 §3.10 item 2): with no position, ground cell 0.
     const hostId = input.target.ownerId;
     const r = await this.callIdem(
       "stickerLeave",
@@ -382,7 +383,7 @@ export class FirebaseSocialService implements SocialService {
     return sOk(v === "friends" || v === "public" ? v : "private");
   }
   async setVisibility(v: IslandVisibility): Promise<ServiceResult<void>> {
-    // Yayın onayı (docs/33 §3.9): `publish` onayı yoksa "private" dışına çıkılamaz.
+    // Publish consent (docs/33 §3.9): without `publish` consent nothing can go beyond "private".
     if (v !== "private" && !this.d.consent.allows("publish")) return consentErr();
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
     const r = await guarded(() => this.d.runtime.calls.call("visibilitySet", { playerId: this.d.playerId(), visibility: v }));
@@ -390,9 +391,10 @@ export class FirebaseSocialService implements SocialService {
   }
 
   /**
-   * Plan yayınlama (docs/30 §3.9): dosya `plans-incoming/{p}/{planId}.minikplan` yoluna `application/x-minik-plan` türü ve kitle üst
-   * verisiyle yazılır (Storage kuralları: sahip + `publishPlans` onayı + 64 KB; çocuk `public` isteyemez). Doğrulama ve karar sunucuda
-   * (tetikleyici) olur; sonuç `listPublishedPlans` ile okunur. Küçük resim sunucuya GİTMEZ (SHR-C05).
+   * Blueprint publishing (docs/30 §3.9): the file is written to `plans-incoming/{p}/{planId}.minikplan` with the
+   * `application/x-minik-plan` type and audience metadata (Storage rules: owner + `publishPlans` consent + 64 KB; a child
+   * cannot request `public`). Validation and the decision happen on the server (trigger); the result is read via
+   * `listPublishedPlans`. The thumbnail is NOT sent to the server (SHR-C05).
    */
   async publishPlan(input: { file: Uint8Array; category?: PlanCategory }): Promise<ServiceResult<{ planId: string }>> {
     if (!this.d.consent.allows("publish")) return consentErr();
@@ -442,11 +444,11 @@ export class FirebaseSocialService implements SocialService {
 
   async fetchPlanFile(planId: string): Promise<ServiceResult<Uint8Array>> {
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
-    // Okuma yetkisi Storage kuralındadır (sahip, arkadaş, herkese açık yetişkin, küratörlü); dosya yine içe aktarma hattından geçer.
+    // Read permission lives in the Storage rules (owner, friend, public adult, curated); the file still goes through the import pipeline.
     return guarded(() => this.d.runtime.files.get(planPublishedPath(planId), PLAN_UPLOAD_MAX_BYTES), 20_000);
   }
 
-  // ---- Haftalık tema vitrini ve Keşfet (B5, ADR 0010) --------------------------------------------------------------------
+  // ---- Weekly theme showcase and Discover (B5, ADR 0010) --------------------------------------------------------------------
 
   private entryOf(i: ShowcaseItemWire): ShowcaseEntry {
     return {
@@ -469,7 +471,7 @@ export class FirebaseSocialService implements SocialService {
 
   async listShowcase(scope: ShowcaseScope): Promise<ServiceResult<ShowcaseSnapshot>> {
     if (this.d.runtime.auth.uid() === null) return sOk({ week: 0, items: [] });
-    // Başkasının öğelerini görmek arkadaş onayı ister; kendi öğeleri onaysız da okunur (sunucu aynısını uygular).
+    // Seeing others' entries requires friends consent; your own entries can be read without consent (the server enforces the same).
     if (scope !== "mine" && !this.friendsOk()) return sOk({ week: 0, items: [] });
     const request: ShowcaseListRequest = { scope };
     const r = await callWire(this.d.runtime, "showcaseList", request, ShowcaseListResponse);
@@ -483,7 +485,7 @@ export class FirebaseSocialService implements SocialService {
     return r.ok ? sOk({ entryId: r.value.entryId, week: r.value.week, status: r.value.status }) : r;
   }
 
-  /** Fotoğraf: `showcase-incoming/{p}/{entryId}.jpg` (Storage kuralları: sahip + yayın izni + 192 KB + JPEG); sunucu üst veriyi/biçimi doğrular, karar insandır. */
+  /** Photo: `showcase-incoming/{p}/{entryId}.jpg` (Storage rules: owner + publish permission + 192 KB + JPEG); the server validates the metadata/format, the decision is human. */
   async submitShowcasePhoto(input: { file: Uint8Array }): Promise<ServiceResult<{ entryId: string }>> {
     if (!this.d.consent.allows("publish")) return consentErr();
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");

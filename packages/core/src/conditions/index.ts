@@ -3,16 +3,16 @@ import type { ContentLookup } from "../ports";
 import { idIndex } from "../shared/id-table";
 
 /**
- * Veri tanımlı koşul dili değerlendiricisi (docs/47 §3.4). Saf yüklem: yan etkisiz, sayaçsız.
- * Sistemler birbirini içe aktarmadığı için ortak okuma burada durur; görev, bina, NPC ve
- * mağaza aynı anlamı paylaşır.
+ * Evaluator for the data-defined condition language (docs/47 §3.4). Pure predicate: no side effects, no counters.
+ * Since systems do not import each other, shared reads live here; quests, buildings, NPCs and
+ * the store share the same semantics.
  *
- * Henüz sistemi yazılmamış dallar (koleksiyon, yaratım, dünya, etkinlik...) docs/47
- * şekline göre gevşek okunur: dal ya da alan yoksa koşul `false` (çökme yok). Bilinmeyen tip
- * ve derinlik sınırını aşan düğüm de `false` döner (docs/47 §5 "condition_unknown_type").
+ * Branches whose systems are not written yet (collection, creation, world, event...) are read loosely
+ * following the docs/47 shape: if the branch or field is missing the condition is `false` (no crash). Unknown types
+ * and nodes beyond the depth limit also return `false` (docs/47 §5 "condition_unknown_type").
  */
 
-/** Birleştirici iç içe derinliği (docs/47 §3.4: kök dahil en çok 3 düzey). */
+/** Nesting depth of combinators (docs/47 §3.4: at most 3 levels including the root). */
 export const CONDITION_DEPTH_MAX = 3;
 
 export interface EvalOptions {
@@ -25,7 +25,7 @@ const isObj = (v: unknown): v is Loose => !!v && typeof v === "object" && !Array
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const num = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
 
-/** Oyun içi evre (docs/08 §3.12): 40 dk döngü; gün doğumu 5, gündüz 18, gün batımı 5, gece 12 dk. */
+/** In-game phase (docs/08 §3.12): 40 min cycle; sunrise 5, day 18, sunset 5, night 12 min. */
 export type DayPhase = "sunrise" | "day" | "sunset" | "night";
 const DAY_MS = 40 * 60 * 1000;
 export function dayPhaseOf(root: SaveRoot): DayPhase {
@@ -38,7 +38,7 @@ export function dayPhaseOf(root: SaveRoot): DayPhase {
   return "night";
 }
 
-/** Bina seviyesi (kurulu değilse 0) ve uzmanlığı. */
+/** Building level (0 if not built) and specialization. */
 export function buildingLevel(root: SaveRoot, id: string): { level: number; spec?: string } {
   const ix = idIndex(root, id);
   if (ix < 0) return { level: 0 };
@@ -48,7 +48,7 @@ export function buildingLevel(root: SaveRoot, id: string): { level: number; spec
   return { level: num(row["level"]) ?? 1, ...(spec !== undefined ? { spec } : {}) };
 }
 
-/** Kurulu binaların seviyeleri (içerik kimliğiyle). */
+/** Levels of built buildings (by content ID). */
 export function buildingLevels(root: SaveRoot): { id: string; level: number }[] {
   const out: { id: string; level: number }[] = [];
   for (const b of arr(root.buildings)) {
@@ -63,19 +63,19 @@ export interface PlacedFilter {
   id?: string | undefined;
   tag?: string | undefined;
   zoneTag?: string | undefined;
-  /** Aynı tanım bir kez sayılır. */
+  /** The same definition is counted once. */
   distinct?: boolean | undefined;
-  /** Bina nesnelerini sayma (görev "yerleştir" hedefi binayı `build` ile sayar). */
+  /** Counting building objects (a quest's "place" objective counts buildings via `build`). */
   skipBuildings?: boolean | undefined;
-  /** Toplanabilir doğa nesnelerini (`gather` alanı olan dekor) sayma (öğretici başlangıç ağaç ve kayası). */
+  /** Counting gatherable nature objects (decor with a `gather` field) (the tutorial's starting tree and rock). */
   skipGather?: boolean | undefined;
 }
 
 const tagsOf = (content: ContentLookup, id: string): readonly string[] => content.get<{ tags?: string[] }>(id)?.tags ?? [];
 
 /**
- * Adada şu an duran nesneler (ref -> idTable -> içerik kimliği/etiketi). Yaratımlar (ref < 0)
- * kimlik/etiket süzgeci yokken sayılır. `zoneTag`: nesnenin bağlı olduğu bölgenin etiketi.
+ * Objects currently on the island (ref -> idTable -> content ID/tag). Creations (ref < 0)
+ * are counted when there is no ID/tag filter. `zoneTag`: tag of the zone the object belongs to.
  */
 export function countPlaced(root: SaveRoot, content: ContentLookup, f: PlacedFilter, island = 0): number {
   const isl = root.islands[island];
@@ -109,7 +109,7 @@ export function countPlaced(root: SaveRoot, content: ContentLookup, f: PlacedFil
   return n;
 }
 
-/** İlerleme puanı (docs/24 §3.12 ara açılımlar): Emek Puanı toplamı + CP / 5 (aşağı yuvarlı). Oynadıkça artar; saatle değil (K15). */
+/** Progress score (docs/24 §3.12 intermediate unlocks): Effort Points total + CP / 5 (rounded down). Grows with play, not with time (K15). */
 export function progressOf(root: SaveRoot, island: number): number {
   return (root.inventory.effort?.total ?? 0) + Math.floor((root.islands[island]?.cp ?? 0) / 5);
 }
@@ -142,8 +142,8 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
     case "quest_done":
       return hasDefIx((root.quests as Loose | undefined)?.["done"], root, c.id);
     case "collection_page": {
-      // Her `col.*` tanımı bir sayfadır; `pagesClaimed` sayfa kimliğinin idTable indeksini tutar
-      // (systems/collection). `page` alanı şema uyumu için durur, okunmaz.
+      // Every `col.*` definition is a page; `pagesClaimed` holds the idTable index of the page ID
+      // (systems/collection). The `page` field stays for schema compatibility and is not read.
       const ix = idIndex(root, c.id);
       return ix >= 0 && arr((root.collections as Loose | undefined)?.["pagesClaimed"]).includes(ix);
     }
@@ -159,14 +159,14 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
     case "placed":
       return countPlaced(root, content, { id: c.id, tag: c.tag, zoneTag: c.zoneTag, skipBuildings: c.skipBuildings, skipGather: c.skipGather }, island) >= c.count;
     case "creations_gte": {
-      // docs/47 Creation: yalnızca bitmiş eserler; parça sayısı `parts` dizisinden.
+      // docs/47 Creation: finished works only; part count comes from the `parts` array.
       const min = c.minParts ?? 0;
       const n = arr(root.creations).filter((x) => isObj(x) && x["state"] === "finished" && arr(x["parts"]).length >= min).length;
       return n >= c.value;
     }
     case "pet_owned": {
       const ix = idIndex(root, c.id);
-      // docs/47 PetState: tür başına bir kayıt; dost olunca `owned`.
+      // docs/47 PetState: one record per species; `owned` once befriended.
       return ix >= 0 && root.pets.some((p) => p.defIx === ix && p.owned);
     }
     case "entitlement": {
@@ -186,7 +186,7 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
       return typeof s === "string" && s === c.season;
     }
     case "event_active": {
-      // EventsState (systems/event): ETKİN örnek; `memory` ile ANI örnek de sayılır (anı zinciri).
+      // EventsState (systems/event): ACTIVE instance; with `memory` a MEMORY instance also counts (memory chain).
       const ix = idIndex(root, c.id);
       const list = isObj(root.events) ? arr(root.events["instances"]) : [];
       return ix >= 0 && list.some((e) => isObj(e) && e["defIx"] === ix && (e["state"] === "active" || (c.memory === true && e["state"] === "memory")));
@@ -196,13 +196,13 @@ function evalNode(root: SaveRoot, content: ContentLookup, c: Condition, island: 
   }
 }
 
-/** `cond` sağlanıyor mu. Koşul yoksa (`undefined`) açık sayılır. */
+/** Whether `cond` holds. A missing condition (`undefined`) counts as unlocked. */
 export function evalCondition(root: SaveRoot, cond: Condition | undefined, content: ContentLookup, opts: EvalOptions = {}): boolean {
   if (!cond) return true;
   return evalNode(root, content, cond, opts.island ?? 0, 1);
 }
 
-/** Koşul ağacının derinliği (kök = 1); doğrulayıcı ve testler kullanır. */
+/** Depth of the condition tree (root = 1); used by the validator and tests. */
 export function conditionDepth(c: Condition): number {
   if (c.type === "all" || c.type === "any") return 1 + Math.max(0, ...c.of.map(conditionDepth));
   if (c.type === "not") return 1 + conditionDepth(c.of);

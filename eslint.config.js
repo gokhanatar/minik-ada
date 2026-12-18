@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
-/** Kurallar: docs/46 §3.9. Katman matrisi dependency-cruiser'da (.dependency-cruiser.cjs). */
+/** Rules: docs/46 §3.9. The layer matrix is in dependency-cruiser (.dependency-cruiser.cjs). */
 export default tseslint.config(
   {
     ignores: [".claude/**", "**/dist/**", "apps/server/functions/lib/**", "**/node_modules/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/*.svelte"],
@@ -25,7 +25,7 @@ export default tseslint.config(
     },
   },
   {
-    // core/no-ambient: core saate, rastgeleliğe, IO'ya dokunmaz (docs/46 §3.1).
+    // core/no-ambient: core does not touch the clock, randomness or IO (docs/46 §3.1).
     files: ["packages/core/src/**/*.ts"],
     ignores: ["packages/core/src/**/*.test.ts"],
     rules: {

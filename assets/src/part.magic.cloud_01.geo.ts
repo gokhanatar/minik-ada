@@ -1,7 +1,7 @@
 import { defineRecipe, LIMITED_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Bulut (sihirli destek): kabarık topaklı süperelipsoit; üstü ve altı düzleştirilmiş. Üst yüzeye
-// parça konur (düz soket), alta bir şey asılır (askı soketi). Kendinden destekli. Ölçek LIMITED.
+// Cloud (magic support): puffy, lumpy superellipsoid with flattened top and bottom. Parts go on the
+// top surface (flat socket), something hangs beneath (hang socket). Self-supporting. Scale LIMITED.
 export default defineRecipe({
   id: "part.magic.cloud_01",
   kitVer: 1,

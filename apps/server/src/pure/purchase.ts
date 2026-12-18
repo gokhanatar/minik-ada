@@ -4,9 +4,9 @@ import type { Res } from "../ports";
 import type { ServerContent } from "./content";
 
 /**
- * Satin alma doğrulama sozlesmesi (docs/42 s3.5.4). Gercek magaza cagrilari bu arayuzlerin ARKASINDADIR
- * (src/adapters/apple.ts, play.ts); testlerde sahte uygulama kullanilir. Teslim idempotenttir: anahtar
- * magaza + islem kimliginin ozeti.
+ * Purchase verification contract (docs/42 s3.5.4). Real store calls are BEHIND these interfaces
+ * (src/adapters/apple.ts, play.ts); tests use a fake implementation. Delivery is idempotent: the key is
+ * a digest of store + transaction ID.
  */
 
 export type Store = "appstore" | "play";
@@ -14,27 +14,27 @@ export type StoreTxState = "purchased" | "pending" | "refunded" | "revoked";
 
 export interface VerifiedPurchase {
   store: Store;
-  /** iOS: originalTransactionId; Android: orderId veya belirtec ozeti. */
+  /** iOS: originalTransactionId; Android: orderId or a token digest. */
   txId: string;
   productId: string;
   purchasedAtMs: number;
   state: StoreTxState;
-  /** Android: 3 gun icinde acknowledge zorunlu. */
+  /** Android: acknowledge is mandatory within 3 days. */
   needsAck: boolean;
   environment: "production" | "sandbox";
-  /** Acknowledge icin ham belirtec; belgede saklanmaz (yalnizca bellekte). */
+  /** Raw token for acknowledge; not stored in the document (in memory only). */
   ackToken?: string;
 }
 
 export interface AppStoreVerifier {
-  /** Imzali islem (JWS) -> zincir + imza dogrulamasi + App Store Server API teyidi. */
+  /** Signed transaction (JWS) -> chain + signature verification + App Store Server API confirmation. */
   verifySignedTransaction(jws: string): Promise<Res<VerifiedPurchase>>;
 }
 
 export interface PlayVerifier {
   /** Play Developer API `purchases.products.get`. */
   verifyProduct(productId: string, purchaseToken: string): Promise<Res<VerifiedPurchase>>;
-  /** Tuketilebilir urun (Inci) icin `consume`, digerleri icin `acknowledge`. */
+  /** `consume` for a consumable product (Pearls), `acknowledge` for the others. */
   acknowledge(productId: string, purchaseToken: string, consumable: boolean): Promise<Res<void>>;
 }
 
@@ -48,7 +48,7 @@ export interface ProductCatalog {
   lookup(productId: string): CatalogEntry | undefined;
 }
 
-/** Katalog: sabit Inci paketleri + icerik tanimlarindaki `non_consumable` urunler. */
+/** Catalog: fixed Pearls packs + `non_consumable` products in the content definitions. */
 export function buildCatalog(content: ServerContent, packs: Readonly<Record<string, number>> = PEARL_PACKS): ProductCatalog {
   return {
     lookup(productId) {
@@ -62,10 +62,10 @@ export function buildCatalog(content: ServerContent, packs: Readonly<Record<stri
   };
 }
 
-/** Belge kimligi: ham islem kimligi saklanmaz, ozeti saklanir. */
+/** Document ID: the raw transaction ID is not stored, its digest is. */
 export function txKey(store: Store, txId: string): string {
   return `${store}_${toHex(sha256(new TextEncoder().encode(txId))).slice(0, 40)}`;
 }
 
-/** Play kaniti: `{"productId","token","signature"?}` JSON metni; bicim `@minik/schema` tel sozlesmesindedir. */
+/** Play proof: `{"productId","token","signature"?}` JSON text; the format is in the `@minik/schema` wire contract. */
 export { parsePlayProof } from "@minik/schema";

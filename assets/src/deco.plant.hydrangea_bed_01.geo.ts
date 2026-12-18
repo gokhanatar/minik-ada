@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ortanca: alçak yaprak tümseği üstünde iri, yumrulu top çiçek başları.
+// Hydrangea: large, lumpy ball-shaped flower heads on a low leaf mound.
 export default defineRecipe({
   id: "deco.plant.hydrangea_bed_01",
   kitVer: 1,

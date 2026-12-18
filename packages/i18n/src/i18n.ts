@@ -6,14 +6,14 @@ import type { LocalePack } from "./pack";
 import { graphemeLength, graphemes, localeCssVars, lower, truncateGraphemes, upper } from "./text";
 
 /**
- * i18n çalışma zamanı (docs/45 §3.4, §3.10). `t(key, args)` geri düşüş zinciriyle çalışır:
- * istenen dil -> `fallbackLocale` -> referans (`tr`) -> boş dizgi (arayüz ikonla sürer) + tanılama.
- * Dil oyun içinde anında değişir; yeniden başlatma yok.
+ * i18n runtime (docs/45 §3.4, §3.10). `t(key, args)` uses a fallback chain:
+ * requested language -> `fallbackLocale` -> reference (`tr`) -> empty string (the UI carries on with
+ * the icon) + diagnostics. The language switches instantly in game; no restart.
  */
 
 export type MessageArgs = Readonly<Record<string, string | number | Date>>;
 
-/** Unicode yön yalıtımı (FSI ... PDI): RTL cümledeki LTR ad sırayı bozmaz (docs/45 §3.9). */
+/** Unicode bidi isolation (FSI ... PDI): an LTR name inside an RTL sentence keeps the order intact (docs/45 §3.9). */
 const FSI = String.fromCharCode(0x2068);
 const PDI = String.fromCharCode(0x2069);
 
@@ -60,7 +60,7 @@ function isolate(args: MessageArgs): Record<string, string | number | Date> {
 
 export type I18nLog = FontLog;
 
-// Yapılandırma şeması Intl seçeneklerini gevşek kayıt olarak doğrular; Intl kendi denetler.
+// The config schema validates the Intl options as a loose record; Intl checks them itself.
 const numOpts = (c: LocaleConfig) => c.number as Intl.NumberFormatOptions;
 const collOpts = (c: LocaleConfig) => c.collation as Intl.CollatorOptions;
 
@@ -95,7 +95,7 @@ export class I18n {
     this.prOrd = new Intl.PluralRules(this.cat.locale, { type: "ordinal" });
   }
 
-  /** İstenen dil yüklenemezse referans dille açılır (docs/45 §5). */
+  /** If the requested language fails to load, opens with the reference language (docs/45 §5). */
   static async create(opts: I18nOptions & { locale: string }): Promise<I18n> {
     const loader = opts.loader;
     const refRes = await loader.load(loader.reference);
@@ -118,7 +118,7 @@ export class I18n {
     return this.cat.pack.config.direction;
   }
 
-  /** Kök `lang` özniteliği (Han birleştirmesi için doğru yerel). */
+  /** Root `lang` attribute (the correct locale for Han unification). */
   get lang(): string {
     return intlLocale(this.cat.pack.config);
   }
@@ -127,7 +127,7 @@ export class I18n {
     return this.opts.loader.available();
   }
 
-  /** Dili değiştirir; yüklenemezse önceki dil kalır ve false döner. */
+  /** Switches the language; if it fails to load, the previous language stays and it returns false. */
   async setLocale(code: string): Promise<boolean> {
     if (code === this.locale) return true;
     const res = await this.opts.loader.load(code);
@@ -141,7 +141,7 @@ export class I18n {
       const f = await this.opts.loader.load(cfg.fallbackLocale);
       if (f.ok) fb = new Catalog(f.pack);
     }
-    // Yeni yazı tipi hazır olana kadar eski metin görünür kalır (boş ekran yok).
+    // The old text stays visible until the new font is ready (no blank screen).
     await this.opts.fonts?.activate(code, cfg.script, res.fonts);
     if (!this.ref || this.ref.pack.code !== this.opts.loader.reference) {
       const r = await this.opts.loader.load(this.opts.loader.reference);
@@ -173,7 +173,7 @@ export class I18n {
     if (own !== undefined) return own;
     const fb = this.fallback?.format(key, args);
     if (fb !== undefined) return fb;
-    // Sahte dillerde referansa düşmek altyapı hatasını gizler; boş kalır ve sayılır.
+    // In pseudo-locales, falling back to the reference would hide infrastructure bugs; leave it empty and count it.
     const ref = isTestLocale(this.locale) ? undefined : this.ref?.format(key, args);
     if (!this.missingSeen.has(key)) {
       this.missingSeen.add(key);
@@ -195,7 +195,7 @@ export class I18n {
     return opts ? new Intl.NumberFormat(this.cat.locale, { ...numOpts(this.config), ...opts }).format(n) : this.nf.format(n);
   }
 
-  /** Yalnızca Ada Günlüğü, yedek listesi, ebeveyn paneli (oyun içi saat/süre yok, K15). */
+  /** Only for the Island Diary, the backup list and the parent panel (no in-game clock/duration, K15). */
   date(d: Date | number, preset: "short" | "long" = "short"): string {
     return new Intl.DateTimeFormat(this.cat.locale, (this.config.date[preset] ?? {}) as Intl.DateTimeFormatOptions).format(d);
   }
@@ -224,7 +224,7 @@ export class I18n {
     return graphemeLength(text, this.cat.locale);
   }
 
-  /** Ad uzunluk sınırı: taban sınır x `graphemeLimitFactor` (CJK 0.5). */
+  /** Name length limit: base limit x `graphemeLimitFactor` (CJK 0.5). */
   graphemeLimit(base: number): number {
     return Math.max(1, Math.round(base * this.config.graphemeLimitFactor));
   }
@@ -237,7 +237,7 @@ export class I18n {
     return localeCssVars(this.config);
   }
 
-  /** Kök öğeye `lang`, `dir` ve dil katsayılarını uygular. */
+  /** Applies `lang`, `dir` and the language factors to the root element. */
   applyTo(el: HTMLElement): void {
     el.lang = this.lang;
     el.dir = this.dir;

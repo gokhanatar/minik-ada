@@ -1,6 +1,6 @@
 /**
- * Haftalık vitrin fotoğrafı sözleşmesi için küçük geçerli JPEG iskeleti (SOI, JFIF, SOF0 w x h, SOS, EOI). Piksel verisi anlamsızdır:
- * sunucu yalnızca biçim, kenar sınırı ve üst veri yasağını denetler (`inspectShowcasePhoto`); içerik denetimi insandır.
+ * Small valid JPEG skeleton for the weekly showcase photo contract (SOI, JFIF, SOF0 w x h, SOS, EOI). The pixel data is meaningless:
+ * the server only checks format, edge limit and the metadata ban (`inspectShowcasePhoto`); content review is human.
  */
 export function jpegFixture(w = 640, h = 480, extra: readonly (readonly number[])[] = []): Uint8Array {
   const sof = [0xff, 0xc0, 0x00, 0x0b, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x01, 0x01, 0x11, 0x00];
@@ -9,5 +9,5 @@ export function jpegFixture(w = 640, h = 480, extra: readonly (readonly number[]
   return Uint8Array.from([0xff, 0xd8, ...app0, ...extra.flat(), ...sof, ...sos, 0x12, 0x34, 0xff, 0xd9]);
 }
 
-/** EXIF (APP1) taşıyan JPEG: sunucu reddeder (konum/cihaz sızıntısı). */
+/** JPEG carrying EXIF (APP1): the server rejects it (location/device leak). */
 export const jpegWithExif = (): Uint8Array => jpegFixture(640, 480, [[0xff, 0xe1, 0x00, 0x08, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00]]);

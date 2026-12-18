@@ -9,10 +9,10 @@ import { finishedCopy } from "./commands";
 import { checkName } from "./naming";
 
 /**
- * Plan gövdesinden yaratım kurma (docs/14 §3.18.1 "yeniden kur", "çoğalt"). `blueprint.build`
- * bunu türetilmiş komut olarak üretir (sistemler birbirini içe aktarmaz). Gömülü modüller önce
- * bitmiş yaratım olarak kurulur (küçük indeksten büyüğe), sonra üst yaratım. `finish` istenirse
- * (adaya kurma) yetim parça reddedilir; editöre kurmada yaratım taslak olarak (mor hayaletlerle) açılır.
+ * Building a creation from a blueprint body (docs/14 §3.18.1 "rebuild", "duplicate"). `blueprint.build`
+ * produces this as a derived command (systems do not import each other). Embedded modules are built first
+ * as finished creations (from small index to large), then the parent creation. If `finish` is requested
+ * (building onto the island) orphan parts are rejected; when building into the editor the creation opens as a draft (with purple ghosts).
  */
 
 const FromPlan = z.object({
@@ -30,7 +30,7 @@ interface BodyStats {
   moving: number;
 }
 
-/** Gövde yapısı: indeksler, modül sırası (yalnızca küçük indekse başvuru), derinlik, açılmış sayı. */
+/** Body structure: indices, module order (references to smaller indices only), depth, inflated count. */
 export function planStructureIssue(body: PlanBody): Reject | BodyStats {
   const [, , , , assets, parts, modules, edges, drawings] = body;
   const stats: BodyStats[] = [];
@@ -182,7 +182,7 @@ function build(root0: SaveRoot, p: FromPlan, ctx: Ctx): { root: SaveRoot; create
     const ix = r.creations.findIndex((c) => c.id === id);
     const mapped: SocketEdge[] = es.map((e) => canonEdge([e[0] + 1, e[1], e[2] + 1, e[3]]));
     const pids = tuples.map((t) => t[0]);
-    // Geçersiz soket kenarı sessizce düşer, temas yeniden hesaplanır (docs/15 §3.13 vaka 17).
+    // An invalid socket edge is silently dropped and contact is recomputed (docs/15 §3.13 case 17).
     const res = runEdit(r, ctx, base, { parts: tuples, extra, edges: mapped, changed: pids, removed: [], mustSupport: [] });
     if (isReject(res)) return res;
     let c = res.creation;

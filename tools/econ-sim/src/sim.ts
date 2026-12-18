@@ -8,9 +8,9 @@ import { runSeed } from "./rng";
 import { harvestOnlyCheck, runOnce, type RunResult } from "./runner";
 
 /**
- * Koşu matrisi (docs/24 §3.12): 5 profil x dengeli politika 180 gün Monte Carlo, aktif profilde
- * diğer politikalar, maraton, uzun ufuk (aktif 730, gündelik 1.825 gün) ve yalnızca 1.0 içeriğiyle
- * donuk koşu. Sonuçlar koşu sırasına göre birleştirilir: işçi sayısı sonucu değiştirmez.
+ * Run matrix (docs/24 §3.12): 5 profiles x balanced policy, 180-day Monte Carlo; the other policies on the active
+ * profile, marathon, long horizon (active 730, casual 1,825 days) and a frozen run with 1.0 content only.
+ * Results are merged in run order: the number of workers does not change the result.
  */
 
 export interface Scenario {
@@ -19,7 +19,7 @@ export interface Scenario {
   policy: string;
   days: number;
   runs: number;
-  /** Aynı etiket aynı rastgele diziyi verir (ödeyen/ödemeyen kıyası için ortak). */
+  /** The same label gives the same random sequence (shared for the paying/non-paying comparison). */
   seedTag: string;
   frozen?: boolean;
   eventDay0?: boolean;
@@ -54,7 +54,7 @@ export function scenarios(cfg: SimConfig, n: RunCounts, only?: Set<string>): Sce
   return list.filter((s) => s.runs > 0 && (!only || only.has(s.key)));
 }
 
-/** Etkinliği 0. günde başlatan yapılandırma (A14 maraton denetimi). */
+/** Config that starts the event on day 0 (A14 marathon check). */
 function configFor(cfg: SimConfig, sc: Scenario): SimConfig {
   if (!sc.eventDay0) return cfg;
   const c = cloneConfig(cfg);
@@ -76,7 +76,7 @@ export interface SimOutput {
   harvestOnly: { initial: number; harvested: number; factor: number };
   cat: Catalog;
   content: SimContent;
-  /** İçerikle birleştirilmiş, koşularda kullanılan yapılandırma. */
+  /** The config used in runs, merged with content. */
   cfg: SimConfig;
   elapsedMs: number;
 }
@@ -87,7 +87,7 @@ export interface SimOptions {
   onProgress?: (done: number, total: number) => void;
 }
 
-/** İçerikte tanımlı başarımların eşikleri yapılandırmanın önüne geçer (docs/26 §3.6). */
+/** Thresholds of achievements defined in content take precedence over the config (docs/26 §3.6). */
 export function withContent(base: SimConfig, content: SimContent): SimConfig {
   if (!base.useContent) return base;
   const cfg = cloneConfig(base);
@@ -108,7 +108,7 @@ export async function simulate(base: SimConfig, list: Scenario[], opt: SimOption
   list.forEach((sc, s) => {
     for (let run = 0; run < sc.runs; run++) tasks.push({ s, run });
   });
-  // Uzun koşular önce dağıtılsın (iş dengesi).
+  // Dispatch long runs first (load balancing).
   tasks.sort((a, b) => list[b.s]!.days - list[a.s]!.days || a.s - b.s || a.run - b.run);
   const results: RunResult[][] = list.map((sc) => new Array<RunResult>(sc.runs));
   let done = 0;

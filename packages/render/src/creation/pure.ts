@@ -1,6 +1,6 @@
 /**
- * Babylon'suz yaratım pişirme girişi (`@minik/render/creation-bake`): Web Worker ve saf
- * testler bunu içe aktarır; ana paket girişi Babylon'u yükler.
+ * Babylon-free creation baking entry (`@minik/render/creation-bake`): the Web Worker and pure
+ * tests import this; the main package entry loads Babylon.
  */
 export * from "./bake";
 export * from "./overlay";

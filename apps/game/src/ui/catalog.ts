@@ -4,8 +4,8 @@ import type { Condition, SaveRoot } from "@minik/schema";
 import { TONES, type CatalogCategory, type CatalogItem, type CurrencyEntry, type ItemSize, type ItemStatus, type MaterialEntry, type UiCatalog } from "@minik/ui";
 
 /**
- * İçerikten UI kataloğu (docs/46 §3.1: UI içerik kimliği bilmez; uygulama veriyi taşır).
- * Kategori şeridi docs/35 §3.14 H grubundaki resimli kategorilere eşlenir.
+ * UI catalog from content (docs/46 §3.1: the UI knows no content IDs; the app carries the data).
+ * The category strip maps to the illustrated categories in group H of docs/35 §3.14.
  */
 
 interface DecoDef {
@@ -17,9 +17,9 @@ interface DecoDef {
   sizeClass?: "small" | "medium" | "large";
   defaultColors?: number[];
   variantOf?: string;
-  /** Varyant kilidi (yalnızca progress_gte; V-U01). */
+  /** Variant lock (progress_gte only; V-U01). */
   unlock?: Condition;
-  /** Yapı parçalarından kurulu kaynak plan (aç ve değiştir). */
+  /** Source blueprint built from structure parts (open and modify). */
   sourcePlan?: unknown[];
 }
 interface BuildingDef {
@@ -39,7 +39,7 @@ interface ResourceDef {
   nameKey: string;
 }
 
-/** İçerik kategorisi -> katalog şeridi (docs/16 §3.1 kategorileri). */
+/** Content category -> catalog strip (docs/16 §3.1 categories). */
 const CATEGORY_OF: Record<string, string> = {
   plant: "plants",
   nature: "decor",
@@ -60,7 +60,7 @@ const CATEGORY_OF: Record<string, string> = {
 
 const STRIP: CatalogCategory[] = ["buildings", "plants", "decor", "furniture", "lights", "paths_fences"].map((id) => ({ id, icon: `cat.${id}`, labelKey: `ui.icon.cat.${id}` }));
 
-/** Küçük resim yokken karonun palet tonu: malzemenin doğal rengi (D2). */
+/** Palette tone of the tile when there is no thumbnail: the material's natural color (D2). */
 const TINT_OF: Record<string, string> = {
   wood: TONES.clay[1],
   plant: TONES.grass[1],
@@ -77,10 +77,10 @@ const TINT_OF: Record<string, string> = {
 
 const CURRENCY_ICON: Record<CurrencyDef["role"], string> = { soft: "sikke", unlock: "ilham", premium: "inci" };
 
-/** `res.raw.wood_01` -> `wood` (malzeme ikon adı). */
+/** `res.raw.wood_01` -> `wood` (material icon name). */
 const shortName = (id: string) => (id.split(".")[2] ?? id).replace(/_\d+$/, "");
 
-/** Koşul ağacındaki ilk Ada Seviyesi eşiği (kilitli silüetin ipucu); yoksa genel "başka şart". */
+/** The first Island Level threshold in the condition tree (hint for the locked silhouette); otherwise a generic "other requirement". */
 function asGate(c: Condition | undefined): number | null {
   if (!c) return null;
   if (c.type === "as_gte") return c.value;
@@ -91,7 +91,7 @@ function asGate(c: Condition | undefined): number | null {
   return null;
 }
 
-/** Bina kutusu aşaması: kilitli silüet -> açık kutu; kurulduysa adada ya da saklıda. */
+/** Building box stage: locked silhouette -> open box; if built, on the island or in storage. */
 function buildingStatus(content: ContentDb, ref: string, def: BuildingDef, root: SaveRoot): ItemStatus {
   const ix = root.idTable.indexOf(ref);
   const st = ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
@@ -106,7 +106,7 @@ function buildingStatus(content: ContentDb, ref: string, def: BuildingDef, root:
   return { phase: "locked", gate: n !== null ? { kind: "as", n } : { kind: "other" } };
 }
 
-/** Kilitli varyant: kilitliyken ilerleme oranı (görsel çubuk), açıksa "yeni" mi (görülmedi). Kök ve kilitsiz seçenek durum taşımaz. */
+/** Locked variant: progress ratio while locked (visual bar); if unlocked, whether it is "new" (unseen). The root and unlocked options carry no state. */
 function variantStatus(content: ContentDb, ref: string, unlock: Condition, root: SaveRoot): ItemStatus {
   if (!conditions.evalCondition(root, unlock, content)) {
     const need = unlock.type === "progress_gte" ? unlock.value : 0;

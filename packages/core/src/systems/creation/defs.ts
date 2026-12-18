@@ -2,10 +2,10 @@ import type { Creation, SaveRoot } from "@minik/schema";
 import type { ContentLookup } from "../../ports";
 
 /**
- * Parça tanımlarının editör görünümü (docs/14 §3.22, docs/15 §3.1, §3.7). İçerik tanımı
- * gevşek okunur: uzay bloğu (`spatial`), soketler, tutamaçlar. Modül örneği, bitmiş
- * yaratımın `space` bloğundan aynı biçime çevrilir. Tanımı olmayan veya yer tutucu
- * bayraklı parça gri kutu (yer tutucu) olur: sessiz silme yok (plan §4.9).
+ * Editor view of part definitions (docs/14 §3.22, docs/15 §3.1, §3.7). The content definition
+ * is read loosely: spatial block (`spatial`), sockets, handles. A module instance is converted to the
+ * same form from the finished creation's `space` block. A part without a definition or with the
+ * placeholder flag becomes a gray box (placeholder): no silent deletion (plan §4.9).
  */
 
 export type V3 = [number, number, number];
@@ -13,8 +13,8 @@ export type V3 = [number, number, number];
 export const SOCKET_TYPES = ["flat", "edge", "peg", "hole", "rail", "frame", "insert", "ridge", "eave", "hang", "hook", "axle", "hub", "magic"] as const;
 
 /**
- * docs/15 §3.7.3 uyum tablosu. Asıl kaynak `packages/content/rules/socket-compat.json`;
- * içerik kuralı yüklenmemişse (birim testleri) bu kopya kullanılır. testkit ikisinin eşitliğini denetler.
+ * docs/15 §3.7.3 compatibility table. The primary source is `packages/content/rules/socket-compat.json`;
+ * this copy is used when the content rule is not loaded (unit tests). testkit checks the two are equal.
  */
 export const SOCKET_COMPAT_DEFAULT: Readonly<Record<string, readonly string[]>> = {
   flat: ["flat", "edge", "peg", "ridge", "magic"],
@@ -33,13 +33,13 @@ export const SOCKET_COMPAT_DEFAULT: Readonly<Record<string, readonly string[]>> 
   magic: SOCKET_TYPES,
 };
 
-/** docs/47 eski adları -> docs/15 tipleri. */
+/** docs/47 legacy names -> docs/15 types. */
 const SOCKET_ALIAS: Readonly<Record<string, string>> = { post: "peg" };
 
 export interface LocalBox {
   min: V3;
   max: V3;
-  /** Obb ise kutu merkezinde ek yaw. */
+  /** Extra yaw at the box center if it is an Obb. */
   yaw: number;
 }
 
@@ -77,12 +77,12 @@ export interface PartDef {
   recipe: string | undefined;
   recipeId: string;
   geoParams: Record<string, number>;
-  /** Tahmini LOD0 üçgen (Yaratım Sağlığı ve Detay Puanı). */
+  /** Estimated LOD0 triangles (Creation Health and Detail Points). */
   tris: number;
   placeholder: boolean;
-  /** Modül örneği ise modül yaratımının kimliği. */
+  /** ID of the module creation, if this is a module instance. */
   module?: number;
-  /** Modül örneği: modülün kendi Detay Puanı (instanced çizim maliyeti). */
+  /** Module instance: the module's own Detail Points (instanced draw cost). */
   moduleCost?: number;
 }
 
@@ -138,7 +138,7 @@ function normalOf(v: unknown): V3 | null {
   if (typeof v === "string") return NORMAL_NAMES[v] ?? null;
   const n = vec3(v);
   if (!n) return null;
-  // Eğik normal yok (docs/15 §3.7.1): tek eksen, birim.
+  // No oblique normals (docs/15 §3.7.1): single axis, unit length.
   const nz = n.filter((x) => x !== 0);
   return nz.length === 1 && Math.abs(nz[0]!) === 1 ? n : null;
 }
@@ -193,7 +193,7 @@ export const PLACEHOLDER_DEF: PartDef = {
 
 const defCache = new WeakMap<ContentLookup, Map<string, PartDef | null>>();
 
-/** İçerik tanımı -> editör parça tanımı; uzay bloğu yoksa null. */
+/** Content definition -> editor part definition; null if there is no spatial block. */
 export function partDef(content: ContentLookup, id: string): PartDef | null {
   let m = defCache.get(content);
   if (!m) {
@@ -238,7 +238,7 @@ function readDef(id: string, raw: RawDef): PartDef | null {
 
 const moduleDefCache = new WeakMap<object, PartDef>();
 
-/** Bitirilmiş yaratımın modül örneği tanımı (docs/14 §3.10: tek düğüm, FIXED ölçek, tilt 0). */
+/** Module instance definition of a finished creation (docs/14 §3.10: single node, FIXED scale, tilt 0). */
 export function moduleDef(c: Creation): PartDef | null {
   const sp = c.space;
   if (!sp) return null;
@@ -272,14 +272,14 @@ export function moduleDef(c: Creation): PartDef | null {
 
 export const FLAG = { locked: 1, hidden: 2, moving: 4, legacy: 8, placeholder: 16 } as const;
 
-/** Yaratım kimliği -> kayıt (her komutta bir kez kurulur). */
+/** Creation ID -> record (built once per command). */
 export function creationIndex(root: SaveRoot): Map<number, Creation> {
   const m = new Map<number, Creation>();
   for (const c of root.creations) m.set(c.id, c);
   return m;
 }
 
-/** Parça kaydının tanımı: modül, içerik veya yer tutucu. Modül çözülemezse null. */
+/** Definition of a part record: module, content or placeholder. null if the module cannot be resolved. */
 export function defOfRef(root: SaveRoot, content: ContentLookup, ref: number, flags: number, byId?: Map<number, Creation>): PartDef | null {
   if (ref < 0) {
     const m = byId ? byId.get(-ref) : root.creations.find((c) => c.id === -ref);

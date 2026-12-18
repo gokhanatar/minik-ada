@@ -4,7 +4,7 @@ import { AudioEngine } from "../engine/engine";
 import { FakeAudioContext } from "../testing/fake-audio";
 import { MusicPlayer } from "./player";
 
-/** Bağlam saati ile zamanlayıcıyı birlikte ilerlet (25 ms adımlarla). */
+/** Advance the context clock and the timer together (in 25 ms steps). */
 function run(fake: FakeAudioContext, seconds: number, stallAt = -1, stall = 0): void {
   const steps = Math.round(seconds / 0.025);
   for (let i = 0; i < steps; i++) {
@@ -41,7 +41,7 @@ describe("müzik çalıcı", () => {
       maxSources = Math.max(maxSources, fake.sources.size);
     }
     expect(player.stats.played).toBeGreaterThan(20);
-    // Not başına en çok 3 kaynak (ton + FM/vibrato yok sayılırsa) * 12 nota.
+    // At most 3 sources per note (ignoring tone + FM/vibrato) * 12 notes.
     expect(maxSources).toBeLessThanOrEqual(12 * 3);
     player.dispose();
     run(fake, 10);

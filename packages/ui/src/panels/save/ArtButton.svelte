@@ -3,7 +3,7 @@
   import Art from "./Art.svelte";
   import type { SaveArtId } from "./art";
 
-  // Resimli büyük düğme: motifler bir cümle kurar (ada -> ok -> dosya); etiket ikincildir.
+  // Large pictured button: the motifs form a sentence (island -> arrow -> file); the label is secondary.
   interface Props {
     art: readonly SaveArtId[];
     label: string;
@@ -16,7 +16,7 @@
   let { art, label, size = 56, variant = "plain", disabled = false, testid, onpress }: Props = $props();
   const m = useModel();
   let last = -1e9;
-  // Art arda hızlı dokunuş koruması (docs/19 §3.7 kural 11).
+  // Guard against rapid repeated taps (docs/19 §3.7 rule 11).
   function click(e: MouseEvent) {
     if (disabled || e.timeStamp - last < 400) return;
     last = e.timeStamp;

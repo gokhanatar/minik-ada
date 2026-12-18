@@ -5,7 +5,7 @@ import { EditorSession } from "../editor/session";
 import { BoardSession } from "./board";
 import { EditorTools, fullShelf, MOTION_ID, mirrorTuple, onPlane, rotateAround, scaleStep } from "./tools";
 
-/** İP-11 kabul: Serbest/Usta araçları gerçek içerik ve çekirdek komutlarıyla çalışır. */
+/** İP-11 acceptance: Free/Master tools work with real content and core commands. */
 
 const content = loadRepoContent();
 
@@ -21,7 +21,7 @@ function open(tier: "easy" | "free" | "master" = "free") {
   return { store, s, t, reopened, boards };
 }
 
-/** Zemine tek tek blok ekler (kenar komşusu olmayan hücreler: yetim/çakışma yok). */
+/** Adds blocks one at a time on the ground (cells with no edge neighbor: no orphans/collisions). */
 function addBlocks(s: EditorSession, n: number): number[] {
   const out: number[] = [];
   const key = s.shelf.find((x) => x.ref === "part.prim.block_01")!.key;
@@ -64,7 +64,7 @@ describe("kademe", () => {
   it("Serbest rafı tabela dahil tüm bedelsiz parçaları listeler; Kolay'a dönüş 16 boya iner", () => {
     const { t, s, store } = open("free");
     expect(s.shelf.length).toBe(fullShelf(content).length);
-    // Tabela özel parçadır: tarifi öğrenilince rafa girer.
+    // The sign is a special part: it enters the shelf once its recipe is learned.
     expect(s.shelf.map((x) => x.ref)).not.toContain("part.trim.sign_01");
     store.dispatch({ type: "craft.adjust", payload: { recipe: "rcp.part.trim_sign_01", copies: 0, learn: 1 } });
     t.applyTier("free");
@@ -250,7 +250,7 @@ describe("Desen", () => {
     expect(t.view().pattern?.kind).toBe(4);
     expect(t.setPattern(null)).toBe(true);
     expect(t.patternOf(pid!)).toBeNull();
-    // Kanal yok: tek kanallı parçada ch 1 sessizce 0'a iner (reddedilmez).
+    // No channel: on a single-channel part, ch 1 silently drops to 0 (not rejected).
     expect(t.setPattern({ kind: 1, ch: 2 })).toBe(true);
     expect(cur().ch).toBe(0);
   });
@@ -296,7 +296,7 @@ describe("Canlandır", () => {
     expect(t.motionParams(pid!)).toEqual({ speed: 2, amp: 3 });
     expect(t.setMotionParam("speed", -1)).toBe(true);
     expect(t.setMotionParam("speed", -1)).toBe(false);
-    // Başka harekete geçince hız/genlik taşınır; tetik türün kuralına döner.
+    // Switching to another motion carries over speed/amplitude; the trigger reverts to the kind's rule.
     expect(t.toggleMotion("blink")).toBe(true);
     expect(t.motionsOf(pid!)).toEqual(["blink"]);
     expect(t.motionParams(pid!)).toEqual({ speed: 1, amp: 3 });
@@ -332,7 +332,7 @@ describe("Usta araçları", () => {
     expect(t.nudge("x", 1)).toBe(true);
     const [a2, b2] = s.creation().parts;
     expect(a2![2] + b2![2]).toBe(128);
-    // Tek geri al hareketi (ikiziyle) geri alır.
+    // A single undo reverts the motion (together with its twin).
     s.undo();
     const [a3, b3] = s.creation().parts;
     expect(a3![2] + b3![2]).toBe(128);
@@ -365,13 +365,13 @@ describe("Resim Tahtası", () => {
     expect(t.canPrint()).toBe(true);
     t.openBoard();
     const target = { creation: s.id, pid };
-    // Vazgeç: oturum atılır, kayıt değişmez.
+    // Cancel: the session is discarded, the save does not change.
     const before = store.getRoot();
     const b0 = new BoardSession(store, target, null);
     b0.color = 9;
     b0.stroke([[10, 10], [30, 30]], true);
     expect(store.getRoot()).toBe(before);
-    // Tamam.
+    // OK.
     const b = new BoardSession(store, target, null);
     b.color = 9;
     b.sym = 1;
@@ -459,7 +459,7 @@ describe("plan rafı ve aç-ve-değiştir", () => {
     const planId = store.getRoot().blueprints[0]!.id;
     expect(t.deletePlan(planId)).toBe(true);
     expect(store.getRoot().blueprints).toHaveLength(0);
-    // Plan raf işlemleri ada yığınındadır: silme oradan geri alınır.
+    // Blueprint shelf operations are on the island stack: deletion is undone from there.
     expect(store.dispatch({ type: "history.undo", payload: { stack: "island" } }).ok).toBe(true);
     expect(store.getRoot().blueprints).toHaveLength(1);
     const before = store.getRoot().creations.length;
@@ -475,7 +475,7 @@ describe("plan rafı ve aç-ve-değiştir", () => {
     const { store, s, t, reopened } = open("master");
     addBlocks(s, 2);
     expect(s.finish(null)).toBe(s.id);
-    // Yeni taslak aç.
+    // Open a new draft.
     const s2 = EditorSession.open({ store, content, maxParts: 80 })!;
     expect(s2.id).not.toBe(s.id);
     const t2 = new EditorTools({ store, content, session: s2, reopen: (id) => reopened.push(id), openBoard: () => undefined });

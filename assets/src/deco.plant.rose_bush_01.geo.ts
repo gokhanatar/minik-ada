@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Gül çalısı: yumrulu yaprak tümseği, üstüne serpilmiş katmerli gül tomurcukları.
+// Rose bush: lumpy leaf mound with double-petaled rosebuds sprinkled over it.
 export default defineRecipe({
   id: "deco.plant.rose_bush_01",
   kitVer: 1,

@@ -1,8 +1,8 @@
 import type { Result } from "../shared/result";
 
 /**
- * Port arayüzleri (docs/46 §3.8). core yalnızca tanımlar; uygulamalar platform/services/testkit'te.
- * Yöntemler istisna fırlatmaz, `Result` döner.
+ * Port interfaces (docs/46 §3.8). core only defines them; implementations live in platform/services/testkit.
+ * Methods never throw; they return a `Result`.
  */
 
 export type StorageErrorCode = "not_found" | "no_space" | "io" | "unsupported";
@@ -16,41 +16,41 @@ export interface FileStat {
   size: number;
 }
 
-/** Yerel dosya katmanı (docs/39 §3.4). Yollar `/` ayraçlı, köke göre görelidir. */
+/** Local file layer (docs/39 §3.4). Paths use `/` separators and are relative to the root. */
 export interface Storage {
-  /** Dosyayı baştan yazar; `sync` true ise dönmeden önce kalıcı diske indirilir (fsync). */
+  /** Rewrites the file from scratch; if `sync` is true it is flushed to durable storage before returning (fsync). */
   write(path: string, bytes: Uint8Array, sync: boolean): StorageResult<void>;
-  /** Sona ekler; dosya yoksa oluşturur. */
+  /** Appends; creates the file if missing. */
   append(path: string, bytes: Uint8Array, sync: boolean): StorageResult<void>;
   read(path: string): StorageResult<Uint8Array>;
-  /** Aynı dizin içinde atomik yeniden adlandırma; hedef varsa üzerine yazar. */
+  /** Atomic rename within the same directory; overwrites the target if it exists. */
   rename(from: string, to: string): StorageResult<void>;
   remove(path: string): StorageResult<void>;
-  /** Dizindeki dosya adları (yalnızca ad, yol değil). Dizin yoksa boş liste. */
+  /** File names in the directory (names only, not paths). Empty list if the directory does not exist. */
   list(dir: string): StorageResult<string[]>;
   stat(path: string): StorageResult<FileStat>;
-  /** Dizin girdilerini kalıcı hale getirir (yeniden adlandırmadan sonra). */
+  /** Makes directory entries durable (after a rename). */
   syncDir(dir: string): StorageResult<void>;
   freeSpace(): StorageResult<number>;
 }
 
-/** Tanılama günlüğü (serbest metin ve kişisel veri içermez, docs/39 §4). */
+/** Diagnostics log (contains no free text or personal data, docs/39 §4). */
 export interface Log {
   event(sys: string, ev: string, data?: Record<string, string | number | boolean>): void;
 }
 
 export const nullLog: Log = { event() {} };
 
-/** Gerçek saat yalnızca bilgi amaçlı alanlar için (yedek adı, writtenAt). */
+/** Wall-clock time only for informational fields (backup name, writtenAt). */
 export interface WallClock {
   nowMs(): number;
 }
 
-/** İçerik sorgusu (docs/46 §3.3 Ctx.content). ContentDb yapısal olarak uyar; core content paketini içe aktarmaz. */
+/** Content query (docs/46 §3.3 Ctx.content). ContentDb fits structurally; core does not import the content package. */
 export interface ContentLookup {
   get<T = Record<string, unknown>>(id: string): T | undefined;
   rule<T = unknown>(name: string): T | undefined;
-  /** Önekli kimlikler, sıralı (ContentDb verir; görev tepkisi tüm `qst.*` tanımlarını tarar). */
+  /** IDs with a prefix, sorted (provided by ContentDb; the quest reaction scans all `qst.*` definitions). */
   withPrefix?(prefix: string): string[];
 }
 

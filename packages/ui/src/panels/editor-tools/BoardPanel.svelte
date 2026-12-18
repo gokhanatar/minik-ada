@@ -6,8 +6,8 @@
   import ToolGlyph from "./ToolGlyph.svelte";
   import { BOARD_SIZE, boardPortOf, type BoardTool, type BoardView } from "./model";
 
-  // Resim Tahtası (docs/14 §3.8): tam ekran 64x64 tuval; fırça, silgi, kova, damga, simetri, 15 renk.
-  // Yazısız: her düğme piktogramdır. Tamam çizimi parçaya basar, Vazgeç hiçbir şey kaydetmez.
+  // Drawing Board (docs/14 §3.8): full-screen 64x64 canvas; brush, eraser, bucket, stamp, symmetry, 15 colors.
+  // Text-free: every button is a pictogram. OK prints the drawing onto the part; Cancel saves nothing.
   let { args }: PanelProps = $props();
   const m = useModel();
   const port = untrack(() => boardPortOf(args));
@@ -24,7 +24,7 @@
     return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   };
 
-  // Tuvali çiz: piksel dizisi değiştikçe (rev) bir kez.
+  // Draw the canvas: once each time the pixel array changes (rev).
   $effect(() => {
     const v = view;
     const cv = canvas;
@@ -63,7 +63,7 @@
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
-      // Yakalama yoksa olaylar yine gelir.
+      // Events still arrive even without capture.
     }
     const p = at(e);
     if (view.tool === "fill") {

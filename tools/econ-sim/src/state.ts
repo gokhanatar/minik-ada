@@ -2,14 +2,14 @@ import { CHANNELS, type Policy, type Profile, type SimConfig } from "./config";
 import { MI, N_MATS, parseCost, storageCap, toPairs, type Catalog } from "./catalog";
 import { SimRng } from "./rng";
 
-/** Nokta sahibi: doğal, Bahçe yatağı (tohum koleksiyonu), Koru/Taş Ocağı, İskele, keşif damarı. */
+/** Node owner: natural, Garden bed (seed collection), Grove/Quarry, Pier, discovery vein. */
 export const OWNER_NATURE = 0;
 export const OWNER_GARDEN = 1;
 export const OWNER_KORU = 2;
 export const OWNER_ISKELE = 3;
 export const OWNER_VEIN = 4;
 
-/** Kaynak noktası (docs/23 §3.3). */
+/** Resource node (docs/23 §3.3). */
 export interface Node {
   max: number;
   ch: number;
@@ -67,7 +67,7 @@ export interface SimState {
   rng: SimRng;
   policy: Policy;
   profile: Profile;
-  /** Net oyun süresi (sn) ve takvim günü. */
+  /** Net play time (s) and calendar day. */
   t: number;
   day: number;
   vIx: number;
@@ -86,10 +86,10 @@ export interface SimState {
   research: Uint8Array;
   maxTier: number;
   researchDone: number;
-  /** Dekor durumu: 0 kilitli, 1 satın alınabilir, 2 bilinen. */
+  /** Decor state: 0 locked, 1 purchasable, 2 known. */
   dState: Uint8Array;
   dPeak: Uint8Array;
-  /** Adadaki canlı kopya ve malzemeyle üretilmiş canlı kopya (iade edilebilir; docs/23 §3.6). */
+  /** Live copies on the island and live copies produced with materials (refundable; docs/23 §3.6). */
   dLive: Uint8Array;
   dLivePaid: Uint8Array;
   dReady: Uint16Array;
@@ -101,7 +101,7 @@ export interface SimState {
   seatPlaced: boolean;
   recipeLearned: Uint8Array;
   recipeUnlocked: Uint8Array;
-  /** Keşifle açılan ama istasyonu henüz yetmeyen tarifler. */
+  /** Recipes unlocked by discovery whose station is not yet sufficient. */
   pendingRecipes: number[];
   recipesByGroup: [number, number];
   recipesDistinct: number;
@@ -137,9 +137,9 @@ export interface SimState {
   accShelf: number;
   ep: number;
   shelf: number[];
-  /** Bu raf döngüsünde kalan kozmetik birim. */
+  /** Cosmetic units left in this shelf cycle. */
   cosLeft: number;
-  /** Kozmetik bütçesi: kazanılan Sikke'nin `share` oranı birikir, alım bundan düşer. */
+  /** Cosmetic budget: the `share` fraction of earned Coins accumulates here, and purchases are deducted from it. */
   cosBudget: number;
   noveltyKeys: Set<string>;
   photoWeeksUsed: number;
@@ -156,18 +156,18 @@ export interface SimState {
   paidOwned: number;
   pageRewardNext: number;
   log: UnlockEvent[];
-  /** Ara açılım imleci (`cat.granular` dizini). */
+  /** Intermediate unlock cursor (index into `cat.granular`). */
   granularIx: number;
   stats: SimStats;
-  /** Botun o anki hedefi için ayrılmış malzeme (yan eylemler bunu yemez). */
+  /** Materials reserved for the bot's current goal (side actions do not eat into them). */
   reserve: [number, number][];
-  /** Hata ayıklama izi (yalnızca araçlar doldurur). */
+  /** Debug trace (only tools fill it). */
   trace?: string[];
-  /** Aynı karede birden çok AS atlanınca açılım olayları tek tek yazılır. */
+  /** When several AS levels are gained in the same frame, unlock events are written one by one. */
   lastActionSec: number;
 }
 
-/** Başlangıç durumu (docs/24 §3.5 200 Sikke; Ev ve Bahçe L1 bedelsiz; docs/23 başlangıç noktaları). */
+/** Initial state (docs/24 §3.5 200 Coins; House and Garden L1 free; docs/23 starting nodes). */
 export function createState(cfg: SimConfig, cat: Catalog, policy: Policy, profile: Profile, seed: number): SimState {
   const nb = cat.buildings.length;
   const nodes: Node[][] = Array.from({ length: 6 }, () => []);
@@ -290,7 +290,7 @@ export function createState(cfg: SimConfig, cat: Catalog, policy: Policy, profil
     lastActionSec: 0,
   };
   s.stats.walletAtAs[1] = s.sikke;
-  // qst.tutorial.house_01 onStart: başlangıç malzeme hediyesi.
+  // qst.tutorial.house_01 onStart: starting materials gift.
   for (const [m, q] of toPairs(parseCost(cfg.start.mats))) {
     s.mats[m]! += q;
     s.matSeen[m] = true;
@@ -298,7 +298,7 @@ export function createState(cfg: SimConfig, cat: Catalog, policy: Policy, profil
   return s;
 }
 
-/** Bina seviyesi (yoksa 0). */
+/** Building level (0 if absent). */
 export const lvl = (s: SimState, id: string): number => s.bld[s.cat.bIx[id] ?? -1] ?? 0;
 
 export function cap(s: SimState, m: number): number {
@@ -322,7 +322,7 @@ export function charges(s: SimState, m: number): number {
   return n;
 }
 
-/** Ortalama verim (ağırlıklı); nokta yoksa 0. */
+/** Average yield (weighted); 0 if there are no nodes. */
 export function avgYield(s: SimState, m: number): number {
   const list = s.nodes[m]!;
   if (list.length === 0) return 0;

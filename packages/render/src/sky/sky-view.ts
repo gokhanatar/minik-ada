@@ -8,7 +8,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import type { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
-// `createInstance` (fener hâlesi) InstancedMesh yan etkisini ister; yalnız tip içe aktarımı ağaç sallamada onu düşürür.
+// `createInstance` (lantern halo) needs the InstancedMesh side effect; a type-only import would let tree shaking drop it.
 import "@babylonjs/core/Meshes/instancedMesh.js";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
@@ -16,17 +16,17 @@ import type { Vec3 } from "../camera/rig";
 import { lampThreshold, mixLook, type SkyLook, type SkyWeather } from "./sky-light";
 
 /**
- * Gök görünümü (docs/35 §3.4): `SkyLook`'u güneş/yarımküre ışığına, arka plana ve sise uygular;
- * evre geçişini zamanla karıştırır; gece fenerleri (ışık veren nesnelerin hâlesi) ve hava
- * parçacıkları (yağmur/kar). Foto modu ışığı kendisi yönettiği için `suspended` iken dokunmaz.
+ * Sky view (docs/35 §3.4): applies `SkyLook` to the sun/hemisphere light, background and fog; blends
+ * the phase transition over time; night lanterns (halos of light-emitting objects) and weather
+ * particles (rain/snow). Photo mode manages the lighting itself, so this does nothing while `suspended`.
  */
 
 export interface LampPoint {
-  /** Dünya konumu (m): hâlenin merkezi. */
+  /** World position (m): the halo center. */
   x: number;
   y: number;
   z: number;
-  /** Zemin yüksekliği (m): yer parıltısı. */
+  /** Ground height (m): ground glow. */
   ground: number;
 }
 
@@ -101,7 +101,7 @@ export class SkyView {
     return this.suspendedFlag;
   }
 
-  /** Foto modu ışığı yönetirken uygulamayı durdurur; çıkışta güncel görünüm yeniden uygulanır. */
+  /** Stops applying while photo mode manages the lighting; the current look is reapplied on exit. */
   set suspended(on: boolean) {
     this.suspendedFlag = on;
     this.rain?.stop();
@@ -109,7 +109,7 @@ export class SkyView {
     if (!on) this.applyWeather();
   }
 
-  /** Yeni hedef görünüm; `blendSec` 0 ise anında. Karışım şu anki görünümden başlar. */
+  /** New target look; instant if `blendSec` is 0. The blend starts from the current look. */
   setTarget(look: SkyLook, blendSec: number): void {
     this.from = this.cur ?? look;
     this.to = look;
@@ -118,7 +118,7 @@ export class SkyView {
     if (this.dur === 0) this.cur = look;
   }
 
-  /** Hedefi karışım ilerlemesini sıfırlamadan değiştirir (evre içi kayma, fener düzeyi). */
+  /** Changes the target without resetting the blend progress (drift within the phase, lantern level). */
   retarget(look: SkyLook): void {
     if (!this.to) this.setTarget(look, 0);
     else this.to = look;
@@ -128,7 +128,7 @@ export class SkyView {
     return this.cur;
   }
 
-  /** Hava ve parçacık oranı (0 = parçacık yok). */
+  /** Weather and particle ratio (0 = no particles). */
   setWeather(w: SkyWeather, rate: number): void {
     if (w === this.weather && rate === this.rate) return;
     this.weather = w;
@@ -136,7 +136,7 @@ export class SkyView {
     this.applyWeather();
   }
 
-  /** Işık veren nesneler. En çok 64 fener çizilir (yakınlık ayrımı uygulamanın işi). */
+  /** Light-emitting objects. At most 64 lanterns are drawn (proximity culling is the app's job). */
   setLamps(points: readonly LampPoint[]): void {
     this.lampPts = points.slice(0, MAX_LAMPS);
     for (const m of [...this.halos, ...this.glows]) m.dispose();
@@ -155,7 +155,7 @@ export class SkyView {
     this.lampShown = -1;
   }
 
-  /** Kare: karışımı ilerletir, ışıklara uygular; parçacık yayıcı kamera odağını izler. */
+  /** Frame: advances the blend and applies it to the lights; the particle emitter follows the camera focus. */
   update(dt: number, focus: Vec3): void {
     if (this.to && this.from) {
       if (this.dur > 0 && this.elapsed < this.dur) {
@@ -191,7 +191,7 @@ export class SkyView {
     this.snow?.dispose();
   }
 
-  // Fener sayısı düzeyle tek tek artar (eşik konumdan kararlı); materyal saydamlığı düzeyi izler.
+  // The lantern count rises one by one with the level (threshold stable per position); material alpha follows the level.
   private applyLamps(level: number): void {
     const q = Math.round(level * 50);
     if (q === this.lampShown) return;

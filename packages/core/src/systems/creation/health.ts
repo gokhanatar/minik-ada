@@ -6,10 +6,10 @@ import { graphFor } from "./model";
 import { statusOf } from "./support";
 
 /**
- * Yaratım Sağlığı (docs/14 §3.16, plan §4.8): yalnızca bilgi; puan ve ceza yok, kırmızı yok.
- * Sarı koşulları: parça sayısı >= bütçenin %90'ı, desteksiz parça, aynı yerde kopya,
- * eş düzlemli yüz (z-fight riski), aşırı iç içe geçme, karmaşıklık. Kutu kenarına yakınlık
- * yalnızca bilgidir. Sarı rozet Bitir'i engellemez (yalnızca desteksiz parça engeller).
+ * Creation Health (docs/14 §3.16, plan §4.8): informational only; no score or penalty, no red.
+ * Yellow conditions: part count >= 90% of the budget, unsupported parts, duplicates in the same spot,
+ * coplanar faces (z-fight risk), excessive interpenetration, complexity. Proximity to the box edge
+ * is informational only. The yellow badge does not block Finish (only unsupported parts do).
  */
 
 export interface CreationHealth {
@@ -23,7 +23,7 @@ export interface CreationHealth {
   nearBox: { pids: number[] };
 }
 
-/** Pişmiş LOD0 üçgen tavanı: parça bütçesi x 80 (docs/14 §3.15). */
+/** Baked LOD0 triangle cap: part budget x 80 (docs/14 §3.15). */
 export const TRIS_PER_PART_BUDGET = 80;
 
 const boxAabb = (b: WBox): [number, number, number, number, number, number] => [b.minX, 2 * b.y0, b.minZ, b.maxX, 2 * b.y1, b.maxZ];
@@ -64,11 +64,11 @@ export function creationHealth(root: SaveRoot, content: ContentLookup, c: Creati
             inside.set(pid, (inside.get(pid) ?? 0) + v);
             inside.set(q, (inside.get(q) ?? 0) + v);
           }
-          // Aynı yöne bakan yüzler aynı düzlemde ve yüz alanları örtüşüyor -> z-fight riski.
+          // Faces pointing the same way on the same plane with overlapping areas -> z-fight risk.
           for (let k = 0; k < 3 && !cop; k++) {
             const o1 = ov[(k + 1) % 3]!;
             const o2 = ov[(k + 2) % 3]!;
-            // Zemine oturan alt yüzler görünmez; sayılmaz.
+            // Bottom faces sitting on the ground are invisible; not counted.
             const sameMin = A[k] === B[k] && !(k === 1 && A[1] === 0);
             if (o1 > 0 && o2 > 0 && (sameMin || A[k + 3] === B[k + 3]) && ta[10] !== tb[10]) cop = true;
           }

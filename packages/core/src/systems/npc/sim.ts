@@ -25,14 +25,14 @@ import { hash32 } from "../../shared/rng";
 import { buildingOf, defIdOf, instanceKey, npcDef } from "./model";
 
 /**
- * NPC simülasyonu (docs/20 §3.2–3.4, plan §3.6). Ucuz model: NPC = program satırı + hedef +
- * durum. Kalıcı duruma yazmaz; konum, yol, hedef ve rezervasyon kaydedilmez, oturumun
- * `session.sim` dalında yaşar ve günlüğe girmez (docs/46 §3.6).
+ * NPC simulation (docs/20 §3.2–3.4, plan §3.6). Cheap model: NPC = schedule row + target +
+ * state. Writes nothing to persistent state; position, path, target and reservation are not saved, they live in the
+ * session's `session.sim` branch and never enter the journal (docs/46 §3.6).
  *
- * - Görünür (etkin kümedeki) NPC 4 Hz adımla yürür.
- * - Görünmeyen NPC simüle edilmez; görüş alanına girdiği anda konumu program saatinden hesaplanır.
- * - Zaman atlarsa görünmeyenler yeni saate göre hesaplanır, görünenler ışınlanmaz, yürür.
- * - Ekranda en çok `animatedMax` (cihaz kademesi: 3 / 6 / 8) animasyonlu NPC.
+ * - A visible NPC (in the active set) walks with 4 Hz steps.
+ * - An invisible NPC is not simulated; the moment it enters view its position is computed from the schedule clock.
+ * - If time jumps, invisible ones are recomputed for the new time; visible ones do not teleport, they walk.
+ * - At most `animatedMax` animated NPCs on screen (device tier: 3 / 6 / 8).
  */
 
 type Want = z.infer<typeof NpcWant>;
@@ -40,7 +40,7 @@ type Want = z.infer<typeof NpcWant>;
 export const SIM_TICK_MS = 250;
 export const SLOTS = 8;
 export const SLOT_MS = 5 * 60 * 1000;
-/** Yürüyüş 1,2 hücre/sn = 19,2 U/sn; hesap onda bir U biriminde (tamsayı). */
+/** Walking 1.2 cells/s = 19.2 U/s; computed in tenths of a U (integer). */
 const WALK_DU_PER_S = 192;
 export const ANIMATED_MAX = 8;
 const WANDER_RADIUS = 6;
@@ -54,7 +54,7 @@ export interface SimClock {
   cycleMs: number;
 }
 
-/** Görünür hücre dikdörtgeni (dahil); görünür chunk'lar + komşuları (plan §7.7). */
+/** Visible cell rectangle (inclusive); visible chunks + their neighbors (plan §7.7). */
 export interface ViewRect {
   x0: number;
   z0: number;
@@ -66,14 +66,14 @@ export interface NpcTargetPick {
   want: Want | "anchor";
   cell: [number, number];
   uid?: number;
-  /** Uyku: NPC kapıdan içeri girer ve görünmez. */
+  /** Sleep: the NPC goes in through the door and becomes invisible. */
   hidden: boolean;
 }
 
 export interface NpcActor {
   key: string;
   defId: string;
-  /** Dünya konumu (U), tohumlu +/-4 U sapma dahil. */
+  /** World position (U), including a seeded +/-4 U offset. */
   x: number;
   z: number;
   cell: [number, number];
@@ -91,7 +91,7 @@ interface Runtime {
   slot: number;
   target: NpcTargetPick;
   path: Path | null;
-  /** Yol üzerinde alınan mesafe (onda bir U). */
+  /** Distance traveled along the path (tenths of a U). */
   traveled: number;
 }
 
@@ -104,18 +104,18 @@ export interface NpcSim {
   rootClock: SimClock | null;
   readonly actors: Map<string, Runtime>;
   readonly memo: Map<string, NpcTargetPick>;
-  /** Ezber anahtarı: ızgara sürümü + nesne dizisi + bina dalı (kimlikle karşılaştırılır). */
+  /** Memo key: grid version + object array + buildings branch (compared by identity). */
   memoOf: readonly unknown[];
-  /** Izgara sürümüne bağlı türetilmişler: kıyı hücreleri ve Varış Noktası. */
+  /** Derived values tied to the grid version: shore cells and the Arrival Point. */
   derived: { version: number; shore: number[]; arrival: [number, number] } | null;
 }
 
 export interface SimFrame {
   view?: ViewRect;
-  /** Kamera odağı (hücre); animasyon önceliği yakınlığa göre. */
+  /** Camera focus (cell); animation priority by proximity. */
   focus?: Cell;
   animatedMax?: number;
-  /** Verilirse saat budur; verilmezse kökteki saatten başlayıp `dtSteps` kadar ilerler. */
+  /** If given, this is the clock; otherwise it starts from the clock in the root and advances by `dtSteps`. */
   clock?: SimClock;
 }
 
@@ -167,7 +167,7 @@ function arrivalCell(root: SaveRoot, nav: IslandNav): [number, number] {
     const i = nearestWalkable(g, [a.cx, a.cz]);
     if (i >= 0) return cellXZ(g, i);
   }
-  // Varış Noktası verisi yoksa: güney kıyısının ortasına en yakın kıyı hücresi (docs/08 §3.6).
+  // If there is no Arrival Point data: the shore cell nearest the middle of the south shore (docs/08 §3.6).
   let best = -1;
   let bestKey: [number, number, number] = [Infinity, Infinity, Infinity];
   for (let i = 0; i < g.cost.length; i++) {
@@ -182,7 +182,7 @@ function arrivalCell(root: SaveRoot, nav: IslandNav): [number, number] {
   return best >= 0 ? cellXZ(g, best) : [0, 0];
 }
 
-/** Ayak izinin çevresinde, çapaya en yakın yürünebilir hücre (etkileşim noktası yoksa "nesnenin yanı"). */
+/** Walkable cell around the footprint nearest the anchor ("next to the object" if there is no interaction point). */
 function approachCell(w: World, fp: Footprint, anchor: Cell): number {
   const g = w.nav.grid;
   const own = new Set(fp.cells.map(([x, z]) => cellIx(g, x, z)));
@@ -228,7 +228,7 @@ function instances(w: World): Inst[] {
     const defId = defIdOf(w.root, e);
     const def = npcDef(w.sim.content, defId);
     if (!def || !defId) continue;
-    // Ziyaretçi tanımının çapa kaydı adada bir kişi değildir; ziyaretçiler `visit` kayıtlarıdır.
+    // The anchor record of a visitor definition is not a person on the island; visitors are `visit` records.
     if (def.kind === "visitor" && !e.visit) continue;
     const home = def.kind === "resident" ? homeCell(w, def, w.arrival) : null;
     out.push({ key: instanceKey(w.root, e), defId, def, entry: e, anchor: home ?? w.arrival, home });
@@ -277,10 +277,10 @@ function wander(w: World, inst: Inst, seed: number): number {
 }
 
 /**
- * Program hedefi (docs/20 §3.3), belirleyici: tohum = özet(npc, gün, dilim). Etiket ağırlıkla
- * seçilir; adaylar erişilebilir ve boş olanlardır, çapaya en yakın 3 adaydan tohumla biri.
- * Aday yoksa sıradaki etiket, hiçbiri yoksa `wander`. Sıralama önceki hedef yerine çapaya
- * (ev ya da Varış Noktası) göredir: hesap özyinelemesiz ve O(1) kalır.
+ * Schedule target (docs/20 §3.3), deterministic: seed = hash(npc, day, slot). The tag is picked
+ * by weight; candidates are reachable and free, one of the 3 candidates nearest the anchor is picked with the seed.
+ * If there is no candidate, the next tag; if none at all, `wander`. Sorting is relative to the anchor
+ * (home or Arrival Point) rather than the previous target: the computation stays non-recursive and O(1).
  */
 function programTarget(w: World, inst: Inst, day: number, slot: number, reserved?: ReadonlyMap<number, string>): NpcTargetPick {
   const memoKey = `${inst.key}|${day}|${slot}`;
@@ -340,7 +340,7 @@ function programTarget(w: World, inst: Inst, day: number, slot: number, reserved
 
 const center = (c: number) => c * CELL_U + CELL_U / 2;
 
-/** Yol üzerinde `traveled` (onda bir U) mesafedeki nokta (U) ve hücre. */
+/** Point (U) and cell at distance `traveled` (tenths of a U) along the path. */
 function pointAlong(path: Path, traveled: number): { x: number; z: number; cell: [number, number]; index: number } {
   let acc = 0;
   for (let i = 1; i < path.cells.length; i++) {
@@ -409,7 +409,7 @@ function inView(view: ViewRect | undefined, c: Cell): boolean {
   return !view || (c[0] >= view.x0 && c[0] <= view.x1 && c[1] >= view.z0 && c[1] <= view.z1);
 }
 
-/** Animasyon önceliği: istek taşıyan önce, sonra odağa yakın, sonra anahtar. Uyuyan sayılmaz. */
+/** Animation priority: request carriers first, then those near the focus, then by key. Sleepers do not count. */
 export function prioritizeAnimated(actors: NpcActor[], focus: Cell | undefined, max: number): NpcActor[] {
   const f = focus ?? [0, 0];
   const d2 = (a: NpcActor) => (a.cell[0] - f[0]) ** 2 + (a.cell[1] - f[1]) ** 2;
@@ -433,7 +433,7 @@ function world(root: SaveRoot, sim: NpcSim): World {
   return { root, sim, nav, cache: sim.cache!, fps: islandFootprints(root, sim.content, sim.islandIx), comp: components(nav.grid), shore: sim.derived.shore, arrival: sim.derived.arrival };
 }
 
-/** Tek NPC'nin verilen saatteki konumu (görüş alanına giren NPC için `konumHesapla`). */
+/** Position of a single NPC at the given time (`konumHesapla` for an NPC entering view). */
 export function npcPoseAt(root: SaveRoot, sim: NpcSim, key: string, clock: SimClock): NpcActor | null {
   ensureNav(root, sim);
   const w = world(root, sim);
@@ -446,7 +446,7 @@ function advanceClock(root: SaveRoot, sim: NpcSim, dtSteps: number, frame: SimFr
   if (frame.clock) return (sim.clock = { ...frame.clock });
   const rc = root.meta.clock;
   if (!sim.clock || !sim.rootClock || sim.rootClock.cycleMs !== rc.cycleMs || sim.rootClock.dayCount !== rc.dayCount) {
-    // Kökteki saat değişti (zaman sistemi, Gök Kadranı, uyku): ona eşitlen.
+    // The clock in the root changed (time system, Sky Dial, sleep): sync to it.
     sim.rootClock = { cycleMs: rc.cycleMs, dayCount: rc.dayCount };
     sim.clock = { cycleMs: rc.cycleMs, dayCount: rc.dayCount };
   }
@@ -461,8 +461,8 @@ function advanceClock(root: SaveRoot, sim: NpcSim, dtSteps: number, frame: SimFr
 }
 
 /**
- * Sim adımı: `dtSteps` x 250 ms. Durumu değiştirmez; oturumdaki `sim` nesnesini günceller ve
- * görünür NPC'lerin görünüm konumlarını döndürür (anahtar sırasıyla).
+ * Sim step: `dtSteps` x 250 ms. Does not change state; updates the `sim` object in the session and
+ * returns the display positions of visible NPCs (in key order).
  */
 export function npcSimulate(root: SaveRoot, sim: NpcSim, dtSteps: number, frame: SimFrame = {}): NpcActor[] {
   ensureNav(root, sim);
@@ -482,8 +482,8 @@ export function npcSimulate(root: SaveRoot, sim: NpcSim, dtSteps: number, frame:
   for (const inst of insts) {
     let rt = sim.actors.get(inst.key);
     if (!rt) {
-      // Görünmeyen NPC: konum programdan (ezberli) hesaplanır; görüş alanındaysa etkin kümeye
-      // girer ve hedefi bu kez rezervasyonlara göre seçilir.
+      // Invisible NPC: the position is computed from the schedule (memoized); if in view it joins the active
+      // set and this time its target is picked according to reservations.
       const probe = runtimeAt(w, inst, clock);
       if (!inView(frame.view, toActor(probe, inst).cell)) continue;
       rt = reserved.size ? runtimeAt(w, inst, clock, reserved) : probe;
@@ -493,8 +493,8 @@ export function npcSimulate(root: SaveRoot, sim: NpcSim, dtSteps: number, frame:
       const here = toActor(rt, inst).cell;
       const tgt = cellIx(g, rt.target.cell[0], rt.target.cell[1]);
       if (rt.day !== clock.dayCount || rt.slot !== slot || g.cost[tgt] === 0) {
-        // Dilim değişti ya da hedef kapandı (nesne kondu): görünür NPC ışınlanmaz, bulunduğu
-        // yerden (kapanmış hücreden de çıkabilir) yeni hedefe yürür.
+        // The slot changed or the target was blocked (an object was placed): a visible NPC does not teleport, it walks
+        // from where it is (it can also leave a blocked cell) to the new target.
         reserved.delete(tgt);
         const target = programTarget(w, inst, clock.dayCount, slot, reserved);
         rt = { ...rt, day: clock.dayCount, slot, target, path: w.cache.find(here, target.cell), traveled: 0 };
@@ -503,7 +503,7 @@ export function npcSimulate(root: SaveRoot, sim: NpcSim, dtSteps: number, frame:
         const p = pointAlong(rt.path!, rt.traveled);
         const ahead = rt.path!.ix.slice(p.index + 1, p.index + 1 + LOOKAHEAD);
         if (ahead.some((i) => g.cost[i] === 0)) {
-          // Önündeki 3 hücreden biri kapandı: yeniden yol iste, bu adımda bekle (şaşkın bakış).
+          // One of the 3 cells ahead got blocked: request a new path, wait this step (puzzled look).
           rt = { ...rt, path: w.cache.find(here, rt.target.cell), traveled: 0 };
         } else {
           rt = { ...rt, traveled: rt.traveled + step };
@@ -513,7 +513,7 @@ export function npcSimulate(root: SaveRoot, sim: NpcSim, dtSteps: number, frame:
     }
     const actor = toActor(rt, inst);
     if (!inView(frame.view, actor.cell)) {
-      // Etkin kümeden çıktı: simülasyon ve rezervasyon düşer.
+      // Left the active set: simulation and reservation are dropped.
       sim.actors.delete(inst.key);
       continue;
     }

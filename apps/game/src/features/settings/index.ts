@@ -6,11 +6,11 @@ import { createSettingsPort, type SettingsPortHandle } from "./port";
 import { topErrorCodes, type DiagStatus, type DiagSummary, type Platform } from "./support-code";
 
 /**
- * Profil menüsü, Ayarlar, Ebeveyn alanı (docs/66 İP-02; plan §5.3-5.4, K14). HUD'da göze
- * batmayan tek profil düğmesi; mağaza ve dış bağlantı çocuğun gördüğü HUD'da yoktur, yalnızca
- * ebeveyn kapısının arkasındaki alandan açılır. Ayarlar `settings.set` ile yazılır; UI kabuğu
- * (metin ölçeği, etiket, el, karşıtlık), ses (audio bus) depoya abone olduğundan anında uygulanır;
- * kamera gibi kabuk dışı tekiller burada eşitlenir.
+ * Profile menu, Settings, Parent area (docs/66 İP-02; plan §5.3-5.4, K14). A single unobtrusive
+ * profile button in the HUD; the store and external links are not in the HUD the child sees and open only
+ * from the area behind the parent gate. Settings are written with `settings.set`; the UI shell
+ * (text scale, labels, handedness, contrast) and audio (audio bus) subscribe to the store and apply immediately;
+ * singletons outside the shell, such as the camera, are synced here.
  */
 
 export const PROFILE_SLOT = "profile";
@@ -29,7 +29,7 @@ function deviceTier(): number {
 }
 
 export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortHandle {
-  // Reddedilen komut kodları: destek kodunun "en sık 2 hata" alanı (yalnızca bellekte sayaç).
+  // Rejected command codes: the "top 2 errors" field of the support code (in-memory counter only).
   const errors = new Map<string, number>();
   let rejected = 0;
   const offEvents = ctx.ui.onEvent((e) => {
@@ -66,7 +66,7 @@ export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortH
     i18n: ctx.i18n,
     deviceLocale: (available) => matchLocale(navigator.languages ?? [navigator.language], [...available]),
     localeName: displayNames,
-    // Çevrim içi ebeveyn girişleri: katman kurulu değilse (varsayılan derleme) yok.
+    // Online parent entries: absent if the layer is not set up (default build).
     online: () => {
       const h = getOnlineHost();
       return h ? { entries: () => h.parentEntries(), open: (entry, gateOpen) => h.openParent(entry, gateOpen) } : null;
@@ -81,7 +81,7 @@ export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortH
     ],
   });
 
-  // Kabuk dışı tekiller: azaltılmış hareket ve Kolay kademede 15 derece kamera adımı.
+  // Singletons outside the shell: reduced motion and the 15-degree camera step in the Easy tier.
   const sync = () => {
     const root = ctx.store.getRoot();
     ctx.rig.reducedMotion = root.player.settings.reducedMotion;
@@ -91,8 +91,8 @@ export function mountSettings(ctx: GameContext, gate: ParentGate): SettingsPortH
   const offStore = ctx.store.subscribe(sync);
 
   const removeSlot = ctx.ui.hudSlots.add({ id: PROFILE_SLOT, area: "side", icon: "icon.nav.settings", labelKey: "settings.hud.profile", order: 1000, press: () => ctx.ui.open("settings", { port }) });
-  // Ebeveyn alanından çıkış ya da arka plana geçiş: belirteç düşer (docs/42 §3.3).
-  // Başka özellik (ör. mağaza "sınırı değiştir") ebeveyn alanını portsuz açarsa port eklenir.
+  // Leaving the parent area or going to background: the token is dropped (docs/42 §3.3).
+  // If another feature (e.g. the store's "change limit") opens the parent area without a port, the port is added.
   const offPanels = ctx.ui.onEvent((e) => {
     if (e.type === "panel.closed" && e.id === "parent") port.closeGate();
     else if (e.type === "panel.opened" && (e.id === "parent" || e.id === "settings") && e.args["port"] !== port) ctx.ui.open(e.id, { ...e.args, port });

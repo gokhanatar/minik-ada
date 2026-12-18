@@ -11,8 +11,8 @@ import { planUnpublish } from "./plans";
 import { removeEntry, showcaseList, showcasePhotoPublish, showcaseReact, showcaseRemove, showcaseSubmit } from "./showcase";
 
 /**
- * Haftalık tema vitrini + Keşfet + küratörlük (B5, ADR 0010): sunucu otoriter kitle kararı, moderasyon onayı, arşiv, hız/hafta sınırı,
- * tepki (hazır çıkartma), geri çekme. Sıralama/puan/oy alanı YOK.
+ * Weekly theme showcase + Discover + curation (B5, ADR 0010): server-authoritative audience decision, moderation approval, archive, rate/week limit,
+ * reactions (preset stickers), withdrawal. NO ranking/score/vote fields.
  */
 
 const U = { A: "uA", B: "uB", C: "uC", D: "uD", E: "uE", F: "uF", MOD: "uMod" };
@@ -24,7 +24,7 @@ const as = (who: keyof typeof P, band: "under_13" | "adult" = "under_13") => cal
 const mod = () => caller(U.MOD, null, { moderator: true });
 
 /**
- * A, B (çocuk, birbirinin arkadaşı), C (yabancı çocuk), D (doğrulanmış yetişkin, A'nın DEĞİL), E (doğrulanmış yetişkin yabancı), F (yetişkin; D'nin arkadaşı).
+ * A, B (children, friends with each other), C (stranger child), D (verified adult, NOT A's friend), E (verified adult stranger), F (adult; D's friend).
  */
 async function world(): Promise<TestEnv> {
   const t = makeEnv();
@@ -69,7 +69,7 @@ describe("showcaseSubmit (plan)", () => {
     expect(friend.items[0]).toMatchObject({ ownerId: P.A, owner: { nick: { adjId: "nick.adj.parlak_01" }, emblem: [1, 2, 3] } });
     expect(friend.items[0]?.mine).toBeUndefined();
     expect((await week(t, "C")).items).toEqual([]);
-    // Yetişkin yabancı da (arkadaş kitleli öğe) görmez.
+    // An adult stranger does not see it either (friends-only item).
     expect((await week(t, "E", "adult")).items).toEqual([]);
   });
 
@@ -86,7 +86,7 @@ describe("showcaseSubmit (plan)", () => {
     expect(await submit(t, "A", "planYOKYOK1")).toMatchObject({ code: "not_found" });
     expect(await submit(t, "A", "planAAAA2")).toMatchObject({ code: "plan_not_approved" });
     expect(await submit(t, "A", "planAAAA3")).toMatchObject({ code: "plan_not_approved" });
-    // Çocuk `public` isteyemez; yetişkin arkadaş-kitleli plana `public` vitrin isteyemez.
+    // A child cannot request `public`; an adult cannot request a `public` showcase for a friends-only blueprint.
     expect(await submit(t, "A", "planAAAA1", "public")).toMatchObject({ code: "public_not_allowed" });
     await plan(t, "planDDDD1", P.D);
     expect(await submit(t, "D", "planDDDD1", "public", "adult")).toMatchObject({ code: "plan_not_public" });
@@ -123,11 +123,11 @@ describe("showcaseSubmit (plan)", () => {
     expect(await moderationDecide(t.env, mod(), { itemId: `showcase_${r.value.entryId}`, decision: "approve" })).toEqual({ ok: true, value: { status: "approved" } });
     expect(ids(await week(t, "E", "adult"))).toEqual([r.value.entryId]);
     expect(ids(await week(t, "F", "adult"))).toEqual([r.value.entryId]);
-    // 13 altı: yabancı çocuk (C) ve D'nin dışında hiçbir çocuk `public` göremez.
+    // Under 13: no child, whether the stranger child (C) or anyone other than D, can see `public`.
     expect((await week(t, "C")).items).toEqual([]);
-    // `kids` benzeri: yetişkin hesabı çocuk bandına düşürülmüş olsa da (claim) sunucu kendi kaydındaki banda bakar: yetişkin kalır.
+    // `kids`-like: even if an adult account was downgraded to the child band (claim), the server looks at the band in its own record: it stays adult.
     expect((await week(t, "E", "under_13")).items).toHaveLength(1);
-    // Moderatör reddi: sahibine reddedildi (kategori review), kimseye görünmez.
+    // Moderator rejection: rejected for the owner (category review), invisible to everyone.
     await plan(t, "planDDDD2", P.D, { audience: "public" });
     const r2 = await submit(t, "D", "planDDDD2", "public", "adult");
     if (!r2.ok) throw new Error(r2.code);
@@ -192,7 +192,7 @@ describe("showcasePhotoPublish (fotoğraf)", () => {
       ["photoBIG01", new Uint8Array(200 * 1024), "too_large"],
       ["photoTINY1", jpegFixture(8, 8), "photo_dimensions"],
     ];
-    // Her ret günlük hız sınırından düşer (karar öncesi tüketilir, `planPublish` ile aynı): 4 ret iki oyuncuya bölünür.
+    // Every rejection is deducted from the daily rate limit (consumed before the decision, same as `planPublish`): 4 rejections split across two players.
     for (const [i, [id, bytes, code]] of cases.entries()) {
       const path = await put(t, i < 3 ? PID_A : PID_B, id, bytes);
       expect(await showcasePhotoPublish(t.env, path, "friends"), id).toMatchObject({ ok: false, code });
@@ -216,7 +216,7 @@ describe("showcasePhotoPublish (fotoğraf)", () => {
     expect(await showcasePhotoPublish(t.env, again, "friends")).toEqual({ ok: true, value: { entryId: "photoAAAA1", status: "pending" } });
     expect((await showcasePhotoPublish(t.env, await put(t, PID_A, "photoAAAA2", jpegFixture()), "friends")).ok).toBe(true);
     expect((await showcasePhotoPublish(t.env, await put(t, PID_A, "photoAAAA3", jpegFixture()), "friends")).ok).toBe(true);
-    // 4. gönderim: günlük sınır (3) hafta sınırından önce dolar -> limit kategorisi.
+    // 4th submission: the daily limit (3) is reached before the weekly limit -> limit category.
     expect(await showcasePhotoPublish(t.env, await put(t, PID_A, "photoAAAA4", jpegFixture()), "friends")).toMatchObject({ ok: false, code: "rate_limited" });
   });
 
@@ -244,12 +244,12 @@ describe("hafta, arşiv ve tepki", () => {
     expect(ids(arch.value)).toEqual([r.value.entryId]);
     expect(arch.value.items[0]?.week).toBeLessThan(arch.value.week);
     expect(await showcaseReact(t.env, as("B"), { requestId: rid(), entryId: r.value.entryId, sticker: 1 })).toMatchObject({ code: "archived" });
-    // Yabancı arşivi de göremez; sahibi kendi arşivini okur.
+    // A stranger cannot see the archive either; the owner reads their own archive.
     expect(ShowcaseListResponse.parse((await showcaseList(t.env, as("C"), { scope: "archive" })) && { week: 0, items: [] }).items).toEqual([]);
     const own = await showcaseList(t.env, as("A"), { scope: "archive" });
     if (!own.ok) throw new Error(own.code);
     expect(ids(own.value)).toEqual([r.value.entryId]);
-    // 52 hafta + pay sonra TTL alanı geçmiş: temizlik silerdi (yaşam süresi kaydı).
+    // After 52 weeks + margin the TTL field has passed: cleanup would delete it (lifetime record).
     const e = await t.db.get<ShowcaseEntryDoc>(paths.showcase(r.value.entryId));
     expect(e?.expireAt).toBeGreaterThan(t.clock.nowMs());
     expect(e?.expireAt).toBeLessThanOrEqual(t.clock.nowMs() + RETENTION.showcaseArchiveMs + RETENTION.ttlGraceMs);
@@ -270,7 +270,7 @@ describe("hafta, arşiv ve tepki", () => {
     expect(await showcaseReact(t.env, as("C"), { requestId: rid(), entryId, sticker: 1 })).toMatchObject({ code: "not_found" });
     expect(await showcaseReact(t.env, as("B"), { requestId: rid(), entryId, sticker: 9 })).toMatchObject({ code: "bad_request" });
     expect(await showcaseReact(t.env, as("B"), { requestId: rid(), entryId: "yok-yok-yok", sticker: 1 })).toMatchObject({ code: "not_found" });
-    // Sahibi çıkartma almıyorsa sessizce reddedilir; aynı requestId yeniden denemesi ilk sonucu döner.
+    // If the owner does not accept stickers it is silently rejected; a retry with the same requestId returns the first result.
     await t.db.update(`accounts/${U.A}/consents/${P.A}`, { features: { ...ALL.reduce((a, k) => ({ ...a, [k]: true }), {}), receiveStickers: false } });
     expect(await showcaseReact(t.env, as("B"), { requestId: rid(), entryId, sticker: 1 })).toMatchObject({ code: "rejected" });
     const same = rid();
@@ -321,12 +321,12 @@ describe("hafta, arşiv ve tepki", () => {
 describe("Keşfet (discoverList)", () => {
   async function seeded(): Promise<TestEnv> {
     const t = await world();
-    await plan(t, "planAAAA1", P.A, { category: "home" }); // çocuk A, arkadaş kitleli
-    await plan(t, "planDDDD1", P.D, { audience: "public", category: "nature", name: { text: "Yeşil Ev" } }); // yetişkin public
-    await plan(t, "planDDDD2", P.D, { audience: "public", category: "lights" }); // yetişkin public, küratörlü + çocuklara uygun
-    await plan(t, "planDDDD3", P.D, { audience: "public", category: "home" }); // yetişkin public, küratörlü, çocuklara uygun DEĞİL
-    await plan(t, "planDDDD4", P.D, { audience: "public", status: "pending" }); // onaysız
-    await plan(t, "planCCCC1", P.C, { category: "home" }); // yabancı çocuk, arkadaş kitleli
+    await plan(t, "planAAAA1", P.A, { category: "home" }); // child A, friends-only
+    await plan(t, "planDDDD1", P.D, { audience: "public", category: "nature", name: { text: "Yeşil Ev" } }); // adult public
+    await plan(t, "planDDDD2", P.D, { audience: "public", category: "lights" }); // adult public, curated + suitable for children
+    await plan(t, "planDDDD3", P.D, { audience: "public", category: "home" }); // adult public, curated, NOT suitable for children
+    await plan(t, "planDDDD4", P.D, { audience: "public", status: "pending" }); // unapproved
+    await plan(t, "planCCCC1", P.C, { category: "home" }); // stranger child, friends-only
     expect(await moderationCurate(t.env, mod(), { targetType: "plan", targetId: "planDDDD2", curated: true, kidSafe: true, category: "lights" })).toEqual({ ok: true, value: { curated: true, kidSafe: true } });
     expect(await moderationCurate(t.env, mod(), { targetType: "plan", targetId: "planDDDD3", curated: true })).toEqual({ ok: true, value: { curated: true, kidSafe: false } });
     return t;
@@ -340,16 +340,16 @@ describe("Keşfet (discoverList)", () => {
 
   it("13 altı: YALNIZ küratörlü+çocuklara uygun ve onaylı ARKADAŞ planları; `public` ve küratörlü-ama-uygun-değil görmez; ad gitmez", async () => {
     const t = await seeded();
-    // A'nın arkadaşı B kendi planı yok; A'nın planını (arkadaş) görür + küratörlü uygun olanı.
+    // A's friend B has no blueprint of their own; sees A's blueprint (friend) + the curated suitable one.
     expect(planIds(await list(t, "B"))).toEqual(["planAAAA1", "planDDDD2"]);
-    // Yabancı çocuk C: arkadaşı yok -> yalnızca küratörlü uygun.
+    // Stranger child C: no friends -> only the curated suitable one.
     expect(planIds(await list(t, "C"))).toEqual(["planDDDD2"]);
     const cItems = await list(t, "C");
     expect(cItems[0]).toMatchObject({ curated: true, category: "lights", owner: null });
     expect(cItems[0]?.name).toBeUndefined();
-    // Kendi planım listelenmez.
+    // My own blueprint is not listed.
     expect(planIds(await list(t, "A"))).toEqual(["planDDDD2"]);
-    // Onaysız hiçbirine görünmez.
+    // Unapproved ones are visible to no one.
     for (const w of ["A", "B", "C"] as const) expect(planIds(await list(t, w))).not.toContain("planDDDD4");
   });
 
@@ -358,9 +358,9 @@ describe("Keşfet (discoverList)", () => {
     const e = await list(t, "E", "adult");
     expect(planIds(e)).toEqual(["planDDDD1", "planDDDD2", "planDDDD3"]);
     expect(e.find((i) => i.planId === "planDDDD1")).toMatchObject({ name: "Yeşil Ev", category: "nature", owner: { emblem: [1, 2, 3] } });
-    // Çocuğun arkadaş kitleli planı yetişkin yabancıya GİTMEZ.
+    // A child's friends-only blueprint does NOT reach an adult stranger.
     expect(planIds(e)).not.toContain("planAAAA1");
-    // D'nin arkadaşı F: D'nin tüm onaylı planlarını (arkadaş) görür.
+    // D's friend F: sees all of D's approved blueprints (friend).
     expect(planIds(await list(t, "F", "adult"))).toEqual(["planDDDD1", "planDDDD2", "planDDDD3"]);
   });
 
@@ -406,7 +406,7 @@ describe("moderationCurate", () => {
     await plan(t, "planAAAA1", P.A);
     await plan(t, "planDDDD1", P.D, { audience: "public" });
     await plan(t, "planDDDD2", P.D, { audience: "public", status: "pending" });
-    await plan(t, "planGGGG1", P.A, { audience: "public" }); // çocuğa ait ama (bozuk veriyle) public: yine de çocuk sahibin içeriği kürasyona alınamaz
+    await plan(t, "planGGGG1", P.A, { audience: "public" }); // belongs to a child but public (via corrupt data): a child owner's content still cannot be curated
     const req = { targetType: "plan", targetId: "planDDDD1", curated: true, kidSafe: true };
     expect(await moderationCurate(t.env, as("D"), req)).toMatchObject({ code: "moderator_required" });
     expect(await moderationCurate(t.env, { ...mod(), appCheck: false }, req)).toMatchObject({ code: "app_check_required" });
@@ -418,7 +418,7 @@ describe("moderationCurate", () => {
     expect(await moderationCurate(t.env, mod(), req)).toEqual({ ok: true, value: { curated: true, kidSafe: true } });
     expect(await t.db.get<PublishedPlanDoc>(paths.plan("planDDDD1"))).toMatchObject({ curated: true, kidSafe: true });
     expect([...t.db.docs.keys()].some((k) => k.startsWith("auditLog/"))).toBe(true);
-    // Çıkarma: kidSafe da düşer.
+    // Removal: kidSafe drops too.
     expect(await moderationCurate(t.env, mod(), { targetType: "plan", targetId: "planDDDD1", curated: false })).toEqual({ ok: true, value: { curated: false, kidSafe: false } });
     expect(await t.db.get<PublishedPlanDoc>(paths.plan("planDDDD1"))).toMatchObject({ curated: false, kidSafe: false });
   });
@@ -440,7 +440,7 @@ describe("moderationCurate", () => {
     expect((await week(t, "C")).items).toEqual([]);
     expect(ids(await week(t, "E", "adult"))).toEqual([id]);
     await moderationCurate(t.env, mod(), { targetType: "showcase", targetId: id, curated: false });
-    expect(ids(await week(t, "E", "adult"))).toEqual([id]); // `public` olduğu için yetişkin yine görür
+    expect(ids(await week(t, "E", "adult"))).toEqual([id]); // because it is `public`, an adult still sees it
   });
 });
 

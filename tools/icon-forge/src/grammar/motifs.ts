@@ -1,4 +1,4 @@
-// Ortak motifler (docs/35 §3.9 motif tablosu) ve boya kısayolları.
+// Shared motifs (docs/35 §3.9 motif table) and paint shortcuts.
 import type { ColorRef, RampRef, ToneId } from "./palette.ts";
 import { burst, capsule, disc, dome, rbox, wedge, type Shape } from "./shapes.ts";
 import type { Paint, Part, Recipe } from "../recipe.ts";
@@ -11,26 +11,26 @@ export const accent: Paint = { style: "clay", ramp: { ui: "accent" } };
 export const flat = (c: ColorRef): Paint => ({ style: "flat", color: c });
 export const line = (c: ColorRef, dash?: readonly [number, number]): Paint => (dash ? { style: "line", color: c, dash } : { style: "line", color: c });
 
-/** 0.5 birim ızgarasına yuvarlar. */
+/** Rounds to the 0.5-unit grid. */
 export const h2 = (v: number): number => Math.round(v * 2) / 2;
 
 export function part(id: string, shapes: Shape | Shape[], paint: Paint, extra: Omit<Partial<Part>, "id" | "shapes" | "paint"> = {}): Part {
   return { id, shapes: Array.isArray(shapes) ? shapes : [shapes], paint, ...extra };
 }
 
-/** Blok: rbox 20 x 20, köşe 4. (x, y) = merkez. */
+/** Block: rbox 20 x 20, corner 4. (x, y) = center. */
 export const blokShape = (x: number, y: number): Shape => rbox({ w: 20, h: 20, r: 4 }).at(x, y);
 export function blok(id: string, x: number, y: number, paint: Paint = clay("clay"), extra: Omit<Partial<Part>, "id" | "shapes" | "paint"> = {}): Part {
   return part(id, blokShape(x, y), paint, extra);
 }
 
-/** Küçük blok: rbox 12 x 12, köşe 2. */
+/** Small block: rbox 12 x 12, corner 2. */
 export const kblokShape = (x: number, y: number): Shape => rbox({ w: 12, h: 12, r: 2 }).at(x, y);
 export function kblok(id: string, x: number, y: number, paint: Paint = clay("clay"), extra: Omit<Partial<Part>, "id" | "shapes" | "paint"> = {}): Part {
   return part(id, kblokShape(x, y), paint, extra);
 }
 
-/** Figür: baş disc 12 + gövde dome 18 (kesme 0.55). (x, y) = gövde tabanının ortası. k = ölçek. */
+/** Figure: head disc 12 + body dome 18 (cut 0.55). (x, y) = middle of the body base. k = scale. */
 export function figur(pre: string, x: number, baseY: number, k = 1, body: Paint = clay("coral")): [Part, Part] {
   const bodyD = h2(18 * k);
   const bodyH = bodyD * 0.55;
@@ -42,8 +42,8 @@ export function figur(pre: string, x: number, baseY: number, k = 1, body: Paint 
   ];
 }
 
-/** Ada: ters dome (toprak) + üstünde çim şeridi. (x, y) = çim şeridinin merkezi. w = genişlik (36). */
-/** Ada: çim filiz D2, toprak kil D3 (renk körü simülasyonunda boşluksuz değen iki ton ayrışsın, Q4). */
+/** Island: inverted dome (soil) + a grass strip on top. (x, y) = center of the grass strip. w = width (36). */
+/** Island: grass sprout D2, soil clay D3 (so the two touching tones with no gap stay distinct in the color-blind simulation, Q4). */
 export function ada(pre: string, x: number, y: number, w = 36, grass: Paint = clay("sprout"), soil: Paint = clay("clay", 3)): [Part, Part] {
   const k = w / 36;
   const gh = Math.max(4, Math.round(8 * k));
@@ -55,7 +55,7 @@ export function ada(pre: string, x: number, y: number, w = 36, grass: Paint = cl
   ];
 }
 
-/** Ev: gövde rbox 24 x 18 + çatı wedge 30 x 14 + kapı 6 x 9. (x, y) = gövde merkezi. k = ölçek. */
+/** House: body rbox 24 x 18 + roof wedge 30 x 14 + door 6 x 9. (x, y) = body center. k = scale. */
 export function ev(pre: string, x: number, y: number, k = 1, roof: Paint = clay("coral"), wall: Paint = clay("clay", 1)): [Part, Part, Part] {
   const bw = h2(24 * k);
   const bh = h2(18 * k);
@@ -70,7 +70,7 @@ export function ev(pre: string, x: number, y: number, k = 1, roof: Paint = clay(
   ];
 }
 
-/** Kutu: rbox 28 x 20 (gövde) + kapak rbox 32 x 6. (x, y) = gövde merkezi. lidAngle: kapak açısı. */
+/** Box: rbox 28 x 20 (body) + lid rbox 32 x 6. (x, y) = body center. lidAngle: lid angle. */
 export function kutu(pre: string, x: number, y: number, lidAngle = 0, tone: ToneId = "apricot"): [Part, Part] {
   const lid = rbox({ w: 32, h: 6, r: 2 }).at(x, y - 10 - 3 - 1);
   return [
@@ -79,17 +79,17 @@ export function kutu(pre: string, x: number, y: number, lidAngle = 0, tone: Tone
   ];
 }
 
-/** Parıltı: burst 4 lob, dış 10, iç 3. */
+/** Sparkle: burst with 4 lobes, outer 10, inner 3. */
 export const parilti = (x: number, y: number, d = 10): Shape => burst({ n: 4, d, di: h2(d * 0.3), profile: "star" }).at(x, y);
 
-/** Hareket izi: kısa capsule dizisi. */
+/** Motion trail: a series of short capsules. */
 export function iz(x: number, y: number, n: 2 | 3 = 3, step = 5, angle = 0): Shape[] {
   const out: Shape[] = [];
   for (let i = 0; i < n; i++) out.push(capsule({ len: 6, t: 2 }).at(x, y + i * step).rot(angle));
   return out;
 }
 
-/** Tüm reçeteyi öteler (optik merkezleme): şekiller, kırpma/oyma şekilleri ve animasyon pivotları. */
+/** Translates the whole recipe (optical centering): shapes, clip/cut-out shapes and animation pivots. */
 export function shiftRecipe(r: Recipe, dx: number, dy: number): Recipe {
   const mv = (ss: Shape[] | undefined): Shape[] | undefined => ss?.map((s) => s.move(dx, dy));
   return {

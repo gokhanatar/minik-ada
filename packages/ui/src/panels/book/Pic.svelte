@@ -3,13 +3,13 @@
   import Icon from "../../components/Icon.svelte";
   import { actionIcon, refIcon } from "./icons";
 
-  // Resimli hedef (docs/27 §3.4, docs/26 §3.1): önce katalog ikonu (para/malzeme), sonra nesne
-  // küçük resmi, sonra eylem/tür ikonu. Silüet = bulunmamış çıkartma. Metin yok.
+  // Pictured goal (docs/27 §3.4, docs/26 §3.1): first the catalog icon (currency/material), then the object
+  // thumbnail, then the action/type icon. Silhouette = an undiscovered sticker. No text.
   interface Props {
     ref?: string | null;
     action?: string;
     size?: number;
-    /** Bulunmamış: koyu silüet. */
+    /** Undiscovered: dark silhouette. */
     silhouette?: boolean;
   }
   let { ref = null, action = "place", size = 48, silhouette = false }: Props = $props();

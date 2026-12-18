@@ -4,7 +4,7 @@ import { SaveRoot } from "@minik/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
-/** Ada Defteri (docs/26): işaretleme tepkisi, sayfa ödülü, geri al, yeniden oynatma, başarımlar. */
+/** Island Notebook (docs/26): marking reaction, page reward, undo, replay, achievements. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -45,7 +45,7 @@ const fundAll = (s: Store) => {
   for (const id of ["res.proc.plank_01", "res.proc.brick_01", "res.proc.cloth_01", "res.proc.glass_01"]) ok(s, "economy.grant", { id, n: 100, reason: "test" }, "system");
   ok(s, "economy.grant", { id: SIKKE, n: 20_000, reason: "test" }, "system");
 };
-/** Kuruluş sayfasının dört binası (docs/26 §3.4 #27). */
+/** The four buildings of the founding page (docs/26 §3.4 #27). */
 const buildFounding = (s: Store) => {
   ok(s, "building.build", { id: "bld.home.house_01", pos: [0, 0, 0], yaw: 0 });
   ok(s, "building.build", { id: "bld.nature.garden_01", pos: [-80, 0, 0], yaw: 0 });
@@ -111,7 +111,7 @@ describe("işaretleme ve sayfa ödülü", () => {
     expect(progress(s, GARDEN_FURN)).toMatchObject({ found: 4, complete: false, claimable: false });
     const inc = s.dispatch({ type: "collection.claimPage", payload: { page: GARDEN_FURN } });
     expect(inc.ok === false && inc.code).toBe("incomplete");
-    // Taslak sayfa (girdileri henüz kesinleşmemiş) ilerler ama alınamaz: 1.0 sayfalarının hepsi dondurulmuş olduğundan bir kopya taslağa çevrilir.
+    // A draft page (entries not finalized yet) progresses but cannot be claimed: all 1.0 pages are frozen, so a copy is turned into a draft.
     const draftContent = loadRepoContent();
     draftContent.get<{ frozen: boolean }>(DRAFT)!.frozen = false;
     const d = newGameStore(draftContent);
@@ -126,7 +126,7 @@ describe("işaretleme ve sayfa ödülü", () => {
     ok(s, "building.build", { id: "bld.home.house_01", pos: [0, 0, 0], yaw: 0 });
     const early = s.dispatch({ type: "collection.claimPage", payload: { page: FOUNDING } });
     expect(early.ok === false && early.code).toBe("incomplete");
-    const before = collection.ledgerBadge(s.getRoot(), content).pages; // fundAll Malzemeler sayfasını zaten doldurdu
+    const before = collection.ledgerBadge(s.getRoot(), content).pages; // fundAll has already filled the Materials page
     ok(s, "building.build", { id: "bld.nature.garden_01", pos: [-80, 0, 0], yaw: 0 });
     reachAs(s, 4);
     ok(s, "building.build", { id: "bld.home.workshop_01", pos: [80, 0, 0], yaw: 0 });
@@ -144,8 +144,8 @@ describe("işaretleme ve sayfa ödülü", () => {
     expect(res.events.map((e) => e.type)).toContain("collection.pageClaimed");
     expect(cp(s)).toBe(cp0 + 60);
     expect(pearls(s)).toBe(p0 + 2);
-    expect(s.getRoot().meta.rng.counter).toBe(rng0); // kumar yok: RNG çağrılmaz (docs/26 §6.5)
-    expect(s.getRoot().undo).toHaveLength(undo0); // ödül geri al yığınına girmez
+    expect(s.getRoot().meta.rng.counter).toBe(rng0); // no gambling: RNG is not called (docs/26 §6.5)
+    expect(s.getRoot().undo).toHaveLength(undo0); // a reward does not go onto the undo stack
     expect(s.getRoot().wallet.ledger.at(-1)).toMatchObject({ kind: "earn", n: 2, reason: "collection.page" });
     expect(progress(s, FOUNDING)).toMatchObject({ claimed: true, claimable: false });
     expect(collection.ledgerBadge(s.getRoot(), content).pages).toBe(badge.pages - 1);
@@ -249,7 +249,7 @@ describe("başarımlar", () => {
   it("Yerleştirici: 10 farklı dekor -> kademe 1 -> +1 İnci; eşik altı reddedilir; aynı dekorun kopyası sayılmaz", () => {
     const s = newGameStore(content);
     fundAll(s);
-    // Su dekoru (köprü, nilüfer) kara hücresine konmaz; yalnızca kara dekorlarıyla say.
+    // Water decor (bridge, water lily) cannot go on a land cell; count only land decor.
     const decos = content.withPrefix("deco").filter((id) => content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule !== "water");
     const spots: [number, number][] = [];
     for (let x = -104; x <= 104; x += 52) for (let z = -104; z <= 104; z += 52) spots.push([x, z]);

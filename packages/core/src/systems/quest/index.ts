@@ -23,13 +23,13 @@ import {
 import { advanceEntry, freshEntry } from "./objectives";
 
 /**
- * Görev sistemi (docs/27, docs/47 §4.1.9 / §4.2.11, docs/46 §3.5). Akış:
- * KİLİTLİ -> (unlock) ETKİN [onStart ödülleri] -> (hedefler) TAMAM_BEKLİYOR -> (dokun) ALINDI.
- * Açılma ve ilerleme yalnızca tepki kuralından türetilir (`questReaction`); oyuncu komutları
- * teslim, atlama, sabitleme, gizleme ve günlük öneridir. Süre/seri yoktur (K15).
+ * Quest system (docs/27, docs/47 §4.1.9 / §4.2.11, docs/46 §3.5). Flow:
+ * LOCKED -> (unlock) ACTIVE [onStart rewards] -> (objectives) AWAITING_CLAIM -> (tap) CLAIMED.
+ * Unlocking and progress are derived only from the reaction rule (`questReaction`); player commands
+ * are claim, skip, pin, hide and daily suggestions. No timers/streaks (K15).
  *
- * Ters komutlar ham (`raw`) kiptedir: geri al/yinele ödülleri yeniden türetmez; onları kendi
- * ters komutları taşır (placement `mode: "undo"` deyimi).
+ * Inverse commands use raw (`raw`) mode: undo/redo does not re-derive rewards; their own
+ * inverse commands carry them (the placement `mode: "undo"` idiom).
  */
 
 const Ids = z.array(ContentId).min(1).max(QUEST_ACTIVE_MAX);
@@ -60,7 +60,7 @@ function stepCompleted(old: QuestEntry | undefined, next: QuestEntry): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Türetilmiş komutlar (tepki kuralı üretir).
+// Derived commands (produced by the reaction rule).
 
 export const questActivate: CommandHandler<Activate> = {
   type: "quest.activate",
@@ -133,7 +133,7 @@ export const questProgress: CommandHandler<Progress> = {
       if (p.raw || !old) continue;
       if (stepCompleted(old, e)) events.push({ type: "quest.stepCompleted", data: { quest: e.id, step: old.step } });
       if (e.status === "claimable" && old.status !== "claimable") events.push({ type: "quest.completed", data: { quest: e.id } });
-      // Ara adım ödülleri adım bitince; son adımınki teslimde (finalRewards).
+      // Intermediate step rewards when the step ends; the last step's at claim time (finalRewards).
       const def = questDef(ctx.content, e.id)!;
       const last = def.steps.length - 1;
       for (let s = old.step; s < Math.min(e.step, last); s++) derived.push(...rewardCommands(def.steps[s]!.rewards, def.id));
@@ -148,7 +148,7 @@ export const questProgress: CommandHandler<Progress> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Oyuncu komutları.
+// Player commands.
 
 function closeQuest(root: SaveRoot, def: Quest, entry: QuestEntry, skipped: boolean): SaveRoot {
   const q = questsOf(root);
@@ -172,7 +172,7 @@ function closeQuest(root: SaveRoot, def: Quest, entry: QuestEntry, skipped: bool
   });
 }
 
-/** Ödül teslimi (docs/27 §3.2 ClaimQuestCommand): idempotent, geri alınmaz (docs/46 §3.3). */
+/** Reward claim (docs/27 §3.2 ClaimQuestCommand): idempotent, not undoable (docs/46 §3.3). */
 export const questClaim: CommandHandler<One> = {
   type: "quest.claim",
   schema: One,
@@ -198,7 +198,7 @@ export const questClaim: CommandHandler<One> = {
   },
 };
 
-/** Öğretici "Geç" (docs/27 §3.8): kalan adım ödülleri ve teslim ödülü yine verilir. */
+/** Tutorial "Geç" ("Skip", docs/27 §3.8): the remaining step rewards and the claim reward are still granted. */
 export const questSkip: CommandHandler<One> = {
   type: "quest.skip",
   schema: One,
@@ -240,7 +240,7 @@ export const questPin: CommandHandler<Pin> = {
   },
 };
 
-/** Gizle/göster (docs/27 §3.1): yalnızca yaratıcı öneri ve günlük; gizli görev ilerlemeye devam eder. */
+/** Hide/show (docs/27 §3.1): only creative suggestions and dailies; a hidden quest keeps progressing. */
 export const questHide: CommandHandler<Hide> = {
   type: "quest.hide",
   schema: Hide,
@@ -266,14 +266,14 @@ export const questHide: CommandHandler<Hide> = {
   },
 };
 
-/** Oyuncu kimliğinden 32 bit tohum (FNV-1a); günlük öneriler `hash(playerId, gün)` ile belirlenir. */
+/** 32-bit seed from the player ID (FNV-1a); daily suggestions are determined by `hash(playerId, day)`. */
 function playerSeed(playerId: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < playerId.length; i++) h = Math.imul(h ^ playerId.charCodeAt(i), 0x01000193) >>> 0;
   return h >>> 0;
 }
 
-/** Günlük öneri adayları: havuz görevleri, kilidi açık; kategori = ilk hedefin tipi. */
+/** Daily suggestion candidates: pool quests, unlocked; category = type of the first objective. */
 export function dailyOffers(root: SaveRoot, ctx: Pick<Ctx, "content">, day: number): string[] {
   const pool = questIds(ctx.content)
     .map((id) => questDef(ctx.content, id))
@@ -297,9 +297,9 @@ export function dailyOffers(root: SaveRoot, ctx: Pick<Ctx, "content">, day: numb
 }
 
 /**
- * Günlük "3 öneri, istersen" (docs/27 §3.5): zamanlayıcı yok; oyun içi gün sayacı
- * (`meta.clock.dayCount`) değiştiyse oturum başında istemci gönderir. Alınmamış ya da
- * bitmemiş dünkü öneriler sessizce kalkar (birikmez); ödülü bekleyen kalır (kayıp yok).
+ * Daily "3 suggestions, if you like" (docs/27 §3.5): no timer; if the in-game day counter
+ * (`meta.clock.dayCount`) changed, the client sends it at session start. Yesterday's suggestions that were not taken
+ * or not finished are silently removed (they do not pile up); ones awaiting a reward stay (no loss).
  */
 export const questRefreshDaily: CommandHandler<Refresh> = {
   type: "quest.refreshDaily",
@@ -352,17 +352,17 @@ export const questTakeDaily: CommandHandler<One> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Tepki kuralı.
+// Reaction rule.
 
 /**
- * İşlemin olaylarından görev ilerlemesi ve yeni açılımlar (docs/46 §3.5). Saf ve belirleyici:
- * yeniden oynatmada kayıtta yalnızca kök komut vardır, bu kural aynı türetilmişleri üretir.
- * En çok iki komut döner (bütçe dostu): toplu `quest.progress` ve toplu `quest.activate`.
+ * Quest progress and new unlocks from the transaction's events (docs/46 §3.5). Pure and deterministic:
+ * on replay the save holds only the root command, and this rule produces the same derived commands.
+ * Returns at most two commands (budget-friendly): a batched `quest.progress` and a batched `quest.activate`.
  */
 export const questReaction: Reaction = (root, events, ctx) => {
   const ids = questIds(ctx.content);
   if (ids.length === 0) return [];
-  // Saat eşitlemesi (world.sync) oyun durumunu değiştirmez: görev açılımı/ilerlemesi sonraki işleme kalır.
+  // Clock sync (world.sync) does not change game state: quest unlocks/progress wait for the next transaction.
   if (events.length > 0 && events.every((e) => e.type.startsWith("world."))) return [];
   const q = questsOf(root);
   const seq = txSeq(root);

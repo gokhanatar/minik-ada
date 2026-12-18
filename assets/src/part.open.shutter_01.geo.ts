@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Kepenk: çerçeve içinde eğik panjur çıtaları; pencere açıklığını örter (aç/kapa için sol yanda
-// menteşe). Genişlik tutamacı 16 ya da 32 U, yükseklik 14 U.
+// Shutter: slanted louver slats inside a frame; covers the window opening (hinge on the left side
+// for open/close). Width handle is 16 or 32 U, height 14 U.
 export default defineRecipe({
   id: "part.open.shutter_01",
   kitVer: 1,

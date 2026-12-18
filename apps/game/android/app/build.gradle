@@ -1,15 +1,15 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-// Sürüm kuralı (docs/adr/0005): pazarlama sürümü ve derleme numarası apps/game/package.json'dan
-// okunur; iOS aynı değerleri scripts/native-version.mjs ile alır, iki mağazada aynıdır.
+// Version rule (docs/adr/0005): the marketing version and build number are read from apps/game/package.json;
+// iOS gets the same values via scripts/native-version.mjs, so both stores match.
 def gamePkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def (vMajor, vMinor, vPatch) = gamePkg.version.tokenize('.').collect { it as int }
 def minikVersionCode = vMajor * 1000000 + vMinor * 10000 + vPatch * 100 + (gamePkg.buildSeq as int)
 
-// Play lisans genel anahtarı (Play Console > Lisanslama): repoya YAZILMAZ. Sırayla ortam değişkeni
-// MINIK_PLAY_PUBLIC_KEY, sonra git'e girmeyen android/local.properties, sonra gradle.properties
-// (proje ya da kullanıcının ~/.gradle/gradle.properties). Biçim: Play'in verdiği base64 metni.
+// Play licensing public key (Play Console > Licensing): NEVER committed to the repo. Taken, in order, from an env variable
+// MINIK_PLAY_PUBLIC_KEY, then android/local.properties (not committed to git), then gradle.properties
+// (project or the user's ~/.gradle/gradle.properties). Format: the base64 text Play provides.
 def minikLocalProps = new Properties()
 def minikLocalFile = rootProject.file('local.properties')
 if (minikLocalFile.exists()) minikLocalFile.withInputStream { minikLocalProps.load(it) }
@@ -35,7 +35,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Yerel eklentiler (MinikStorage, MinikIap) kopyalanmaz; kaynak tek yerde durur.
+    // Native plugins (MinikStorage, MinikIap) are not copied; the source stays in one place.
     sourceSets {
         main.java.srcDirs += '../../../../packages/platform/native/android'
     }
@@ -47,14 +47,14 @@ android {
     }
 }
 
-// Release derlemede anahtar yoksa satın almalar doğrulanamaz ve teslim edilmez: derlemeyi uyar.
+// Without the key in a release build, purchases cannot be verified or delivered: warn during the build.
 gradle.taskGraph.whenReady { graph ->
     if (minikPlayKey.isEmpty() && graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }) {
-        logger.warn('UYARI: MINIK_PLAY_PUBLIC_KEY tanımlı değil. Release derlemede Play satın almaları doğrulanamaz (unverified) ve teslim edilmez. docs/store/iap-baglama.md')
+        logger.warn('WARNING: MINIK_PLAY_PUBLIC_KEY is not set. In a release build, Play purchases cannot be verified and will not be delivered. See docs/store/iap-setup.md')
     }
 }
 
-// Java hedefi capacitor.build.gradle'da 21; Kotlin aynı hedefe derlenir.
+// The Java target is 21 in capacitor.build.gradle; Kotlin compiles to the same target.
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
@@ -77,7 +77,7 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
-    // MinikIap: Google Play Billing Library 8 (yalnızca tüketilmeyen INAPP ürünler)
+    // MinikIap: Google Play Billing Library 8 (non-consumable INAPP products only)
     implementation "com.android.billingclient:billing:$billingVersion"
 }
 

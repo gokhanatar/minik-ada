@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tabure: yuvarlak tombul oturak, üç açık duran ayak, ayakları bağlayan halka.
+// Stool: round chubby seat, three splayed legs, a ring tying the legs together.
 export default defineRecipe({
   id: "deco.seat.round_stool_01",
   kitVer: 1,

@@ -11,10 +11,10 @@ import type { TransformU } from "../objects/coords";
 import type { ShadowCasters } from "../objects/shadow-casters";
 
 /**
- * Seçim vurgusu: seçili nesne birleşik chunk mesh'inde gizlenir ve "canlı nesne" olarak tekil
- * mesh çizilir (docs/37 §3.3); üzerinde hafif nabız atan kenar ışığı (fresnel). Seçim
- * kalkınca ışık 0.2 sn'de söner, sonra mesh kaldırılır ve nesne chunk'ta yeniden görünür
- * (`onReleased`); geometri aynı olduğundan geçişte boşluk olmaz.
+ * Selection highlight: the selected object is hidden in the merged chunk mesh and drawn as a single
+ * "live object" mesh (docs/37 §3.3), with a gently pulsing rim light (fresnel). When the selection
+ * clears, the light fades out in 0.2 s, then the mesh is removed and the object reappears in the chunk
+ * (`onReleased`); since the geometry is identical, there is no gap during the transition.
  */
 
 const RIM = Color3.FromHexString("#FFF6E0");
@@ -28,7 +28,7 @@ export class SelectionView {
   private fading = 0;
   private clock = 0;
   reducedMotion = false;
-  /** Canlı mesh kalktı: çağıran nesneyi chunk'ta yeniden göstermeli. */
+  /** The live mesh was removed: the caller must show the object in the chunk again. */
   onReleased: (uid: number) => void = () => {};
 
   constructor(
@@ -66,13 +66,13 @@ export class SelectionView {
     this.casters?.invalidate();
   }
 
-  /** Seçili nesne başka yoldan taşındıysa (geri al) dönüşümü güncelle. */
+  /** Update the transform if the selected object was moved some other way (undo). */
   setTransform(t: TransformU): void {
     applyNodeTransform(this.mesh, t);
     this.casters?.invalidate();
   }
 
-  /** Seçimi kaldır: kenar ışığı söner, ardından canlı mesh kalkar. */
+  /** Clear the selection: the rim light fades out, then the live mesh is removed. */
   hide(immediate = false): void {
     if (this.uid === null) return;
     if (immediate || this.reducedMotion) {

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kuru yaprak zemini: yere serilen yuvarlak turuncu yaprak halısı, üstünde kızıl yaprak lekesi (Hasat Şenliği).
+// Dry leaf ground: round orange leaf carpet spread on the ground with a crimson leaf patch on top (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.leafrug_01",
   kitVer: 1,

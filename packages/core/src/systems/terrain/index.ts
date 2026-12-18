@@ -8,17 +8,17 @@ import { cellKey, occupancy } from "./occupancy";
 import { planLevels, planPaint, planRamp, type Plan } from "./rules";
 
 /**
- * Arazi (docs/17): boya, seviye, düzle, rampa. Hepsi bedelsiz (K20), atomik ve geri
- * alınabilir; bir darbe tek komut = tek geri al adımıdır. Ters komut değişen chunk'ların
- * önceki değerlerini aynen geri yazar (`terrain.restore`), böylece undo(do) = kimlik.
+ * Terrain (docs/17): paint, level, flatten, ramp. All free (K20), atomic and
+ * undoable; one stroke is one command = one undo step. The inverse command writes back the previous
+ * values of the changed chunks as is (`terrain.restore`), so undo(do) = identity.
  *
- * Araç kapıları (docs/17 §3.6) yalnızca oyuncu kökenli komutta uygulanır: boya AS 9,
- * yükseklik/rampa AS 14, su AS 16 (KT2 vekili). `terrain.flatten` yerleştirmenin "düzle"
- * düzeltmesidir; yükseklik aracı açılmamış olsa da kullanılır.
+ * Tool gates (docs/17 §3.6) apply only to player-originated commands: paint AS 9,
+ * height/ramp AS 14, water AS 16 (KT2 proxy). `terrain.flatten` is placement's "flatten"
+ * fix; it is usable even if the height tool is not unlocked.
  */
 
 export const TERRAIN_UNLOCK = { paint: 9, height: 14, water: 16 } as const;
-/** Bir darbe en çok 256 hücre (docs/17 §3.6). */
+/** A stroke is at most 256 cells (docs/17 §3.6). */
 export const STROKE_MAX = 256;
 
 const CellI = int().min(-64).max(63);
@@ -29,7 +29,7 @@ const Paint = z.object({
   island: IslandIx,
   cells: Cells,
   layer: z.enum(["base", "over"]),
-  /** Taban: PAINT_BASE_IDS indeksi; üst: PAINT_OVER_IDS indeksi (0 = sil). */
+  /** Base: PAINT_BASE_IDS index; top: PAINT_OVER_IDS index (0 = erase). */
   paint: int().min(0).max(15),
 });
 type Paint = z.infer<typeof Paint>;
@@ -38,9 +38,9 @@ const SetLevel = z
   .object({
     island: IslandIx,
     cells: Cells,
-    /** Mutlak hedef. -1 yalnızca seviye 0 hücreyi suya çevirir (su fırçası, docs/17 §3.5). */
+    /** Absolute target. -1 only turns a level 0 cell into water (water brush, docs/17 §3.5). */
     level: int().min(LEVEL_WATER).max(LEVEL_MAX).optional(),
-    /** Yükselt/alçalt: hücre başına en çok 1 seviye; su hücresine ve 0'ın altına etki etmez. */
+    /** Raise/lower: at most 1 level per cell; no effect on water cells or below 0. */
     delta: z.union([z.literal(1), z.literal(-1)]).optional(),
   })
   .refine((p) => (p.level === undefined) !== (p.delta === undefined), { message: "level xor delta" });
@@ -49,7 +49,7 @@ type SetLevel = z.infer<typeof SetLevel>;
 const Flatten = z.object({
   island: IslandIx,
   cells: Cells,
-  /** Yoksa hücrelerin çoğunluk seviyesi (eşitlikte alçak). */
+  /** Otherwise the cells' majority level (the lower on ties). */
   level: int().min(0).max(LEVEL_MAX).optional(),
 });
 type Flatten = z.infer<typeof Flatten>;
@@ -57,7 +57,7 @@ type Flatten = z.infer<typeof Flatten>;
 const SetRamp = z.object({
   island: IslandIx,
   cell: z.tuple([CellI, CellI]),
-  /** 0 kaldır, 1 K, 2 D, 3 G, 4 B (çıkış yönü). */
+  /** 0 remove, 1 north K, 2 east D, 3 south G, 4 west B (exit direction). */
   dir: int().min(0).max(RAMP_W),
 });
 type SetRamp = z.infer<typeof SetRamp>;
@@ -81,7 +81,7 @@ function gate(root: SaveRoot, ix: number, ctx: Ctx, need: number): Reject | null
   return level < need ? reject("TERRAIN_LOCKED", String(need)) : null;
 }
 
-/** Hiç değişen hücre yoksa komut oluşmaz; nedenler atlanan hücrelerin kodlarıdır. */
+/** If no cell changes, no command is produced; the reasons are the codes of the skipped cells. */
 function emptyPlan(plan: Plan): Reject | null {
   if (plan.changed > 0) return null;
   return reject("TERRAIN_NO_CHANGE", ...plan.skipped.map((s) => s.code));
@@ -135,7 +135,7 @@ export const terrainPaint: CommandHandler<Paint> = {
   },
   apply(root, p) {
     const res = commitPlan(root, p.island, planPaint(root, p.island, p.cells, p.layer, p.paint), "paint");
-    // Boya kimliği olayda yoktu; Ada Defteri'nin Tema sayfası (docs/26 §3.2) hangi zemin boyasının uygulandığını buradan okur.
+    // The paint ID was not in the event; the Island Notebook's Theme page (docs/26 §3.2) reads which ground paint was applied from here.
     const id = (p.layer === "base" ? PAINT_BASE_IDS : PAINT_OVER_IDS)[p.paint] ?? null;
     return { ...res, events: [...res.events, { type: "terrain.paintApplied", data: { island: p.island, layer: p.layer, paint: id } }] };
   },
@@ -190,8 +190,8 @@ export const terrainSetRamp: CommandHandler<SetRamp> = {
 };
 
 /**
- * Ham geri yazım: geri al/yinele yolunda kullanılır. Nesne altındaki hücrenin seviyesini
- * değiştiremez (değişmez her yolda korunur).
+ * Raw write-back: used on the undo/redo path. It cannot change the level of a cell under an object
+ * (the invariant holds on every path).
  */
 export const terrainRestore: CommandHandler<Restore> = {
   type: "terrain.restore",

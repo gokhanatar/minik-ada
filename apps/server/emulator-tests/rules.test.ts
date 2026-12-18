@@ -7,16 +7,16 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 /**
- * Guvenlik Kurallari testleri (docs/33 s6, docs/40 s3.9 madde 10): her yol icin en az bir "izin verilmemeli"
- * ve bir "izin verilmeli". Firebase emulator suite ile (`pnpm --filter @minik/server test:emulator`).
- * Kok `vitest run` bu dizini icermez.
+ * Security Rules tests (docs/33 s6, docs/40 s3.9 item 10): for every path at least one "must not be allowed"
+ * and one "must be allowed". With the Firebase emulator suite (`pnpm --filter @minik/server test:emulator`).
+ * The root `vitest run` does not include this directory.
  */
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let env: RulesTestEnvironment;
 
-// Kisiler: K = cocuk (under_13) + ebeveyni; F = K'nin arkadasi (cocuk); S = yabanci cocuk;
-// N = onaysiz cocuk; AD = dogrulanmis yetiskin; MOD = moderator.
+// Actors: K = child (under_13) + their parent; F = K's friend (child); S = stranger child;
+// N = child without consent; AD = verified adult; MOD = moderator.
 const U = { K: "uK", F: "uF", S: "uS", N: "uN", AD: "uAd", MOD: "uMod" };
 const P = { K: "pK", F: "pF", S: "pS", N: "pN", AD: "pAd" };
 const ALL = { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans: true };
@@ -52,7 +52,7 @@ async function seed(): Promise<void> {
     for (const [u, p] of [[U.K, P.K], [U.F, P.F], [U.S, P.S], [U.AD, P.AD]] as const) await consent(u, p, "granted", ALL);
     await consent(U.N, P.N, "none", {});
     await setDoc(doc(db, `accounts/${U.K}`), { profiles: [P.K], locale: "tr", policyVersion: "1", createdAt: 1, deletion: { state: "none", requestId: null } });
-    // K <-> F aktif arkadas
+    // K <-> F active friends
     for (const [a, b] of [[P.K, P.F], [P.F, P.K]] as const) await setDoc(doc(db, `players/${a}/friends/${b}`), { playerId: b, addedVia: "qr", status: "active", at: 1 });
     await setDoc(doc(db, `profiles/${P.K}`), { nick: { adjId: "a", nounId: "n" }, emblem: [1, 2, 3], snapshotVer: 1, thumbPath: null });
     await setDoc(doc(db, `islands/${P.K}`), { snapshotVer: 3, storagePath: "x", visibility: "friends", status: "approved", contentVersion: "1.0.0", publishedAt: 1 });
@@ -108,7 +108,7 @@ describe("Firestore: players (cocuk profili kisitlari)", () => {
   it("sahibi okur; yabanci ve baska profil talebi okuyamaz", async () => {
     await assertSucceeds(getDoc(doc(asChild("K").firestore(), `players/${P.K}`)));
     await assertFails(getDoc(doc(asChild("S").firestore(), `players/${P.K}`)));
-    // Dogru hesap, yanlis aktif profil talebi
+    // Correct account, wrong active profile claim
     await assertFails(getDoc(doc(env.authenticatedContext(U.K, { pid: P.S, ab: "under_13" }).firestore(), `players/${P.K}`)));
     await assertFails(getDoc(doc(env.authenticatedContext(U.K, {}).firestore(), `players/${P.K}`)));
   });
@@ -217,7 +217,7 @@ describe("Firestore: 13 alti arkadaslik ebeveyn onayi (B3): istemci arkadaslik k
   const seedPending = async (): Promise<void> => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
-      // N (onaysiz cocuk) <-> K: bekleyen istek; K <-> AD (yetiskin) bekleyen istek (13 alti <-> yetiskin).
+      // N (child without consent) <-> K: pending request; K <-> AD (adult) pending request (under 13 <-> adult).
       await setDoc(doc(db, "friendRequests/frN"), { fromPlayerId: P.N, toPlayerId: P.K, via: "qr", state: "pending_parent", parentOk: { from: false, to: false }, createdAt: 1, expiresAt: 2 });
       await setDoc(doc(db, "friendRequests/frAd"), { fromPlayerId: P.AD, toPlayerId: P.K, via: "code", state: "pending_parent", parentOk: { from: true, to: false }, approvedBy: { from: U.AD }, createdAt: 1, expiresAt: 2 });
     });
@@ -226,7 +226,7 @@ describe("Firestore: 13 alti arkadaslik ebeveyn onayi (B3): istemci arkadaslik k
     await seedPending();
     await assertFails(getDoc(doc(asChild("N").firestore(), "friendRequests/frN")));
     await assertSucceeds(getDoc(doc(asChild("K").firestore(), "friendRequests/frN")));
-    // Sorgu da (taraf sorgusu) onaysiz profil icin reddedilir.
+    // The query (party query) is also rejected for a profile without consent.
     await assertFails(getDocs(query(collection(asChild("N").firestore(), "friendRequests"), where("fromPlayerId", "==", P.N))));
     await assertSucceeds(getDocs(query(collection(asChild("K").firestore(), "friendRequests"), where("toPlayerId", "==", P.K))));
   });
@@ -239,7 +239,7 @@ describe("Firestore: 13 alti arkadaslik ebeveyn onayi (B3): istemci arkadaslik k
       await assertFails(updateDoc(d, { approvedBy: { from: U[who], to: U[who] } }));
       await assertFails(deleteDoc(d));
     }
-    // Yetiskin karsi taraf da 13 alti adina onay yazamaz.
+    // An adult counterpart cannot write consent on behalf of an under-13 either.
     await assertFails(updateDoc(doc(asAdult().firestore(), "friendRequests/frAd"), { parentOk: { from: true, to: true }, state: "active" }));
   });
   it("arkadas belgesi (iki yonlu) istemciden kurulamaz: onaylanmis K bile, yetiskin bile", async () => {
@@ -340,7 +340,7 @@ describe("Firestore: B4 plan yayini (13 alti izinsiz yayin, onaysiz plan gorunme
     await assertFails(up("N", "planOFF005"));
     await setPlanConsent("granted", true);
     await assertSucceeds(up("K", "planOFF006"));
-    // Cocuk hicbir kosulda herkese acik yayin isteyemez; baskasinin kutusuna yazamaz.
+    // A child can never request public publishing under any condition; cannot write to someone else's bucket.
     await assertFails(up("K", "planOFF007", "public"));
     await assertFails(uploadBytes(ref(asChild("S").storage(), `plans-incoming/${P.K}/planOFF008.minikplan`), bytes(100), meta()));
   });
@@ -364,15 +364,15 @@ describe("Firestore: B4 plan yayini (13 alti izinsiz yayin, onaysiz plan gorunme
       await assertFails(getDoc(doc(asChild("F").firestore(), `publishedBlueprints/${id}`)));
       await assertFails(getBytes(ref(asChild("F").storage(), `plans/${id}/plan.minikplan`)));
       await assertFails(getBytes(ref(asAdult().storage(), `plans/${id}/plan.minikplan`)));
-      // Sahip kendi plani her durumda gorur.
+      // The owner always sees their own blueprint.
       await assertSucceeds(getDoc(doc(asChild("K").firestore(), `publishedBlueprints/${id}`)));
     }
-    // Arkadas sorgusu yalniz onayliyi doner (sorgu kisitli: kurala uymayan bir sorgu reddedilir).
+    // The friend query returns only approved ones (the query is constrained: a query that does not match the rule is rejected).
     const approvedOnly = query(collection(asChild("F").firestore(), "publishedBlueprints"), where("ownerId", "==", P.K), where("status", "==", "approved"), where("audience", "==", "friends"));
     const snap = await assertSucceeds(getDocs(approvedOnly));
     if (snap.docs.map((d) => d.id).join() !== "plFriends") throw new Error("yalniz onayli plan gorunmeliydi: " + snap.docs.map((d) => d.id).join());
     await assertFails(getDocs(query(collection(asChild("F").firestore(), "publishedBlueprints"), where("ownerId", "==", P.K))));
-    // Sunucu onaylayinca gorunur.
+    // Visible once the server approves.
     await env.withSecurityRulesDisabled(async (c) => void (await updateDoc(doc(c.firestore(), "publishedBlueprints/plPending"), { status: "approved" })));
     await assertSucceeds(getDoc(doc(asChild("F").firestore(), "publishedBlueprints/plPending")));
     await assertSucceeds(getBytes(ref(asChild("F").storage(), "plans/plPending/plan.minikplan")));
@@ -467,7 +467,7 @@ describe("Firestore: silme istegi (tek dokunusla, 30 gun pencere sunucuda)", () 
     const mine = { uid: U.N, scope: "profile", playerId: P.N, immediate: false, state: "requested", createdAt: serverTimestamp() };
     await assertSucceeds(setDoc(doc(asChild("N").firestore(), "deletionRequests/nn1"), mine));
     await assertSucceeds(setDoc(doc(asChild("N").firestore(), "deletionRequests/nn2"), { ...mine, scope: "account", playerId: null }));
-    // Baskasinin profili icin yine olusturamaz.
+    // Still cannot create one for someone else's profile.
     await assertFails(setDoc(doc(asChild("N").firestore(), "deletionRequests/nn3"), { ...mine, playerId: P.K }));
   });
   it("baskasi okuyamaz; kimse guncelleyemez/silemez (iptal Function ile)", async () => {
@@ -531,7 +531,7 @@ describe("Storage: bulut yedegi geri yukleme yetkisi (B3)", () => {
       await assertSucceeds(getBytes(ref(asChild("K").storage(), f)));
       await assertFails(getBytes(ref(asChild("S").storage(), f)));
       await assertFails(getBytes(ref(anon().storage(), f)));
-      // Geri yukleme sunucuda indirme yolu verir; istemci yedek dosyasini degistiremez/silemez.
+      // Restore returns a download path on the server; the client cannot modify/delete the backup file.
       await assertFails(uploadBytes(ref(asChild("K").storage(), f), bytes(4), { contentType: "application/x-minik-island" }));
     }
   });
@@ -608,7 +608,7 @@ describe("Storage: denetim gorselleri, planlar, disa aktarma, varsayilan ret", (
   });
 });
 
-// ---- Haftalik tema vitrini, Kesfet ve kuratorluk (B5; ADR 0010) ---------------------------------------------------------
+// ---- Weekly theme showcase, Discover and curation (B5; ADR 0010) -------------------------------------------------------
 
 const FORBIDDEN_RANK = ["rank", "score", "votes", "vote", "likes", "like", "points", "count", "popularity", "trending", "top", "winner", "place"];
 
@@ -660,11 +660,11 @@ describe("Firestore: haftalik vitrin (sunucu yazar; kitle kurali; siralama alani
     await assertSucceeds(can("S", "scCurKid"));
     await assertFails(can("S", "scCurAdult"));
     await assertSucceeds(getDoc(doc(asAdult().firestore(), "showcaseEntries/scCurAdult")));
-    // Onay (granted) yoksa kuratorlu icerik de okunmaz.
+    // Without consent (granted), curated content cannot be read either.
     await assertFails(can("N", "scCurKid"));
-    // Cocugun arkadas kitleli ogesi kuratorlu isaretli olsa bile (hatali veri) yabanciya gitmez: kuratorluk yalniz `public` ogelere gecer.
+    // A child's friends-only item never reaches a stranger even if flagged as curated (bad data): curation applies only to `public` items.
     await assertFails(can("S", "scCurKidFriendsOnly"));
-    // `ab` talebi yoksa/adult degilse (kids kipi / claim) public ve kuratorlu-ama-uygun-degil okunmaz.
+    // Without the `ab` claim, or if it is not adult (kids mode / claim), public and curated-but-not-suitable items cannot be read.
     await assertFails(getDoc(doc(env.authenticatedContext(U.F, { pid: P.F }).firestore(), "showcaseEntries/scCurAdult")));
     await assertFails(getDoc(doc(env.authenticatedContext(U.F, { pid: P.F, ab: "13_15" }).firestore(), "showcaseEntries/scAdultPub")));
   });
@@ -679,7 +679,7 @@ describe("Firestore: haftalik vitrin (sunucu yazar; kitle kurali; siralama alani
       await assertFails(setDoc(doc(db, `showcaseEntries/scPlanFr/stickers/${P[who]}`), { fromPlayerId: P[who], sticker: 1, at: 1 }));
     }
     await assertFails(setDoc(doc(asMod().firestore(), "showcaseEntries/yeni2"), { ownerId: P.K, kind: "photo", status: "approved" }));
-    // Sahip kuratorlu/puan alanlari ekleyemez.
+    // The owner cannot add curated/score fields.
     for (const k of ["curated", "kidSafe", ...FORBIDDEN_RANK]) await assertFails(updateDoc(doc(asChild("K").firestore(), "showcaseEntries/scPlanFr"), { [k]: true }));
   });
 
@@ -695,7 +695,7 @@ describe("Firestore: haftalik vitrin (sunucu yazar; kitle kurali; siralama alani
     await assertFails(plan("S", "plCurFriendsOnly"));
     await assertFails(plan("N", "plCurKid"));
     await assertSucceeds(getDoc(doc(asAdult().firestore(), "publishedBlueprints/plCurAdult")));
-    // `public` (kuratorlu degil) 13 altina kapali kalir (B4 kurali).
+    // `public` (not curated) stays closed to under-13s (B4 rule).
     await assertFails(plan("S", "plPublic"));
   });
 });
@@ -717,7 +717,7 @@ describe("Storage: vitrin fotografi ve kuratorlu plan dosyasi (B5)", () => {
     await assertFails(uploadBytes(ref(asChild("N").storage(), `showcase-incoming/${P.N}/photo1242.jpg`), bytes(1000), jpegMeta()));
     await assertFails(uploadBytes(ref(anon().storage(), `showcase-incoming/${P.K}/photo1243.jpg`), bytes(1000), jpegMeta()));
     await assertFails(getBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1234.jpg`)));
-    // Yayin izni (publishPlans) yoksa yuklenemez.
+    // Without publish consent (publishPlans) it cannot be uploaded.
     await env.withSecurityRulesDisabled(async (c) => void (await setDoc(doc(c.firestore(), `accounts/${U.K}/consents/${P.K}`), { state: "granted", features: { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans: false }, policyVersion: "1", method: "t", at: 1 })));
     await assertFails(uploadBytes(ref(asChild("K").storage(), `showcase-incoming/${P.K}/photo1244.jpg`), bytes(1000), jpegMeta()));
   });

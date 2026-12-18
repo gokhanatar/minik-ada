@@ -1,4 +1,4 @@
-// icon-forge CLI: tüm ikonları üretir, kalite kapılarını çalıştırır, kapı hatasında 1 ile çıkar.
+// icon-forge CLI: generates all icons, runs the quality gates, exits with 1 on a gate failure.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

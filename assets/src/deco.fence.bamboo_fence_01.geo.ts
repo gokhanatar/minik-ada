@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bambu çit parçası (1 kenar): farklı boylarda üç tombul bambu kamış, arkada bağlı yatay kuşak.
+// Bamboo fence section (1 edge): three chubby bamboo canes of different heights, a horizontal rail tied at the back.
 export default defineRecipe({
   id: "deco.fence.bamboo_fence_01",
   kitVer: 1,

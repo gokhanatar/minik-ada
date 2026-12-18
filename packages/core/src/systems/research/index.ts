@@ -6,9 +6,9 @@ import type { ContentLookup } from "../../ports";
 import { idIndex, internId } from "../../shared/id-table";
 
 /**
- * Kütüphane araştırması (docs/65). Bedel yalnızca İlham (türetilmiş `economy.spend`). Şartlar:
- * AS >= minAs, kademe <= Kütüphane kademesi, aynı daldaki ön koşul düğümleri. Anında (K15);
- * geri alınmaz (docs/46 §3.3). Açılım yalnızca ekler; `research.done` yalnızca büyür.
+ * Library research (docs/65). The cost is Inspiration only (derived `economy.spend`). Requirements:
+ * AS >= minAs, tier <= Library tier, prerequisite nodes in the same branch. Instant (K15);
+ * not undoable (docs/46 §3.3). Unlocks only add; `research.done` only grows.
  */
 
 const ILHAM = "cur.unlock.ilham_01";
@@ -31,7 +31,7 @@ const nodeOf = (content: ContentLookup, id: string) => {
   return d && typeof d.tier === "number" && typeof d.branch === "string" ? d : undefined;
 };
 
-/** Araştırılabilir en yüksek kademe: kurulu binaların seviye `capacity["research.tier"]` en büyüğü (Kütüphane). */
+/** Highest researchable tier: the largest level `capacity["research.tier"]` among built buildings (Library). */
 export function researchTier(root: SaveRoot, content: ContentLookup): number {
   let tier = 0;
   for (const b of root.buildings) {

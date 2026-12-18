@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Papatya öbeği: alçak çimen yastığı, üstünde beyaz taç yapraklı, sarı göbekli papatyalar.
+// Daisy clump: low grass cushion with white-petaled, yellow-centered daisies on top.
 export default defineRecipe({
   id: "deco.plant.daisy_bed_01",
   kitVer: 1,

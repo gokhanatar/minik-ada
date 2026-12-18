@@ -2,8 +2,8 @@ import type { Log, PlacementStatus, Store } from "@minik/core";
 import { createControllerCore, NO_PLACEMENT, type AppController, type CameraOp, type ControllerCore, type FixKind, type PlacementView, type PlaceTools, type RotateAnchor } from "@minik/ui";
 
 /**
- * `AppController` uygulaması (docs/46 §3.2): UI eylemleri yerleştirme denetleyicisine ve
- * depoya gider. Denetleyici yapısal tiple alınır; geçici taslak da gerçeği de uyar.
+ * `AppController` implementation (docs/46 §3.2): UI actions go to the placement controller and the
+ * store. The controller is taken as a structural type; both a temporary stub and the real one fit.
  */
 export interface PlacementPort {
   beginPlace(ref: string): void;
@@ -34,9 +34,9 @@ const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null;
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
- * Denetleyicinin durum olayını UI görünümüne çevirir. Olay biçimi denetleyiciye aittir;
- * burada savunmacı okunur: düz durum dizgisi, `{ status, fixes, mode, ref, uid, screen }`
- * ya da doğrulayıcı sonucu (`ValidationResult`) kabul edilir.
+ * Converts the controller's status event into the UI view. The event format belongs to the controller;
+ * it is read defensively here: a plain status string, `{ status, fixes, mode, ref, uid, screen }`
+ * or a validator result (`ValidationResult`) are accepted.
  */
 export function toPlacementView(raw: unknown): PlacementView {
   if (raw === null || raw === undefined) return NO_PLACEMENT;
@@ -50,8 +50,8 @@ export function toPlacementView(raw: unknown): PlacementView {
   const m = raw["mode"];
   const uid = num(raw["uid"]) ?? num(raw["selected"]);
   const ref = typeof raw["ref"] === "string" ? raw["ref"] : typeof raw["placing"] === "string" ? raw["placing"] : null;
-  // Gerçek denetleyici (scene/placement-controller): status "NONE" + selected = seçili nesne;
-  // hayalet varken status doğrulayıcı durumudur (yeni nesne ya da taşıma).
+  // Real controller (scene/placement-controller): status "NONE" + selected = the selected object;
+  // while a ghost exists, status is the validator state (new object or move).
   if (m === undefined && "selected" in raw) {
     const tools = toolsOf(raw);
     if (status) return { mode: "ghost", status, fixes, ref, uid, anchor: null, tools };
@@ -66,7 +66,7 @@ export function toPlacementView(raw: unknown): PlacementView {
   return { mode, status, fixes, ref, uid, anchor: ax !== null && ay !== null ? { x: ax, y: ay } : null };
 }
 
-/** Hızlı kurma araçlarının durumu (dizi kipi, art arda koy, yöne bak, çizilen dizinin sayısı). */
+/** State of the quick build tools (line mode, repeat place, face direction, count of the drawn line). */
 function toolsOf(raw: Rec): PlaceTools {
   const l = isRec(raw["line"]) ? raw["line"] : null;
   const count = l ? num(l["count"]) : null;
@@ -84,11 +84,11 @@ export interface ControllerDeps {
   store: Store;
   placement: PlacementPort;
   log: Log;
-  /** Kamera düğmeleri; seçili nesne kimliğini denetleyici verir. */
+  /** Camera buttons; the controller provides the selected object ID. */
   camera?: (op: CameraOp, selectedUid: number | null) => void;
 }
 
-/** Oyun tarafı denetleyici: UI sözleşmesi + panel yığını ve özellik olayı (`emit`). `setSfx`: ses motoru kurulunca bağlanır. */
+/** Game-side controller: UI contract + panel stack and feature event (`emit`). `setSfx`: wired once the audio engine is set up. */
 export type GameController = AppController & Pick<ControllerCore, "panels" | "emit"> & { setSfx(fn: (cue: string) => void): void };
 
 export function createAppController({ store, placement, log, camera }: ControllerDeps): GameController {
@@ -97,7 +97,7 @@ export function createAppController({ store, placement, log, camera }: Controlle
     const r = store.dispatch({ type, payload: { stack: "island" } });
     if (!r.ok) log.event("ui", "history_rejected", { type, code: r.code });
   };
-  // Son yerleştirme görünümü: renk dairesi seçili nesnenin kimliğini buradan alır.
+  // Last placement view: the color wheel takes the selected object's ID from here.
   let lastView: PlacementView = NO_PLACEMENT;
   const watch = placement.onStatus((raw) => (lastView = toPlacementView(raw)));
   void watch;

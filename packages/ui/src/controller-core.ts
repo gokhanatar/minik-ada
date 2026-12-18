@@ -3,15 +3,15 @@ import { hasPanel, type PanelArgs } from "./panels/registry";
 import { PanelStack } from "./panels/stack";
 import type { AppController, AppEvent, DispatchResult, UiCommand, UiLog } from "./types";
 
-/** `AppController`'ın uygulamadan bağımsız yarısı: komut kapısı, panel yığını, olaylar, HUD yuvaları. */
+/** The app-independent half of `AppController`: command gate, panel stack, events, HUD slots. */
 export type ControllerCore = Pick<AppController, "dispatch" | "open" | "close" | "onEvent" | "hudSlots"> & {
   readonly panels: PanelStack;
-  /** Oyun özelliklerinin serbest bildirimi (`custom` olayı). */
+  /** Free-form notification from game features (`custom` event). */
   emit(name: string, data?: Readonly<Record<string, unknown>>): void;
 };
 
 export interface ControllerCoreDeps {
-  /** Depo yazma kapısı (core `Store.dispatch` sonucu yapısal olarak uyar). */
+  /** Store write gate (structurally compatible with the result of core `Store.dispatch`). */
   dispatch(cmd: UiCommand): { ok: true } | { ok: false; code: string };
   log?: UiLog;
 }
@@ -31,7 +31,7 @@ export function createControllerCore({ dispatch, log }: ControllerCoreDeps): Con
       return r.ok ? { ok: true } : { ok: false, code: r.code };
     },
     open(panelId: string, args: PanelArgs = {}) {
-      // Kayıtsız panel (henüz yazılmamış) açılmaz; tanılamaya yazılır.
+      // An unregistered panel (not written yet) does not open; it is logged to diagnostics.
       if (!hasPanel(panelId)) {
         log?.("ui", "open_unwired", { target: panelId });
         return;

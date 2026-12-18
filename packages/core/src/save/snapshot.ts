@@ -2,8 +2,8 @@ import { bytesToUuid, decodePayload, deflate, encodeContentVersion, encodePayloa
 import { bytesEqual, crc32c, hkdf32, hmacSha256, sha256 } from "./hash";
 
 /**
- * Anlık görüntü kabı `.mks` (docs/39 §3.2). 96 bayt başlık + yük + 72 bayt kuyruk.
- * Başlık yükü açmadan sürüm ve bütünlük kararı vermeye yeter.
+ * Snapshot container `.mks` (docs/39 §3.2). 96-byte header + payload + 72-byte tail.
+ * The header is enough to decide version and integrity without unpacking the payload.
  */
 
 export const MKS_MAGIC = 0x534b4e4d; // "MNKS" little-endian
@@ -19,7 +19,7 @@ export const FLAG_HMAC = 2;
 export const FLAG_EXPORT = 4;
 export const FLAG_SAFETY = 8;
 
-/** Uygulamaya gömülü sabit; caydırıcıdır, güvence değildir (docs/39 §3.2.2, plan §7.5). */
+/** Constant embedded in the app; a deterrent, not a guarantee (docs/39 §3.2.2, plan §7.5). */
 const APP_SECRET = utf8.encode("minik-ada/save-hmac/v1");
 
 export interface SnapshotHeader {
@@ -120,7 +120,7 @@ export function readHeader(bytes: Uint8Array): SnapshotHeader | null {
   };
 }
 
-/** Kurtarma karar ağacının a)–f) adımları (docs/39 §3.6). Migration ve şema çağıranda. */
+/** Steps a)–f) of the recovery decision tree (docs/39 §3.6). Migration and schema are the caller's job. */
 export function readSnapshot(bytes: Uint8Array, knownSaveVersion: number): SnapshotRead {
   if (bytes.length < MIN_LEN) return { kind: "corrupt", reason: "short" };
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

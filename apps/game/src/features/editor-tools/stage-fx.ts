@@ -5,10 +5,10 @@ import type { EditorStage } from "../editor/stage";
 import type { EditorTools } from "./tools";
 
 /**
- * Editör sahnesine görsel katman (docs/14 §3.4, §3.9): Canlandır ön izlemesi (adadaki hareketle aynı
- * matematik: `render/creation/motion-math`), kat kesiti ve çoklu seçim vurgusu. Baskı ve desen
- * bindirmeleri artık sahnenin kendisinde kurulur (`EditorStage.sync`), adadaki yaratımla aynı görünür;
- * burada yalnızca kesit sınırı çocuklara yayılır. Zamanlayıcı yok: her şey kare kancasında oyun saatinden türer.
+ * Visual layer for the editor scene (docs/14 §3.4, §3.9): Animate preview (same math as motion on the island:
+ * `render/creation/motion-math`), floor section and multi-select highlight. Print and pattern
+ * overlays are now built in the scene itself (`EditorStage.sync`) and look the same as the creation on the island;
+ * here only the section bound is propagated to children. No timers: everything derives from the game clock in the frame hook.
  */
 
 const BOX_H = 192;
@@ -49,16 +49,16 @@ export class StageFx {
       if (!mesh) continue;
       const visible = g.aabb[1] < limit;
       mesh.isVisible = visible;
-      // Baskı ve desen bindirmeleri parçanın çocuğudur: kesitte birlikte gizlenir.
+      // Print and pattern overlays are children of the part: they are hidden together in the section.
       for (const ch of mesh.getChildMeshes(true)) ch.isVisible = visible;
-      // Çoklu seçim vurgusu.
+      // Multi-select highlight.
       if (multi.has(g.pid)) {
         mesh.renderOverlay = true;
         mesh.overlayColor = Color3.FromHexString("#E2705F");
         mesh.overlayAlpha = 0.4;
         next.add(g.pid);
       } else if (this.lit.has(g.pid)) mesh.renderOverlay = false;
-      // Canlandır ön izlemesi.
+      // Animate preview.
       const motions = this.tools.motionsFull(g.pid);
       if (motions.length > 0) {
         this.stage.preview(g.pid, motions, this.t, reduced);

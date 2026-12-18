@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Posta kutusu: direk üstünde kemer tavanlı kutu, yanında kalkık bayrak.
+// Mailbox: box with an arched top on a post, raised flag on the side.
 export default defineRecipe({
   id: "deco.play.mailbox_01",
   kitVer: 1,

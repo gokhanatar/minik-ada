@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kafe sandalyesi: ince metal ayaklar, yuvarlak oturak, iki dikmeli yay sırtlık.
+// Cafe chair: thin metal legs, round seat, bent backrest on two uprights.
 export default defineRecipe({
   id: "deco.seat.cafe_chair_01",
   kitVer: 1,

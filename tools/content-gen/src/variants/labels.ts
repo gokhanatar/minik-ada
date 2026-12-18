@@ -1,10 +1,10 @@
 /**
- * Varyant adları için Türkçe sözlük: parametre adı + değer sırası -> kısa sıfat. Ad = sıfat(lar) + aile adı
- * (en çok 20 grafem). Sözlükte olmayan parametre varyant ekseni olmaz (sessiz atlanır, rapora düşer).
- * Tüm metinler düz harflerdir (emoji / sembol yok, K19).
+ * Turkish dictionary for variant names: parameter name + value order -> short adjective. Name = adjective(s) + family name
+ * (at most 20 graphemes). A parameter not in the dictionary does not become a variant axis (silently skipped, shows up in the report).
+ * All text is plain letters (no emoji / symbols, K19).
  */
 
-/** Palet ton sırası (packages/geo TONES) -> kısa Türkçe renk adı. */
+/** Palette tone order (packages/geo TONES) -> short Turkish color name. */
 export const TONE_TR = ["Mercan", "Kayısı", "Bal", "Filiz", "Çimen", "Nane", "Gölet", "Gök", "Lavanta", "Leylak", "Kil", "Çakıl"] as const;
 
 type Ladder = readonly [string, string, string, string, string];
@@ -20,11 +20,11 @@ const LADDERS = {
 } as const satisfies Record<string, Ladder>;
 type LadderId = keyof typeof LADDERS;
 
-/** Aralıklı sayılar (kat, ayak, mum ...): değer -> sözcük. */
+/** Stepped numbers (stories, legs, candles ...): value -> word. */
 const COUNT: Record<number, string> = { 1: "Tekli", 2: "İkili", 3: "Üçlü", 4: "Dörtlü", 5: "Beşli", 6: "Altılı", 7: "Yedili", 8: "Sekizli" };
 const FLOORS: Record<number, string> = { 1: "Tek katlı", 2: "İki katlı", 3: "Üç katlı", 4: "Dört katlı" };
 
-/** Merdiven param adı -> merdiven. */
+/** Ladder param name -> ladder. */
 const LADDER_OF: Record<string, LadderId> = {
   heightU: "hgt", poleU: "hgt", postU: "hgt", stemU: "hgt", pillarU: "hgt",
   widthU: "wide", depthU: "wide", spreadU: "wide", spanU: "wide",
@@ -33,7 +33,7 @@ const LADDER_OF: Record<string, LadderId> = {
   backU: "back",
   fronds: "amount", stalks: "amount", spikes: "amount", leaves: "amount", ripples: "amount", pebbles: "amount", shells: "amount", crystals: "amount",
 };
-/** Tanıma özel merdiven (öncelikli): `<ad>:<param>`. */
+/** Definition-specific ladder (takes precedence): `<name>:<param>`. */
 const LADDER_FOR: Record<string, LadderId> = {
   "tropical_hammock:spanU": "len",
   "string_lights:spanU": "len",
@@ -41,7 +41,7 @@ const LADDER_FOR: Record<string, LadderId> = {
 const COUNT_PARAMS = new Set(["count", "legs", "candles", "pickets", "bars", "planks", "stones", "logs", "towers", "tubes", "pots", "bulbs", "roots"]);
 const FLOOR_PARAMS = new Set(["tiers"]);
 
-/** Açık/kapalı parametreler: [0 değeri, 1 değeri]. */
+/** On/off parameters: [value for 0, value for 1]. */
 const FLAG: Record<string, readonly [string, string]> = {
   moss: ["Yosunsuz", "Yosunlu"], berries: ["Meyvesiz", "Meyveli"], handle: ["Kulpsuz", "Kulplu"], knob: ["Başlıksız", "Başlıklı"],
   stack: ["Tekli", "İstifli"], pebble: ["Çakılsız", "Çakıllı"], sprout: ["Filizsiz", "Filizli"], roof: ["Çatısız", "Çatılı"],
@@ -53,7 +53,7 @@ const FLAG: Record<string, readonly [string, string]> = {
   hat: ["Şapkasız", "Şapkalı"], ears: ["Kulaksız", "Kulaklı"], worn: ["Yeni", "Eskimiş"], flip: ["Sağa bakan", "Sola bakan"],
   brace: ["Çaprazsız", "Çaprazlı"], flagUp: ["Bayrağı inik", "Bayraklı"], backrest: ["Sırtsız", "Sırtlı"], arms: ["Kolçaksız", "Kolçaklı"],
 };
-/** Küçük aralıklı (0..2 ...) parametreler: değerin sırasına göre ad. `<ad>:<param>` öncelikli. */
+/** Parameters with a small range (0..2 ...): name by value order. `<name>:<param>` takes precedence. */
 const NAMES: Record<string, readonly string[]> = {
   apples: ["Meyvesiz", "Az elmalı", "Elmalı"],
   lean: ["Dik", "Hafif eğik", "Eğik"],
@@ -76,15 +76,15 @@ const pickIx = (n: number, r: number): number => {
 };
 
 export interface ParamAxis {
-  /** Parametre adı. */
+  /** Parameter name. */
   param: string;
-  /** Her geçerli değer için ad; adı olmayan değer atlanır. */
+  /** A name for each valid value; values without a name are skipped. */
   labelOf(value: number): string | undefined;
 }
 
 /**
- * Parametrenin değer -> ad eşlemesi. `values` = adımlara oturan tüm geçerli değerler (artan);
- * sözlükte yoksa null (eksen olmaz).
+ * The parameter's value -> name mapping. `values` = all valid values that land on the steps (ascending);
+ * null if not in the dictionary (not an axis).
  */
 export function axisFor(recipeName: string, category: string, param: string, values: readonly number[]): ParamAxis | null {
   if (param === "tone" || param === "join" || values.length < 2) return null;

@@ -1,16 +1,16 @@
-# Minik Ada — çalışma kuralları
+# Minik Ada — working rules
 
-- Kaldığın yer: `docs/_devam-noktasi.md`. Plan: `docs/00-ana-plan.md`, iş paketleri: `docs/66-1.0-is-paketleri.md`.
-- Soru sorma; her şey onaylı. Kısa ve basit Türkçe yaz.
-- Backend'i deploy etme, gerçek Firebase projesine bağlama.
-- Push yalnız `node scripts/verify-all.mjs --push` yeşilse.
-- Kayıt satırı çakışmasında iki tarafı tut; içerik/ayar çakışmasında anlamsal birleştir.
+- Where you left off: `docs/_progress.md`. Plan: `docs/00-master-plan.md`, work packages: `docs/66-1.0-work-packages.md`.
+- Do not ask questions; everything is approved. Write short, simple Turkish.
+- Do not deploy the backend or connect it to a real Firebase project.
+- Push only if `node scripts/verify-all.mjs --push` is green.
+- On a log-line merge conflict, keep both sides; on a content/config conflict, merge by meaning.
 
 ## Model routing
-- Plan, kararlar ve son kod incelemesi: kendin yap, devretme.
-- Kod tabanında arama ve okuma: Explore ajanına ver.
-- Web belgesi ve API bilgisi: researcher ajanına ver.
-- Sabit bir plan adımı için dosya düzenleme, derleme ve test: worker ajanına ver.
-- Çok adımlı işte (3+ adım ya da 2+ dosya): kısa numaralı plan yaz, her adımı sırayla worker'a ver, her sonucu incele, son incelemeyi kendin yap.
-- Devrederken model parametresi verme; her ajan kendi dosyasındaki modeli kullanır (`.claude/agents/`).
-- Büyük plana girmeden önce, aynı hata iki kez olunca ve uzun işi bitti saymadan önce advisor'a danış.
+- Plans, decisions and the final code review: do them yourself, do not delegate.
+- Searching and reading the codebase: hand it to the Explore agent.
+- Web docs and API information: hand it to the researcher agent.
+- File edits, builds and tests for a fixed plan step: hand them to the worker agent.
+- For multi-step work (3+ steps or 2+ files): write a short numbered plan, hand each step to the worker in order, review each result, and do the final review yourself.
+- Do not pass a model parameter when delegating; each agent uses the model in its own file (`.claude/agents/`).
+- Consult the advisor before starting a large plan, when the same error happens twice, and before calling long work done.

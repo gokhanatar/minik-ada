@@ -1,15 +1,15 @@
 import type { Script } from "./config";
 
 /**
- * Betik başına yazı tipi yöneticisi (docs/45 §3.5–3.6). Yalnızca seçili dilin paket yazı
- * tipleri yüklenir (CJK yalnızca o dil seçilince); aynı anda en çok bir betiğin yazı tipleri
- * + Latin çekirdek bellekte kalır. 3 sn'de yüklenemezse sistem yazı tipiyle devam edilir.
+ * Per-script font manager (docs/45 §3.5–3.6). Only the pack fonts of the selected language load
+ * (CJK only when that language is selected); at most one script's fonts + the Latin core stay in
+ * memory at a time. If loading takes over 3 s, the system font is used instead.
  */
 
 export interface FontFileDecl {
   family: string;
   role: string[];
-  /** `locales/<kod>/fonts/` altına göre dosya adı. */
+  /** File name relative to `locales/<code>/fonts/`. */
   file: string;
   weight?: string;
   style?: string;
@@ -29,7 +29,7 @@ export interface FontHandle {
   readonly family: string;
 }
 
-/** Tarayıcı `FontFace` / `document.fonts` soyutlaması (testte sahte). */
+/** Abstraction over the browser `FontFace` / `document.fonts` (fake in tests). */
 export interface FontHost {
   create(family: string, url: string, descriptors: { weight?: string; style?: string; unicodeRange?: string; featureSettings?: string }): FontHandle;
   load(h: FontHandle): Promise<void>;
@@ -37,7 +37,7 @@ export interface FontHost {
   delete(h: FontHandle): void;
 }
 
-/** core `Log.event` ile aynı biçim: sistem, olay, veri (serbest metin yok). */
+/** Same format as core `Log.event`: system, event, data (no free text). */
 export type FontLog = (sys: string, ev: string, data?: Record<string, string | number | boolean>) => void;
 
 export interface FontManagerOptions {
@@ -55,7 +55,7 @@ export class FontManager {
 
   constructor(private readonly opts: FontManagerOptions) {}
 
-  /** Yüklü yazı tipi olan dil kodları (test ve tanılama). */
+  /** Language codes with loaded fonts (tests and diagnostics). */
   loadedLocales(): string[] {
     return [...this.loaded.keys()].sort();
   }
@@ -95,7 +95,7 @@ export class FontManager {
     return result;
   }
 
-  /** Etkin dil ve Latin çekirdek dışındaki yazı tiplerini bırakır. */
+  /** Releases fonts other than those of the active language and the Latin core. */
   private release(host: FontHost | null): void {
     if (!host) return;
     for (const [code, entry] of [...this.loaded]) {
@@ -118,7 +118,7 @@ async function withTimeout(p: Promise<unknown>, ms: number): Promise<boolean> {
   }
 }
 
-/** Tarayıcı uygulaması; `FontFace` yoksa null (eski WebView, Node). */
+/** Browser implementation; null when `FontFace` is missing (old WebView, Node). */
 export function browserFontHost(): FontHost | null {
   if (typeof FontFace === "undefined" || typeof document === "undefined" || !document.fonts) return null;
   return {

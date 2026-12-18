@@ -8,8 +8,8 @@ import { LocalSocialService, type SocialService, type Visit } from "./social";
 import { NullSyncService, type SyncService } from "./sync";
 
 /**
- * Servis kaydı (docs/46 §3.8 DI): düz tipli kayıt; tek bileşim kökü `apps/game/src/bootstrap.ts`.
- * 1.0'da hepsi Local/Null; 1.5'te yalnızca bu kayıt değişir (plan §7.10), UI ve core arayüzü bilir.
+ * Service registry (docs/46 §3.8 DI): a plain typed record; the single composition root is `apps/game/src/bootstrap.ts`.
+ * In 1.0 everything is Local/Null; in 1.5 only this record changes (plan §7.10), and the UI and core know only the interface.
  */
 export interface Services {
   account: AccountService;
@@ -32,9 +32,9 @@ export interface LocalServicesDeps {
   samples: readonly { id: string; bytes: Uint8Array }[];
   storage?: Storage;
   wordFilter?: WordFilter;
-  /** Ebeveyn "cihaz içi kullanım günlüğü"nü kapattıysa false (docs/43 §3.7). */
+  /** false if the parent turned off the "on-device usage log" (docs/43 §3.7). */
   analyticsEnabled?: boolean;
-  /** Gerçek mağaza uygulaması (başka işte); verilmezse boş uygulama. */
+  /** Real store implementation (separate work item); an empty implementation if not provided. */
   entitlements?: EntitlementService;
   flags?: Readonly<Record<string, boolean>>;
   onVisit?: (visit: Visit) => void;

@@ -1,6 +1,6 @@
 import { defineRecipe, familyBevel, FREE_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Koni: taban çapı 16 U, boy 16 U. Daralma tutamacı: 4 = sivri, daha azı kesik koni.
+// Cone: base diameter 16 U, height 16 U. Taper handle: 4 = pointed, less gives a truncated cone.
 export default defineRecipe({
   id: "part.prim.cone_01",
   kitVer: 1,

@@ -1,5 +1,5 @@
-// Ajan çalışma klasörleri: oluşturur (yoksa) ve bağımlılıkları SIRAYLA kurar (paralel pnpm kurulumu ortak depoda takılır).
-// Kullanım: node scripts/agent-worktree.mjs <klasör>:<dal>[:<taban>] ...   (taban varsayılanı master)
+// Agent worktrees: creates them (if missing) and installs dependencies SEQUENTIALLY (parallel pnpm installs hang on the shared store).
+// Usage: node scripts/agent-worktree.mjs <folder>:<branch>[:<base>] ...   (base defaults to master)
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 

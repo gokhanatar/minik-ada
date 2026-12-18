@@ -6,7 +6,7 @@ import { creationIndex, defOfRef, FLAG, type PartDef } from "./defs";
 import { partGeom, type PartGeom, type PartXf } from "./geom";
 import { buildGraph, type SupportGraph } from "./support";
 
-/** Yaratım kaydı yardımcıları: kanonik anahtar sırası, graf önbelleği, komut iskeleti. */
+/** Creation record helpers: canonical key order, graph cache, command skeleton. */
 
 export const EDITOR_BOX: [number, number, number] = [128, 192, 128];
 export const MAX_MOVING = 8;
@@ -17,7 +17,7 @@ export const ABS_MAX_FLAT = 1200;
 export const CREATIONS_MAX = 1000;
 export const NAME_MAX_GRAPHEMES = 24;
 
-/** Parça kaydı alan indeksleri. */
+/** Field indices of a part record. */
 export const T = { pid: 0, ref: 1, x: 2, y: 3, z: 4, yaw: 5, tilt: 6, sx: 7, sy: 8, sz: 9, c0: 10, c1: 11, c2: 12, group: 13, flags: 14 } as const;
 
 export const isReject = (x: unknown): x is Reject => typeof x === "object" && x !== null && (x as Reject).ok === false;
@@ -57,7 +57,7 @@ const CREATION_KEYS = [
   "createdAtPlayMs",
 ] as const;
 
-/** Şema bildirim sırasıyla yeniden kurar (bayt-eşit kayıt, docs/39 §3.2.1); tanımsız alan yazılmaz. */
+/** Rebuilds in schema declaration order (byte-identical save, docs/39 §3.2.1); undefined fields are not written. */
 export function canonCreation(c: Creation | Record<string, unknown>): Creation {
   const src = c as Record<string, unknown>;
   const out: Record<string, unknown> = {};
@@ -72,7 +72,7 @@ const sortedMap = (m: Readonly<Record<string, number>>): Record<string, number> 
   return out;
 };
 
-/** Parça eki kanonik biçim; boşsa undefined. */
+/** Canonical form of a part attachment; undefined if empty. */
 export function canonExtra(e: PartExtra | undefined): PartExtra | undefined {
   if (!e) return undefined;
   const out: Record<string, unknown> = {};
@@ -118,7 +118,7 @@ export function storeGraph(c: Creation, g: SupportGraph, byId: Map<number, Creat
   graphCache.set(c.parts, { graph: g, extra: c.partExtra, edges: c.edges, mods: moduleIds(c).map((id) => [id, byId.get(id)?.space]) });
 }
 
-/** Yaratımın destek grafı (türetilmiş, kaydedilmez); önbellekte yoksa tam kurulur. */
+/** Support graph of the creation (derived, never saved); built in full if not in the cache. */
 export function graphFor(root: SaveRoot, content: ContentLookup, c: Creation, byId: Map<number, Creation> = creationIndex(root)): SupportGraph {
   const e = graphCache.get(c.parts);
   if (e && e.extra === c.partExtra && e.edges === c.edges && e.mods.every(([id, sp]) => byId.get(id)?.space === sp)) return e.graph;
@@ -132,13 +132,13 @@ export function graphFor(root: SaveRoot, content: ContentLookup, c: Creation, by
   return graph;
 }
 
-/** Geometriyi değiştirmeyen düzenleme: eski graf yeni kayda taşınır. */
+/** Edit that does not change geometry: the old graph is carried over to the new record. */
 export function carryGraph(root: SaveRoot, content: ContentLookup, from: Creation, to: Creation): void {
   const byId = creationIndex(root);
   storeGraph(to, graphFor(root, content, from, byId), byId);
 }
 
-/** Dönüşüm sayısal denetimi (docs/15 §3.4.2 adım 0). */
+/** Numeric check of a transform (docs/15 §3.4.2 step 0). */
 export function xfIssue(def: PartDef, xf: PartXf): string | null {
   if (xf.yaw % def.step !== 0) return "bad_yaw";
   if (xf.tilt !== 0 && !def.tiltable) return "bad_tilt";
@@ -148,7 +148,7 @@ export function xfIssue(def: PartDef, xf: PartXf): string | null {
   return null;
 }
 
-/** Açılmış parça sayısı: modül örneği iç parça sayısı kadar (docs/14 §3.15). */
+/** Inflated part count: a module instance counts as many as its inner parts (docs/14 §3.15). */
 export function flatCount(c: Creation, byId: Map<number, Creation>, depth = 0): number {
   if (depth > MODULE_DEPTH_MAX + 1) return Infinity;
   let n = 0;
@@ -161,7 +161,7 @@ export function flatCount(c: Creation, byId: Map<number, Creation>, depth = 0): 
   return n;
 }
 
-/** Hareketli parça sayısı (modüllerin içi dahil; performans sınırı 8). */
+/** Moving part count (including inside modules; performance limit 8). */
 export function movingCount(c: Creation, byId: Map<number, Creation>, depth = 0): number {
   if (depth > MODULE_DEPTH_MAX + 1) return Infinity;
   let n = 0;
@@ -174,7 +174,7 @@ export function movingCount(c: Creation, byId: Map<number, Creation>, depth = 0)
   return n;
 }
 
-/** Komut iskeleti: `plan` validate'te bir kez çalışır, sonuç aynı yük nesnesi için apply'a taşınır. */
+/** Command skeleton: `plan` runs once in validate, and the result is carried to apply for the same payload object. */
 export function makeHandler<P extends object>(spec: {
   type: string;
   schema: ZodType<P>;

@@ -1,10 +1,10 @@
 /**
- * Destek kodu (docs/43 §3.8): 12 karakter Crockford base32 = 60 bit. Kişisel veri yok; yalnızca
- * sürüm, platform, cihaz katmanı, sistem durumları (2 bit), en sık 2 hata kodunun katalog indeksi
- * ve kayıt sağlığı. Telefonda okunur; `decodeSupportCode` destek tarafında aynı özeti geri verir.
+ * Support code (docs/43 §3.8): 12 characters Crockford base32 = 60 bits. No personal data; only
+ * version, platform, device tier, system states (2 bits), the catalog index of the 2 most frequent error codes
+ * and save health. Read out over the phone; `decodeSupportCode` returns the same summary on the support side.
  *
- * Bit düzeni (yüksekten alçağa): derleme 10 | içerik özeti 10 | platform 2 | cihaz katmanı 2 |
- * 8 sistem x 2 | hata1 7 | hata2 7 | kayıt sağlığı 4 | denetim 2.
+ * Bit layout (high to low): build 10 | content digest 10 | platform 2 | device tier 2 |
+ * 8 systems x 2 | error1 7 | error2 7 | save health 4 | checksum 2.
  */
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -19,8 +19,8 @@ export const PLATFORMS = ["web", "ios", "android", "other"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 /**
- * Hata kodu kataloğu: indeks kodun parçasıdır, yalnızca SONA eklenir. 0 = yok, 127 = katalog dışı.
- * 1.0'da kaynak: reddedilen komut kodları (core `reject`) ve kayıt/ses/mağaza hata kodları.
+ * Error code catalog: the index is part of the code, entries are only APPENDED. 0 = none, 127 = outside the catalog.
+ * Sources in 1.0: rejected command codes (core `reject`) and save/audio/store error codes.
  */
 export const ERROR_CATALOG: readonly string[] = [
   "bad_payload",
@@ -42,12 +42,12 @@ export interface DiagSummary {
   appBuild: number;
   contentVersion: string;
   platform: Platform;
-  /** 0 bilinmiyor, 1 düşük, 2 orta, 3 amiral (docs/46 `DeviceInfo.tier`). */
+  /** 0 unknown, 1 low, 2 mid, 3 flagship (docs/46 `DeviceInfo.tier`). */
   deviceTier: number;
   status: Partial<Record<DiagSystem, DiagStatus>>;
-  /** Sıklık sırasıyla hata kodları (ilk ikisi koda girer). */
+  /** Error codes in frequency order (the first two go into the code). */
   topErrors: readonly string[];
-  /** 0 = sağlıklı; karantinadaki nesne sayısı (15'te doyar). */
+  /** 0 = healthy; number of quarantined objects (saturates at 15). */
   saveHealth: number;
 }
 
@@ -61,7 +61,7 @@ export interface DecodedSupport {
   saveHealth: number;
 }
 
-/** İçerik sürümünün 10 bitlik özeti (FNV-1a). */
+/** 10-bit digest of the content version (FNV-1a). */
 export function contentHash10(v: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v.charCodeAt(i), 0x01000193) >>> 0;
@@ -99,7 +99,7 @@ export function encodeSupportCode(d: DiagSummary): string {
   return out;
 }
 
-/** Destek tarafı: kodu çözer; Crockford gevşekliği (I/L -> 1, O -> 0, boşluk/tire yok sayılır). Bozuksa null. */
+/** Support side: decodes the code; Crockford leniency (I/L -> 1, O -> 0, spaces/hyphens ignored). null if corrupt. */
 export function decodeSupportCode(text: string): DecodedSupport | null {
   const clean = text.toUpperCase().replace(/[\s-]/g, "").replace(/[IL]/g, "1").replace(/O/g, "0");
   if (clean.length !== SUPPORT_CODE_LENGTH) return null;
@@ -132,7 +132,7 @@ export function decodeSupportCode(text: string): DecodedSupport | null {
   return { appBuild, contentHash, platform, deviceTier, status, topErrors, saveHealth };
 }
 
-/** Sayaçtan en sık hata kodları (eşitlikte koda göre; belirleyici). */
+/** Most frequent error codes from the counter (ties broken by code; deterministic). */
 export function topErrorCodes(counts: ReadonlyMap<string, number>, n = 2): string[] {
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))

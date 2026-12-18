@@ -2,17 +2,17 @@ import { ContentId, count, Emblem, GameMs, int, IslandObjectTuple, Meta, NameSta
 import { z } from "zod";
 
 /**
- * Ada anlık görüntüsü `IslandSnapshot` (docs/47 §4.2.14, docs/41 §4.2 `SNAP`): ziyaret yükü,
- * `.minik` dosyasının görünür bölümü ve gömülü örnek adaların biçimi. Saf; içerik bilmez.
+ * Island snapshot `IslandSnapshot` (docs/47 §4.2.14, docs/41 §4.2 `SNAP`): the visit payload,
+ * the visible section of a `.minik` file and the format of embedded sample islands. Pure; knows no content.
  *
- * Gizlilik: oyuncu/cihaz kimliği, para, envanter, görev, ayar, yerel etiket yoktur. Üst düzey
- * nesneler katıdır (alan beyaz listesi; bilinmeyen alan şema hatasıdır, docs/41 §4.2).
- * Alan sırası sabittir: MessagePack anahtarları bu sırayla yazılır (bayt-eşit yeniden yazım).
+ * Privacy: no player/device ID, currency, inventory, quests, settings or local tags. Top-level
+ * objects are strict (field allowlist; an unknown field is a schema error, docs/41 §4.2).
+ * Field order is fixed: MessagePack keys are written in this order (byte-identical rewrite).
  */
 
 export const SNAPSHOT_FORMAT = 1;
 
-/** Docs/41 §8 mutlak tavanlar (içe aktarma adım 9). */
+/** Docs/41 §8 absolute caps (import step 9). */
 export const SNAPSHOT_LIMITS = {
   objects: 20_000,
   parcels: 144,
@@ -25,7 +25,7 @@ export const SNAPSHOT_LIMITS = {
 const Loose = z.array(z.looseObject({}));
 const NameText = z.string().max(64);
 
-/** Ad yalnızca filtreden geçmişse yazı olarak taşınır; aksi halde amblem (docs/32 §3.6). */
+/** A name is carried as text only if it passed the filter; otherwise as an emblem (docs/32 §3.6). */
 export const SHOWN_NAME: ReadonlySet<string> = new Set(["local_ok", "approved"]);
 
 export const SnapshotName = z.strictObject({ text: NameText.optional(), emblem: Emblem, status: NameStatus });
@@ -71,7 +71,7 @@ export const IslandSnapshot = z.strictObject({
   contentVer: z.string().max(16),
   saveVersion: int().min(1),
   owner: z.strictObject({ emblem: Emblem, nameText: NameText.optional(), nameStatus: NameStatus }),
-  /** Gömülü kimlik tablosu; `objects[i][1]`, `buildings[].ref`, `residents[].ref`, `parcels[].theme` buna göre indekslidir. */
+  /** Embedded ID table; `objects[i][1]`, `buildings[].ref`, `residents[].ref`, `parcels[].theme` index into it. */
   ids: z.array(ContentId).max(65_536),
   island: SnapshotIsland,
   buildings: z.array(SnapshotBuilding).max(SNAPSHOT_LIMITS.buildings),
@@ -88,14 +88,14 @@ export type IslandSnapshot = z.infer<typeof IslandSnapshot>;
 export type SnapshotName = z.infer<typeof SnapshotName>;
 
 export interface DeriveOptions {
-  /** false: çizimler boş gelir (docs/32 §3.8). */
+  /** false: drawings come through empty (docs/32 §3.8). */
   includeDrawings?: boolean;
   islandIx?: number;
 }
 
 const PRIVATE_KEYS = new Set(["name", "label", "labels", "text", "playerId", "deviceId"]);
 
-/** Gevşek dallardan ad/etiket/kimlik alanlarını ayıklar (yerel etiketler dışa çıkmaz, docs/32 §3.1). */
+/** Strips name/tag/ID fields from loose branches (local tags never leave the device, docs/32 §3.1). */
 function scrub(list: readonly Record<string, unknown>[]): Record<string, unknown>[] {
   return list.map((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !PRIVATE_KEYS.has(k))));
 }
@@ -168,7 +168,7 @@ export function deriveSnapshot(root: SaveRoot, opts: DeriveOptions = {}): Island
       ...(b.spec !== undefined ? { spec: b.spec } : {}),
       ...(b.skin !== undefined ? { skin: b.skin } : {}),
     })),
-    // Yaratım ve evcil hayvan biçimleri ilgili sistemlerde kesinleşince doldurulur (rapor: açık kalanlar).
+    // Filled in once the creation and pet formats are finalized in their systems (report: open items).
     creations: [],
     drawings: opts.includeDrawings ? scrub(root.drawings) : [],
     character: {},
@@ -186,12 +186,12 @@ export function deriveSnapshot(root: SaveRoot, opts: DeriveOptions = {}): Island
 }
 
 /**
- * Tam yedeğin özel bölümü (`PRIV`, docs/41 §4.2): kaydın kalıcı kökü, dosyaya girmeyenler
- * çıkarılmış (cihaz kimliği, yetki önbelleği, satın alma kayıtları, geri al, Geri Dönüşüm Kutusu).
- * Ada verisi `SNAP` ile çifttir: geri yüklemenin tek doğruluk kaynağı `PRIV`'dir, böylece
- * kimlik tablosu yeniden eşlenmeden kayıpsız döner (docs/41'den bilinçli sapma, rapor).
+ * Private section of the full backup (`PRIV`, docs/41 §4.2): the save's persistent root with what
+ * does not go into the file removed (device ID, entitlement cache, purchase records, undo, Recycle Bin).
+ * Island data is duplicated with `SNAP`: `PRIV` is the single source of truth for restore, so the
+ * ID table comes back losslessly without remapping (a deliberate deviation from docs/41, reported).
  *
- * Sürüm vektörü (docs/40 §3.4): son senkrondan beri yerel değişiklik varsa `vv[deviceId] = seq`.
+ * Version vector (docs/40 §3.4): `vv[deviceId] = seq` if there were local changes since the last sync.
  */
 export function derivePrivate(root: SaveRoot): Record<string, unknown> {
   const { deviceId, ...meta } = root.meta;

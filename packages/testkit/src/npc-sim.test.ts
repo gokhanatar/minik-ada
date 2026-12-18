@@ -46,13 +46,13 @@ describe("adadan yol bulma ızgarası", () => {
     expect(cost(nav, -8, -8)).toBe(pathing.COST.GRASS);
     expect(cost(nav, 8, 0)).toBe(0);
     expect(cost(nav, -9, 0)).toBe(0);
-    expect(place(s, "deco.prop.crate_01", 8, 8).ok).toBe(true); // hücre (0,0) merkezi
-    expect(place(s, "deco.plant.flower_01", 40, 8).ok).toBe(true); // hücre (2,0)
+    expect(place(s, "deco.prop.crate_01", 8, 8).ok).toBe(true); // center of cell (0,0)
+    expect(place(s, "deco.plant.flower_01", 40, 8).ok).toBe(true); // cell (2,0)
     const dirty = pathing.refreshIslandNav(nav, s.getRoot(), content);
     expect(dirty.length).toBeGreaterThan(0);
     expect(cost(nav, 0, 0)).toBe(0);
     expect(cost(nav, 2, 0)).toBe(pathing.COST.PLANT);
-    // Kaldırınca geri açılır.
+    // It opens again once removed.
     const crate = s.getRoot().islands[0]!.objects.find((o) => s.getRoot().idTable[o[1]] === "deco.prop.crate_01")![0];
     s.dispatch({ type: "island.removeObjects", payload: { uids: [crate] } });
     pathing.refreshIslandNav(nav, s.getRoot(), content);
@@ -135,7 +135,7 @@ describe("NPC simülasyonu", () => {
       expect(start.target.cell).toEqual(end.target.cell);
       if (start.state === "Traveling") expect(start.cell).toEqual(prevEnd.cell);
       else expect(start.cell).toEqual(end.cell);
-      // Aynı (npc, gün, dilim) -> aynı hedef.
+      // Same (npc, day, slot) -> same target.
       expect(npc.npcPoseAt(root, npc.createNpcSim(content), key, clockAt(3, 5000))!.target).toEqual(start.target);
     }
   });
@@ -153,7 +153,7 @@ describe("NPC simülasyonu", () => {
     let frame = jumped;
     for (let i = 0; i < 400 && frame.some((a) => a.state === "Traveling"); i++) frame = npc.npcSimulate(root, sim, 4, { clock: clockAt(4, 1000 + (i + 1) * 1000) });
     expect(frame.every((a) => a.state !== "Traveling")).toBe(true);
-    // Görünmeyen (taze sim) aynı saatte doğrudan hedefinde başlar.
+    // An unseen one (fresh sim) starts directly at its target at the same hour.
     const fresh = npc.npcSimulate(root, npc.createNpcSim(content), 0, { clock: clockAt(4, npc.SLOT_MS - 1) });
     expect(fresh.every((a) => a.state !== "Traveling")).toBe(true);
   });
@@ -166,7 +166,7 @@ describe("NPC simülasyonu", () => {
     expect(sim.actors.size).toBe(0);
     const capped = npc.npcSimulate(root, sim, 1, { animatedMax: 2 });
     expect(capped.filter((a) => a.animated).length).toBeLessThanOrEqual(2);
-    // İstek taşıyan önceliklidir.
+    // The one carrying a request has priority.
     const awake = capped.filter((a) => a.state !== "Asleep");
     if (awake.some((a) => a.hasRequest)) expect(capped.find((a) => a.hasRequest)!.animated).toBe(true);
   });
@@ -197,7 +197,7 @@ describe("NPC simülasyonu", () => {
     const s = town();
     const sim = npc.createNpcSim(content);
     const before = npc.npcSimulate(s.getRoot(), sim, 0, { clock: clockAt(2, 2000) });
-    // Bir NPC'nin hedefini sandıkla kapat: yeni adımda başka hedef ya da yeniden yol.
+    // Block an NPC's target with a chest: on the next step, another target or a new path.
     const t = before.find((a) => a.state === "Traveling") ?? before[0]!;
     expect(place(s, "deco.prop.crate_01", t.target.cell[0] * 16 + 8, t.target.cell[1] * 16 + 8).ok).toBe(true);
     const nav = pathing.buildIslandNav(s.getRoot(), content);

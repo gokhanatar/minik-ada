@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mutfak tezgahı: kapaklı dolap gövdesi, taş tezgah, bir yanda evye ve musluk, öbür yanda ocak gözleri.
+// Kitchen counter: cabinet body with doors, stone countertop, sink and tap on one side, stove burners on the other.
 export default defineRecipe({
   id: "deco.table.kitchen_counter_01",
   kitVer: 1,

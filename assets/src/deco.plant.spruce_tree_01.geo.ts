@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ladin: dar ve uzun, dört koyu yeşil kat, yuvarlatılmış sivri tepe.
+// Spruce: narrow and tall, four dark green tiers, rounded pointed top.
 export default defineRecipe({
   id: "deco.plant.spruce_tree_01",
   kitVer: 1,

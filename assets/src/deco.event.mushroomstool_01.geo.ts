@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mantar tabure: kalın krem sap, düz tepeli benekli kırmızı şapka; üstüne oturulur (Hasat Şenliği).
+// Mushroom stool: thick cream stem, flat-topped red cap with spots; can be sat on (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.mushroomstool_01",
   kitVer: 1,

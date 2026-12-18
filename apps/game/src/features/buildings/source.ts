@@ -1,9 +1,9 @@
 import type { buildingPanel as P } from "@minik/ui";
 
 /**
- * Bina paneline verilen kaynak (panel sözleşmesi `BuildingSource`, packages/ui/.../building/model.ts).
- * Depo her değiştiğinde görünüm yeniden hesaplanır; yalnızca gerçekten değiştiyse abonelere gider.
- * Saf: depo ve dünya eylemleri dışarıdan verilir (testte taslak).
+ * The source handed to the building panel (panel contract `BuildingSource`, packages/ui/.../building/model.ts).
+ * The view is recomputed whenever the store changes; it is sent to subscribers only if it actually changed.
+ * Pure: the store and world actions are injected (a stub in tests).
  */
 
 export interface BuildingSourceDeps {
@@ -32,7 +32,7 @@ export function createBuildingSource(d: BuildingSourceDeps): BuildingSourceImpl 
     }
     return cur;
   };
-  // Depoya yalnızca abone varken bağlı kalınır (panel kapalıyken her işlemde hesaplanmaz).
+  // Stays connected to the store only while there are subscribers (no recomputation on every transaction while the panel is closed).
   let off: (() => void) | null = null;
   const detach = () => {
     off?.();

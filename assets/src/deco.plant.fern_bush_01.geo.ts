@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Eğrelti otu: ortadan dışa ve yukarı açılan uzun yassı yapraklar, ortada kıvrık filiz.
+// Fern: long flat fronds spreading out and up from the center, a curled fiddlehead in the middle.
 export default defineRecipe({
   id: "deco.plant.fern_bush_01",
   kitVer: 1,

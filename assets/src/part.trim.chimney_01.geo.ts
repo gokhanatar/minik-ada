@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, faceCenterSockets, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Baca: tuğla kare baca / yuvarlak boru / şapkalı kare baca. Yükseklik ve kesit tutamaçlı.
-// Üstte duman deliği (Canlandır "parçacık saç"), altta düz soket.
+// Chimney: square brick chimney / round pipe / square chimney with a cap. Height and section have
+// handles. Smoke hole on top (Animate "emit particles"), flat socket at the bottom.
 export default defineRecipe({
   id: "part.trim.chimney_01",
   kitVer: 1,

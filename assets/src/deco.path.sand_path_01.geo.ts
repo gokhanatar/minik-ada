@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kum yol (hücre çizimi): bal tonlu ince taban, rüzgarın çizdiği yumuşak kum dalgacıkları.
+// Sand path (cell-drawn): thin honey-toned base with soft sand ripples drawn by the wind.
 export default defineRecipe({
   id: "deco.path.sand_path_01",
   kitVer: 1,

@@ -1,30 +1,30 @@
 /**
- * Varyant planı: bir temel reçetenin parametre ızgarası + renk kanalı ekseninden, sırayla denenecek aday
- * listesi üretir (docs/16 aile / seçenek). Saf ve belirleyicidir: aynı reçete aynı sırayı verir.
+ * Variant plan: from a base recipe's parameter grid + color channel axis, generates the list of candidates to
+ * try in order (docs/16 family / option). Pure and deterministic: the same recipe gives the same order.
  *
- * Eksenler: (1) şekil parametreleri (boy, uzunluk, form, sayı, aksesuar), (2) reçetenin kendi `tone`
- * parametresi (desen / vurgu rengi), (3) baskın ton kanalının yeniden renklendirilmesi. Önce tek hamleler
- * eksenler arası dönüşümlü sıralanır, sonra şekil x renk bileşimleri gelir. Görsel etkisi olmayan
- * (aynı mesh özeti), oran hatası veren ya da üçgen bütçesini aşan aday hiç üretilmez.
+ * Axes: (1) shape parameters (height, length, form, count, accessory), (2) the recipe's own `tone`
+ * parameter (pattern / accent color), (3) recoloring the dominant tone channel. Single moves come first,
+ * alternating between axes, then shape x color combinations. A candidate with no visual effect
+ * (same mesh digest), a proportion error or over the triangle budget is never generated.
  */
 import { dominantTones, resolveParams, runRecipe, TRI_BUDGET, type Mesh, type Recipe } from "@minik/geo";
 import { auditRecipe, measureMesh } from "../proportions";
 import { axisFor, TONE_TR } from "./labels";
 
 export interface Planned {
-  /** Temel varsayılandan farklı parametreler (yalnız sapmalar). */
+  /** Parameters that differ from the base default (deviations only). */
   params: Record<string, number>;
-  /** Yeniden renklendirilen kanal tonu (palet sütunu); yoksa mesh'in kendi tonu. */
+  /** Recolored channel tone (palette column); the mesh's own tone if absent. */
   color?: number;
-  /** Ad parçaları (sıfatlar), sırayla. */
+  /** Name parts (adjectives), in order. */
   labels: string[];
-  /** Şekil / ton hamlesinin mesh özeti (renksiz); aynı özet + renk tekrar edilmez. */
+  /** Mesh digest of the shape / tone move (colorless); the same digest + color is not repeated. */
   hash: string;
-  /** Mesh'in pişirildiği baskın ton sütunu. */
+  /** The dominant tone column the mesh was baked with. */
   baked: number;
 }
 
-/** Malzemeye göre yeniden renklendirme tonları (palet sütunu, TONES sırası). Oyuncu zaten her nesneyi boyayabilir; bunlar hazır seçeneklerdir. */
+/** Recolor tones by material (palette column, TONES order). The player can already paint any object; these are ready-made options. */
 const RECOLOR: Record<string, readonly number[]> = {
   wood: [1, 2, 0, 7, 5, 8, 11, 9],
   stone: [10, 1, 7, 5, 8, 3, 9, 2],
@@ -39,9 +39,9 @@ const RECOLOR: Record<string, readonly number[]> = {
 const MAX_CANDIDATES = 48;
 
 export interface Plan {
-  /** Şekil + ton tek hamlelerinin sayısı (aile zenginliği). */
+  /** Number of single shape + tone moves (family richness). */
   singles: number;
-  /** Sırayla denenecek adaylar (tembel). */
+  /** Candidates to try in order (lazy). */
   candidates(): Generator<Planned>;
 }
 
@@ -49,7 +49,7 @@ interface Single {
   params: Record<string, number>;
   labels: string[];
   hash: string;
-  /** Hamlenin mesh'inin baskın ton sütunu. */
+  /** The dominant tone column of the move's mesh. */
   dom: number;
 }
 
@@ -59,7 +59,7 @@ const rangeOf = (s: { min: number; max: number; step: number }): number[] => {
   return out;
 };
 
-/** Hamle sırası: varsayılandan en uzak değer önce (en ayırt edilebilir olan). */
+/** Move order: the value farthest from the default first (the most distinguishable). */
 const byDistance = (values: number[], dflt: number): number[] => [...values].sort((a, b) => Math.abs(b - dflt) - Math.abs(a - dflt) || a - b);
 
 function ok(recipe: Recipe, params: Record<string, number>, mesh: Mesh, tris: number): boolean {
@@ -113,7 +113,7 @@ export function planVariants(recipe: Recipe, material: string, category: string)
     if (list.length) shapeLists.push(list);
   }
 
-  // Şekil hamleleri parametreler arası dönüşümlü.
+  // Shape moves alternate between parameters.
   const shapes: Single[] = [];
   for (let i = 0; shapes.length < shapeLists.reduce((n, l) => n + l.length, 0); i++) for (const l of shapeLists) if (l[i]) shapes.push(l[i]!);
 
@@ -123,7 +123,7 @@ export function planVariants(recipe: Recipe, material: string, category: string)
     singles: shapes.length + toneList.length,
     *candidates() {
       let n = 0;
-      // 1) tek hamleler: şekil, ton, renk dönüşümlü
+      // 1) single moves: shape, tone, color in rotation
       const colorSingles: Planned[] = palette.map((c) => ({ params: {}, color: c, labels: [TONE_TR[c]!], hash: baseRun.hash, baked: baseDom[0]! }));
       const shapeSingles: Planned[] = shapes.map((s) => ({ params: s.params, labels: s.labels, hash: s.hash, baked: s.dom }));
       const toneSingles: Planned[] = toneList.map((s) => ({ params: s.params, labels: s.labels, hash: s.hash, baked: s.dom }));
@@ -134,7 +134,7 @@ export function planVariants(recipe: Recipe, material: string, category: string)
           if (p && n++ < MAX_CANDIDATES) yield p;
         }
       }
-      // 2) bileşimler: şekil / ton hamlesi x renk (renk, hamlenin kendi baskın tonundan farklı olmalı)
+      // 2) combinations: shape / tone move x color (the color must differ from the move's own dominant tone)
       for (const c of palette) {
         for (const s of [...shapeSingles, ...toneSingles]) {
           if (s.baked === c || n >= MAX_CANDIDATES) continue;
@@ -146,7 +146,7 @@ export function planVariants(recipe: Recipe, material: string, category: string)
   };
 }
 
-/** Grafem sayısı (i18n `graphemeLength` ile aynı ölçü). */
+/** Grapheme count (same measure as i18n `graphemeLength`). */
 export function graphemes(s: string): number {
   return [...new Intl.Segmenter("tr", { granularity: "grapheme" }).segment(s)].length;
 }
@@ -154,7 +154,7 @@ export function graphemes(s: string): number {
 const lowerTr = (s: string): string => s.toLocaleLowerCase("tr");
 const upperFirst = (s: string): string => s.charAt(0).toLocaleUpperCase("tr") + s.slice(1);
 
-/** "<Sıfat> <sıfat> <aile adı>" en çok `max` grafem; sığmazsa aile adının baş sözcüklerini sırayla atar. */
+/** "<Adjective> <adjective> <family name>" at most `max` graphemes; if it does not fit, drops the family name's leading words in turn. */
 export function composeName(labels: readonly string[], baseName: string, max = 20): string | null {
   const adj = labels.map((l, i) => (i === 0 ? l : lowerTr(l))).join(" ");
   const words = lowerTr(baseName).split(" ");

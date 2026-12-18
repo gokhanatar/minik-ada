@@ -2,9 +2,9 @@ import { drawing, type Store } from "@minik/core";
 import type * as T from "@minik/ui/editor-tools";
 
 /**
- * Resim Tahtası mantığı (docs/14 §3.8): 64x64 palet indeksli tuval, tahta içi geri al (30 vuruş),
- * simetri, damga. Tahta açıkken kayda hiçbir şey yazılmaz; Tamam'da tek komut grubu
- * (`drawing.create` + `drawing.save` + `drawing.attach`, bir geri al adımı) gider, Vazgeç'te hiçbiri.
+ * Drawing Board logic (docs/14 §3.8): 64x64 palette-indexed canvas, in-board undo (30 strokes),
+ * symmetry, stamp. Nothing is written to the save while the board is open; on Done a single command group
+ * (`drawing.create` + `drawing.save` + `drawing.attach`, one undo step) is sent, on Cancel none.
  */
 
 export const UNDO_MAX = 30;
@@ -25,7 +25,7 @@ export class BoardSession {
   constructor(
     private readonly store: Store,
     private readonly target: { creation: number; pid: number },
-    /** Parçada önceden baskı varsa üzerinde düzenlenir. */
+    /** If the part already has a print, it is edited in place. */
     initial: Int16Array | null,
   ) {
     if (initial) this.pixels = initial.slice();
@@ -52,14 +52,14 @@ export class BoardSession {
     if (this.undoStack.length > UNDO_MAX) this.undoStack.shift();
   }
 
-  /** 16. renk reddedilir: en çok 15 renk (docs/14 §3.8); tuval o vuruşta değişmez. */
+  /** A 16th color is rejected: at most 15 colors (docs/14 §3.8); the canvas does not change on that stroke. */
   private tooMany(px: Int16Array): boolean {
     return drawing.colorsOf(px).length > drawing.MAX_COLORS;
   }
 
   stroke(points: ReadonlyArray<readonly [number, number]>, end: boolean): void {
     const clamp = (n: number) => Math.max(0, Math.min(drawing.DRAWING_SIZE - 1, Math.round(n)));
-    // Sayısal olmayan nokta (yerleşimsiz tuval) vuruşa girmez: Bresenham sonsuza dek döner.
+    // Non-numeric points (canvas not laid out) do not enter the stroke: Bresenham would loop forever.
     const add = points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [clamp(p[0]), clamp(p[1])] as const);
     if (this.tool === "fill") {
       if (add.length === 0 || this.base) return;
@@ -77,7 +77,7 @@ export class BoardSession {
         this.base = this.pixels;
         this.pts = [];
       }
-      // Damga: vuruş başına tek basış (ilk nokta); fırça/silgi: tüm noktalar.
+      // Stamp: a single press per stroke (first point); brush/eraser: all points.
       this.pts = this.tool === "stamp" ? (this.pts.length === 0 ? [add[0]!] : this.pts) : [...this.pts, ...add];
       const spec: drawing.StrokeSpec = {
         color: this.tool === "eraser" ? null : this.color,
@@ -118,7 +118,7 @@ export class BoardSession {
     return drawing.colorsOf(this.pixels).length === 0;
   }
 
-  /** Tamam: boş tuval hiçbir şey yazmaz. Çizim yaratılır, kaydedilir, parçaya basılır (tek geri al). */
+  /** Done: an empty canvas writes nothing. The drawing is created, saved and stamped onto the part (single undo). */
   commit(): boolean {
     if (this.isEmpty()) return true;
     const data = drawing.encodeDrawing(this.pixels);

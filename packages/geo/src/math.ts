@@ -1,6 +1,6 @@
 export type Vec2 = readonly [number, number];
 export type Vec3 = readonly [number, number, number];
-/** Satır öncelikli 4x4 matris (16 eleman). */
+/** Row-major 4x4 matrix (16 elements). */
 export type Mat4 = readonly number[];
 
 export const DEG = Math.PI / 180;
@@ -31,7 +31,7 @@ export const v2 = {
     const l = Math.hypot(a[0], a[1]);
     return l > 0 ? [a[0] / l, a[1] / l] : [1, 0];
   },
-  /** Yolun sağ tarafı: CCW çokgende ve torna profilinde dış normal. */
+  /** Right side of the path: the outward normal in a CCW polygon and in a lathe profile. */
   right: (t: Vec2): Vec2 => [t[1], -t[0]],
   rotate(a: Vec2, rad: number): Vec2 {
     const c = Math.cos(rad);
@@ -70,7 +70,7 @@ export const mat4 = {
     }
     return o;
   },
-  /** Euler derece; uygulama sırası Z, X, sonra Y (yaw en son). */
+  /** Euler degrees; applied in the order Z, X, then Y (yaw last). */
   euler(rot: Vec3): Mat4 {
     return mat4.mul(mat4.rotY(rot[1]), mat4.mul(mat4.rotX(rot[0]), mat4.rotZ(rot[2])));
   },
@@ -86,7 +86,7 @@ export const mat4 = {
     const g = (i: number) => m[i] ?? 0;
     return g(0) * (g(5) * g(10) - g(6) * g(9)) - g(1) * (g(4) * g(10) - g(6) * g(8)) + g(2) * (g(4) * g(9) - g(5) * g(8));
   },
-  /** Normal dönüşümü için üst 3x3'ün ters-devriği (satır öncelikli 9 eleman). */
+  /** Inverse transpose of the upper 3x3 for transforming normals (9 elements, row-major). */
   normalMatrix(m: Mat4): number[] {
     const g = (i: number) => m[i] ?? 0;
     const a = g(0), b = g(1), c = g(2), d = g(4), e = g(5), f = g(6), h = g(8), i = g(9), k = g(10);
@@ -101,12 +101,12 @@ export const mat4 = {
     const I = a * e - b * d;
     const det = a * A + b * B + c * C;
     const inv = det !== 0 ? 1 / det : 0;
-    // ters matrisin devriği = kofaktör matrisi / det
+    // transpose of the inverse = cofactor matrix / det
     return [A * inv, B * inv, C * inv, D * inv, E * inv, F * inv, G * inv, H * inv, I * inv];
   },
 };
 
-/** Tohumlu, belirleyici rastgele sayı üreteci [0, 1). */
+/** Seeded, deterministic random number generator [0, 1). */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -139,7 +139,7 @@ export function hashBytes(bytes: Uint8Array, seed = 0x811c9dc5): number {
 
 export const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
 
-/** Tohumlu, sürekli 3B değer gürültüsü [-1, 1]. */
+/** Seeded, continuous 3D value noise [-1, 1]. */
 export function valueNoise3(x: number, y: number, z: number, seed: number): number {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   const xf = x - xi, yf = y - yi, zf = z - zi;

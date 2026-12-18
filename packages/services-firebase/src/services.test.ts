@@ -12,7 +12,7 @@ import { FirebaseSocialService } from "./social";
 import { mapError } from "./errors";
 import { LocalSocialService } from "@minik/services";
 
-/** Betiklenebilir çalışma zamanı: çağrı kaydı + hazır yanıtlar. */
+/** Scriptable runtime: call log + canned responses. */
 function stub(opts: { uid?: string | null; anonymous?: boolean } = {}) {
   const log: { name: CallableName; data: unknown }[] = [];
   const replies = new Map<CallableName, unknown>();
@@ -122,7 +122,7 @@ describe("FirebaseAccountService", () => {
     s.replies.set("consentRequest", { state: "pending_verification" });
     const c = await a.requestConsent({ cloudSave: true, friends: false, stickers: false, publish: false });
     expect(c.ok && c.value.state).toBe("pending");
-    // Tel sözleşmesi adları (docs/33 §4): servis `friends` -> `friendsVisit`.
+    // Wire contract names (docs/33 §4): service `friends` -> `friendsVisit`.
     expect(s.log[0]).toEqual({ name: "consentRequest", data: { playerId: "p1", features: { cloudSave: true, friendsVisit: false, receiveStickers: false, publishPlans: false } } });
     expect(a.getState()).toBe("guest");
     s.replies.set("accountLink", { playerId: "p2", rekeyed: true, hadCloudSave: true });
@@ -196,10 +196,10 @@ describe("FirebaseSocialService", () => {
     const created = await soc.createPairingToken();
     expect(created.ok).toBe(true);
     const payload = created.ok ? created.value.payload : "";
-    // QR içeriği oyuncu kimliği/ad taşımaz (docs/29 §4): yalnızca eşleşme belgesi kimliği + belirteç.
+    // The QR content carries no player ID/name (docs/29 §4): only the pairing document ID + a token.
     expect(JSON.parse(payload)).toEqual({ v: 1, t: "pair", pid: "pr1", tok: "tok1", exp: 9 });
     expect(await soc.redeemPairingToken(payload)).toEqual({ ok: true, value: { pairingId: "pr1", mark: [4, 5, 6], host: { nick: host.nick, emblem: [1, 2, 3] } } });
-    // Belge oluşturan sosyal çağrılar `requestId` taşır (docs/40 §3.10).
+    // Social calls that create documents carry a `requestId` (docs/40 §3.10).
     expect(s.log[1]).toEqual({ name: "pairingRedeem", data: { requestId: expect.stringMatching(/^pr-[A-Za-z0-9_-]{8,}$/), pairingId: "pr1", token: "tok1" } });
     expect(await soc.redeemPairingToken("mnk:abc")).toMatchObject({ ok: false, error: { code: "invalid" } });
     expect(await soc.confirmPairing("pr1", ["4", "5", "6"])).toEqual({ ok: true, value: { id: "r1", fromPlayerId: "p9" } });
@@ -285,7 +285,7 @@ describe("FirebaseSocialService: plan yayını (B4)", () => {
       ["planAAAA3", "rejected", "name", null],
     ]);
     expect(s.log).toEqual([{ name: "planList", data: { scope: "mine" } }]);
-    // Şemaya uymayan yanıt (ham ret kodu sızıntısı) sessizce kabul edilmez.
+    // A response that does not match the schema (a leaked raw rejection code) is not silently accepted.
     s.replies.set("planList", { items: [{ planId: "planAAAA1", ownerId: "p1", status: "rejected", audience: "friends", parts: 0, publishedAt: 1, reason: "name_blocked" }] });
     expect(await soc.listPublishedPlans()).toMatchObject({ ok: false, error: { code: "internal" } });
     expect(await make(stub({ uid: null })).listPublishedPlans()).toEqual({ ok: true, value: [] });
@@ -337,14 +337,14 @@ describe("FirebaseSocialService: plan yayını (B4)", () => {
     expect(r.ok && r.value.week).toBe(7);
     expect(r.ok && r.value.items.map((i) => [i.entryId, i.mine ?? false, i.received ?? null, i.owner?.emblem ?? null])).toEqual([["e1", false, null, [1, 2, 3]], ["e2", true, [1, 4], [1, 2, 3]]]);
     expect(s.log).toEqual([{ name: "showcaseList", data: { scope: "week" } }]);
-    // Onay yok: başkasının vitrini boş, sunucuya gidilmez; "mine" yine sorulur.
+    // No consent: others' showcase is empty and the server is not called; "mine" is still queried.
     const s2 = stub();
     s2.replies.set("showcaseList", { week: 7, items: [] });
     expect(await make(s2, granted({ friends: false })).listShowcase("week")).toEqual({ ok: true, value: { week: 0, items: [] } });
     expect(s2.log).toHaveLength(0);
     expect((await make(s2, granted({ friends: false })).listShowcase("mine")).ok).toBe(true);
     expect(s2.log).toEqual([{ name: "showcaseList", data: { scope: "mine" } }]);
-    // Sıralama/puan alanı içeren yanıt reddedilir (sessiz uyumsuzluk yok).
+    // A response containing a ranking/score field is rejected (no silent mismatch).
     s.replies.set("showcaseList", { week: 7, items: [{ ...item, score: 9 }] });
     expect(await make(s).listShowcase("week")).toMatchObject({ ok: false, error: { code: "internal" } });
     expect(await make(stub({ uid: null })).listShowcase("week")).toEqual({ ok: true, value: { week: 0, items: [] } });
@@ -470,7 +470,7 @@ describe("CdnContentService", () => {
     expect(await c.checkForUpdates()).toEqual({ ok: true, value: { available: true } });
     const got = await c.ensurePack("evt");
     expect(got.ok && got.value.bytes).toEqual(evPack);
-    // Bozuk CDN baytı reddedilir.
+    // Corrupt CDN bytes are rejected.
     s.bytes.set(`https://cdn.test/content/1.1.0/packs/${h}.pack`, new TextEncoder().encode("tampered"));
     const c2 = make(s);
     await c2.checkForUpdates();
@@ -502,7 +502,7 @@ describe("onay akışı (VPC) ve idempotency: istemci", () => {
     const r = await a.requestConsent(FEATURES, { parentContact: "anne@ornek.com" });
     expect(r).toEqual({ ok: true, value: { state: "pending", features: { cloudSave: false, friends: false, stickers: false, publish: false }, vpc: { sessionId: "vpc_1", expiresAt: 99, url: null } } });
     expect(s.log[0]).toEqual({ name: "consentRequest", data: { playerId: "p1", features: { cloudSave: true, friendsVisit: true, receiveStickers: false, publishPlans: false }, parentContact: "anne@ornek.com" } });
-    // Bekleyen onayla hiçbir özellik açık değil.
+    // With consent pending, no feature is enabled.
     expect(consent.allows("friends")).toBe(false);
   });
 
@@ -521,7 +521,7 @@ describe("onay akışı (VPC) ve idempotency: istemci", () => {
     s.replies.set("consentRequest", { state: "pending_verification", session: { id: "vpc_1", expiresAt: 5, url: null } });
     expect((await a.requestConsent(FEATURES)).ok).toBe(true);
     expect(s.log.map((x) => x.name)).toEqual(["accountLink", "profileActivate", "consentRequest"]);
-    // Yalnızca bant (+ kaba ülke) gider: doğum tarihi/yaş alanı yok.
+    // Only the band (+ coarse country) is sent: no date of birth/age field.
     expect((s.log[0]!.data as { profile: object }).profile).toEqual({ ageBand: "13_15", nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3], country: "DE" });
     s.log.length = 0;
     await a.requestConsent(FEATURES);
@@ -564,7 +564,7 @@ describe("onay akışı (VPC) ve idempotency: istemci", () => {
     expect((await soc.createPairingToken()).ok).toBe(true);
     expect(s.log).toHaveLength(2);
     expect((s.log[0]!.data as { requestId: string }).requestId).toBe((s.log[1]!.data as { requestId: string }).requestId);
-    // Kalıcı ret (yetki): yeniden denenmez.
+    // Permanent rejection (permission): not retried.
     s.log.length = 0;
     s.rt.calls.call = async (name, data) => {
       s.log.push({ name, data });
@@ -572,7 +572,7 @@ describe("onay akışı (VPC) ve idempotency: istemci", () => {
     };
     expect(await soc.createPairingToken()).toMatchObject({ ok: false, error: { code: "consent_required" } });
     expect(s.log).toHaveLength(1);
-    // Her mantıksal işlem yeni kimlik üretir.
+    // Every logical operation generates a new ID.
     s.rt.calls.call = async (name, data) => {
       s.log.push({ name, data });
       return { code: "ABCDEFGH", expiresAt: 9 };
@@ -592,7 +592,7 @@ describe("FirebaseModerationService", () => {
     const m = make(s);
     expect(await m.checkName("a@b.com", "tr")).toEqual({ ok: true, value: "local_blocked" });
     expect(s.log).toHaveLength(0);
-    // Tek tel sözleşmesi: istek `{kind, text, locale}`; yanıt `{status, category}` (sunucuyla ayni sema).
+    // Single wire contract: request `{kind, text, locale}`; response `{status, category}` (same schema as the server).
     s.replies.set("moderationCheck", { status: "pending", category: null });
     expect(await m.checkName("Minik", "tr")).toEqual({ ok: true, value: "pending" });
     expect(s.log[0]).toEqual({ name: "moderationCheck", data: { kind: "name", text: "Minik", locale: "tr" } });
@@ -641,7 +641,7 @@ describe("FirstPartyAnalytics", () => {
     const s = stub();
     const a = make(s, { allowed: true, band: "adult" });
     for (let i = 0; i < 450; i++) a.track("home_island_open", { n: i });
-    await a.flush(); // yanıt yok -> hata, kuyruk korunur
+    await a.flush(); // no response -> error, the queue is kept
     expect(s.log).toHaveLength(1);
     s.replies.set("analyticsIngest", {});
     s.log.length = 0;
@@ -662,10 +662,10 @@ describe("ebeveyn alanı: sosyal listeler, engel, veri hakları (B3)", () => {
     const r = await soc.listPendingRequests();
     expect(r).toEqual({ ok: true, value: [{ id: "r1", fromPlayerId: "p1", other: { nick: card.nick, emblem: [1, 2, 3], nickText: "Ayşe" }, side: "from", mineApproved: false, theirApproved: true, needsParent: true, expiresAt: 99 }] });
     expect(s.log[0]).toEqual({ name: "friendRequestList", data: {} });
-    // Sunucu yanıtı sözleşmeye uymazsa servis hatası değil belge yoluna düşer.
+    // If the server response does not match the contract, it falls back to the document path instead of a service error.
     s.replies.set("friendRequestList", { items: [{ requestId: "r1" }] });
     expect(await soc.listPendingRequests()).toEqual({ ok: true, value: [] });
-    // Onay yoksa sunucuya gidilmez.
+    // Without consent the server is not called.
     const closed = stub();
     expect(await social(closed, granted({ friends: false })).listPendingRequests()).toEqual({ ok: true, value: [] });
     expect(closed.log).toHaveLength(0);
@@ -766,10 +766,10 @@ describe("ebeveyn alanı: sosyal listeler, engel, veri hakları (B3)", () => {
     expect(await a.cancelDeletion("del-1")).toEqual({ ok: true, value: undefined });
     expect(s.log[1]).toEqual({ name: "deletionCancel", data: { requestId: "del-1" } });
     expect(a.getState()).not.toBe("deletion_pending");
-    // `immediate` istemciden pencereyi kısaltamaz: istek gövdesinde yoktur.
+    // `immediate` cannot shorten the window from the client: it is not in the request body.
     await a.requestDeletion("account", true);
     expect(s.log[2]!.data).not.toHaveProperty("immediate");
-    // Yeniden açılışta durum belgeden okunur.
+    // On reopening, the status is read from the document.
     s.docs.set("accounts/u1", { profiles: ["p1"], deletion: { state: "requested", requestId: "del-1" } });
     s.docs.set("deletionRequests/del-1", { uid: "u1", state: "requested", executeAfter: 55 });
     expect(await a.getDeletionStatus()).toEqual({ ok: true, value: { state: "requested", requestId: "del-1", executeAfter: 55 } });
@@ -788,14 +788,14 @@ describe("ebeveyn alanı: sosyal listeler, engel, veri hakları (B3)", () => {
       if (left-- > 0) throw new PortError("functions/failed-precondition", "no_account");
       return { playerId: "p1", rekeyed: false, hadCloudSave: false };
     };
-    // `linkWithParent` onay ister: onay verilmiş sayılır.
+    // `linkWithParent` requires consent: consent is treated as granted.
     const consent = new ConsentCache();
     consent.set({ state: "granted", features: { cloudSave: true, friends: false, stickers: false, publish: false } });
     const b = new FirebaseAccountService({ runtime: s.rt, playerId: "p1", deviceId: "d1", consent, parentIdentity: async (provider) => ({ provider, idToken: "t" }) });
     expect(await b.linkWithParent("google")).toEqual({ ok: true, value: { playerId: "p1", rekeyed: false, hadCloudSave: false } });
     expect(seen).toHaveLength(3);
     expect(new Set(seen).size).toBe(3);
-    // Başka bir sunucu reddi yeniden denenmez.
+    // Any other server rejection is not retried.
     seen.length = 0;
     s.rt.calls.call = async (_n, data) => {
       seen.push((data as { requestId: string }).requestId);

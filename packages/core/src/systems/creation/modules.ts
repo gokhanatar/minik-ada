@@ -2,9 +2,9 @@ import type { Creation } from "@minik/schema";
 import { MODULE_DEPTH_MAX, moduleIds } from "./model";
 
 /**
- * İç içe modüller (docs/14 §3.10): bir yaratım başka bir yaratımın parçası olabilir.
- * Derinlik <= 3 (sokak -> ev -> pencere; yaprak yaratım derinliği 1), döngü yasak.
- * Denetim "modül ekle" anında tüm bağımlılık grafında DFS ile yapılır; atalar da sayılır.
+ * Nested modules (docs/14 §3.10): a creation can be a part of another creation.
+ * Depth <= 3 (street -> house -> window; a leaf creation has depth 1), cycles forbidden.
+ * The check runs at "add module" time with a DFS over the whole dependency graph; ancestors count too.
  */
 
 type Extra = readonly [host: number, child: number] | undefined;
@@ -16,7 +16,7 @@ function children(byId: ReadonlyMap<number, Creation>, id: number, extra: Extra)
   return out;
 }
 
-/** Yaratımın modül derinliği; döngüde Infinity. */
+/** Module depth of the creation; Infinity on a cycle. */
 export function moduleDepth(byId: ReadonlyMap<number, Creation>, id: number, extra?: Extra, memo = new Map<number, number>(), stack = new Set<number>()): number {
   const hit = memo.get(id);
   if (hit !== undefined) return hit;
@@ -29,7 +29,7 @@ export function moduleDepth(byId: ReadonlyMap<number, Creation>, id: number, ext
   return d;
 }
 
-/** `hostId` içine `moduleId` örneği eklenebilir mi; değilse neden kodu. */
+/** Whether a `moduleId` instance can be added inside `hostId`; otherwise a reason code. */
 export function embedIssue(byId: ReadonlyMap<number, Creation>, hostId: number, moduleId: number): string | null {
   const m = byId.get(moduleId);
   if (!m) return "unknown_module";
@@ -45,7 +45,7 @@ export function embedIssue(byId: ReadonlyMap<number, Creation>, hostId: number, 
   return null;
 }
 
-/** Yaratımı modül olarak kullanan yaratımlar. */
+/** Creations that use this creation as a module. */
 export function usersOf(byId: ReadonlyMap<number, Creation>, id: number): number[] {
   const out: number[] = [];
   for (const c of byId.values()) if (c.id !== id && c.parts.some((t) => t[1] === -id)) out.push(c.id);

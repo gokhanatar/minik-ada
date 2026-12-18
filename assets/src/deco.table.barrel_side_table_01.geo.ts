@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Fıçı sehpa: şişkin ahşap fıçı, iki metal çember, üstte taşan yuvarlak tabla.
+// Barrel side table: bulging wooden barrel, two metal hoops, overhanging round top.
 export default defineRecipe({
   id: "deco.table.barrel_side_table_01",
   kitVer: 1,

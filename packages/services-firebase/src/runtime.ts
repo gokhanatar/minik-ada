@@ -20,8 +20,8 @@ import type { FirebaseRuntimeConfig } from "./config";
 import { PortError, type AuthPort, type CallableName, type CallPort, type DocData, type DocPort, type FilePort, type ParentIdentity, type Runtime } from "./ports";
 
 /**
- * Firebase modüler SDK (v10+) -> dar portlar. SDK'ya dokunan TEK dosya burasıdır; oyun bu paketi
- * yalnızca dinamik içe aktarma ile yükler (docs/40 K12: 1.0 paketinde üçüncü taraf SDK yok).
+ * Firebase modular SDK (v10+) -> narrow ports. This is the ONLY file that touches the SDK; the game loads this
+ * package only through a dynamic import (docs/40 K12: no third-party SDK in the 1.0 bundle).
  */
 
 const codeOf = (e: unknown): string => (typeof e === "object" && e !== null && typeof (e as { code?: unknown }).code === "string" ? (e as { code: string }).code : "internal");
@@ -52,7 +52,7 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
   const name = cfg.appName ?? (emu ? "minik-emulator" : "[DEFAULT]");
   const app = getApps().find((a) => a.name === name) ?? initializeApp(cfg.firebase, name);
 
-  // App Check: tüm ürünlerde zorunlu kip (docs/40 §3.10); ürün çağrılarından ÖNCE kurulur.
+  // App Check: enforced mode on all products (docs/40 §3.10); set up BEFORE any product calls.
   const provider = c.provider === "custom" ? new CustomProvider({ getToken: c.getToken }) : new ReCaptchaEnterpriseProvider(c.provider === "recaptcha_enterprise" ? c.siteKey : "debug");
   const appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
 
@@ -87,7 +87,7 @@ export function createFirebaseRuntime(cfg: FirebaseRuntimeConfig): FirebaseRunti
         const r = await linkWithCredential(user, cred);
         return { uid: r.user.uid, existing: false };
       } catch (e) {
-        // Kimlik başka hesapta kayıtlı: o ebeveyn hesabına gir (ikinci cihaz / yeniden kurulum).
+        // The identity is registered to another account: sign in to that parent account (second device / reinstall).
         if (codeOf(e) === "auth/credential-already-in-use") {
           const r = await wrap(() => signInWithCredential(auth, cred));
           return { uid: r.user.uid, existing: true };

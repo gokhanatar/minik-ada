@@ -1,18 +1,18 @@
 /**
- * Kamera düzeneği (docs/18): saf matematik, Babylon bilmez. İstenen poz girdiyle değişir,
- * sınırlar burada uygulanır; anlık poz kritik sönümlü yayla istenene yaklaşır.
- * Kare başına tahsis yapmaz (havuzlu vektörler).
+ * Camera rig (docs/18): pure math, knows nothing of Babylon. The desired pose changes with input,
+ * limits are applied here; the current pose approaches the desired one with a critically damped spring.
+ * No per-frame allocation (pooled vectors).
  */
 
 export interface Pose {
   tx: number;
   ty: number;
   tz: number;
-  /** derece; 0..360 sarmalı */
+  /** degrees; wraps 0..360 */
   yaw: number;
-  /** derece; yatayla açı */
+  /** degrees; angle from horizontal */
   tilt: number;
-  /** metre */
+  /** meters */
   dist: number;
 }
 
@@ -21,7 +21,7 @@ export interface Bounds {
   maxX: number;
   minZ: number;
   maxZ: number;
-  /** Ada çevrel küre yarıçapı (en yüksek nesne dahil), m. */
+  /** Radius of the island's bounding sphere (including the tallest object), m. */
   radius: number;
 }
 
@@ -33,7 +33,7 @@ export interface Viewport {
 export type CameraMode = "island" | "build" | "overview";
 
 export interface RigOptions {
-  fovV?: number; // derece
+  fovV?: number; // degrees
   dMin?: number;
   tiltMin?: number;
   tiltMax?: number;
@@ -63,7 +63,7 @@ export interface Ray {
   d: Vec3;
 }
 
-/** Kritik sönümlü yay, kapalı biçim (docs/18 §3.4). */
+/** Critically damped spring, closed form (docs/18 §3.4). */
 export function smooth(x: number, v: number, target: number, T: number, dt: number): [number, number] {
   const w = 2 / T;
   const e = Math.exp(-w * dt);
@@ -101,9 +101,9 @@ export class CameraRig {
   mode: CameraMode = "island";
   reducedMotion = false;
   yawSnap = false;
-  /** Kamera takibi: kullanıcı kamerayı elle oynatınca durur, yeni özne ya da `resumeFollow` ile sürer. */
+  /** Camera follow: stops when the user moves the camera manually, resumes with a new subject or `resumeFollow`. */
   followPaused = false;
-  /** Durgun mu (docs/18 §3.10): render matrisleri yeniden hesaplamayabilir. */
+  /** Whether it is at rest (docs/18 §3.10): rendering can skip recomputing matrices. */
   still = false;
 
   private readonly fovV: number;
@@ -124,7 +124,7 @@ export class CameraRig {
     this.terrain = o.terrainHeight ?? (() => 0);
   }
 
-  // ---- sınırlar ----
+  // ---- limits ----
 
   dMax(): number {
     const aspect = this.viewport.width / Math.max(1, this.viewport.height);
@@ -163,9 +163,9 @@ export class CameraRig {
     d.ty = this.terrain(d.tx, d.tz);
   }
 
-  // ---- ekran ışını ----
+  // ---- screen ray ----
 
-  /** Ekran noktasından dünyaya ışın (sol el, y yukarı; Babylon ile aynı). */
+  /** Ray from a screen point into the world (left-handed, y up; same as Babylon). */
   screenRay(px: number, py: number, pose: Pose = this.desired): Ray {
     const pos = cameraPosition(pose, this.ray.o);
     const fx = pose.tx - pos.x;
@@ -176,13 +176,13 @@ export class CameraRig {
     f.x = fx / fl;
     f.y = fy / fl;
     f.z = fz / fl;
-    // sağ = yukarı x ileri (sol el)
+    // right = up x forward (left-handed)
     let rx = f.z;
     let rz = -f.x;
     const rl = Math.hypot(rx, rz) || 1;
     rx /= rl;
     rz /= rl;
-    // kamera yukarısı = ileri x sağ (sağ = (rx, 0, rz))
+    // camera up = forward x right (right = (rx, 0, rz))
     const u = this.tmpB;
     u.x = f.y * rz;
     u.y = f.z * rx - f.x * rz;
@@ -202,7 +202,7 @@ export class CameraRig {
     return this.ray;
   }
 
-  /** Işının y = h düzlemiyle kesişimi; ufkun üstündeyse null. */
+  /** Intersection of the ray with the plane y = h; null if above the horizon. */
   groundPoint(px: number, py: number, h = this.desired.ty, pose: Pose = this.desired): { x: number; z: number } | null {
     const r = this.screenRay(px, py, pose);
     if (r.d.y > -1e-4) return null;
@@ -210,7 +210,7 @@ export class CameraRig {
     return { x: r.o.x + r.d.x * t, z: r.o.z + r.d.z * t };
   }
 
-  // ---- niyetler ----
+  // ---- intents ----
 
   beginGesture(): void {
     this.fingerDown = true;
@@ -251,7 +251,7 @@ export class CameraRig {
     while (s.length > 2 && this.clock - s[0]!.t > 0.08) s.shift();
   }
 
-  /** Parmağın altındaki zemin noktası parmakla birlikte kalır (docs/18 §3.5). */
+  /** The ground point under the finger stays with the finger (docs/18 §3.5). */
   pan(fromPx: number, fromPy: number, toPx: number, toPy: number): void {
     const a = this.groundPoint(fromPx, fromPy);
     const b = this.groundPoint(toPx, toPy);
@@ -262,7 +262,7 @@ export class CameraRig {
       dx = a.x - b.x;
       dz = a.z - b.z;
     } else {
-      // Ufkun üstü: nominal hız.
+      // Above the horizon: nominal speed.
       const yaw = this.desired.yaw * DEG;
       const sx = (toPx - fromPx) * nominal;
       const sy = (toPy - fromPy) * nominal;
@@ -285,7 +285,7 @@ export class CameraRig {
     this.followPaused = false;
   }
 
-  /** Dünya noktasının ekran konumu (CSS px, `screenRay`'in tersi); kameranın arkasındaysa null. */
+  /** Screen position of a world point (CSS px, inverse of `screenRay`); null if behind the camera. */
   project(x: number, y: number, z: number, pose: Pose = this.desired): { x: number; y: number } | null {
     const pos = cameraPosition(pose, this.tmpPos);
     const fx = pose.tx - pos.x;
@@ -312,8 +312,9 @@ export class CameraRig {
   }
 
   /**
-   * Özneyi rahat çerçevede tutar (docs/18 §3.8 deseni): ekranın ortadaki ~%60 x %36'lık kutusundan
-   * çıkarsa hedef yumuşakça kayar (T ~ 0.3 sn); mesafe, yaw ve eğim değişmez. Kare başına çağrılır.
+   * Keeps the subject comfortably framed (docs/18 §3.8 pattern): if it leaves the central ~60% x 36%
+   * box of the screen, the target slides gently (T ~ 0.3 s); distance, yaw and pitch stay unchanged.
+   * Called once per frame.
    */
   follow(x: number, y: number, z: number, dt: number): void {
     if (this.followPaused || this.fingerDown || this.flight || this.mode === "overview") return;
@@ -327,12 +328,12 @@ export class CameraRig {
     this.pan(s.x, s.y, s.x + (tx - s.x) * k, s.y + (ty - s.y) * k);
   }
 
-  /** Ekran ortasında piksel başına dünya metresi. */
+  /** World meters per pixel at the center of the screen. */
   worldPerPixel(): number {
     return (2 * this.desired.dist * Math.tan((this.fovV * DEG) / 2)) / this.viewport.height;
   }
 
-  /** Çimdik: orta noktanın altındaki zemin noktası ekranda sabit kalır. */
+  /** Pinch: the ground point under the midpoint stays fixed on screen. */
   zoom(scale: number, atPx: number, atPy: number): void {
     if (!(scale > 0) || !Number.isFinite(scale)) return;
     const before = this.groundPoint(atPx, atPy);
@@ -346,14 +347,14 @@ export class CameraRig {
     }
   }
 
-  /** Burma: dönme merkezi orta noktanın altındaki zemin noktası. */
+  /** Twist: the pivot is the ground point under the midpoint. */
   yaw(radians: number, atPx: number, atPy: number): void {
     const pivot = this.groundPoint(atPx, atPy) ?? { x: this.desired.tx, z: this.desired.tz };
     const deg = -radians / DEG;
     const a = deg * DEG;
     const ox = this.desired.tx - pivot.x;
     const oz = this.desired.tz - pivot.z;
-    // yaw artınca kamera saat yönünde döner; hedef pivot etrafında aynı açıyla döner
+    // as yaw increases the camera turns clockwise; the target rotates around the pivot by the same angle
     this.desired.tx = pivot.x + ox * Math.cos(a) + oz * Math.sin(a);
     this.desired.tz = pivot.z - ox * Math.sin(a) + oz * Math.cos(a);
     this.desired.yaw += deg;
@@ -361,7 +362,7 @@ export class CameraRig {
     this.sample();
   }
 
-  /** İki parmak dikey: yukarı sürükleme kamerayı tepeye kaldırır (0.25 derece / dp). */
+  /** Two-finger vertical: dragging up raises the camera toward overhead (0.25 degrees / dp). */
   tilt(dyPx: number): void {
     this.desired.tilt -= 0.25 * dyPx;
     this.clampDesired();
@@ -383,7 +384,7 @@ export class CameraRig {
     this.fly({ tx: focusX, ty: this.terrain(focusX, focusZ), tz: focusZ, yaw: 45, tilt: 40, dist: 18 }, 0.45);
   }
 
-  /** Odakla: nesne çevrel küresi görünür pencerenin kısa kenarının %60'ı; asla uzaklaştırmaz. */
+  /** Focus: the object's bounding sphere fills 60% of the visible window's short edge; never zooms out. */
   focus(x: number, y: number, z: number, radius: number | null): void {
     let dist = this.desired.dist * 0.6;
     if (radius !== null) {
@@ -428,7 +429,7 @@ export class CameraRig {
     this.clampDesired();
   }
 
-  // ---- kare güncellemesi ----
+  // ---- frame update ----
 
   update(dtIn: number): Pose {
     const dt = Math.min(DT_MAX, Math.max(0, dtIn));
@@ -475,7 +476,7 @@ export class CameraRig {
     [ln, v.lnDist] = smooth(ln, v.lnDist, Math.log(d.dist), T_ZOOM * k, dt);
     c.dist = Math.exp(ln);
 
-    // Durgunluk eşiği: 1 mm / 0.01 derece.
+    // Rest threshold: 1 mm / 0.01 degrees.
     const near =
       Math.abs(c.tx - d.tx) < 1e-3 &&
       Math.abs(c.tz - d.tz) < 1e-3 &&
@@ -490,14 +491,14 @@ export class CameraRig {
       this.still = false;
     }
 
-    // Zemin koruması: kamera arazinin 0.5 m altına inemez; eğim yükseltilir (anlık değerde).
+    // Ground guard: the camera cannot go below 0.5 m under the terrain; pitch is raised (on the current value).
     for (let i = 0; i < 16; i++) {
       const p = cameraPosition(c, this.tmpPos);
       if (p.y >= this.terrain(p.x, p.z) + 0.5 || c.tilt >= 89) break;
       c.tilt = Math.min(89, c.tilt + 2);
     }
 
-    // Sonsuz değer koruması.
+    // Guard against infinite values.
     if (![c.tx, c.ty, c.tz, c.yaw, c.tilt, c.dist].every(Number.isFinite)) {
       Object.assign(c, DEFAULT_POSE);
       Object.assign(d, DEFAULT_POSE);

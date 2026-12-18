@@ -1,4 +1,4 @@
-// Sakla / envantere al (docs/35 §3.14 #23)
+// Store / move to inventory (docs/35 §3.14 #23)
 import { accent, clay, kblok, kutu, part } from "../grammar/motifs.ts";
 import { arrow } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

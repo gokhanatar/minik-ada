@@ -10,9 +10,9 @@
   import { TONES } from "../../icons/shapes";
   import { cleanCode, EMPTY_WORLD, isWorldSource, tabIcon, type PlanPreview, type WorldTab, type WorldView } from "./model";
 
-  // Dünya (docs/66 İP-12, docs/29 §3.1): Örnek Adalar, Plan kodu içe/dışa aktarma (ebeveyn kapısı
-  // arkasında), Haftalık tema, Etkinlik dükkânı ve Anılar. Kapalı bayraklı alt sekmeler
-  // (Arkadaşlar, Harita, Keşfet) görünümde yoktur. Yazısız tamamlanabilir; hedefler 64 dp.
+  // World (docs/66 İP-12, docs/29 §3.1): Sample Islands, Blueprint code import/export (behind the parent
+  // gate), weekly theme, event shop and Memories. Sub-tabs behind disabled flags
+  // (Friends, Map, Discover) are not in the view. Completable without text; targets are 64 dp.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isWorldSource(args["source"]) ? args["source"] : null));
@@ -25,7 +25,7 @@
   let tab = $state<WorldTab>(untrack(() => ((args["tab"] as WorldTab | undefined) ?? "islands")));
   const current = $derived(view.tabs.includes(tab) ? tab : (view.tabs[0] ?? "islands"));
 
-  // Plan kodu
+  // Blueprint code
   let exported = $state<{ id: number; code: string } | null>(null);
   let draft = $state("");
   let preview = $state.raw<PlanPreview | null>(null);
@@ -173,7 +173,7 @@
         {/if}
       </div>
       {#if source?.openOnline && source.onlineAvailable?.("publish")}
-        <!-- Çevrim içi katman devredeyken yer tutucunun yerini gerçek akış alır (Planlar > Yayınla). -->
+        <!-- When the online layer is active, the real flow replaces the placeholder (Blueprints > Publish). -->
         <div class="row" data-online-row="plans"><IconButton icon="icon.world.share" size={TARGET} variant="confirm" label={m.t("ui.online.publish.title")} onpress={() => source.openOnline?.("publish")} /></div>
       {:else if m.soonOn}
         <div class="row" data-soon-row="plans"><SoonButton id="publish" size={TARGET} /></div>
@@ -188,7 +188,7 @@
   {:else if current === "theme"}
     <div class="pane" data-pane="theme">
       {#if source?.openOnline && source.onlineAvailable?.("showcase")}
-        <!-- Haftalık vitrin (B5): o haftanın teması için plan/fotoğraf gönder; puan ve sıralama yok. -->
+        <!-- Weekly showcase (B5): submit a blueprint/photo for that week's theme; no score or ranking. -->
         <div class="row" data-online-row="showcase"><IconButton icon="icon.world.theme" size={TARGET} variant="confirm" label={m.t("ui.online.showcase.title")} onpress={() => source.openOnline?.("showcase")} /></div>
       {/if}
       {#if thisWeek}
@@ -246,7 +246,7 @@
   {/if}
 
   {#if source?.openOnline && source.onlineAvailable?.("guestbook")}
-    <!-- Alt satır: "Ziyaretçi defteri" yer tutucusu çevrim içi katmanda gerçek defter ekranına bağlanır. -->
+    <!-- Bottom row: the "Ziyaretçi defteri" ("Guestbook") placeholder links to the real guestbook screen in the online layer. -->
     <div class="row soon-row" data-online-row="bottom">
       <IconButton icon="icon.world.guestbook" size={TARGET} label={m.t("ui.online.guestbook.title")} onpress={() => source.openOnline?.("guestbook")} />
     </div>

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Pazar (docs/24 §3.10-3.11): enflasyon valfi, döngü sınırı, dönen tüccar, geri al. */
+/** Market (docs/24 §3.10-3.11): inflation valve, cycle limit, traveling merchant, undo. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -40,7 +40,7 @@ const sell = (s: Store, id: string, n: number) => s.dispatch({ type: "market.sel
 const buy = (s: Store, id: string, n = 1) => s.dispatch({ type: "market.buy", payload: { id, n } });
 const code = (r: { ok: boolean; code?: string }) => (r.ok ? "ok" : r.code);
 
-/** Pazar L1 kurulu ada (AS 13). İstenirse seviye doğrudan yükseltilir (yükseltme zinciri building testlerinde). */
+/** An island with Market L1 built (AS 13). If requested, the level is raised directly (the upgrade chain is in the building tests). */
 function withMarket(level = 1): Store {
   const s = newGameStore(content);
   reachAs(s, 13);
@@ -73,7 +73,7 @@ describe("Pazar: satış (malzeme -> Sikke)", () => {
     const s = withMarket();
     grant(s, WOOD, 100);
     const unit = market.sellUnit(content, s.getRoot(), WOOD);
-    // AS 13, odun v = 2: 2 * 1,2^12 * 0,25 = 4,458 -> 5.
+    // AS 13, wood v = 2: 2 * 1.2^12 * 0.25 = 4.458 -> 5.
     expect(unit).toBe(5);
     const before = economyBalance(s.getRoot(), SIKKE);
     const r = sell(s, WOOD, 100);
@@ -82,7 +82,7 @@ describe("Pazar: satış (malzeme -> Sikke)", () => {
     expect(economyBalance(s.getRoot(), SIKKE)).toBe(before + 500);
     expect(economyBalance(s.getRoot(), WOOD)).toBe(0);
     expect(r.events.find((e) => e.type === "market.sold")?.data).toMatchObject({ id: WOOD, n: 100 });
-    // Satış Emek Puanı vermez (docs/24 §3.8).
+    // Selling grants no Effort Points (docs/24 §3.8).
     expect(r.events.some((e) => e.type === "economy.granted")).toBe(true);
   });
 
@@ -104,7 +104,7 @@ describe("Pazar: satış (malzeme -> Sikke)", () => {
     expect(economyBalance(s.getRoot(), SIKKE)).toBe(economyBalance(before, SIKKE));
     expect(redo(s).ok).toBe(true);
     expect(economyBalance(s.getRoot(), WOOD)).toBe(0);
-    // Kazanılan Sikke artık yoksa satışın geri alınması durur; yığın bozulmaz.
+    // If the earned Coins are no longer there, undoing the sale stops; the stack is not corrupted.
     const root = s.getRoot();
     const six = String(root.idTable.indexOf(SIKKE));
     const broke = new Store(createRegistry(), { ...root, wallet: { ...root.wallet, currencies: { ...root.wallet.currencies, [six]: 0 } } }, { dev: true, content });
@@ -122,7 +122,7 @@ describe("Pazar: alım (Sikke -> malzeme, döngü başına sınır)", () => {
     const s = withMarket(3);
     grant(s, SIKKE, 5000);
     const unit = market.buyUnit(content, s.getRoot(), WOOD);
-    expect(unit).toBe(36); // 2 * 8,916 * 2 = 35,66 -> 36
+    expect(unit).toBe(36); // 2 * 8.916 * 2 = 35.66 -> 36
     expect(unit / market.sellUnit(content, s.getRoot(), WOOD)).toBeGreaterThan(7);
     const before = economyBalance(s.getRoot(), SIKKE);
     expect(buy(s, WOOD, 5).ok).toBe(true);
@@ -137,7 +137,7 @@ describe("Pazar: alım (Sikke -> malzeme, döngü başına sınır)", () => {
     expect(code(buy(s, WOOD, 1))).toBe("shelf_empty");
     expect(buy(s, METAL, 6).ok).toBe(true);
     expect(code(buy(s, METAL, 1))).toBe("shelf_empty");
-    // Saat değil oynama: 149 EP yetmez, 150. EP rafı yeniler (K15).
+    // Play, not the clock: 149 EP is not enough, the 150th EP restocks the shelf (K15).
     const ep = s.getRoot().inventory.effort?.total ?? 0;
     const toNext = 150 - (ep % 150);
     effort(s, toNext - 1);
@@ -145,14 +145,14 @@ describe("Pazar: alım (Sikke -> malzeme, döngü başına sınır)", () => {
     effort(s, 1);
     const shelf = market.marketShelf(s.getRoot(), content);
     expect(shelf.find((r) => r.id === WOOD)?.left).toBe(20);
-    // Alınmayan stok birikmez: iki döngü geçse de raf 20.
+    // Unbought stock does not accumulate: even after two cycles the shelf is 20.
     effort(s, 300);
     expect(market.marketShelf(s.getRoot(), content).find((r) => r.id === WOOD)?.left).toBe(20);
   });
 
   it("depo tavanını aşan alım reddedilir; Sikke yetmezse reddedilir; ret iz bırakmaz", () => {
     const s = withMarket(3);
-    grant(s, WOOD, 25); // L0 depo tavanı 30
+    grant(s, WOOD, 25); // Storehouse L0 cap is 30
     grant(s, SIKKE, 10_000);
     expect(code(buy(s, WOOD, 6))).toBe("storage_full");
     const poor = withMarket(3);
@@ -175,7 +175,7 @@ describe("Pazar: alım (Sikke -> malzeme, döngü başına sınır)", () => {
     expect(redo(s).ok).toBe(true);
     expect(market.marketShelf(s.getRoot(), content).find((r) => r.id === WOOD)?.left).toBe(0);
     expect(economyBalance(s.getRoot(), WOOD)).toBe(20);
-    // Alınan malzeme kullanıldıysa (stok yok) geri al durur.
+    // If the bought material was used (no stock), undo stops.
     const root = s.getRoot();
     const wix = String(root.idTable.indexOf(WOOD));
     const used = new Store(createRegistry(), { ...root, inventory: { ...root.inventory, materials: { ...root.inventory.materials, [wix]: 3 } } }, { dev: true, content });
@@ -191,9 +191,9 @@ describe("Pazar: dönen tüccar", () => {
     expect(a).toHaveLength(3);
     expect(new Set(a.map((t) => t.id)).size).toBe(3);
     expect(market.traderOffer(s.getRoot(), content)).toEqual(a);
-    // Aynı tohum ve döngü -> aynı raf (ayrı kopya).
+    // Same seed and cycle -> same shelf (a separate copy).
     expect(market.traderOffer(withMarket(2).getRoot(), content)).toEqual(a);
-    // Fiyat r5(80 * g(AS) * 2,5): AS 13 -> 200 * 8,916 = 1783 -> 1785.
+    // Price r5(80 * g(AS) * 2.5): AS 13 -> 200 * 8.916 = 1783 -> 1785.
     expect(a[0]!.price).toBe(1785);
     const seen = new Set(a.map((t) => t.id).join(","));
     for (let i = 0; i < 6; i++) {

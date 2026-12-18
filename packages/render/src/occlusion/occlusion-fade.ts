@@ -10,10 +10,10 @@ import type { ShadowCasters } from "../objects/shadow-casters";
 import { pickOccluders, type Box, type Candidate, type V3 } from "./pick-occluders";
 
 /**
- * Engel soluklaştırma (docs/18 §3.9). Nesneler chunk mesh'inde birleşik olduğundan engel nesne
- * chunk'ta gizlenir ve tekil, yarı saydam mesh olarak çizilir (SelectionView ile aynı canlı nesne
- * deseni). 100 ms'de bir hesap; kaybolan engel 200 ms gecikmeyle geri dolar (yanıp sönme yok).
- * Yaratım kopyaları (instanced) solmaz.
+ * Occluder fading (docs/18 §3.9). Since objects are merged into the chunk mesh, an occluding object
+ * is hidden in the chunk and drawn as a single semi-transparent mesh (the same live-object pattern as
+ * SelectionView). Computed every 100 ms; an occluder that clears fills back in after a 200 ms delay
+ * (no flicker). Creation copies (instanced) do not fade.
  */
 
 const ALPHA = 0.28;
@@ -23,13 +23,13 @@ const TICK_S = 0.1;
 const LINGER_S = 0.2;
 
 export interface FadeSubject {
-  /** Dünya konumu (m), nesnenin ortası. */
+  /** World position (m), the center of the object. */
   x: number;
   y: number;
   z: number;
-  /** Öznenin kendi nesne kimliği (taşınan/seçili); engel sayılmaz. */
+  /** The subject's own object ID (carried/selected); never counted as an occluder. */
   uid: number | null;
-  /** Yarım boyut (m): örnek noktaların yayılımı. */
+  /** Half size (m): spread of the sample points. */
   radius?: number;
 }
 
@@ -69,14 +69,14 @@ export class OcclusionFade {
     if (b === undefined) {
       const sp = this.content.get<{ spatial?: { visualBounds?: { min: number[]; size: number[] }; layer?: number } }>(ref)?.spatial;
       const vb = sp?.visualBounds;
-      // Zemin kaplamaları (katman 0-1) engel olmaz.
+      // Ground coverings (layers 0-1) are never occluders.
       b = !vb || (sp?.layer ?? 2) <= 1 ? null : { min: [vb.min[0]!, vb.min[1]!, vb.min[2]!], max: [vb.min[0]! + vb.size[0]!, vb.min[1]! + vb.size[1]!, vb.min[2]! + vb.size[2]!] };
       this.refBounds.set(ref, b);
     }
     return b;
   }
 
-  /** Nesnenin dünya kutusu (m): yerel kutunun köşeleri ölçek ve yaw ile döner. */
+  /** World box of the object (m): the corners of the local box rotate with scale and yaw. */
   private boxOf(t: IslandObjectTuple, root: SaveRoot): Box | null {
     let box = this.boxes.get(t);
     if (box !== undefined) return box;
@@ -113,7 +113,7 @@ export class OcclusionFade {
     return box;
   }
 
-  /** Kare başına çağrılır; `subject` yoksa her şey geri dolar. */
+  /** Called once per frame; without a `subject`, everything fills back in. */
   update(dt: number, cam: V3, subject: FadeSubject | null): void {
     if (!this.enabled) subject = null;
     this.clock += dt;
@@ -160,7 +160,7 @@ export class OcclusionFade {
     }
     for (const e of [...this.entries.values()]) {
       if (want.has(e.uid)) continue;
-      // Engel olmaktan çıktı: 200 ms bekle, sonra geri dol.
+      // No longer occluding: wait 200 ms, then fill back in.
       e.wanted = this.clock - e.lastSeen < LINGER_S;
       const gone = !root || !(root.islands[0]?.objects ?? []).includes(e.tuple);
       if (gone && !e.wanted) this.drop(e);

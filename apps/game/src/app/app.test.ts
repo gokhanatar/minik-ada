@@ -15,7 +15,7 @@ describe("GameLoop", () => {
     for (let i = 0; i < 10; i++) loop.frame(0.05, i * 50);
     expect(frames).toBe(10);
     expect(ticks).toEqual([1, 2]);
-    loop.frame(60, 0); // arka plandan dönüş: en çok 4 tik
+    loop.frame(60, 0); // return from background: at most 4 ticks
     expect(ticks.length).toBe(6);
     expect(loop.playMs).toBe(10 * 50 + 250);
     off();

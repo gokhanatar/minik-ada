@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kutu çalı çit (hücre çizimi): hücreyi dolduran budanmış tombul yeşil blok, üstünde açık tonlu yastık.
+// Box hedge (cell-drawn): a chubby, clipped green block filling the cell with a lighter cushion on top.
 export default defineRecipe({
   id: "deco.fence.box_hedge_01",
   kitVer: 1,

@@ -3,21 +3,22 @@ import { buildPrintAtlas, OverlayCollector, overlayBuffers, partOverlays, setTri
 import { bounds, cullInterior, paint, roundedBox, runRecipe, stand, toneColor, TONES, uvToCell, type Bounds, type Detail, type Mesh as GeoMesh, type Recipe } from "@minik/geo";
 
 /**
- * Yaratım pişirme (plan §4.9, docs/14 §3.17.2): core `flattenCreation` çıktısı parça
- * reçeteleriyle mesh'e çevrilir, statik parçalar tek pişmiş mesh'te birleşir (palet atlası tek
- * materyal olduğundan "materyal başına" = tek küme), iç yüzeyler ayıklanır; LOD1 ve gölge vekili
- * üretilir. Hareketli (Canlandır) parçalar ayrı düğüm olarak kalır, LOD1'de statiğe gömülür.
+ * Creation baking (plan §4.9, docs/14 §3.17.2): the core `flattenCreation` output is turned into a
+ * mesh via the part recipes, static parts merge into a single baked mesh (since the palette atlas is
+ * a single material, "per material" = one cluster), and interior faces are culled; LOD1 and a shadow
+ * proxy are generated. Moving (Animate) parts stay as separate nodes and are folded into the static
+ * mesh in LOD1.
  *
- * Saf ve belirleyicidir (Babylon yok): Web Worker'da da ana iş parçacığında da aynı çıktıyı verir.
- * Çıktı geo sarımındadır (sağ el); sahneye yüklerken `flippedIndices` kullanılır (bkz. merge.ts).
+ * Pure and deterministic (no Babylon): gives the same output in a Web Worker and on the main thread.
+ * Output uses geo winding (right-handed); `flippedIndices` is used when loading into the scene (see merge.ts).
  */
 
 export const BAKER_VERSION = 2;
 
-/** Core tamsayı uzayı: 1 hücre = 16 U = 1 m (objects/coords ile aynı; worker paketi küçük kalsın diye kopya). */
+/** Core integer space: 1 cell = 16 U = 1 m (same as objects/coords; duplicated to keep the worker bundle small). */
 const M_PER_U = 1 / 16;
 const DEG = Math.PI / 180;
-/** LOD1'de atılan küçük parça: sınır küresi yarıçapı < 3 U. */
+/** Small part dropped in LOD1: bounding sphere radius < 3 U. */
 const LOD1_MIN_RADIUS_M = 3 * M_PER_U;
 const SHADOW_BOX_MAX = 24;
 
@@ -26,46 +27,46 @@ export interface PartRecipes {
 }
 
 export interface MovingNode {
-  /** Üst yaratımdan yaprağa pid yolu (FlatPart.path). */
+  /** pid path from the top creation to the leaf (FlatPart.path). */
   path: number[];
-  /** Düğüm pivotu (m, yaratım pivotuna göre). */
+  /** Node pivot (m, relative to the creation pivot). */
   pos: [number, number, number];
-  /** Düğüm yaw'ı (derece, core yönü). */
+  /** Node yaw (degrees, core convention). */
   yaw: number;
-  /** Düğüm yerel mesh'i: ölçek + tilt uygulanmış, yaw/öteleme uygulanmamış. */
+  /** Node local mesh: scale + tilt applied, yaw/translation not applied. */
   mesh: GeoMesh;
-  /** Canlandır davranışları (render animasyonu; düğüm başına en çok 2). */
+  /** Animate behaviors (render animation; at most 2 per node). */
   motion: FlatMotion[];
-  /** Düğüm yerel kutusu: [merkez x, taban y, merkez z, orta y] (m). */
+  /** Node local box: [center x, base y, center z, mid y] (m). */
   pivot: [number, number, number, number];
-  /** Aç/kapa menteşesi: düğüm yerelinde dikey eksenin (x, z) konumu (m). */
+  /** Open/close hinge: (x, z) position of the vertical axis in node-local space (m). */
   hinge: [number, number];
-  /** Düğümün baskı/desen bindirmeleri (düğüm yerelinde). */
+  /** The node's print/pattern overlays (in node-local space). */
   overlay: OverlaySet;
 }
 
 export interface BakedCreation {
   key: string;
-  /** Statik küme, LOD0, iç yüzeyleri ayıklanmış. */
+  /** Static cluster, LOD0, with interior faces culled. */
   lod0: GeoMesh;
-  /** Statik + hareketli (dinlenme hâli), LOD1 reçeteleri, küçük parçalar atılmış. */
+  /** Static + moving (at rest), LOD1 recipes, small parts dropped. */
   lod1: GeoMesh;
-  /** Gölge vekili: <= 24 kutu. */
+  /** Shadow proxy: <= 24 boxes. */
   shadow: GeoMesh;
   moving: MovingNode[];
-  /** Statik kümenin baskı/desen bindirmeleri (LOD0'da çizilir). */
+  /** Print/pattern overlays of the static cluster (drawn in LOD0). */
   overlay: OverlaySet;
-  /** Baskı atlası (256x256 RGBA); baskı yoksa null. */
+  /** Print atlas (256x256 RGBA); null if there are no prints. */
   atlas: Uint8Array | null;
   tris: { lod0: number; lod1: number; shadow: number; moving: number; culled: number; overlay: number };
-  /** LOD0 statik + hareketli birleşik sınır kutusu (m). Parça yoksa sıfır kutu. */
+  /** Combined LOD0 static + moving bounding box (m). Zero box if there are no parts. */
   bounds: Bounds;
 }
 
 export interface BakeOptions {
-  /** Parça reçetesinin varsayılan renk indeksleri (yeniden renklendirmenin kaynağı). */
+  /** Default color indices of the part recipe (the source for recoloring). */
   defaults?: (recipeId: string) => readonly number[] | undefined;
-  /** İç yüzey ayıklama (varsayılan açık). */
+  /** Interior face culling (on by default). */
   cull?: boolean;
 }
 
@@ -73,7 +74,7 @@ const EMPTY: GeoMesh = { positions: new Float32Array(0), normals: new Float32Arr
 
 const triCount = (m: GeoMesh) => m.indices.length / 3;
 
-/** Palet indeksi (docs/14 §3.7: 12 ton x 4 değer; indeks = ton*4 + değer-1) -> atlas hücresi. */
+/** Palette index (docs/14 §3.7: 12 hues x 4 values; index = hue*4 + value-1) -> atlas cell. */
 export function paletteIndexCell(ix: number): { cx: number; cy: number } | null {
   if (!Number.isInteger(ix) || ix < 0 || ix >= TONES.length * 4) return null;
   return toneColor(TONES[Math.floor(ix / 4)]!, ((ix % 4) + 1) as 1 | 2 | 3 | 4);
@@ -82,8 +83,8 @@ export function paletteIndexCell(ix: number): { cx: number; cy: number } | null 
 const BAND_ROWS = [0, 4, 12];
 
 /**
- * Kanal yeniden renklendirme: reçetenin varsayılan kanal rengi (A/B/D bandı) oyuncunun rengine
- * taşınır; UV yalnızca palet hücresi değiştirir (doku/materyal üretilmez, K13).
+ * Channel recoloring: the recipe's default channel color (A/B/D band) is moved to the player's color;
+ * only the UV changes palette cell (no texture/material is generated, K13).
  */
 export function recolorMesh(m: GeoMesh, from: readonly number[], to: readonly number[]): GeoMesh {
   const map = new Map<number, [number, number]>();
@@ -112,7 +113,7 @@ export function recolorMesh(m: GeoMesh, from: readonly number[], to: readonly nu
   return changed ? { ...m, uvs } : m;
 }
 
-/** Core tilt'i eksen permütasyonudur (geom.ts `tiltV`); hepsi dönmedir (sarım korunur). */
+/** Core tilt is an axis permutation (geom.ts `tiltV`); all are rotations (winding is preserved). */
 function tiltV(t: number, x: number, y: number, z: number): [number, number, number] {
   switch (t) {
     case 1:
@@ -130,7 +131,7 @@ function tiltV(t: number, x: number, y: number, z: number): [number, number, num
   }
 }
 
-/** Ölçek (çeyrek; reçete parametresi değilse) + tilt; tilt sonrası taban eski tabana oturtulur. */
+/** Scale (quarter units; unless it is a recipe parameter) + tilt; after the tilt the base is set back onto the old base. */
 function localXf(m: GeoMesh, s: readonly [number, number, number], tilt: number): GeoMesh {
   const uniform = s[0] === s[1] && s[1] === s[2];
   if (s[0] === 1 && uniform && tilt === 0) return m;
@@ -174,7 +175,7 @@ function localXf(m: GeoMesh, s: readonly [number, number, number], tilt: number)
   return { ...m, positions: pos, normals: nrm };
 }
 
-/** Yaw (derece, core yönü: x' = x cos + z sin, z' = z cos - x sin) + öteleme (m). */
+/** Yaw (degrees, core convention: x' = x cos + z sin, z' = z cos - x sin) + translation (m). */
 function placeInto(dst: { p: Float32Array; n: Float32Array; uv: Float32Array; ix: Uint32Array; v: number; i: number }, m: GeoMesh, pos: readonly [number, number, number], yawDeg: number): void {
   const c = Math.cos(yawDeg * DEG);
   const s = Math.sin(yawDeg * DEG);
@@ -208,7 +209,7 @@ interface Placed {
   yaw: number;
 }
 
-/** Yerleştirilmiş parçaları tek mesh'e birleştirir (geo sarımı korunur). */
+/** Merges placed parts into a single mesh (geo winding is preserved). */
 export function mergePlaced(list: readonly Placed[]): GeoMesh {
   let nv = 0;
   let ni = 0;
@@ -224,12 +225,12 @@ export function mergePlaced(list: readonly Placed[]): GeoMesh {
   return { positions: dst.p, normals: dst.n, uvs: dst.uv, indices: dst.ix, marks: [], bevelMin };
 }
 
-/** Reçetesi olmayan / yer tutucu parça: gri yumuşak kutu (sessiz silme yok, plan §4.9). */
+/** Part with no recipe / placeholder: a soft gray box (no silent removal, plan §4.9). */
 function placeholderPart(): GeoMesh {
   return stand(paint(roundedBox([1, 1, 1], 0.12, { detail: 2 }), toneColor("pebble", 2)), [0, 0, 0]);
 }
 
-/** Çeyrek ölçekli kutu (12 üçgen, dışa normalli; gölge vekili için). */
+/** Quarter-scale box (12 triangles, outward normals; for the shadow proxy). */
 function boxMesh(min: readonly number[], max: readonly number[]): GeoMesh {
   const p: number[] = [];
   const n: number[] = [];
@@ -250,7 +251,7 @@ function boxMesh(min: readonly number[], max: readonly number[]): GeoMesh {
       n.push(nx, ny, nz);
       uv.push(-1, -1);
     }
-    // Dıştan bakışta saat yönü tersi (geo sarımı): normal ile çapraz çarpım aynı yönde olsun.
+    // Counterclockwise seen from outside (geo winding): the cross product points the same way as the normal.
     const e1 = [q[1]![0]! - q[0]![0]!, q[1]![1]! - q[0]![1]!, q[1]![2]! - q[0]![2]!];
     const e2 = [q[2]![0]! - q[0]![0]!, q[2]![1]! - q[0]![1]!, q[2]![2]! - q[0]![2]!];
     const cr = [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
@@ -269,8 +270,8 @@ function concat(meshes: readonly GeoMesh[]): GeoMesh {
 const Q_PARAMS = ["qx", "qy", "qz"] as const;
 
 /**
- * Pişirici: parça geometri önbelleği (anahtar reçete, parametre, ölçek, tilt, renk, ayrıntı)
- * yaratımlar arasında paylaşılır; aynı parça yüz kez kullanılsa da reçete bir kez çalışır.
+ * Baker: the part geometry cache (keyed by recipe, parameters, scale, tilt, color, detail) is shared
+ * across creations; even if the same part is used a hundred times, its recipe runs once.
  */
 export class CreationBaker {
   private readonly parts = new Map<string, GeoMesh>();
@@ -282,7 +283,7 @@ export class CreationBaker {
     private readonly maxParts = 2048,
   ) {}
 
-  /** Parçanın yerel mesh'i (ölçek + tilt + renk; yaw/öteleme yok). */
+  /** Local mesh of a part (scale + tilt + color; no yaw/translation). */
   partMesh(part: FlatPart, detail: Detail, defaults?: readonly number[]): GeoMesh {
     const { scale, tilt } = part.transform;
     const key = `${part.placeholder ? "~" : part.recipeId}|${Object.entries(part.params).map(([k, v]) => `${k}=${v}`).join(",")}|${scale.join(",")}|${tilt}|${part.colors.join(",")}|${(defaults ?? []).join(",")}|${detail}`;
@@ -314,7 +315,7 @@ export class CreationBaker {
     else {
       const given: Record<string, number> = {};
       for (const [k, v] of Object.entries(part.params)) if (k in recipe.params) given[k] = v;
-      // Eksen ölçeği reçete parametresiyse (FREE parçalar) pah gerilmez, yeniden üretilir.
+      // If the axis scale is a recipe parameter (FREE parts), the bevel is not stretched; the part is regenerated.
       if (Q_PARAMS.every((q) => q in recipe.params)) {
         given["qx"] = s[0];
         given["qy"] = s[1];
@@ -349,7 +350,7 @@ export class CreationBaker {
     for (const p of flat.parts) {
       const pl = this.placed(p, 0, opts);
       const ov = partOverlays(p, pl.mesh, atlas, p.colors.length);
-      // Düğüm mesh'i kopyalanır: worker aktarımı tamponları devreder, parça önbelleği bozulmasın.
+      // The node mesh is copied: worker transfer hands over the buffers, so the part cache must not be corrupted.
       if (p.moving) {
         const col = new OverlayCollector();
         col.add(ov, [0, 0, 0], 0);
@@ -364,7 +365,7 @@ export class CreationBaker {
     const merged0 = mergePlaced(stat);
     const lod0 = cull ? cullInterior(merged0) : merged0;
 
-    // LOD1: hareketli düğümler statiğe gömülür (uzakta animasyon yok), küçük parçalar atılır.
+    // LOD1: moving nodes are folded into the static mesh (no animation at a distance), small parts are dropped.
     const l1: Placed[] = [];
     for (const p of flat.parts) {
       const pl = this.placed(p, 1, opts);
@@ -376,7 +377,7 @@ export class CreationBaker {
     const merged1 = mergePlaced(l1);
     const lod1 = cull ? cullInterior(merged1) : merged1;
 
-    // Gölge vekili: parça kutuları (U, dışa yuvarlanmış) açgözlü birleştirmeyle <= 24 kutu.
+    // Shadow proxy: part boxes (U, rounded outward) merged greedily into <= 24 boxes.
     const boxes: Array<[number, number, number, number, number, number]> = [];
     for (const p of flat.parts) {
       const one = mergePlaced([this.placed(p, 2, opts)]);
@@ -410,13 +411,13 @@ export class CreationBaker {
   }
 }
 
-/** Statik küme + hareketli düğümler dinlenme hâlinde tek mesh (hayalet, seçim, küçük resim). */
+/** Static cluster + moving nodes at rest as a single mesh (ghost, selection, thumbnail). */
 export function restMesh(b: BakedCreation): GeoMesh {
   if (b.moving.length === 0) return b.lod0;
   return concat([b.lod0, ...b.moving.map((n) => mergePlaced([n]))]);
 }
 
-/** Yapılandırılmış klonla gelen (worker) pişmiş yaratımın aktarılabilir tamponları. */
+/** Transferable buffers of a baked creation that arrives via structured clone (worker). */
 export function bakedTransfer(b: BakedCreation): ArrayBuffer[] {
   const out = new Set<ArrayBuffer>();
   const add = (m: GeoMesh) => {

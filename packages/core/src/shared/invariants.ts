@@ -1,6 +1,6 @@
 /**
- * Durum değişmezleri (docs/46 §3.3 adım 6): tamsayı olmayan sayı, NaN, sonsuz yok.
- * Kayıt kodlayıcı da aynı denetimi kullanır (kayan nokta yazılamaz, docs/39 §3.2.1).
+ * State invariants (docs/46 §3.3 step 6): no non-integer numbers, NaN or infinity.
+ * The save encoder uses the same check (floats cannot be written, docs/39 §3.2.1).
  */
 export interface InvariantViolation {
   path: string;
@@ -26,7 +26,7 @@ export function findNonInteger(value: unknown, path = "$", depth = 0): Invariant
   return null;
 }
 
-/** Geliştirme/test derlemesinde durumu derin dondurur (yanlışlıkla mutasyonu yakalar). */
+/** Deep-freezes state in development/test builds (catches accidental mutation). */
 export function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
     Object.freeze(value);

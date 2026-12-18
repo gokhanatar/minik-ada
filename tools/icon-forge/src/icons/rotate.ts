@@ -1,11 +1,11 @@
-// Döndür (docs/35 §3.14 #40)
+// Rotate (docs/35 §3.14 #40)
 import { accent, blokShape, clay, part, shiftRecipe } from "../grammar/motifs.ts";
 import { arc, arcArrowHead } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
 const spin = [{ t: 0, e: "back" as const }, { t: 0.55, r: 90 }, { t: 0.75, r: 90, e: "inout" as const }, { t: 1 }];
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.edit.rotate",

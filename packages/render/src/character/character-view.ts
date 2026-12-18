@@ -32,9 +32,9 @@ import {
 } from "@minik/character";
 
 /**
- * Karakter görünümü (docs/13 §3.10 adım 9, docs/36): derlenmiş kıyafet tek skinned mesh + ortak
- * 24 kemikli iskelet + palet materyali (1 çizim çağrısı). Karakter verisi ab cinsinden ve sağ el
- * koordinatlıdır; kök düğüm 1/256 ölçekle metreye iner, sol el sahnede z aynalanır.
+ * Character view (docs/13 §3.10 step 9, docs/36): the compiled outfit as a single skinned mesh + shared
+ * 24-bone skeleton + palette material (1 draw call). Character data is in ab units and right-handed
+ * coordinates; the root node scales down to meters by 1/256, z is mirrored in the left-handed scene.
  */
 export class CharacterView {
   readonly root: TransformNode;
@@ -61,7 +61,7 @@ export class CharacterView {
     }
   }
 
-  /** Yeni derleme sonucunu tek karede yerleştirir (eski mesh hazır olana kadar kalır). */
+  /** Swaps in a new compile result in a single frame (the old mesh stays until the new one is ready). */
   setMesh(cm: CharacterMesh): void {
     const m = new Mesh(`${this.root.name}_mesh`, this.scene);
     const vd = new VertexData();
@@ -91,7 +91,7 @@ export class CharacterView {
     this.rootLift = cm.rootLift;
   }
 
-  /** Render tarafı pozu kemiklere yazar. */
+  /** Writes the render-side pose to the bones. */
   applyPose(pose: Pose): void {
     for (let i = 0; i < BONE_COUNT; i++) {
       const r = poseRot(pose, i);
@@ -121,9 +121,9 @@ interface Spring {
 }
 
 /**
- * Animasyon oynatıcı (docs/36 §3.2): `base` katmanı (boşta / yürüyüş / koşu / oturma / zıplama,
- * çapraz geçişli), `upper` bindirmesi (el sallama), yaylı ikincil kemikler. Faz yürüyüşte kat
- * edilen yoldan ilerler; zaman render saatidir, kayda girmez.
+ * Animation player (docs/36 §3.2): `base` layer (idle / walk / run / sit / jump, cross-faded),
+ * `upper` overlay (wave), springy secondary bones. Phase advances with the distance walked;
+ * time is the render clock and never enters the save.
  */
 export class CharacterAnimator {
   private state: BaseState = "idle";
@@ -190,7 +190,7 @@ export class CharacterAnimator {
     return pose;
   }
 
-  /** Sönümlü sarkaç: kök dikey hızına tepki (yarı örtük Euler, 30 Hz alt adım). */
+  /** Damped pendulum: reacts to the root's vertical velocity (semi-implicit Euler, 30 Hz substeps). */
   private secondary(pose: Pose, dtMs: number): void {
     const vy = (pose.rootPos[1] - this.lastRootY) / Math.max(1, dtMs);
     this.lastRootY = pose.rootPos[1];

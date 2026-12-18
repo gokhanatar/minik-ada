@@ -2,7 +2,7 @@ import { createProfile, createRegistry, drawing, Store, type ContentLookup } fro
 import { describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
-/** Resim Tahtası komutları (docs/14 §3.8): editor yığını, ters komutlar, çöp kutusu, baskı. */
+/** Drawing Board commands (docs/14 §3.8): editor stack, inverse commands, trash bin, print. */
 
 const box = (min: number[], size: number[]) => ({ min, size });
 const BLOCK = "part.prim.block_01";

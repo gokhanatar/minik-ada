@@ -1,9 +1,9 @@
 import type { Shape } from "../icons/shapes";
 
 /**
- * Kur kataloğu ikonlarının geometrik yedekleri (docs/35 §3.9 grameri): bina/yaratım/plan
- * kategorileri, boyut silüetleri, "yeni" filtresi. Sözlüğe (`icons/lexicon.ts`) eklenir;
- * sprite geldiğinde aynı kimlikler sprite'tan çizilir. Etiketler `locales/tr/ui/catalog.json`.
+ * Geometric fallbacks for the Build catalog icons (docs/35 §3.9 grammar): building/Creation/Blueprint
+ * categories, size silhouettes, the "new" filter. Added to the lexicon (`icons/lexicon.ts`); once the
+ * sprite arrives, the same IDs are drawn from the sprite. Labels live in `locales/tr/ui/catalog.json`.
  */
 
 interface Entry {

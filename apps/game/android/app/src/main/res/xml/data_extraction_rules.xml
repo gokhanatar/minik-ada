@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 12+ yedek ve cihazdan cihaza aktarım kapsamı (docs/41 §3.8, docs/39 §3.12).
-  Dahil: files/minik/osbackup/ (son anlık görüntü + profil + yetki önbelleği kopyası) ve
-  files/minik/meta.json. Geri kalan her şey (slot0/, media/, cache/, diag/, tmp/, önbellek dizini,
-  WebView verisi, device/) dahil edilmediği için yedeğe girmez.
-  backup_rules.xml (Android 11 ve altı) aynı kümeyi tanımlar.
+  Android 12+ backup and device-to-device transfer scope (docs/41 §3.8, docs/39 §3.12).
+  Included: files/minik/osbackup/ (latest snapshot + profile + copy of the entitlement cache) and
+  files/minik/meta.json. Everything else (slot0/, media/, cache/, diag/, tmp/, the cache directory,
+  WebView data, device/) is not included and therefore stays out of backups.
+  backup_rules.xml (Android 11 and below) defines the same set.
 -->
 <data-extraction-rules>
     <cloud-backup>

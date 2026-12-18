@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Papirüs: tabandaki yaprak öbeğinden yükselen ince saplar, uçlarında yassı püskül tepeler.
+// Papyrus: thin stems rising from a clump of leaves at the base, with flat tufted heads at their tips.
 export default defineRecipe({
   id: "deco.plant.papyrus_bush_01",
   kitVer: 1,

@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Çit parçası: tombul kazıklar ve arkada iki kuşak. Boy, yükseklik (0.5..0.75 m) ve kazık adedi
-// tutamaçlı; uçlarda çit direğine ya da komşu parçaya ray soketi.
+// Fence section: chubby pickets with two rails behind them. Length, height (0.5..0.75 m) and picket
+// count have handles; rail sockets at the ends to a fence post or a neighboring section.
 export default defineRecipe({
   id: "part.fence.panel_01",
   kitVer: 1,

@@ -2,13 +2,13 @@ import { event, quest, type ContentLookup } from "@minik/core";
 import type { Quest, SaveRoot } from "@minik/schema";
 
 /**
- * Foto yenilik anahtarı için etkin görev/tema (docs/24 §3.2 kural 8, docs/31 §3.13; saf).
- * Anahtar, tanımın içerik indeksidir (içerik listesindeki sıra; kayıtta kimlik tablosuna bağlı değil).
- * Öncelik: açık bir `photo_take` görevi (oyuncunun o an yaptığı iş), yoksa bu haftanın teması.
- * İkisi de yoksa undefined: core karedeki baskın konu etiketini kullanır.
+ * Active quest/theme for the photo novelty key (docs/24 §3.2 rule 8, docs/31 §3.13; pure).
+ * The key is the definition's content index (its position in the content list; not tied to the ID table in the save).
+ * Priority: an open `photo_take` quest (what the player is doing right now), otherwise this week's theme.
+ * If neither exists, undefined: core uses the dominant subject tag in the frame.
  */
 
-/** Tema anahtarları görev indekslerinden ayrı aralıkta (görev sayısı bunun çok altında). */
+/** Theme keys are in a range separate from quest indices (the quest count is far below it). */
 export const THEME_KEY_BASE = 1 << 16;
 
 export function photoTaskKey(root: SaveRoot, content: ContentLookup, date: event.EventDate): number | undefined {

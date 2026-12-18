@@ -1,7 +1,8 @@
 import { cellCenters, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Çıkma döşeme: duvardan (-z) taşan levha ve altında üçgen konsollar. Boy, derinlik, kalınlık ve
-// konsol adedi tutamaçlı. Arka yüz duvara ray soketiyle tutunur.
+// Cantilevered floor: slab projecting from the wall (-z) with triangular
+// brackets beneath. Length, depth, thickness and bracket count have
+// handles. The back face attaches to the wall with a rail socket.
 export default defineRecipe({
   id: "part.floor.balcony_01",
   kitVer: 1,
@@ -19,7 +20,7 @@ export default defineRecipe({
     const hb = Math.max(um(4), 0.6 * W);
     const slab = g.stand(g.paint(g.roundedBox([L, T, W], g.P1), g.color("clay", 2)), [0, hb, 0]);
     const bl = 0.7 * W;
-    // kama: dik yüz -x, ters çevrilip (üst yatay) -90 yaw ile dik yüz duvara (-z) bakar
+    // wedge: vertical face -x; flipped over (top horizontal) and with a -90 yaw the vertical face faces the wall (-z)
     const bracket = g.rotate(g.mirror(g.wedge([bl, hb, um(2)], 0, { bevel: g.P1 }), "y"), [0, -90, 0]);
     const br = g.paint(bracket, g.color("clay", 3));
     const span = L - um(4);

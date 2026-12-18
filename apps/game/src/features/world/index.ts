@@ -8,11 +8,11 @@ import { flagOn, getServices } from "../services";
 import { buildWorldView, sampleNameKey, today, unlocksAt } from "./view";
 
 /**
- * Dünya (docs/66 İP-12, docs/29 §3.1): AS 8'de görünen sekme; Örnek Adalar (mevcut ziyaret modu,
- * eve dönüş HUD düğmesiyle), plan kodu dışa/içe aktarma (ebeveyn kapısı, `blueprint.import`),
- * haftalık tema (`event.markTheme`), etkinlik tezgahı dükkânı (`event.buy`) ve Anı Dükkânı
- * (`event.buyMemory`). AS atlama kutlaması (`progression.levelUp`) da burada açılır; ses
- * çekirdek olaydan AudioDirector'dan gelir (burada ayrıca çalınmaz).
+ * World (docs/66 İP-12, docs/29 §3.1): tab shown at AS 8; Sample Islands (the existing visit mode,
+ * return home via a HUD button), blueprint code export/import (parent gate, `blueprint.import`),
+ * weekly theme (`event.markTheme`), event stall shop (`event.buy`) and the Memory Shop
+ * (`event.buyMemory`). The AS level-up celebration (`progression.levelUp`) also opens here; the sound
+ * comes from the AudioDirector via the core event (not played separately here).
  */
 
 const PANEL = "world";
@@ -28,7 +28,7 @@ function mount(ctx: GameContext): void {
     for (const fn of [...listeners]) fn();
   };
 
-  // --- Örnek adalar (servis kaydından, bir kez) ---
+  // --- Sample islands (from the service registry, once) ---
   let samples: W.SampleCard[] = [];
   const svc = getServices();
   void svc?.social.listSampleIslands().then((r) => {
@@ -41,7 +41,7 @@ function mount(ctx: GameContext): void {
     notify();
   });
 
-  // --- Eve dönüş düğmesi: ziyaretteyken HUD'da ---
+  // --- Go-home button: in the HUD while visiting ---
   let homeOff: (() => void) | null = null;
   const syncHome = () => {
     const visiting = ctx.services.visit.active;
@@ -58,7 +58,7 @@ function mount(ctx: GameContext): void {
     notify();
   };
 
-  // --- Panel kaynağı ---
+  // --- Panel source ---
   let last: { root: unknown; day: number; samples: unknown; visiting: boolean; view: W.WorldView } | null = null;
   const dispatchOk = (type: string, payload: unknown): W.ActionResult => {
     const r = ctx.ui.dispatch({ type, payload });
@@ -66,7 +66,7 @@ function mount(ctx: GameContext): void {
     return r;
   };
   const source: W.WorldSource = {
-    // Çevrim içi düğmeleri yalnızca katman kurulduysa (VITE_ONLINE=1 + bayrak) vardır.
+    // Online buttons exist only if the layer is set up (VITE_ONLINE=1 + flag).
     get openOnline() {
       const h = getOnlineHost();
       return h ? (panel: W.WorldOnlinePanel) => h.open(panel) : undefined;
@@ -130,7 +130,7 @@ function mount(ctx: GameContext): void {
     },
   };
 
-  // --- Panelleri kaynakla aç (Dünya düğmesi / tezgah) ---
+  // --- Open panels with the source (World button / stall) ---
   offs.push(
     ctx.ui.onEvent((e) => {
       if (e.type !== "panel.opened" || (e.id !== PANEL && e.id !== "shop") || e.args["source"]) return;
@@ -138,7 +138,7 @@ function mount(ctx: GameContext): void {
     }),
   );
 
-  // --- Etkinlik tezgahı: adadaki tezgaha dokun -> dükkân (docs/28 §3.5) ---
+  // --- Event stall: tap the stall on the island -> shop (docs/28 §3.5) ---
   const stalls = (): Set<string> => {
     const out = new Set<string>();
     for (const e of source.view().shop.events) if (e.stall) out.add(e.stall);
@@ -154,7 +154,7 @@ function mount(ctx: GameContext): void {
     ),
   );
 
-  // --- AS atlama kutlaması ---
+  // --- AS level-up celebration ---
   offs.push(
     ctx.store.events.subscribe((e, origin) => {
       if (e.type !== "progression.levelUp" || origin === "replay") return;

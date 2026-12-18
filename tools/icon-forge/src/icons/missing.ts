@@ -1,4 +1,4 @@
-// Eksik malzeme (docs/35 §3.14 #247)
+// Missing material (docs/35 §3.14 #247)
 import { line, part } from "../grammar/motifs.ts";
 import { capsule, ring } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

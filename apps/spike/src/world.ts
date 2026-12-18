@@ -31,7 +31,7 @@ export interface SpikeParams {
   threshold: number;
   region: number;
   maxDpr: number;
-  /** Kamera bu yarıçaptan uzaktaysa kaba LOD (genel bakış). */
+  /** If the camera is farther than this radius, coarse LOD (overview). */
   lodRadius: number;
 }
 
@@ -119,8 +119,8 @@ export async function createWorld(canvas: HTMLCanvasElement, p: SpikeParams): Pr
     shadowGen.darkness = 0.35;
     sun.autoUpdateExtends = true;
   }
-  // Gölge düşürmeye uygun mesh'ler; her kare yalnızca kamera görüş alanındakiler
-  // gölge haritasına girer (gölge çizim maliyeti görünür alanla sınırlı, ışık frustumu dar -> keskin gölge).
+  // Meshes eligible to cast shadows; each frame only those in the camera's view
+  // enter the shadow map (shadow draw cost limited to the visible area, narrow light frustum -> sharp shadows).
   const eligibleCasters = new Set<Mesh>();
   const addCaster = (m: Mesh) => {
     if (!shadowGen) return;
@@ -145,7 +145,7 @@ export async function createWorld(canvas: HTMLCanvasElement, p: SpikeParams): Pr
   mat.specularColor = Color3.Black();
   mat.freeze();
 
-  // Ada gövdesi: çim üst yüzey + kum yanlar, çevresinde su.
+  // Island body: grass top surface + sand sides, water around it.
   const top = CreateBoxVertexData({ width: ISLAND_SIZE, height: 1, depth: ISLAND_SIZE });
   const [gu, gv] = paletteUv({ col: 4, row: 0 });
   top.uvs = new Float32Array(((top.positions?.length ?? 0) / 3) * 2).map((_, i) => (i % 2 === 0 ? gu : gv));
@@ -172,7 +172,7 @@ export async function createWorld(canvas: HTMLCanvasElement, p: SpikeParams): Pr
     shadowCasters: addCaster,
   });
 
-  // Zipf benzeri tür dağılımı: bazı türler çok, çoğu az kullanılır (gerçek adalar gibi).
+  // Zipf-like type distribution: some types are used a lot, most rarely (like real islands).
   const rng = mulberry32(42);
   const weights = catalog.map((_, i) => 1 / Math.pow(i + 1, 0.9));
   const total = weights.reduce((a, b) => a + b, 0);

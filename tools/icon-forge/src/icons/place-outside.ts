@@ -1,11 +1,11 @@
-// Yerleştirme: OUTSIDE_ISLAND / ada dışı (docs/35 §3.12)
+// Placement: OUTSIDE_ISLAND / off the island (docs/35 §3.12)
 import { ada, flat, kblok, part, shiftRecipe, sig } from "../grammar/motifs.ts";
 import { wave } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
 const [soil, grass] = ada("", 16, 24, 24);
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.place.outside",

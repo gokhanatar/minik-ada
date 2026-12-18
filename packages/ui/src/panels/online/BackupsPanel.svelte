@@ -6,10 +6,11 @@
   import type { PanelProps } from "../registry";
   import { isSource, playBar, sizeClass, type BackupRow, type BackupsSource, type BackupsView, type OnlineResult } from "./model";
 
-  // Bulut yedekleri (docs/40 §3.3, §3.5; ebeveyn alanı): her satır Çatışma ekranıyla AYNI nesnel göstergeleri taşır (cihaz,
-  // Ada Seviyesi, oynama süresi çubuğu, nesne sayısı silüeti) + son değişiklik günü. Çocuk dokunuşu geri yüklemez: önce onay
-  // adımı, sonra taze ebeveyn kapısı. Geri yüklemede şimdiki ada ÖNCE bu cihazda yedeklenir; seçilen yedek yeni baş olur
-  // (sunucu dosyaları değiştirmez). Gün gösterilir, geri sayım yoktur (K15). Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Cloud backups (docs/40 §3.3, §3.5; parent area): each row carries the SAME objective indicators as the Conflict screen
+  // (device, Island Level, playtime bar, object count silhouette) + the day of the last change. A child's tap does not restore:
+  // first a confirmation step, then a fresh parent gate. On restore, the current island is backed up on this device FIRST; the
+  // chosen backup becomes the new head (the server does not change files). The day is shown, there is no countdown (K15). While
+  // the flag is off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<BackupsView>(args["source"]) ? (args["source"] as BackupsSource) : null));
@@ -19,7 +20,7 @@
   $effect(() => source?.subscribe(() => (view = source.view())));
   let busy = $state(false);
   let note = $state<string | null>(null);
-  /** Geri yükleme onayı bekleyen satır (ilk dokunuş yalnızca seçer). */
+  /** Row awaiting restore confirmation (the first tap only selects it). */
   let asking = $state<string | null>(null);
 
   async function run(fn: () => Promise<OnlineResult>) {

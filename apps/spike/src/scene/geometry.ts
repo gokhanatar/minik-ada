@@ -12,8 +12,8 @@ import {
 import { paletteUv, type PaletteColor } from "./palette";
 
 /**
- * Asgari prosedürel geometri kiti (spike). Gerçek kit packages/geo'da olacak (docs/48);
- * burada amaç yalnızca gerçekçi üçgen/çizim yükü üretmek.
+ * Minimal procedural geometry kit (spike). The real kit will be in packages/geo (docs/48);
+ * the only goal here is to produce a realistic triangle/draw load.
  */
 export type Shape =
   | { kind: "box"; w: number; h: number; d: number }
@@ -32,8 +32,8 @@ export interface Part {
 }
 
 /**
- * `detail` < 1 aynı reçeteden daha kaba geometri üretir (LOD1). Prosedürel LOD'un
- * avantajı: ayrı model gerekmez, silüet her zaman tutarlıdır (docs/48).
+ * `detail` < 1 produces coarser geometry from the same recipe (LOD1). The advantage of
+ * procedural LOD: no separate model is needed, the silhouette is always consistent (docs/48).
  */
 function shapeData(s: Shape, detail: number): VertexData {
   const t = (n: number, min: number) => Math.max(min, Math.round(n * detail));
@@ -74,7 +74,7 @@ export function partMatrix(p: Part, out: Matrix): Matrix {
   return Matrix.ComposeToRef(tmpScale, tmpQ, tmpPos, out);
 }
 
-/** Tek parça: şekil + dönüşüm + palet UV'si. */
+/** Single part: shape + transform + palette UV. */
 export function partData(p: Part, detail = 1): VertexData {
   const vd = shapeData(p.shape, detail);
   vd.transform(partMatrix(p, Matrix.Identity()));
@@ -89,7 +89,7 @@ export function partData(p: Part, detail = 1): VertexData {
   return vd;
 }
 
-/** Parça listesini tek VertexData'ya birleştirir ("pişirme"). */
+/** Merges a part list into a single VertexData ("baking"). */
 export function mergeParts(parts: readonly Part[], detail = 1): VertexData {
   const datas = parts.map((p) => partData(p, detail));
   const first = datas[0];
@@ -98,7 +98,7 @@ export function mergeParts(parts: readonly Part[], detail = 1): VertexData {
   return first;
 }
 
-/** VertexData'nın dönüştürülmüş kopyası (chunk birleştirme için). */
+/** Transformed copy of a VertexData (for chunk merging). */
 export function transformedCopy(src: VertexData, m: Matrix): VertexData {
   const vd = new VertexData();
   vd.positions = src.positions ? Float32Array.from(src.positions) : null;

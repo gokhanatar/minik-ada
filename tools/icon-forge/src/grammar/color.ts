@@ -1,4 +1,4 @@
-// Renk bilimi yardımcıları: sRGB, CIELAB, CIEDE2000, WCAG karşıtlığı, Machado CVD simülasyonu.
+// Color science helpers: sRGB, CIELAB, CIEDE2000, WCAG contrast, Machado CVD simulation.
 export type RGB = readonly [number, number, number];
 
 export function hexToRgb(hex: string): RGB {
@@ -120,7 +120,7 @@ export function deltaE2000(l1: Lab, l2: Lab): number {
 export type Vision = "normal" | "protan" | "deutan" | "tritan" | "gray";
 export const VISIONS: readonly Vision[] = ["normal", "protan", "deutan", "tritan", "gray"];
 
-// Machado, Oliveira, Fernandes (2009), şiddet 1.0; doğrusal RGB üzerinde uygulanır.
+// Machado, Oliveira, Fernandes (2009), severity 1.0; applied on linear RGB.
 const MACHADO: Record<"protan" | "deutan" | "tritan", readonly number[]> = {
   protan: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
   deutan: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
@@ -145,7 +145,7 @@ export function simulate(c: RGB, v: Vision): RGB {
   ];
 }
 
-/** Lab L değerini kaydırarak aynı tonda daha açık/koyu renk üretir. */
+/** Produces a lighter/darker color of the same hue by shifting the Lab L value. */
 export function shiftL(hex: string, dL: number): string {
   const lab = rgbToLab(hexToRgb(hex));
   return rgbToHex(labToRgb([Math.max(0, Math.min(100, lab[0] + dL)), lab[1], lab[2]]));

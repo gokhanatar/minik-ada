@@ -3,12 +3,12 @@ import { bytesToUuid, decodePayload, encodePayload, uuidToBytes } from "./codec"
 import { crc32c } from "./hash";
 
 /**
- * Komut günlüğü `.mkj` (docs/39 §3.3): 40 bayt başlık + art arda kayıtlar.
- * Kesik kuyruk normaldir (süreç yazarken öldü): geçerli önek kullanılır.
+ * Command journal `.mkj` (docs/39 §3.3): 40-byte header + consecutive records.
+ * A truncated tail is normal (the process died while writing): the valid prefix is used.
  *
- * Kayıt gövdeleri:
- *  kind=1: [gestureId, gameMs, [[type, payload], ...], check, flags]  (flags: bit0 önemli, bit1 geri al yığınına yazıldı)
- *  kind=4: [dir, gestureId, gameMs, check, stack, entry?]  (yinele girdisi oturum dışı oynatma için; ADR 0004)
+ * Record bodies:
+ *  kind=1: [gestureId, gameMs, [[type, payload], ...], check, flags]  (flags: bit0 important, bit1 written to the undo stack)
+ *  kind=4: [dir, gestureId, gameMs, check, stack, entry?]  (redo entry for out-of-session replay; ADR 0004)
  */
 
 export const MKJ_MAGIC = 0x4a4b4e4d; // "MNKJ" little-endian
@@ -54,7 +54,7 @@ export function encodeRecord(r: TxRecord): Uint8Array {
 export interface JournalRead {
   header: JournalHeader | null;
   records: TxRecord[];
-  /** Geçerli önekten sonra kesik/bozuk kuyruk vardı. */
+  /** There was a truncated/corrupt tail after the valid prefix. */
   truncated: boolean;
 }
 
@@ -116,5 +116,5 @@ function decodeBody(seq: number, kind: number, body: unknown): TxRecord | null {
     const cmd = dir === 0 ? { type: "history.undo", payload: { stack } } : { type: "history.redo", payload: { stack, entry } };
     return { seq, kind: 4, dir, stack, gestureId, gameMs, commands: [cmd], important: false, undo: false, check };
   }
-  return null; // 2 oturum başlangıcı, 3 anlık görüntü işareti: oynatılmaz
+  return null; // 2 session start, 3 snapshot marker: not replayed
 }

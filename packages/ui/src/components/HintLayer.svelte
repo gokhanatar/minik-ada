@@ -4,10 +4,10 @@
   import type { PanelProps } from "../panels/registry";
 
   /**
-   * Öğretici ipucu katmanı (docs/61 §3.1-3.2): yazısız. Yarı saydam parmak hayaleti (dokunma,
-   * sürükleme, çimdik), hedef tabanında halka, "benim yerime yap" piktogramı ve köşede küçük
-   * atla düğmesi. Atla: dokun = etkin adım, 1 sn basılı tut = tüm öğretici. Yalnızca şekil çizilir
-   * (emoji, harf, ok karakteri yok); kaplama dünyaya dokunuşu geçirir, yalnızca kendi düğmelerini tutar.
+   * Tutorial hint layer (docs/61 §3.1-3.2): text-free. A semi-transparent finger ghost (tap, drag, pinch),
+   * a ring at the target's base, a "do it for me" pictogram and a small skip button in the corner. Skip: tap =
+   * the active step, hold for 1 s = the whole tutorial. Only shapes are drawn (no emoji, letters or arrow
+   * characters); the overlay passes touches through to the world and only holds its own buttons.
    */
   let { args }: PanelProps = $props();
   const m = useModel();
@@ -23,7 +23,7 @@
     });
   });
 
-  // Atla düğmesi: kısa dokunuş = adım, basılı tutma = hepsi. Basılı tutma ilerlemesi halka olarak dolar.
+  // Skip button: short tap = step, press-and-hold = all. Hold progress fills as a ring.
   let holding = $state(false);
   let held = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -53,7 +53,7 @@
   const at = $derived(view.at);
   const to = $derived(view.to);
   const rm = $derived(m.reducedMotion);
-  // Parmak ucu şeklin (24, 6) noktasındadır.
+  // The fingertip is at point (24, 6) of the shape.
   const style = (p: { x: number; y: number } | null) => (p ? `--x:${Math.round(p.x)};--y:${Math.round(p.y)}` : "");
 </script>
 
@@ -278,7 +278,7 @@
     70% { transform: translateY(0) scale(1.08, 0.92); }
     100% { transform: none; }
   }
-  /* Azaltılmış hareket: hareket yerine iki kare arası çapraz geçiş (docs/44 §3.7). */
+  /* Reduced motion: a cross-fade between two frames instead of motion (docs/44 §3.7). */
   .hint.rm .hand,
   .hint.rm .ring span,
   .hint.rm .doit,

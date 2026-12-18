@@ -4,7 +4,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { extractPlanes, makePlanes } from "../perf/frustum";
 import { cameraPosition, type CameraRig, type Vec3 } from "./rig";
 
-/** Kamera düzeneğinin pozunu Babylon kamerasına uygular (docs/18 §3.10). */
+/** Applies the camera rig's pose to the Babylon camera (docs/18 §3.10). */
 export class RigCamera {
   readonly camera: TargetCamera;
   private readonly tmp: Vec3 = { x: 0, y: 0, z: 0 };
@@ -33,7 +33,7 @@ export class RigCamera {
     this.camera.maxZ = p.dist + 2 * this.rig.bounds.radius + 600;
   }
 
-  /** Görüş düzlemleri (yan 4 düzlem); chunk ayıklama için. Kare başına tahsis yok. */
+  /** View planes (the 4 side planes); for chunk culling. No per-frame allocation. */
   frustumPlanes(): Float64Array {
     const cam = this.camera;
     cam.getViewMatrix();

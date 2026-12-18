@@ -2,9 +2,9 @@ import { AB_PER_M, compileOutfit, SLOTS, type PartDef as CharPartDef, type Slot 
 import type { Mesh as GeoMesh } from "@minik/geo";
 
 /**
- * Karakter parçası küçük resmi için mesh: parça tek başına giydirilip derlenir, yalnızca o
- * slotun parçaları alınır (ten ve iç giyim atılır). Karakter verisi ab cinsinden ve sağ el; geo
- * sarımı da sağ el olduğundan yalnızca metreye ölçeklenir. Derlenemeyen parça null.
+ * Mesh for a character part thumbnail: the part is dressed and compiled on its own, and only that slot's
+ * parts are kept (skin and underwear are dropped). Character data is in ab units and right-handed; since
+ * geo winding is right-handed too, it is only scaled to meters. A part that fails to compile gives null.
  */
 export function characterPartMesh(def: CharPartDef): GeoMesh | null {
   if (!(SLOTS as readonly string[]).includes(def.slot)) return null;

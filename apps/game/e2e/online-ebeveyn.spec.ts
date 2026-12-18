@@ -3,13 +3,13 @@ import { boot, closePanels, ev, expectPanel, openParent, richStart, root } from 
 import { BACKUPS, befriend, DATA, EMULATOR, expectCleanOnline, grantConsentViaParentArea, myPlayerId, newActor, openWorldFriends, parentEntry, passFreshGate, PARENT_FRIENDS, redeemCode, REPORT, watchFailedResponses } from "./helpers/online";
 
 /**
- * Çevrim içi katman, ebeveyn alanı (B3): arkadaşlık ebeveyn onay akışı, bulut yedeği listele/geri yükle, raporla/engelle, veri hakları.
- * UÇTAN UCA: tarayıcıdaki oyun <-> Firebase emülatörü (Auth, Functions, Firestore, Storage); GERÇEK Firebase yok. Yalnızca emülatörle koşar:
- * `pnpm --filter @minik/server test:e2e-online`. "Öbür taraf" oyuncular yerel aktör sunucusundadır (`e2e-actors.ts`).
- * Dış ağ yok: oyun kökeni dışına yalnızca yerel emülatör uçlarına istek gider (`expectCleanOnline`).
+ * Online layer, parent area (B3): friendship parental consent flow, cloud backup list/restore, report/block, data rights.
+ * END TO END: the game in the browser <-> Firebase emulator (Auth, Functions, Firestore, Storage); NO real Firebase. Runs only with the emulator:
+ * `pnpm --filter @minik/server test:e2e-online`. "Other side" players live on the local actor server (`e2e-actors.ts`).
+ * No external network: outside the game origin, requests go only to local emulator endpoints (`expectCleanOnline`).
  */
 test.skip(!EMULATOR, "Firebase emülatörü gerekir: pnpm --filter @minik/server test:e2e-online");
-// Kids kipinde (Kids Category) yaş ekranı yoktur ve herkes 13 altıdır; bu senaryolar karma kitle akışını (yaş ekranı) izler.
+// In Kids mode (Kids Category) there is no age screen and everyone is under 13; these scenarios follow the mixed-audience flow (age screen).
 test.skip(process.env["MINIK_E2E_AUDIENCE"] === "kids", "karma kitle akışı");
 
 async function start(page: Page, baseURL: string | undefined) {
@@ -27,16 +27,16 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     const adult = await newActor({ ageBand: "adult", nickText: "Deniz Kaptan" });
     const code = (await adult.call("parentCodeCreate")).code as string;
     await redeemCode(page, code);
-    // Çocuk tarafında kabul/ret yok: yalnızca "büyüğün onayı bekleniyor" göstergesi.
+    // No accept/reject on the child's side: only a "waiting for a grown-up's approval" indicator.
     await expect(page.locator('[data-online="friends"] [data-pending] [data-icon="confirm"]')).toHaveCount(0);
 
-    // Yetişkin kendi tarafını onaylar: arkadaşlık yine kurulmaz (çocuğun ebeveyni onaylamadı).
+    // The adult approves their own side: the friendship is still not formed (the child's parent has not approved).
     const req = (await adult.call("friendRequestList")).items[0].requestId as string;
     expect(await adult.call("friendResolve", { requestId: req, approve: true })).toEqual({ state: "pending_parent" });
     expect((await adult.call("friendList")).items).toEqual([]);
     await closePanels(page);
 
-    // Ebeveyn alanı: karşı kartın amblemi + takma adı; yetişkinin SERBEST adı çocuk izleyiciye gönderilmez.
+    // Parent area: the other card's emblem + nickname; an adult's FREE-TEXT name is never sent to a child viewer.
     await openParent(page);
     await page.locator(parentEntry("friends")).click();
     const row = page.locator(`${PARENT_FRIENDS} [data-request="${req}"]`);
@@ -50,7 +50,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect(page.locator(`${PARENT_FRIENDS} [data-request]`)).toHaveCount(0);
     expect((await adult.call("friendList")).items).toHaveLength(1);
 
-    // Engelle: arkadaşlık düşer, engellenenler listesinde görünür; engel YALNIZCA burada kaldırılır.
+    // Block: the friendship drops and appears in the blocked list; a block is lifted ONLY here.
     await page.locator(`${PARENT_FRIENDS} [data-friend] [data-icon="icon.place.blocked"]`).click();
     await expect(page.locator(`${PARENT_FRIENDS} [data-friend]`)).toHaveCount(0);
     await expect(page.locator(`${PARENT_FRIENDS} [data-blocked-player]`)).toHaveCount(1);
@@ -60,7 +60,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect(page.locator(`${PARENT_FRIENDS} [data-blocked-player]`)).toHaveCount(0);
     await closePanels(page);
 
-    // Ret: ikinci bir istek ebeveyn tarafından reddedilir; hiçbir arkadaşlık kurulmaz.
+    // Reject: a second request is rejected by the parent; no friendship is formed.
     const other = await newActor();
     await redeemCode(page, (await other.call("parentCodeCreate")).code as string);
     await closePanels(page);
@@ -77,7 +77,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
   test("bulut yedekleri: listele (cihaz, Ada Seviyesi, gün) ve geri yükle: onay + taze ebeveyn kapısı; şimdiki ada önce yerel yedeğe; sayfa yenilenir", async ({ page, baseURL }) => {
     const s = await start(page, baseURL);
     const sikke = () => root(page, (r) => Object.values(r.wallet.currencies as Record<string, number>)[0] as number);
-    // Üç ayrı kayıt sürümü: her değişiklikten sonra bulut senkronu (önceki sürümler sunucuda yedek olur).
+    // Three separate save versions: cloud sync after every change (earlier versions become backups on the server).
     const values: number[] = [];
     for (let i = 0; i < 3; i++) {
       await ev(page, (m) => m.store.dispatch({ type: "economy.grant", payload: { id: "cur.soft.sikke_01", n: 1111, reason: "debug" } }, "debug"));
@@ -95,21 +95,21 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(1);
     await expect(rows.first().locator("[data-day]")).not.toBeEmpty();
     await expect(rows.first()).toHaveAttribute("data-device", "this");
-    // Çocuk dokunuşu yetmez: ilk dokunuş yalnızca onay adımını açar, hiçbir şey geri yüklenmez.
+    // A child's tap is not enough: the first tap only opens the confirmation step; nothing is restored.
     const oldest = rows.last();
     await oldest.locator('[data-icon="icon.act.undo"]').click();
     await expect(oldest.locator("[data-ask]")).toBeVisible();
     expect(await sikke()).toBe(values[2]);
-    // Onay -> taze ebeveyn kapısı (yanlış cevap geri yüklemez).
+    // Confirm -> fresh parent gate (a wrong answer does not restore).
     await oldest.locator('[data-icon="confirm"]').click();
     await expect(page.locator("[data-parent-gate]")).toBeVisible();
     const reload = page.waitForEvent("load", { timeout: 120_000 });
     await passFreshGate(page);
     await reload;
-    // Yenilenen sayfada oyun hazır olana kadar bekle (açılış akışıyla aynı koşul).
+    // On the reloaded page, wait until the game is ready (same condition as the startup flow).
     await page.waitForFunction(() => "__minik" in window, null, { timeout: 120_000 });
     await expect(page.locator(".minik-ui")).toBeVisible();
-    // Geri yüklenen sürüm başa geçti; şimdiki ada geri yükleme öncesi yerel yedeğe alındı.
+    // The restored version moved to the top; the current island was saved to a local backup before the restore.
     await expect.poll(sikke, { timeout: 60_000 }).toBeLessThan(values[2]!);
     const named = await ev(page, async (m) => (await m.ctx.services.storage.list("slot0/named")).value as string[]);
     expect(named.some((n: string) => /^pre-import-\d{12}\.mks$/.test(n))).toBe(true);
@@ -126,7 +126,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
 
     await openWorldFriends(page, "visits");
     await expect(page.locator('[data-online="visits"] [data-inbox] [data-reaction]')).toHaveCount(1);
-    // Gelen çıkartmayı raporla: kategori seç; not alanı yok; çıkartma kalkar, "büyüğüne de söyle".
+    // Report an incoming sticker: pick a category; no note field; the sticker is removed, "tell a grown-up too".
     await page.locator('[data-online="visits"] [data-reaction] [data-icon="icon.place.warning"]').click();
     await expect(page.locator(REPORT)).toBeVisible();
     await expect(page.locator(REPORT)).toHaveAttribute("data-target", "sticker");
@@ -136,9 +136,9 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await page.locator(`${REPORT} [data-icon="icon.nav.close"]`).click();
     await expect(page.locator('[data-online="visits"] [data-inbox] [data-reaction]')).toHaveCount(0);
 
-    // Arkadaşın adasını gez: HUD'da raporla düğmesi; hazır kategori, 13 altında not yok.
+    // Tour a friend's island: report button in the HUD; preset categories, no note for under-13s.
     await expect(page.locator('[data-online="visits"] .card')).toHaveCount(1);
-    // Ziyaret kaydı arka planda gider: engellemeden ÖNCE sunucuya ulaşmasını bekle (yarışmasın).
+    // The visit record is sent in the background: wait for it to reach the server BEFORE blocking (so they do not race).
     const recorded = page.waitForResponse((r) => r.url().includes("/visitRecord") && r.request().method() === "POST");
     await page.locator('[data-online="visits"] .card').click();
     expect((await recorded).status()).toBe(200);
@@ -151,7 +151,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect(page.locator(`${REPORT} [data-thanks]`)).toBeVisible();
     await page.locator(`${REPORT} [data-icon="icon.nav.close"]`).click();
 
-    // Engelle: ziyaretten çıkar (eve dön düğmesi kalkar), arkadaşlık düşer; liste ebeveyn alanında, kaldırma da orada.
+    // Block: leaves the visit (the go-home button disappears), the friendship drops; the list is in the parent area, and so is unblocking.
     await slot.click();
     await page.locator(`${REPORT} [data-icon="icon.place.blocked"]`).click();
     await expect(page.locator(`${REPORT} [data-thanks]`)).toBeVisible();
@@ -167,7 +167,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect(page.locator(`${PARENT_FRIENDS} [data-blocked-player]`)).toHaveCount(0);
     await closePanels(page);
 
-    // Veri özeti: iki rapor sayılır.
+    // Data summary: two reports are counted.
     await openParent(page);
     await page.locator(parentEntry("data")).click();
     await expect(page.locator(`${DATA} [data-count="reportsFiled"] b`)).toHaveText("2");
@@ -184,7 +184,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect(page.locator(`${DATA} [data-count="friends"] b`)).toHaveText("1");
     await expect(page.locator(`${DATA} [data-count="blocked"] b`)).toHaveText("0");
 
-    // Dışa aktar: sunucu paketi indirilir (zip).
+    // Export: the server package is downloaded (zip).
     const download = page.waitForEvent("download");
     await page.locator(`${DATA} [data-icon="icon.act.stash"]`).click();
     const file = await download;
@@ -196,7 +196,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     expect(bytes.length).toBeGreaterThan(20);
     expect(bytes.subarray(0, 2).toString("latin1")).toBe("PK");
 
-    // Hesabı sil: ekrandaki sayı + taze kapı; kalıcı silme günü gösterilir; pencere içinde geri alınır.
+    // Delete account: number on screen + fresh gate; the permanent deletion day is shown; can be undone within the window.
     await page.locator(`${DATA} [data-icon="icon.act.delete"]`).last().click();
     const code = (await page.locator(`${DATA} [data-code]`).textContent())!.trim();
     expect(code).toMatch(/^[1-9]\d{3}$/);
@@ -209,12 +209,12 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await passFreshGate(page);
     await expect(page.locator(`${DATA} [data-deletion-pending]`)).toBeVisible();
     await expect(page.locator(DATA)).toHaveAttribute("data-deletion", "requested");
-    // Bekleyen silmede profil başkalarına görünmez (arkadaş listesi de boşalır): sunucu kuralı.
+    // While deletion is pending the profile is invisible to others (the friend list empties too): server rule.
     expect((await friend.call("friendList")).items).toHaveLength(1);
     await page.locator(`${DATA} [data-deletion-pending] [data-icon="icon.act.undo"]`).click();
     await expect(page.locator(DATA)).toHaveAttribute("data-deletion", "none");
 
-    // Çevrim içini durdur: onay geri çekilir, bulut yedek kapanır; oyun yerelde sürer.
+    // Stop online: consent is withdrawn, cloud backup turns off; the game continues locally.
     await page.locator(`${DATA} [data-icon="icon.act.cancel"]`).first().click();
     await expect(page.locator(`${DATA} [data-stopped]`)).toBeVisible();
     await expect(page.locator(DATA)).toHaveAttribute("data-consent", "revoked");
@@ -224,7 +224,7 @@ test.describe("çevrim içi: ebeveyn alanı (emülatör)", () => {
     await expect(page.locator(`${BACKUPS} [data-disabled]`)).toBeVisible();
     await closePanels(page);
     await expectPanel(page, "parent", false);
-    // Yerel oyun sürer: komut çalışır.
+    // The local game continues: commands work.
     expect(await ev(page, (m) => m.store.dispatch({ type: "economy.grant", payload: { id: "cur.soft.sikke_01", n: 5, reason: "debug" } }, "debug").ok as boolean)).toBe(true);
     expectCleanOnline(s, page);
   });

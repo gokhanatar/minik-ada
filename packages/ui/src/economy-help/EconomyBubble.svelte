@@ -4,24 +4,24 @@
   import WayGlyph from "./WayGlyph.svelte";
   import { bubblePlace, economyWays, trimWays, type HelpWay } from "./model";
 
-  // "Nereden bulunur" balonu: eksik kaynağa ya da HUD'daki paraya dokununca açılır. Satır = yol türü
-  // piktogramı + küçük resim (bina/dekor ya da girdi malzemeleri) + ok + istenen şey. Ekranı
-  // kaplamaz; dışarı dokunmak kapatır. Zamanlayıcı yok.
+  // "Where to find it" bubble: opens when tapping a missing resource or the currency in the HUD. Row = way type
+  // pictogram + thumbnail (building/decor or input materials) + arrow + the wanted thing. Does not cover the
+  // screen; tapping outside closes it. No timer.
   const m = useModel();
   const help = $derived(m.help);
   const ways = $derived(help ? trimWays(economyWays(help.id)) : []);
   const ROW = 76;
-  // Para kartı: karolar (ok yok); kaynak balonu: tek sütun satırlar (yol -> kaynak oku).
+  // Currency card: tiles (no arrows); resource bubble: single-column rows (way -> resource arrow).
   const grid = $derived(!!help && m.deps.catalog.currencies.some((c) => c.id === help.id));
-  // Büyük metinde karolar ve balon orantılı büyür (etiketler kesilmez); üç sütun korunur, balon görünümde kalır.
+  // With large text, tiles and the bubble grow proportionally (labels are not truncated); three columns are kept, the bubble stays in view.
   const ts = $derived(Math.max(1, m.settings.textScale / 100));
   const tileW = $derived(Math.round(66 * (1 + 0.35 * (ts - 1))));
   const tileH = $derived(Math.round(100 + 24 * ts));
-  // Çok yollu para kartında dört sütun: satır sayısı azalır, balon dar ekranda alttan taşmaz.
+  // Four columns on a currency card with many ways: fewer rows, so the bubble does not overflow at the bottom on a narrow screen.
   const wantCols = $derived(ways.length > 6 ? 4 : 3);
   const W = $derived(grid ? Math.min(window.innerWidth - 16, Math.max(232, wantCols * (tileW + 4) + 12)) : 232);
   const cols = $derived(Math.max(1, Math.floor((W - 16 + 4) / (tileW + 4))));
-  // Gerçek yükseklik ölçülür: uzun etiketler karoyu tahminden uzatırsa balon yeniden yerleşir ve görünümde kalır.
+  // The real height is measured: if long labels make a tile taller than estimated, the bubble is repositioned and stays in view.
   let boxH = $state(0);
   const size = $derived({ w: W, h: Math.max(boxH, 16 + (grid ? Math.ceil(Math.max(1, ways.length) / cols) * tileH : Math.max(1, ways.length) * ROW)) });
   const place = $derived(help ? bubblePlace(help.anchor, size, { w: window.innerWidth, h: window.innerHeight }) : null);

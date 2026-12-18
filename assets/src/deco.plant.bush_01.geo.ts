@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çalı: yere oturan yumrulu ana top, iki yan top, isteğe bağlı bal rengi meyveler.
+// Bush: lumpy main ball sitting on the ground, two side balls, optional honey-colored berries.
 export default defineRecipe({
   id: "deco.plant.bush_01",
   kitVer: 1,

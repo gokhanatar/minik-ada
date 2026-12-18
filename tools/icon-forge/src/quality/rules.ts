@@ -1,4 +1,4 @@
-// Q6 gramer, Q7 sözlük tutarlılığı, Q8 animasyon, Q9 yasak karakter / metin öğesi.
+// Q6 grammar, Q7 lexicon consistency, Q8 animation, Q9 forbidden characters / text elements.
 import { createHash } from "node:crypto";
 import { MAX_SHAPES, MIN_DETAIL, MIN_SHAPES, RADIUS_FAMILY, SAFE_MAX, SAFE_MIN, WEDGE_RADII } from "../grammar/grid.ts";
 import { ramp, resolve } from "../grammar/palette.ts";
@@ -27,7 +27,7 @@ export function shapeCount(r: Recipe): number {
   return n;
 }
 
-// ui.* renkleri (ui.accent dahil) ton ailesi sayılmaz: "2 ton ailesi + ui.ink + ui.paper", ok = ui.accent (docs/35 §3.9).
+// ui.* colors (including ui.accent) do not count as a tone family: "2 tone families + ui.ink + ui.paper", arrow = ui.accent (docs/35 §3.9).
 function familyOfPart(p: Part): string | null {
   if (p.paint.style === "clay") return "ui" in p.paint.ramp ? null : ramp(p.paint.ramp).family;
   const ref = p.paint.color;
@@ -62,7 +62,7 @@ function minDim(s: Shape): number | null {
   }
 }
 
-/** Q6: docs/35 §3.9 gramer kuralları. */
+/** Q6: docs/35 §3.9 grammar rules. */
 export function grammar(r: Recipe): RuleResult {
   const errors: string[] = [];
   const n = shapeCount(r);
@@ -87,7 +87,7 @@ export function grammar(r: Recipe): RuleResult {
       const md = minDim(s);
       if (md !== null && md < MIN_DETAIL && (p.minSize ?? 0) < 32) errors.push(`${p.id}/${s.kind}: ${md} birimlik ayrıntı 24 px'te gizlenmeli (minSize)`);
       for (const [pk, v] of Object.entries(s.params)) {
-        // Eğik kapsülün boyu iki ızgara noktası arasındaki uzaklıktır; ızgaraya düşmesi gerekmez.
+        // The length of a slanted capsule is the distance between two grid points; it does not need to fall on the grid.
         const diagonal = s.kind === "capsule" && pk === "len" && Math.abs((s.params["angle"] ?? 0) % 90) > 1e-6;
         if (pk !== "cut" && pk !== "angle" && !diagonal && Math.abs(v * 2 - Math.round(v * 2)) > 1e-6) errors.push(`${p.id}/${s.kind}: ölçü ${pk}=${v} 0.5 birim ızgarasında değil`);
       }
@@ -101,7 +101,7 @@ export function grammar(r: Recipe): RuleResult {
   return { id: r.id, shapes: n, families: [...fams], errors };
 }
 
-/** Q7: sözlük tutarlılığı (bir kavram = bir ikon, bir ikon = bir kavram). */
+/** Q7: lexicon consistency (one concept = one icon, one icon = one concept). */
 export function lexicon(icons: readonly Recipe[]): string[] {
   const errors: string[] = [];
   const ids = new Set<string>();
@@ -133,7 +133,7 @@ function isIdentity(k: Key, hidden: boolean): boolean {
   return z(k.x) && z(k.y) && z(k.r) && one(k.s) && one(k.sx) && one(k.sy) && op;
 }
 
-/** Q8: animasyon kuralları (docs/35 §3.11). */
+/** Q8: animation rules (docs/35 §3.11). */
 export function animation(r: Recipe): string[] {
   const errors: string[] = [];
   const a = r.anim;
@@ -172,12 +172,12 @@ export function animation(r: Recipe): string[] {
   return errors;
 }
 
-/** Q9: ikon içinde harf/rakam/metin öğesi ve ASCII dışı karakter yok. */
+/** Q9: no letter/digit/text elements and no non-ASCII characters inside an icon. */
 export function noText(svg: string): string[] {
   const errors: string[] = [];
   if (/<\s*(text|tspan|textPath|foreignObject|font|glyph|image)\b/i.test(svg)) errors.push("SVG metin/görsel öğesi içeriyor");
   if (/font-family|@font-face|@import|url\((?!#)/i.test(svg)) errors.push("SVG yazı tipi veya dış kaynak içeriyor");
-  // Öğeler arasında düz metin düğümü olmamalı
+  // There must be no plain text nodes between elements
   const between = svg.replace(/<style>[\s\S]*?<\/style>/g, "").match(/>([^<]+)</g) ?? [];
   if (between.some((m) => m.slice(1, -1).trim().length > 0)) errors.push("SVG metin düğümü içeriyor");
   for (const ch of svg) {

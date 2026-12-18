@@ -2,9 +2,9 @@ import { pathing, type ContentLookup } from "@minik/core";
 import type { SaveRoot } from "@minik/schema";
 
 /**
- * Karakterin yol bulma görünümü (docs/12 §3.4, docs/20 §3.4): core ızgarası (açılmamış parsel,
- * su, katı ayak izi yürünemez) + yol önbelleği. Dünya metre <-> hücre (1 hücre = 1 m, köşe
- * tamsayıda). Saf; durum değişince `refresh` artımlı yeniler.
+ * The character's pathfinding view (docs/12 §3.4, docs/20 §3.4): the core grid (unopened parcels,
+ * water and solid footprints are not walkable) + path cache. World meters <-> cells (1 cell = 1 m, corners
+ * at integers). Pure; when state changes `refresh` updates incrementally.
  */
 
 export type Pt = { x: number; z: number };
@@ -14,11 +14,11 @@ export const cellOfM = (x: number, z: number): [number, number] => [Math.floor(x
 export const centerOf = (c: Cell): Pt => ({ x: c[0] + 0.5, z: c[1] + 0.5 });
 
 export interface Route {
-  /** Başlangıç hariç, hedef dahil ara noktalar (m). */
+  /** Waypoints (m), excluding the start and including the target. */
   points: Pt[];
-  /** Hedef ulaşılamaz olduğu için en yakın erişilebilir hücreye gidiliyor. */
+  /** Heading to the nearest reachable cell because the target is unreachable. */
   partial: boolean;
-  /** Toplam uzunluk (m). */
+  /** Total length (m). */
   length: number;
 }
 
@@ -31,7 +31,7 @@ export class AvatarNav {
     this.cache = new pathing.PathCache(this.nav.grid);
   }
 
-  /** Değişen hücre sayısı. */
+  /** Number of changed cells. */
   refresh(root: SaveRoot): number {
     return pathing.refreshIslandNav(this.nav, root, this.content).length;
   }
@@ -46,15 +46,15 @@ export class AvatarNav {
     return pathing.componentOf(this.nav.grid, c);
   }
 
-  /** En yakın yürünebilir hücre; yoksa null. */
+  /** Nearest walkable cell; otherwise null. */
   nearest(c: Cell, maxR = 8): [number, number] | null {
     const i = pathing.nearestWalkable(this.nav.grid, c, maxR);
     return i < 0 ? null : pathing.cellXZ(this.nav.grid, i);
   }
 
   /**
-   * `from` bileşeninde `to`ya en yakın hücre (halka araması, en çok `maxR`). Hedef ulaşılamazsa
-   * karakter buraya yürür (docs/12 §3.4 kural 7).
+   * The cell in `from`'s component closest to `to` (ring search, at most `maxR`). If the target is unreachable
+   * the character walks here (docs/12 §3.4 rule 7).
    */
   nearestReachable(from: Cell, to: Cell, maxR = 12): [number, number] | null {
     const k = this.comp(from);
@@ -78,7 +78,7 @@ export class AvatarNav {
       if (best) return best;
     }
     if (maxR === 0) return null;
-    // Uzak deniz dokunuşu: bileşenin bütün hücreleri arasında en yakın (48 x 48 ızgara, ucuz).
+    // Far sea tap: the nearest among all cells of the component (48 x 48 grid, cheap).
     const g = this.nav.grid;
     const label = pathing.components(g);
     for (let i = 0; i < label.length; i++) {
@@ -94,8 +94,8 @@ export class AvatarNav {
   }
 
   /**
-   * `from` noktasından `to` noktasına rota. Hedef hücre yürünebilir ve erişilebilirse tam
-   * dokunulan noktada biter; değilse en yakın erişilebilir hücrenin merkezinde (`partial`).
+   * Route from point `from` to point `to`. If the target cell is walkable and reachable it ends exactly
+   * at the tapped point; otherwise at the center of the nearest reachable cell (`partial`).
    */
   route(from: Pt, to: Pt): Route | null {
     const fc = cellOfM(from.x, from.z);
@@ -118,7 +118,7 @@ export class AvatarNav {
     return { points, partial: !exact, length };
   }
 
-  /** Nesnenin ayak izini çevreleyen, `from`dan erişilebilir hücreler (yakından uzağa). */
+  /** Cells surrounding the object's footprint that are reachable from `from` (near to far). */
   approachCells(from: Pt, cells: readonly Cell[]): Array<[number, number]> {
     const fc = cellOfM(from.x, from.z);
     const k = this.comp(fc);
@@ -137,7 +137,7 @@ export class AvatarNav {
       }
     }
     const d = (c: Cell) => (c[0] + 0.5 - from.x) ** 2 + (c[1] + 0.5 - from.z) ** 2;
-    // Dik komşu çapraza hafifçe yeğlenir (nesneye yüzünü dönmek daha doğal).
+    // An orthogonal neighbor is slightly preferred over a diagonal one (facing the object is more natural).
     const diag = (c: Cell) => (cells.some((o) => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) === 1) ? 0 : 1);
     return out.sort((a, b) => d(a) + diag(a) * 0.6 - d(b) - diag(b) * 0.6);
   }

@@ -3,8 +3,8 @@ import { openGame, waitFrames, watch, type MinikHandle } from "./helpers/game";
 import { snap } from "./helpers/screenshot";
 
 /**
- * Hata ekranları ve dayanıklılık (docs/66 İP-22; plan §7.8): zorlanan açılış hatası, WebGL2 yok,
- * WebGL bağlam kaybı/dönüşü, kalıcı kayıt hatası ikonu, bellek baskısı. Çocuk asla yığın izi görmez.
+ * Error screens and resilience (docs/66 İP-22; plan §7.8): forced startup error, no WebGL2,
+ * WebGL context loss/restore, persistent save error icon, memory pressure. A child never sees a stack trace.
  */
 
 type Handle = MinikHandle & {
@@ -15,7 +15,7 @@ type Handle = MinikHandle & {
 
 const diagText = (page: Page) => page.evaluate(() => localStorage.getItem("minik.diag.v1") ?? "");
 
-/** Kökte görünür metin (`.sr-only` ve ayara bağlı düğme etiketi `.mi-label` sayılmaz); yazısızlık için boş olmalı. */
+/** Visible text at the root (`.sr-only` and the settings-dependent button label `.mi-label` do not count); must be empty for textlessness. */
 const visibleText = (page: Page, root: string) =>
   page.evaluate((r) => {
     const host = document.querySelector<HTMLElement>(r);
@@ -48,11 +48,11 @@ test.describe("dayanıklılık @dayaniklilik", () => {
     expect(await diagText(page)).toContain("boot_fatal");
     await snap(page, "acilis-hatasi", { group: "dayaniklilik", info, clean: false });
 
-    // Yedekten dön: kayıt kurtarma ekranının aynısı (ebeveyn kapısı kapılı akış).
+    // Restore from backup: same as the save recovery screen (flow behind the parent gate).
     await page.locator('[data-health="restore"]').click();
     await expect(page.locator('.mk-boot[data-save="recovery"]')).toBeVisible();
 
-    // Yeniden dene sayfayı yeniler.
+    // Retry reloads the page.
     await page.goto("/?engine=webgl&tut=0");
     await expect(page.locator('.mk-fatal[data-health="oops"]')).toBeVisible({ timeout: 90_000 });
     const reloaded = page.waitForEvent("load");
@@ -79,7 +79,7 @@ test.describe("dayanıklılık @dayaniklilik", () => {
   test("WebGL bağlam kaybı: oyun duraklar, geri gelince toparlanır", async ({ page, baseURL }, info) => {
     const s = watch(page, baseURL);
     await openGame(page);
-    // Kayıpken getExtension null döner: uzantı nesnesi önceden alınır.
+    // While lost, getExtension returns null: the extension object is fetched beforehand.
     await page.evaluate(() => {
       const gl = (window as unknown as { __minik: Handle }).__minik.engine._gl;
       (window as unknown as { __lose: unknown }).__lose = gl.getExtension("WEBGL_lose_context");
@@ -121,7 +121,7 @@ test.describe("dayanıklılık @dayaniklilik", () => {
     expect(await visibleText(page, '[data-tut="slot.health.persist"]')).toBe("");
     await snap(page, "kayit-hatasi", { group: "dayaniklilik", info });
 
-    // Yazma düzelir; ikona dokununca yeniden dener ve kalkar.
+    // Writing recovers; tapping the icon retries and it disappears.
     await page.evaluate(() => {
       (window as unknown as { __minik: Handle }).__minik.ctx.services.storage["write"] = (window as unknown as { __w: unknown }).__w;
     });

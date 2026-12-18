@@ -5,17 +5,17 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * Görev modeli (docs/27 §3.2, docs/47 §4.1.9 / §4.2.11): durum okuma, kanonik yazım,
- * içerik taraması, öykü bağı ve ödül -> türetilmiş komut eşlemesi.
+ * Quest model (docs/27 §3.2, docs/47 §4.1.9 / §4.2.11): state reading, canonical writing,
+ * content scan, story link and reward -> derived command mapping.
  */
 
 export const DAILY_OFFERS = 3;
-/** Günlük öneriler AS 6'da açılır (docs/27 §3.5). */
+/** Daily suggestions unlock at AS 6 (docs/27 §3.5). */
 export const DAILY_MIN_AS = 6;
-/** Otomatik açılım günlük önerilere yer bırakır (docs/47 QUEST_ACTIVE_MAX = 12). */
+/** Automatic unlocking leaves room for daily suggestions (docs/47 QUEST_ACTIVE_MAX = 12). */
 export const AUTO_ACTIVE_MAX = QUEST_ACTIVE_MAX - DAILY_OFFERS;
 
-/** Kayıttaki görev dalını eksik alanları varsayılanla doldurarak okur (eski kayıtlar `{}`). */
+/** Reads the saved quest branch, filling missing fields with defaults (old saves are `{}`). */
 export function questsOf(root: SaveRoot): QuestState {
   const q = (root.quests ?? {}) as Partial<QuestState>;
   return writeState({
@@ -29,8 +29,8 @@ export function questsOf(root: SaveRoot): QuestState {
 }
 
 /**
- * Kanonik anahtar sırası (şema sırası): kayıt kodlayıcı anahtarları sıralamaz; diskten açılan
- * durumla bellekteki durum bayt-eşit kalsın diye nesneler hep aynı sırayla kurulur.
+ * Canonical key order (schema order): the save encoder does not sort keys; objects are always built
+ * in the same order so the state loaded from disk and the state in memory stay byte-identical.
  */
 export function writeState(q: QuestState): QuestState {
   return {
@@ -67,7 +67,7 @@ export function questDef(content: ContentLookup, id: string): Quest | undefined 
 
 const indexCache = new WeakMap<ContentLookup, readonly string[]>();
 
-/** Tüm görev tanımları (sıralı). İçerik listelemeyi desteklemiyorsa boş: görev sistemi susar. */
+/** All quest definitions (sorted). Empty if the content does not support listing: the quest system stays silent. */
 export function questIds(content: ContentLookup): readonly string[] {
   let ids = indexCache.get(content);
   if (!ids) {
@@ -84,15 +84,15 @@ export const isDone = (root: SaveRoot, q: QuestState, id: string): boolean => {
 
 export const activeEntry = (q: QuestState, id: string): QuestEntry | undefined => q.active.find((e) => e.id === id);
 
-/** Görev açılabilir mi: kilit koşulu, tekrar türü, alınmamış ve etkin değil. */
+/** Whether the quest can unlock: lock condition, repeat kind, not claimed and not active. */
 export function unlockOk(root: SaveRoot, content: ContentLookup, def: Quest): boolean {
   return evalCondition(root, def.unlock, content);
 }
 
 /**
- * Öykü bağı (docs/20 §3.6, docs/27 §3.1): NPC öykü adımı `quest` alanıyla bu göreve bağlıysa
- * görev, adım NPC'de ilerletildiğinde tamamlanır; adımın ödülünü NPC verir (görev ödülü boştur).
- * Dönen değer: bağlı adım indeksi ve tamamlanmış olup olmadığı; bağ yoksa undefined.
+ * Story link (docs/20 §3.6, docs/27 §3.1): if an NPC story step is linked to this quest via its `quest` field,
+ * the quest completes when the step is advanced on the NPC; the NPC gives the step's reward (the quest reward is empty).
+ * Return value: the linked step index and whether it is complete; undefined if there is no link.
  */
 export function storyBinding(root: SaveRoot, content: ContentLookup, def: Quest): { step: number; done: boolean } | undefined {
   if (!def.giver) return undefined;
@@ -107,9 +107,9 @@ export function storyBinding(root: SaveRoot, content: ContentLookup, def: Quest)
 const PEARL = /^cur\.premium\./;
 
 /**
- * Ödül -> sahibi olan sistemin türetilmiş komutu (sistemler birbirini içe aktarmaz).
- * Hayvan ve Eğilim XP ödülleri sahipleri gelene kadar atlanır; içerik doğrulayıcı görevlerde
- * bunları zaten reddeder (V-Q04).
+ * Reward -> derived command of the owning system (systems do not import each other).
+ * Animal and Affinity XP rewards are skipped until their owners land; the content validator already
+ * rejects them in quests (V-Q04).
  */
 export function rewardCommands(rewards: readonly Reward[] | undefined, reason: string, island = 0): Command[] {
   const out: Command[] = [];
@@ -139,7 +139,7 @@ export function rewardCommands(rewards: readonly Reward[] | undefined, reason: s
   return out;
 }
 
-/** Son adım ödülü + görev ödülü (teslimde verilir). */
+/** Last step reward + quest reward (granted at claim). */
 export function finalRewards(def: Quest): Reward[] {
   return [...(def.steps[def.steps.length - 1]!.rewards ?? []), ...def.rewards];
 }

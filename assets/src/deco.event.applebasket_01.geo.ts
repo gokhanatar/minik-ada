@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Elma sepeti: hasır torna sepet, ağzından taşan kırmızı elmalar (Hasat Şenliği).
+// Apple basket: wicker lathe basket with red apples spilling over the rim (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.applebasket_01",
   kitVer: 1,

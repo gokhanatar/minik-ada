@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çaydanlık: basık torna gövde, kapak ve topuz, eğik emzik, üstte yarım halka sap.
+// Tea kettle: flattened lathe body, lid and knob, slanted spout, half-ring handle on top.
 export default defineRecipe({
   id: "deco.prop.tea_kettle_01",
   kitVer: 1,

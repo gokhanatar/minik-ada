@@ -1,5 +1,5 @@
-// İzin denetimi (docs/66 kapı listesi "Android assembleDebug + izin denetimi"): birleşmiş manifestte
-// yalnızca izinli üç izin bulunmalı. Kütüphane yeni izin sokarsa derleme sonrası bu betik düşer.
+// Permission check (docs/66 gate list "Android assembleDebug + permission check"): the merged manifest
+// must contain only the three allowed permissions. If a library adds a new permission, this script fails after the build.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,9 +27,9 @@ if (manifests.length === 0) {
 const xml = readFileSync(manifests[0], "utf8");
 const found = new Set();
 for (const m of xml.matchAll(/<uses-permission(?:-sdk-23)?\s[^>]*android:name="([^"]+)"/g)) found.add(m[1]);
-// androidx.core'un uygulamaya özel imza izni (<paket>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
-// kullanıcıya gösterilmez, başka uygulamaya yetki vermez; kaldırılırsa API < 33'te dışa kapalı alıcılar
-// bozulur. Yalnızca bu tam ad muaftır.
+// androidx.core's app-specific signature permission (<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION):
+// not shown to the user and grants nothing to other apps; removing it breaks non-exported receivers on API < 33.
+// Only this exact name is exempt.
 const isAppPrivate = (p) => /^[a-z0-9_.]+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$/.test(p);
 const extra = [...found].filter((p) => !ALLOWED.has(p) && !isAppPrivate(p));
 const missing = [...ALLOWED].filter((p) => !found.has(p));

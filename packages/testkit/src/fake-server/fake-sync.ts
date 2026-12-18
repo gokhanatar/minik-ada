@@ -21,9 +21,9 @@ import {
 import type { FakeServer } from "./server";
 
 /**
- * Sahte sunucuya bağlı istemci senkronu (docs/40 §3.12 `FakeSyncService`): bir "cihaz" =
- * bir kayıt kökü + bu servis. Otomatik birleştirme yoktur; ayrışmada iki kart, seçilmeyen yedekte.
- * Kök değişiklikleri testte doğrudan yazılır; gerçek uygulamada bunlar `sync.*` komutlarıdır.
+ * Client sync connected to the fake server (docs/40 §3.12 `FakeSyncService`): one "device" =
+ * one save root + this service. There is no automatic merge; on divergence two cards, the unchosen one in backup.
+ * Root changes are written directly in the test; in the real app these are `sync.*` commands.
  */
 
 export interface FakeDevice {
@@ -51,7 +51,7 @@ export class FakeSyncService implements SyncService {
   private conflict: (ConflictInfo & { remoteBytes: Uint8Array | null }) | null = null;
   private readonly listeners = new Listeners<SyncState>();
   private requestN = 0;
-  /** Yerel "çatışma yedeği" ve çekme öncesi otomatik yedekler (yedek yuvası sayılmaz). */
+  /** Local "conflict backup" and automatic pre-pull backups (do not count as a backup slot). */
   readonly backups: Uint8Array[] = [];
   lastRequestId = "";
 
@@ -74,7 +74,7 @@ export class FakeSyncService implements SyncService {
     if (this.state === "idle") this.set("pending");
   }
 
-  /** Yerel tam yedek + üst veri; `vv` dışa aktarmadaki damgayla aynı. */
+  /** Local full backup + metadata; `vv` matches the stamp in the export. */
   exportLocal(): { bytes: Uint8Array; meta: SaveMeta; vv: VersionVector } {
     const root = this.o.device.getRoot();
     const bytes = exportFullBackup(root, EXPORT);
@@ -104,7 +104,7 @@ export class FakeSyncService implements SyncService {
       case "first":
       case "ahead":
       case "concurrent": {
-        // `concurrent`'ta da yerel dal yüklenir: sunucu `conflict/` altına alır (docs/40 §3.4 adım 5').
+        // With `concurrent` the local branch is uploaded too: the server keeps it under `conflict/` (docs/40 §3.4 step 5').
         const ticket: UploadTicket | null = b.ticket;
         if (!ticket) return sErr("internal", "ticket");
         const up = await this.o.server.upload(ticket.uploadPath, local.bytes);
@@ -138,9 +138,9 @@ export class FakeSyncService implements SyncService {
   }
 
   /**
-   * Çekme (docs/40 §3.4): indir -> aynı doğrulayıcı -> yerel yedek -> atomik değiştirme;
-   * `vv` eleman bazında en büyük, yerel `seq` kendi sayacından devam eder.
-   * `pushAfter`: çatışmada uzak seçildiyse sonuç hemen itilecek (vv[self] damgalanır).
+   * Pull (docs/40 §3.4): download -> same validator -> local backup -> atomic replace;
+   * `vv` is the element-wise maximum, the local `seq` continues from its own counter.
+   * `pushAfter`: if the remote was chosen in a conflict, the result is pushed immediately (vv[self] is stamped).
    */
   private async pull(local: { bytes: Uint8Array; vv: VersionVector }, pushAfter: boolean, path?: string | null, bytes?: Uint8Array): Promise<ServiceResult<void>> {
     const root = this.o.device.getRoot();
@@ -152,7 +152,7 @@ export class FakeSyncService implements SyncService {
     const res = importIsland(dl.value, { content: this.o.content, contentVersion: this.o.contentVersion, expectKind: "island_full" });
     if (!res.ok || !res.profile) {
       this.set("error");
-      return sErr("invalid", res.report.reason ?? "profile"); // yerel kayıt değişmez (SYN-C11)
+      return sErr("invalid", res.report.reason ?? "profile"); // the local save does not change (SYN-C11)
     }
     this.backups.push(local.bytes);
     const restored = restoreFromImport(root, res.profile, { unverified: res.report.unverified });
@@ -172,7 +172,7 @@ export class FakeSyncService implements SyncService {
     return res.ok ? sOk({ snapshot: res.snapshot, header: readMinikHeader(bytes) }) : sErr("invalid", res.report.reason ?? "rejected");
   }
 
-  /** Seçim ebeveyn kapısı gerektirmez ama geri alınabilir: seçilmeyen hem sunucuda hem yerelde saklanır. */
+  /** The choice needs no parent gate but can be undone: the unchosen one is kept both on the server and locally. */
   async resolveConflict(choice: "local" | "remote"): Promise<ServiceResult<void>> {
     if (!this.conflict) return sErr("invalid", "no_conflict");
     const local = this.exportLocal();
@@ -202,7 +202,7 @@ export class FakeSyncService implements SyncService {
     return r.ok ? sOk(r.value.items) : r;
   }
 
-  /** Yedeği indirir, aynı doğrulayıcıdan geçirir, yerel yedek alır ve sonucu hemen iter (Firebase uygulamasıyla aynı akış). */
+  /** Downloads the backup, passes it through the same validator, takes a local backup and pushes the result immediately (same flow as the Firebase implementation). */
   async restoreCloudBackup(id: string): Promise<ServiceResult<void>> {
     const playerId = this.o.device.getRoot().meta.playerId;
     const ref = await this.o.server.backupRestore(playerId, { id });

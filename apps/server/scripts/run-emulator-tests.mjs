@@ -1,6 +1,6 @@
-// Emulator suite ile kural testleri: `pnpm --filter @minik/server test:emulator`.
-// Java 21+ gerekir (Firestore/Storage emulatoru). Yoksa Android Studio JBR denenir. GERCEK PROJEYE BAGLANMAZ:
-// proje kimligi `minik-test` (yalnizca emulator), ag yalnizca emulator jar indirmesi icindir.
+// Rules tests with the emulator suite: `pnpm --filter @minik/server test:emulator`.
+// Requires Java 21+ (Firestore/Storage emulator). If missing, the Android Studio JBR is tried. NEVER CONNECTS TO A REAL PROJECT:
+// the project ID is `minik-test` (emulator only); the network is used only for the emulator jar download.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -37,7 +37,7 @@ if (chosen !== "java") {
 }
 
 const bin = join(root, "node_modules", ".bin", process.platform === "win32" ? "firebase.cmd" : "firebase");
-// Yolda bosluk olabilir (Windows): tek komut dizesi, her parca tirnakli.
+// The path may contain spaces (Windows): a single command string, every part quoted.
 const q = (x) => `"${x}"`;
 const inner = "pnpm exec vitest run -c vitest.emulator.config.ts";
 const cmd = [q(bin), "emulators:exec", "--only", "firestore,storage", "--project", "minik-test", "--config", "firebase.json", q(inner)].join(" ");

@@ -25,13 +25,13 @@ import {
 
 const ID = "bld.knowledge.lab_01";
 
-/** Az dilimli yuvarlak gövde (kasnak, kule, kazan); taban pos.y'de. */
+/** Low-segment round body (drum, tower, cauldron); base at pos.y. */
 function drum(g: BuildCtx, r: number, h: number, c: C, pos: Vec3, segs = 8): Mesh {
   const m = g.lathe([[0, 0], { p: [r, 0], r: g.P1 }, { p: [r, h], r: g.P1 }, [0, h]], { segments: g.detail === 0 ? segs : Math.max(4, segs / 2) });
   return g.stand(g.paint(m, c), pos);
 }
 
-/** Tek parça baca: gövde ve geniş başlık aynı tornada (iki ayrı silindirden ucuz). Taban pos.y'de. */
+/** Single-piece chimney: shaft and wide cap in one lathe (cheaper than two separate cylinders). Base at pos.y. */
 function stack(g: BuildCtx, r: number, h: number, c: C, pos: Vec3): Mesh {
   const m = g.lathe(
     [[0, 0], { p: [r + 0.02, 0], r: g.P1 }, [r, h - 0.16], { p: [r + 0.07, h - 0.16], r: g.P1 }, { p: [r + 0.07, h], r: g.P1 }, [0, h]],
@@ -40,7 +40,7 @@ function stack(g: BuildCtx, r: number, h: number, c: C, pos: Vec3): Mesh {
   return g.stand(g.paint(m, c), pos);
 }
 
-/** Sabit dilimli yay düğümleri (kemerli kapı için az dilim). */
+/** Fixed-segment arc nodes (few segments for an arched door). */
 function arcN(g: BuildCtx, c: Vec2, r: number, a0: number, a1: number, segs: number): PNode[] {
   const n = g.detail === 0 ? segs : Math.max(2, Math.ceil(segs / 2));
   const out: PNode[] = [];
@@ -52,14 +52,14 @@ function arcN(g: BuildCtx, c: Vec2, r: number, a0: number, a1: number, segs: num
   return out;
 }
 
-/** Kemerli levha (kapı); pos: alt orta, cephe düzleminde. */
+/** Arched panel (door); pos: bottom center, in the facade plane. */
 function archPlate(g: BuildCtx, w: number, h: number, c: C, pos: Vec3, face: Face = 0, depth = 0.1): Mesh {
   const r = w / 2;
   const outline: PNode[] = [{ p: [-r, 0], r: 0.05 }, { p: [r, 0], r: 0.05 }, ...arcN(g, [0, h - r], r, 0, 180, 6)];
   return g.stand(g.paint(g.extrude(outline, depth, { bevel: g.P1 }), c), pos, [0, face, 0]);
 }
 
-/** Konik deney şişesi: altta parlayan sıvı, üstte cam boyun. Taban pos.y'de. */
+/** Erlenmeyer flask: glowing liquid at the bottom, glass neck above. Base at pos.y. */
 function erlen(g: BuildCtx, r: number, h: number, glass: C, liquid: C, pos: Vec3): Mesh {
   const m = g.lathe(
     [
@@ -75,7 +75,7 @@ function erlen(g: BuildCtx, r: number, h: number, glass: C, liquid: C, pos: Vec3
   return g.stand(m, pos);
 }
 
-/** Balon şişe: yuvarlak gövde sıvıyla dolu, uzun cam boyun. Taban pos.y'de. */
+/** Round-bottom flask: round body filled with liquid, long glass neck. Base at pos.y. */
 function roundFlask(g: BuildCtx, r: number, glass: C, liquid: C, pos: Vec3, segs = 8): Mesh {
   const m = g.lathe(
     [
@@ -92,9 +92,9 @@ function roundFlask(g: BuildCtx, r: number, glass: C, liquid: C, pos: Vec3, segs
   return g.stand(m, pos);
 }
 
-/** Dişli çark: dişler düz düğümlerle (yuvarlatmasız, ucuz), göbek ayrı. Merkez pos, cepheye dik. */
+/** Gear: teeth from flat nodes (no rounding, cheap), separate hub. Centered at pos, perpendicular to the facade. */
 function gear(g: BuildCtx, R: number, teeth: number, c: C, hub: C, pos: Vec3, face: Face = 0, spin = 0): Mesh {
-  // uzak görünümde dişsiz disk yeter
+  // a toothless disc is enough in the far view
   if (!g.lod(0)) return g.at(drum(g, R - 0.06, 0.12, c, [0, -0.06, 0], 6), pos, [90, face, 0]);
   const out: PNode[] = [];
   const t = 0.13;
@@ -111,7 +111,7 @@ function gear(g: BuildCtx, R: number, teeth: number, c: C, hub: C, pos: Vec3, fa
   return g.at(g.merge(g.rotate(disc, [0, 0, spin]), cap), pos, [0, face, 0]);
 }
 
-/** İmbik: ocak üstünde göbekli kazan, başlık ve eğik oluk; ucunda toplama şişesi. pos: ocak tabanı. */
+/** Alembic: bellied pot on a stove, head and sloped spout; collecting flask at its end. pos: stove base. */
 function alembic(g: BuildCtx, stove: C, copper: C, glass: C, liquid: C, glow: C, pos: Vec3, dir = -1): Mesh {
   const [x, y, z] = pos;
   const pot = g.lathe(
@@ -136,9 +136,10 @@ function alembic(g: BuildCtx, stove: C, copper: C, glass: C, liquid: C, glow: C,
   );
 }
 
-// Laboratuvar (docs/11 §3.7): L1 açık hava deney tezgâhı, imbik ocağı, küçük baca -> L2 cam kubbeli
-// küçük laboratuvar -> L3 borulu, çift bacalı yapı -> L4 A simya evi (kazan, renkli şişeler, dev balon)
-// / B mekanik atölye (dişliler, anten kolu) -> L5 iki katlı, gözlem kuleli enstitü, ışıklı pencereler.
+// Laboratory (docs/11 §3.7): L1 open-air experiment bench, alembic stove, small chimney -> L2 small lab
+// with a glass dome -> L3 building with pipes and twin chimneys -> L4 A alchemy house (cauldron,
+// colored bottles, giant flask) / B mechanical workshop (gears, antenna arm) -> L5 two-story institute
+// with an observation tower and lit windows.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -170,7 +171,7 @@ export default defineRecipe({
     const parts: Part[] = [];
     const pts: Pt[] = [];
     let path: Part;
-    // deney tezgâhı (tezgâh 0.65 m): dolap gövde, tabla, üstünde şişeler
+    // experiment bench (counter 0.65 m): cabinet body, top, flasks on top
     const workbench = (x: number, z: number, len: number) => {
       parts.push(
         box(g, [len - 0.1, 0.55, 0.46], wood, [x, Y0, z], g.P2),
@@ -182,7 +183,7 @@ export default defineRecipe({
     };
 
     if (L === 1) {
-      // açık hava: arkada raf panosu, önünde tezgâh; sağda ocak üstünde imbik ve küçük baca
+      // open air: shelf board at the back, bench in front of it; alembic and small chimney on a stove on the right
       const bx = -0.35, bz = -0.75;
       workbench(bx, bz, 1.5);
       parts.push(
@@ -201,7 +202,7 @@ export default defineRecipe({
       path = pathStones(g, stoneLt, DX, 1.25, 0.25, 3);
       pts.push(pt("work_1", "work", [bx, Y0, -0.1], 180), pt("look_1", "look", [1.15, Y0, 0.0], 180));
     } else {
-      // L2+: nane rengi gövde (L2 küçük, L3+ geniş; L5 iki kat), cam kubbe
+      // L2+: mint-colored body (small at L2, wide at L3+; two stories at L5), glass dome
       const cx = -0.4, cz = -0.6, d = 1.6;
       const w = L >= 3 ? 2.6 : 2.2;
       const h = L >= 5 ? 3.9 : L >= 3 ? 2.4 : 2.0;
@@ -223,17 +224,17 @@ export default defineRecipe({
         ball(g, 0.1, pink, [dx, top + 0.36 + domeR, cz]),
       );
       if (L >= 3) {
-        // iki baca, cephede boru tesisatı
+        // two chimneys, piping on the facade
         const chimH = L >= 5 ? 1.6 : 1.5;
         parts.push(
-          // L5-B'de sol baca yerini gözlem kulesine bırakır
+          // at L5-B the left chimney gives way to the observation tower
           ...(L >= 5 && S === 2 ? [0.65] : [-1.45, 0.65]).map((x) => stack(g, 0.16, chimH + 0.1, stoneDk, [x, top, -1.1])),
           rod(g, [0.82, Y0 + 0.35, fz + 0.12], [0.82, top - 0.1, fz + 0.12], 0.06, copper),
           rod(g, [-1.0, top - 0.32, fz + 0.12], [0.82, top - 0.32, fz + 0.12], 0.06, copper),
         );
       }
       if (L >= 5) {
-        // ikinci kat: kat kuşağı, ışıklı pencere sırası, çatı terasında teleskop
+        // second story: floor band, row of lit windows, telescope on the roof terrace
         parts.push(
           box(g, [w + 0.08, 0.12, d + 0.08], trim, [cx, Y0 + 2.2, cz], g.P1),
           ...[-1.2, 0.35].map((x) => windowPane(g, 0.46, 0.62, pane, [x, Y0 + 2.75, fz])),
@@ -243,23 +244,23 @@ export default defineRecipe({
         );
         pts.push(pt("work_3", "work", [0.05, top + 0.12, 0.1], 90));
       }
-      // sol önde deney tezgâhı
+      // experiment bench at front left
       workbench(-1.35, 0.9, 1.0);
       pts.push(pt("work_1", "work", [-1.35, Y0, 1.42], 180));
       path = pathStones(g, stoneLt, DX, 1.25, fz + 0.35, 2);
       if (L <= 3) {
-        // sağda imbik ocağı (L4'te yerine kanat gelir)
+        // alembic stove on the right (replaced by the wing at L4)
         parts.push(alembic(g, stone, copper, glass, green, pink, [1.45, Y0, -0.7], -1), fine && bush(g, 0.28, trim, [1.6, Y0, 1.1]));
         pts.push(pt("look_1", "look", [1.35, Y0, 0.0], 180));
       }
       if (L >= 3) {
-        // cam fırını: ağzı parlayan taş ocak
+        // glass kiln: stone furnace with a glowing mouth
         parts.push(box(g, [0.56, 0.62, 0.5], stone, [0.35, Y0, 0.85], g.P2), box(g, [0.3, 0.2, 0.06], pink, [0.35, Y0 + 0.2, 1.1], g.P1), cyl(g, 0.09, 0.1, 0.4, stoneDk, [0.45, Y0 + 0.62, 0.75], undefined, g.P1));
         pts.push(pt("work_2", "work", [0.35, Y0, 1.42], 180));
       }
       if (L >= 4) pts.push(pt("resident_1", "resident", [-0.05, Y0, 0.5], 0));
       if (S >= 1) {
-        // sağ kanat (her iki uzmanlık): taş taban, nane duvar
+        // right wing (both specializations): stone base, mint wall
         const ax = 1.45, aw = 0.96, az = -0.6, ad = 1.7, ah = S === 2 ? 3.3 : 2.1;
         const afz = az + ad / 2;
         parts.push(
@@ -268,14 +269,15 @@ export default defineRecipe({
           rod(g, [0.95, Y0 + 1.9, afz - 0.3], [0.95, Y0 + 1.9, az - 0.6], 0.06, copper),
         );
         if (S === 1) {
-          // simya evi: eğik çatı, cephede renkli şişe rafı, önde kazan, çatıda dev balon şişe
+          // alchemy house: sloped roof, shelf of colored bottles on
+          // the facade, cauldron in front, giant flask on the roof
           parts.push(
             shedRoof(g, aw + 0.04, ad + 0.06, 0.3, trim, [ax, Y0 + ah - 0.04, az], 0.14),
             box(g, [0.8, 0.08, 0.22], woodLt, [ax, Y0 + 1.25, afz + 0.08], g.P1),
             erlen(g, 0.11, 0.26, glass, pink, [ax - 0.2, Y0 + 1.33, afz + 0.08]),
             roundFlask(g, 0.1, glass, green, [ax + 0.18, Y0 + 1.33, afz + 0.08]),
             windowPane(g, 0.5, 0.5, pane, [ax, Y0 + 0.5, afz]),
-            // kazan: taş halka, göbekli kara kazan, yüzeyi parlayan iksir
+            // cauldron: stone ring, bellied black pot, glowing potion surface
             cyl(g, 0.5, 0.52, 0.16, stoneDk, [ax - 0.05, Y0, 0.85], undefined, g.P1),
             g.stand(
               g.lathe(
@@ -297,19 +299,19 @@ export default defineRecipe({
           );
           pts.push(pt("look_1", "look", [1.4, Y0, 1.45], 180));
         } else {
-          // mekanik atölye: düz çatı, cephede iki dişli, çatıda kollu anten, önde dişli pres
+          // mechanical workshop: flat roof, two gears on the facade, antenna with arms on the roof, gear press in front
           parts.push(
             box(g, [aw + 0.06, 0.18, ad + 0.06], trim, [ax, Y0 + ah - 0.06, az], g.P1),
             gear(g, 0.42, 6, copper, iron, [ax - 0.12, Y0 + 1.45, afz + 0.08], 0, 8),
             gear(g, 0.28, 5, trim, iron, [ax + 0.24, Y0 + 0.84, afz + 0.08], 0, 22),
-            // anten: direk, iki kol, uçlarda toplar
+            // antenna: mast, two arms, balls at the tips
             rod(g, [ax, Y0 + ah + 0.1, az - 0.2], [ax, Y0 + ah + 2.0, az - 0.2], 0.05, iron),
             rod(g, [ax - 0.4, Y0 + ah + 1.4, az - 0.2], [ax + 0.4, Y0 + ah + 1.4, az - 0.2], 0.04, iron),
             rod(g, [ax - 0.28, Y0 + ah + 1.85, az - 0.2], [ax + 0.28, Y0 + ah + 1.85, az - 0.2], 0.04, iron),
             ball(g, 0.08, pink, [ax - 0.42, Y0 + ah + 1.4, az - 0.2]),
             ball(g, 0.08, green, [ax + 0.42, Y0 + ah + 1.4, az - 0.2]),
             ball(g, 0.1, copper, [ax, Y0 + ah + 2.1, az - 0.2]),
-            // dişli pres: gövde, kol, büyük el çarkı
+            // gear press: body, lever, large handwheel
             box(g, [0.6, 0.7, 0.5], stoneDk, [ax - 0.05, Y0, 0.85], g.P2),
             gear(g, 0.26, 5, copper, iron, [ax - 0.05, Y0 + 0.95, 0.85], 0, 0),
             rod(g, [ax + 0.25, Y0 + 0.7, 0.85], [ax + 0.45, Y0 + 1.1, 0.85], 0.04, iron),
@@ -318,8 +320,8 @@ export default defineRecipe({
         }
       }
       if (L >= 5) {
-        // gözlem kulesi: kanadın arkasından yükselir; cam kubbe, kubbeden çıkan dürbün
-        // A: kanadın arkasında; B: anten kanadı dolu olduğundan sol arkada
+        // observation tower: rises behind the wing; glass dome, telescope poking out of the dome
+        // A: behind the wing; B: at back left because the antenna wing is occupied
         const tx = S === 2 ? -1.52 : 1.45, tz = -1.02, tr = 0.42, th = 5.2;
         parts.push(
           drum(g, tr, th, stone, [tx, Y0, tz], 12),

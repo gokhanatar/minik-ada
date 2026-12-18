@@ -1,7 +1,7 @@
 /**
- * Sunucu portlari: is mantigi Firebase'i bilmez. `functions/` altindaki baglayicilar bu arayuzleri
- * Admin SDK ile uygular (src/adapters/firestore-db.ts); testler bellek ici uygulamayi kullanir
- * (src/memory.ts). Boylece Functions mantiginin cogu emulatorsuz test edilir.
+ * Server ports: business logic knows nothing about Firebase. The adapters under `functions/` implement these interfaces
+ * with the Admin SDK (src/adapters/firestore-db.ts); tests use the in-memory implementation
+ * (src/memory.ts). This way most of the Functions logic is tested without the emulator.
  */
 
 export type Doc = Record<string, unknown>;
@@ -25,12 +25,12 @@ export interface Db {
   set(path: string, data: object): Promise<void>;
   update(path: string, patch: Doc): Promise<void>;
   delete(path: string): Promise<void>;
-  /** `collection` ornegi: `players/p1/friends`. Sonuclar kimlik sirali. */
+  /** `collection` example: `players/p1/friends`. Results are sorted by ID. */
   query<T = Doc>(collection: string, where?: readonly Where[], limit?: number): Promise<Array<{ id: string; data: T }>>;
-  /** Ayni adli tum alt koleksiyonlar (ornek: `devices`). Yol da doner. */
+  /** All subcollections with the same name (e.g. `devices`). The path is returned too. */
   queryGroup<T = Doc>(name: string, where?: readonly Where[], limit?: number): Promise<Array<{ path: string; data: T }>>;
   runTransaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R>;
-  /** Bir belgeyi ve tum alt koleksiyonlarini siler (silme isleri). */
+  /** Deletes a document and all its subcollections (deletion jobs). */
   deleteTree(path: string): Promise<number>;
 }
 
@@ -39,7 +39,7 @@ export interface Blobs {
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   delete(path: string): Promise<void>;
   move(from: string, to: string): Promise<void>;
-  /** `prefix` ile baslayan yollar ve yazilma zamani (ms). */
+  /** Paths starting with `prefix` and their write time (ms). */
   list(prefix: string): Promise<Array<{ path: string; updatedAt: number }>>;
 }
 
@@ -48,7 +48,7 @@ export interface Clock {
 }
 
 export interface Ids {
-  /** Tahmin edilemez, URL guvenli kimlik. */
+  /** Unpredictable, URL-safe ID. */
   random(bytes?: number): string;
 }
 
@@ -66,10 +66,10 @@ export interface Deps {
   log: Logger;
 }
 
-/** Cagrilabilir Function girdisi: dogrulanmis kimlik (App Check dahil). */
+/** Callable Function input: verified identity (App Check included). */
 export interface Caller {
   uid: string;
-  /** Aktif profil (ozel talep `pid`). */
+  /** Active profile (custom claim `pid`). */
   playerId: string | null;
   ageBand: string | null;
   moderator: boolean;
@@ -82,7 +82,7 @@ export type Res<T> = Ok<T> | Fail;
 export const ok = <T>(value: T): Ok<T> => ({ ok: true, value });
 export const fail = (code: string, detail?: string): Fail => (detail === undefined ? { ok: false, code } : { ok: false, code, detail });
 
-/** Firestore Timestamp / Date / sayi -> ms. Bilinmeyen -> 0. */
+/** Firestore Timestamp / Date / number -> ms. Unknown -> 0. */
 export function toMs(v: unknown): number {
   if (typeof v === "number") return v;
   if (v instanceof Date) return v.getTime();

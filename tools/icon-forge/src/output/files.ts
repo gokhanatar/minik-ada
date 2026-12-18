@@ -1,4 +1,4 @@
-// Çıktılar: tek tek SVG, sprite, PNG, sözlük (lexicon.json).
+// Outputs: individual SVGs, sprite, PNG, lexicon (lexicon.json).
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pngSvg } from "../quality/raster.ts";
@@ -8,12 +8,12 @@ import { frameRecipe } from "../render/frames.ts";
 import { renderSvg } from "../render/svg.ts";
 
 export const PNG_SIZES = [24, 48] as const;
-/** Animasyon şeridi kareleri (döngü/act süresinin oranı) */
+/** Animation strip frames (fraction of the loop/act duration) */
 export const STRIP_T = [0, 0.2, 0.4, 0.6, 0.8] as const;
 const STRIP_CELL = 56;
 const STRIP_ICON = 48;
 
-/** Animasyon şeridi: aynı ikonun 5 anı yan yana (statik PNG, önizleme ve temas sayfası için). */
+/** Animation strip: 5 moments of the same icon side by side (static PNG, for the preview and the contact sheet). */
 export function stripSvg(r: Recipe): string {
   const slug = slugOf(r.id);
   const items = STRIP_T.map((t, i) =>
@@ -23,7 +23,7 @@ export function stripSvg(r: Recipe): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${STRIP_CELL}" viewBox="0 0 ${W} ${STRIP_CELL}">${items}</svg>`;
 }
 
-/** Sprite: her ikon bir <symbol>; animasyon stili tek <style> içinde toplanır. */
+/** Sprite: each icon is a <symbol>; animation styles are collected in a single <style>. */
 export function spriteSvg(icons: readonly Recipe[]): string {
   const styles: string[] = [];
   const symbols: string[] = [];

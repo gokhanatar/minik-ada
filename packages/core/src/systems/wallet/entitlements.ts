@@ -6,12 +6,12 @@ import type { ContentLookup } from "../../ports";
 import { idIndex, internId } from "../../shared/id-table";
 
 /**
- * Mağaza yetkileri (docs/25 §3.7-3.8, docs/42 §3.5): 1.0'da cihazdaki süresiz önbellek
- * `Wallet.entitlements` (etkin olanlar) + ürün başına tek `PurchaseRecord`. Teslim ikilidir:
- * aynı ürünü ikinci kez teslim etmek durumu değiştirmez (çift dokunma, gecikmiş yanıt, yeniden
- * açılış). İade/iptalde yalnızca yetki düşer; adaya yerleştirilmiş ve giyilmiş olan hiçbir şeye
- * dokunulmaz (nazik davranış), hediye kopya bayrağı korunur (yeniden teslimde ikinci hediye yok).
- * Komutlar geri al yığınına girmez: mağaza gerçeğinin yansımasıdır, oyuncu eylemi değildir.
+ * Store entitlements (docs/25 §3.7-3.8, docs/42 §3.5): in 1.0 a permanent on-device cache
+ * `Wallet.entitlements` (active ones) + one `PurchaseRecord` per product. Delivery is binary:
+ * delivering the same product a second time does not change state (double tap, late response,
+ * relaunch). On refund/cancellation only the entitlement drops; nothing placed on the island or worn is
+ * touched (graceful behavior), and the gift copy flag is kept (no second gift on redelivery).
+ * Commands do not go on the undo stack: they reflect the store's reality, not a player action.
  */
 
 const PRODUCT = /^iap\.[a-z0-9]+\.[a-z0-9_]+_[0-9]{2}$/;
@@ -24,9 +24,9 @@ const Grant = z.object({
   source: z.enum(["store", "server", "club"]),
   store: StoreKind,
   txIdHash: TxHash,
-  /** Duvar saati (ms): mağaza işlem zamanı; yalnızca bilgi ve aylık defter için. */
+  /** Wall clock (ms): store transaction time; informational and for the monthly ledger only. */
   at: WallMs,
-  /** Yeni satın almada mağaza fiyatı (kuruş) ve para birimi; geri yükleme/uzlaştırmada yok. */
+  /** Store price (minor units) and currency on a new purchase; absent on restore/reconciliation. */
   price: count().optional(),
   currency: z.string().regex(/^[A-Z]{3}$/).optional(),
   via: z.enum(["purchase", "restore", "sync"]),
@@ -50,13 +50,13 @@ function productDef(content: ContentLookup, id: string): PurchaseDef | undefined
   return d && d.type === "non_consumable" ? d : undefined;
 }
 
-/** Ürün etkin yetki mi (önbellekten, eşzamanlı; docs/42 §3.4 `has`). */
+/** Whether the product is an active entitlement (from the cache, synchronous; docs/42 §3.4 `has`). */
 export function hasEntitlement(root: SaveRoot, id: string): boolean {
   const ix = idIndex(root, id);
   return ix >= 0 && root.wallet.entitlements.some((e) => e.id === ix);
 }
 
-/** Etkin yetkilerin ürün kimlikleri (sıralı). */
+/** Product IDs of active entitlements (sorted). */
 export function ownedProducts(root: SaveRoot): string[] {
   return root.wallet.entitlements.map((e) => root.idTable[e.id]!).sort();
 }
@@ -73,7 +73,7 @@ function upsertRecord(list: readonly PurchaseRecord[], rec: PurchaseRecord): Pur
   return out;
 }
 
-/** Hediye anahtarları: grant başına bir kez (docs/25 §3.7-1 `grantedGifts`). */
+/** Gift keys: once per grant (docs/25 §3.7-1 `grantedGifts`). */
 function giftKeys(def: PurchaseDef): string[] {
   if (!def.giftCopies) return [];
   return (def.grants ?? []).filter((g) => g.kind === "recipe" || g.kind === "item").map((g) => `gift:${g.id}`);
@@ -91,14 +91,14 @@ export const walletGrantEntitlement: CommandHandler<Grant> = {
     return null;
   },
   apply(root, p, ctx) {
-    // İdempotent: zaten etkinse hiçbir şey değişmez.
+    // Idempotent: nothing changes if it is already active.
     if (hasEntitlement(root, p.id)) return { root, events: [], inverse: [] };
     const { root: r0, ix } = internId(root, p.id);
     const prev = purchaseRecord(r0, p.id);
     const def = productDef(ctx.content, p.id)!;
     const granted = new Set(prev?.grantedKeys ?? []);
     const fresh = giftKeys(def).filter((k) => !granted.has(k));
-    // Fiyat yalnızca yeni satın almada yazılır; geri yüklemede eski fiyat korunur (aylık defter).
+    // The price is written only on a new purchase; on restore the old price is kept (monthly ledger).
     const price = p.price ?? prev?.price;
     const currency = p.currency ?? prev?.currency;
     const rec: PurchaseRecord = {
@@ -150,7 +150,7 @@ export const walletRevokeEntitlement: CommandHandler<Revoke> = {
   },
 };
 
-/** Ask to Buy / Play PENDING: yetki verilmez, yalnızca "onay bekleniyor" kaydı (docs/25 §3.7). */
+/** Ask to Buy / Play PENDING: no entitlement is granted, only an "awaiting approval" record (docs/25 §3.7). */
 export const walletMarkPending: CommandHandler<Pending> = {
   type: "wallet.markPending",
   schema: Pending,
@@ -171,7 +171,7 @@ export const walletMarkPending: CommandHandler<Pending> = {
       return { root: { ...r0, purchases: upsertRecord(r0.purchases, rec) }, events: [{ type: "wallet.purchasePending", data: { id: p.id } }], inverse: [] };
     }
     if (prev?.state !== "pending") return { root, events: [], inverse: [] };
-    // Reddedildi / süresi doldu: önceden sahip olunmuş bir ürünse (iade sonrası) kayıt "refunded" kalır.
+    // Declined / expired: if it is a product that was owned before (after a refund), the record stays "refunded".
     const purchases = prev.grantedKeys.length || prev.txIdHash ? upsertRecord(root.purchases, { ...prev, state: "revoked" }) : root.purchases.filter((x) => x.productId !== p.id);
     return { root: { ...root, purchases }, events: [{ type: "wallet.purchaseDeclined", data: { id: p.id } }], inverse: [] };
   },
@@ -180,44 +180,44 @@ export const walletMarkPending: CommandHandler<Pending> = {
 export const entitlementHandlers = [walletGrantEntitlement, walletRevokeEntitlement, walletMarkPending];
 
 // ---------------------------------------------------------------------------------------------
-// Açılış uzlaştırması (docs/42 §3.5.3): mağazanın "şu an sahip olunanlar" yanıtı ile yerel önbellek
-// farkını komutlara çeviren saf fonksiyon. Sonuç komutları uygulandıktan sonra aynı girdiyle yeniden
-// çağrılırsa boş döner (idempotent).
+// Startup reconciliation (docs/42 §3.5.3): a pure function that turns the difference between the store's
+// "currently owned" response and the local cache into commands. Called again with the same input after
+// the resulting commands are applied, it returns empty (idempotent).
 
 export interface StoreTx {
   productId: string;
   state: "purchased" | "pending" | "revoked";
-  /** Mağaza imzası yerelde doğrulandı mı; doğrulanmamış işlem yok sayılır. */
+  /** Whether the store signature was verified locally; an unverified transaction is ignored. */
   verified: boolean;
-  /** Ham işlem kimliğinin özeti (onaltılık); ham kimlik çekirdeğe girmez. */
+  /** Hash of the raw transaction ID (hex); the raw ID never enters core. */
   txIdHash: string;
-  /** İşlem zamanı (duvar saati, ms). */
+  /** Transaction time (wall clock, ms). */
   purchasedAt: number;
-  /** iOS finish / Android acknowledge henüz yapılmadı mı. */
+  /** Whether the iOS finish / Android acknowledge has not been done yet. */
   needsFinish: boolean;
 }
 
-/** `ok: false` = mağazaya ulaşılamadı: hiçbir yetki düşürülmez, önbellek aynen geçerli. */
+/** `ok: false` = the store could not be reached: no entitlement is dropped, the cache stays valid as is. */
 export type StoreSnapshot<T extends StoreTx = StoreTx> = { ok: true; txs: readonly T[] } | { ok: false };
 
 export interface ReconcileOptions {
   store: "appstore" | "play" | "fake";
-  /** Ürün kataloğu (içerik); katalogda olmayan ürün yok sayılır. */
+  /** Product catalog (content); a product not in the catalog is ignored. */
   content: ContentLookup;
-  /** Uzlaştırma anı (duvar saati, ms); geri alma/bekleme kayıtlarının zamanı. */
+  /** Reconciliation time (wall clock, ms); the time for revoke/pending records. */
   now: number;
   /**
-   * Mağaza başarıyla yanıt verdi ama ürün listede yok: yetki geri alınsın mı? Varsayılan evet
-   * (Android `queryPurchasesAsync`, sahte mağaza). iOS'ta `currentEntitlements` iade/iptal edilmiş
-   * işlemi hiç listelemez ve yerel önbellekten de yanıt verebilir; orada yalnızca açık `revoked`
-   * işlemi (revocationDate) geri alma sayılır, bu yüzden `false` verilir (docs/25 §3.8).
+   * The store responded successfully but the product is not in the list: should the entitlement be revoked? Default yes
+   * (Android `queryPurchasesAsync`, fake store). On iOS `currentEntitlements` never lists refunded/cancelled
+   * transactions and may answer from the local cache too; there only an explicit `revoked`
+   * transaction (revocationDate) counts as a revocation, so `false` is passed (docs/25 §3.8).
    */
   absentRevokes?: boolean;
 }
 
 export interface ReconcileResult<T extends StoreTx = StoreTx> {
   commands: Command[];
-  /** Komutlar uygulanıp kayıt kalıcı yazıldıktan SONRA bitirilecek/onaylanacak işlemler. */
+  /** Transactions to finish/acknowledge AFTER the commands are applied and the save is written durably. */
   finish: T[];
 }
 
@@ -230,7 +230,7 @@ export function reconcileEntitlements<T extends StoreTx>(root: SaveRoot, snap: S
   const finish: T[] = [];
   for (const tx of snap.txs) {
     if (!PRODUCT.test(tx.productId) || !productDef(opts.content, tx.productId)) continue;
-    // Doğrulanamayan işlem yetki vermez ama mevcut yetkiyi de düşürmez (ör. Android'de anahtar eksik).
+    // An unverifiable transaction grants no entitlement but does not drop an existing one either (e.g. missing key on Android).
     if (!tx.verified) {
       unverified.add(tx.productId);
       continue;
@@ -251,7 +251,7 @@ export function reconcileEntitlements<T extends StoreTx>(root: SaveRoot, snap: S
       if (!have) commands.push({ type: "wallet.grantEntitlement", payload: { id, source: "store", store: opts.store, txIdHash: tx.txIdHash, at: tx.purchasedAt, via: "sync" } });
       continue;
     }
-    // Geri alınan ürün aynı yanıtta bekleyen olarak da görünebilir (iade sonrası yeniden Ask to Buy).
+    // A revoked product may also appear as pending in the same response (Ask to Buy again after a refund).
     if (have && unverified.has(id) && !revoked.has(id)) continue;
     if (have && !revoked.has(id) && opts.absentRevokes === false) continue;
     if (have) commands.push({ type: "wallet.revokeEntitlement", payload: { id, reason: revoked.has(id) ? "revoked" : "refund", at: opts.now } });

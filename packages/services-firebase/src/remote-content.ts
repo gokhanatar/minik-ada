@@ -18,21 +18,21 @@ import type { Runtime } from "./ports";
 import { paths } from "./wire";
 
 /**
- * İçerik teslimi (docs/41 §3.9): manifest + hash'li paketler Hosting/CDN'den. Çevrimdışı önce:
- * gömülü paket (`BundledContentService`) her zaman birincil; ağ yalnızca gömülüde olmayan veya
- * hash'i tutmayan paketler ve güncelleme denetimi için kullanılır. Her paket SHA-256 ile doğrulanır.
- * Derleme zamanında kapalı bayrak uzaktan AÇILAMAZ (docs/40 §3.10): uzak yapılandırma yalnızca
- * `openableFlags` listesindeki anahtarları açabilir; her bayrağı kapatabilir.
+ * Content delivery (docs/41 §3.9): manifest + hashed packs from Hosting/CDN. Offline-first: the bundled pack
+ * (`BundledContentService`) is always primary; the network is used only for packs missing from the bundle or
+ * whose hash does not match, and for update checks. Every pack is verified with SHA-256.
+ * A flag disabled at build time CANNOT be enabled remotely (docs/40 §3.10): remote config can only enable keys
+ * in the `openableFlags` list; it can disable any flag.
  */
 
 export interface FirebaseContentDeps {
   runtime: Runtime;
   bundled: BundledContentService;
-  /** CDN kökü, ör. `https://cdn.example.com`; sonunda eğik çizgi yok. */
+  /** CDN root, e.g. `https://cdn.example.com`; no trailing slash. */
   cdnBase: string;
-  /** Pakette kodu bulunan ve uzaktan açılabilen bayrak anahtarları. */
+  /** Flag keys whose code ships in the bundle and that can be enabled remotely. */
   openableFlags?: readonly string[];
-  /** Ana şalter: `config/flags` içinde `online.enabled` false ise `flags()` hepsini kapatır. */
+  /** Master switch: if `online.enabled` is false in `config/flags`, `flags()` disables everything. */
   killSwitchKey?: string;
 }
 
@@ -69,7 +69,7 @@ export class CdnContentService implements RemoteContentService {
     return this.remote?.events ?? this.d.bundled.getEventCalendar();
   }
 
-  /** Yerel bayraklar + uzak yapılandırma (kapalı yol: yalnızca kapatma, açılabilir listedekileri açma). */
+  /** Local flags + remote config (closed path: only disabling, and enabling those in the openable list). */
   flags(): Readonly<Record<string, boolean>> {
     const local = this.d.bundled.flags();
     const kill = this.d.killSwitchKey ?? "online";
@@ -84,7 +84,7 @@ export class CdnContentService implements RemoteContentService {
     return out;
   }
 
-  /** `config/flags` okunur (5 sn sınır); okunamazsa son bilinen değerler korunur. */
+  /** `config/flags` is read (5 s limit); if it cannot be read, the last known values are kept. */
   async refreshFlags(): Promise<ServiceResult<void>> {
     const r = await guarded(() => this.d.runtime.docs.get(paths.configFlags));
     if (!r.ok) return r;
@@ -123,7 +123,7 @@ export class CdnContentService implements RemoteContentService {
     const url = `${this.d.cdnBase}/content/${this.remote.contentVersion}/packs/${entry.sha256}.pack`;
     const dl = await guarded(() => this.d.runtime.fetchBytes(url), 30_000);
     if (!dl.ok) return dl;
-    if (toHex(sha256(dl.value)) !== entry.sha256) return sErr("invalid", "hash"); // yer tutucu + tanılama (CNT-C02)
+    if (toHex(sha256(dl.value)) !== entry.sha256) return sErr("invalid", "hash"); // placeholder + diagnostics (CNT-C02)
     this.fetched.set(name, dl.value);
     this.listeners.emit(name);
     return sOk({ name, bytes: dl.value });

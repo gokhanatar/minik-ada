@@ -10,7 +10,7 @@ import type { AccountDoc, ConsentDoc, FriendDoc, PlayerDoc, ProfileCard } from "
 import type { ConsentFeature, AgeBand } from "../config";
 import { EmulatorVpcProvider } from "../vpc";
 
-/** Test destegi: bellek ici ortam, sahte magaza dogrulayicilari, tohum belgeleri, gercek `.minik` dosyalari. */
+/** Test support: in-memory environment, fake store verifiers, seed documents, real `.minik` files. */
 
 export const CV = "1.0.0";
 export const PLAYER_A = "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70";
@@ -98,7 +98,7 @@ export interface SeedOptions {
   country?: string;
 }
 
-/** Hesap + oyuncu + profil karti + onay. */
+/** Account + player + profile card + consent. */
 export async function seedPlayer(t: TestEnv, o: SeedOptions): Promise<void> {
   const now = t.clock.nowMs();
   const created = now - (o.createdDaysAgo ?? 30) * 86_400_000;
@@ -140,7 +140,7 @@ export function snapshotBytes(root: SaveRoot, exportedAt: number): Uint8Array {
   return exportIsland(root, { exportedAt, appVersion: "1.0.0", platform: "ios", includeDrawings: false });
 }
 
-/** Tel sozlesmesine uygun `syncBegin` istegi (docs/40 s3.4); alanlar gecersiz kilinabilir. */
+/** `syncBegin` request that conforms to the wire contract (docs/40 s3.4); fields can be made invalid. */
 export function beginReq(o: { requestId: string; deviceId: string; seq: number; vv: Record<string, number>; playerId?: string; platform?: "ios" | "android" | "web"; appContentVersion?: string; checksum?: string }): SyncBeginRequest {
   return {
     requestId: o.requestId,
@@ -150,6 +150,6 @@ export function beginReq(o: { requestId: string; deviceId: string; seq: number; 
   };
 }
 
-/** Benzersiz `requestId` (idempotency anahtari kalibi `[A-Za-z0-9_-]{8,64}`). */
+/** Unique `requestId` (idempotency key pattern `[A-Za-z0-9_-]{8,64}`). */
 let ridN = 0;
 export const rid = (tag = "req"): string => `${tag}-t${String(++ridN).padStart(6, "0")}`;

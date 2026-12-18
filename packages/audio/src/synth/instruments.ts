@@ -3,8 +3,8 @@ import { bp, env, hp, lp, noise, tone } from "./dsl";
 import type { Layer } from "./recipe";
 
 /**
- * Çalgı bankası (docs/34 §3.3): hepsi kısa tek atımlık sentez reçeteleri. Müzik çalıcı,
- * arayüz sesleri ve tırmanan dizi aynı çalgıları kullanır; böylece her şey aynı tondadır.
+ * Instrument bank (docs/34 §3.3): all short one-shot synthesis recipes. The music player,
+ * UI sounds and the climbing sequence use the same instruments, so everything stays in key.
  */
 
 export const INSTRUMENTS = [
@@ -22,9 +22,9 @@ export const INSTRUMENTS = [
 ] as const;
 export type InstrumentId = (typeof INSTRUMENTS)[number];
 
-/** Tek nota: `midi` perde, `vel` 0..1, `dur` vuruş süresinin saniye karşılığı. */
+/** Single note: `midi` pitch, `vel` 0..1, `dur` the beat duration in seconds. */
 export function instrumentLayers(id: InstrumentId, midi: number, vel: number, dur: number, start = 0): Layer[] {
-  // Tiz sınırı: 8 kHz üstüne düşen üst kısmiler hiç üretilmez (docs/34 §3.10).
+  // Treble limit: upper partials that would land above 8 kHz are never generated (docs/34 §3.10).
   return rawLayers(id, midi, vel, dur, start).filter((l) => l.kind !== "tone" || l.freq <= 8000);
 }
 

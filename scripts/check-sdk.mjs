@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Bağımlılık ağacında analitik / reklam / çökme raporlama SDK'sı olmadığını denetler (K12, docs/42, docs/64 O-10).
-// Kapsam: yalnızca apps/game üretim paketine girenler (kilit dosyasından geçişli kapanış, kaynak import'ları, yerel projeler).
+// Checks that the dependency tree has no analytics / ads / crash reporting SDK (K12, docs/42, docs/64 O-10).
+// Scope: only what goes into the apps/game production bundle (transitive closure from the lock file, source imports, native projects).
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,9 +14,9 @@ const BANNED = [
   "facebook", "fbsdk", "react-native-fbsdk", "google-analytics", "gtag", "ga4", "googletagmanager", "play-services-analytics", "play-services-measurement", "appcenter", "capacitor-firebase",
 ];
 
-// Ad bileşeni ayraçlarla (/ @ . _ -) sınırlı tam eşleşmeli: tesadüfi alt dizgileri yakalamaz.
+// Name component must be an exact match bounded by separators (/ @ . _ -): does not catch accidental substrings.
 const re = new RegExp(`(^|[/@._-])(${BANNED.join("|")})($|[/@._-])`, "i");
-// Bilinen zararsız adlar (gerekçeli) buraya yazılır.
+// Known harmless names (with justification) are written here.
 const ALLOW = new Set([]);
 
 const hits = [];
@@ -25,18 +25,18 @@ const flag = (where, name) => {
   if (re.test(name)) hits.push(`${where}: ${name}`);
 };
 
-// Üretim paketi = apps/game ve onun dependencies ile çalışma alanından bağladığı paketler (geçişli).
-// Çevrimiçi katman (apps/server, packages/services-firebase) 1.0'da kurulu ama kapalı ve deploy edilmez;
-// bu yüzden denetimden hariçtir. Ama apps/game'in onlara bağımlı olmadığı ve import etmediği ayrıca doğrulanır.
+// Production bundle = apps/game and the packages it links from the workspace via dependencies (transitive).
+// The online layer (apps/server, packages/services-firebase) is installed in 1.0 but off and not deployed;
+// so it is excluded from the check. But it is separately verified that apps/game does not depend on or import them.
 const EXCLUDED = ["apps/server", "packages/services-firebase"];
 const isExcluded = (p) => EXCLUDED.some((e) => p === e || p.startsWith(e + "/"));
 
 const lockText = existsSync(join(root, "pnpm-lock.yaml")) ? readFileSync(join(root, "pnpm-lock.yaml"), "utf8").split(/\r?\n/) : [];
 const unq = (x) => x.replace(/^'|'$/g, "");
 
-// Kilit dosyası: importers ve snapshots bölümleri.
-const importers = {}; // yol -> { ad: sürüm } (yalnızca dependencies + optionalDependencies)
-const snapshots = {}; // "ad@sürüm" -> { ad: sürüm }
+// Lock file: importers and snapshots sections.
+const importers = {}; // path -> { name: version } (only dependencies + optionalDependencies)
+const snapshots = {}; // "name@version" -> { name: version }
 {
   let sect = "";
   let cur = null;
@@ -67,9 +67,9 @@ const snapshots = {}; // "ad@sürüm" -> { ad: sürüm }
   }
 }
 
-// Üretim kapanışı: çalışma alanı yolları ve kilit paketleri.
+// Production closure: workspace paths and lock packages.
 const prodWorkspaces = new Set();
-const prodPackages = new Map(); // "ad@sürüm" -> kaynak
+const prodPackages = new Map(); // "name@version" -> source
 const queue = ["apps/game"];
 const snapQueue = [];
 while (queue.length) {
@@ -117,7 +117,7 @@ for (const f of walk(root, [])) {
   if (isExcluded(rel)) continue;
   const owner = /^(apps|packages)\/[^/]+/.exec(rel)?.[0];
   const inProd = owner !== undefined && prodWorkspaces.has(owner);
-  // 2) Üretim çalışma alanlarının package.json bildirimleri.
+  // 2) package.json declarations of production workspaces.
   if (inProd && /^(apps|packages)\/[^/]+\/package\.json$/.test(rel)) {
     const j = JSON.parse(readFileSync(f, "utf8"));
     for (const k of ["dependencies", "optionalDependencies", "peerDependencies"]) {
@@ -127,21 +127,21 @@ for (const f of walk(root, [])) {
       }
     }
   }
-  // 3) Yerel projeler: Gradle, SPM, Podfile, manifest (apps/game).
+  // 3) Native projects: Gradle, SPM, Podfile, manifest (apps/game).
   if (inProd && /(^|\/)(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|variables\.gradle|Package\.swift|Podfile|AndroidManifest\.xml)$/.test(rel)) {
     const text = readFileSync(f, "utf8");
     for (const token of text.match(/[A-Za-z0-9_.@/:-]{4,}/g) ?? []) {
-      // AD_ID izni manifestte yalnızca kaldırma işaretiyle (tools:node="remove") anılabilir.
+      // The AD_ID permission may appear in the manifest only with the removal marker (tools:node="remove").
       if (token === "com.google.android.gms.permission.AD_ID" && /tools:node="remove"/.test(text)) continue;
       flag(rel, token);
     }
   }
-  // 4) Kaynak import'ları: yasaklı SDK ya da hariç tutulan katman (apps/game ve üretim paketleri; testler dahil değil).
+  // 4) Source imports: forbidden SDK or excluded layer (apps/game and production packages; tests not included).
   if (inProd && /\.(ts|svelte|js|mjs)$/.test(rel) && !/\.test\.ts$|\/e2e\/|\/scripts\//.test(rel)) {
     const text = readFileSync(f, "utf8");
     for (const m of text.matchAll(IMPORT_RE)) {
       const spec = m[1];
-      // features/online içindeki dinamik yükleme bölgesi: depcruise yalnız dinamik importu zorlar, varsayılan derlemede ağaçtan atılır.
+      // Dynamic loading region inside features/online: depcruise enforces only the dynamic import; it is tree-shaken from the default build.
       const dynZone = /^apps\/game\/src\/features\/online\/(compose|config|qr|sources|host|parent-identity)\.ts$/.test(rel.replace(/\\/g, "/"));
       if (!dynZone && /services-firebase|apps\/server|@minik\/server/.test(spec)) hits.push(`${rel}: hariç tutulan çevrimiçi katmanı içe aktarıyor: ${spec}`);
       else if (!spec.startsWith(".")) flag(rel, spec);

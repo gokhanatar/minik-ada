@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { WayKind } from "./model";
 
-  // Yol türü piktogramları (prosedürel geometri; yazı/emoji yok). Bilinmeyen tür yıldız çizer.
+  // Way type pictograms (procedural geometry; no text/emoji). An unknown type draws a star.
   interface Props {
     kind: WayKind;
     size?: number;

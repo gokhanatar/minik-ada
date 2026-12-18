@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Desenli karo: tek hücre seramik karo, ortada 45 derece dönük baklava, içinde küçük kare göz.
+// Patterned tile: single-cell ceramic tile with a diamond rotated
+// 45 degrees in the middle and a small square inset inside.
 export default defineRecipe({
   id: "deco.path.pattern_tile_01",
   kitVer: 1,

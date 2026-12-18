@@ -11,7 +11,7 @@ describe("senkron kök güncellemesi: gönderim onayı mı, çekme mi", () => {
     const cur = root();
     const ack = { ...cur, meta: { ...cur.meta, sync: { vector: { d: 7 }, lastUploadedSeq: cur.meta.seq } }, wallet: { ...cur.wallet, currencies: { 0: 1 } } };
     const r = classifyRootUpdate(cur, ack, false);
-    // Yalnızca üst veri döner: içerik (ack'in eski kopyasındaki cüzdan dahil) canlı köke girmez.
+    // Only metadata is returned: content (including the wallet in the ack's stale copy) does not enter the live root.
     expect(r).toEqual({ kind: "sync_meta", sync: { vector: { d: 7 }, lastUploadedSeq: cur.meta.seq } });
   });
 

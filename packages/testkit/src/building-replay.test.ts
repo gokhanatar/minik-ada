@@ -6,8 +6,8 @@ import { loadRepoContent, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 import { MemoryStorage } from "./memory-storage";
 
 /**
- * Faz 7 döngüsünün kayıt/yeniden oynatma belirleyiciliği: kur, yükselt, araştır, zanaat, topla,
- * etkinlik, geri al/yinele. Aynı komut günlüğü -> bayt-eşit kayıt yükü; diskten açılış aynı durumu verir.
+ * Save/replay determinism of the Phase 7 loop: build, upgrade, research, crafting, gather,
+ * event, undo/redo. Same command log -> byte-identical save payload; loading from disk yields the same state.
  */
 
 let content: ContentDb;
@@ -17,7 +17,7 @@ beforeAll(() => {
 
 const profile = () => {
   const r = createProfile({ playerId: TEST_PLAYER, deviceId: TEST_DEVICE, createdAt: 1_790_000_000_000, seed: 42, contentVersion: "1.0.0", appBuild: 1, manifestHash: "core" });
-  // Başlangıç hediyesi (ilk öğretici görevi) bu senaryoda bakiyeleri kirletmesin.
+  // Keep the starter gift (first tutorial quest) from polluting balances in this scenario.
   return { ...r, idTable: ["qst.tutorial.house_01"], quests: { ...r.quests, done: [0] } };
 };
 const bytes = (root: SaveRoot) => Array.from(encodePayload({ ...toPersisted(root), undo: [] }), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -76,7 +76,7 @@ describe("kayıt ve yeniden oynatma belirleyiciliği", () => {
       expect(r.ok, `seq ${rec.seq}`).toBe(true);
     }
     expect(bytes(b.getRoot())).toBe(bytes(root));
-    // İkinci bağımsız koşu da aynı (gizli durum/rastgelelik yok).
+    // A second independent run is identical too (no hidden state/randomness).
     const c = new Store(createRegistry(), profile(), { dev: true, content });
     play(c);
     expect(bytes(c.getRoot())).toBe(bytes(root));

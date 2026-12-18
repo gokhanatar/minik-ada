@@ -7,9 +7,9 @@ import { FakeIap, fakeCatalog } from "../../platform/src/web/fake-iap";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
 /**
- * Sahte mağaza ile başsız sözleşme testleri (docs/25 §6-2, docs/42 §3.5.3 kenar senaryoları):
- * iptal, bekleyen -> onay/ret, iade, çift dokunma, geri yükleme, ağ yok -> önbellekten yetki,
- * çift bildirim, doğrulanmamış işlem, onay hatası -> yeniden deneme.
+ * Headless contract tests with the fake store (docs/25 §6-2, docs/42 §3.5.3 edge cases):
+ * cancel, pending -> approve/decline, refund, double tap, restore, no network -> entitlement from cache,
+ * duplicate notification, unverified transaction, acknowledge error -> retry.
  */
 
 let content: ContentDb;
@@ -170,7 +170,7 @@ describe("FakeIap + StoreEntitlements", () => {
     expect(await r.ent.restore(a.token)).toMatchObject({ ok: true, value: { changed: true, source: "store" } });
     expect(r.ent.list()).toEqual([SEASIDE, FOUNDER].sort());
     expect(r.iap.finished).toHaveLength(2);
-    // Satın alma yokken geri yükleme: değişiklik yok.
+    // Restore with no purchases: no change.
     const empty = rig();
     const q2 = empty.gate.ask("settings")!;
     const a2 = empty.gate.answer(String(q2.a * q2.b));
@@ -226,7 +226,7 @@ describe("FakeIap + StoreEntitlements", () => {
 describe("iade ve çevrimdışı uzlaştırma", () => {
   it("mağazaya ulaşılamazken (önbellek) yetki geri alınmaz; mağaza yanıtlayıp ürün yoksa alınır", async () => {
     const r = rig();
-    // Dinleyici yok (start çağrılmaz): iade bildirimi kaçırılmış gibi, yalnızca yenileme görür.
+    // No listener (start is not called): as if the refund notification was missed, only the refresh sees it.
     await r.ent.purchase(FOUNDER, r.token(), undefined);
     r.iap.refund(FOUNDER);
     r.iap.setOnline(false);

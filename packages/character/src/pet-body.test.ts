@@ -19,7 +19,7 @@ describe("hayvan beden vekili", () => {
         expect(m.boneWeights[i * 2]! + m.boneWeights[i * 2 + 1]!).toBeCloseTo(1, 5);
       }
       expect(buildPetBody(s).hash).toBe(m.hash);
-      // Ayak tabanı yerde (en altta ~0).
+      // Sole of the foot on the ground (lowest point ~0).
       let minY = Infinity;
       for (let i = 1; i < m.positions.length; i += 3) minY = Math.min(minY, m.positions[i]!);
       expect(minY).toBeGreaterThanOrEqual(-0.5);

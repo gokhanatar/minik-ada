@@ -9,9 +9,9 @@ import { encodePlanCode, encodePlanFile, PLAN_TEXT_MAX } from "./codec";
 import { ABS_PARTS, importPlan, missingRecipes, PLAN_SLOTS } from "./import";
 
 /**
- * Plan (Blueprint) sistemi (docs/14 §3.18, docs/30, docs/46 §3.7 `blueprint`): kaydet, kur,
- * sil (çöp kutusu), içe aktar. Plan raf işlemleri ada yığınındadır (docs/14 §3.20).
- * Kurma, yaratım sistemine `creation.fromPlan` türetilmiş komutuyla gider (sistem yalıtımı).
+ * Blueprint system (docs/14 §3.18, docs/30, docs/46 §3.7 `blueprint`): save, build,
+ * delete (trash), import. Blueprint shelf operations are on the island stack (docs/14 §3.20).
+ * Building goes to the creation system via the derived command `creation.fromPlan` (system isolation).
  */
 
 const ev = (type: string, data: unknown): DomainEvent => ({ type, data });
@@ -34,7 +34,7 @@ function insertBlueprint(root: SaveRoot, b: Blueprint): SaveRoot {
   return { ...root, blueprints: list };
 }
 
-// Yerel ad süzgeci (docs/32 §3.5): yaratım sistemiyle aynı ortak saf modül.
+// Local name filter (docs/32 §3.5): the same shared pure module as the creation system.
 export function filterPlanName(raw: string, content: ContentLookup): string | null {
   const r = checkNameText(raw, content, 24);
   return r.ok ? r.text : null;
@@ -139,7 +139,7 @@ export const blueprintUntrash = handler({
 });
 
 const Restore = z.object({ record: Blueprint });
-/** Ters komut yolu: kaydı aynen geri koyar (kaydet/içe aktar geri alındıktan sonra yinele). */
+/** Inverse command path: puts the record back as is (redo after undoing a save/import). */
 export const blueprintRestore = handler({
   type: "blueprint.restore",
   schema: Restore,
@@ -155,12 +155,12 @@ export const blueprintRestore = handler({
 // --- blueprint.import ----------------------------------------------------------------
 
 /**
- * `from`: rafa al (Keşfet / arkadaş planı / vitrin) ile gelen planın KAYNAK amblemi (sahibin 3 amblem simgesi; ham ad/kimlik yok). Plan rafında
- * kaynak amblemle gösterilir; yoksa (kod yapıştırma) çıkmaz.
+ * `from`: SOURCE emblem of a blueprint added to the shelf (Explore / friend's blueprint / showcase) (the owner's 3 emblem icons; no raw name/ID). On the blueprint
+ * shelf it is shown with the source emblem; if absent (pasted code) nothing is shown.
  */
 const Import = z.object({ code: z.string().min(1).max(PLAN_TEXT_MAX), from: z.tuple([z.number().int().min(0).max(4095), z.number().int().min(0).max(4095), z.number().int().min(0).max(4095)]).optional() });
 
-/** İçe aktarma önizlemesi (UI sonuç ekranı): doğrulanmış gövde, eksik tarifler, miras sayısı. */
+/** Import preview (UI result screen): validated body, missing recipes, legacy count. */
 export function previewImport(root: SaveRoot, content: ContentLookup, code: string) {
   const res = importPlan(root, content, code, (n) => filterPlanName(n, content));
   if (isReject(res)) return res;
@@ -172,7 +172,7 @@ export const blueprintImport = handler({
   type: "blueprint.import",
   schema: Import,
   labelKey: "undo.blueprint.import",
-  // docs/46 §3.3: içe aktarma geri al yığınına girmez (raftan silmek ayrı eylemdir).
+  // docs/46 §3.3: import does not go on the undo stack (deleting from the shelf is a separate action).
   undoable: false,
   plan(root, p, ctx) {
     const res = importPlan(root, ctx.content, p.code, (n) => filterPlanName(n, ctx.content));
@@ -202,10 +202,10 @@ export const blueprintImport = handler({
 
 const Build = z.object({
   blueprint: Uid,
-  /** Oyuncunun Atölye parça bütçesi (bina sistemi gelince oradan). */
+  /** The player's Workshop part budget (from the building system once it lands). */
   maxParts: int().min(1).max(ABS_PARTS),
   tier: z.enum(["easy", "free", "master"]).default("free"),
-  /** editor: taslak olarak açılır (yetim olabilir); island: bitmiş yaratım + yerleştirme hayaleti. */
+  /** editor: opens as a draft (may have orphans); island: finished creation + placement ghost. */
   target: z.enum(["editor", "island"]).default("editor"),
 });
 
@@ -231,7 +231,7 @@ export const blueprintBuild = handler({
 
 export const blueprintHandlers: readonly CommandHandler[] = [blueprintSave, blueprintDelete, blueprintUntrash, blueprintRestore, blueprintImport, blueprintBuild] as readonly CommandHandler[];
 
-/** Kayıtlı planın metin kodu (ebeveyn kapısı UI'da). Taslak (yetimli) plan dışa aktarılamaz. */
+/** Text code of a saved blueprint (behind the parent gate in the UI). A draft (orphaned) blueprint cannot be exported. */
 export function exportPlanCode(root: SaveRoot, blueprintId: number): string | null {
   const b = root.blueprints.find((x) => x.id === blueprintId);
   return b && b.draft !== true ? encodePlanCode(b.body) : null;
@@ -242,7 +242,7 @@ export function exportPlanFile(root: SaveRoot, blueprintId: number): Uint8Array 
   return b && b.draft !== true ? encodePlanFile(b.body) : null;
 }
 
-/** Yaratımdan doğrudan plan kodu (önizleme, test). */
+/** Blueprint code directly from a creation (preview, tests). */
 export function creationPlanCode(root: SaveRoot, content: ContentLookup, c: Creation): string | null {
   const body = creationToBody(root, content, c);
   return body ? encodePlanCode(body) : null;

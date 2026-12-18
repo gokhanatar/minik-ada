@@ -2,8 +2,8 @@ import { createHmac } from "node:crypto";
 import { PortError, type Runtime } from "../ports";
 
 /**
- * Firebase emülatörü yardımcıları (yalnızca sözleşme testleri; üretim kodu değildir). Gerçek projeye bağlanılmaz:
- * proje `demo-minik`, App Check belirteci imzasız ve JWT biçimlidir (emülatör imzayı doğrulamaz).
+ * Firebase emulator helpers (contract tests only; not production code). The real project is never contacted:
+ * the project is `demo-minik`, the App Check token is unsigned and JWT-shaped (the emulator does not verify the signature).
  */
 
 export const EMU = process.env["MINIK_FIREBASE_EMULATOR"] === "1";
@@ -18,7 +18,7 @@ const fakeAppCheckToken = (project: string): string => {
 
 let appN = 0;
 
-/** Her çağrı yeni, ayrı oturumlu bir SDK uygulaması (yeni misafir `uid`) üretir. */
+/** Each call creates a new SDK app with its own separate session (a new guest `uid`). */
 export async function createEmulatorRuntime(): Promise<Awaited<ReturnType<typeof import("../runtime").createFirebaseRuntime>>> {
   const { createFirebaseRuntime } = await import("../runtime");
   return createFirebaseRuntime({
@@ -29,7 +29,7 @@ export async function createEmulatorRuntime(): Promise<Awaited<ReturnType<typeof
   });
 }
 
-/** Onay sağlayıcısı (VPC) webhook'u (HMAC imzalı; test gizli değeri). `sessionId`/`outcome` sağlayıcı olayını taklit eder. */
+/** Consent provider (VPC) webhook (HMAC-signed; test secret). `sessionId`/`outcome` simulate the provider event. */
 export async function grantConsentViaWebhook(body: { uid: string; playerId: string; features: Record<string, boolean>; sessionId?: string; outcome?: "approved" | "denied" }): Promise<void> {
   const payload = JSON.stringify({ ...body, method: "test", policyVersion: "1" });
   const mac = createHmac("sha256", process.env["MINIK_TEST_CONSENT_SECRET"] ?? "test-webhook").update(payload).digest("hex");
@@ -37,10 +37,10 @@ export async function grantConsentViaWebhook(body: { uid: string; playerId: stri
   if (!res.ok) throw new Error(`consent webhook ${res.status}`);
 }
 
-/** Yönetici oturumu (emülatör REST, "Bearer owner" kuralları aşar; yalnızca emülatör). */
+/** Admin session (emulator REST, "Bearer owner" bypasses the rules; emulator only). */
 const ADMIN = { authorization: "Bearer owner" } as const;
 
-/** Auth emülatöründe kullanıcıya özel talep yazar (ör. `{moderator:true}`); sonra istemci belirtecini yenilemelidir. */
+/** Writes a custom claim for a user in the Auth emulator (e.g. `{moderator:true}`); the client must then refresh its token. */
 export async function setCustomClaims(uid: string, claims: Record<string, unknown>): Promise<void> {
   const res = await fetch(`http://${EMU_HOST}:9099/identitytoolkit.googleapis.com/v1/projects/${EMU_PROJECT}/accounts:update`, {
     method: "POST",
@@ -50,13 +50,13 @@ export async function setCustomClaims(uid: string, claims: Record<string, unknow
   if (!res.ok) throw new Error(`custom claims ${res.status}: ${await res.text()}`);
 }
 
-/** Storage emülatöründe nesne var mı (yönetici okuması; istemci kuralları yok sayılır). */
+/** Whether an object exists in the Storage emulator (admin read; client rules are ignored). */
 export async function storageObjectExists(path: string): Promise<boolean> {
   const res = await fetch(`http://${EMU_HOST}:9199/storage/v1/b/${EMU_PROJECT}.appspot.com/o/${encodeURIComponent(path)}`, { headers: ADMIN });
   return res.status === 200;
 }
 
-/** Yükleme kutusundaki nesne tetikleyici tarafından işlenip silinene/taşınana kadar bekler (zaman aşımında fırlatmaz: sonuç `planList` ile okunur). */
+/** Waits until the trigger processes and deletes/moves the object in the upload inbox (does not throw on timeout: the result is read via `planList`). */
 export async function waitStorageObjectGone(path: string, timeoutMs = 30_000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -66,7 +66,7 @@ export async function waitStorageObjectGone(path: string, timeoutMs = 30_000): P
   return false;
 }
 
-/** `PortError` -> (sınıf, neden): `code` = `functions/<sınıf>`, `message` = sunucu kodu (`HttpsError.message`). */
+/** `PortError` -> (class, reason): `code` = `functions/<class>`, `message` = server code (`HttpsError.message`). */
 export function splitPortError(e: unknown): { http: string; reason: string } | null {
   if (!(e instanceof PortError)) return null;
   return { http: e.code.replace(/^functions\//, ""), reason: e.message.split(" ")[0] ?? "" };

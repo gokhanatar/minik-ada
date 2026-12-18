@@ -21,8 +21,8 @@ import {
 import { ev } from "./helpers/surfaces";
 
 /**
- * Tarayıcı oynanış turu, üçüncü bölüm (docs/66 satır 33): arazi, hayvan, ayarlar/erişilebilirlik, ebeveyn alanı,
- * tümü çevrimdışı. Kurallar `oynanis.spec.ts` ile aynı.
+ * Browser gameplay tour, part three (docs/66 row 33): terrain, animals, settings/accessibility, parent area,
+ * all offline. Same rules as `oynanis.spec.ts`.
  */
 
 test.describe("oynanış 3 @oynanis", () => {
@@ -34,7 +34,7 @@ test.describe("oynanış 3 @oynanis", () => {
     await richStart(page);
     await placeFromKur(page, "bld.nature.pet_corner_01");
     await deselect(page);
-    // Mama kabı (Kedi yolu 1. aşama: kutu/kap yerleştir).
+    // Food bowl (Cat path stage 1: place a box/bowl).
     await placeFromKur(page, "deco.prop.crate_01");
     await deselect(page);
 
@@ -48,12 +48,12 @@ test.describe("oynanış 3 @oynanis", () => {
         return a.view.project(hit.x, hit.y, hit.z, c.clientWidth, c.clientHeight) as { x: number; y: number } | null;
       });
       if (!pt) return false;
-      // Hayvan dokunuşu kendi basış süresini ölçer: kare beklemeden hızlı tıklama.
+      // An animal tap measures its own press duration: a quick click without waiting for frames.
       await page.mouse.click(pt.x, pt.y, { delay: 40 });
       return true;
     };
 
-    // Dostluk yolu: dokunuşlar eylem sayacı aralığıyla işlenir (her 3 eylemde bir sayılır).
+    // Friendship path: taps are processed at the action counter interval (counted once every 3 actions).
     for (let i = 0; i < 24 && (await owned()) === 0; i++) {
       for (let k = 0; k < 3; k++) await dispatch(page, "economy.grant", { id: "res.raw.fiber_01", n: 1, reason: "debug" });
       await tapPet();
@@ -61,7 +61,7 @@ test.describe("oynanış 3 @oynanis", () => {
     }
     expect(await owned(), "dostluk yolu tamamlanınca hayvan edinilir").toBe(1);
 
-    // Sev: edinilmiş hayvana dokunmak bağ puanı kazandırır.
+    // Pet: tapping an adopted animal earns bond points.
     const bond = () => root(page, (r) => (r.pets as Array<{ owned?: boolean; bond: number }>).find((p) => p.owned)!.bond as number);
     const b0 = await bond();
     for (let i = 0; i < 12 && (await bond()) === b0; i++) {
@@ -74,9 +74,9 @@ test.describe("oynanış 3 @oynanis", () => {
   });
 
   test.skip("12b. hayvan besle: kaba armağan bırakma arayüzü", () => {
-    // 1.0 kapsamı dışı: dostluk yolu içerikte "kap/kutu yerleştir" (place) + "sev" (pet_interact) hedefleridir (testte 12 kapsar;
-    // kap = `deco.prop.crate_01`). `pet.interact kind=feed` için arayüz tetikleyicisi yoktur; docs/21 §3.2 "isteğe bağlı besleme"
-    // 1.0 gereksinimi değildir (docs/52 CN04: yalnız görünür dostluk yolu, bakım zorunluluğu yok).
+    // Outside 1.0 scope: in the content, the friendship path's goals are "place a bowl/box" (place) + "pet" (pet_interact) (the test covers 12;
+    // bowl = `deco.prop.crate_01`). There is no UI trigger for `pet.interact kind=feed`; docs/21 §3.2 "optional feeding"
+    // is not a 1.0 requirement (docs/52 CN04: only a visible friendship path, no mandatory care).
   });
 
   test("11. arazi aracı: boya ve yükselt, geri al", async ({ page, baseURL }) => {
@@ -96,12 +96,12 @@ test.describe("oynanış 3 @oynanis", () => {
     };
     const bar = page.locator(".minik-ui .bar");
 
-    // Boya: ikinci renk, ortada kısa darbe.
+    // Paint: second color, short stroke in the middle.
     await bar.locator(".swatch").nth(1).click();
     await stroke([560, 420], [700, 460]);
     await expect.poll(terrain).not.toBe(t0);
     const painted = await terrain();
-    // Geri al (arazi çubuğunun kendi düğmesi): başlangıç durumu.
+    // Undo (the terrain bar's own button): initial state.
     await bar.locator('[data-icon="undo"]').click();
     await expect.poll(terrain).toBe(t0);
     await bar.locator('[data-icon="redo"]').click();
@@ -109,14 +109,14 @@ test.describe("oynanış 3 @oynanis", () => {
     await bar.locator('[data-icon="undo"]').click();
     await expect.poll(terrain).toBe(t0);
 
-    // Yükselt (AS 14 açık): darbe ve geri al.
+    // Raise (unlocked at AS 14): stroke and undo.
     await bar.locator('[data-icon="icon.edit.height_up"]').click();
     await stroke([560, 420], [700, 460]);
     await expect.poll(terrain).not.toBe(t0);
     await bar.locator('[data-icon="undo"]').click();
     await expect.poll(terrain).toBe(t0);
 
-    // Çık.
+    // Exit.
     await page.locator("[data-terrain-mode] [data-icon=close]").click();
     await expect(page.locator("[data-terrain-mode]")).toHaveCount(0);
     expectClean(s);
@@ -128,26 +128,26 @@ test.describe("oynanış 3 @oynanis", () => {
     const ui = page.locator(".minik-ui");
     await openSettings(page);
 
-    // Metin ölçeği: kaydırıcı klavye oklarıyla (3 adım = +15); kabuk çarpanı buna uyar.
+    // Text scale: slider via keyboard arrows (3 steps = +15); the shell multiplier follows.
     const scale = page.locator('.minik-ui [data-setting="textScale"]');
     await scale.focus();
     for (let i = 0; i < 3; i++) await scale.press("ArrowRight");
     await expect.poll(async () => (await settings()).textScale).toBe(115);
     await expect.poll(() => ui.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--ts"))).toBe("1.15");
 
-    // Yüksek karşıtlık ve azaltılmış hareket anahtarları.
+    // High contrast and reduced motion toggles.
     await page.locator('.minik-ui [data-setting="highContrast"]').click();
     await expect(ui).toHaveClass(/\bhc\b/);
     await page.locator('.minik-ui [data-setting="reducedMotion"]').click();
     await expect(ui).toHaveClass(/\brm\b/);
 
-    // Ses düzeyi: müzik kaydırıcısı 70 -> 55.
+    // Volume: music slider 70 -> 55.
     const music = page.locator('.minik-ui [data-setting="volume.music"]');
     await music.focus();
     for (let i = 0; i < 3; i++) await music.press("ArrowLeft");
     await expect.poll(async () => (await settings()).volume["music"]).toBe(55);
 
-    // Kayıt diske yazılır; yeniden yükleme sonrası ayarlar kalıcıdır.
+    // The save is written to disk; settings persist after a reload.
     await ev(page, (m) => m.save.flush());
     await page.reload();
     await page.waitForFunction(() => "__minik" in window, null, { timeout: 90_000 });
@@ -155,7 +155,7 @@ test.describe("oynanış 3 @oynanis", () => {
     await expect.poll(async () => JSON.stringify(await settings().then((a) => [a.textScale, a.highContrast, a.reducedMotion, a.volume["music"]])), { timeout: 20_000 }).toBe(JSON.stringify([115, true, true, 55]));
     await expect(ui).toHaveClass(/\bhc\b/);
     await expect(ui).toHaveClass(/\brm\b/);
-    // Renk körlüğü: ayrı bir ayar yoktur (docs/44 §3.4: durum her zaman şekil + renk; renk körü güvenli ikonlar sabittir).
+    // Color blindness: there is no separate setting (docs/44 §3.4: state is always shape + color; colorblind-safe icons are fixed).
     expectClean(s);
   });
 
@@ -165,22 +165,22 @@ test.describe("oynanış 3 @oynanis", () => {
     await page.locator('.minik-ui [data-setting="parent"]').click();
     await expectPanel(page, "parent");
     await expect(page.locator('.minik-ui [data-gate="question"]')).toBeVisible();
-    // Yanlış yanıt: alan açılmaz, yeni soru gelir.
+    // Wrong answer: the area does not open, a new question appears.
     await typeGateAnswer(page, GATE_PANEL, { wrong: true });
     await expect(page.locator('.minik-ui [data-gate="open"]')).toHaveCount(0);
     await expect(page.locator('.minik-ui [data-gate="question"]')).toBeVisible();
     await typeGateAnswer(page, GATE_PANEL);
     await expect(page.locator('.minik-ui [data-gate="open"]')).toBeVisible();
 
-    // Harcama sınırı (aylık): 100; gevşetme: paylaşım sayfası.
+    // Spending limit (monthly): 100; relaxation: sharing page.
     await page.locator('.minik-ui [data-setting="spend.100"]').click();
     await page.locator('.minik-ui [data-setting="relax.shareSheet"]').click();
     const saved = () => root(page, (r) => ({ spend: r.player.settings.monthlySpendLimit as number, relax: r.player.settings.relaxations as string[] }));
     await expect.poll(saved).toEqual({ spend: 100, relax: ["shareSheet"] });
-    // Destek kodu görünür (kapı açıkken).
+    // The support code is visible (while the gate is open).
     await expect(page.locator("[data-support-code]")).toBeVisible();
 
-    // Alandan çıkınca kapı kapanır: yeniden açmak yeni soru ister; ayarlar kalır.
+    // Leaving the area closes the gate: reopening requires a new question; the settings persist.
     await closePanels(page);
     await openParent(page);
     await expect(page.locator('.minik-ui [data-setting="spend.100"]')).toHaveAttribute("aria-checked", "true");
@@ -190,11 +190,11 @@ test.describe("oynanış 3 @oynanis", () => {
   test("15. tümü çevrimdışı: ağ kapalıyken kısa tur (Ev, dekor yerleştir/geri al, bina paneli, ayarlar, foto, örnek ada) hatasız", async ({ page, baseURL, context }) => {
     const s = await boot(page, baseURL);
     await richStart(page);
-    // Oyun açıldıktan sonra ağ kesilir (hizmet işçisi testte kapalı; açılış çevrimdışı koşusu `network.spec`/mağaza testlerindedir).
+    // The network is cut after the game opens (the service worker is off in tests; the offline startup run is in `network.spec`/store tests).
     await context.setOffline(true);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
 
-    // 1-3: Ev kur, bina paneli, dekor yerleştir + döndür + geri al.
+    // 1-3: Build a house, building panel, place decor + rotate + undo.
     const house = await placeFromKur(page, "bld.home.house_01");
     await deselect(page);
     await openBuilding(page, house);
@@ -207,21 +207,21 @@ test.describe("oynanış 3 @oynanis", () => {
     await page.locator(sel.undo).first().click();
     await expect.poll(() => objectCount(page)).toBe(n0);
 
-    // 13: ayar değişir ve kaydedilir (yerel kayıt).
+    // 13: a setting changes and is saved (local save).
     await openSettings(page);
     await page.locator('.minik-ui [data-setting="highContrast"]').click();
     await expect(page.locator(".minik-ui")).toHaveClass(/\bhc\b/);
     await closePanels(page);
 
-    // 6: foto modu açılır, ayarlar seçilir, çıkılır. (Çekim sonrası inceleme simgeleri geliştirme sunucusundan tembel yüklenir;
-    // üretimde paketin parçasıdır. Çekim + inceleme + paylaş testi 6'da çevrim içi koşar.)
+    // 6: photo mode opens, settings are chosen, exit. (The post-capture review icons are lazy-loaded from the dev server;
+    // in production they are part of the bundle. The capture + review + share test runs online in 6.)
     await page.locator("[data-photo-entry] button").click();
     await expect(page.locator("[data-photo-root]")).toBeVisible();
     await page.locator('[data-photo="shutter"]').waitFor();
     await page.locator("[data-photo-root] button").first().click();
     await expect(page.locator("[data-photo-root]")).toBeHidden();
 
-    // 9: örnek ada ziyareti ve dönüş (yerel örnek; ağ yok).
+    // 9: sample island visit and return (local sample; no network).
     const visiting = () => ev(page, (m) => !!m.ctx.services.visit.active);
     await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
     await expectPanel(page, "world");

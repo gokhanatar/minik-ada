@@ -35,7 +35,7 @@ describe("çıktı oranı ve boyutu (docs/31 §3.10)", () => {
         expect(f.x + f.w).toBeLessThanOrEqual(w - 12 + 1e-9);
         expect(f.y + f.h).toBeLessThanOrEqual(h - 12 + 1e-9);
         expect(f.x * 2 + f.w).toBeCloseTo(w, 6);
-        // En az bir eksende tam dolu.
+        // Fully filled on at least one axis.
         expect(Math.min(Math.abs(f.w - (w - 24)), Math.abs(f.h - (h - 24)))).toBeLessThan(1e-6);
       }
     }
@@ -222,7 +222,7 @@ describe("post işlemleri (docs/31 §3.6-3.7)", () => {
     const stripes = () => solid(w, h, (x) => (x % 2 ? 255 : 0));
     const a = stripes();
     applyTiltShift(a, w, h, { ...t, strength: 100 }, h, 0, 1080);
-    // Bant merkezi satırı (y=55) değişmez, üst satır ortalanır.
+    // The band center row (y=55) is unchanged; the top row is averaged.
     expect(a[(55 * w + 10) * 4]).toBe(0);
     expect(a[(55 * w + 11) * 4]).toBe(255);
     expect(Math.abs(a[(1 * w + 10) * 4]! - 128)).toBeLessThan(40);

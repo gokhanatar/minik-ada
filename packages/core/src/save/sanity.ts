@@ -2,8 +2,8 @@ import { IslandObjectTuple, SaveRoot, type QuarantineEntry } from "@minik/schema
 import { levelForCp } from "../shared/progression";
 
 /**
- * Yükleme sonrası öğe düzeyi şema + makullük denetimi (docs/39 §3.6 h–k, §3.6.3, §3.8).
- * Düzeltilebilen düzeltilir, düzeltilemeyen öğe karantinaya alınır; sessiz silme yok.
+ * Post-load item-level schema + plausibility check (docs/39 §3.6 h–k, §3.6.3, §3.8).
+ * What can be repaired is repaired, an item that cannot is quarantined; no silent deletion.
  */
 
 export const OBJECTS_HARD_MAX = 20_000;
@@ -28,7 +28,7 @@ export function sanitize(raw: Raw, gameMs: number, asCap = 40): SanityResult {
   const quarantine: QuarantineEntry[] = Array.isArray(raw["quarantine"]) ? [...(raw["quarantine"] as QuarantineEntry[])] : [];
   const before = quarantine.length;
 
-  // i) Öğe düzeyi: geçersiz ada nesneleri karantinaya; ada yine yüklenir.
+  // i) Item level: invalid island objects go to quarantine; the island still loads.
   const islands = Array.isArray(raw["islands"]) ? (raw["islands"] as Raw[]) : null;
   let totalObjects = 0;
   const cleanIslands = islands?.map((isl) => {
@@ -47,7 +47,7 @@ export function sanitize(raw: Raw, gameMs: number, asCap = 40): SanityResult {
 
   const candidate = { ...raw, ...(cleanIslands ? { islands: cleanIslands } : {}), quarantine };
 
-  // h) Kök zarf şeması.
+  // h) Root envelope schema.
   const parsed = SaveRoot.safeParse(candidate);
   if (!parsed.success) return { ok: false, reason: "schema", detail: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
   let root = parsed.data;
@@ -72,7 +72,7 @@ export function sanitize(raw: Raw, gameMs: number, asCap = 40): SanityResult {
     root = { ...root, meta: { ...root.meta, nextUid: maxUid + 1 } };
   }
 
-  // P09: level cp'den yeniden hesaplanır.
+  // P09: level is recomputed from cp.
   root = {
     ...root,
     islands: root.islands.map((i) => {
@@ -91,7 +91,7 @@ export function sanitize(raw: Raw, gameMs: number, asCap = 40): SanityResult {
   return { ok: true, root, notes, quarantined: quarantine.length - before };
 }
 
-/** Kayda yazılmadan önce: yalnızca son UNDO_PERSIST geri al adımı saklanır (docs/39 §3.11). */
+/** Before writing to the save: only the last UNDO_PERSIST undo steps are kept (docs/39 §3.11). */
 export function toPersisted(root: SaveRoot): SaveRoot {
   return root.undo.length > UNDO_PERSIST ? { ...root, undo: root.undo.slice(-UNDO_PERSIST) } : root;
 }

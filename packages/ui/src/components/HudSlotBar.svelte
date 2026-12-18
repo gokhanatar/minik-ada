@@ -9,9 +9,9 @@
   }
   let { area }: Props = $props();
   const m = useModel();
-  // Kur sayfası açıkken yan düğmeler sayfanın tutamağı/kategori/kapat öğeleriyle örtüşür: sayfa ya da yerleştirme şeridi açıkken gizli.
-  // Üst yuvalar (görev balonu, profil) da sayfa açıkken gizli: yarım sayfa ekranın yarısını aşmasın.
-  // Yan sütunda 2+ düğme varsa tek "araçlar" düğmesine toplanır (nadir kullanılanlar kenarda küçük).
+  // While the Build sheet is open, the side buttons overlap the sheet's handle/category/close items: hidden while the sheet or the placement strip is open.
+  // The top slots (quest bubble, profile) are also hidden while the sheet is open: the half sheet must not exceed half the screen.
+  // If the side column has 2+ buttons, they collapse into a single "tools" button (rarely used ones stay small at the edge).
   let menuOpen = $state(false);
   const shown = (id: string) => !m.gate.on || id.startsWith("tut.") || id.startsWith("health.") || id.startsWith("visit.") || m.gate.open.includes(`hud.${id}`);
   const slots = $derived((area === "side" && m.placement.mode !== "none") || m.sheet !== "closed" ? [] : m.hudSlots.filter((s) => s.area === area && shown(s.id)));

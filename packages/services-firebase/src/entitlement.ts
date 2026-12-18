@@ -18,36 +18,38 @@ import type { Runtime } from "./ports";
 import { paths } from "./wire";
 
 /**
- * Yetkiler ve İnci (docs/40 §3.6, docs/42 §3.5): sunucu-otoriter. Bakiye ve yetkiler
- * `players/{p}/private/wallet` belgesinden OKUNUR; istemci yazmaz. Mağaza işlemi (StoreKit 2 /
- * Play Billing) enjekte edilen `store` ile yapılır, sonuç `purchaseVerify` Function'ına sunulur.
- * Önbellek süresizdir: çevrimdışı oyuncu satın aldığını kaybetmez.
+ * Entitlements and Pearls (docs/40 §3.6, docs/42 §3.5): server-authoritative. Balance and entitlements are READ from
+ * the `players/{p}/private/wallet` document; the client never writes them. The store transaction (StoreKit 2 /
+ * Play Billing) goes through the injected `store`, and the result is submitted to the `purchaseVerify` Function.
+ * The cache never expires: an offline player never loses what they bought.
  *
- * Sunucu doğrulaması (`purchaseVerify`, docs/42 §3.5.4): mağaza işlemi platform katmanındaki `StoreEntitlements`
- * ile yürür; o, teslimden SONRA `verifyTransaction`'ı çağırır (kanıt yalnızca o çağrı boyunca bellekte). İstek ve
- * yanıt ortak tel sözleşmesindedir (`@minik/schema` purchase-wire). Karar `purchaseVerdict` ile verilir.
+ * Server verification (`purchaseVerify`, docs/42 §3.5.4): the store transaction runs through `StoreEntitlements` in
+ * the platform layer, which calls `verifyTransaction` AFTER delivery (the proof lives in memory only for that call).
+ * Request and response are in the shared wire contract (`@minik/schema` purchase-wire). The verdict comes from
+ * `purchaseVerdict`.
  */
 
-/** Doğrulamaya sunulan mağaza işlemi (platform katmanı `TxVerification` ile aynı alanlar). */
+/** Store transaction submitted for verification (same fields as the platform layer's `TxVerification`). */
 export interface VerifiableTransaction {
   store: "appstore" | "play" | "fake";
   productId: string;
   txId: string;
-  /** iOS: StoreKit 2 JWS (`jwsRepresentation`). Android: Play `purchaseToken`. Saklanmaz. */
+  /** iOS: StoreKit 2 JWS (`jwsRepresentation`). Android: Play `purchaseToken`. Never stored. */
   proof: string;
 }
 
 /**
- * Aynı işlem (aynı kanıt) her yeniden sunuşta aynı `requestId`'yi taşır: sunucu sonucu 24 saat önbelleğe alır, çift
- * dokunma ve açılış yeniden sunuşu tek teslim olur. Kanıt özete girer: işlem sonradan iade/iptal edilmişse (iOS'ta
- * imzalı işlem değişir) yeni `requestId` çıkar ve eski "teslim edildi" yanıtı iadeyi gizlemez. Ham işlem kimliği ve
- * kanıt tel üzerinde bu özetten okunamaz.
+ * The same transaction (same proof) carries the same `requestId` on every resubmission: the server caches the result
+ * for 24 hours, so a double tap and a launch resubmission yield a single delivery. The proof is part of the digest: if
+ * the transaction is later refunded/revoked (on iOS the signed transaction changes), a new `requestId` results and the
+ * old "delivered" response does not mask the refund. The raw transaction ID and proof cannot be read from this digest
+ * on the wire.
  */
 export function purchaseRequestId(store: PurchasePlatform, txId: string, proof: string): string {
   return `pv-${toHex(sha256(new TextEncoder().encode(`${store}\n${txId}\n${proof}`))).slice(0, 40)}`;
 }
 
-/** İşlemi tel biçimine çevirir; sunucuya gidemeyen işlem (sahte mağaza, kanıtsız) için `null`. */
+/** Converts the transaction to wire format; `null` for a transaction that cannot go to the server (fake store, no proof). */
 export function buildPurchaseVerify(tx: VerifiableTransaction): PurchaseVerifyRequest | null {
   if (tx.store === "fake" || tx.proof.length === 0) return null;
   const proof = tx.store === "play" ? encodePlayProof({ productId: tx.productId, token: tx.proof }) : tx.proof;
@@ -55,11 +57,11 @@ export function buildPurchaseVerify(tx: VerifiableTransaction): PurchaseVerifyRe
 }
 
 /**
- * Sunucu yanıtı -> istemci kararı. Kural: yalnızca SATIN ALMA düzeyinde kesin ret yetkiyi geri alır
- * (`tx_owned_by_other`, geçersiz kanıt/ürün, iade). Hesap durumu hataları (`no_active_profile`, `not_owner`,
- * `app_check_required`, `consent_required`) ve her geçici hata (ağ, zaman aşımı, hız sınırı, mağaza erişilemez)
- * `retry`: yerel doğrulama sonucu korunur, işlem bitirilmez, sonra yeniden sunulur. İstek biçim hatası
- * (`bad_request*`) da `retry`: istemci hatası oyuncunun hakkını düşürmemeli.
+ * Server response -> client verdict. Rule: only a definite rejection at the PURCHASE level revokes the entitlement
+ * (`tx_owned_by_other`, invalid proof/product, refund). Account state errors (`no_active_profile`, `not_owner`,
+ * `app_check_required`, `consent_required`) and every transient error (network, timeout, rate limit, store unreachable)
+ * give `retry`: the local verification result is kept, the transaction is not finished and is resubmitted later. A
+ * malformed request (`bad_request*`) is also `retry`: a client bug must not cost the player their entitlement.
  */
 export function purchaseVerdict(r: ServiceResult<PurchaseVerifyResponse>): PurchaseVerdict {
   if (r.ok) {
@@ -84,7 +86,7 @@ export interface FirebaseEntitlementDeps {
   runtime: Runtime;
   playerId: () => string;
   cache: EntitlementCache;
-  /** Mağaza işlemini yürüten `EntitlementService` (isteğe bağlı); yoksa `purchase` `unavailable`. Doğrulama bundan bağımsızdır. */
+  /** `EntitlementService` that runs store transactions (optional); without it `purchase` is `unavailable`. Verification is independent of it. */
   store?: EntitlementService;
 }
 
@@ -109,7 +111,7 @@ export class FirebaseEntitlementService implements EntitlementService {
 
   constructor(private readonly d: FirebaseEntitlementDeps) {}
 
-  /** Yerel önbelleği yükler (açılışı bloklamaz) ve cüzdan belgesini dinler. */
+  /** Loads the local cache (does not block launch) and listens to the wallet document. */
   async start(): Promise<void> {
     const cached = await this.d.cache.read();
     if (cached.ok) this.list = cached.value;
@@ -134,7 +136,7 @@ export class FirebaseEntitlementService implements EntitlementService {
     return { store: this.d.store?.capabilities().store ?? false, restore: this.d.store?.capabilities().restore ?? false };
   }
 
-  /** Sunucudaki İnci bakiyesi (son bilinen); istemci bunu yazmaz. */
+  /** Pearls balance on the server (last known); the client never writes it. */
   pearls(): number {
     return this.pearlsBalance;
   }
@@ -142,7 +144,7 @@ export class FirebaseEntitlementService implements EntitlementService {
   async load(): Promise<ServiceResult<Entitlement[]>> {
     if (this.d.runtime.auth.uid() === null) return sOk([...this.list]);
     const r = await guarded(() => this.d.runtime.docs.get(paths.wallet(this.d.playerId())));
-    if (!r.ok) return sOk([...this.list]); // çevrimdışı: son bilinen değer, ceza yok
+    if (!r.ok) return sOk([...this.list]); // offline: last known value, no penalty
     if (r.value) this.apply(r.value);
     return sOk([...this.list]);
   }
@@ -150,27 +152,27 @@ export class FirebaseEntitlementService implements EntitlementService {
   async purchase(productId: string): Promise<ServiceResult<PurchaseResult>> {
     const store = this.d.store;
     if (!store) return UNAVAILABLE;
-    // Doğrulama gelene kadar yerel mağaza sonucuyla çalışılır (docs/40 §3.6 "Yetkiler"); sunucuya sunma
-    // platform katmanında teslimden sonra `verifyTransaction` ile yapılır (kanıt burada yoktur).
+    // Until verification arrives, the local store result is used (docs/40 §3.6 "Entitlements"); submission to the server
+    // happens in the platform layer after delivery via `verifyTransaction` (the proof is not available here).
     return store.purchase(productId);
   }
 
   /**
-   * `purchaseVerify` (docs/42 §3.5.4). Sunucu mağazadan yeniden doğrular ve idempotent teslim eder. Asla fırlatmaz.
-   * Oturum yoksa `unavailable`: doğrulama çevrim içi oturum ister, yerel hak buna bağlı değildir.
+   * `purchaseVerify` (docs/42 §3.5.4). The server re-verifies with the store and delivers idempotently. Never throws.
+   * Without a session, `unavailable`: verification needs an online session; the local entitlement does not depend on it.
    */
   async verifyTransaction(tx: VerifiableTransaction): Promise<ServiceResult<PurchaseVerifyResponse>> {
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable", "no_session");
     const request = buildPurchaseVerify(tx);
     if (!request) return sErr("unavailable", "no_proof");
-    // Mağaza gecikmesi (Apple/Google çağrısı) için çağrı süresi uzun tutulur; oyun yine bloklanmaz.
+    // The call timeout is kept long to cover store latency (the Apple/Google call); the game is still not blocked.
     const r = await callWire(this.d.runtime, "purchaseVerify", request, PurchaseVerifyResponse, 20_000);
     if (r.ok) await this.load();
     return r;
   }
 
   async restore(): Promise<ServiceResult<Entitlement[]>> {
-    // Geri yükleme mağaza tarafında yapılır; her işlem teslimde `verifyTransaction` ile sunucuya sunulur.
+    // Restore happens on the store side; each transaction is submitted to the server on delivery via `verifyTransaction`.
     await this.d.store?.restore();
     return this.load();
   }

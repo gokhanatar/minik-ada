@@ -5,7 +5,7 @@ import { mergeItems } from "./merge";
 import { SyncMerger, WorkerMerger, type MergePort } from "./merger";
 import type { ObjectXform } from "./coords";
 
-/** n x n kareden oluşan yatay ızgara (indeksli, +y normal). */
+/** Horizontal grid of n x n squares (indexed, +y normal). */
 function grid(n: number, size = 1): Buffers {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -140,7 +140,7 @@ describe("birleştirme işi (worker ile eşzamanlı yedek aynı sonucu verir)", 
   });
 });
 
-/** Sahte worker: iletileri anında işler, yanıtı async olmadan teslim eder. */
+/** Fake worker: handles messages immediately and delivers the response without async. */
 function fakePort(opts: { failJobs?: boolean } = {}): MergePort & { sent: unknown[]; crash(): void } {
   const handle = createMergeHandler();
   const port: MergePort & { sent: unknown[]; crash(): void } = {
@@ -193,7 +193,7 @@ describe("WorkerMerger", () => {
 
   it("worker çökerse bekleyen işler yedekte tamamlanır, sonraki işler de", () => {
     const port = fakePort();
-    port.postMessage = (msg) => void port.sent.push(msg); // yanıt vermeyen worker
+    port.postMessage = (msg) => void port.sent.push(msg); // worker that never responds
     const m = new WorkerMerger(port);
     m.register(1, quad);
     m.submit(job(1));

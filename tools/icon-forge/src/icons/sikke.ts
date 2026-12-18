@@ -1,4 +1,4 @@
-// Sikke rozeti (docs/35 §3.14 #187; aile 1 render'ı gelene kadar aynı dilde 2B ikon)
+// Coins badge (docs/35 §3.14 #187; a 2D icon in the same language until the family 1 render arrives)
 import { clay, part, shiftRecipe } from "../grammar/motifs.ts";
 import { burst, capsule, disc } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
@@ -6,7 +6,7 @@ import type { Recipe } from "../recipe.ts";
 const spin = [{ t: 0, e: "inout" as const }, { t: 0.35, sx: 0.08 }, { t: 0.7, e: "back" as const }, { t: 1 }];
 const coin = (id: string, y: number) => part(id, capsule({ len: 22, t: 7 }).at(32, y), clay("honey"), { gap: 1.5, rep: "stack" });
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.cur.sikke",

@@ -30,9 +30,9 @@ import {
 
 const ID = "bld.home.house_01";
 
-// Ev (docs/11 §3.7): L1 düz çatılı tek göz kulübe -> L2 beşik çatı, baca, sundurma -> L3 iki kat,
-// balkon -> L4 A verandalı salıncaklı geniş ev / B çatı katı kuleli ev -> L5 üç katlı büyük ev:
-// ışıklı pencereler, bahçe çiti, fenerli bahçe kapısı.
+// House (docs/11 §3.7): L1 single-room hut with a flat roof -> L2 gable roof, chimney, porch -> L3
+// two stories, balcony -> L4 A wide house with a veranda and a swing / B house with an attic tower
+// -> L5 large three-story house: lit windows, garden fence, garden gate with a lantern.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -59,11 +59,11 @@ export default defineRecipe({
     const DX = -0.5;
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    // kapı yolu avlunun parçasıdır (üstünde yürünür, çarpışmaya girmez)
+    // the door path is part of the yard (walkable, excluded from collision)
     let path: Part;
 
     if (L === 1) {
-      // tek göz kulübe: tombul gövde, kalın düz çatı başlığı, tek pencere
+      // single-room hut: chubby body, thick flat roof cap, one window
       const cx = -0.25, cz = -0.45, w = 2.0, d = 1.7, h = 1.9;
       const fz = cz + d / 2;
       parts.push(
@@ -78,7 +78,7 @@ export default defineRecipe({
       path = pathStones(g, stone, DX, 1.65, fz + 0.35, 3);
       pts.push(pt("sit_1", "sit", [1.25, Y0 + 0.35, 0.62]));
     } else if (L === 2) {
-      // beşik çatı (alın öne), baca, önde boydan sundurma ve bank
+      // gable roof (gable end facing front), chimney, full-width porch and bench in front
       const cx = -0.2, cz = -0.55, w = 2.4, d = 1.9, h = 2.0;
       const fz = cz + d / 2;
       parts.push(
@@ -100,7 +100,7 @@ export default defineRecipe({
       path = pathStones(g, stone, DX, 1.7, fz + 1.15, 2);
       pts.push(pt("sit_1", "sit", [0.25, Y0 + 0.47, fz + 0.5]), pt("sit_2", "sit", [0.65, Y0 + 0.47, fz + 0.5]));
     } else {
-      // L3+: iki katlı gövde (L5'te üçüncü kat), kat kuşakları; A geniş gövde + veranda, B kule
+      // L3+: two-story body (third story at L5), floor bands; A wide body + veranda, B tower
       const wide = S === 1;
       const tower = S === 2;
       const cx = wide ? 0.15 : -0.1, w = wide ? 3.3 : 2.6, cz = -0.75, d = 2.1;
@@ -125,14 +125,14 @@ export default defineRecipe({
         wide && windowPane(g, 0.5, 0.62, pane, [1.4, floor2 + 0.4, fz], 0),
       );
       if (L >= 5) {
-        // üçüncü kat: üç küçük pencere, yan göz
+        // third story: three small windows, side window
         parts.push(
           ...[-0.4, 0.55, ...(wide ? [1.4] : [])].map((x) => windowPane(g, 0.46, 0.5, pane, [x, floor3 + 0.4, fz])),
           windowPane(g, 0.46, 0.5, pane, [right, floor3 + 0.4, cz + 0.2], 90),
         );
       }
       if (wide) {
-        // boydan veranda: döşeme, dört dikme, düz çatı = üst katın balkonu; sağda salıncak
+        // full-width veranda: deck, four posts, flat roof = upper-story balcony; swing on the right
         const vz = fz + 0.45;
         parts.push(
           box(g, [3.4, 0.12, 0.92], woodLt, [cx, Y0, vz], g.P1),
@@ -140,7 +140,7 @@ export default defineRecipe({
           ...[-1.45, -0.95, -0.05, 1.75].map((x) => box(g, [0.12, 1.72, 0.12], wood, [x, Y0 + 0.12, vz + 0.36], g.P1)),
           box(g, [3.4, 0.08, 0.07], wood, [cx, floor2 + 0.55, vz + 0.42], g.P1),
           ...[-1.45, -0.5, 0.65, 1.75].map((x) => box(g, [0.08, 0.45, 0.08], wood, [x, floor2 + 0.12, vz + 0.42], g.P1)),
-          // salıncak: iki halat, oturak, sırtlık
+          // swing: two ropes, seat, backrest
           rod(g, [0.65, floor2 - 0.02, vz + 0.05], [0.65, Y0 + 0.6, vz + 0.05], 0.025, trim),
           rod(g, [1.25, floor2 - 0.02, vz + 0.05], [1.25, Y0 + 0.6, vz + 0.05], 0.025, trim),
           box(g, [0.78, 0.08, 0.36], roofDk, [0.95, Y0 + 0.55, vz + 0.05], g.P1),
@@ -161,7 +161,7 @@ export default defineRecipe({
           pt("pet_1", "pet", [1.5, Y0 + 0.22, vz - 0.12]),
         );
       } else {
-        // balkon: döşeme, korkuluk ve üç dikme; avluda bank
+        // balcony: deck, railing and three posts; bench in the yard
         parts.push(
           box(g, [1.5, 0.12, 0.66], woodLt, [-0.35, floor2, fz + 0.3], g.P1),
           box(g, [1.5, 0.08, 0.07], wood, [-0.35, floor2 + 0.55, fz + 0.6], g.P1),
@@ -175,7 +175,7 @@ export default defineRecipe({
         );
       }
       if (tower) {
-        // çatı katı kulesi (arka sağ) ve manken vitrini
+        // attic tower (back right) and mannequin display
         const tx = 1.3, tz = -1.3, tw = 1.1, th = L >= 5 ? 5.6 : 5.0;
         parts.push(
           box(g, [tw, th, tw], wall, [tx, Y0, tz], g.P3),
@@ -183,7 +183,7 @@ export default defineRecipe({
           hipRoof(g, tw + 0.24, tw + 0.24, 1.1, roof, [tx, Y0 + th - 0.06, tz], roofDk),
           roundWindow(g, 0.2, pane, [tx, Y0 + th - 0.7, tz + tw / 2], 0),
           windowPane(g, 0.36, 0.6, pane, [tx + tw / 2, Y0 + th - 1.15, tz], 90),
-          // vitrin: çıkıntılı cumba, koyu cam önünde manken
+          // display: projecting bay window, mannequin in front of dark glass
           box(g, [1.0, 1.3, 0.42], wall, [0.6, Y0 + 0.2, fz + 0.12], g.P2),
           box(g, [1.14, 0.12, 0.56], roofDk, [0.6, Y0 + 1.48, fz + 0.14], g.P1),
           box(g, [0.78, 0.95, 0.1], L >= 5 ? pane : brick, [0.6, Y0 + 0.36, fz + 0.33], g.P1),
@@ -195,7 +195,7 @@ export default defineRecipe({
         pts.push(pt("look_2", "look", [0.6, Y0, fz + 0.95], 180), pt("pet_1", "pet", [1.55, Y0 + 0.1, 0.75]));
       }
       if (L >= 5) {
-        // ön çit, fenerli bahçe kapısı, çiçek tarhı
+        // front fence, garden gate with a lantern, flower bed
         const zf = 1.86;
         const posts = [-1.88, -1.45, 0.45, 0.9, 1.4, 1.88];
         parts.push(

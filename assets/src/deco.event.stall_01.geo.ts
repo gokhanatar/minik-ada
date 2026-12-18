@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Şenlik tezgahı: ahşap tezgah, iki direk, çizgili tente; tezgahta balkabağı (Hasat Şenliği girişi).
+// Festival stall: wooden counter, two posts, striped awning; pumpkin on the counter (Harvest Festival entrance).
 export default defineRecipe({
   id: "deco.event.stall_01",
   kitVer: 1,

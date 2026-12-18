@@ -4,11 +4,11 @@ import { checkSpendLimit } from "./parent-gate-spend";
 import { isGateTokenValid, type GateToken } from "./parent-gate";
 
 /**
- * Mağaza arayüzü (K12, docs/42 §3.4, docs/25 §3.7): iki mağaza, tek arayüz. Uygulamalar:
- * `NativeIap` (ince yerel eklenti `MinikIap`: iOS StoreKit 2, Android Play Billing) ve `FakeIap`
- * (web/geliştirme/test). 1.0'da yalnızca tüketilmeyen ürün; tüketme ve abonelik yok.
- * Yöntemler istisna fırlatmaz, `Result` döner. İmza doğrulaması yerel kodda yapılır; JS'e yalnızca
- * işlem özeti geçer.
+ * Store interface (K12, docs/42 §3.4, docs/25 §3.7): two stores, one interface. Implementations:
+ * `NativeIap` (thin native plugin `MinikIap`: iOS StoreKit 2, Android Play Billing) and `FakeIap`
+ * (web/development/test). 1.0 has non-consumable products only; no consumables and no subscriptions.
+ * Methods never throw; they return a `Result`. Signature verification happens in native code; only
+ * the transaction summary crosses into JS.
  */
 
 export type IapStore = "appstore" | "play" | "fake";
@@ -21,9 +21,9 @@ export type IapResult<T> = Promise<Result<T, IapError>>;
 
 export interface StoreProduct {
   id: string;
-  /** Mağazanın yerelleştirilmiş fiyat dizgisi; ekranda her zaman bu gösterilir (docs/25 §3.3). */
+  /** The store's localized price string; this is always what the screen shows (docs/25 §3.3). */
   displayPrice: string;
-  /** Fiyatın alt birim (kuruş) tamsayısı; yalnızca aylık sınır defteri için. */
+  /** Price as an integer in the minor unit (1/100 TL); only for the monthly limit ledger. */
   priceMinor: number;
   currencyCode: string;
   title: string;
@@ -34,15 +34,15 @@ export interface OwnedTransaction {
   productId: string;
   txId: string;
   originalTxId: string;
-  /** Duvar saati (ms). */
+  /** Wall clock (ms). */
   purchasedAt: number;
   state: "purchased" | "pending" | "revoked";
   ownership: "purchased" | "family_shared";
-  /** Mağaza imzası yerel kodda doğrulandı mı (iOS VerificationResult; Android durum + paket denetimi). */
+  /** Whether native code verified the store signature (iOS VerificationResult; Android state + package check). */
   verified: boolean;
-  /** iOS `finish()` / Android `acknowledgePurchase` henüz yapılmadı. */
+  /** iOS `finish()` / Android `acknowledgePurchase` not done yet. */
   needsFinish: boolean;
-  /** iOS: imzalı işlem (JWS); Android: satın alma belirteci. 1.0'da yalnızca taşınır, saklanmaz. */
+  /** iOS: signed transaction (JWS); Android: purchase token. In 1.0 it is only passed along, never stored. */
   proof: string;
 }
 
@@ -52,22 +52,22 @@ export interface Iap {
   readonly store: IapStore;
   isAvailable(): Promise<boolean>;
   getProducts(ids: readonly string[]): IapResult<StoreProduct[]>;
-  /** Yalnızca ebeveyn kapısından geçmiş `purchase` belirteciyle (tek kullanımlık; docs/25 §5). */
+  /** Only with a `purchase` token that has passed the parent gate (single-use; docs/25 §5). */
   purchase(id: string, gate: GateToken): IapResult<PurchaseOutcome>;
-  /** Mağazanın "şu an sahip olunanlar" yanıtı (iOS currentEntitlements, Android queryPurchasesAsync). */
+  /** The store's "currently owned" response (iOS currentEntitlements, Android queryPurchasesAsync). */
   ownedTransactions(): IapResult<OwnedTransaction[]>;
-  /** Kullanıcının başlattığı geri yükleme (iOS AppStore.sync; Android yeniden sorgu). */
+  /** User-initiated restore (iOS AppStore.sync; Android re-query). */
   restore(): IapResult<OwnedTransaction[]>;
-  /** Teslimden SONRA: iOS finish, Android acknowledge (3 gün kuralı). */
+  /** AFTER delivery: iOS finish, Android acknowledge (3-day rule). */
   finish(txId: string): IapResult<void>;
-  /** Arka plan işlem güncellemeleri (Ask to Buy onayı, iade, başka cihaz). Açılışta ilk iş abone olunur. */
+  /** Background transaction updates (Ask to Buy approval, refund, another device). Subscribed to first thing at launch. */
   onUpdate(listener: (tx: OwnedTransaction) => void): () => void;
 }
 
 // ---------------------------------------------------------------------------------------------
-// Yetki eşitleyici (docs/42 §3.4 `LocalEntitlementService`): `Iap` ile çekirdek `wallet.*` yetki
-// komutları arasındaki köprü. Önbellek kaydın kendisidir (`Wallet.entitlements`, atomik yazma);
-// mağazaya ulaşılamazsa önbellek aynen geçerlidir.
+// Entitlement reconciler (docs/42 §3.4 `LocalEntitlementService`): the bridge between `Iap` and the
+// core `wallet.*` entitlement commands. The cache is the save itself (`Wallet.entitlements`, atomic
+// write); if the store is unreachable, the cache stays valid as is.
 
 export interface EntitlementHost {
   getRoot(): SaveRoot;
@@ -75,21 +75,22 @@ export interface EntitlementHost {
   readonly content: ContentLookup;
 }
 
-/** Depoyu ev sahibine çevirir; yetki komutları "system" kökenlidir (oyuncu eylemi değildir). */
+/** Adapts the store to the host; entitlement commands have "system" origin (they are not player actions). */
 export function storeHost(store: Store): EntitlementHost {
   return { getRoot: () => store.getRoot(), dispatch: (c) => store.dispatch(c, "system"), content: store.content };
 }
 
 /**
- * Sunucu doğrulaması (docs/42 §3.5.4; yalnızca `VITE_ONLINE` derlemesinde bağlanır). Karar adları `@minik/schema`
- * `PurchaseVerdict` ile aynıdır: `confirmed` sunucu teslim etti; `retry` sunucuya ulaşılamadı/işlem beklemede ->
- * yerel sonuç korunur, işlem BİTİRİLMEZ, sonra yeniden sunulur; `denied` sunucu reddetti -> yetki verilmez/geri alınır.
+ * Server verification (docs/42 §3.5.4; wired only in the `VITE_ONLINE` build). Verdict names match
+ * `@minik/schema` `PurchaseVerdict`: `confirmed` the server delivered; `retry` the server was unreachable or
+ * the transaction is pending -> the local result is kept, the transaction is NOT finished and is offered
+ * again later; `denied` the server rejected it -> the entitlement is not granted / is revoked.
  */
 export type VerifyVerdict = "confirmed" | "retry" | "denied";
 
 /**
- * Doğrulamaya sunulan işlem. `proof` (iOS JWS / Android belirteci) YALNIZCA bu çağrı boyunca bellekte yaşar:
- * kayda, önbelleğe, günlüğe ve analitiğe yazılmaz (docs/42 §4).
+ * Transaction offered for verification. `proof` (iOS JWS / Android token) lives in memory ONLY for the
+ * duration of this call: it is never written to the save, the cache, logs or analytics (docs/42 §4).
  */
 export interface TxVerification {
   store: IapStore;
@@ -100,11 +101,11 @@ export interface TxVerification {
 export type TxVerifier = (tx: TxVerification) => Promise<VerifyVerdict>;
 
 export interface StoreEntitlementsOptions {
-  /** Kayıt kalıcı yazılsın (SaveManager.flush); finish/acknowledge bundan sonra çağrılır. */
+  /** Persist the save (SaveManager.flush); finish/acknowledge is called after this. */
   persist?: () => Promise<void>;
-  /** Duvar saati (ms). */
+  /** Wall clock (ms). */
   now: () => number;
-  /** Aylık sınır için yerel saat dilimi (UTC'den dakika). */
+  /** Local time zone for the monthly limit (minutes from UTC). */
   tzOffsetMin?: () => number;
 }
 
@@ -117,7 +118,7 @@ interface MappedTx extends StoreTx {
   raw: OwnedTransaction;
 }
 
-/** Ham işlem kimliği kayda girmez; özetinin ilk 128 biti tutulur (docs/47 PurchaseRecord). */
+/** The raw transaction ID never enters the save; the first 128 bits of its digest are kept (docs/47 PurchaseRecord). */
 export function hashTxId(txId: string): string {
   return toHex(sha256(new TextEncoder().encode(txId))).slice(0, 32);
 }
@@ -125,7 +126,7 @@ export function hashTxId(txId: string): string {
 export class StoreEntitlements {
   private busy = false;
   private verifier: TxVerifier | null = null;
-  /** Bu oturumda sunucunun reddettiği işlemler (bellek içi): tekrar uzlaştırmada yeniden yetki verilmez. */
+  /** Transactions the server denied in this session (in memory): re-reconciliation does not grant them again. */
   private readonly denied = new Set<string>();
   private unsubscribe: (() => void) | null = null;
   private readonly prices = new Map<string, StoreProduct>();
@@ -136,13 +137,13 @@ export class StoreEntitlements {
     private readonly opts: StoreEntitlementsOptions,
   ) {}
 
-  /** Açılış: önce dinleyici, sonra sessiz uzlaştırma (açılışı bloklamaz). */
+  /** Launch: listener first, then silent reconciliation (does not block launch). */
   start(): Promise<RefreshOutcome> {
     this.unsubscribe ??= this.iap.onUpdate((tx) => void this.onTx(tx));
     return this.refresh();
   }
 
-  /** Sunucu doğrulayıcısını bağlar/söker (çevrim içi katman). Bağlı değilken davranış değişmez (yerel doğrulama yeter). */
+  /** Attaches/detaches the server verifier (online layer). While detached, behavior is unchanged (local verification suffices). */
   setVerifier(v: TxVerifier | null): void {
     this.verifier = v;
   }
@@ -160,7 +161,7 @@ export class StoreEntitlements {
     return ownedProducts(this.host.getRoot());
   }
 
-  /** Açılış, ön plana dönüş, satın alma sonrası: mağaza yanıtı ile önbelleği uzlaştır. */
+  /** Launch, return to foreground, after a purchase: reconcile the cache with the store's response. */
   async refresh(): Promise<RefreshOutcome> {
     return this.reconcile(await this.iap.ownedTransactions());
   }
@@ -170,7 +171,7 @@ export class StoreEntitlements {
     const r = await this.iap.restore();
     if (!r.ok) return r;
     const out = await this.reconcile(r);
-    // Yeni cihaza dönüş: sahip olunan işlemleri sunucuya da sun (kullanıcı başlattı; nadir).
+    // Returning on a new device: also offer the owned transactions to the server (user-initiated; rare).
     for (const tx of r.value) if (tx.verified && tx.state === "purchased" && this.host.content.get(tx.productId)) await this.verifyWithServer(tx);
     return ok(out);
   }
@@ -181,7 +182,7 @@ export class StoreEntitlements {
     return r;
   }
 
-  /** Durum makinesi (docs/25 §3.7): KAPI -> MAĞAZA_SAYFASI -> iptal | bekliyor | DOĞRULANDI -> TESLİM -> ONAY. */
+  /** State machine (docs/25 §3.7): GATE -> STORE_SHEET -> cancel | pending | VERIFIED -> DELIVERY -> ACK. */
   async purchase(productId: string, gate: GateToken, limit: number | undefined): IapResult<PurchaseOutcome> {
     if (this.busy) return err({ code: "busy" });
     if (!isGateTokenValid(gate, "purchase")) return err({ code: "denied" });
@@ -218,20 +219,21 @@ export class StoreEntitlements {
     else this.host.dispatch({ type: "wallet.revokeEntitlement", payload: { id: tx.productId, reason: "revoked", at: this.opts.now() } });
   }
 
-  /** Önce yerel teslim + kalıcı kayıt, sonra finish/acknowledge (docs/25 §3.7-2). İdempotent. */
+  /** Local delivery + persistent save first, then finish/acknowledge (docs/25 §3.7-2). Idempotent. */
   private async deliver(tx: OwnedTransaction, price: { price: number; currency: string } | null): Promise<void> {
     const payload = { id: tx.productId, source: "store", store: this.iap.store, txIdHash: hashTxId(tx.txId), at: tx.purchasedAt, via: price ? "purchase" : "sync", ...(price ?? {}) };
     const r = this.host.dispatch({ type: "wallet.grantEntitlement", payload });
     if (!r.ok) return;
     await this.opts.persist?.();
-    // Sunucu kararı: `denied` geri alır, `retry` işlemi bitirmeden bırakır (açılışta yeniden sunulur).
+    // Server verdict: `denied` revokes, `retry` leaves the transaction unfinished (offered again at launch).
     if ((await this.verifyWithServer(tx)) !== "confirmed") return;
     if (tx.needsFinish) await this.iap.finish(tx.txId);
   }
 
   /**
-   * İşlemi sunucuya sunar. Doğrulayıcı yoksa (1.0 / çevrimdışı derleme) ya da sahte mağazada `confirmed`. Kanıt
-   * yoksa veya doğrulayıcı hata verirse `retry`: yerel sonuç korunur, hak ASLA bu yüzden düşürülmez.
+   * Offers the transaction to the server. `confirmed` when there is no verifier (1.0 / offline build) or on the
+   * fake store. `retry` when there is no proof or the verifier errors: the local result is kept, and the
+   * entitlement is NEVER dropped for that reason.
    */
   private async verifyWithServer(tx: OwnedTransaction): Promise<VerifyVerdict> {
     if (!this.verifier || this.iap.store === "fake") return "confirmed";
@@ -256,7 +258,7 @@ export class StoreEntitlements {
     let changed = false;
     for (const c of res.commands) changed = this.host.dispatch(c).ok || changed;
     if (changed || res.finish.length) await this.opts.persist?.();
-    // Onay başarısızsa bir sonraki açılış/ön plana dönüşte yeniden denenir (Android 3 gün kuralı).
+    // If acknowledge fails, it is retried on the next launch/return to foreground (Android 3-day rule).
     for (const t of res.finish) {
       if ((await this.verifyWithServer(t.raw)) === "confirmed") await this.iap.finish(t.raw.txId);
     }

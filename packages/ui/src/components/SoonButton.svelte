@@ -6,10 +6,10 @@
   import IconButton from "./IconButton.svelte";
 
   /**
-   * "Yakında" yer tutucu düğmesi (sunucu gerektiren özellikler, docs/64). Soluk görünür, köşesinde
-   * filiz rozeti taşır (yazı okumayan çocuk için ikon); basınca ikon + "Yakında" balonu açar.
-   * Ağ, hesap ya da veri yok. Ayar kapalıysa (`VITE_SOON_FEATURES=0`) hiç çizilmez.
-   * `row`: ebeveyn alanı satırı; varsayılan: ikon düğmesi.
+   * "Yakında" ("Coming soon") placeholder button (features that need a server, docs/64). It looks faded and
+   * carries a sprout badge in its corner (an icon for children who cannot read); pressing it opens an icon +
+   * "Yakında" bubble. No network, account or data. If the setting is off (`VITE_SOON_FEATURES=0`) it is not
+   * drawn at all. `row`: a parent area row; default: an icon button.
    */
   interface Props {
     id: SoonId;
@@ -25,7 +25,7 @@
 
   const press = () => (shown = !shown);
 
-  // Balon dışında bir yere dokunulunca kapanır (zamanlayıcı yok).
+  // Closes when tapping anywhere outside the bubble (no timer).
   function away(e: PointerEvent) {
     if (shown && box && !box.contains(e.target as Node)) shown = false;
   }
@@ -104,7 +104,7 @@
   .wide :global(.mi-icon) {
     opacity: 0.55;
   }
-  /* Kabuk köküne taşınır (action); konum ve boyut sınırı action'da hesaplanır. */
+  /* Moved to the shell root (action); position and size limits are computed in the action. */
   .balloon {
     position: fixed;
     z-index: 60;

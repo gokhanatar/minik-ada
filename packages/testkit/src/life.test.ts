@@ -3,7 +3,7 @@ import type { ContentDb } from "@minik/content";
 import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Yaşam (docs/12 §3.5–3.7, docs/24 §3.6): etkinlik -> İlham (tavanlı) + Eğilim XP; tazelik şarjı. */
+/** Life (docs/12 §3.5–3.7, docs/24 §3.6): activity -> Inspiration (capped) + Affinity XP; freshness charge. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -25,7 +25,7 @@ const ilham = (s: Store) => economyBalance(s.getRoot(), ILHAM);
 const aff = (s: Store, a: string) => (s.getRoot().character.affinities as Record<string, { level: number; xp: number }> | undefined)?.[a];
 const act = (s: Store, uid: number, point: string) => s.dispatch({ type: "life.doActivity", payload: { uid, point } });
 
-/** Ev kurulu ada: p0 gardırop (sanatçı), p1 uyku, p2 oturma. */
+/** An island with a House built: p0 wardrobe (artist), p1 sleep, p2 sitting. */
 function withHouse(): { s: Store; uid: number } {
   const s = newGameStore(content);
   const r = s.dispatch({ type: "building.build", payload: { id: HOUSE, pos: [0, 0, 0], yaw: 0 } });
@@ -38,7 +38,7 @@ describe("yaşam etkinlikleri", () => {
     const { s, uid } = withHouse();
     const ep = s.getRoot().inventory.effort!.total;
     expect(act(s, uid, "p0").ok).toBe(true);
-    expect(ilham(s)).toBe(4); // 4 + floor(seviye / 3)
+    expect(ilham(s)).toBe(4); // 4 + floor(level / 3)
     expect(aff(s, "artist")).toEqual({ level: 1, xp: 10 });
     expect(s.getRoot().inventory.inspire!.charges).toBe(5);
     expect(s.getRoot().inventory.effort!.total).toBe(ep + 2);
@@ -68,7 +68,7 @@ describe("yaşam etkinlikleri", () => {
     act(s, uid, "p0");
     expect(ilham(s)).toBe(after6);
     expect(aff(s, "artist")!.xp).toBe(xp + 10);
-    // Etkinliklerin kendi EP'si şarj doldurmaz; zanaat/kurma gibi eylemler doldurur.
+    // Activities' own EP does not fill charges; actions like crafting/building do.
     s.dispatch({ type: "gather.effort", payload: { n: 10, cat: "craft" } }, "system");
     act(s, uid, "p2");
     expect(ilham(s)).toBe(after6 + 4);

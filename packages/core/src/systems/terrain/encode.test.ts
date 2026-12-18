@@ -31,7 +31,7 @@ describe("arazi kodlama", () => {
       }),
     );
     expect(fromBase64("QQ==")).not.toBeNull();
-    expect(fromBase64("QR==")).toBeNull(); // artık bit
+    expect(fromBase64("QR==")).toBeNull(); // stray bit
     expect(fromBase64("QQ=")).toBeNull();
     expect(fromBase64("Q*==")).toBeNull();
   });
@@ -66,7 +66,7 @@ describe("arazi kodlama", () => {
   it("chunk: şemadan geçer, kodla(çöz(x)) === x bayt-eşit", () => {
     fc.assert(
       fc.property(levelsArb, paintArb, rampArb, fc.integer({ min: -3, max: 2 }), fc.integer({ min: -3, max: 2 }), (h, paint, ramp, px, pz) => {
-        // Su hücresinde rampa/üst boya olmaz (kodlayıcı girdisi geçerli durum olmalı).
+        // A water cell has no ramp/top paint (the encoder input must be a valid state).
         const p = paint.map((v, i) => (h[i]! < 0 ? v & 15 : v));
         const r = ramp.map((v, i) => (h[i]! < 0 ? 0 : v));
         const c = encodeChunk(px, pz, { h, paint: p, ramp: r });
@@ -81,7 +81,7 @@ describe("arazi kodlama", () => {
   });
 
   it("bozuk değer varsayılana çekilir ve işaretlenir (docs/17 §5)", () => {
-    const bytes = new Uint8Array(24).fill(255); // her hücre 7
+    const bytes = new Uint8Array(24).fill(255); // every cell 7
     const d = decodeChunk({ px: 0, pz: 0, height: toBase64(bytes), paint: toBase64([64, 0x0f]) });
     expect(d.repaired).toBe(true);
     expect([...d.h].every((v) => v === 0)).toBe(true);
@@ -111,7 +111,7 @@ describe("arazi kodlama", () => {
     }
     const island = { ...root.islands[0]!, parcels, terrain: writeChunks([], chunks.map((c) => ({ px: c.px, pz: c.pz, chunk: c }))) };
     const full: SaveRoot = { ...root, islands: [island] };
-    // docs/17 §6: RLE + deflate sonrası 36 chunk <= 5 KB.
+    // docs/17 §6: 36 chunks <= 5 KB after RLE + deflate.
     expect(deflate(encodePayload(full.islands[0]!.terrain)).length).toBeLessThan(5 * 1024);
     const enc = (r: unknown) => encodeSnapshot({ root: r, saveVersion: SAVE_VERSION, contentVersion: "1.0.0", appBuild: 1, createdAtMs: 1, writtenAtMs: 2, deviceId: DID, playerId: PID, seq: 0 });
     const bytes = enc(full);
@@ -120,7 +120,7 @@ describe("arazi kodlama", () => {
     if (read.kind !== "ok") return;
     const parsed = SaveRoot.parse(read.payload);
     expect(enc(parsed)).toEqual(bytes);
-    // Okuyucu chunk'sız açık parseli varsayılan, kapalıyı deniz sayar.
+    // The reader treats an open parcel without a chunk as the default and a closed one as sea.
     expect(terrainOf(parsed.islands[0]!).level(7, 7)).toBe(decodeChunk(chunks.find((c) => c.px === 0 && c.pz === 0)!).h[63]);
     expect(terrainOf(root.islands[0]!).level(0, 0)).toBe(0);
     expect(terrainOf(root.islands[0]!).level(20, 20)).toBe(-1);

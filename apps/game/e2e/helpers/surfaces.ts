@@ -2,14 +2,14 @@ import { expect, type Page } from "@playwright/test";
 import { sel, waitFrames } from "./game";
 
 /**
- * Arayüz yüzeyleri (docs/66 İP-24): her panel, kaplama ve mod için "aç" işlevi. Taşma, alan
- * ve düğme tarayıcıları aynı listeyi kullanır; böylece "tüm paneller" tek yerde tanımlıdır.
- * Açıcılar yapısal yoldan gider (denetleyici, özellik kancaları); açılamayan yüzey testi KIRMIZI yapar.
+ * UI surfaces (docs/66 İP-24): an "open" function for every panel, overlay and mode. The overflow, area
+ * and button crawlers use the same list, so "all panels" is defined in a single place.
+ * Openers go through structural paths (controller, feature hooks); a surface that fails to open turns the test RED.
  */
 
 type H = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** Sayfada `fn(window.__minik, arg)` çalıştırır. */
+/** Runs `fn(window.__minik, arg)` in the page. */
 export function ev<A, T>(page: Page, fn: (m: H, a: A) => T, arg?: A): Promise<T> {
   return page.evaluate(
     ([src, a]) => (new Function("m", "a", `return (${src})(m, a)`) as (m: unknown, a: unknown) => T)((window as unknown as H)["__minik"], a),
@@ -20,24 +20,24 @@ export function ev<A, T>(page: Page, fn: (m: H, a: A) => T, arg?: A): Promise<T>
 export interface Surface {
   id: string;
   open(page: Page): Promise<void>;
-  /** Yüzey açıkken tıklanabilir düğme olması beklenir (boş yüzey = açılış hatası). */
+  /** While a surface is open it is expected to have clickable buttons (empty surface = open failure). */
   needsButtons?: boolean;
 }
 
 const panelIds = (page: Page) => ev(page, (m) => m.ctx.ui.panels.list.map((p: { id: string }) => p.id) as string[]);
 
-/** Tüm panelleri, sayfayı ve yerleştirmeyi kapatır; HUD boşta durumuna döner. */
+/** Closes all panels, the sheet and placement; the HUD returns to the idle state. */
 export async function resetUi(page: Page): Promise<void> {
   for (let i = 0; i < 4; i++) {
-    // Ekonomi balonunun perdesi tıklamayı keser: önce kapat.
+    // The economy bubble's scrim intercepts clicks: close it first.
     await ev(page, (m) => m.ui.model.closeHelp?.());
     await waitFrames(page, 2);
-    // Ebeveyn kapısı penceresi (kabuk dışı, #ui altında sabit katman): açık kalırsa sonraki yüzeyleri örter; "çık" düğmesiyle kapatılır.
+    // Parent gate window (outside the shell, fixed layer under #ui): if left open it covers later surfaces; closed with the "exit" button.
     await page.evaluate(() => {
       const gate = Array.from(document.querySelectorAll<HTMLElement>("#ui > div")).find((d) => d.style.zIndex === "30" && d.style.position === "fixed");
       gate?.querySelector<HTMLButtonElement>(":scope > div > button")?.click();
     });
-    // Vazgeç basılamazsa (başka bir katman keserse) döngü yeniden dener; sonda hâlâ açıksa hata verir.
+    // If Cancel cannot be pressed (another layer intercepts), the loop retries; if still open at the end, it throws.
     if (await page.locator(sel.cancel).isVisible()) await page.locator(sel.cancel).click({ timeout: 4_000 }).catch(() => undefined);
     await ev(page, (m) => {
       const ui = m.ctx.ui;
@@ -45,7 +45,7 @@ export async function resetUi(page: Page): Promise<void> {
       m.ui.model.closeHelp?.();
       if (m.ui.model.placement?.mode !== "none") m.ctx.ui.cancel?.();
       if (m.photo?.active) m.photo.toggle();
-      // Ziyaret kipi (Dünya > Keşfet "ziyaret et" düğmeleri) açık kalırsa editör ve mini oyunlar açılamaz: eve dön.
+      // If visit mode (World > Discover "visit" buttons) stays open, the editor and minigames cannot open: go home.
       if (m.ctx.services?.visit?.active) m.ctx.services.visit.leave();
       if (m.ui.model.sheet !== "closed") m.ui.model.sheet = "closed";
       const w = window as unknown as H;
@@ -71,13 +71,13 @@ const emit = (name: string, data: Record<string, unknown> = {}) => async (page: 
 
 const BUILDINGS = ["bld.home.house_01", "bld.home.workshop_01", "bld.community.market_01", "bld.knowledge.lab_01", "bld.nature.pier_01", "bld.art.music_studio_01"];
 
-/** Binaları kurar (kayıt kökünde kalır); `{ tanım: uid }` döner. */
+/** Builds the buildings (they stay in the save root); returns `{ definition: uid }`. */
 export async function buildAll(page: Page): Promise<Record<string, number>> {
   return ev(
     page,
     (m, refs: string[]) => {
       const out: Record<string, number> = {};
-      // Uygulama kademesi (AS) en üste: tüm binalar açık (kapı mantığı bu testin konusu değil).
+      // App tier (AS) to the top: all buildings unlocked (gate logic is not the subject of this test).
       m.store.dispatch({ type: "progression.markUnique", payload: { defIx: 300_000, cp: 1_000_000 } }, "debug");
       let i = 0;
       for (const id of refs) {
@@ -110,7 +110,7 @@ async function openEditor(p: Page, tier: "easy" | "free" | "master"): Promise<vo
 const FREE_TOOL_IDS = ["move", "rotate", "scale", "copy", "mirror", "group", "color", "pattern", "shape", "animate", "image", "plans", "mine"] as const;
 const MASTER_TOOL_IDS = ["sym", "cut", "modules"] as const;
 
-/** Rafın ilk parçasını yerleştirir (seçili parça gerektiren araçlar için). */
+/** Places the first part from the shelf (for tools that need a selected part). */
 async function addPart(p: Page): Promise<void> {
   await ev(p, () => {
     const port = (window as unknown as H)["__minikEditor"].port;
@@ -122,15 +122,15 @@ async function addPart(p: Page): Promise<void> {
   await waitFrames(p, 6);
 }
 
-/** Araç çubuğunun n. araç düğmesine basar (DOM tıklaması: 3B sahne üstünde engel beklemez). */
+/** Presses the nth tool button on the toolbar (DOM click: does not expect obstruction over the 3D scene). */
 async function clickTool(p: Page, ix: number): Promise<void> {
   await p.evaluate((i) => document.querySelectorAll<HTMLElement>(".minik-ui .tz .tb:not(.sm):not(.drawer)")[i]?.click(), ix);
   await waitFrames(p, 4);
 }
 
-/** Yüzey listesi. `uids` = buildAll sonucu. */
+/** Surface list. `uids` = result of buildAll. */
 export function surfaces(uids: Record<string, number>): Surface[] {
-  // Kapalı (AS sınırı) binalar için ev uid yedeği: panel yine de açılır.
+  // Fallback to the house uid for locked (AS limit) buildings: the panel still opens.
   const b = (id: string) => uids[id] ?? uids["bld.home.house_01"] ?? -1;
   const bView = (view: string) => (view === "craft" ? "bld.home.workshop_01" : view === "market" ? "bld.community.market_01" : view === "research" ? "bld.knowledge.lab_01" : "bld.home.house_01");
   return [
@@ -214,17 +214,17 @@ export function surfaces(uids: Record<string, number>): Surface[] {
         await openEditor(p, "free");
         await addPart(p);
         await clickTool(p, FREE_TOOL_IDS.indexOf("image"));
-        // Yüklü makinede parça/araç geç hazır olabilir (düğme uykuda kalır): tahta açılana dek düğmeye yeniden basılır.
+        // On a loaded machine parts/tools may be ready late (the button stays dormant): the button is pressed again until the board opens.
         await expect
           .poll(
             async () => {
               if ((await panelIds(p)).includes("editor.board")) return true;
-              // Tahta düğmesi uykudaysa (seçili tek parça yok) taze bir parça eklenip seçilir; sonra düğmeye basılır.
-              // Araç sayfası kapalıysa (önceki basış kapattı ya da açılış onu açıkken yeniden bastı) görsel aracına yeniden basılır.
+              // If the board button is dormant (no single selected part), a fresh part is added and selected; then the button is pressed.
+              // If the tool sheet is closed (the previous press closed it, or the opener pressed again while it was open), the visual tool is pressed again.
               if (!(await p.evaluate(() => !!document.querySelector(".minik-ui .tz .sheet .pb.big")))) await clickTool(p, FREE_TOOL_IDS.indexOf("image"));
               const asleep = await p.evaluate(() => document.querySelector<HTMLElement>(".minik-ui .tz .sheet .pb.big")?.getAttribute("aria-disabled") === "true");
               if (asleep) {
-                // Taslak dolduysa (önceki basışlar parça ekledi) son parça silinip yenisi eklenir: tahta tek seçili parça ister.
+                // If the draft is full (previous presses added parts), the last part is deleted and a new one added: the board needs a single selected part.
                 await p.evaluate(() => {
                   const e = (window as unknown as H)["__minikEditor"];
                   const s = e.session();

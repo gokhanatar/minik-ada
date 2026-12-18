@@ -34,7 +34,7 @@ import {
 const DETAILS: Detail[] = [0, 1, 2];
 const clay = toneColor("clay", 2);
 
-/** Konumu çakışan köşeler kaynatıldığında her kenar tam iki üçgende mi (kapalı yüzey)? */
+/** When vertices at the same position are welded, is every edge in exactly two triangles (closed surface)? */
 function openEdges(m: Mesh): number {
   const P = m.positions;
   const key = (k: number) => `${Math.round(P[k * 3]! * 1e5)},${Math.round(P[k * 3 + 1]! * 1e5)},${Math.round(P[k * 3 + 2]! * 1e5)}`;
@@ -75,7 +75,7 @@ function area(m: Mesh): number {
   return s;
 }
 
-/** U uzayında voksel doluluğu (2 U hücre). */
+/** Voxel occupancy in U space (2 U cells). */
 function filledAt(m: Mesh, p: Vec3): boolean {
   const g = voxelize(m);
   const c = (a: number) => Math.floor((p[a]! * 16 - g.origin[a]!) / g.size);

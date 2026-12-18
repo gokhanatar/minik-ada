@@ -10,9 +10,9 @@ import { PARCEL_CELLS } from "@minik/schema";
 import type { FrontierParcel, OpenDiscovery } from "./model";
 
 /**
- * Sis perdesi (docs/09 §3.2, docs/61 D7): kilitli sınır parselleri üstünde yarı saydam sis
- * kütlesi + atan kontur; keşif işaretli parselde sis altında silüet. Açılınca sis yukarı çekilir
- * ve kara denizden yükselir. Açık parseldeki keşif işareti dokunulabilir bir kümedir.
+ * Fog curtain (docs/09 §3.2, docs/61 D7): a semi-transparent fog mass over locked border parcels
+ * + a pulsing outline; a silhouette under the fog on a parcel with a discovery marker. When unlocked, the fog lifts
+ * and land rises from the sea. A discovery marker on an open parcel is a tappable cluster.
  */
 
 const S = PARCEL_CELLS;
@@ -71,7 +71,7 @@ export class FogView {
     this.sparkMat.fogEnabled = false;
   }
 
-  /** Sınır parsellerini eşitler (açılış animasyonundakiler hariç). */
+  /** Syncs the border parcels (except those in the unlock animation). */
   setFrontier(list: readonly FrontierParcel[]): void {
     const want = new Map(list.map((p) => [`${p.px},${p.pz}`, p]));
     for (const [k, e] of this.fogs) {
@@ -115,13 +115,13 @@ export class FogView {
     }
   }
 
-  /** Keşif dokunuşu: işaret sarsılır. */
+  /** Discovery tap: the marker shakes. */
   poke(px: number, pz: number): void {
     const m = this.markers.get(`${px},${pz}`);
     if (m) m.shake = 0.35;
   }
 
-  /** Dünya noktası bir keşif işaretinin yakınında mı. */
+  /** Whether a world point is near a discovery marker. */
   markerAt(x: number, z: number): [number, number] | null {
     for (const m of this.markers.values()) {
       if (Math.hypot(m.mesh.position.x - x, m.mesh.position.z - z) < 1.3) {
@@ -132,7 +132,7 @@ export class FogView {
     return null;
   }
 
-  /** Açılış: sis kalkar, kara yükselir (2,5 sn; azaltılmış harekette kısa solma). */
+  /** Unlock: the fog lifts, land rises (2.5 s; a short fade with reduced motion). */
   open(px: number, pz: number): void {
     const k = `${px},${pz}`;
     const e = this.fogs.get(k);
@@ -144,7 +144,7 @@ export class FogView {
     this.openings.push({ px, pz, fog: e?.fog ?? null, t: 0, dur: this.reducedMotion ? 0.6 : 2.5, land: null });
   }
 
-  /** Komut başarılı: yeni chunk mesh'i (TerrainView kurdu) denizden yükselir. */
+  /** Command succeeded: the new chunk mesh (built by TerrainView) rises from the sea. */
   rise(px: number, pz: number): void {
     const o = this.openings.find((x) => x.px === px && x.pz === pz);
     const land = this.scene.getMeshByName(`terrain:${px},${pz}`) as Mesh | null;
@@ -153,7 +153,7 @@ export class FogView {
     o.land = land;
   }
 
-  /** Komut reddedildi: açılış geri alınır (sis bir sonraki eşitlemede yeniden kurulur). */
+  /** Command rejected: the unlock is reverted (the fog is rebuilt on the next sync). */
   abort(px: number, pz: number): void {
     this.openings = this.openings.filter((o) => {
       if (o.px !== px || o.pz !== pz) return true;
@@ -162,7 +162,7 @@ export class FogView {
     });
   }
 
-  /** Açılış animasyonunu atlar. */
+  /** Skips the unlock animation. */
   skip(): void {
     for (const o of this.openings) o.t = o.dur;
   }
@@ -239,7 +239,7 @@ export class FogView {
     line.isPickable = false;
     let mark: Mesh | null = null;
     if (p.discovery) {
-      // Sis altında silüet: koyu küçük küme.
+      // Silhouette under the fog: a small dark cluster.
       mark = MeshBuilder.CreateCylinder(`parcel-mark:${k}`, { height: 0.9, diameterTop: 0.6, diameterBottom: 1.4, tessellation: 7 }, this.scene);
       const mat = this.markMat.clone(`parcel-mark-mat:${k}`);
       mat.diffuseColor = new Color3(0.42, 0.45, 0.55);

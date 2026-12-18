@@ -44,7 +44,7 @@ describe("görünüm hareketi", () => {
 
   it("yaw: model -z yönü hareket yönüne döner (aynalı kök)", () => {
     const y = yawToward(1, 0);
-    // Babylon sol el: (0,0,-1) -> (-sin, -cos)
+    // Babylon left-handed: (0,0,-1) -> (-sin, -cos)
     expect(-Math.sin(y)).toBeCloseTo(1, 6);
     expect(-Math.cos(y)).toBeCloseTo(0, 6);
   });

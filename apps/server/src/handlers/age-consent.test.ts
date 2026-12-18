@@ -8,8 +8,8 @@ import { analyticsIngest, consentGet, consentRequest, consentScopes, stickerLeav
 import { pairingConfirm, pairingCreate, pairingRedeem, parentCodeCreate, parentCodeRedeem } from "./social";
 
 /**
- * Yas bandi + onay modeli (ADR 0010, docs/29 s3.6): kimin onay verecegi SUNUCUDA bant ve ulkeye gore belirlenir;
- * 13 alti onaysiz hicbir sosyal / yayin cagrisi gecmez; `kids` kipinde herkes 13 alti kurallarina tabidir.
+ * Age band + consent model (ADR 0010, docs/29 s3.6): who gives consent is decided ON THE SERVER by band and country;
+ * no social / publishing call passes for an under-13 without consent; in `kids` mode everyone is subject to under-13 rules.
  */
 
 const U = "u-a";
@@ -21,7 +21,7 @@ async function nick(t: TestEnv): Promise<{ adjId: string; nounId: string }> {
   return { adjId: wp.adjectives[0]!, nounId: wp.nouns[0]! };
 }
 
-/** Webhook gibi: imzali govdeyi saglayici nesnesiyle dogrulayip `consentGrant`a verir. */
+/** Like the webhook: verifies the signed body with the provider object and hands it to `consentGrant`. */
 async function webhook(t: TestEnv, outcome: "approved" | "denied", sessionId: string, features: Record<string, boolean>): Promise<string> {
   const body = JSON.stringify({ uid: U, playerId: PLAYER_A, sessionId, outcome, features, method: "emulator", policyVersion: "1" });
   const ev = t.env.vpc.verifyWebhook(body, signWebhook(VPC_SECRET, body));
@@ -41,9 +41,9 @@ describe("onay modu: 13 alti ebeveyn izni (VPC), yetiskin kendi onayi", () => {
     const doc = await consentOf(t);
     expect(doc).toMatchObject({ state: "pending_verification", features: {}, vpcSessionId: sid });
     expect(JSON.stringify(await t.db.query("accounts"))).not.toContain("anne@example.com");
-    // Pending iken hicbir ozellik acik degil.
+    // While pending, no feature is enabled.
     expect(await pairingCreate(t.env, A(), { requestId: rid() })).toMatchObject({ code: "consent_required" });
-    // Yeniden istek: ayni oturum (yeni oturum acilmaz).
+    // Request again: same session (no new session is opened).
     const again = await consentRequest(t.env, A(), { playerId: PLAYER_A, features: { cloudSave: true, friendsVisit: true } });
     expect(again).toMatchObject({ ok: true, value: { session: { id: sid } } });
     expect(await webhook(t, "approved", sid, { cloudSave: true, friendsVisit: true })).toBe("ok");
@@ -175,7 +175,7 @@ describe("izin kapsamlari (ac/kapa) ve yukseltme", () => {
     const up = await consentRequest(t.env, A(), { playerId: PLAYER_A, features: { cloudSave: true, friendsVisit: true, receiveStickers: true } });
     if (!up.ok) throw new Error(up.code);
     expect(up.value).toMatchObject({ state: "granted", session: { id: expect.any(String) } });
-    // Bekleme sirasinda eski kapsamlar calisir, yenisi acik degil.
+    // While waiting, the old scopes work and the new one is not enabled.
     expect(await pairingCreate(t.env, A(), { requestId: rid() })).toMatchObject({ ok: true });
     expect((await consentOf(t))?.features).toMatchObject({ friendsVisit: true, receiveStickers: false });
     expect(await webhook(t, "denied", up.value.session!.id, {})).toBe("ok");
@@ -298,7 +298,7 @@ describe("requestId idempotency: sosyal cagrilar", () => {
     expect(await pairingCreate(t.env, A(), req)).toEqual(a);
     expect(await t.db.query("pairings")).toHaveLength(1);
     const c = await parentCodeCreate(t.env, A(), req);
-    // Farkli cagri turu ayni requestId'yi paylasmaz: kosullar ayri anahtar degil, ayni uid_requestId; ikinci tur ayni onbellegi okur.
+    // Different call kinds do not share the same requestId: the conditions are not separate keys but the same uid_requestId; the second kind reads the same cache.
     expect(c.ok || c).toBeTruthy();
     expect(await pairingCreate(t.env, A(), { requestId: "x" })).toMatchObject({ code: "bad_request" });
     expect(await pairingCreate(t.env, A(), {})).toMatchObject({ code: "bad_request" });
@@ -322,7 +322,7 @@ describe("VPC yoklama (webhook gecikirse / emulatorde sahte dogrulama)", () => {
     await seedPlayer(w, { uid: U, pid: PLAYER_A, ageBand: "under_13", features: [] });
     await consentRequest(w.env, A(), { playerId: PLAYER_A, features: { cloudSave: true } });
     expect(await consentGet(w.env, A(), { playerId: PLAYER_A })).toMatchObject({ value: { state: "pending_verification" } });
-    // Saglayici "expired" dese bile oturum suresi dolmadiysa bekleme surer; dolunca none'a doner.
+    // Even if the provider says "expired", the wait continues while the session has not expired; once it expires it returns to none.
     const e = makeEnv();
     await seedPlayer(e, { uid: U, pid: PLAYER_A, ageBand: "under_13", features: [] });
     await consentRequest(e.env, A(), { playerId: PLAYER_A, features: { cloudSave: true }, parentContact: "expire@ornek.com" });

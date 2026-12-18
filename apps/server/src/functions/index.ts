@@ -1,7 +1,7 @@
 /**
- * Cloud Functions baglayicisi (docs/40 s3.10). Is mantigi `src/handlers/*` icindedir ve Firebase bilmez;
- * bu dosya yalnizca: kimlik/App Check -> `Caller`, tetikleyici -> islemci, hata kodu -> HttpsError.
- * DEPLOY EDILMEZ (plan s7.10, urun sahibi karari). Derleme: `pnpm --filter @minik/server build:functions`.
+ * Cloud Functions adapter (docs/40 s3.10). Business logic lives in `src/handlers/*` and knows nothing about Firebase;
+ * this file only maps: identity/App Check -> `Caller`, trigger -> handler, error code -> HttpsError.
+ * NOT DEPLOYED (plan s7.10, product owner decision). Build: `pnpm --filter @minik/server build:functions`.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -41,7 +41,7 @@ import { isContentPack, packContent, type ContentPack } from "../pure/content";
 import { buildCatalog } from "../pure/purchase";
 import { EmulatorVpcProvider, ExternalVpcProvider } from "../vpc";
 
-// --- yapilandirma (deger kodda degil; dagitimda parametre/secret olarak verilir) ---------------
+// --- configuration (values are not in code; provided as parameters/secrets at deployment) ---------------
 const BUNDLE_ID = defineString("MINIK_BUNDLE_ID");
 const PACKAGE_NAME = defineString("MINIK_ANDROID_PACKAGE");
 const APPLE_ISSUER = defineString("MINIK_APPLE_ISSUER_ID");
@@ -49,9 +49,9 @@ const APPLE_KEY_ID = defineString("MINIK_APPLE_KEY_ID");
 const APPLE_ROOT_FP = defineString("MINIK_APPLE_ROOT_SHA256");
 const APPLE_ENV = defineString("MINIK_APPLE_ENV", { default: "production" });
 const APP_VERSION = defineString("MINIK_SERVER_APP_VERSION", { default: "0.0.0" });
-/** Kitle kipi: "mixed" (varsayilan) | "kids" (Kids Category: herkese 13 alti kurallari). Istemci karsiligi `VITE_AUDIENCE_MODE`. */
+/** Audience mode: "mixed" (default) | "kids" (Kids Category: under-13 rules for everyone). Client counterpart `VITE_AUDIENCE_MODE`. */
 const AUDIENCE_MODE = defineString("MINIK_AUDIENCE_MODE", { default: "mixed" });
-/** Gercek VPC saglayicisi API adresi; bos = yapilandirilmamis (13 alti icin cevrim ici ozellikler acilmaz). */
+/** Real VPC provider API URL; empty = not configured (online features do not open for under-13s). */
 const VPC_API_URL = defineString("MINIK_VPC_API_URL", { default: "" });
 const APPLE_KEY = defineSecret("MINIK_APPLE_PRIVATE_KEY");
 const CONSENT_SECRET = defineSecret("MINIK_CONSENT_WEBHOOK_SECRET");
@@ -89,7 +89,7 @@ function env(): Env {
     contentVersion: pack.version,
     appVersion: APP_VERSION.value(),
     catalog: buildCatalog(content),
-    // Emulator sozlesme testi: gercek magaza yerine betiklenebilir dogrulayicilar (yalniz `demo-*` + emulator + bayrak).
+    // Emulator contract test: scriptable verifiers instead of the real store (only `demo-*` + emulator + flag).
     verifiers: fakeStoreAllowed(process.env) ? emulatorVerifiers() : {
       appstore: new AppleVerifier({
         bundleId: BUNDLE_ID.value(),
@@ -109,12 +109,12 @@ function env(): Env {
       }),
     },
     auth: { deleteUser: (uid) => getAuth().deleteUser(uid) },
-    // Emulatorde (yalniz `demo-*` + bayrak) sahte saglayici; aksi halde gercek saglayici iskeleti (secilene kadar `vpc_unavailable`).
+    // On the emulator (only `demo-*` + flag) a fake provider; otherwise the real provider skeleton (`vpc_unavailable` until one is chosen).
     vpc: fakeStoreAllowed(process.env)
       ? new EmulatorVpcProvider({ secret: () => CONSENT_SECRET.value(), nowMs: () => Date.now(), newId: () => randomBytes(8).toString("hex") })
       : new ExternalVpcProvider({ webhookSecret: () => CONSENT_SECRET.value(), ...(VPC_API_URL.value() ? { apiBaseUrl: VPC_API_URL.value() } : {}) }),
     audienceMode: parseAudienceMode(AUDIENCE_MODE.value()),
-    // Plan yayını hesap yaşı (7 gün) YALNIZCA emülatör koşularında kapatılır (yeni test hesabı yayınlayabilsin); üretimde bu satır etkisizdir.
+    // The blueprint publishing account age (7 days) is disabled ONLY in emulator runs (so a new test account can publish); in production this line has no effect.
     ...(fakeStoreAllowed(process.env) ? { planMinAgeMs: 0 } : {}),
   };
   return cached;
@@ -132,7 +132,7 @@ function caller(req: CallableRequest<unknown>): Caller {
   };
 }
 
-/** Hata sinifi tel sozlesmesindedir (`@minik/schema` wire-errors): sahte sunucu ve istemci ayni siniflari kullanir. */
+/** The error class is part of the wire contract (`@minik/schema` wire-errors): the fake server and the client use the same classes. */
 function unwrap<T>(res: Res<T>): T {
   if (res.ok) return res.value;
   const cls = classifyWireError(res.code);
@@ -140,7 +140,7 @@ function unwrap<T>(res: Res<T>): T {
   if (cls === "failed-precondition") throw new HttpsError(cls, res.code, res.detail);
   throw new HttpsError(cls, res.code);
 }
-/** Govdesiz basari: callable `undefined` yerine bos nesne doner (tel sozlesmesi `EmptyResponse`). */
+/** Bodiless success: the callable returns an empty object instead of `undefined` (wire contract `EmptyResponse`). */
 function unwrapVoid(res: Res<void>): Record<string, never> {
   unwrap(res);
   return {};
@@ -148,14 +148,14 @@ function unwrapVoid(res: Res<void>): Record<string, never> {
 
 const data = <T>(req: CallableRequest<unknown>): T => (req.data ?? {}) as T;
 
-// --- hesap ---------------------------------------------------------------------------------------
+// --- account ---------------------------------------------------------------------------------------
 export const accountOnCreate = v1.region(REGION).auth.user().onCreate(async (user) => {
   await h_account.onUserCreate(env(), { uid: user.uid });
 });
 
 export const accountLink = onCall(callableOpts, async (req) => unwrap(await h_account.accountLink(env(), caller(req), data(req))));
 
-/** Aktif profil secimi: ozel talepler yazilir; istemci belirteci yeniler. Mevcut talepler (moderator) korunur. */
+/** Active profile selection: custom claims are written; the client refreshes its token. Existing claims (moderator) are preserved. */
 export const profileActivate = onCall(callableOpts, async (req) => {
   const c = caller(req);
   const parsed = ProfileActivateRequest.safeParse(req.data ?? {});
@@ -176,7 +176,7 @@ export const consentRevoke = onCall(callableOpts, async (req) => {
   return { ok: true } satisfies OkResponse;
 });
 
-/** Onay saglayicisi (VPC) webhook'u: HMAC imzali govde (`x-minik-signature`); dogrulamayi saglayici nesnesi yapar. */
+/** Consent provider (VPC) webhook: HMAC-signed body (`x-minik-signature`); the provider object does the verification. */
 export const consentWebhook = onRequest({ region: REGION, secrets: [CONSENT_SECRET] }, async (req, res) => {
   const sig = String(req.get("x-minik-signature") ?? "");
   const ev = env().vpc.verifyWebhook(req.rawBody, sig);
@@ -188,7 +188,7 @@ export const consentWebhook = onRequest({ region: REGION, secrets: [CONSENT_SECR
   res.status(r.ok ? 200 : 400).send(r.ok ? "ok" : r.code);
 });
 
-// --- senkron ve yayin ---------------------------------------------------------------------------------
+// --- sync and publishing ---------------------------------------------------------------------------------
 export const syncBegin = onCall(callableOpts, async (req) => unwrap(await h_sync.syncBegin(env(), caller(req), data(req))));
 
 export const saveUploaded = onObjectFinalized({ region: REGION, memory: "512MiB", timeoutSeconds: 120 }, async (event) => {
@@ -199,13 +199,13 @@ export const saveUploaded = onObjectFinalized({ region: REGION, memory: "512MiB"
     const category = event.data.metadata?.["category"];
     await h_plans.planPublish(env(), name, audience, typeof category === "string" ? category : undefined);
   } else if (name.startsWith("showcase-incoming/")) {
-    // Haftalık vitrin fotoğrafı (B5): her zaman insan incelemesi; üst veri yasağı ve boyut sunucuda denetlenir.
+    // Weekly showcase photo (B5): always human review; the metadata ban and size are checked on the server.
     const audience = event.data.metadata?.["audience"] === "public" ? "public" : "friends";
     await h_showcase.showcasePhotoPublish(env(), name, audience);
   }
 });
 
-// --- sosyal -------------------------------------------------------------------------------------------
+// --- social -------------------------------------------------------------------------------------------
 export const pairingCreate = onCall(callableOpts, async (req) => unwrap(await h_social.pairingCreate(env(), caller(req), data(req))));
 export const pairingRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.pairingRedeem(env(), caller(req), data(req))));
 export const pairingConfirm = onCall(callableOpts, async (req) => unwrap(await h_social.pairingConfirm(env(), caller(req), data(req))));
@@ -213,17 +213,17 @@ export const parentCodeCreate = onCall(callableOpts, async (req) => unwrap(await
 export const parentCodeRedeem = onCall(callableOpts, async (req) => unwrap(await h_social.parentCodeRedeem(env(), caller(req), data(req))));
 export const friendResolve = onCall(callableOpts, async (req) => unwrap(await h_social.friendResolve(env(), caller(req), data(req))));
 export const friendRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_social.friendRemove(env(), caller(req), data(req))));
-// Ebeveyn alani (B3): bekleyen istekler, arkadaslar, engellenenler (kartlar sunucudan gelir); engeli kaldirma.
+// Parent area (B3): pending requests, friends, blocked users (cards come from the server); unblocking.
 export const friendRequestList = onCall(callableOpts, async (req) => unwrap(await h_social.friendRequestList(env(), caller(req), data(req))));
 export const friendList = onCall(callableOpts, async (req) => unwrap(await h_social.friendList(env(), caller(req), data(req))));
 export const blockList = onCall(callableOpts, async (req) => unwrap(await h_social.blockList(env(), caller(req), data(req))));
 export const blockRemove = onCall(callableOpts, async (req) => unwrapVoid(await h_social.blockRemove(env(), caller(req), data(req))));
-// `reactions` istemci tarafindan DOGRUDAN olusturulamaz (kurallar kapali): tek yol `stickerLeave` cagrilabilir islemi; tetikleyici yok.
-// Plan yayını (docs/30 §3.9): yükleme Storage'dır (`saveUploaded` tetikleyicisi `planPublish`'i çağırır); durum ve geri çekme çağrılabilir.
+// `reactions` CANNOT be created DIRECTLY by the client (rules closed): the only path is the `stickerLeave` callable; no trigger.
+// Blueprint publishing (docs/30 §3.9): uploads go to Storage (the `saveUploaded` trigger calls `planPublish`); status and withdrawal are callables.
 export const planList = onCall(callableOpts, async (req) => unwrap(await h_plans.planList(env(), caller(req), data(req))));
 export const planUnpublish = onCall(callableOpts, async (req) => unwrapVoid(await h_plans.planUnpublish(env(), caller(req), data(req))));
 
-// Haftalık tema vitrini ve Keşfet (B5, ADR 0010): sıralama/puan/oy yok; kitleyi SUNUCU belirler. Fotoğraf yüklemesi Storage'dır (`saveUploaded`).
+// Weekly theme showcase and Discover (B5, ADR 0010): no rankings/scores/votes; the SERVER decides the audience. Photo uploads go to Storage (`saveUploaded`).
 export const showcaseSubmit = onCall(callableOpts, async (req) => unwrap(await h_showcase.showcaseSubmit(env(), caller(req), data(req))));
 export const showcaseList = onCall(callableOpts, async (req) => unwrap(await h_showcase.showcaseList(env(), caller(req), data(req))));
 export const showcaseReact = onCall(callableOpts, async (req) => unwrap(await h_showcase.showcaseReact(env(), caller(req), data(req))));
@@ -232,17 +232,17 @@ export const discoverList = onCall(callableOpts, async (req) => unwrap(await h_d
 
 export const visitCreated = onDocumentCreated({ region: REGION, document: "visits/{id}" }, async (e) => void (await h_social.onVisitCreated(env(), e.params["id"]!)));
 
-// --- moderasyon ---------------------------------------------------------------------------------------
+// --- moderation ---------------------------------------------------------------------------------------
 export const reportCreated = onDocumentCreated({ region: REGION, document: "reports/{id}" }, async (e) => void (await h_moderation.onReportCreated(env(), e.params["id"]!)));
 export const moderationBlockUser = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationBlockUser(env(), caller(req), data(req))));
 export const moderationResolveAppeal = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationResolveAppeal(env(), caller(req), data(req))));
 export const moderationDecide = onCall(callableOpts, async (req) => unwrap(await h_moderation.moderationDecide(env(), caller(req), data(req))));
 export const moderationCurate = onCall(callableOpts, async (req) => unwrap(await h_discover.moderationCurate(env(), caller(req), data(req))));
 
-// --- satin alma ---------------------------------------------------------------------------------------
+// --- purchases ---------------------------------------------------------------------------------------
 export const purchaseVerify = onCall({ ...strictOpts, secrets: [APPLE_KEY] }, async (req) => unwrap(await h_purchase.purchaseVerify(env(), caller(req), data(req))));
 
-/** App Store sunucu bildirimleri (v2): iade/iptal. */
+/** App Store server notifications (v2): refund/revocation. */
 export const appleNotification = onRequest({ region: REGION, secrets: [APPLE_KEY] }, async (req, res) => {
   const apple = env().verifiers.appstore as AppleVerifier;
   const n = apple.verifyNotification(String((req.body as { signedPayload?: string } | undefined)?.signedPayload ?? ""));
@@ -256,14 +256,14 @@ export const appleNotification = onRequest({ region: REGION, secrets: [APPLE_KEY
   res.status(200).send("ok");
 });
 
-/** Google Play gercek zamanli gelistirici bildirimleri (Pub/Sub): iptal edilen satin alma. */
+/** Google Play real-time developer notifications (Pub/Sub): canceled purchase. */
 export const playNotification = onMessagePublished({ region: REGION, topic: "minik-play-rtdn" }, async (event) => {
   const m = event.data.message.json as { voidedPurchaseNotification?: { orderId?: string } } | undefined;
   const orderId = m?.voidedPurchaseNotification?.orderId;
   if (orderId) await h_purchase.applyRefund(env(), { store: "play", txId: orderId });
 });
 
-// --- silme ve disa aktarma -----------------------------------------------------------------------------------
+// --- deletion and export -----------------------------------------------------------------------------------
 export const deletionRequested = onDocumentCreated({ region: REGION, document: "deletionRequests/{id}" }, async (e) => void (await h_lifecycle.onDeletionRequested(env(), e.params["id"]!)));
 export const deletionCancel = onCall(callableOpts, async (req) => {
   const parsed = DeletionCancelRequest.safeParse(req.data ?? {});
@@ -271,7 +271,7 @@ export const deletionCancel = onCall(callableOpts, async (req) => {
   unwrap(await h_lifecycle.deletionCancel(env(), caller(req), parsed.data.requestId));
   return { ok: true } satisfies OkResponse;
 });
-/** E-postadaki "hemen ve kalici sil" baglantisi: HMAC imzali (`uid`, `requestId`, `sig`). */
+/** The "delete immediately and permanently" link in the email: HMAC-signed (`uid`, `requestId`, `sig`). */
 export const deletionExpediteLink = onRequest({ region: REGION, secrets: [DELETE_LINK_SECRET] }, async (req, res) => {
   const uid = String(req.query["uid"] ?? "");
   const requestId = String(req.query["requestId"] ?? "");
@@ -287,11 +287,11 @@ export const deletionExpediteLink = onRequest({ region: REGION, secrets: [DELETE
 export const exportData = onCall(strictOpts, async (req) => unwrap(await h_lifecycle.exportData(env(), caller(req), data(req))));
 export const dataSummary = onCall(callableOpts, async (req) => unwrap(await h_lifecycle.dataSummary(env(), caller(req), data(req))));
 
-// --- zamanlanmis isler --------------------------------------------------------------------------------------
+// --- scheduled jobs --------------------------------------------------------------------------------------
 export const cleanupDaily = onSchedule({ region: REGION, schedule: "every day 03:30", timeZone: "Europe/Istanbul" }, async () => void log.info("cleanup", { ...(await h_lifecycle.runCleanup(env())) }));
 export const processDeletionsHourly = onSchedule({ region: REGION, schedule: "every 60 minutes" }, async () => void log.info("deletions", { done: await h_lifecycle.processDeletions(env()) }));
 
-// --- istemci sozlesmesindeki diger cagrilabilir islemler (packages/services-firebase CallableName) ----------------
+// --- other callables in the client contract (packages/services-firebase CallableName) ----------------
 export const consentGet = onCall(callableOpts, async (req) => unwrap(await h_client.consentGet(env(), caller(req), data(req))));
 export const consentRequest = onCall(callableOpts, async (req) => unwrap(await h_client.consentRequest(env(), caller(req), data(req))));
 export const consentScopes = onCall(callableOpts, async (req) => unwrap(await h_client.consentScopes(env(), caller(req), data(req))));

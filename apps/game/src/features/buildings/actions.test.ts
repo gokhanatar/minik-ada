@@ -38,7 +38,7 @@ describe("bina eylem tablosu", () => {
   });
 
   it("ertelenen her anahtar ADR'de anılır", () => {
-    const adr = readFileSync(resolve(__dirname, "../../../../../docs/adr/0007-ip18-bina-eylem-erteleme.md"), "utf8");
+    const adr = readFileSync(resolve(__dirname, "../../../../../docs/adr/0007-ip18-building-action-deferral.md"), "utf8");
     for (const k of keys) if (isDeferredAction(k)) expect(adr.includes(k), k).toBe(true);
   });
 });

@@ -5,7 +5,7 @@ import type { Agg } from "./metrics";
 import type { StaticReport } from "./statics";
 import { gScale } from "./formulas";
 
-/** Markdown rapor ve JSON çıktı (docs/24 §3.12 çıktılar). Yalnızca ASCII çizim kullanılır. */
+/** Markdown report and JSON output (docs/24 §3.12 outputs). Only ASCII drawing is used. */
 
 const f1 = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : "-");
 const f0 = (x: number): string => (Number.isFinite(x) ? Math.round(x).toLocaleString("tr-TR") : "-");
@@ -27,7 +27,7 @@ export interface ReportInput {
   mode: string;
 }
 
-/** AS - gün ASCII eğrisi: '*' medyan, '.' p10-p90, 'o' hedef (aktif takvim satırları). */
+/** AS-by-day ASCII curve: '*' median, '.' p10-p90, 'o' target (active calendar rows). */
 export function asciiCurve(a: Agg, targets: { day: number; as: number }[], width = 72, height = 20): string {
   const D = a.days;
   const maxAs = 40;
@@ -69,7 +69,7 @@ function dayReach(a: Agg, as: number): number {
   return i < 0 ? NaN : i + 1;
 }
 
-/** Simülatörün dokümanlarda bulunmayan, kendi seçtiği değerler. */
+/** Values the simulator chose itself that are not in the docs. */
 export const ASSUMPTIONS = [
   "Eylem süreleri (`times`, sn): toplama 3,5; yerleştirme 12; zanaat 6+1/birim; bina 20; yükseltme 18; parsel 25; araştırma 15; etkinlik 12; mini oyun 40; foto 45; keşif 45-150; her eylem +3 sn gezinme. Oynatma testleriyle güncellenmeli (docs/24 §3.12 `action-times.json`).",
   "Politikaların serbest oyun payı (ekonomik olmayan düzenleme/boyama/Serbest Atölye): dengeli %25, dekoratör %35, inşaatçı %15, koleksiyoncu %20, eniyileyici %3, minimal %35.",
@@ -92,7 +92,7 @@ export const ASSUMPTIONS = [
   "Depo L4 uzmanlığı Kiler (odun/lif/kil +80). Oturum süresi +-%10 sapmalı; aktif profil günlerin %90'ında, gündelik %70'inde oynar.",
 ];
 
-/** Modelleme sırasında görülen doküman çelişkileri (simülatörün hangi tarafı seçtiği). */
+/** Doc contradictions seen during modeling (and which side the simulator chose). */
 export const DOC_CONFLICTS = [
   "docs/24 §3.12 'simülatör gerçek core kodunu kullanır' der; core'da henüz ekonomi/ilerleme/zanaat sistemi yok (yalnızca AS eşikleri, RNG, cüzdan/malzeme komutları). Simülatör AS eşiklerini ve RNG'yi `@minik/core`'dan alır, kalan kuralları kendisi uygular; core sistemleri yazılınca 'bot oturumu' altın testiyle (docs/24 §5) eşlenmeli.",
   "Bina kurma Sikke'si: docs/24 §3.5 `r5(150 g(aç))` (Atölye 215) ile docs/11 §3.2 tablosu (Atölye 150) farklı; simülatör docs/11 tablosunu kullandı. docs/24 §3.5 ilk saat bütçesindeki bina fiyatları (Atölye 260, Kafe 375...) ikisine de uymuyor.",
@@ -298,7 +298,7 @@ export function renderMarkdown(inp: ReportInput): string {
   return L.join("\n");
 }
 
-/** JSON çıktısı: günlük seriler 180 günde günlük, uzun koşuda haftalık örneklenir. */
+/** JSON output: daily series are sampled daily over 180 days and weekly in the long run. */
 export function renderJson(inp: ReportInput): unknown {
   const slim = (a: Agg): unknown => {
     const step = a.days > 200 ? 7 : 1;

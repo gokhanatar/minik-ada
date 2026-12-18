@@ -24,14 +24,14 @@ import { canScanQr, scanQr } from "./scan";
 import { accountSource, ageGateSource, backupsSource, conflictSource, consentSource, dataRightsSource, discoverSource, friendsSource, guestbookSource, noteShowcasePhotoSent, parentFriendsSource, publishSource, reportSource, showcaseSource, visitsSource, type OnlineEnv, type ReportTarget } from "./sources";
 
 /**
- * Çevrim içi katmanı kurar (yalnızca `VITE_ONLINE=1` derlemesinde ve `online` bayrağı açıkken,
- * `index.ts` dinamik içe aktarır). `services-firebase` BURADAN dinamik yüklenir; başka hiçbir
- * oyun dosyası ona dokunmaz (.dependency-cruiser.cjs `online/*` kuralları).
- * Gerçek Firebase'e bu taslakta bağlanılmaz: yapılandırma yoksa katman kurulmaz; emülatör için
- * `VITE_FIREBASE_EMULATOR=1`. Dağıtım ve sunucu işlevleri ayrı iştir.
+ * Sets up the online layer (only in the `VITE_ONLINE=1` build and with the `online` flag on;
+ * `index.ts` imports it dynamically). `services-firebase` is loaded dynamically FROM HERE; no other
+ * game file touches it (.dependency-cruiser.cjs `online/*` rules).
+ * This draft never connects to real Firebase: without config the layer is not set up; for the emulator
+ * `VITE_FIREBASE_EMULATOR=1`. Deployment and server functions are separate work.
  */
 
-/** Tarayıcı/WebView depolaması; kapalıysa (özel pencere vb.) `null` ve bant yalnızca oturum boyunca bellekte kalır. */
+/** Browser/WebView storage; `null` if disabled (private window etc.), and then the band stays in memory for the session only. */
 function safeStorage(): KeyValueStore | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
@@ -40,7 +40,7 @@ function safeStorage(): KeyValueStore | null {
   }
 }
 
-/** Yerel küçük resim ref'i -> ~96 px WebP veri adresi (hazır olana dek ≤ 4 sn bekler); olmazsa null. Yalnız oturumlar arası yerel önbellek içindir. */
+/** Local thumbnail ref -> ~96 px WebP data URL (waits <= 4 s until ready); null otherwise. Only for the cross-session local cache. */
 async function thumbDataUrl(ref: string): Promise<string | null> {
   const svc = thumbnails();
   if (!svc || typeof document === "undefined") return null;
@@ -76,11 +76,11 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     ctx.log.event("online", "compose_skipped", { cfg: cfg !== null, local: local !== null });
     return () => {};
   }
-  // services-firebase yalnızca burada, dinamik içe aktarmayla yüklenir (K12).
+  // services-firebase is loaded only here, via dynamic import (K12).
   const fbm = await import("../../../../../packages/services-firebase/src/index");
 
   const runtime = fbm.createFirebaseRuntime(cfg);
-  // Kitle kipi + tarafsız yaş ekranı sonucu (cihazda yalnızca bant). `kids` kipinde ekran yok, herkese 13 altı kuralları.
+  // Audience mode + neutral age screen result (only the band on the device). In `kids` mode there is no screen, under-13 rules for everyone.
   const audienceMode = readAudienceMode(import.meta.env);
   const ageGate = ageGateStore(safeStorage());
   const emulator = String(import.meta.env["VITE_FIREBASE_EMULATOR"] ?? "") === "1";
@@ -90,13 +90,13 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     return p === "ios" || p === "android" ? p : "web";
   };
 
-  // Çekilen kök bir sonraki doğal durakta uygulanır (docs/40 §3.4 çekme adım 5): düzenleme ortasında
-  // ada değiştirilmez. Bu sürede `getRoot` aşamalı kökü verir ki senkron tutarlı kalsın.
+  // A pulled root is applied at the next natural pause (docs/40 §3.4 pull step 5): the island is not swapped
+  // mid-edit. Meanwhile `getRoot` returns the staged root so sync stays consistent.
   let staged: SaveRoot | null = null;
   const device = {
     getRoot: (): SaveRoot => staged ?? ctx.store.getRoot(),
     setRoot: (r: SaveRoot): void => {
-      // Gönderim onayı yalnızca eşzamanlama üst verisini yazar (sayfa yenilenmez); çekme / geri yükleme aşamalanır (`device-root.ts`).
+      // A push acknowledgement writes only sync metadata (no page reload); pull / restore is staged (`device-root.ts`).
       const u = classifyRootUpdate(ctx.store.getRoot(), r, staged !== null);
       if (u.kind === "sync_meta") ctx.store.setSyncMeta(u.sync);
       else staged = u.root;
@@ -119,9 +119,9 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   const services = fbm.createFirebaseServices({
     ...local,
     runtime,
-    // Ebeveyn kimliği toplama (Apple/Google/e-posta bağlantısı) yerel eklenti işidir; emülatörde sahte kimlik, aksi `denied`.
+    // Collecting the parent identity (Apple/Google/email linking) is the native plugin's job; a fake identity on the emulator, otherwise `denied`.
     parentIdentity: createParentIdentitySource({ emulator, deviceId: local.deviceId }),
-    // Sunucu profili: yaş ekranının sonucu (yalnızca bant + kaba ülke) buradan gider; doğum tarihi hiçbir yerde yok.
+    // Server profile: the age screen result (band + coarse country only) goes out from here; there is no date of birth anywhere.
     profile: () => {
       const root = ctx.store.getRoot();
       const dn = root.player.displayName;
@@ -137,13 +137,13 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     platform: platform(),
   });
   replaceServices(services);
-  // Satın alma: mağaza işlemleri yerelde doğrulanıp teslim edildikten SONRA sunucuya sunulur (docs/42 §3.5.4). Kanıt
-  // (iOS JWS / Android belirteci) yalnızca bu çağrı boyunca bellekten geçer. `retry` -> yerel hak korunur, işlem
-  // bitirilmez, sonraki açılışta yeniden sunulur; `denied` -> yetki geri alınır.
+  // Purchases: store transactions are submitted to the server AFTER they are verified and delivered locally (docs/42 §3.5.4). The proof
+  // (iOS JWS / Android token) passes through memory only for the duration of this call. `retry` -> the local entitlement is kept, the transaction
+  // is not finished and is resubmitted on the next launch; `denied` -> the entitlement is revoked.
   ctx.services.entitlements.setVerifier(async (tx) => fbm.purchaseVerdict(await services.entitlements.verifyTransaction(tx)));
   await services.start().catch((e: unknown) => ctx.log.event("online", "start_failed", { err: String(e) }));
 
-  // Uzak (arkadaş) ada ziyareti: HUD'da raporla / engelle düğmeleri yalnızca bu sürede vardır (çocuk güvenliği: kolay erişim).
+  // Remote (friend) island visit: the report / block buttons exist in the HUD only during this time (child safety: easy access).
   let remote: { ownerId: string; snapshotVer: number } | null = null;
   let reportOff: (() => void) | null = null;
   const panelNames = { agegate: "online.agegate", consent: "online.consent", report: "online.report" } as const;
@@ -155,8 +155,8 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     qr: qrModules,
     enterVisit: (bytes) => {
       const ok = ctx.services.visit.enterFile(bytes);
-      // Ziyaret başlayınca adayı örten paneller (Dünya vb.) kapanır; çıkış HUD'daki eve dön düğmesiyledir. Çağıran panel kendini
-      // kapattıktan SONRA kalanlar kapansın diye bir sonraki turda.
+      // When a visit starts, panels covering the island (World etc.) close; exit is via the go-home button in the HUD. On the next turn,
+      // so the remaining ones close AFTER the calling panel has closed itself.
       if (ok) {
         setTimeout(() => {
           for (let i = 0; i < 8 && ctx.ui.panels.list.length > 0; i++) ctx.ui.close();
@@ -177,16 +177,16 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       remote = ref;
     },
     leaveVisit: () => ctx.services.visit.leave(),
-    // Kamera taraması: yalnızca bayrak açıkken ve tarayıcıda BarcodeDetector varsa (yoksa düğme çizilmez).
+    // Camera scanning: only with the flag on and if the browser has BarcodeDetector (otherwise the button is not drawn).
     canScan: flagOn("online.scan") && canScanQr(),
     scan: () => scanQr(ctx.uiHost, label("photo.ui.exit"), cancelIcon),
-    // Yerel plan rafı (yayın adayları) ve plan dosyası: saf okuma (`plan-shelf.ts`); küçük resim yereldir, sunucuya gitmez.
+    // Local blueprint shelf (publishing candidates) and blueprint file: pure reads (`plan-shelf.ts`); the thumbnail is local and never goes to the server.
     planShelf: () => planShelf(ctx.store.getRoot()),
     planFile: (id, withName) => planFileOf(ctx.store.getRoot(), id, withName),
     store: safeStorage(),
-    // Sunucu vitrin haftası -> tema anahtarı (çevrimdışı haftalık tema listesiyle aynı çözüm; sunucu tema bilmez).
+    // Server showcase week -> theme key (same resolution as the offline weekly theme list; the server knows no themes).
     themeOfWeek: (week) => coreEvent.weeklyThemeOfWeek(ctx.content, week)?.key ?? null,
-    // Rafa al: plan yerel içe aktarma hattından geçer (`blueprint.import`; ad süzgeci, bütçe, bilinmeyen parça) ve kaynak amblemiyle rafa girer.
+    // Save to shelf: the blueprint goes through the local import pipeline (`blueprint.import`; name filter, budget, unknown parts) and enters the shelf with its source emblem.
     shelve: (bytes, from) => {
       const code = planFileToCode(bytes);
       if (code === null) return { ok: false, code: "invalid" };
@@ -194,7 +194,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       return r.ok ? { ok: true } : { ok: false, code: r.code ?? "invalid" };
     },
     beginShowcasePhoto: () => {
-      // Paneller kapanır, foto modu açılır; çekimden sonra incelemedeki "vitrine gönder" düğmesi göndericiyi çalıştırır.
+      // Panels close and photo mode opens; after the capture, the "send to showcase" button in the review runs the sender.
       for (let i = 0; i < 8 && ctx.ui.panels.list.length > 0; i++) ctx.ui.close();
       if (!ctx.services.photo.active) ctx.services.photo.toggle();
     },
@@ -209,7 +209,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
     const order: OnlineParentEntry[] = ["consent", "friends", "backups", "data"];
     return order.filter((e) => out.includes(e));
   };
-  /** Ebeveyn alanından açılan alt paneller: üstteki kapı belirteci hâlâ geçerliyse hafif eylemler yeniden sormaz. */
+  /** Sub-panels opened from the parent area: if the gate token above is still valid, light actions do not ask again. */
   const openParent = (entry: OnlineParentEntry, gateOpen: () => boolean) => {
     const e: OnlineEnv = { ...env, gate: async (scope) => gateOpen() || (await env.gate(scope)) };
     const go = () => {
@@ -218,7 +218,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       else if (entry === "backups") ctx.ui.open("online.parent.backups", { source: backupsSource(e) });
       else ctx.ui.open("online.parent.data", { source: dataRightsSource(e) });
     };
-    // Çevrim içi bir özellik İLK KEZ açılırken tarafsız yaş ekranı (kids kipinde atlanır): ebeveyn girişleri de aynı kapıdan geçer.
+    // Neutral age screen when an online feature is opened for the FIRST TIME (skipped in kids mode): parent entries go through the same gate.
     if (decideGate(audienceMode, ageGate.read()).need) ctx.ui.open("online.agegate", { source: ageGateSource(e, go) });
     else go();
   };
@@ -234,14 +234,14 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   };
   const available = (panel: OnlinePanelName): boolean =>
     panel === "account" ? flagOn("online.account") : panel === "friends" ? flagOn("online.friends") : panel === "visits" || panel === "guestbook" ? flagOn("online.visit") : panel === "showcase" ? flagOn("online.challenge") : panel === "discover" ? flagOn("online.discover") : flagOn("online.publish");
-  // Çevrim içi bir özellik İLK KEZ açılırken (gerçek akışta) tarafsız yaş ekranı: cihazda bant yoksa önce o çıkar.
-  // `kids` kipinde atlanır. Varsayılan derlemede bu dosya hiç yüklenmez, dolayısıyla ekran ASLA çıkmaz.
+  // Neutral age screen when an online feature is opened for the FIRST TIME (in the real flow): if there is no band on the device, it appears first.
+  // Skipped in `kids` mode. In the default build this file is never loaded, so the screen NEVER appears.
   const open = (panel: OnlinePanelName) => {
     const d = decideGate(audienceMode, ageGate.read());
     if (d.need) ctx.ui.open("online.agegate", { source: ageGateSource(env, () => openNow(panel)) });
     else openNow(panel);
   };
-  // Vitrin fotoğrafı göndericisi (foto modu incelemesi): bayrak + yayın izni varsa; 13 altı için ebeveyn kapısı (`share`) işlevin içindedir.
+  // Showcase photo sender (photo mode review): if the flag + publishing permission are present; for under-13s the parent gate (`share`) is inside the function.
   const showcasePhoto = (): ((jpeg: Uint8Array) => Promise<boolean>) | null => {
     if (!flagOn("online.challenge")) return null;
     const social = (getServices() ?? services).social;
@@ -250,7 +250,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       const g = decideGate(audienceMode, ageGate.read());
       if ((g.need || g.band === "under_13") && !(await env.gate("share"))) return false;
       const r = await social.submitShowcasePhoto({ file: jpeg });
-      // Gönderim sonrası vitrin açılır (durum: bekliyor); foto modu çıkışı bittikten sonra bir sonraki turda.
+      // After submission the showcase opens (status: pending); on the next turn, after the photo mode exit has finished.
       if (r.ok) {
         noteShowcasePhotoSent();
         setTimeout(() => open("showcase"), 0);
@@ -260,7 +260,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
   };
   setOnlineHost({ open, available, parentEntries, openParent, showcasePhoto });
 
-  // Çatışma kartı: ayrışma tespit edilince bir sonraki doğal durakta (açık panel yokken) bir kez.
+  // Conflict card: once divergence is detected, shown once at the next natural pause (when no panel is open).
   let wantConflict = false;
   let deferred = false;
   const offs: Array<() => void> = [
@@ -268,7 +268,7 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       if (s === "conflict" && !deferred) wantConflict = true;
     }),
     ctx.loop.onFrame(() => {
-      // Uzak ziyaret bitince (eve dön, engelle, yan etki) raporla düğmesi kalkar.
+      // When the remote visit ends (go home, block, side effect), the report button is removed.
       if (!ctx.services.visit.active) {
         remote = null;
         reportOff?.();
@@ -286,11 +286,11 @@ export async function composeOnline(ctx: GameContext): Promise<() => void> {
       } else if (staged && ctx.ui.panels.list.length === 0) void commitStaged();
     }),
   ];
-  // Açılışta: önce aktif profil (sunucu talepleri; kurallar bunlara bakar), sonra bir kez senkron.
-  // İkisi de oyunu bekletmez; hata yalnızca günlüğe yazılır (çevrimdışı öncelikli).
+  // At startup: first the active profile (server claims; the rules check these), then a single sync.
+  // Neither blocks the game; errors are only logged (offline-first).
   void activateProfileSafely(services.account, ctx.log).then(() => {
     if (flagOn("online.sync")) void services.sync.syncNow("launch");
-    // Profil etkinleşti (sunucu talepleri hazır): bitmemiş mağaza işlemlerini sunucuya yeniden sun.
+    // The profile is activated (server claims ready): resubmit unfinished store transactions to the server.
     void ctx.services.entitlements.refresh();
   });
 

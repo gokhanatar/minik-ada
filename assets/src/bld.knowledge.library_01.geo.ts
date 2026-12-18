@@ -28,7 +28,7 @@ import {
 
 const ID = "bld.knowledge.library_01";
 
-/** Sabit dilimli yay düğümleri (g.arc dilimi çapla büyür; kemerlerde bütçe için az dilim yeter). */
+/** Fixed-segment arc nodes (g.arc segments grow with diameter; a few segments are enough for arches on budget). */
 function arcN(g: BuildCtx, c: Vec2, r: number, a0: number, a1: number, segs: number): PNode[] {
   const n = g.detail === 0 ? segs : Math.max(2, Math.ceil(segs / 2));
   const out: PNode[] = [];
@@ -40,27 +40,27 @@ function arcN(g: BuildCtx, c: Vec2, r: number, a0: number, a1: number, segs: num
   return out;
 }
 
-/** Kemerli levha (pencere, kapı, niş); pos: alt orta, cephe düzleminde. */
+/** Arched panel (window, door, niche); pos: bottom center, in the facade plane. */
 function archPlate(g: BuildCtx, w: number, h: number, c: C, pos: Vec3, face: Face = 0, depth = 0.1): Mesh {
   const r = w / 2;
   const outline: PNode[] = [{ p: [-r, 0], r: 0.05 }, { p: [r, 0], r: 0.05 }, ...arcN(g, [0, h - r], r, 0, 180, 6)];
   return g.stand(g.paint(g.extrude(outline, depth, { bevel: g.P1 }), c), pos, [0, face, 0]);
 }
 
-/** Kemer çerçevesi (U biçimli tek parça): kemerin içi açık kalır, arkası görünür. pos: alt orta. */
+/** Arch frame (single U-shaped piece): the inside of the arch stays open and what is behind shows. pos: bottom center. */
 function archFrame(g: BuildCtx, w: number, h: number, t: number, c: C, pos: Vec3, face: Face = 0, depth = 0.16): Mesh {
   const r = w / 2;
   const outline: PNode[] = [[-r, 0], [-r + t, 0], ...arcN(g, [0, h - r], r - t, 180, 0, 6), [r - t, 0], [r, 0], ...arcN(g, [0, h - r], r, 0, 180, 6)];
   return g.stand(g.paint(g.extrude(outline, depth, { bevel: g.P1, round: 0.05 }), c), pos, [0, face, 0]);
 }
 
-/** Az dilimli yuvarlak gövde (kasnak, kule); taban pos.y'de. */
+/** Low-segment round body (drum, tower); base at pos.y. */
 function drum(g: BuildCtx, r: number, h: number, c: C, pos: Vec3, segs = 8): Mesh {
   const m = g.lathe([[0, 0], { p: [r, 0], r: g.P1 }, { p: [r, h], r: g.P1 }, [0, h]], { segments: g.detail === 0 ? segs : Math.max(4, segs / 2) });
   return g.stand(g.paint(m, c), pos);
 }
 
-/** Kitap sırası: n kitap, boy ve renk dönüşümlü; taban y, sırtlar +z'ye bakar. */
+/** Row of books: n books with alternating heights and colors; base at y, spines face +z. */
 function books(g: BuildCtx, cx: number, w: number, y: number, z: number, h: number, cols: readonly C[], n: number): Mesh {
   if (!g.lod(1)) return box(g, [w, h * 0.9, 0.16], cols[0]!, [cx, y, z], g.P1);
   const bw = w / n;
@@ -72,7 +72,7 @@ function books(g: BuildCtx, cx: number, w: number, y: number, z: number, h: numb
   return g.merge(...out);
 }
 
-/** Kitaplık: gövde, taç, raf tahtaları ve önde kitap sıraları. pos: taban ortası, ön +z. */
+/** Bookcase: body, crown, shelf boards and rows of books in front. pos: base center, front +z. */
 function bookcase(g: BuildCtx, w: number, h: number, d: number, body: C, board: C, cols: readonly C[], pos: Vec3, rows: readonly number[], n = 5): Mesh {
   const [x, y, z] = pos;
   const fz = z + d / 2 + 0.06;
@@ -84,7 +84,7 @@ function bookcase(g: BuildCtx, w: number, h: number, d: number, body: C, board: 
   return g.merge(...parts);
 }
 
-/** Açık kitap: kapak ve sayfa kütlesi; yatay durur. */
+/** Open book: cover and block of pages; lies flat. */
 function openBook(g: BuildCtx, s: number, cover: C, page: C, pos: Vec3, rot: Vec3 = [0, 0, 0]): Mesh {
   const m = g.merge(
     box(g, [0.66 * s, 0.06, 0.46 * s], cover, [0, 0, 0], g.P1),
@@ -93,7 +93,7 @@ function openBook(g: BuildCtx, s: number, cover: C, page: C, pos: Vec3, rot: Vec
   return g.at(m, pos, rot);
 }
 
-/** Tombul koltuk; oturak üstü 0.36 m. pos: taban ortası, yaw ile döner (0 = +z'ye bakar). */
+/** Plump armchair; seat top at 0.36 m. pos: base center, rotates with yaw (0 = faces +z). */
 function armchair(g: BuildCtx, base: C, cushion: C, pos: Vec3, yaw = 0): Mesh {
   const m = g.merge(
     box(g, [0.78, 0.26, 0.66], base, [0, 0, 0], g.P2),
@@ -105,13 +105,13 @@ function armchair(g: BuildCtx, base: C, cushion: C, pos: Vec3, yaw = 0): Mesh {
   return g.at(m, pos, [0, yaw, 0]);
 }
 
-/** Ayaklı okuma lambası. */
+/** Floor reading lamp. */
 function readLamp(g: BuildCtx, post: C, shade: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(cyl(g, 0.14, 0.16, 0.06, post, pos, undefined, g.P1 / 2 + 0.02), g.stand(g.paint(g.capsule(0.04, 1.3), post), [x, y + 0.04, z]), cyl(g, 0.11, 0.2, 0.24, shade, [x, y + 1.2, z], undefined, g.P1));
 }
 
-/** Kitap arabası: sandık, tek dingilli iki teker, üstünde kitaplar ve tutamak. */
+/** Book cart: box, two wheels on a single axle, books and a handle on top. */
 function bookCart(g: BuildCtx, body: C, wheel: C, cols: readonly C[], pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -122,7 +122,7 @@ function bookCart(g: BuildCtx, body: C, wheel: C, cols: readonly C[], pos: Vec3)
   );
 }
 
-/** Kürsü: ayak, eğik tabla, üstünde açık kitap. */
+/** Lectern: stand, tilted top, open book on top. */
 function lectern(g: BuildCtx, wood: C, cover: C, page: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -132,7 +132,7 @@ function lectern(g: BuildCtx, wood: C, cover: C, page: C, pos: Vec3): Mesh {
   );
 }
 
-/** Küre: ayak, top, tepe düğmesi. Top küçük yarıçapla kurulup büyütülür (az dilim, tombul görünüm). */
+/** Globe: stand, ball, top knob. The ball is built at a small radius and scaled up (few segments, chubby look). */
 function globe(g: BuildCtx, r: number, sea: C, brass: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -143,9 +143,9 @@ function globe(g: BuildCtx, r: number, sea: C, brass: C, pos: Vec3): Mesh {
   );
 }
 
-// Kütüphane (docs/11 §3.7): L1 tente altında kitaplık ve koltuk -> L2 tek odalı taş kütüphane ->
-// L3 iki kat, kasnaklı küçük kubbe -> L4 A arşiv kanadı (rulo raflar, harita masası, küre) / B kemerli
-// okuma avlusu (sundurma, ağaç) -> L5 yuvarlak kuleli büyük kütüphane, ışıklı pencereler.
+// Library (docs/11 §3.7): L1 bookcase and armchair under an awning -> L2 single-room stone library ->
+// L3 two stories, small dome on a drum -> L4 A archive wing (scroll shelves, map table, globe) / B
+// arched reading courtyard (portico, tree) -> L5 large library with a round tower and lit windows.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -179,7 +179,7 @@ export default defineRecipe({
     let rug: Part = null;
 
     if (L === 1) {
-      // açık hava okuma köşesi: arkada kitaplık, üstünde çizgili tente, önde koltuk ve lamba
+      // open-air reading corner: bookcase at the back with a striped awning above, armchair and lamp in front
       const cx = 0.15, bz = -1.45;
       parts.push(
         bookcase(g, 2.0, 1.85, 0.42, wood, woodLt, cols, [cx, Y0, bz], [0.12, 0.66, 1.18], 4),
@@ -197,7 +197,7 @@ export default defineRecipe({
       path = pathStones(g, stone2, DX, 1.7, 0.4, 3);
       pts.push(pt("sit_1", "sit", [0.7, Y0 + 0.36, -0.5]), pt("work_1", "work", [-0.45, Y0, -0.7], 180));
     } else {
-      // L2+: taş gövde (L2 tek kat beşik çatı; L3+ iki kat, düz çatı, kasnaklı kubbe)
+      // L2+: stone body (L2 one story with a gable roof; L3+ two stories, flat roof, dome on a drum)
       const cx = -0.35, cz = -0.88, w = 2.6, d = 1.9;
       const tall = L >= 3;
       const h = L >= 5 ? 4.4 : tall ? 3.7 : 2.1;
@@ -217,13 +217,13 @@ export default defineRecipe({
         parts.push(
           gableRoof(g, d + 0.18, w + 0.36, 1.15, roof, [cx, top - 0.06, cz], "z"),
           roundWindow(g, 0.2, pane, [cx, top + 0.38, fz + 0.1], 0),
-          // mahya ucunda kitap yığını tabelası
+          // book-stack sign at the end of the ridge
           box(g, [0.62, 0.14, 0.4], roofDk, [cx, top + 0.92, fz - 0.12], g.P1, [0, 6, 0]),
           box(g, [0.54, 0.13, 0.36], gold, [cx + 0.02, top + 1.06, fz - 0.12], g.P1, [0, -8, 0]),
           box(g, [0.46, 0.12, 0.32], cream, [cx - 0.02, top + 1.19, fz - 0.12], g.P1, [0, 10, 0]),
         );
       } else {
-        // iki kat: kat kuşağı, korniş, köşe payeleri, üst kat pencereleri, kasnak + kubbe
+        // two stories: floor band, cornice, corner pilasters, upper-story windows, drum + dome
         const domeR = L >= 5 ? 0.72 : 0.64;
         parts.push(
           box(g, [w + 0.08, 0.12, d + 0.08], stone2, [cx, Y0 + 1.92, cz], g.P1),
@@ -238,13 +238,13 @@ export default defineRecipe({
           ball(g, 0.09, gold, [cx, top + 0.8 + domeR, cz]),
         );
         if (L >= 5) {
-          // üçüncü kat şeridi: ışıklı küçük pencereler
+          // third-story strip: small lit windows
           parts.push(
             ...[-1.1, 0.4].map((x) => windowPane(g, 0.42, 0.42, pane, [x, Y0 + 3.85, fz])),
           );
         }
       }
-      // avlu: kitap arabası (sol, duvar dibinde); sağ önde bank (B'de bank sundurmanın altında)
+      // yard: book cart (left, against the wall); bench at front right (for B the bench is under the portico)
       parts.push(bookCart(g, wood, woodDk, cols, [-1.3, Y0, 0.5]));
       pts.push(pt("work_1", "work", [-1.3, Y0, 1.05], 180));
       if (S !== 2) {
@@ -261,27 +261,27 @@ export default defineRecipe({
       if (L === 3) parts.push(fine && bush(g, 0.32, roof, [1.5, Y0, -0.5]));
       if (L >= 4) pts.push(pt("resident_1", "resident", [0.0, Y0, 0.45], 0));
       if (S === 1) {
-        // arşiv kanadı: rulo raflı cephe, harita masası, çatıda dev küre
+        // archive wing: facade with scroll shelves, map table, giant globe on the roof
         const ax = 1.45, aw = 0.92, az = -0.55, ad = 2.6, ah = 3.1;
         const afz = az + ad / 2;
         parts.push(
           box(g, [aw, ah, ad], stone2, [ax, Y0, az], g.P3),
           box(g, [aw + 0.06, 0.2, ad + 0.06], stoneDk, [ax, Y0, az], g.P1),
           box(g, [aw + 0.06, 0.18, ad + 0.06], roofDk, [ax, Y0 + ah - 0.06, az], g.P1),
-          // rulo rafı: koyu niş, yatık rulolar
+          // scroll shelf: dark niche, scrolls lying on their side
           box(g, [0.7, 1.1, 0.12], woodDk, [ax, Y0 + 0.45, afz], g.P1),
           ...[0.62, 1.12].map((y, i) => cyl(g, 0.09, 0.09, 0.6, i ? amber : cream, [ax, Y0 + y, afz + 0.1], [0, 0, 90], g.P1)),
           roundWindow(g, 0.22, pane, [ax, Y0 + 2.2, afz], 0),
           windowPane(g, 0.42, 0.62, pane, [ax + aw / 2, Y0 + 1.9, az - 0.3], 90),
           globe(g, 0.42, roof, gold, [ax, Y0 + ah + 0.12, az + 0.25]),
-          // harita masası: tabla, harita, tek ayak
+          // map table: top, map, single leg
           box(g, [0.9, 0.08, 0.62], wood, [0.5, Y0 + 0.58, 0.85], g.P1),
           box(g, [0.76, 0.06, 0.5], cream, [0.5, Y0 + 0.65, 0.85], g.P1),
           box(g, [0.3, 0.6, 0.3], wood, [0.5, Y0, 0.85], g.P1),
         );
         pts.push(pt("look_1", "look", [0.5, Y0, 1.4], 180));
       } else if (S === 2) {
-        // okuma avlusu: kemerli sundurma (arkası duvar), altında uzun bank; L4'te arkada lavanta ağacı
+        // reading courtyard: arched portico (wall at the back) with a long bench beneath; lavender tree behind it at L4
         const ax = 1.47, az0 = -0.45, az1 = 1.3;
         const amid = (az0 + az1) / 2;
         parts.push(
@@ -296,7 +296,7 @@ export default defineRecipe({
         pts.push(pt("sit_1", "sit", [1.66, Y0 + 0.47, amid - 0.3], 270), pt("sit_2", "sit", [1.66, Y0 + 0.47, amid + 0.3], 270));
       }
       if (L >= 5) {
-        // yuvarlak köşe kulesi (sağ arka), külah çatı; duvar feneri, sol kenarda bank, kitap vitrini
+        // round corner tower (back right), conical roof; wall lantern, bench on the left edge, book display
         const tx = 1.42, tz = -1.35, tr = 0.44, th = 5.5;
         const glow = g.emit("warm");
         parts.push(
@@ -306,11 +306,11 @@ export default defineRecipe({
           coneRoof(g, tr + 0.08, 1.1, roof, [tx, Y0 + th - 0.02, tz], gold, g.detail === 0 ? 10 : 5),
           box(g, [0.18, 0.26, 0.16], glow, [-1.2, Y0 + 1.5, fz + 0.06], g.P1),
           bench(g, 0.9, woodLt, wood, [-1.72, Y0, 1.45], 90),
-          // kendi kitabın vitrini: kaide, üstünde ışıklı açık kitap
+          // your-own-book display: plinth with a lit open book on top
           box(g, [0.46, 0.7, 0.4], wood, [0.08, Y0, 1.65], g.P1),
           box(g, [0.38, 0.08, 0.3], glow, [0.08, Y0 + 0.7, 1.65], g.P1, [0, 0, 12]),
         );
-        // B: sundurma kemerinde asılı fener
+        // B: lantern hanging in the portico arch
         if (S === 2) parts.push(rod(g, [1.47, Y0 + 2.3, 1.3], [1.47, Y0 + 2.05, 1.3], 0.03, woodDk), box(g, [0.18, 0.24, 0.18], glow, [1.47, Y0 + 1.8, 1.3], g.P1));
         pts.push(pt("sit_3", "sit", [-1.66, Y0 + 0.35, 1.25], 90), pt("sit_4", "sit", [-1.66, Y0 + 0.35, 1.65], 90), pt("work_2", "work", [0.56, Y0, 1.65], 270));
       }
@@ -319,7 +319,7 @@ export default defineRecipe({
   },
 });
 
-/** Lavanta (mor salkım) ağacı; taç küçük küreden büyütülür (az dilim). */
+/** Lavender (purple cluster) tree; the crown is scaled up from a small sphere (few segments). */
 function tree(g: BuildCtx, leaf: C, bark: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Limon ağacı: ince gövde, top biçimli taç, oval sarı limonlar.
+// Lemon tree: thin trunk, ball-shaped crown, oval yellow lemons.
 export default defineRecipe({
   id: "deco.plant.lemon_tree_01",
   kitVer: 1,

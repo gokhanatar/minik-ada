@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Su taşı: sudan sırtı görünen yumrulu yassı taş, yanında küçük bir yavru taş ve yosun lekesi.
+// Water stone: lumpy flat stone with its back showing above
+// the water, a small baby stone and a patch of moss beside it.
 export default defineRecipe({
   id: "deco.water.water_stone_01",
   kitVer: 1,

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Gemici feneri: metal taban ve kapak, ışıklı cam silindir, dört kafes çubuğu, üstte halka sap.
+// Ship's lantern: metal base and cap, glowing glass cylinder, four cage bars, ring handle on top.
 export default defineRecipe({
   id: "deco.light.ship_lantern_01",
   kitVer: 1,

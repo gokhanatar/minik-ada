@@ -7,11 +7,11 @@ import { OverlayMaterials, overlayMesh } from "../creation/overlay-view";
 import { M_PER_U } from "./coords";
 
 /**
- * Ada nesnesi baskısı (`island.setPrint`, docs/14 §3.8): bayrak, tabela, halı gibi nesnenin ön yüzüne
- * (-Z) basılan 64x64 çizim. Nesneler chunk birleşimine girdiği için baskı ayrı, nesne başına bir
- * ince levha olarak çizilir; yalnızca baskılı nesneler için kurulur. Çizim pikseli değişince
- * (kayıt metni farkı) malzeme yenilenir. Yaratım kopyalarında parça baskıları pişmiş kümededir;
- * bu sınıf yalnızca nesne düzeyindeki baskıyı çizer.
+ * Island object print (`island.setPrint`, docs/14 §3.8): a 64x64 drawing printed on the front face (-Z)
+ * of an object such as a flag, sign or rug. Since objects go into the chunk merge, the print is drawn
+ * separately as one thin plate per object; built only for printed objects. When a drawing pixel changes
+ * (save text differs) the material is refreshed. In creation copies, part prints are in the baked
+ * cluster; this class draws only object-level prints.
  */
 
 interface VisualBounds {
@@ -59,7 +59,7 @@ export class ObjectPrints {
     this.mats.disposePrint(s.mat);
   }
 
-  /** Kare başı: kayıt, nesneler, çizimler ya da gizli kümesi değiştiyse levhaları eşitler. */
+  /** Start of frame: syncs the plates if the save, objects, drawings or hidden set changed. */
   update(root: SaveRoot | null, objects: readonly IslandObjectTuple[], hidden: ReadonlySet<number>, hiddenRev: number): void {
     const isl = root?.islands[this.islandIx];
     if (!root || !isl) {
@@ -116,7 +116,7 @@ export class ObjectPrints {
     }
   }
 
-  /** Nesne dönüşümü (U, derece, çeyrek ölçek) levhaya uygulanır. */
+  /** The object transform (U, degrees, quarter-unit scale) is applied to the plate. */
   private place(m: Mesh, t: IslandObjectTuple): void {
     m.position.set(t[2] * M_PER_U, t[3] * M_PER_U, t[4] * M_PER_U);
     m.rotation.set(0, (t[5] * Math.PI) / 180, 0);

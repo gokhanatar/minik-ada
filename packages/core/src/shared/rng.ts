@@ -1,6 +1,6 @@
 /**
- * Durumdaki `(seed, counter)` çiftinden türeyen belirleyici üreteç (docs/46 §3.3).
- * Aynı seed ve sayaçla her çağrı aynı sayıyı verir; yeniden oynatma bu sayede tutarlıdır.
+ * Deterministic generator derived from the `(seed, counter)` pair in state (docs/46 §3.3).
+ * Every call with the same seed and counter yields the same number; this keeps replay consistent.
  */
 export function hash32(seed: number, counter: number): number {
   let h = (seed ^ Math.imul(counter, 0x9e3779b1)) >>> 0;
@@ -10,11 +10,11 @@ export function hash32(seed: number, counter: number): number {
 }
 
 export interface Rng {
-  /** 0..2^32-1 arası tamsayı. */
+  /** Integer in 0..2^32-1. */
   nextU32(): number;
-  /** [0, n) arası tamsayı. */
+  /** Integer in [0, n). */
   int(n: number): number;
-  /** Kullanılan toplam sayaç (dispatcher duruma geri yazar). */
+  /** Total counter used (the dispatcher writes it back to state). */
   readonly counter: number;
 }
 

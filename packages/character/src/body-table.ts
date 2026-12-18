@@ -1,15 +1,15 @@
 /**
- * Beden vekili ölçü tablosu (docs/13 §3.2, `bodyTableVer: 1`). Tek doğruluk kaynağı:
- * bedenden üretilen her şey (iskelet, kabuklar, çerçeveler, aksesuarlar) bu tablodan türetilir.
+ * Body proxy measurement table (docs/13 §3.2, `bodyTableVer: 1`). Single source of truth:
+ * everything generated from the body (skeleton, shells, frames, accessories) derives from this table.
  *
- * Birim: alt-birim (ab). 1 ab = 1/16 birim (U) = 1/256 m (docs/13 §3.1). Karakter boyu 308 ab
- * = 1,20 m. Eksenler: +y yukarı, +z karakterin baktığı yön, +x karakterin solu (S), -x sağı (D);
- * köken iki ayağın ortası, zemin düzlemi. Dinlenme pozu A-poz (kollar yataydan 45 derece aşağı).
+ * Unit: sub-unit (ab). 1 ab = 1/16 unit (U) = 1/256 m (docs/13 §3.1). Character height 308 ab
+ * = 1.20 m. Axes: +y up, +z the direction the character faces, +x the character's left (S), -x right (D);
+ * origin is midway between the feet, on the ground plane. Rest pose is the A-pose (arms 45 degrees below horizontal).
  */
 
 export const BODY_TABLE_VER = 1;
 export const RIG_VERSION = 1;
-/** 1 m = 256 ab; render metreye bu oranla iner. */
+/** 1 m = 256 ab; render converts to meters with this ratio. */
 export const AB_PER_M = 256;
 /** 1 U (K8 birimi) = 16 ab. */
 export const AB_PER_U = 16;
@@ -20,7 +20,7 @@ export const BODY = {
     ax: 60,
     ay: 62,
     az: 56,
-    /** Süperelipsoid üssü 24/10 = 2,4 (2 = elipsoid; büyüdükçe kutumsu). */
+    /** Superellipsoid exponent 24/10 = 2.4 (2 = ellipsoid; larger is boxier). */
     expNum: 24,
     expDen: 10,
     eyeY: 240,
@@ -50,11 +50,11 @@ export const BODY = {
   leg: { thighLen: 36, thighR0: 15, thighR1: 14, shinLen: 32, shinR0: 14, shinR1: 12, innerGap: 10 },
   ankle: { r: 12 },
   foot: { len: 40, heel: 12, toe: 28, w: 26, h: 12 },
-  /** A-poz kol açısı (yataydan aşağı). */
+  /** A-pose arm angle (down from horizontal). */
   restArmDeg: 45,
 } as const;
 
-/** Eklem sınırları (docs/13 §3.2), dinlenme pozuna göre değil anatomik sıfıra göre derece. */
+/** Joint limits (docs/13 §3.2), in degrees relative to anatomical zero, not to the rest pose. */
 export const JOINT_LIMITS = {
   elbowFlex: [0, 130],
   kneeFlex: [0, 125],
@@ -66,13 +66,13 @@ export const JOINT_LIMITS = {
   headYaw: [-75, 75],
 } as const;
 
-/** Katman kalınlıkları ve bolluk aralıkları (docs/13 §3.3). */
+/** Layer thicknesses and looseness ranges (docs/13 §3.3). */
 export const LAYER = {
-  /** L1 iç giysi */
+  /** L1 underwear */
   innerT: 1,
-  /** L2 giysi (üst, alt, ayakkabı) */
+  /** L2 clothing (top, bottom, shoes) */
   garmentT: 1,
-  /** L3 dış giysi (ceket) */
+  /** L3 outerwear (jacket) */
   outerT: 2,
   /** L4 aksesuar */
   accessoryT: 2,
@@ -80,24 +80,24 @@ export const LAYER = {
   easeBottom: [0, 24],
   easeJacket: [0, 8],
   easeShoes: [0, 4],
-  /** Ceket altındaki üst giysinin bolluğu bu değere sıkışır. */
+  /** Looseness of the top worn under a jacket is compressed to this value. */
   underJacketEase: 2,
-  /** Uyluk iç yüzünde toplam ofset tavanı. */
+  /** Cap on the total offset on the inner thigh surface. */
   innerThighMax: 4,
-  /** Kenar dudağı alt katmanın bu kadar üstünde biter. */
+  /** The edge lip ends this far above the layer beneath. */
   lipGap: 0.25,
-  /** Ten maskesi kenar örtüşmesi. */
+  /** Skin mask edge overlap. */
   maskOverlap: 2,
 } as const;
 
-/** Saç-şapka kırpma sabitleri (docs/13 §3.7). */
+/** Hair-hat clipping constants (docs/13 §3.7). */
 export const HAIR_CLIP = { c: 3, g: 10, k: 0.25, puffMax: 5 } as const;
 
 const e = BODY.head.expNum / BODY.head.expDen;
-/** Kafa süperelipsoidi örtük üssü (2,4). */
+/** Implicit exponent of the head superellipsoid (2.4). */
 export const HEAD_EXP = e;
 
-/** Oran denetimi: kafa yüksekliği / boy (docs/13: 2,48 kafa, tolerans 0,05). */
+/** Proportion check: head height / body height (docs/13: 2.48 heads, tolerance 0.05). */
 export function headsTall(): number {
   return BODY.y.top / (2 * BODY.head.ay);
 }

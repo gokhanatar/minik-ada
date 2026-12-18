@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kütük bank: iki kısa kütük ayak üstünde yassı yatay kütük, üstünde yosun tutamları.
+// Log bench: flat horizontal log on two short log legs, tufts of moss on top.
 export default defineRecipe({
   id: "deco.seat.log_bench_01",
   kitVer: 1,

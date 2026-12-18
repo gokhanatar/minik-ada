@@ -8,8 +8,8 @@ import { B, rigid, type Weight2 } from "./skeleton";
 import { channelsOf, num, type PartDef } from "./types";
 
 /**
- * Kolye (boyun tabanı halkası + göğüste sarkma; etkin yüzeye serilir, yüzeyi izler) ve saat
- * (bilek çerçevesinde, iç yarıçap bilekteki etkin yarıçap; ön kola rijit). docs/13 §3.5.
+ * Necklace (neck-base ring + drape on the chest; laid on the effective surface, follows it) and watch
+ * (in the wrist frame, inner radius is the effective radius at the wrist; rigid to the forearm). docs/13 §3.5.
  */
 
 const TAU = Math.PI * 2;
@@ -18,7 +18,7 @@ export function buildNecklace(part: PartDef, colors: readonly number[] | undefin
   const p = part.fit.kind === "anchor" ? (part.fit.params ?? {}) : {};
   const ch = channelsOf(part, colors);
   const drop = clamp(num(p, "drop", 18), 10, 40);
-  // fular/atkı: kalın tüp (thick onda bir ab), süssüz; uçlar önde sarkar (tails)
+  // scarf: thick tube (thick in tenths of an ab), unadorned; ends hang in front (tails)
   const r = clamp(num(p, "thick", 8), 6, 40) / 10;
   const pendant = num(p, "pendant", 1);
   const tails = num(p, "tails", 0) === 1;
@@ -41,7 +41,7 @@ export function buildNecklace(part: PartDef, colors: readonly number[] | undefin
   const u = torsoUAtY(BODY.y.neckBase + 1.5 - drop);
   const { p: base, n } = surface(s, u, 0.5);
   if (tails) {
-    // düğüm + iki sarkan uç: göğsün etkin yüzeyini izleyen kısa şeritler
+    // knot + two hanging ends: short ribbons following the effective chest surface
     for (const dx of [-0.035, 0.03]) {
       const tp: V3[] = [];
       const tw: Weight2[] = [];
@@ -68,7 +68,7 @@ export function buildNecklace(part: PartDef, colors: readonly number[] | undefin
 export function buildWatch(part: PartDef, colors: readonly number[] | undefined, f: OffsetField, detail: 0 | 1, acc: MeshAcc): { p: V3; surface: V3; bone: number }[] {
   const ch = channelsOf(part, colors);
   const sides = part.fit.kind === "anchor" ? num(part.fit.params, "side", 0) : 0;
-  // bilezik: kadransız; boncuklu bilezikte halka boyunca küçük boncuklar
+  // bracelet: no dial; a beaded bracelet has small beads around the ring
   const face = part.fit.kind === "anchor" ? num(part.fit.params, "face", 1) === 1 : true;
   const beads = part.fit.kind === "anchor" ? num(part.fit.params, "beads", 0) === 1 : false;
   const bandR = part.fit.kind === "anchor" ? clamp(num(part.fit.params, "band", 11), 8, 18) / 10 : 1.1;
@@ -78,7 +78,7 @@ export function buildWatch(part: PartDef, colors: readonly number[] | undefined,
     const bone = side === 1 ? B.foreArm_S : B.foreArm_D;
     const dir = sg.dir!;
     const a = WRIST_FRAME_A;
-    // a'ya karşılık gelen u: bölüt satır parametresi
+    // u corresponding to a: segment row parameter
     let lo = 0, hi = 1;
     for (let i = 0; i < 30; i++) {
       const m = (lo + hi) / 2;
@@ -115,7 +115,7 @@ export function buildWatch(part: PartDef, colors: readonly number[] | undefined,
         ellipsoid(acc, q, [back, vec.norm(lat), vec.norm(dir)], [1.5, 1.5, 1.5], k % 2 ? ch.A : ch.B, rigid(bone), 2, 4);
       }
     }
-    // temas örnekleri: bilek etkin yüzeyindeki nokta ve halkanın iç yüzeyinde aynı yöndeki nokta
+    // contact samples: point on the effective wrist surface and the point in the same direction on the ring's inner surface
     for (let k = 0; k < 4; k++) {
       const { p, n } = surface(sg, u, k / 4);
       const sp = vec.madd(p, n, f.top(sg.id, u, k / 4));

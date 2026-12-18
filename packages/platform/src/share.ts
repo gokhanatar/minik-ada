@@ -1,9 +1,9 @@
 import { isGateTokenValid, type GateToken } from "./parent-gate";
 
 /**
- * Paylaşım (docs/30 §3.2): tek çıkış kapısı `ShareGateway` -> ebeveyn kapısı -> sistem paylaşım
- * sayfası. Sosyal ağ SDK'si yok (K12); 1.0'da bağlantı/URL yok, paylaşım metni boş. Ağ isteği
- * yapılmaz: Web Share API ve yerel paylaşım sayfası işletim sisteminindir.
+ * Sharing (docs/30 §3.2): single exit gate `ShareGateway` -> parent gate -> system share sheet.
+ * No social network SDK (K12); 1.0 has no link/URL and the share text is empty. No network request
+ * is made: the Web Share API and the native share sheet belong to the operating system.
  */
 
 export type ShareOutcome = "completed" | "dismissed" | "unknown";
@@ -11,17 +11,17 @@ export type ShareErrorCode = "gate_required" | "unavailable" | "denied" | "inter
 export type ShareResult<T> = { ok: true; value: T } | { ok: false; code: ShareErrorCode };
 
 export interface ShareImageInput {
-  /** Kodlanmış görsel (üst verisiz; tuvalden yeni üretilmiş JPEG/PNG). */
+  /** Encoded image (no metadata; a JPEG/PNG freshly produced from the canvas). */
   data: Blob;
   mime: "image/png" | "image/jpeg";
-  /** Nötr dosya adı: `minik-ada-kart-0001.png` (ada adı/takma ad girmez). */
+  /** Neutral file name: `minik-ada-kart-0001.png` (no island name/nickname). */
   fileName: string;
 }
 
-/** Düz metin dosyası (tanılama dökümü): ebeveyn alanından elle dışa aktarma; kendiliğinden hiçbir yere gitmez. */
+/** Plain text file (diagnostics dump): manual export from the parent area; never goes anywhere on its own. */
 export interface ShareTextFileInput {
   text: string;
-  /** Nötr dosya adı: `minik-tanilama-0001.txt`. */
+  /** Neutral file name: `minik-tanilama-0001.txt`. */
   fileName: string;
 }
 
@@ -31,12 +31,12 @@ export interface Share {
   shareTextFile(input: ShareTextFileInput): Promise<ShareResult<ShareOutcome>>;
 }
 
-/** Nötr tanılama dosya adı. */
+/** Neutral diagnostics file name. */
 export function diagFileName(n: number): string {
   return `minik-tanilama-${String(Math.max(0, Math.floor(n)) % 10000).padStart(4, "0")}.txt`;
 }
 
-/** Nötr dosya adı (docs/30 §3.2 kural 7). */
+/** Neutral file name (docs/30 §3.2 rule 7). */
 export function neutralFileName(kind: "kart" | "foto", n: number, mime: ShareImageInput["mime"]): string {
   const ext = mime === "image/png" ? "png" : "jpg";
   return `minik-ada-${kind}-${String(Math.max(0, Math.floor(n)) % 10000).padStart(4, "0")}.${ext}`;
@@ -48,8 +48,8 @@ interface WebShareNavigator {
 }
 
 /**
- * Web: `navigator.share` dosya paylaşımını destekliyorsa onu kullanır; yoksa `unavailable`
- * (indirme yapılmaz). İptal (`AbortError`) hata değildir: `dismissed`.
+ * Web: uses `navigator.share` if it supports file sharing; otherwise `unavailable`
+ * (no download fallback). Cancel (`AbortError`) is not an error: `dismissed`.
  */
 export class WebShare implements Share {
   constructor(private readonly nav: WebShareNavigator = (globalThis as { navigator?: WebShareNavigator }).navigator ?? {}) {}
@@ -83,7 +83,7 @@ export class WebShare implements Share {
   }
 }
 
-/** Test/geliştirme sahtesi: çağrıları kaydeder, gerçek paylaşım yapmaz. */
+/** Test/development fake: records calls, performs no real share. */
 export class FakeShare implements Share {
   readonly calls: { fileName: string; mime: string; bytes: number }[] = [];
   readonly textCalls: { fileName: string; text: string }[] = [];
@@ -109,20 +109,20 @@ export class FakeShare implements Share {
 }
 
 /**
- * Ebeveyn kapısı denetimi (SHR-C01): kapı `share` kapsamında geçilmeden `Share` yöntemleri asla
- * çağrılmaz. Son 5 dk içinde geçilmiş belirteç yeniden kullanılır (docs/30 §3.2 akış).
+ * Parent gate check (SHR-C01): `Share` methods are never called unless the gate has been passed with
+ * the `share` scope. A token passed within the last 5 min is reused (docs/30 §3.2 flow).
  */
 export class ShareGateway {
   private token: GateToken | null = null;
 
   constructor(private readonly share: Share) {}
 
-  /** Kapı belirteci (yalnızca `ParentGate.answer` doğru yanıtta üretir). */
+  /** Gate token (only `ParentGate.answer` creates it on a correct answer). */
   grant(token: GateToken): void {
     if (isGateTokenValid(token, "share")) this.token = token;
   }
 
-  /** Kapı gerekiyor mu (belirteç yok ya da süresi/oturumu geçmiş). */
+  /** Whether the gate is needed (no token, or its time/session has expired). */
   needsGate(): boolean {
     if (this.token && isGateTokenValid(this.token, "share")) return false;
     this.token = null;
@@ -133,7 +133,7 @@ export class ShareGateway {
     return this.share.canShare("image");
   }
 
-  /** Metin dosyası paylaşımı (tanılama dökümü) mümkün mü. */
+  /** Whether sharing a text file (diagnostics dump) is possible. */
   canShareFile(): boolean {
     return this.share.canShare("file");
   }

@@ -16,7 +16,7 @@
     </style>
 
 
-    <!-- Açılış: Android 12+ SplashScreen zemini ve amblemi (tools/icon-forge/src/app-icon.ts). -->
+    <!-- Launch: Android 12+ SplashScreen background and emblem (tools/icon-forge/src/app-icon.ts). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@color/splash_background</item>

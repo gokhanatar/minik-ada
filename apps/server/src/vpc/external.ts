@@ -2,19 +2,19 @@ import type { ConsentWebhookBody } from "@minik/schema";
 import { parseWebhook, VpcUnavailableError, type VpcProvider, type VpcSession, type VpcStartRequest, type VpcStatus } from "./provider";
 
 /**
- * Gerçek VPC sağlayıcısı için BOŞ BAĞDAŞTIRICI İSKELETİ. Sağlayıcı seçimi ürün sahibinin ve hukuk incelemesinin kararıdır
- * (`docs/backend/ebeveyn-onayi-vpc.md` §8 seçenekler). Seçim yapılana kadar `start` ve `status` `vpc_unavailable` döndürür;
- * 13 altı (ve ebeveyn izni gereken) profiller için çevrim içi özellikler AÇILMAZ, oyun yerelde sürer. Webhook imza
- * doğrulaması sağlayıcıdan bağımsızdır (HMAC-SHA256) ve hazırdır.
+ * EMPTY ADAPTER SKELETON for the real VPC provider. Choosing the provider is the decision of the product owner and legal review
+ * (`docs/backend/parental-consent-vpc.md` §8 options). Until a choice is made, `start` and `status` return `vpc_unavailable`;
+ * online features are NOT ENABLED for under-13 profiles (and those requiring parental consent), the game continues locally. Webhook signature
+ * verification is provider-independent (HMAC-SHA256) and ready.
  *
- * Bağlama adımları (sağlayıcı seçilince): `start` içinde sağlayıcının oturum API'sini çağır ve `{id, method, expiresAt,
- * url}` döndür; `status` içinde oturum durumunu sorgula; sağlayıcı olayını `ConsentWebhookBody`'ye eşle. Kimlik bilgisi
- * (API anahtarı, webhook gizli değeri) Secret Manager'dan gelir (`defineSecret`), depoda yoktur.
+ * Wiring steps (once a provider is chosen): in `start`, call the provider's session API and return `{id, method, expiresAt,
+ * url}`; in `status`, query the session state; map the provider event to `ConsentWebhookBody`. Credentials
+ * (API key, webhook secret) come from Secret Manager (`defineSecret`) and are not in the repo.
  */
 export interface ExternalVpcConfig {
-  /** Webhook HMAC gizli değeri (Functions'ta tembel: gizli değer yalnız webhook işlevine bağlıdır). */
+  /** Webhook HMAC secret (lazy in Functions: the secret is bound only to the webhook function). */
   webhookSecret: string | (() => string);
-  /** Sağlayıcı API taban adresi; boşsa yapılandırılmamış sayılır. */
+  /** Provider API base URL; if empty, it counts as not configured. */
   apiBaseUrl?: string;
 }
 

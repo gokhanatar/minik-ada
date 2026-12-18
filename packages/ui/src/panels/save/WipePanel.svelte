@@ -9,9 +9,9 @@
   import { getSaveBridge } from "./bridge";
 
   /**
-   * "Verilerimi sil" (`parent.wipe`, docs/33 §3.12, `settings.dataWipe`): kapı (delete_data,
-   * her seferinde) -> resimli özet (ada dağılır, yedek kutuda kalır, yeni ada filizlenir) ->
-   * 4 haneli kodu yaz -> otomatik yedek -> silme -> yeni profil.
+   * "Verilerimi sil" ("Delete my data") (`parent.wipe`, docs/33 §3.12, `settings.dataWipe`): gate (delete_data,
+   * every time) -> pictured summary (the island scatters, the backup stays in the box, a new island sprouts) ->
+   * type the 4-digit code -> automatic backup -> delete -> new profile.
    */
   let { close }: PanelProps = $props();
   const m = useModel();

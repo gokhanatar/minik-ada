@@ -4,8 +4,8 @@ import { Store } from "../../state/store";
 import { createRegistry } from "..";
 
 /**
- * Yalnızca testler: gerçek parça içeriği gelene kadar sahte ContentLookup (soketli blok, panel,
- * direk, platform, balon, malzemeli bayrak, kaldırılmış/miras parçalar, Canlandır davranışı).
+ * Tests only: fake ContentLookup until real part content lands (socketed block, panel,
+ * post, platform, balloon, flag with material, removed/legacy parts, Animate behavior).
  */
 
 const box = (min: number[], size: number[]) => ({ min, size });
@@ -153,7 +153,7 @@ export function testStore(content: ContentLookup = fakeContent()): Store {
     appBuild: 1,
     manifestHash: "test",
   });
-  // Editör testleri yetişkin cihazında: serbest metin ad gevşetmesi açık (Çocuk Modu testleri testkit'te).
+  // Editor tests run on an adult device: the free-text name relaxation is on (Kid Mode tests live in testkit).
   const adult = { ...root, player: { ...root.player, settings: { ...root.player.settings, relaxations: ["freeTextNames" as const] } } };
   return new Store(createRegistry(), adult, { dev: true, content });
 }

@@ -5,12 +5,12 @@ import { snap, writeReport } from "./helpers/screenshot";
 import { buildAll, resetUi, surfaces } from "./helpers/surfaces";
 
 /**
- * Arayüz kapısı: taşma taraması (docs/66 İP-24; docs/45 §3.15; docs/50). 5 dil (tr, pseudo-long,
- * pseudo-rtl, pseudo-cjk, empty) x (telefon 320x568, tablet 768x1024) x metin ölçeği %85 / %150 x
- * tüm paneller ve kaplamalar (`helpers/surfaces.ts`) + öğretici ipuçları. Tek bulgu bile testi
- * KIRMIZI yapar; rapor `e2e-results/overflow-<dil>.json`. Yüzey açılamazsa da test kırmızıdır.
+ * UI gate: overflow scan (docs/66 İP-24; docs/45 §3.15; docs/50). 5 locales (tr, pseudo-long,
+ * pseudo-rtl, pseudo-cjk, empty) x (phone 320x568, tablet 768x1024) x text scale 85% / 150% x
+ * all panels and overlays (`helpers/surfaces.ts`) + tutorial hints. A single finding turns the test
+ * RED; report `e2e-results/overflow-<locale>.json`. If a surface fails to open, the test is red too.
  *
- * Tek dil koşmak için: `playwright test e2e/overflow.spec.ts -g "taşma tr"`.
+ * To run a single locale: `playwright test e2e/overflow.spec.ts -g "taşma tr"`.
  */
 const LOCALES = ["tr", "pseudo-long", "pseudo-rtl", "pseudo-cjk", "empty"] as const;
 const VIEWPORTS = [
@@ -18,7 +18,7 @@ const VIEWPORTS = [
   { name: "tablet-768x1024", width: 768, height: 1024 },
 ] as const;
 const SCALES = [85, 150] as const;
-// Yineleme için daraltma: OVERFLOW_VP=telefon, OVERFLOW_ONLY=ben,defter-quests (varsayılan hepsi).
+// Narrowing for iteration: OVERFLOW_VP=telefon, OVERFLOW_ONLY=ben,defter-quests (default: all).
 const VP_FILTER = process.env["OVERFLOW_VP"] ?? "";
 const ONLY = (process.env["OVERFLOW_ONLY"] ?? "").split(",").filter(Boolean);
 
@@ -31,7 +31,7 @@ interface Row {
 }
 
 function summarize(rows: Row[]): Map<string, string[]> {
-  // Aynı bulgu birçok birleşimde tekrarlanır: tekil satır + hangi birleşimlerde görüldüğü.
+  // The same finding repeats across many combinations: one unique row + the combinations where it was seen.
   const seen = new Map<string, string[]>();
   for (const r of rows) {
     for (const i of r.issues) {
@@ -83,7 +83,7 @@ test.describe("taşma taraması", () => {
               await waitFrames(page, 4);
               const issues = await scanOverflow(page);
               rows.push({ locale, viewport: vp.name, scale, state: surface.id, issues });
-              // Bulgu olan durumun ekran görüntüsü kanıt olarak saklanır (yazılım işleyicide görüntü pahalı).
+              // A screenshot of the state with a finding is kept as evidence (screenshots are expensive on a software renderer).
               if (issues.length) await snap(page, `${locale}_${vp.name}_${scale}_${surface.id}`, { group: "tasma" });
             }
             console.log(`  ${locale} ${vp.name} ${surface.id}: ${rows.filter((r) => r.state === surface.id && r.viewport === vp.name).reduce((a, r) => a + r.issues.length, 0)} bulgu`);
@@ -96,7 +96,7 @@ test.describe("taşma taraması", () => {
       finish(locale, rows, failures);
     });
 
-    // Öğretici ipuçları (parmak hayaleti, halka, atla düğmesi): öğretici açık oyun.
+    // Tutorial hints (finger ghost, ring, skip button): game with the tutorial on.
     test(`taşma ${locale} öğretici`, async ({ page, baseURL }) => {
       test.setTimeout(900_000);
       const s = watch(page, baseURL);

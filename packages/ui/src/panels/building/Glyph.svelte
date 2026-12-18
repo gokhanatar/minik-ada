@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Bina paneline özgü piktogramlar (prosedürel geometri; yazı/emoji yok, K14). Bilinmeyen tür yalın yıldız çizer.
+  // Pictograms specific to the building panel (procedural geometry; no text/emoji, K14). An unknown type draws a plain star.
   interface Props {
     kind: string;
     size?: number;
     tint?: string;
-    /** Kavanoz doluluğu, 0..1. */
+    /** Jar fill level, 0..1. */
     fill?: number;
   }
   let { kind, size = 32, tint = "currentColor", fill = 0 }: Props = $props();

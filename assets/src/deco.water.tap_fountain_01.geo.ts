@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Dikili musluk çeşmesi: tombul taş ayna taşı, metal lüle, önünde suyla dolu taş yalak ve akan su.
+// Standing tap fountain: chubby stone back slab, metal spout, a stone trough filled with water in front, running water.
 export default defineRecipe({
   id: "deco.water.tap_fountain_01",
   kitVer: 1,

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Meşe: kalın, kökü yayılan gövde, iki kalın dal, üç iri yumrulu taç topu.
+// Oak: thick trunk flaring at the roots, two thick branches, three large lumpy crown balls.
 export default defineRecipe({
   id: "deco.plant.oak_tree_01",
   kitVer: 1,

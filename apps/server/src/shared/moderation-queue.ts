@@ -1,11 +1,11 @@
 /**
- * moderationQueue belge sozlesmesi: sunucu (yazar) ve apps/admin (okur) AYNI tipi kullanir.
- * Bagimlilik icermez; admin bunu goreli yoldan alir. Zaman alanlari ms tamsayidir.
+ * moderationQueue document contract: the server (writer) and apps/admin (reader) use THE SAME type.
+ * No dependencies; admin imports it via a relative path. Time fields are integer ms.
  */
 
 export const QUEUE_PRIORITIES = ["P0", "P1", "P2", "P3"] as const;
 export type QueuePriority = (typeof QUEUE_PRIORITIES)[number];
-/** Eski sunucu degerleri; okuma tarafi yalnizca normalize eder. */
+/** Legacy server values; the read side only normalizes them. */
 export type LegacyPriority = "high" | "normal";
 
 export const QUEUE_KINDS = ["plan", "islandName", "title", "snapshot", "showcase"] as const;
@@ -33,28 +33,28 @@ export interface ModerationQueueDoc {
   audience: QueueAudience;
   reportCount: number;
   reportCategories: QueueReportCategory[];
-  /** Ad/baslik metni yalnizca inceleme suresince tutulur (docs/33 s3.4 kural 5). */
+  /** Name/title text is kept only during review (docs/33 s3.4 rule 5). */
   text?: string;
   filterFinding?: string;
   reviewImagePaths?: string[];
   createdAt: number;
-  /** SLA saati buradan baslar; kuyruk siralamasi bu alanladir. */
+  /** The SLA clock starts here; the queue is sorted by this field. */
   enqueuedAt: number;
-  /** Sunucu is akisi: acik / karara baglandi. `status` icerigin gorunen durumudur. */
+  /** Server workflow: open / decided. `status` is the visible state of the content. */
   state: "open" | "decided";
-  /** Karar zamani (ms) ve Firestore TTL (Timestamp'e adaptorde cevrilir): karar kaydi 1 yil saklanir (docs/33 s3.11). */
+  /** Decision time (ms) and Firestore TTL (converted to Timestamp in the adapter): the decision record is kept for 1 year (docs/33 s3.11). */
   decidedAt?: number;
   expireAt?: number;
 }
 
-/** Kuyruk belgesi + kimligi (istemci okumasi). */
+/** Queue document + its ID (client read). */
 export type QueueItem = ModerationQueueDoc & { id: string };
 
-/** Gerekceye gore oncelik: agir sikayet P0, sikayet yuksek P1, herkese acik gonderim P2, ad bekleme P3 (docs/33 s3.7). */
+/** Priority by reason: severe report P0, high report P1, public submission P2, name pending P3 (docs/33 s3.7). */
 export function priorityFor(reason: QueueReason, high: boolean): QueuePriority {
   if (reason === "severe_report") return "P0";
   if (reason === "reports") return high ? "P1" : "P2";
-  // Vitrin gönderimi: herkese açık (`high`) P2, arkadaş kitlesi P3.
+  // Showcase submission: public (`high`) P2, friend audience P3.
   if (reason === "showcase_submit") return high ? "P2" : "P3";
   return reason === "public_submit" ? "P2" : "P3";
 }

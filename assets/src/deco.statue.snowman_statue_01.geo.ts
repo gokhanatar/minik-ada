@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kardan adam: üç tuz-beyaz top, havuç burun, atkı, isteğe bağlı silindir şapka.
+// Snowman: three salt-white balls, carrot nose, scarf, optional top hat.
 export default defineRecipe({
   id: "deco.statue.snowman_statue_01",
   kitVer: 1,

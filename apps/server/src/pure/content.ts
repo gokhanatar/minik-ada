@@ -1,9 +1,9 @@
 import type { ContentLookup } from "@minik/core";
 
 /**
- * Sunucunun icerik gorunumu. Functions paketi, `scripts/build-functions.mjs` ile uretilen
- * `content-pack.json` dosyasini tasir (tanimlar + kurallar + surum). Gercek ContentDb derlemesi
- * Functions'a girmez; core dogrulayicilari yalnizca `ContentLookup` ister.
+ * The server's content view. The Functions bundle carries the `content-pack.json` file produced by
+ * `scripts/build-functions.mjs` (definitions + rules + version). The real ContentDb build does not
+ * go into Functions; the core validators only need a `ContentLookup`.
  */
 export interface ContentPack {
   version: string;

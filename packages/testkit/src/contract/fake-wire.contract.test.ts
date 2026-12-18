@@ -11,7 +11,7 @@ import { socialBackendContract } from "./social-backend-contract";
 import { WireCallError, type WebhookOptions, type WireGuest, type WireHarness } from "./wire-harness";
 import { planIncomingPath, PLAN_UPLOAD_CONTENT_TYPE, SHOWCASE_PHOTO_CONTENT_TYPE, showcaseIncomingPath, type ConsentFeaturesWire } from "@minik/schema";
 
-/** Sahte sunucu referans uygulamadır: hesap/sosyal/satın alma sözleşmesi önce burada yeşil olur (doğrudan `FakeServer.call`). */
+/** The fake server is the reference implementation: the account/social/purchase contract goes green here first (directly via `FakeServer.call`). */
 function fakeHarness(audienceMode?: "kids"): WireHarness {
   const server = new FakeServer({ content: loadRepoContent(), contentVersion: "1.0.0", ...(audienceMode ? { audienceMode } : {}) });
   const guestFor = (uid: string, moderator = false): WireGuest => ({

@@ -4,9 +4,9 @@
   import Pic from "../panels/book/Pic.svelte";
   import Icon from "./Icon.svelte";
 
-  // Resimli görev balonu (docs/27 §3.4): 64 dp daire, hedefin resmi, çevresinde dolan halka,
-  // sağ altta ödül rozeti, 5 ve altı hedefte nokta dizisi. Tamamlanınca hediye kutusuna döner.
-  // Kur modunda küçülür ve yarı saydamlaşır; yeni görevde bir kez zıplar (azaltılmış harekette yok).
+  // Pictured quest bubble (docs/27 §3.4): a 64 dp circle, a picture of the goal, a filling ring around it,
+  // a reward badge at the bottom right, a dot row for goals of 5 or fewer. Turns into a gift box when complete.
+  // In Build mode it shrinks and becomes semi-transparent; it bounces once on a new quest (not under reduced motion).
   interface Props {
     slot: HudSlot;
   }
@@ -66,10 +66,10 @@
     transform-origin: 100% 0;
   }
   .bubble.small {
-    /* 0.75: küçülmüş dokunma hedefi de 48 dp kalır (64 x 0.75). */
+    /* 0.75: the shrunken tap target still stays 48 dp (64 x 0.75). */
     transform: scale(0.86);
     opacity: 0.6;
-    /* Düzen kutusu küçülmüş görünüşe uyar: komşu düğmeyle aralık >= 8 dp kalır (ölçü: kutu 48 dp, 56 x 0.86). */
+    /* The layout box follows the shrunken look: the gap to the neighboring button stays >= 8 dp (measure: box 48 dp, 56 x 0.86). */
     margin-block-end: -10px;
     margin-inline-end: -8px;
   }
@@ -117,7 +117,7 @@
     stroke-linecap: round;
     transition: stroke-dasharray 300ms ease-out;
   }
-  /* Tür rengi: renk tek başına anlam taşımaz (resim ve halka da var). */
+  /* Type color: color alone carries no meaning (there is also the picture and the ring). */
   .tutorial .fill {
     stroke: var(--accent);
   }
@@ -143,7 +143,7 @@
     box-shadow: var(--shadow);
   }
   .dots {
-    /* Nokta dizisi yüzün alt kenarına biner: balon kutusu kısalır (HUD alan bütçesi). */
+    /* The dot row overlaps the bottom edge of the face: the bubble box gets shorter (HUD area budget). */
     position: relative;
     margin-block-start: -12px;
     display: inline-flex;

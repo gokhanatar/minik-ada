@@ -51,7 +51,7 @@ describe("hesap ve profil", () => {
     expect(await t.db.get<PlayerDoc>(`players/${PLAYER_A}`)).toMatchObject({ ownerUid: UID, ageBand: "under_13", visibility: "private", flags: { adultVerified: false } });
     expect(await t.db.get<ConsentDoc>(`accounts/${UID}/consents/${PLAYER_A}`)).toMatchObject({ state: "none", features: {} });
     expect((await t.db.get<AccountDoc>(`accounts/${UID}`))?.profiles).toEqual([PLAYER_A]);
-    // Ayni istek tekrar: ayni sonuc, ikinci profil yok.
+    // Same request again: same result, no second profile.
     expect(await profileCreate(t.env, caller(UID, null), input({ nick: await nick(t) }))).toEqual(r);
     expect((await t.db.get<AccountDoc>(`accounts/${UID}`))?.profiles).toHaveLength(1);
   });
@@ -179,7 +179,7 @@ describe("planPublish", () => {
     expect(await planPublish(t.env, stolen, "friends")).toMatchObject({ ok: false, code: "plan_id_taken" });
     expect(await t.db.get<PublishedPlanDoc>("publishedBlueprints/planEEEE1")).toEqual(before);
     expect(await t.blobs.get(stolen)).toBeUndefined();
-    // Tetikleyici yeniden denemesi: mevcut sonuc, 6. istek de ratelimit yemez.
+    // Trigger retry: existing result, the 6th request is not rate limited either.
     for (let i = 0; i < 4; i++) expect((await planPublish(t.env, await put(t, `planEEEF${i}`, planFile(null)), "friends")).ok).toBe(true);
     const again = await put(t, "planEEEE1", planFile(null));
     expect(await planPublish(t.env, again, "friends")).toEqual({ ok: true, value: { planId: "planEEEE1", status: "approved" } });
@@ -250,7 +250,7 @@ describe("accountLink (docs/40 s3.2 adim 3)", () => {
     const second = await link(t, UID, { requestId: "link0002" });
     expect(second).toEqual({ ok: true, value: { playerId: PLAYER_A, rekeyed: false, hadCloudSave: true } });
     expect(AccountLinkResponse.parse((second as { value: unknown }).value)).toBeTruthy();
-    // Ayni istek tekrar: ilk sonuc.
+    // Same request again: first result.
     expect(await link(t, UID, { requestId: "link0001", profile: await profile(t) })).toEqual(first);
   });
   it("baska uid'ye ait playerId -> kimlik cakismasi: yeni playerId, rekeyed:true", async () => {
@@ -303,7 +303,7 @@ describe("planList / planUnpublish (B4)", () => {
       ["planGGGG3", "rejected", "plan"],
     ]);
     expect(r.ok && r.value.items.find((i) => i.planId === "planGGGG1")?.name).toBe("Mavi Kule");
-    // onay geri cekilse de sahibi kendi planlarini gorur ve geri cekebilir
+    // even if consent is withdrawn, the owner sees their own blueprints and can withdraw them
     await t.db.set(`accounts/${UID}/consents/${PLAYER_A}`, { state: "revoked", features: {}, policyVersion: "1", method: "test", at: 1 });
     expect((await planList(t.env, caller(UID, PLAYER_A), { scope: "mine" })).ok).toBe(true);
     expect(await planList(t.env, caller(UID, PLAYER_A), { scope: "x" })).toMatchObject({ ok: false, code: "bad_request" });
@@ -316,14 +316,14 @@ describe("planList / planUnpublish (B4)", () => {
     await moderationDecide(t.env, { ...caller("uid-mod", null), moderator: true }, { queueId: "plan_planHHHH1", decision: "approve" });
     await planPublish(t.env, await put(PLAYER_A, "planHHHH2", planFile("Bekleyen")), "friends");
     await planPublish(t.env, await put(PLAYER_A, "planHHHH3", planFile(null)), "friends");
-    // Arkadas degil: hicbir sey yok.
+    // Not a friend: nothing at all.
     const none = await planList(t.env, caller("uid-b", PLAYER_B), { scope: "friends" });
     expect(none).toEqual({ ok: true, value: { items: [] } });
     await makeFriends(t, PLAYER_A, PLAYER_B);
     const asChild = await planList(t.env, caller("uid-b", PLAYER_B), { scope: "friends" });
     expect(asChild.ok && asChild.value.items.map((i) => i.planId).sort()).toEqual(["planHHHH1", "planHHHH3"]);
     expect(asChild.ok && asChild.value.items.every((i) => i.name === undefined && i.owner !== undefined)).toBe(true);
-    // Onay yok -> consent_required.
+    // No consent -> consent_required.
     await t.db.set(`accounts/uid-b/consents/${PLAYER_B}`, { state: "revoked", features: {}, policyVersion: "1", method: "test", at: 1 });
     expect(await planList(t.env, caller("uid-b", PLAYER_B), { scope: "friends" })).toMatchObject({ ok: false, code: "consent_required" });
   });

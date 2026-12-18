@@ -5,8 +5,8 @@ import type { SimContent } from "./content";
 import { asThresholds, convergenceSum, parcelPrice, round10 } from "./formulas";
 
 /**
- * Statik denetimler (docs/24 §3.12 çıktı 9, A12; docs/11 D5/D7/D8; docs/09 tablo testi;
- * docs/65 R02; içerik paketiyle tutarlılık). Koşu gerektirmez.
+ * Static checks (docs/24 §3.12 output 9, A12; docs/11 D5/D7/D8; docs/09 table test;
+ * docs/65 R02; consistency with the content pack). No run needed.
  */
 
 export interface Finding {
@@ -15,11 +15,11 @@ export interface Finding {
   detail: string;
 }
 
-/** docs/24 §3.3 tablosundan altın değerler. */
+/** Golden values from the docs/24 §3.3 table. */
 const GOLDEN_AS: Record<number, number> = { 2: 174, 5: 906, 10: 3155, 15: 6545, 20: 10986, 21: 13157, 25: 26079, 28: 42219, 32: 77753, 36: 139194, 40: 243675 };
-/** docs/09 §3.4 Sikke sütunu (n = 0..31; n = 2..14 `formula.overrides`, odun/taş bedeli Sikke'ye kaydırıldı). */
+/** docs/09 §3.4 Coins column (n = 0..31; n = 2..14 `formula.overrides`, the wood/stone cost was shifted to Coins). */
 const GOLDEN_PARCEL = [200, 270, 690, 1100, 1650, 2450, 3450, 4600, 5950, 7500, 9250, 11000, 13000, 15000, 16500, 18000, 24500, 33000, 44500, 51000, 58500, 67500, 77500, 89000, 105000, 120000, 135000, 155000, 180000, 205000, 235000, 275000];
-/** docs/11 §3.3 malzemenin ilk erişildiği AS (D7). */
+/** docs/11 §3.3 AS at which a material is first reachable (D7). */
 const D7_FIRST: Record<string, number> = { odun: 1, tas: 1, lif: 1, kil: 1, tahta: 3, kumas: 5, tugla: 5, metal: 7, kristal: 13, cam: 14 };
 
 export interface StaticReport {
@@ -55,14 +55,14 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
     f.push({ rule, ok, detail });
   };
 
-  // AS eşikleri: core ile ve docs/24 §3.3 tablosuyla.
+  // AS thresholds: against core and against the docs/24 §3.3 table.
   const thr = asThresholds(cfg);
   const coreDiff = thr.filter((v, i) => v !== AS_THRESHOLDS[i]).length;
   add("AS eşikleri = @minik/core", coreDiff === 0, coreDiff === 0 ? "40 eşik core `AS_THRESHOLDS` ile aynı" : `${coreDiff} eşik core'dan farklı (yapılandırma değiştirilmiş)`);
   const golden = Object.entries(GOLDEN_AS).filter(([n, v]) => thr[Number(n)] !== v);
   add("AS eşikleri = docs/24 §3.3", golden.length === 0, golden.length === 0 ? "altın değerler tutuyor" : `farklı: ${golden.map(([n, v]) => `AS ${n} ${thr[Number(n)]} != ${v}`).join(", ")}`);
 
-  // docs/09 tablo testi.
+  // docs/09 table test.
   const pdiff: string[] = [];
   GOLDEN_PARCEL.forEach((v, n) => {
     const p = parcelPrice(cfg, n);
@@ -82,7 +82,7 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
   }
   add("D5 Sikke(L) = yuvarla10(base*1.6^(L-1))", d5.length === 0, d5.length === 0 ? "24 bina x 5 seviye tutarlı" : d5.slice(0, 8).join("; "));
 
-  // %60 kuralı (docs/24 §3.9 kural 4) ve D7.
+  // The 60% rule (docs/24 §3.9 rule 4) and D7.
   const v60: string[] = [];
   const vd7: string[] = [];
   const check = (label: string, as: number, cost: Pairs): void => {
@@ -100,11 +100,11 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
   add("%60 kuralı (docs/24 §3.9-4)", v60.length === 0, v60.length === 0 ? "bütün maliyet satırları depo tavanının %60'ı içinde" : `${v60.length} ihlal: ${v60.slice(0, 8).join("; ")}`);
   add("D7 malzeme kaynağı (docs/11 §3.3)", vd7.length === 0, vd7.length === 0 ? "her maliyet malzemesinin kapı AS'sinde kaynağı var" : `${vd7.length} ihlal: ${vd7.slice(0, 8).join("; ")}`);
 
-  // Yakınsama şartı (docs/24 §3.8).
+  // Convergence condition (docs/24 §3.8).
   const conv = convergenceSum(cfg);
   add("Yakınsama şartı max_r sum 1/T < 1", conv < 1, `en büyük toplam ${conv.toFixed(3)}; yalnızca toplama tavanı ${(1 / (1 - Math.min(conv, 0.999))).toFixed(2)} x stok`);
 
-  // İlham tavanı kuralı (docs/24 §3.6, docs/65 R02).
+  // Inspiration cap rule (docs/24 §3.6, docs/65 R02).
   const ri: string[] = [];
   for (const r of cat.research) {
     const capv = cfg.ilham.capByLibrary[r.tier] ?? 300;
@@ -116,19 +116,19 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
   }
   add("İlham tavanı kuralı", ri.length === 0, ri.length === 0 ? "her düğüm/özel tarif bedeli açıldığı seviyedeki tavanın altında" : ri.join("; "));
 
-  // İnci arzı >= katalog (docs/24 §3.7).
+  // Pearls supply >= catalog (docs/24 §3.7).
   const inci = cfg.inci;
   const supplyInci = inci.achievements + inci.pages + inci.story + inci.event;
   add("İnci arzı >= katalog (docs/24 §3.7)", supplyInci >= inci.catalog, `arz ${supplyInci}, katalog ${inci.catalog}`);
 
-  // Görev dağılımı ve öğretici toplamı (docs/27 §3.7).
+  // Quest distribution and tutorial total (docs/27 §3.7).
   const q10 = cat.quests.filter((q) => q.vIx === 0);
   const bandBad = cfg.quests.byBand.filter(([lo, hi, n]) => q10.filter((q) => q.as >= lo && q.as <= hi).length !== n);
   add("Görev dağılımı 20/22/17/1 (docs/27)", bandBad.length === 0 && q10.length === 60, `${q10.length} görev; ${bandBad.length === 0 ? "bantlar tutuyor" : `farklı bant: ${bandBad.map(([lo, hi]) => `${lo}-${hi}`).join(", ")}`}`);
   const tut = q10.slice(0, cfg.quests.tutorialCount).reduce((s, q) => s + q.sikke, 0);
   add("Öğretici Sikke toplamı 800 (+200 başlangıç)", tut === 800 && cfg.sikke.start === 200, `${tut} + ${cfg.sikke.start}`);
 
-  // İçerik paketiyle tutarlılık.
+  // Consistency with the content pack.
   const cpBad = content.decor.filter((d) => d.cpValue !== cfg.cp.placeUnique[d.sizeClass]);
   add("İçerik `cpValue` = docs/24 boyut CP'si", cpBad.length === 0, cpBad.length === 0 ? "tutarlı" : `${cpBad.length}/${content.decor.length} dekor farklı (ör. ${cpBad.slice(0, 3).map((d) => `${d.id} ${d.cpValue} != ${cfg.cp.placeUnique[d.sizeClass]}`).join(", ")}); simülatör docs/24 değerini kullandı`);
   const sizeBad = content.decor.filter((d) => {
@@ -145,14 +145,14 @@ export function staticAudit(cfg: SimConfig, cat: Catalog, content: SimContent): 
   });
   add("İçerik malzeme tavanı/değeri = docs/23-24", matBad.length === 0, matBad.length === 0 ? `${content.materials.length} malzeme tutarlı` : matBad.map((m) => m.id).join(", "));
 
-  // CP arzı (docs/24 §3.1 sürüm tablosu, kapsama oranı, kanal payı).
+  // CP supply (docs/24 §3.1 release table, coverage ratio, channel share).
   const sup = staticSupply(cfg, cat);
   let cum = 0;
   const supply = cfg.versions.map((v, i) => {
     cum += sup.byVersion[i]!;
     const prevTarget = i === 0 ? 0 : cfg.supplyTarget[cfg.versions[i - 1]!.id];
     const targetNew = cfg.supplyTarget[v.id] - prevTarget;
-    // docs/24 §3.1 "bina" kanalı kurma + yükseltmedir.
+    // The docs/24 §3.1 "building" channel is build + upgrade.
     const merged: Record<string, number> = {};
     for (const [k, val] of Object.entries(sup.byChannel[i]!)) {
       const key = k.startsWith("cp.building") ? "cp.building.*" : k;

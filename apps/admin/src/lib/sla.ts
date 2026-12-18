@@ -2,7 +2,7 @@ import type { Audience, Priority, QueueItem } from "./types";
 
 const HOUR = 3_600_000;
 
-/** docs/33 §3.7 SLA tablosu (saat). */
+/** docs/33 §3.7 SLA table (hours). */
 export const SLA_HOURS: Record<Priority, number> = { P0: 24, P1: 24, P2: 72, P3: 48 };
 
 export type SlaState = "ok" | "warn" | "breach";
@@ -12,7 +12,7 @@ export interface SlaInfo {
   remainingMs: number;
 }
 
-/** Sürenin son %25'i uyarı, bitince ihlal. */
+/** The last 25% of the window is a warning; once it expires, a breach. */
 export function slaInfo(priority: Priority, enqueuedAt: number, now: number): SlaInfo {
   const total = SLA_HOURS[priority] * HOUR;
   const remainingMs = enqueuedAt + total - now;
@@ -28,7 +28,7 @@ export function formatRemaining(ms: number): string {
   return ms < 0 ? `${text} gecikti` : `${text} kaldı`;
 }
 
-/** Kapasite sigortası (docs/33 §3.7): bekleyen > 200 veya en eski P3 > 72 saat. */
+/** Capacity fuse (docs/33 §3.7): pending > 200 or oldest P3 > 72 hours. */
 export function capacityTripped(items: readonly QueueItem[], now: number): boolean {
   if (items.length > 200) return true;
   return items.some((i) => i.priority === "P3" && now - i.enqueuedAt > 72 * HOUR);
@@ -44,8 +44,8 @@ export interface ThresholdView {
 }
 
 /**
- * Şikâyet eşiği görünümü (docs/33 §3.5): herkese açıkta 3 ağırlıklı şikâyet,
- * arkadaş çemberinde 1; ağır kategoride 1. Ağırlıklar sunucuda hesaplanır, burada toplanır.
+ * Report threshold view (docs/33 §3.5): 3 weighted reports for public content,
+ * 1 within the friend circle; 1 for a severe category. Weights are computed on the server and summed here.
  */
 export function thresholdView(audience: Audience, weights: readonly number[], severeCategoryReported: boolean): ThresholdView {
   const weighted = weights.reduce((a, b) => a + b, 0);

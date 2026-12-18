@@ -9,37 +9,37 @@ import { num, type PartDef } from "./types";
 import type { OffsetField } from "./offset-field";
 
 /**
- * Saç (docs/13 §3.7): kafa yüzeyi üzerinde kalınlık alanı H(u, v) + tepe öğeleri (topuz, at kuyruğu)
- * + uzun saçta sırta inen perde. Şapka takılınca saç şapkanın iç yüzeyiyle kırpılıp `c` kalınlığa
- * sıkışır, oturma hattının altında kabarır; gözlük sapının koridorunda saç sapın üstünden kabarır.
- * Kırpılmış varyant her zaman aynı fonksiyondan üretilir (önbellek anahtarı: saç + oturma sınıfı).
+ * Hair (docs/13 §3.7): thickness field H(u, v) on the head surface + top elements (bun, ponytail)
+ * + for long hair a drape falling down the back. With a hat on, hair is clipped by the hat's inner
+ * surface and compressed to thickness `c`, bulging below the seating line; in a glasses-temple corridor
+ * hair bulges over the temple. The clipped variant is always produced by the same function (cache key: hair + seating class).
  */
 
 export interface HairStyle {
-  /** Tepe, yan, ense kalınlıkları (ab). */
+  /** Top, side, nape thicknesses (ab). */
   readonly top: number;
   readonly side: number;
   readonly back: number;
-  /** Saç çizgisi kenarındaki kalınlık. */
+  /** Thickness at the hairline edge. */
   readonly edge: number;
-  /** Ön saç çizgisi y (kâkül alt ucu). */
+  /** Front hairline y (lower end of the bangs). */
   readonly front: number;
   readonly bangScallop: number;
   readonly bangCount: number;
-  /** Şakak / yan saç çizgisi y. */
+  /** Temple / side hairline y. */
   readonly sideY: number;
-  /** Ense saç çizgisi y. */
+  /** Nape hairline y. */
   readonly backY: number;
   readonly coverEars: boolean;
-  /** Yan ayrım (-1..1; 0 yok). */
+  /** Side part (-1..1; 0 none). */
   readonly part: number;
-  /** Kıvırcık yumru genliği. */
+  /** Curly bump amplitude. */
   readonly curl: number;
   readonly bun: boolean;
   readonly ponytail: boolean;
-  /** At kuyruğu örgü: kesit boyunca boğumlar. */
+  /** Ponytail braid: knots along the cross-section. */
   readonly braid: boolean;
-  /** Uzun saç perdesinin y.headBase altına inişi (0 = yok). */
+  /** How far the long-hair drape falls below y.headBase (0 = none). */
   readonly flap: number;
 }
 
@@ -68,15 +68,15 @@ export function hairStyleOf(part: PartDef): HairStyle {
 const TAU = Math.PI * 2;
 const H = BODY.head;
 
-/** Şapka oturma tanımı (docs/13 §3.7). */
+/** Hat seating definition (docs/13 §3.7). */
 export interface Seat {
   readonly cls: "A" | "B" | "C" | "D" | "E";
   readonly depth: number;
   readonly tilt: number;
-  /** Sınıf A bant düzlemi (kafa merkezinden geçen, normal öne-arkaya). */
+  /** Class A band plane (through the head center, normal front-to-back). */
   readonly bandTilt?: number;
   readonly bandHalf?: number;
-  /** Sınıf D kenar (siper) bilgisi. */
+  /** Class D brim info. */
   readonly brim?: { readonly w: number; readonly droop: number; readonly t: number };
 }
 
@@ -85,13 +85,13 @@ export function seatPlane(seat: Seat): { q: V3; n: V3 } {
   return { q: [0, BODY.y.top - seat.depth, 0], n: [0, Math.cos(t), Math.sin(t)] };
 }
 
-/** Sınıf A bant düzlemi: kafa merkezinden geçer, normal y-z düzleminde. */
+/** Class A band plane: passes through the head center, normal in the y-z plane. */
 export function bandPlane(seat: Seat): { q: V3; n: V3 } {
   const a = ((seat.bandTilt ?? -18) * Math.PI) / 180;
   return { q: [0, HEAD_CENTER[1], 4], n: [0, Math.sin(a), Math.cos(a)] };
 }
 
-/** Gözlük sapı koridoru (dinlenme yolları). */
+/** Glasses-temple corridor (rest paths). */
 export interface Corridor {
   readonly path: readonly V3[];
   readonly clear: number;
@@ -100,11 +100,11 @@ export interface Corridor {
 
 export interface HairModel {
   readonly style: HairStyle | null;
-  /** Saç çizgisi alanı (>= 0 saçlı). */
+  /** Hairline field (>= 0 has hair). */
   field(u: number, v: number, p: RV3): number;
-  /** Kırpılmış/itilmiş son kalınlık H'(u, v). Saç yoksa 0. */
+  /** Final clipped/pushed thickness H'(u, v). 0 if there is no hair. */
   thick(u: number, v: number, p: RV3): number;
-  /** Ham (şapkasız) kalınlık. */
+  /** Raw (hatless) thickness. */
   rawThick(u: number, v: number, p: RV3): number;
   readonly seat: Seat | null;
 }
@@ -139,7 +139,7 @@ export function makeHairModel(part: PartDef | null, seat: Seat | null, corridors
     const back = Math.max(0, -d[2]);
     let base = st.side + (st.top - st.side) * Math.pow(up, 1.1) + (st.back - st.side) * back * (1 - up * 0.6);
     if (st.part !== 0) {
-      // ayrım çizgisinde ince oluk
+      // thin groove on the part line
       const px = d[0] - st.part * 0.35;
       base -= 1.6 * Math.exp(-(px * px) / 0.004) * Math.max(0, d[2] + 0.2) * up;
     }
@@ -161,7 +161,7 @@ function bump(s: number): number {
   return smoothstep(0, g * 0.45, s) * (1 - smoothstep(g * 0.45, g * 1.7, s));
 }
 
-/** Şapkaya göre kırpma (docs/13 §3.7 clipHair, 2-4. adımlar). */
+/** Clipping against the hat (docs/13 §3.7 clipHair, steps 2-4). */
 export function clipBySeat(seat: Seat, h: number, p: RV3): number {
   const { c, k, puffMax } = HAIR_CLIP;
   if (seat.cls === "A") {
@@ -180,7 +180,7 @@ export function clipBySeat(seat: Seat, h: number, p: RV3): number {
   const puff = Math.min(puffMax, k * Math.max(0, h - c)) * bump(s);
   let out = lerp(c, h, w) + puff;
   if (seat.brim) {
-    // siper altı boşluğu: saç, kenarın alt yüzeyine 0,5 ab'den fazla yaklaşamaz
+    // clearance under the brim: hair cannot come closer than 0.5 ab to the brim's lower surface
     const lim = c + 2 + Math.max(0, s - seat.brim.t - 0.5) * (seat.brim.w / Math.max(1, seat.brim.droop));
     out = Math.min(out, lim);
   }
@@ -203,7 +203,7 @@ function segDist(p: RV3, a: RV3, b: RV3): number {
   return vec.dist(p, vec.madd(a, ab, t));
 }
 
-/** Saç yaması için ince kafa ızgarası (saç çizgisi ve kâkül dalgaları için). */
+/** Fine head grid for the hair patch (for the hairline and bang waves). */
 export function hairGrid(detail: 0 | 1): { rows: number[]; cols: number } {
   const R = detail ? 12 : 21;
   return { rows: Array.from({ length: R + 1 }, (_, i) => i / R), cols: detail ? 16 : 30 };
@@ -213,11 +213,11 @@ export interface HairBuildOpts {
   readonly color: number;
   readonly detail: 0 | 1;
   readonly field: OffsetField;
-  /** Şapkanın kapladığı hücre (saç gizlenir). */
+  /** Cell covered by the hat (hair is hidden). */
   readonly underHat: ((u: number, v: number, p: V3) => number) | null;
 }
 
-/** Saç kabuğu + tepe öğeleri + perde. */
+/** Hair shell + top elements + drape. */
 export function buildHair(model: HairModel, o: HairBuildOpts, acc: MeshAcc): { relocated: boolean } {
   const st = model.style;
   if (!st) return { relocated: false };
@@ -316,7 +316,7 @@ function buildPonytail(model: HairModel, o: HairBuildOpts, acc: MeshAcc, hatCove
     return blend(B.hair_a, B.hair_b, smoothstep(0.6, 1, t) * 0.8);
   };
   tube(acc, pts, radius, () => o.color, weight, { segs: o.detail ? 6 : 10, caps: true });
-  // bağ (toka): kökte koyu halka
+  // tie (hair band): dark ring at the root
   tube(acc, [vec.madd(p0, root.n, -0.5), vec.add(p0, [0, 0.4, -3.2])], () => 4.4, () => darkerHair(o.color), () => rigid(B.head), { segs: o.detail ? 6 : 10 });
   return relocated;
 }
@@ -328,7 +328,7 @@ function darkerHair(ix: number): number {
   return ix;
 }
 
-/** Uzun saç perdesi: kafanın arkasından sırta iner; üst satırlar kafaya, alt satırlar göğse ağırlıklı. */
+/** Long-hair drape: falls from the back of the head down the back; upper rows weighted to the head, lower rows to the chest. */
 function buildFlap(model: HairModel, st: HairStyle, o: HairBuildOpts, acc: MeshAcc): void {
   const f = o.field;
   const cols = o.detail ? 6 : 10;
@@ -344,12 +344,12 @@ function buildFlap(model: HairModel, st: HairStyle, o: HairBuildOpts, acc: MeshA
   const span = 0.17;
   for (let k = 0; k <= cols; k++) {
     const v = ((-span + (2 * span * k) / cols) % 1 + 1) % 1;
-    // üst bağlantı: saç yüzeyinin biraz içinde, y ~ 214
+    // upper attachment: slightly inside the hair surface, y ~ 214
     const tUV = headUV([Math.sin(TAU * v) * 40, 214, -Math.cos(TAU * v) * 50]);
     const tp = surfaceAt(tUV[0], tUV[1]);
     const ht = Math.max(model.rawThick(tUV[0], tUV[1], tp.p), st.edge);
     const T0 = vec.madd(tp.p, tp.n, ht - 0.6);
-    // alt: sırt etkin yüzeyi + boşluk + kalınlık
+    // bottom: effective back surface + clearance + thickness
     const tv = ((v - 0) * 1.05 + 1) % 1;
     const bs = surface(torso, uBot, tv);
     const g = f.top("torso", uBot, tv);
@@ -357,12 +357,12 @@ function buildFlap(model: HairModel, st: HairStyle, o: HairBuildOpts, acc: MeshA
     const ro: number[] = [], ri: number[] = [];
     for (let r = 0; r <= rowsN; r++) {
       const t = r / rowsN;
-      // dikey düşüş ve sırta yaklaşma (kübik)
+      // vertical drop and approach toward the back (cubic)
       const drop = lerp(T0[1], B1o[1], t);
       const zt = lerp(T0[2], B1o[2], Math.pow(t, 1.8));
       const xt = lerp(T0[0], B1o[0], t);
       const po: V3 = [xt, drop, zt - 1.5 * Math.sin(Math.PI * t)];
-      // içe doğru yön: yatay olarak bedene
+      // inward direction: horizontally toward the body
       const inward = vec.norm([-Math.sin(TAU * v) * 0.3, 0, Math.cos(TAU * v)]);
       const pi = vec.madd(po, inward, thick * (0.4 + 0.6 * t));
       const wHead = 1 - smoothstep(0.15, 0.7, t);

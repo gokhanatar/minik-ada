@@ -1,9 +1,9 @@
-// Ben / karakter (docs/35 §3.14 #2)
+// Me / character (docs/35 §3.14 #2)
 import { clay, part, shiftRecipe } from "../grammar/motifs.ts";
 import { capsule, disc, dome } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.nav.me",

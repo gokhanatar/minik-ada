@@ -2,14 +2,14 @@ import type { Page } from "@playwright/test";
 import { waitFrames } from "./game";
 
 /**
- * Düğme tarayıcısı yardımcıları (docs/66 İP-24): sayfadaki görünür düğmeleri sayar, gerçek fare
- * tıklamasıyla basar ve "görünür değişiklik ya da olmadı geri bildirimi" olup olmadığını ölçer.
- * Tepki sinyalleri: kayıt değişimi, denetleyici olayı (panel/komut/özel), UI ağacında anlamlı DOM
- * değişimi (basış animasyonu sınıfları sayılmaz), uykudaki düğmede "olmadı" sallanması/sesi, kamera hareketi.
+ * Button crawler helpers (docs/66 İP-24): counts the visible buttons on the page, presses them with a real
+ * mouse click and measures whether there is "a visible change or didn't-work feedback".
+ * Response signals: save change, controller event (panel/command/custom), meaningful DOM change in the UI tree
+ * (press animation classes do not count), "didn't work" shake/sound on a dormant button, camera movement.
  */
 
 export interface ButtonInfo {
-  /** Sıra (belge sırası). */
+  /** Order (document order). */
   ix: number;
   label: string;
   cls: string;
@@ -18,11 +18,11 @@ export interface ButtonInfo {
   w: number;
   h: number;
   disabled: boolean;
-  /** Zaten seçili üye (sekme/radyo/seçili kategori): yeniden basış durumu değiştirmez. */
+  /** Already selected member (tab/radio/selected category): pressing again does not change state. */
   active: boolean;
 }
 
-/** Görünür düğmeler: `#ui` içinde (HUD, paneller, foto kipi). Boyutsuz/gizli olanlar sayılmaz. */
+/** Visible buttons: inside `#ui` (HUD, panels, photo mode). Zero-size/hidden ones are not counted. */
 export function listButtons(page: Page): Promise<ButtonInfo[]> {
   return page.evaluate(() => {
     const out: ButtonInfo[] = [];
@@ -31,7 +31,7 @@ export function listButtons(page: Page): Promise<ButtonInfo[]> {
     const all = Array.from(host.querySelectorAll<HTMLElement>("button"));
     all.forEach((b, i) => {
       if (b.closest(".sr-only") || b.matches(".scrim, .veil")) return;
-      // Kapalı <details> içeriği çizilmez (geliştirici bölümleri gibi): kullanıcıya görünmez.
+      // Contents of a closed <details> are not rendered (like developer sections): invisible to the user.
       const det = b.closest("details");
       if (det && !det.open && !b.closest("summary")) return;
       const r = b.getBoundingClientRect();
@@ -53,7 +53,7 @@ export function listButtons(page: Page): Promise<ButtonInfo[]> {
   });
 }
 
-/** Tıklamadan önce çağrılır: dinleyicileri kurar, sayaçları sıfırlar. */
+/** Called before clicking: sets up listeners, resets counters. */
 export async function armProbe(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -70,7 +70,7 @@ export async function armProbe(page: Page): Promise<void> {
       return origSfx?.call(m.ctx.ui, cue);
     };
     p.off.push(() => (m.ctx.ui.sfx = origSfx));
-    // Oyun sesi (mini oyun pedleri/davul: yanlış ped yalnız kendi sesini çalar, tasarım gereği): "game." ipucu çalan düğme tepki vermiş sayılır.
+    // Game sound (minigame pads/drum: a wrong pad only plays its own sound, by design): a button that plays a "game." cue counts as having responded.
     const dir = m.ctx.audio?.director;
     if (dir?.cue) {
       const origCue = dir.cue;
@@ -111,7 +111,7 @@ export interface Reaction {
   shake: boolean;
 }
 
-/** Tıklama sonrası: sayaçları ve kamera farkını okur. */
+/** After the click: reads the counters and the camera delta. */
 export async function readProbe(page: Page, at: { x: number; y: number }): Promise<Reaction> {
   await waitFrames(page, 5);
   return page.evaluate((pt) => {
@@ -130,9 +130,9 @@ export async function readProbe(page: Page, at: { x: number; y: number }): Promi
 export const reacted = (r: Reaction, disabled: boolean): boolean => (disabled ? r.denied > 0 || r.shake : r.store > 0 || r.events > 0 || r.dom > 0 || r.cam > 0 || r.denied > 0 || r.snd > 0);
 
 /**
- * Sonlu animasyonların (panel kayması, sıçrama, giriş geçişi) bitmesini bekler. Panel açılırken kayan yüzü geçici olarak
- * başka düğmelerin üstünden geçer: ölçüm animasyon bitmeden yapılırsa yük altında "kaplanmış" yanlış bulgusu çıkar.
- * Sabit bekleme değil, gerçek animasyon sözleri; sonsuz döngüler (dikkat çekme) beklenmez. Bitişten sonra bir kare daha beklenir.
+ * Waits for finite animations (panel slide, bounce, entry transition) to finish. While a panel opens, its sliding face temporarily
+ * passes over other buttons: measuring before the animation ends produces a false "covered" finding under load.
+ * Not a fixed wait but the real animation promises; infinite loops (attention grabbers) are not awaited. One more frame is awaited after they finish.
  */
 export async function settleAnimations(page: Page): Promise<void> {
   for (let k = 0; k < 4; k++) {
@@ -147,8 +147,8 @@ export async function settleAnimations(page: Page): Promise<void> {
 }
 
 /**
- * Düğme merkezindeki durum: "ok" (düğme üstte), "gizli" (başka bir panelin/perdenin/kanvasın ya da kaydırma kabının
- * arkasında: kullanıcıya görünmez, basılmaz), ya da kaplayan öğenin adı (aynı katmandaki bir öğe düğmeyi örtüyor: bulgu).
+ * State at the button center: "ok" (button on top), "gizli" (behind another panel/scrim/canvas or a scroll
+ * container: invisible to the user, not pressed), or the name of the covering element (an element on the same layer covers the button: a finding).
  */
 export async function coverOf(page: Page, ix: number): Promise<string> {
   await settleAnimations(page);
@@ -157,8 +157,8 @@ export async function coverOf(page: Page, ix: number): Promise<string> {
     const b = host.querySelectorAll<HTMLElement>("button")[i];
     if (!b) return "gizli";
     b.scrollIntoView({ block: "center", inline: "center" });
-    // Yapışkan şerit (açık aile şeridi gibi) kabın üstüne yapışır: çocuk düğmeyi görmek için kabı kaydırır.
-    // Düğme şeridin altında kalıyorsa kap düğme şeridin altına inene kadar geri kaydırılır, sonra örtü sınanır.
+    // A sticky strip (like the open family strip) sticks to the top of the container: the child scrolls the container to see the button.
+    // If the button sits under the strip, the container is scrolled back until the button is below the strip, then occlusion is tested.
     for (let k = 0; k < 2; k++) {
       const br = b.getBoundingClientRect();
       const top = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2);
@@ -178,7 +178,7 @@ export async function coverOf(page: Page, ix: number): Promise<string> {
     const r = b.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    // Görünüm dışında ya da kaydırma kabının görünür bölgesi dışında kalan düğme kullanıcıya görünmez.
+    // A button outside the viewport or outside the visible region of its scroll container is invisible to the user.
     if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return "gizli";
     for (let p = b.parentElement; p && p !== host; p = p.parentElement) {
       const cs = getComputedStyle(p);
@@ -188,7 +188,7 @@ export async function coverOf(page: Page, ix: number): Promise<string> {
       }
     }
     const hit = document.elementFromPoint(cx, cy);
-    // Kaydırma kabının içindeki düğmeyi kabın dışındaki bir öğe (yapışkan başlık, panel kenarı) örtüyorsa: kaydırılmış, görünmez.
+    // If an element outside the scroll container (sticky header, panel edge) covers a button inside it: scrolled away, invisible.
     for (let p = b.parentElement; p && hit && p !== host; p = p.parentElement) {
       if (/(auto|scroll)/.test(getComputedStyle(p).overflowX + getComputedStyle(p).overflowY)) {
         if (!p.contains(hit)) return "gizli";
@@ -197,10 +197,10 @@ export async function coverOf(page: Page, ix: number): Promise<string> {
     }
     if (!hit || b === hit || b.contains(hit)) return "ok";
     if (!host.contains(hit)) return "gizli";
-    // Ekonomi balonu (perde + balon) da modal katmandır.
+    // The economy bubble (scrim + bubble) is a modal layer too.
     const bubble = (e: Element) => (e.closest(".bubble")?.previousElementSibling?.matches(".veil") ? e.closest(".bubble") : null);
     const layer = (e: Element) => bubble(e) ?? e.closest(".panel-layer, [data-panel], .sheet, .minik-ui > .dock");
-    // HUD/alt çubuk, açık bir panelin arkasında kalmış: görünmez.
+    // HUD/bottom bar is behind an open panel: invisible.
     if (layer(hit) !== layer(b) && layer(hit)) return "gizli";
     if (hit.matches(".scrim, .veil")) return "gizli";
     const hb = hit.closest("button");

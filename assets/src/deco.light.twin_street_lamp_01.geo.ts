@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çift kollu sokak lambası: kaide, direk, yatay kol, iki uçta asılı ışıklı fener, tepe topuzu.
+// Twin-arm street lamp: plinth, post, horizontal arm, glowing lanterns hanging at both ends, finial on top.
 export default defineRecipe({
   id: "deco.light.twin_street_lamp_01",
   kitVer: 1,

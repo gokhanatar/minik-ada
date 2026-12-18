@@ -1,15 +1,15 @@
 import { PARCEL_CELLS, type Island, type SaveRoot } from "@minik/schema";
 
 /**
- * Arazi okuma modeli (docs/17 §4, docs/47 §4.2.6): chunk kodlaması ve hücre sorguları.
- * Hem arazi sistemi (yazma) hem yerleştirme doğrulayıcı (okuma) kullanır; sistemler
- * birbirini içe aktaramadığı için ortak katmanda durur (shared/progression ile aynı desen).
+ * Terrain read model (docs/17 §4, docs/47 §4.2.6): chunk encoding and cell queries.
+ * Used by both the terrain system (writes) and the placement validator (reads); since systems
+ * cannot import each other, it lives in the shared layer (same pattern as shared/progression).
  *
- * Kayıt biçimi parsel başına bir `TerrainChunk`: 64 hücre, `i = lz * 8 + lx`.
- * - `height`: hücre başına 3 bit (seviye + 1, 0..4), LSB önce paketli, 24 bayt base64.
- * - `paint`: hücre başına 1 bayt (taban | üst << 4), (sayı, değer) çiftleriyle RLE + base64.
- * - `ramps`: `(hücre << 2) | yön` (0 K, 1 D, 2 G, 3 B), artan sıralı; rampa yoksa alan yok.
- * Chunk'ı olmayan açık parsel varsayılandır (seviye 0, çim). Kapalı parsel ve alan dışı denizdir.
+ * Save format: one `TerrainChunk` per parcel: 64 cells, `i = lz * 8 + lx`.
+ * - `height`: 3 bits per cell (level + 1, 0..4), packed LSB first, 24 bytes base64.
+ * - `paint`: 1 byte per cell (base | top << 4), RLE as (count, value) pairs + base64.
+ * - `ramps`: `(cell << 2) | direction` (0 north K, 1 east D, 2 south G, 3 west B), ascending; field absent if there are no ramps.
+ * An open parcel without a chunk is the default (level 0, grass). Closed parcels and out-of-area cells are sea.
  */
 
 export type TerrainChunk = Island["terrain"][number];
@@ -22,7 +22,7 @@ export const LEVEL_WATER = -1;
 export const LEVEL_MAX = 3;
 export const CHUNK_CELLS = PARCEL_CELLS * PARCEL_CELLS;
 
-/** Rampa çıkış yönü kodları (docs/17 §4: 0 yok, 1 K, 2 D, 3 G, 4 B). x = doğu, z = güney (docs/47 §3.1). */
+/** Ramp exit direction codes (docs/17 §4: 0 none, 1 north K, 2 east D, 3 south G, 4 west B). x = east, z = south (docs/47 §3.1). */
 export const RAMP_NONE = 0;
 export const RAMP_N = 1;
 export const RAMP_E = 2;
@@ -36,7 +36,7 @@ export const RAMP_STEP: readonly (readonly [number, number])[] = [
   [-1, 0],
 ];
 
-/** Boya tabloları: indeks kayda yazılır, kimlik sabit kalır (yalnızca sona eklenir). */
+/** Paint tables: the index is written to the save, the ID stays fixed (append-only). */
 export const PAINT_BASE_IDS = [
   "paint.base.grass",
   "paint.base.drygrass",
@@ -48,7 +48,7 @@ export const PAINT_BASE_IDS = [
   "paint.base.snow",
 ] as const;
 export const PAINT_OVER_IDS = [null, "paint.over.path", "paint.over.flowers", "paint.over.leaves", "paint.over.pebbles"] as const;
-/** Taban boya taşma önceliği, indeks sırasıyla (yüksek baskın): kar > yosun > çim > kuru çim > toprak > çakıl > kum > kaya. */
+/** Base paint overflow priority, in index order (higher dominates): snow > moss > grass > dry grass > soil > gravel > sand > rock. */
 export const PAINT_BASE_PRIORITY: readonly number[] = [5, 4, 1, 3, 0, 2, 6, 7];
 
 export const paintByte = (base: number, over: number) => (base & 15) | ((over & 15) << 4);
@@ -76,7 +76,7 @@ export function toBase64(bytes: ArrayLike<number>): string {
   return out;
 }
 
-/** Kanonik olmayan girdi (yanlış dolgu, artık bit) null döner: gidiş-dönüş bayt-eşit kalsın. */
+/** Non-canonical input (wrong padding, stray bits) returns null: so a round trip stays byte-identical. */
 export function fromBase64(s: string): Uint8Array | null {
   if (s.length % 4 !== 0) return null;
   const pad = s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0;
@@ -102,7 +102,7 @@ export function fromBase64(s: string): Uint8Array | null {
   return toBase64(out) === s ? out : null;
 }
 
-/** Çözülmüş chunk: seviye -1..3, boya baytı, rampa kodu. `repaired`: bozuk değer varsayılana çekildi. */
+/** Decoded chunk: level -1..3, paint byte, ramp code. `repaired`: a corrupt value was reset to the default. */
 export interface ChunkCells {
   readonly h: Int8Array;
   readonly paint: Uint8Array;
@@ -123,7 +123,7 @@ export function encodeHeights(h: ArrayLike<number>): string {
   return toBase64(bytes);
 }
 
-/** Aralık dışı değer (5..7) seviye 0'a çekilir (docs/17 §5). */
+/** An out-of-range value (5..7) is reset to level 0 (docs/17 §5). */
 export function decodeHeights(s: string): { h: Int8Array; repaired: boolean } | null {
   const bytes = fromBase64(s);
   if (!bytes || bytes.length !== (CHUNK_CELLS * 3) / 8) return null;
@@ -154,7 +154,7 @@ export function encodePaint(p: ArrayLike<number>): string {
   return toBase64(out);
 }
 
-/** Bilinmeyen boya indeksi ve bozuk RLE çime çekilir (docs/17 §5). */
+/** An unknown paint index and corrupt RLE are reset to grass (docs/17 §5). */
 export function decodePaint(s: string): { paint: Uint8Array; repaired: boolean } {
   const paint = new Uint8Array(CHUNK_CELLS);
   const bytes = fromBase64(s);
@@ -198,7 +198,7 @@ export function decodeRamps(list: readonly number[] | undefined): { ramp: Uint8A
   return { ramp, repaired };
 }
 
-/** Alan sırası şemayla aynı (px, pz, height, paint, ramps): MessagePack yazımı bayt-eşit kalır. */
+/** Field order matches the schema (px, pz, height, paint, ramps): MessagePack output stays byte-identical. */
 export function encodeChunk(px: number, pz: number, cells: { h: ArrayLike<number>; paint: ArrayLike<number>; ramp: ArrayLike<number> }): TerrainChunk {
   const ramps = encodeRamps(cells.ramp);
   const c: TerrainChunk = { px, pz, height: encodeHeights(cells.h), paint: encodePaint(cells.paint) };
@@ -217,7 +217,7 @@ export function decodeChunk(c: TerrainChunk): ChunkCells {
   const h = hd?.h ?? new Int8Array(CHUNK_CELLS);
   const ramp = rd.ramp;
   let repaired = !hd || hd.repaired || pd.repaired || rd.repaired;
-  // Su hücresinde rampa ve üst boya olmaz; kayıtta varsa düşürülür.
+  // A water cell has no ramp or top paint; if present in the save, they are dropped.
   for (let i = 0; i < CHUNK_CELLS; i++) {
     if (h[i]! < 0 && (ramp[i] || paintOver(pd.paint[i]!))) {
       ramp[i] = 0;
@@ -239,15 +239,15 @@ export const parcelOf = (c: number) => Math.floor(c / PARCEL_CELLS);
 export const localOf = (c: number) => c - parcelOf(c) * PARCEL_CELLS;
 export const chunkKey = (px: number, pz: number) => `${px},${pz}`;
 
-/** Hücre okuma arayüzü. Yerleştirme doğrulayıcı düzleştirme önizlemesi için üstüne katman koyar. */
+/** Cell read interface. The placement validator layers on top of it for the flatten preview. */
 export interface TerrainRead {
-  /** Açık parsel hücresi mi (değilse deniz). */
+  /** Whether it is an open parcel cell (otherwise sea). */
   open(cx: number, cz: number): boolean;
-  /** -1 su .. 3; kapalı/alan dışı -1. */
+  /** -1 water .. 3; closed/out of area -1. */
   level(cx: number, cz: number): number;
-  /** Rampa kodu (0 yok). */
+  /** Ramp code (0 none). */
   ramp(cx: number, cz: number): number;
-  /** Boya baytı (taban | üst << 4). */
+  /** Paint byte (base | top << 4). */
   paint(cx: number, cz: number): number;
 }
 
@@ -281,14 +281,14 @@ class Grid implements TerrainRead {
   }
   paint(cx: number, cz: number): number {
     const a = this.at(cx, cz);
-    if (!a) return paintByte(2, 0); // deniz tabanı: kum
+    if (!a) return paintByte(2, 0); // sea floor: sand
     return a.cells ? a.cells.paint[a.i]! : 0;
   }
 }
 
 const gridCache = new WeakMap<Island, TerrainRead>();
 
-/** Adanın arazi okuyucusu (ada nesnesi kimliğiyle önbellekli; durum değişmez olduğundan güvenli). */
+/** The island's terrain reader (cached by island object identity; safe because state is immutable). */
 export function terrainOf(island: Island): TerrainRead {
   let g = gridCache.get(island);
   if (!g) {
@@ -298,16 +298,16 @@ export function terrainOf(island: Island): TerrainRead {
   return g;
 }
 
-/** Hücrenin arazi seviyesi (-1 su .. 3). Kapalı parsel ve alan dışı -1 (deniz). */
+/** Terrain level of the cell (-1 water .. 3). Closed parcel and out of area -1 (sea). */
 export function terrainLevelAt(root: SaveRoot, cellX: number, cellZ: number, islandIx = 0): number {
   const island = root.islands[islandIx];
   return island ? terrainOf(island).level(cellX, cellZ) : LEVEL_WATER;
 }
 
-/** Zemin kurallı nesnenin oturduğu yükseklik (U): kara seviyesi x adım; su hücresinde su yüzeyi. */
+/** Height (U) at which a ground-ruled object sits: land level x step; water surface on a water cell. */
 export const groundYU = (level: number) => (level < 0 ? WATER_SURFACE_U : level * TERRAIN_STEP_U);
 
-/** Düzle hedefi (docs/17 §3.9): çoğunluk seviyesi, eşitlikte alçak olan; en az 0 (düzle su açmaz). */
+/** Flatten target (docs/17 §3.9): the majority level, the lower one on ties; at least 0 (flattening never creates water). */
 export function majorityLevel(levels: readonly number[]): number {
   const count = new Map<number, number>();
   for (const h of levels) count.set(h, (count.get(h) ?? 0) + 1);
@@ -323,8 +323,8 @@ export function majorityLevel(levels: readonly number[]): number {
 }
 
 /**
- * Rampa geçerliliği (docs/17 §3.3): rampa hücresi alt seviye h (kara), çıkış komşusu h + 1 ve
- * rampa/su değil; giriş komşusu h, su değil, aynı yöne çıkan rampa değil.
+ * Ramp validity (docs/17 §3.3): the ramp cell is at the lower level h (land), the exit neighbor is h + 1 and
+ * not a ramp/water; the entry neighbor is h, not water, and not a ramp rising in the same direction.
  */
 export function rampValid(t: TerrainRead, cx: number, cz: number, dir: number): boolean {
   if (dir < RAMP_N || dir > RAMP_W || !t.open(cx, cz)) return false;

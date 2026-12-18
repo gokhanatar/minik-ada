@@ -6,18 +6,18 @@ import { capTrash } from "../../shared/trash";
 import { blankPixels, BRUSH_SIZES, decodeDrawing, encodeDrawing, floodFill, rasterStroke, SIZE, STAMPS, type Pixels, type Sym } from "./raster";
 
 /**
- * Resim Tahtası (docs/14 §3.8, plan §4.11, docs/47 §4.2.10). Çizim 64x64 palet indeksli veri
- * olarak `drawings` dalında durur. Her vuruş/dolgu/temizle `editor` yığınında geri alınır;
- * ters komut önceki sıkıştırılmış veriyi taşır (birkaç yüz bayt). Tahta kapanınca
- * `drawing.save` (UI'nin tahta içi geri al ile ürettiği son resim) `drawing.saved` yayar.
+ * Drawing Board (docs/14 §3.8, plan §4.11, docs/47 §4.2.10). A drawing lives in the `drawings` branch as
+ * 64x64 palette-indexed data. Every stroke/fill/clear is undoable on the `editor` stack;
+ * the inverse command carries the previous compressed data (a few hundred bytes). When the board closes,
+ * `drawing.save` (the final image the UI produced with in-board undo) emits `drawing.saved`.
  *
- * Baskı (`drawing.attach`): yaratım parçasına (`partExtra.drawingId`), yaratım amblemine
- * (türetilmiş `creation.rename`) veya ada nesnesine (türetilmiş `island.setPrint`).
- * Silme çöp kutusuna gider; kullanılan çizim silinmez.
+ * Print (`drawing.attach`): onto a creation part (`partExtra.drawingId`), the creation emblem
+ * (derived `creation.rename`) or an island object (derived `island.setPrint`).
+ * Deletion goes to the trash; a drawing in use is not deleted.
  */
 
 export const DRAWINGS_MAX = 200;
-/** Yaratım başına farklı çizim (pişirmede tek atlas, docs/14 §3.8). */
+/** Distinct drawings per creation (a single atlas when baking, docs/14 §3.8). */
 export const CREATION_DRAWINGS_MAX = 8;
 const EDITOR = "editor" as const;
 
@@ -45,7 +45,7 @@ const Target = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("emblem"), creation: Uid }),
   z.object({ kind: z.literal("object"), uid: Uid, island: int().min(0).max(7).default(0) }),
 ]);
-/** `prev` yalnızca undo: değiştirilen çizim (türetilmiş hedeflerde o an zaten geri alınmıştır). */
+/** `prev` is undo only: the replaced drawing (on derived targets it has already been undone at that point). */
 const Attach = z.object({ drawing: Uid.nullable(), target: Target, mode: Mode, prev: Uid.nullable().optional() });
 type Target = z.infer<typeof Target>;
 
@@ -66,7 +66,7 @@ function insertDrawing(root: SaveRoot, d: Drawing): SaveRoot {
   return { ...root, drawings: list };
 }
 
-/** Kayıtta bu çizime yapılan gerçek başvurular (usedBy sayacına güvenmeden). */
+/** Actual references to this drawing in the save (without trusting the usedBy counter). */
 export function drawingRefs(root: SaveRoot, id: number): number {
   let n = 0;
   for (const c of root.creations) {
@@ -77,7 +77,7 @@ export function drawingRefs(root: SaveRoot, id: number): number {
   return n;
 }
 
-/** Piksel işlemi iskeleti: doğrula (çizim var, sonuç kodlanabilir), uygula, önceki veriyle ters komut. */
+/** Pixel operation skeleton: validate (drawing exists, result encodable), apply, inverse command with the previous data. */
 function pixelOp<P extends { id: number }>(
   type: string,
   schema: z.ZodType<P>,
@@ -150,7 +150,7 @@ export const drawingStroke = pixelOp("drawing.stroke", Stroke, "undo.drawing.str
 export const drawingFill = pixelOp("drawing.fill", Fill, "undo.drawing.fill", (px, p) => floodFill(px, p.x, p.y, p.color));
 export const drawingClear = pixelOp("drawing.clear", Clear, "undo.drawing.clear", () => blankPixels());
 
-/** Ham veri yazımı (ters komut yolu ve tahta sonucu); veri doğrulanıp kanonik biçime çevrilir. */
+/** Raw data write (inverse command path and board result); the data is validated and converted to canonical form. */
 function canonData(data: string): string | null {
   const px = decodeDrawing(data);
   return px ? encodeDrawing(px) : null;
@@ -241,7 +241,7 @@ export const drawingUntrash: CommandHandler<z.infer<typeof Untrash>> = {
   },
 };
 
-/** Hedefin şu anki çizimi; hedef yoksa ret. */
+/** The target's current drawing; rejected if the target does not exist. */
 function currentOf(root: SaveRoot, t: Target): number | null | Reject {
   if (t.kind === "object") {
     const isl = root.islands[t.island];
@@ -262,9 +262,9 @@ function bumpUse(root: SaveRoot, id: number | null, n: number): SaveRoot {
 }
 
 /**
- * Parça baskısı yaratım dalına doğrudan yazılır: yaratım sisteminde parça çizimi komutu yok ve
- * alan (`partExtra.drawingId`) yalnızca çizime başvurudur. Amblem ve ada nesnesi kendi sahibi
- * sistemin komutuyla (türetilmiş) değişir; `undo` kipi türetmez (onların tersleri ayrı gelir).
+ * A part print is written directly to the creation branch: the creation system has no part-drawing command and
+ * the field (`partExtra.drawingId`) is just a reference to the drawing. The emblem and island object change through
+ * their owning system's command (derived); `undo` mode derives nothing (their inverses come separately).
  */
 export const drawingAttach: CommandHandler<z.infer<typeof Attach>> = {
   type: "drawing.attach",

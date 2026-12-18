@@ -24,7 +24,7 @@ const body = (n = 3): PlanBody => [
   null,
 ];
 
-/** Elle zarf: çözücü sınırlarını denemek için (CRC doğru). */
+/** Hand-built envelope: for exercising the decoder limits (CRC is correct). */
 function rawEnvelope(payload: Uint8Array, rawLen: number, ver = 1): Uint8Array {
   const len: number[] = [];
   let v = rawLen;
@@ -76,7 +76,7 @@ describe("plan kodu zarfı", () => {
     expect(fdec.ok && fdec.body).toEqual(b);
     expect(planFileToCode(file)).toBe(code);
     expect(bodyHash(b)).toMatch(/^[0-9a-f]{32}$/);
-    // Boşluk/satır sonu eklenmiş, küçük harfe çevrilmiş kod da çözülür (kopyala-yapıştır).
+    // A code with added spaces/line breaks or converted to lowercase also decodes (copy-paste).
     expect(decodePlanCode(`  ${code.slice(0, 20).toLowerCase()}\n${code.slice(20)} `).ok).toBe(true);
   });
 
@@ -95,7 +95,7 @@ describe("plan kodu zarfı", () => {
     const raw = new Uint8Array(600 * 1024);
     const env = rawEnvelope(deflateSync(raw, { level: 9 }), raw.length);
     expect(decodeEnvelope(env)).toMatchObject({ ok: false, code: "too_large" });
-    // Yalan boyut: gerçek açılmış veri bildirilen boyuttan büyük -> bozuk.
+    // Lying size: the actual inflated data is larger than the declared size -> corrupt.
     const lie = rawEnvelope(deflateSync(encodePayload(body()), { level: 9 }), 10);
     expect(decodeEnvelope(lie).ok).toBe(false);
   });

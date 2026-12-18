@@ -4,14 +4,14 @@ import { writeReport } from "./helpers/screenshot";
 import { resetUi, setTier, surfaces } from "./helpers/surfaces";
 
 /**
- * HUD alan bütçesi ve dokunma hedefleri (docs/66 İP-24; "düğmeler alanı kaplamaz"):
- *  - boşta 320x568 (yeni açılmış oyun): HUD düğme kutularının (etiket satırı dahil) birleşik alanı <= %15;
- *    opak gövde alanı rapora ayrıca yazılır,
- *  - dokunma hedefi >= 48 dp (çekirdek alt çubuk ve onay düğmeleri >= 64 dp),
- *  - komşu hedefler arası boşluk >= 8 dp.
- * Hedef/aralık denetimi boşta ve yerleştirme şeridinde (çocukların her oturumda kullandığı iki durum)
- * zorunludur; Kur sayfası ve Kolay editör için bulgular raporda "bilgi" olarak yazılır, testi bozmaz.
- * Rapor: `e2e-results/footprint-report.json`.
+ * HUD area budget and touch targets (docs/66 İP-24; "buttons do not take over the screen"):
+ *  - idle at 320x568 (freshly opened game): combined area of HUD button boxes (label row included) <= 15%;
+ *    opaque body area is written to the report separately,
+ *  - touch target >= 48 dp (core bottom bar and confirm buttons >= 64 dp),
+ *  - gap between neighboring targets >= 8 dp.
+ * Target/spacing checks are mandatory when idle and on the placement strip (the two states children use every session);
+ * findings for the Build sheet and the Easy editor are written to the report as "info" and do not fail the test.
+ * Report: `e2e-results/footprint-report.json`.
  */
 const BUDGET = 0.15;
 const MIN_TARGET = 48;
@@ -27,7 +27,7 @@ interface Box {
   t: number;
   r: number;
   b: number;
-  /** Opak gövde (etiket ve noktalar hariç). */
+  /** Opaque body (labels and dots excluded). */
   pl: number;
   pt: number;
   pr: number;
@@ -37,14 +37,14 @@ interface Box {
 
 interface Measure {
   boxes: Box[];
-  /** Opak gövdelerin birleşik alanı / ekran. */
+  /** Combined area of opaque bodies / screen. */
   area: number;
-  /** Düğme kutularının (etiket dahil) birleşik alanı / ekran. */
+  /** Combined area of button boxes (label included) / screen. */
   boxArea: number;
 }
 
 async function measure(page: Page): Promise<Measure> {
-  // Sonlu animasyonlar (sikke çipinin sıçraması, düğme basış ölçeği) bitmeden ölçülmez: ölçek kutuyu geçici büyütür ve ölçüm oynar.
+  // Do not measure before finite animations (coin chip bounce, button press scale) end: scaling temporarily enlarges the box and skews the measurement.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
   return page.evaluate(() => {
     const vw = window.innerWidth;
@@ -59,7 +59,7 @@ async function measure(page: Page): Promise<Measure> {
     for (const el of Array.from(host.querySelectorAll<HTMLElement>("button, .level"))) {
       if (!vis(el)) continue;
       const r = el.getBoundingClientRect();
-      // Opak gövde: tabaka (.mi-plate), görev balonu yüzü (.face) ya da düğmenin kendisi.
+      // Opaque body: the plate (.mi-plate), the quest bubble face (.face) or the button itself.
       const body = el.querySelector<HTMLElement>(".mi-plate, .face");
       const pr = (body && vis(body) ? body : el).getBoundingClientRect();
       const core = !!el.closest(".bottom-nav") || el.classList.contains("mi-btn-confirm");
@@ -94,7 +94,7 @@ function check(state: string, bx: Box[]): string[] {
       const c = btns[j]!;
       const dx = Math.max(a.l - c.r, c.l - a.r);
       const dy = Math.max(a.t - c.b, c.t - a.b);
-      // İç içe (kap ve çocuk) çiftler komşu sayılmaz.
+      // Nested (container and child) pairs do not count as neighbors.
       const contains = (p: Box, q: Box) => p.l <= q.l && p.t <= q.t && p.r >= q.r && p.b >= q.b;
       if (contains(a, c) || contains(c, a)) continue;
       const gap = dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy);
@@ -116,14 +116,14 @@ test.describe("HUD alan bütçesi", () => {
     const info: string[] = [];
     const report: Record<string, unknown> = {};
 
-    // Yeni açılmış oyun: HUD'un ilk hali (grantPlenty'den önce).
+    // Freshly opened game: the HUD's initial state (before grantPlenty).
     const idle = await measure(page);
     report["bosta-ilk"] = { alan: idle.area, kutuAlani: idle.boxArea, ogeler: idle.boxes.map((b) => `${b.label} ${Math.round(b.l)},${Math.round(b.t)} ${Math.round(b.r - b.l)}x${Math.round(b.b - b.t)}`) };
     console.log(`HUD alanı (boşta 320x568): opak gövde %${(idle.area * 100).toFixed(1)}, kutular %${(idle.boxArea * 100).toFixed(1)} / bütçe %${BUDGET * 100} (${idle.boxes.length} öğe)`);
-    // Asıl ölçü düğme kutusu (etiketli): çocuk düğmeyi etiketiyle görür. Opak gövde bilgi amaçlı.
+    // The real measure is the button box (with label): the child sees the button with its label. Opaque body is informational.
     if (idle.boxArea > BUDGET) problems.push(`boşta HUD alanı (etiketli düğme kutuları) %${(idle.boxArea * 100).toFixed(1)} > %${BUDGET * 100}`);
 
-    // Serbest kademe: Yinele her kademede yalnız geri alınca belirir (docs/14 §3.3), bütçe aynen zorunlu.
+    // Free tier: Redo appears in every tier only after an undo (docs/14 §3.3); the budget applies unchanged.
     await setTier(page, "free");
     const freeIdle = await measure(page);
     report["bosta-free"] = { alan: freeIdle.area, kutuAlani: freeIdle.boxArea, dugme: freeIdle.boxes.length };

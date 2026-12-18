@@ -49,7 +49,7 @@ describe("jest durum makinesi", () => {
     const z = new GestureMachine(ctx);
     z.down(1, P(0, 0), 0, "ground");
     expect(z.tick(500)).toEqual([]);
-    expect(types(z.up(1, 600))).toEqual(["tap"]); // ne kadar tutulursa tutulsun dokunuştur (4-6 yaş kuralı 3)
+    expect(types(z.up(1, 600))).toEqual(["tap"]); // it is a tap however long it is held (ages 4-6, rule 3)
     const l = new GestureMachine({ ...ctx, lassoTool: true });
     l.down(1, P(0, 0), 0, "ground");
     expect(types(l.tick(400))).toEqual(["lasso.begin", "haptic"]);
@@ -148,7 +148,7 @@ describe("iki parmak burma: seçili nesne döndür, aksi halde kamera (plan §5.
     expect(types(more)).toEqual(["object.rotate"]);
     const sum = [...out, ...more].reduce((s, i) => s + (i.type === "object.rotate" ? i.radians : 0), 0);
     expect((sum * 180) / Math.PI).toBeCloseTo(30, 5);
-    // Kamera niyeti hiç çıkmaz.
+    // No camera intent is ever emitted.
     expect([...out, ...more].some((i) => i.type.startsWith("cam."))).toBe(false);
     expect(types(g.up(2, 40))).toEqual(["object.rotate.end", "cam.pan.begin"]);
   });

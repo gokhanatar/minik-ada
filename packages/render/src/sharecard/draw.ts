@@ -4,9 +4,9 @@ import type { Rect } from "../photo/ratio";
 import { fitText, type CardLayout, type CardLayer, type NameInfo } from "./layout";
 
 /**
- * Kart çizimi (docs/31 §3.12 adım 9): 2B tuvalde hedef çözünürlükte fotoğraf + çerçeve + bant +
- * yazı + amblem + filigran. Yazılar yalnızca `t(anahtar)` ile gelir; eksik anahtar çizilmez.
- * Bindirmeler vektör çizilir (büyütülmüş bit eşlem değil). Renkler paletten (docs/35).
+ * Card drawing (docs/31 §3.12 step 9): photo + frame + band + text + emblem + watermark on a 2D canvas
+ * at the target resolution. Text comes only through `t(key)`; a missing key is not drawn.
+ * Overlays are drawn as vectors (not an upscaled bitmap). Colors come from the palette (docs/35).
  */
 
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -16,12 +16,12 @@ export interface DrawDeps {
   photoW: number;
   photoH: number;
   t(key: string, vars?: Record<string, string>): string | null;
-  /** Oyun işareti piktogramı (assets/icons); yoksa yordamsal işaret. */
+  /** Game mark pictogram (assets/icons); a procedural mark if missing. */
   mark?: CanvasImageSource | null;
   fontFamily?: string;
 }
 
-/** Bant/çerçeve renkleri: krem + dört tonun açık değeri. */
+/** Band/frame colors: cream + the light value of four hues. */
 export const CARD_PALETTE: readonly string[] = [TONE_HEX.pebble[0], TONE_HEX.honey[0], TONE_HEX.sky[0], TONE_HEX.coral[0], TONE_HEX.lavender[0]];
 const INK = TONE_HEX.pebble[3];
 const INK_SOFT = TONE_HEX.clay[3];
@@ -38,7 +38,7 @@ function roundRect(ctx: Ctx2D, r: Rect, rad: number): void {
   ctx.closePath();
 }
 
-/** Amblem: üç indeksten zemin tonu, biçim ve iç nokta tonu (yazısız kimlik, K18). */
+/** Emblem: background hue, shape and inner dot hue from three indices (text-free identity, K18). */
 export function drawEmblem(ctx: Ctx2D, r: Rect, e: NameInfo["emblem"]): void {
   const tone = (i: number) => TONE_HEX[TONES[((i % TONES.length) + TONES.length) % TONES.length]!];
   const cx = r.x + r.w / 2;
@@ -82,7 +82,7 @@ export function drawEmblem(ctx: Ctx2D, r: Rect, e: NameInfo["emblem"]): void {
   ctx.restore();
 }
 
-/** Yordamsal oyun işareti (ikon yüklenemezse): gök dairesi üstünde yeşil ada kubbesi. */
+/** Procedural game mark (if the icon fails to load): a green island dome over a sky circle. */
 function drawFallbackMark(ctx: Ctx2D, r: Rect): void {
   const cx = r.x + r.w / 2;
   const cy = r.y + r.h / 2;
@@ -101,7 +101,7 @@ function drawFrame(ctx: Ctx2D, layer: Extract<CardLayer, { type: "frame" }>): vo
   const { rect, inner } = layer;
   ctx.fillStyle = CARD_PALETTE[layer.paletteIndex % CARD_PALETTE.length]!;
   if (layer.style === "stamp") {
-    // Pul dişi: kenar boyunca yarım daire oyuklar.
+    // Stamp perforation: semicircular notches along the edge.
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
@@ -135,7 +135,7 @@ function drawFrame(ctx: Ctx2D, layer: Extract<CardLayer, { type: "frame" }>): vo
   }
 }
 
-/** Kartı çizer; taşan yazı anahtarları döner (yerleşim taraması). */
+/** Draws the card; returns the text keys that overflowed (layout sweep). */
 export function drawCard(ctx: Ctx2D, layout: CardLayout, deps: DrawDeps): { overflow: string[]; drawnKeys: string[] } {
   const overflow: string[] = [];
   const drawnKeys: string[] = [];
@@ -173,7 +173,7 @@ export function drawCard(ctx: Ctx2D, layout: CardLayout, deps: DrawDeps): { over
         };
         const fit = fitText(measure, text, layer.rect.w, layer.rect.h, layer.maxLines, layer.fontPx, layer.minPx);
         if (fit.overflow && layer.fallbackEmblem) {
-          // Ad sığmadı: kırpma yerine amblem düzeni (docs/30 §5).
+          // The name did not fit: emblem layout instead of truncation (docs/30 §5).
           const side = Math.min(layer.rect.h, Math.round(layer.fontPx * 1.6));
           drawEmblem(ctx, { x: layer.rect.x, y: layer.rect.y + (layer.rect.h - side) / 2, w: side, h: side }, layer.fallbackEmblem);
           break;

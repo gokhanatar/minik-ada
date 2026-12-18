@@ -1,47 +1,47 @@
 # Minik Ada
 
-Sevimli, pastel, minyatür bir adayı kendi parçalarınla kurduğun mobil oyun. 4+ yaş için, yazı okumadan oynanır, reklamsızdır ve 1.0 sürümü tamamen çevrimdışı çalışır.
+A cute, pastel, miniature island that kids build piece by piece. Minik Ada ("Little Island") is a mobile game for ages 4+. It is playable without reading, has no ads, and version 1.0 runs fully offline.
 
-> **English summary:** Minik Ada ("Little Island") is an offline-first mobile island-building game for children aged 4+. It is a TypeScript pnpm monorepo: a Babylon.js 3D renderer, Svelte UI, Capacitor shell for iOS and Android, and an optional Firebase backend with parent-verified, child-safe online features. All visuals are generated from procedural geometry. The codebase is checked in CI by type checks, layered lint rules, unit and property-based tests (Vitest + fast-check), i18n checks, a backend security scan and a Playwright end-to-end smoke test.
+## Status
 
-## Durum
+In active development. The game, the content system and the optional online layer (parent-approved sharing, visitor book, weekly showcase) are in the codebase. Design and planning documents live in `docs/`.
 
-Aktif geliştirme. Oyun, içerik sistemi ve isteğe bağlı çevrim içi katman (ebeveyn onaylı paylaşım, ziyaretçi defteri, haftalık vitrin) kodda var. Tasarım ve plan dokümanları `docs/` klasöründe.
+## Tech stack
 
-## Teknoloji
+- **Language:** TypeScript (strict), pnpm workspace
+- **3D rendering:** Babylon.js with procedural geometry (no stock art, no emoji)
+- **UI:** Svelte
+- **Mobile:** Capacitor (iOS + Android)
+- **Backend (optional):** Firebase Functions + Firestore; 1.0 is offline
+- **Validation:** Zod schemas; save format built on MessagePack + fflate
+- **Testing:** Vitest, fast-check (property-based tests), Playwright (end-to-end)
 
-- **Dil:** TypeScript (strict), pnpm workspace
-- **3B çizim:** Babylon.js, prosedürel geometri (stok görsel ve emoji yok)
-- **Arayüz:** Svelte
-- **Mobil:** Capacitor (iOS + Android)
-- **Arka uç (isteğe bağlı):** Firebase Functions + Firestore; 1.0 çevrimdışıdır
-- **Doğrulama:** Zod şemaları, MessagePack + fflate ile kayıt biçimi
-- **Test:** Vitest, fast-check (özellik tabanlı test), Playwright (uçtan uca)
-
-## Yapı
+## Repository layout
 
 ```
 apps/
-  game      Oyunun kendisi (Babylon.js + Svelte + Capacitor)
-  server    Firebase Functions arka ucu
-  admin     Moderasyon aracı
-  spike     Teknoloji denemesi
+  game      The game itself (Babylon.js + Svelte + Capacitor)
+  server    Firebase Functions backend
+  admin     Moderation tool
+  spike     Technology prototype
 packages/
-  core      Oyun mantığı, kayıt, durum (ortamdan bağımsız)
-  schema    Zod veri şemaları
-  content   Oyun içeriği tanımları ve derleyicisi
-  render    3B sahne ve çizim
-  geo       Prosedürel geometri
-  character Karakter üretimi
-  ui        Svelte arayüz bileşenleri
-  i18n      Dil paketleri (ICU mesaj biçimi)
+  core      Game logic, saves and state (environment-agnostic)
+  schema    Zod data schemas
+  content   Game content definitions and compiler
+  render    3D scene and rendering
+  geo       Procedural geometry
+  character Character generation
+  ui        Svelte UI components
+  i18n      Language packs (ICU message format)
   audio, input, platform, services, services-firebase, testkit
-docs/       Ana plan ve 70+ bölümlük üretim dokümanı
+tools/
+  content-gen, econ-sim, geo-studio, icon-forge
+docs/       Master plan and a 60+ chapter production design document
 ```
 
-Katman kuralları `dependency-cruiser` ile denetlenir: `core` paketi tarayıcıya ve platforma bağlı olamaz.
+Layer rules are enforced with `dependency-cruiser`: the `core` package cannot depend on the browser or the platform.
 
-## Çalıştırma
+## Getting started
 
 ```sh
 pnpm install
@@ -49,28 +49,30 @@ pnpm content:build
 pnpm --filter @minik/game dev
 ```
 
-## Denetimler
+## Checks
 
 ```sh
-pnpm typecheck      # tip denetimi
-pnpm lint           # ESLint + katman kuralları + sembol ve ikon denetimi
-pnpm test           # birim ve özellik testleri
-pnpm i18n:check     # dil paketi denetimi
-pnpm e2e:smoke      # Playwright duman testi
+pnpm typecheck      # type checking
+pnpm lint           # ESLint + layer rules + symbol and icon checks
+pnpm test           # unit and property-based tests
+pnpm i18n:check     # language pack checks
+pnpm e2e:smoke      # Playwright smoke test
 ```
 
-CI (`.github/workflows/ci.yml`) bunların hepsini, ek olarak kapsam kilidi, SDK taraması ve arka uç güvenlik taramasını her push'ta çalıştırır.
+CI (`.github/workflows/ci.yml`) runs all of these on every push, plus the scope lock check, the SDK scan and the backend security scan.
 
-## Kilit kararlar
+## Key decisions
 
-- 1.0 tamamen çevrimdışı; hesap, bulut kayıt ve veri toplama yok. Çevrim içi katman yalnızca ebeveyn onayıyla ve çocuk korumalı açılır.
-- Zamanlayıcı yok: inşaat, yükseltme, zanaat ve araştırma anında olur.
-- Oyunun tamamı ikon, animasyon ve sesle anlaşılır; tüm görseller prosedürel geometriden üretilir.
-- 1.0 yalnızca Türkçe; i18n altyapısı ilk günden hazır (yeni dil = yeni klasör).
-- Ödeme: iOS StoreKit 2, Android Google Play Billing; yalnızca tüketilmeyen ürünler, ebeveyn kapısı arkasında.
-- Analitik, reklam ve çökme raporlama SDK'sı yok (CI denetler).
+- 1.0 is fully offline: no accounts, no cloud saves, no data collection. The online layer turns on only with parental consent and child-safety protections.
+- No timers: building, upgrades, crafting and research happen instantly.
+- The whole game is understandable through icons, animation and sound; all visuals are generated from procedural geometry.
+- 1.0 ships in Turkish only; the i18n infrastructure is ready from day one (a new language is a new folder).
+- Payments: iOS StoreKit 2 and Google Play Billing; non-consumable products only, behind a parental gate.
+- No analytics, ad or crash-reporting SDKs (enforced in CI).
 
-## Dokümanlar
+## Documentation
 
-- `docs/00-ana-plan.md`: kilitlenen kararlar, sistem iskeleti, teknik mimari, fazlar
-- `docs/01-…`: her sistemin ayrıntılı üretim dokümanı
+- `docs/00-master-plan.md`: locked decisions, system skeleton, technical architecture, phases
+- `docs/01-executive-summary.md` to `docs/66-1.0-work-packages.md`: detailed production design for every system
+- `docs/adr/`: architecture decision records
+- `docs/backend/` and `docs/store/`: backend compliance and store release documents

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ParentGate, type GateToken } from "../parent-gate";
 
-// Capacitor eklentisi sahte: köprü çağrıları kaydedilir, yanıtlar teste göre ayarlanır.
+// The Capacitor plugin is fake: bridge calls are recorded and responses are set per test.
 const plugin = vi.hoisted(() => ({
   isAvailable: vi.fn(),
   getProducts: vi.fn(),
@@ -116,7 +116,7 @@ describe("NativeIap ebeveyn kapısı belirteci", () => {
     plugin.purchase.mockImplementationOnce(() => new Promise((r) => (release = r)));
     const second = gateToken().token;
     const first = iap.purchase("iap.pack.founder_01", second);
-    // İlk çağrı sürerken ikinci çağrı busy olur ve KENDİ belirtecini yakmaz.
+    // While the first call is in flight, a second call gets busy and does NOT burn ITS OWN token.
     expect(await iap.purchase("iap.pack.founder_01", token)).toMatchObject({ ok: false, error: { code: "busy" } });
     release({ result: "cancelled" });
     await first;

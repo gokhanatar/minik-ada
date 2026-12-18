@@ -2,9 +2,9 @@ import { parseAudienceMode, type AudienceMode } from "@minik/schema";
 import type { FirebaseRuntimeConfig } from "../../../../../packages/services-firebase/src/config";
 
 /**
- * Derleme değişkenlerinden Firebase yapılandırması. Eksikse null (çevrim içi katman kurulmaz).
- * Yalnızca TİP içe aktarılır (silinir); SDK'ya bağlanan kod `compose.ts` içinde dinamik yüklenir.
- * Web yapılandırması gizli değildir; koruma Güvenlik Kuralları + App Check'tedir (docs/40 §3.9).
+ * Firebase configuration from build variables. null if incomplete (the online layer is not set up).
+ * Only TYPES are imported (erased); code that connects to the SDK is loaded dynamically in `compose.ts`.
+ * The web configuration is not secret; protection lies in Security Rules + App Check (docs/40 §3.9).
  */
 export type BuildEnv = Readonly<Record<string, string | boolean | undefined>>;
 
@@ -17,7 +17,7 @@ export function readFirebaseConfig(env: BuildEnv): FirebaseRuntimeConfig | null 
   if (!apiKey || !projectId || !appId) return null;
   const emulator = s(env["VITE_FIREBASE_EMULATOR"]) === "1";
   const siteKey = s(env["VITE_APPCHECK_SITE_KEY"]);
-  // Emülatörde yerel sahte belirteç (ağa çıkmaz); gerçek projede reCAPTCHA Enterprise anahtarı ZORUNLU.
+  // On the emulator a local fake token (never hits the network); in a real project the reCAPTCHA Enterprise key is MANDATORY.
   if (!emulator && !siteKey) return null;
   const host = s(env["VITE_FIREBASE_EMULATOR_HOST"]);
   return {
@@ -37,9 +37,9 @@ export function readFirebaseConfig(env: BuildEnv): FirebaseRuntimeConfig | null 
 const b64url = (o: unknown): string => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 /**
- * YALNIZCA emülatör: ağa çıkmayan, imzasız JWT biçimli App Check belirteci (emülatör imzayı doğrulamaz, yalnızca belirtecin varlığını
- * ister). Gerçek projede kullanılmaz (`readFirebaseConfig` yalnız `VITE_FIREBASE_EMULATOR=1` iken seçer); gerçek App Check
- * hata ayıklama sağlayıcısı dış ağa çıkardı, e2e'de dış istek sıfır olmalıdır.
+ * Emulator ONLY: an unsigned, JWT-shaped App Check token that never hits the network (the emulator does not verify the signature, it only requires
+ * the token to be present). Never used in a real project (`readFirebaseConfig` picks it only when `VITE_FIREBASE_EMULATOR=1`); the real App Check
+ * debug provider would hit the external network, and e2e must make zero external requests.
  */
 export function emulatorAppCheckToken(projectId: string, nowMs: number): { token: string; expireTimeMillis: number } {
   const now = Math.floor(nowMs / 1000);
@@ -50,7 +50,7 @@ export function emulatorAppCheckToken(projectId: string, nowMs: number): { token
 export const cdnBase = (env: BuildEnv): string => s(env["VITE_CONTENT_CDN"]).replace(/\/+$/, "");
 
 /**
- * Kitle kipi (ADR 0010): `VITE_AUDIENCE_MODE` = "mixed" (varsayılan) | "kids" (Kids Category: yaş ekranı atlanır, herkese 13
- * altı kuralları). Ayrıştırma tek yerdedir (`parseAudienceMode`, sunucu `MINIK_AUDIENCE_MODE` ile aynı); tanınmayan değer `kids`.
+ * Audience mode (ADR 0010): `VITE_AUDIENCE_MODE` = "mixed" (default) | "kids" (Kids Category: the age screen is skipped, under-13
+ * rules for everyone). Parsing lives in one place (`parseAudienceMode`, same as the server's `MINIK_AUDIENCE_MODE`); an unrecognized value means `kids`.
  */
 export const readAudienceMode = (env: BuildEnv): AudienceMode => parseAudienceMode(env["VITE_AUDIENCE_MODE"]);

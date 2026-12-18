@@ -3,9 +3,9 @@ import { boot, closePanels, expectPanel, GATE_DIALOG, richStart, root, typeGateA
 import { befriend, DISCOVER, EMULATOR, expectCleanOnline, grantConsentAsAdult, grantConsentViaParentArea, myPlayerId, newActor, newModerator, openDiscover, openPublish, openShowcase, openWorldFriends, PUBLISH, seedCuratedPlan, seedPlan, SHOWCASE, watchFailedResponses } from "./helpers/online";
 
 /**
- * Çevrim içi katman, haftalık tema vitrini + Keşfet + rafa al (B5; ADR 0010).
- * UÇTAN UCA: tarayıcıdaki oyun <-> Firebase emülatörü (Auth, Functions, Firestore, Storage); GERÇEK Firebase yok. Yalnızca emülatörle koşar:
- * `pnpm --filter @minik/server test:e2e-online`. Puan, sıralama, oy sayısı YOK: arayüzde sayı olarak hiçbir tepki gösterilmez. Karar SUNUCUDADIR.
+ * Online layer, weekly theme showcase + Discover + save to shelf (B5; ADR 0010).
+ * END TO END: the game in the browser <-> Firebase emulator (Auth, Functions, Firestore, Storage); NO real Firebase. Runs only with the emulator:
+ * `pnpm --filter @minik/server test:e2e-online`. NO scores, rankings or vote counts: the UI never shows any reaction as a number. The decision is made ON THE SERVER.
  */
 test.skip(!EMULATOR, "Firebase emülatörü gerekir: pnpm --filter @minik/server test:e2e-online");
 test.skip(process.env["MINIK_E2E_AUDIENCE"] === "kids", "karma kitle akışı");
@@ -23,7 +23,7 @@ async function startChild(page: Page, baseURL: string | undefined) {
 
 const entry = (page: Page, id?: string) => page.locator(id ? `${SHOWCASE} [data-showcase-entry="${id}"]` : `${SHOWCASE} [data-week-list] [data-showcase-entry]`);
 
-/** Yerel planı yayınla (13 altı: ebeveyn kapısı) ve yayında olmasını bekle; plan kimliğini döner. */
+/** Publish the local blueprint (under 13: parent gate) and wait until it is live; returns the blueprint ID. */
 async function publishOwnPlan(page: Page): Promise<string> {
   const bp = await seedPlan(page);
   await openPublish(page);
@@ -49,12 +49,12 @@ test.describe("çevrim içi: haftalık vitrin (emülatör)", () => {
 
     await openShowcase(page);
     await expect(page.locator(SHOWCASE)).toHaveAttribute("data-enabled", "true");
-    // Bu haftanın teması (çevrimdışı listeyle aynı çözüm) görünür; boş vitrin ipucu çıkar.
+    // This week's theme (resolved the same way as the offline list) is visible; the empty showcase hint appears.
     await expect(page.locator(`${SHOWCASE} [data-theme-key]`)).not.toHaveAttribute("data-theme-key", "");
     await expect(page.locator(`${SHOWCASE} [data-empty="week"]`)).toBeVisible();
     await page.locator(`${SHOWCASE} [data-send] [data-icon="icon.world.plan"]`).click();
     await page.locator(`${SHOWCASE} [data-candidate="${planId}"]`).click();
-    // 13 altı: ebeveyn kapısı; geçilmeden gönderim olmaz.
+    // Under 13: parent gate; nothing is submitted until it is passed.
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
     expect(((await friend.call("showcaseList", { scope: "week" })).items as unknown[]).length).toBe(0);
     await typeGateAnswer(page, GATE_DIALOG);
@@ -64,23 +64,23 @@ test.describe("çevrim içi: haftalık vitrin (emülatör)", () => {
     await expect(entry(page, entryId)).toHaveAttribute("data-status", "approved");
     await expect(entry(page, entryId)).toHaveAttribute("data-mine", "true");
 
-    // Sunucu gerçeği: arkadaşı (ayrı ebeveyn) görür; kart amblem + kapalı küme ad.
+    // Server truth: the friend (separate parent) sees it; card emblem + closed-set name.
     const seen = (await friend.call("showcaseList", { scope: "week" })).items as Array<{ entryId: string; ownerId: string; kind: string; planId: string; owner: { emblem: number[] } }>;
     expect(seen.map((i) => [i.entryId, i.kind, i.planId])).toEqual([[entryId, "plan", planId]]);
     expect(seen[0]!.ownerId).toBe(await myPlayerId(page));
     for (const k of Object.keys(seen[0]!)) expect(["rank", "score", "votes", "likes", "count", "points"]).not.toContain(k);
-    // Yabancı (arkadaş olmayan) çocuk görmez.
+    // A stranger (non-friend) child does not see it.
     const stranger = await newActor({ ageBand: "under_13" });
     expect(((await stranger.call("showcaseList", { scope: "week" })).items as unknown[]).length).toBe(0);
 
-    // Arkadaş hazır çıkartma bırakır; sahibi yalnız TÜRÜ görür (sayı yok).
+    // The friend leaves a preset sticker; the owner sees only the KIND (no count).
     await friend.call("showcaseReact", { entryId, sticker: 2 });
     await friend.call("showcaseReact", { entryId, sticker: 5 });
     await page.locator(`${SHOWCASE} [data-icon="icon.act.recent"]`).click();
     await expect(entry(page, entryId).locator("[data-received]")).toHaveAttribute("data-received", "5", { timeout: 30_000 });
     await expect(page.locator(SHOWCASE)).not.toContainText(/oy|puan|sıra/i);
 
-    // Geri çek: anında; arkadaş artık görmez.
+    // Withdraw: immediate; the friend no longer sees it.
     await entry(page, entryId).locator('[data-icon="icon.act.delete"]').click();
     await expect(entry(page)).toHaveCount(0);
     expect(((await friend.call("showcaseList", { scope: "week" })).items as unknown[]).length).toBe(0);
@@ -108,7 +108,7 @@ test.describe("çevrim içi: haftalık vitrin (emülatör)", () => {
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
     expect(uploads.filter((u) => u.name.startsWith("showcase-incoming/"))).toEqual([]);
     await typeGateAnswer(page, GATE_DIALOG);
-    // Vitrin paneli otomatik açılır; öğe bekliyor (fotoğraf HER ZAMAN insan incelemesinden geçer).
+    // The showcase panel opens automatically; the item is pending (photos ALWAYS go through human review).
     await expect(page.locator(SHOWCASE)).toBeVisible({ timeout: 60_000 });
     await expect(entry(page)).toHaveCount(1, { timeout: 30_000 });
     const entryId = (await entry(page).getAttribute("data-showcase-entry"))!;
@@ -116,18 +116,18 @@ test.describe("çevrim içi: haftalık vitrin (emülatör)", () => {
     await expect(entry(page, entryId)).toHaveAttribute("data-status", "pending", { timeout: 30_000 });
     expect(((await friend.call("showcaseList", { scope: "week" })).items as unknown[]).length).toBe(0);
 
-    // Yalnızca fotoğraf yüklendi: JPEG yolu, ≤ 192 KB; plan dosyası/küçük resim yok.
+    // Only the photo was uploaded: JPEG path, <= 192 KB; no blueprint file/thumbnail.
     const sent = uploads.filter((u) => u.name.startsWith("showcase-incoming/"));
     expect(sent.map((u) => u.name)).toEqual([`showcase-incoming/${await myPlayerId(page)}/${entryId}.jpg`]);
     expect(sent[0]!.size).toBeLessThanOrEqual(192 * 1024 + 2048);
     expect(uploads.filter((u) => u.name.startsWith("plans-incoming/") || /thumb|\.png$|\.webp$/i.test(u.name))).toEqual([]);
 
-    // Moderatör onaylar -> panel yoklar -> yayında; arkadaş görür.
+    // Moderator approves -> panel polls -> live; the friend sees it.
     expect(await mod.call("moderationDecide", { itemId: `showcase_${entryId}`, decision: "approve", rule: "ok" })).toEqual({ status: "approved" });
     await expect(entry(page, entryId)).toHaveAttribute("data-status", "approved", { timeout: 30_000 });
     const seen = (await friend.call("showcaseList", { scope: "week" })).items as Array<{ entryId: string; kind: string }>;
     expect(seen.map((i) => [i.entryId, i.kind])).toEqual([[entryId, "photo"]]);
-    // Fotoğraf arkadaş okuma kuralıyla iner; küçük resim yerine gerçek görüntü (nesne adresi) bağlanır.
+    // The photo is downloaded under the friend read rule; the real image (object URL) is bound instead of the thumbnail.
     await expect(entry(page, entryId).locator("img")).toHaveCount(1, { timeout: 30_000 });
     await closePanels(page);
     expectCleanOnline(s, page);
@@ -142,7 +142,7 @@ test.describe("çevrim içi: haftalık vitrin (emülatör)", () => {
     const okPhoto = await friend.uploadPhoto();
     const exifPhoto = await friend.uploadPhoto({ kind: "exif" });
 
-    // EXIF'li dosya sunucuda reddedilir; onaylanmayan öğe bana görünmez.
+    // A file with EXIF is rejected on the server; an unapproved item is not visible to me.
     const mine = (await friend.call("showcaseList", { scope: "mine" })).items as Array<{ entryId: string; status: string; reason?: string }>;
     expect(mine.find((i) => i.entryId === exifPhoto)).toMatchObject({ status: "rejected", reason: "plan" });
     expect(mine.find((i) => i.entryId === okPhoto)).toMatchObject({ status: "pending" });
@@ -152,11 +152,11 @@ test.describe("çevrim içi: haftalık vitrin (emülatör)", () => {
     await page.locator(`${SHOWCASE} [data-icon="icon.act.recent"]`).click();
     await expect(entry(page, okPhoto)).toHaveCount(1, { timeout: 30_000 });
     await expect(entry(page, okPhoto)).toHaveAttribute("data-mine", "false");
-    // Hazır çıkartma bırak: seçici açılır, bir çıkartma seçilir; sayı gösterilmez.
+    // Leave a preset sticker: the picker opens, a sticker is chosen; no count is shown.
     await entry(page, okPhoto).locator('[data-act="sticker"]').click();
     await entry(page, okPhoto).locator('[role="group"] button').nth(3).click();
     await expect.poll(async () => ((await friend.call("showcaseList", { scope: "mine" })).items as Array<{ entryId: string; received?: number[] }>).find((i) => i.entryId === okPhoto)?.received).toEqual([3]);
-    // Raporla: rapor paneli açılır (ebeveyn kapısı yok).
+    // Report: the report panel opens (no parent gate).
     await entry(page, okPhoto).locator('[data-icon="icon.place.warning"]').click();
     await expect(page.locator('[data-online="report"]')).toBeVisible();
     await expect(page.locator(GATE_DIALOG)).toHaveCount(0);
@@ -183,12 +183,12 @@ test.describe("çevrim içi: Keşfet ve rafa al (emülatör)", () => {
     await expect(item(kidPlan)).toHaveCount(1);
     await expect(item(kidPlan)).toHaveAttribute("data-curated", "true");
     await expect(item(friendPlan)).toHaveAttribute("data-friend", "true");
-    // Çocuğa uygun işaretli olmayan küratörlü içerik 13 altına HİÇ gelmez.
+    // Curated content not marked as suitable for children NEVER reaches under-13s.
     await expect(item(adultOnly)).toHaveCount(0);
-    // Arama kutusu yok: yazı girişi yalnızca kategori düğmeleridir.
+    // No search box: the only input is the category buttons.
     await expect(page.locator(`${DISCOVER} input, ${DISCOVER} textarea`)).toHaveCount(0);
-    // Kategori ile göz at.
-    await page.locator(`${DISCOVER} [data-categories] button`).nth(3).click(); // lights (hepsi, home, nature, lights, ...)
+    // Browse by category.
+    await page.locator(`${DISCOVER} [data-categories] button`).nth(3).click(); // lights ("hepsi" (all), home, nature, lights, ...)
     await expect(page.locator(DISCOVER)).toHaveAttribute("data-category", "lights");
     await expect(item(friendPlan)).toHaveCount(1);
     await expect(item(kidPlan)).toHaveCount(0);
@@ -196,7 +196,7 @@ test.describe("çevrim içi: Keşfet ve rafa al (emülatör)", () => {
     await expect(page.locator(DISCOVER)).toHaveAttribute("data-category", "");
     await expect(item(kidPlan)).toHaveCount(1);
 
-    // Rafa al: ebeveyn kapısı; küratörlü plan kaynak amblemsiz, arkadaş planı arkadaşın amblemiyle.
+    // Save to shelf: parent gate; a curated blueprint has no source emblem, a friend's blueprint carries the friend's emblem.
     await item(friendPlan).locator('[data-icon="icon.world.paste"]').click();
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
     expect(await root(page, (r) => r.blueprints.length as number)).toBe(before);
@@ -205,19 +205,19 @@ test.describe("çevrim içi: Keşfet ve rafa al (emülatör)", () => {
     await expect.poll(() => root(page, (r) => r.blueprints.length as number)).toBe(before + 1);
     const imported = await root(page, (r) => r.blueprints[r.blueprints.length - 1] as { origin: { kind: string; from?: number[] } });
     expect(imported.origin).toMatchObject({ kind: "import", from: [4, 5, 6] });
-    // Aynı içerik zaten rafta: ikinci rafa al kopya oluşturmaz (duplicate), öğe "rafta".
+    // The same content is already on the shelf: a second save does not create a copy (duplicate); the item is "on shelf".
     await item(kidPlan).locator('[data-icon="icon.world.paste"]').click();
     await typeGateAnswer(page, GATE_DIALOG);
     await expect(page.locator(`${DISCOVER} [data-note="duplicate"]`)).toBeVisible({ timeout: 30_000 });
     expect(await root(page, (r) => r.blueprints.length as number)).toBe(before + 1);
 
-    // Raporla: rapor paneli (ebeveyn kapısı yok).
+    // Report: report panel (no parent gate).
     await item(friendPlan).locator('[data-icon="icon.place.warning"]').click();
     await expect(page.locator('[data-online="report"]')).toBeVisible();
     await expect(page.locator(GATE_DIALOG)).toHaveCount(0);
     await closePanels(page);
 
-    // Dünya > Planlar: kaynak amblemi (3 nokta) görünür.
+    // World > Blueprints: the source emblem (3 dots) is visible.
     await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
     await expectPanel(page, "world");
     await page.locator('.minik-ui .world .tabs [data-icon="icon.world.plan"]').click();
@@ -279,7 +279,7 @@ test.describe("çevrim içi: plan durumu 'inceleniyor' ve kalıcı küçük resi
     await expect(page.locator(`${PUBLISH} [data-published="${id}"]`)).toHaveAttribute("data-uploading", "false", { timeout: 30_000 });
     await mod.call("moderationDecide", { itemId: `plan_${id}`, decision: "severe", rule: "offensive" });
     await expect(page.locator(`${PUBLISH} [data-published="${id}"]`)).toHaveAttribute("data-status", "reviewing", { timeout: 30_000 });
-    // Küçük resim yerel önbellekte kalıcı: depolamada plan kimliğiyle kayıt var.
+    // The thumbnail persists in the local cache: storage has an entry under the blueprint ID.
     const stored = await page.evaluate(() => localStorage.getItem("minik.online.pubthumbs"));
     expect(stored).not.toBeNull();
     expect(Object.keys(JSON.parse(stored!) as Record<string, unknown>)).toContain(id);

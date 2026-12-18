@@ -5,7 +5,7 @@ import { checkNameServer } from "../pure/moderation";
 import type { AccountDoc, ConsentDoc, IslandMetaDoc, PlayerDoc, ProfileCard } from "../types";
 import { bandOf, idempotent, paths, type Env } from "./common";
 
-/** Auth `onCreate`: hesap belgesi. Profil yok; ebeveyn onayiyla `profileCreate` ile gelir (docs/40 s3.2). */
+/** Auth `onCreate`: account document. No profile; it arrives via `profileCreate` with parental consent (docs/40 s3.2). */
 export async function onUserCreate(env: Env, input: { uid: string; locale?: string; policyVersion?: string }): Promise<void> {
   const { db, clock } = env.deps;
   const path = paths.account(input.uid);
@@ -24,7 +24,7 @@ export async function onUserCreate(env: Env, input: { uid: string; locale?: stri
 
 export interface ProfileCreateInput {
   requestId: string;
-  /** Yerel profilin UUID v4 `playerId`'si: 1.5'te hesaba bagli ayni kimlik (plan s7.10). */
+  /** The local profile's UUID v4 `playerId`: in 1.5 the same identity linked to the account (plan s7.10). */
   playerId: string;
   ageBand: string;
   nick: { adjId: string; nounId: string };
@@ -40,7 +40,7 @@ interface WordPicker {
   nouns?: string[];
 }
 
-/** Takma ad serbest metin degil, kelime secici kimligidir (docs/29 s3.7). */
+/** The nickname is not free text; it is a word picker ID (docs/29 s3.7). */
 export function validNick(env: Env, nick: { adjId: string; nounId: string }): boolean {
   const wp = env.content.rule<WordPicker>("word-picker");
   return !!wp && (wp.adjectives ?? []).includes(nick.adjId) && (wp.nouns ?? []).includes(nick.nounId);
@@ -55,9 +55,9 @@ interface ProfileFields {
 }
 
 /**
- * Profil alanlari dogrulamasi (profileCreate ve accountLink ortak). Takma ad kurali yas bandina baglidir (ADR 0010):
- * 13 alti ve 13-17 kapali kume (kelime secici); yalnizca yetiskin serbest metin verebilir ve metin ad suzgecinden gecer.
- * `kids` kipinde beyan edilen bant yok sayilir (hepsi `under_13`), dolayisiyla serbest metin hic kabul edilmez.
+ * Profile field validation (shared by profileCreate and accountLink). The nickname rule depends on the age band (ADR 0010):
+ * under-13 and 13-17 use a closed set (word picker); only adults may give free text, and the text goes through the name filter.
+ * In `kids` mode the declared band is ignored (all `under_13`), so free text is never accepted.
  */
 function checkProfileFields(env: Env, p: ProfileFields): Res<void> {
   if (!(AGE_BANDS as readonly string[]).includes(p.ageBand)) return fail("bad_age_band");
@@ -72,17 +72,17 @@ function checkProfileFields(env: Env, p: ProfileFields): Res<void> {
   return ok(undefined);
 }
 
-/** `players/{playerId}` + profil karti + onay belgesi + hesap listesi (tek islem). Cagiran limit/varlik denetimini yapmis olmali. */
+/** `players/{playerId}` + profile card + consent document + account list (single transaction). The caller must have done the limit/existence check. */
 async function createPlayer(env: Env, uid: string, acc: AccountDoc, pid: string, p: ProfileFields): Promise<void> {
   const { db, clock } = env.deps;
   const now = clock.nowMs();
   const player: PlayerDoc = {
     ownerUid: uid,
-    // `kids` kipinde herkes 13 alti olarak kaydedilir (sunucu otoriter; ADR 0010 madde 6).
+    // In `kids` mode everyone is registered as under 13 (server-authoritative; ADR 0010 item 6).
     ageBand: bandOf(env, { ageBand: p.ageBand as AgeBand }),
     createdAt: now,
     trust: "plausible",
-    // `adult` secimi dogrulanmadan kesif/yayin acmaz (docs/29 s3.6 adim 5): bayrak dogrulama sonucunda acilir.
+    // Choosing `adult` does not open discover/publishing without verification (docs/29 s3.6 step 5): the flag opens as a result of verification.
     flags: { adultVerified: false },
     visibility: "private",
     ...(p.country ? { country: p.country } : {}),
@@ -114,7 +114,7 @@ export async function profileCreate(env: Env, caller: Caller, input: ProfileCrea
   });
 }
 
-/** 32 onaltilik karakterden UUID v4 bicimi (surum/varyant bitleri yazilir). */
+/** UUID v4 format from 32 hex characters (version/variant bits are written). */
 function uuidV4(hex: string): string {
   const h = hex.padEnd(32, "0").slice(0, 32);
   const variant = ((parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16);
@@ -122,10 +122,10 @@ function uuidV4(hex: string): string {
 }
 
 /**
- * Hesap baglama (docs/40 s3.2 adim 3): `{playerId, deviceId, saveMeta}` -> `LinkOutcome`.
- * `players/{playerId}` yoksa olusturur; var ve ayni `uid` ise ikinci cihaz (`hadCloudSave`); baska `uid`'ye
- * aitse kimlik cakismasi: yeni `playerId` uretir (`rekeyed: true`). Yeni profil olusturmak icin `profile` gerekir
- * (docs/40 bu alanlar konusunda sessizdi; sunucu bicimi esas alindi).
+ * Account linking (docs/40 s3.2 step 3): `{playerId, deviceId, saveMeta}` -> `LinkOutcome`.
+ * Creates `players/{playerId}` if missing; if it exists with the same `uid`, it is a second device (`hadCloudSave`); if it belongs
+ * to another `uid`, it is an identity collision: a new `playerId` is generated (`rekeyed: true`). Creating a new profile requires `profile`
+ * (docs/40 was silent on these fields; the server format was taken as authoritative).
  */
 export async function accountLink(env: Env, caller: Caller, raw: unknown): Promise<Res<AccountLinkResponse>> {
   const { db, ids } = env.deps;
@@ -146,7 +146,7 @@ export async function accountLink(env: Env, caller: Caller, raw: unknown): Promi
       const save = await db.get(paths.saveMeta(input.playerId));
       return ok({ playerId: input.playerId, rekeyed: false, hadCloudSave: save !== undefined });
     }
-    // Yeni profil (kayit yok) ya da kimlik cakismasi (baska hesaba ait): olusturmak icin profil alanlari gerekir.
+    // New profile (no entry) or identity collision (belongs to another account): profile fields are required to create it.
     if (!input.profile) return fail("profile_required");
     if (acc.profiles.length >= LIMITS.profilesPerAccount) return fail("profile_limit");
     const rekeyed = existing !== undefined;
@@ -156,7 +156,7 @@ export async function accountLink(env: Env, caller: Caller, raw: unknown): Promi
   });
 }
 
-/** Aktif profil secimi -> ozel talepler (`pid`, `ab`). Kurallar bunlari okur; yaş bandi degisince token iptal edilir. */
+/** Active profile selection -> custom claims (`pid`, `ab`). The rules read these; the token is revoked when the age band changes. */
 export async function profileClaims(env: Env, caller: Caller, playerId: string): Promise<Res<{ pid: string; ab: AgeBand }>> {
   if (!caller.appCheck) return fail("app_check_required");
   const p = await env.deps.db.get<PlayerDoc>(paths.player(playerId));
@@ -171,31 +171,31 @@ export interface ConsentChange {
   method: string;
   policyVersion: string;
   adultVerified?: boolean;
-  /** VPC webhook'u: `denied` -> `none`. Verilmezse `approved`. */
+  /** VPC webhook: `denied` -> `none`. If not given, `approved`. */
   outcome?: "approved" | "denied" | undefined;
-  /** VPC oturumu; verilmisse bekleyen oturumla ayni olmalidir. */
+  /** VPC session; if given, it must match the pending session. */
   sessionId?: string | undefined;
 }
 
 /**
- * Dogrulanabilir ebeveyn onayi sonucu (VPC saglayicisi webhook'u; imza `functions/index.ts` + `vpc/provider.ts`'te dogrulanir).
- * Bekleyen bir oturum varsa `sessionId` ona esit olmalidir (aksi `session_mismatch`). Yalnizca sunucu yazar.
+ * Verifiable parental consent result (VPC provider webhook; the signature is verified in `functions/index.ts` + `vpc/provider.ts`).
+ * If there is a pending session, `sessionId` must equal it (otherwise `session_mismatch`). Only the server writes.
  */
 export async function consentGrant(env: Env, c: ConsentChange): Promise<Res<void>> {
   const { db, clock } = env.deps;
   const p = await db.get<PlayerDoc>(paths.player(c.playerId));
   if (!p || p.ownerUid !== c.uid) return fail("not_owner");
   const prev = await db.get<ConsentDoc>(paths.consent(c.uid, c.playerId));
-  // Oturum kimligi verilmisse bekleyen oturumla AYNI olmali: iptalden sonra gelen eski olay onayi geri veremez.
+  // If a session ID is given it must be THE SAME as the pending session: a stale event arriving after cancellation cannot restore consent.
   if (c.sessionId !== undefined && prev?.vpcSessionId !== c.sessionId) return fail("session_mismatch");
-  // Bekleyen oturum alanlari her sonucta temizlenir.
+  // The pending session fields are cleared on every outcome.
   const stripVpc = (d: ConsentDoc): ConsentDoc => {
     const { vpcSessionId: _s, vpcExpiresAt: _e, vpcUrl: _u, requested: _r, ...rest } = d;
     return rest;
   };
   if (c.outcome === "denied") {
-    // Ebeveyn reddetti/dogrulama basarisiz: hicbir yeni kapsam acilmaz. Verilmis onay (yukseltme reddi) oldugu gibi kalir;
-    // aksi halde durum `none`e doner.
+    // The parent rejected / verification failed: no new scope opens. Consent already granted (upgrade rejection) stays as is;
+    // otherwise the state returns to `none`.
     if (prev?.state === "granted") {
       await db.set(paths.consent(c.uid, c.playerId), stripVpc(prev));
       return ok(undefined);
@@ -205,7 +205,7 @@ export async function consentGrant(env: Env, c: ConsentChange): Promise<Res<void
   }
   const incoming: Partial<Record<ConsentFeature, boolean>> = {};
   for (const f of CONSENT_FEATURES) incoming[f] = c.features[f] === true;
-  // Yukseltme (verilmis onayin ustune yeni kapsam): onceki kapsamlar korunur, dogrulananlar eklenir.
+  // Upgrade (new scope on top of granted consent): previous scopes are kept, verified ones are added.
   const keep = prev?.state === "granted" ? prev : undefined;
   const features: Partial<Record<ConsentFeature, boolean>> = {};
   const approved: Partial<Record<ConsentFeature, boolean>> = {};
@@ -220,9 +220,9 @@ export async function consentGrant(env: Env, c: ConsentChange): Promise<Res<void
 }
 
 /**
- * Bekleyen VPC oturumunu saglayiciya SORAR (webhook gecikirse ya da emulatorde sahte dogrulama icin). Sonuc webhook ile
- * AYNI yoldan uygulanir (`consentGrant`); saglayici hata verirse hicbir sey degismez. Saglayicinin "expired" yaniti yalniz
- * oturum suresi gercekten dolduysa gecerlidir (saglayici bellegi kaybolmus olabilir).
+ * ASKS the provider about the pending VPC session (if the webhook is delayed, or for fake verification on the emulator). The result is applied
+ * through THE SAME path as the webhook (`consentGrant`); if the provider errors, nothing changes. The provider's "expired" answer is valid only
+ * if the session has actually expired (the provider may have lost its memory).
  */
 export async function consentReconcile(env: Env, uid: string, playerId: string): Promise<void> {
   const { db, clock } = env.deps;
@@ -240,7 +240,7 @@ export async function consentReconcile(env: Env, uid: string, playerId: string):
   else if (status === "expired" && (doc.vpcExpiresAt ?? 0) <= clock.nowMs()) await consentGrant(env, { ...base, outcome: "denied" });
 }
 
-/** Onay iptali: gorunurluk kapanir, snapshot ziyaretcilere kapanir; oyun yerelde surer (docs/33 s3.3). */
+/** Consent revocation: visibility turns off, the snapshot is closed to visitors; the game continues locally (docs/33 s3.3). */
 export async function consentRevoke(env: Env, input: { uid: string; playerId: string }): Promise<Res<void>> {
   const { db, clock } = env.deps;
   const p = await db.get<PlayerDoc>(paths.player(input.playerId));
@@ -250,8 +250,8 @@ export async function consentRevoke(env: Env, input: { uid: string; playerId: st
   await db.update(paths.player(input.playerId), { visibility: "private" });
   const isl = await db.get<IslandMetaDoc>(paths.island(input.playerId));
   if (isl) await db.update(paths.island(input.playerId), { visibility: "private", status: "hidden" });
-  // Onay geri cekilince bekleyen arkadaslik istekleri sessizce duser (onaysiz taraf arkadaslik kuramaz; docs/29 s3.12) ve
-  // bu profilin acik ebeveyn kodlari kullanilamaz olur. Mevcut arkadasliklar silinmez (yerel onbellek istemcide silinir).
+  // When consent is withdrawn, pending friend requests silently drop (a side without consent cannot form a friendship; docs/29 s3.12) and
+  // this profile's open parent codes become unusable. Existing friendships are not deleted (the local cache is deleted on the client).
   for (const f of ["fromPlayerId", "toPlayerId"] as const) {
     for (const r of await db.query("friendRequests", [{ field: f, op: "==", value: input.playerId }, { field: "state", op: "==", value: "pending_parent" }], 200)) {
       await db.update(`friendRequests/${r.id}`, { state: "declined" });

@@ -23,9 +23,9 @@ function requirePositive(xs: readonly number[], what: string): void {
 }
 
 /**
- * Pahlı kutu (merkez orijinde). Her kenar `radius` yarıçaplı yayla yuvarlanır; yarıçap
- * en kısa yarı kenarı aşarsa o eksen tam yuvarlak olur. Yüz, kenar şeridi ve köşe
- * sekizdesi ayrı yamalardır; normaller analitik (düzgün ışık, keskin kenar yok).
+ * Beveled box (centered at the origin). Every edge is rounded with an arc of radius `radius`; if the radius
+ * exceeds the shortest half edge, that axis becomes fully round. Faces, edge strips and corner
+ * octants are separate patches; normals are analytic (smooth lighting, no hard edges).
  */
 export function roundedBox(size: Vec3, radius?: number, q?: Q): Mesh {
   requirePositive(size, "roundedBox");
@@ -35,10 +35,10 @@ export function roundedBox(size: Vec3, radius?: number, q?: Q): Mesh {
   const r = Math.min(req, hx, hy, hz);
   const n = bevelSegs(r, det(q));
   const b = new MeshBuilder();
-  // sıkıştırılmış yarıçap = tam yuvarlak eksen; pah denetimi dışında kalır
+  // clamped radius = fully round axis; excluded from the bevel check
   if (r >= req - 1e-12) b.bevelMin = req;
   if (n === 0) {
-    // kaba vekil: düz kutu
+    // coarse proxy: plain box
     const faces: [Vec3, Vec3, Vec3][] = [
       [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
       [[-1, 0, 0], [0, 1, 0], [0, 0, 1]],
@@ -69,7 +69,7 @@ export function roundedBox(size: Vec3, radius?: number, q?: Q): Mesh {
   const pt = (c: Vec3, d: Vec3): Vec3 => [c[0] + r * d[0], c[1] + r * d[1], c[2] + r * d[2]];
   const signs = [-1, 1];
 
-  // 6 düz yüz
+  // 6 flat faces
   for (let ax = 0; ax < 3; ax++) {
     const u = (ax + 1) % 3, w = (ax + 2) % 3;
     if (inner[u]! <= 1e-12 || inner[w]! <= 1e-12) continue;
@@ -87,7 +87,7 @@ export function roundedBox(size: Vec3, radius?: number, q?: Q): Mesh {
       b.quad(corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1));
     }
   }
-  // 12 kenar şeridi (eksen `ax` boyunca uzanır; yay u'dan w'ye)
+  // 12 edge strips (extending along axis `ax`; arc from u to w)
   for (let ax = 0; ax < 3; ax++) {
     if (inner[ax]! <= 1e-12) continue;
     const u = (ax + 1) % 3, w = (ax + 2) % 3;
@@ -112,7 +112,7 @@ export function roundedBox(size: Vec3, radius?: number, q?: Q): Mesh {
       }
     }
   }
-  // 8 köşe sekizdesi (üçgen ızgara, n^2 üçgen)
+  // 8 corner octants (triangle grid, n^2 triangles)
   for (const sx of signs) {
     for (const sy of signs) {
       for (const sz of signs) {
@@ -142,17 +142,17 @@ export function roundedBox(size: Vec3, radius?: number, q?: Q): Mesh {
 }
 
 export interface LatheOpts extends Q {
-  /** Çevre dilimi; verilmezse en büyük yarıçaptan `detail` ile seçilir. */
+  /** Circumferential segments; if not given, chosen from the largest radius by `detail`. */
   readonly segments?: number;
   readonly arcDeg?: number;
   readonly startDeg?: number;
-  /** Açısal dilimlere dönüşümlü renk (bant rengi olmayan bantlarda). */
+  /** Alternating color for angular segments (in bands without a band color). */
   readonly sectors?: { readonly count: number; readonly colors: readonly PaletteColor[] };
-  /** Kısmi dönüşte (arcDeg < 360) uç kesitleri düz kapakla kapat (docs/48 `capStart/capEnd`). */
+  /** On a partial revolution (arcDeg < 360) cap the end sections with flat caps (docs/48 `capStart/capEnd`). */
   readonly caps?: boolean;
 }
 
-/** Torna: (x = yarıçap, y = yükseklik) profili Y ekseni çevresinde döner. */
+/** Lathe: the (x = radius, y = height) profile revolves around the Y axis. */
 export function latheProfile(prof: Profile, opts: LatheOpts = {}): Mesh {
   const pts = prof.pts;
   const maxR = pts.reduce((m, q) => Math.max(m, q.p[0]), 0);
@@ -186,7 +186,7 @@ export function latheProfile(prof: Profile, opts: LatheOpts = {}): Mesh {
     gridSurface(b, pts.length, cols, at, { wrapCols: full });
   }
   if (!full && opts.caps) {
-    // kısmi dönüşte iki uç düzlemi profil çokgeniyle kapatılır (eksen üzerinden kapanır)
+    // on a partial revolution both end planes are capped with the profile polygon (closing through the axis)
     const poly: Vec2[] = pts.map((q) => [Math.max(0, q.p[0]), q.p[1]]);
     const tris = triangulate(poly);
     const capColor = pts.find((q) => q.c)?.c;
@@ -208,8 +208,8 @@ export function lathe(nodes: readonly PNode[], opts: LatheOpts & { round?: numbe
 }
 
 /**
- * Silindir / koni / kesik koni (merkez orijinde, Y ekseni). Taban ve tepe kenarları pahlı.
- * rTop = 0 koni verir.
+ * Cylinder / cone / truncated cone (centered at the origin, Y axis). Base and top edges are beveled.
+ * rTop = 0 gives a cone.
  */
 export function cylinder(rTop: number, rBottom: number, height: number, bevel?: number, q?: Q): Mesh {
   requirePositive([rBottom, height], "cylinder");
@@ -232,7 +232,7 @@ export function sphere(radius: number, q?: Q): Mesh {
   return latheProfile(makeProfile(nodes, { detail: d }), { detail: d, segments: segs });
 }
 
-/** Kapsül: toplam yükseklik `height` (>= 2r), merkez orijinde. */
+/** Capsule: total height `height` (>= 2r), centered at the origin. */
 export function capsule(radius: number, height: number, q?: Q): Mesh {
   requirePositive([radius, height], "capsule");
   const d = det(q);
@@ -250,7 +250,7 @@ function spow(x: number, e: number): number {
   return Math.sign(x) * Math.pow(Math.abs(x), e);
 }
 
-/** Süperelipsoid: e1 enlem, e2 boylam üsleri (1 = elipsoid, < 1 kutumsu, > 1 sivri). */
+/** Superellipsoid: e1 latitude, e2 longitude exponents (1 = ellipsoid, < 1 boxy, > 1 pointy). */
 export function superellipsoid(radii: Vec3, e1: number, e2: number, q?: Q): Mesh {
   requirePositive([...radii, e1, e2], "superellipsoid");
   const d = det(q);
@@ -278,7 +278,7 @@ export function superellipsoid(radii: Vec3, e1: number, e2: number, q?: Q): Mesh
   return b.build();
 }
 
-/** Torus XZ düzleminde (Y ekseni çevresinde). Kısmi yayda uçlar düz kapakla kapanır. */
+/** Torus in the XZ plane (around the Y axis). On a partial arc the ends are closed with flat caps. */
 export function torus(R: number, r: number, arcDeg = 360, q?: Q): Mesh {
   requirePositive([R, r], "torus");
   const d = det(q);
@@ -312,15 +312,15 @@ export function torus(R: number, r: number, arcDeg = 360, q?: Q): Mesh {
 
 export interface SweepOpts extends Q {
   readonly caps?: boolean;
-  /** Yol noktası başına kesit ölçeği. */
+  /** Cross-section scale per path point. */
   readonly scale?: readonly number[];
   readonly up?: Vec3;
   readonly round?: number;
 }
 
 /**
- * Süpürme: kapalı 2B kesit (CCW; x = sağ, y = yukarı) 3B yol boyunca, dönme-en-aza-indiren
- * çerçevelerle (çift yansıma). Kapaklar düz.
+ * Sweep: a closed 2D cross-section (CCW; x = right, y = up) along a 3D path, with rotation-minimizing
+ * frames (double reflection). Flat caps.
  */
 export function sweep(section: readonly PNode[], pathPts: readonly Vec3[], opts: SweepOpts = {}): Mesh {
   if (pathPts.length < 2) throw new GeoError("sweep: yol en az 2 nokta");
@@ -382,13 +382,13 @@ export function sweep(section: readonly PNode[], pathPts: readonly Vec3[], opts:
 
 export interface ExtrudeOpts extends Q {
   readonly bevel?: number;
-  /** Çevre köşe yarıçapı (pahdan büyük tutulur). */
+  /** Perimeter corner radius (kept larger than the bevel). */
   readonly round?: number;
-  /** İç delik çevreleri (pencere, kapı boşluğu); kenarları da pahlanır. Yön fark etmez. */
+  /** Inner hole perimeters (window, door opening); their edges are beveled too. Direction does not matter. */
   readonly holes?: readonly (readonly PNode[])[];
 }
 
-/** Delik çevresi saat yönünde olmalı (sağ taraf = deliğe bakan normal); gerekirse çevrilir. */
+/** A hole perimeter must be clockwise (right side = normal facing the hole); flipped if needed. */
 function holeProfile(nodes: readonly PNode[], opts: { detail: Detail; round: number }): Profile {
   const p = makeProfile(nodes, { closed: true, ...opts });
   if (polygonArea(p.pts.map((q) => q.p)) < 0) return p;
@@ -397,9 +397,9 @@ function holeProfile(nodes: readonly PNode[], opts: { detail: Detail; round: num
 }
 
 /**
- * Pahlı ekstrüzyon: XY düzlemindeki kapalı çevre (CCW) Z boyunca, derinlik merkezli.
- * Ön/arka kenarlar pah yayıyla yan yüze bağlanır; çevre köşeleri de yuvarlanır.
- * `holes` ile delikli levha (pencereli duvar) tek parça üretilir.
+ * Beveled extrusion: a closed perimeter (CCW) in the XY plane along Z, centered in depth.
+ * Front/back edges join the side face with a bevel arc; perimeter corners are rounded too.
+ * With `holes` a perforated plate (wall with windows) is produced as one piece.
  */
 export function extrude(outline: readonly PNode[], depth: number, opts: ExtrudeOpts = {}): Mesh {
   requirePositive([depth], "extrude");
@@ -414,7 +414,7 @@ export function extrude(outline: readonly PNode[], depth: number, opts: ExtrudeO
   const m = bevelSegs(bv, d);
   const b = new MeshBuilder();
   b.bevelMin = Math.min(prof.bevelMin, ...holes.map((q) => q.bevelMin), bv >= req - 1e-12 && bv < h - 1e-12 ? req : Infinity);
-  // derinlik profili: (dışa öteleme, z, yan normal payı, z normal payı)
+  // depth profile: (outward offset, z, side normal share, z normal share)
   const rows: [number, number, number, number][] = [];
   if (m === 0) {
     rows.push([0, h, 1, 0], [0, -h, 1, 0]);
@@ -458,23 +458,23 @@ export function extrude(outline: readonly PNode[], depth: number, opts: ExtrudeO
 export interface WedgeOpts extends Q {
   readonly bevel?: number;
   readonly round?: number;
-  /** Eğimli uçtaki dik dudak yüksekliği (m); sivri uç yerine tombul bitiş ve tam sınır kutusu. */
+  /** Height of the vertical lip at a sloped end (m); a plump finish instead of a sharp tip, and a full bounding box. */
   readonly tip?: number;
-  /** Tepe sırtı düzlüğünün genişliği (m). */
+  /** Width of the flat on the top ridge (m). */
   readonly ridge?: number;
 }
 
 /**
- * Kama (docs/48 §3.2): taban w x d, yükseklik h; sırt x ekseninde `apex` konumunda
- * (0 = -x ucunda dik yüz, 0.5 = ortada, 1 = +x ucunda). Taban y = 0, x/z merkezli.
- * Eğimli uçlar küçük bir dik dudakla, sırt kısa bir düzlükle biter: köşeler geniş açılı kalır,
- * pah yayları sınır kutusunu kemirmez (ızgaraya tam oturur).
+ * Wedge (docs/48 §3.2): base w x d, height h; the ridge on the x axis at position `apex`
+ * (0 = vertical face at the -x end, 0.5 = middle, 1 = at the +x end). Base y = 0, x/z centered.
+ * Sloped ends finish with a small vertical lip and the ridge with a short flat: corners stay at wide angles,
+ * and bevel arcs do not eat into the bounding box (it sits exactly on the grid).
  */
 export function wedge(size: Vec3, apex = 0, opts: WedgeOpts = {}): Mesh {
   requirePositive(size, "wedge");
   const [w, h, dpt] = size;
   const ap = Math.min(1, Math.max(0, apex));
-  // dudak, iki köşe yuvarlamasını taşıyacak boyda (kısa kenarda kıstırılan yay kıl üçgen üretir)
+  // the lip is long enough to carry two corner roundings (an arc clamped on a short edge produces sliver triangles)
   const bevel = opts.bevel ?? BEVEL_MIN;
   const roundEff = Math.max(opts.round ?? bevel * 1.5, Math.min(bevel, dpt / 2) * 1.25);
   const tip = Math.min(h / 2, Math.max(opts.tip ?? 1 / 16, 2 * roundEff + 1e-3));
@@ -495,9 +495,9 @@ export function wedge(size: Vec3, apex = 0, opts: WedgeOpts = {}): Mesh {
 export type ArchKind = "round" | "pointed" | "flat";
 
 export interface ArchOpts extends Q {
-  /** round = yarım daire / elips, pointed = sivri (iki yay), flat = basık (daire parçası). */
+  /** round = semicircle / ellipse, pointed = pointed (two arcs), flat = segmental (circle segment). */
   readonly kind?: ArchKind;
-  /** Ayak (pervaz) yüksekliği: üzengi çizgisi y = legs, taban y = 0. En az 1/16 m (dik dudak). */
+  /** Leg (jamb) height: springing line y = legs, base y = 0. At least 1/16 m (vertical lip). */
   readonly legs?: number;
   readonly bevel?: number;
   readonly round?: number;
@@ -505,18 +505,18 @@ export interface ArchOpts extends Q {
 
 interface ArchCurve {
   readonly pts: Vec2[];
-  /** Eğrinin dış (merkezden uzağa) birim normali; kesin değer, komşu ortalaması değil. */
+  /** Outward (away from the center) unit normal of the curve; the exact value, not a neighbor average. */
   readonly nrm: Vec2[];
   readonly crownCorner: boolean;
 }
 
-/** Kemerin en kısa ayak boyu (m): verilen `legs` bundan kısaysa buna çıkar. */
+/** Shortest leg length of the arch (m): if the given `legs` is shorter, it is raised to this. */
 export function archLegMin(opts: { bevel?: number; round?: number } = {}, depth = Infinity): number {
   const bevel = opts.bevel ?? BEVEL_MIN;
   return 2 * Math.max(opts.round ?? bevel * 1.5, Math.min(bevel, depth / 2) * 1.25);
 }
 
-/** Kemer eğrisi örnekleri: (-s/2, y0) -> tepe -> (s/2, y0); sivri kemerde tepe köşedir. */
+/** Arch curve samples: (-s/2, y0) -> apex -> (s/2, y0); in a pointed arch the apex is a corner. */
 function archCurve(span: number, rise: number, y0: number, kind: ArchKind, detail: Detail): ArchCurve {
   const n = Math.max(4, 2 * Math.ceil(arcSegs(Math.max(span / 2, rise), 180, detail) / 2));
   const pts: Vec2[] = [];
@@ -569,26 +569,26 @@ function archCurve(span: number, rise: number, y0: number, kind: ArchKind, detai
 }
 
 /**
- * Kemer (docs/48 §3.2): açıklık `span`, ok yüksekliği `rise`, halka kalınlığı `thickness`,
- * derinlik `depth` (z, merkezli). Tek pahlı ekstrüzyon; ayaklarıyla birlikte (ayak en az iki köşe
- * yuvarlaması boyu: dik dudak, pah yayının sınır kutusunu kemirmemesi için; `archLegMin`). Taban y = 0, x merkezli. Yarım dairede
- * üzengi geçişi teğettir, diğerlerinde pahlı köşedir. Eğri normalleri kesindir (iç ötelemede
- * kesit kendini kesmesin diye).
+ * Arch (docs/48 §3.2): span `span`, rise `rise`, ring thickness `thickness`,
+ * depth `depth` (z, centered). A single beveled extrusion, legs included (a leg is at least two corner
+ * roundings long: a vertical lip, so the bevel arc does not eat into the bounding box; `archLegMin`). Base y = 0, x centered. For a semicircle
+ * the springing transition is tangent, for the others it is a beveled corner. Curve normals are exact (so the
+ * cross-section does not self-intersect under inward offset).
  */
 export function arch(span: number, rise: number, thickness: number, depth: number, opts: ArchOpts = {}): Mesh {
   requirePositive([span, rise, thickness, depth], "arch");
   const d = det(opts);
   const kind = opts.kind ?? "round";
   const bevel = opts.bevel ?? BEVEL_MIN;
-  // ayak, iki ucundaki köşe yuvarlamasını taşıyacak kadar uzun olmalı (kısa kenarda yarıçap
-  // kıstırılırsa pah ötelemesi kesiti ters çevirir)
+  // the leg must be long enough to carry the corner rounding at both of its ends (if the radius is clamped
+  // on a short edge, the bevel offset flips the cross-section)
   const L = Math.max(archLegMin({ bevel, ...(opts.round !== undefined ? { round: opts.round } : {}) }, depth), opts.legs ?? 0);
   const a = span / 2 + thickness;
   const inner = archCurve(span, rise, L, kind, d);
   const outer = archCurve(span + 2 * thickness, rise + thickness, L, kind, d);
   const tangentSpring = kind === "round";
   const nodes: PNode[] = [[-a, 0], [-span / 2, 0]];
-  // malzemeden dışa bakan normal: iç eğride merkeze doğru, dış eğride merkezden uzağa
+  // normal pointing out of the material: toward the center on the inner curve, away from the center on the outer curve
   const curve = (c: ArchCurve, rev: boolean, sign: 1 | -1) => {
     const idx = c.pts.map((_, i) => i);
     if (rev) idx.reverse();
@@ -608,7 +608,7 @@ export function arch(span: number, rise: number, thickness: number, depth: numbe
   return extrude(nodes, depth, { ...o, ...(opts.bevel !== undefined ? { bevel: opts.bevel } : {}), ...(opts.round !== undefined ? { round: opts.round } : {}) });
 }
 
-/** Düz levha (kağıt sınıfı): çevreden ince ekstrüzyon. */
+/** Flat plate (paper class): thin extrusion from a perimeter. */
 export function plate(outline: readonly PNode[], thickness: number, q?: Q): Mesh {
   return extrude(outline, thickness, { detail: det(q), bevel: Math.max(BEVEL_MIN, thickness / 2), round: Math.max(BEVEL_MIN * 1.5, thickness) });
 }

@@ -10,12 +10,12 @@ import { statusOf, type SupportStatus } from "./support";
 import type { FlatPart } from "./space";
 
 /**
- * Yaratım Editörü çekirdeği (docs/14, docs/15 §3.7–3.13, plan §4): parça grafı, destek,
- * snap, bütçe, sağlık, modüller, Canlandır, bitir/pişirme girdisi.
+ * Creation Editor core (docs/14, docs/15 §3.7–3.13, plan §4): part graph, support,
+ * snap, budget, health, modules, Animate, finish/bake input.
  */
 export const creationHandlers: readonly CommandHandler[] = [...(editHandlers as readonly CommandHandler[]), creationFromPlan as CommandHandler];
 
-/** Parça başına destek durumu (UI mor hayalet ve banner için; türetilmiş). */
+/** Support state per part (for the UI purple ghost and banner; derived). */
 export function creationSupport(root: SaveRoot, content: ContentLookup, c: Creation): Map<number, SupportStatus> {
   const g = graphFor(root, content, c, creationIndex(root));
   const out = new Map<number, SupportStatus>();
@@ -35,13 +35,13 @@ export { MAGNET_DEFAULT, MAGNET_EASY, snapAngle, snapPart, type Magnet, type Sna
 export { bakedHashOf, creationSpace, flattenCreation, mergeBoxes, type CreationSpace, type FlatCreation, type FlatPart } from "./space";
 export { buildGraph, graphSignature, statusOf, summarize, updateGraph, type SupportGraph, type SupportStatus } from "./support";
 
-/** Editördeki parçaların dünya geometrisi (AABB, soketler; pid'e göre sıralı, türetilmiş). */
+/** World geometry of the parts in the editor (AABB, sockets; sorted by pid, derived). */
 export function creationGeoms(root: SaveRoot, content: ContentLookup, c: Creation): PartGeom[] {
   const g = graphFor(root, content, c, creationIndex(root));
   return [...g.geoms.values()].sort((a, b) => a.pid - b.pid);
 }
 
-/** Henüz eklenmemiş parçanın pişirme girdisi (sürükleme hayaleti); konum editör koordinatındadır. */
+/** Bake input for a part not yet added (drag ghost); the position is in editor coordinates. */
 export function flatPartOf(content: ContentLookup, ref: string, xf: PartXf, colors?: readonly number[], handles?: Readonly<Record<string, number>>): FlatPart | null {
   const def = partDef(content, ref);
   if (!def) return null;

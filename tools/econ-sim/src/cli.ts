@@ -10,8 +10,8 @@ import { scenarios, simulate, type RunCounts } from "./sim";
 import { staticAudit } from "./statics";
 
 /**
- * `pnpm --filter @minik/econ-sim sim [--hizli | --tam] [--runs N] [--isci N] [--tarih YYYY-AA-GG] [--cikti klasör] [--yalniz a,b]`
- * -> docs/sim/rapor-<tarih>.md + .json. Çıkış kodu: kırmızı alarm varsa 2 (CI kapısı, docs/24 G7).
+ * `pnpm --filter @minik/econ-sim sim [--hizli | --tam] [--runs N] [--isci N] [--tarih YYYY-MM-DD] [--cikti folder] [--yalniz a,b]`
+ * -> docs/sim/rapor-<tarih>.md + .json. Exit code: 2 if there is a red alarm (CI gate, docs/24 G7).
  */
 
 const MODES: Record<string, (cfg: SimConfig) => RunCounts> = {
@@ -20,7 +20,7 @@ const MODES: Record<string, (cfg: SimConfig) => RunCounts> = {
   tam: (cfg) => ({ ...cfg.runs }),
 };
 
-/** 1.0 içeriğindeki anlamlı açılım olayı sayısı (A4 payının paydası). */
+/** Number of meaningful unlock events in the 1.0 content (the denominator of the A4 share). */
 export function unlockTotal10(cfg: SimConfig, cat: Catalog): number {
   const cap = cfg.versions[0]!.asCap;
   const b10 = cat.buildings.filter((b) => b.vIx === 0);
@@ -46,7 +46,7 @@ function today(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** `--ayar '{"as":{"lateGrowth":1.09}}'`: yapılandırmaya derin birleştirme (deneme için; kalıcı değerler config.ts'tedir). */
+/** `--ayar '{"as":{"lateGrowth":1.09}}'`: deep merge into the config (for experiments; permanent values live in config.ts). */
 function mergeDeep(dst: Record<string, unknown>, src: Record<string, unknown>): void {
   for (const [k, v] of Object.entries(src)) {
     const cur = dst[k];

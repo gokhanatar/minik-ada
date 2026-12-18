@@ -21,8 +21,8 @@ describe("mesh önbelleği anahtarı", () => {
     expect(c.get("a", make)).toBe(1);
     expect(c.get("a", make)).toBe(1);
     c.get("b", make);
-    c.get("a", make); // a en yeni
-    c.get("c", make); // b atılır
+    c.get("a", make); // a is the newest
+    c.get("c", make); // b is evicted
     expect(c.has("a")).toBe(true);
     expect(c.has("b")).toBe(false);
     expect(c.size).toBe(2);

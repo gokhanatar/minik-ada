@@ -1,8 +1,8 @@
 import { cellIx, DIRS, heightStep, type Cell, type NavGrid } from "./grid";
 
 /**
- * Erişilebilirlik sorguları (docs/20 §3.4 "ulaşılamaz hedef", docs/15 BLOCKED kuralı).
- * Bağlantı A* ile aynıdır: 8 yön, köşe kesme yok. Bileşen etiketleri ızgara sürümüyle önbellekli.
+ * Reachability queries (docs/20 §3.4 "unreachable target", docs/15 BLOCKED rule).
+ * Connectivity is the same as A*: 8 directions, no corner cutting. Component labels are cached by grid version.
  */
 
 interface Labels {
@@ -38,7 +38,7 @@ function flood(grid: NavGrid, seed: number, label: Int32Array, id: number, extra
   }
 }
 
-/** Bileşen etiketleri: yürünemez hücre -1, diğerleri 0.. bileşen numarası. */
+/** Component labels: unwalkable cell -1, others 0.. component number. */
 export function components(grid: NavGrid): Int32Array {
   const cached = labelsByGrid.get(grid);
   if (cached && cached.version === grid.version) return cached.label;
@@ -49,21 +49,21 @@ export function components(grid: NavGrid): Int32Array {
   return label;
 }
 
-/** Hücrenin bileşeni; yürünemez ya da ızgara dışıysa -1. */
+/** Component of the cell; -1 if unwalkable or outside the grid. */
 export function componentOf(grid: NavGrid, c: Cell): number {
   const i = cellIx(grid, c[0], c[1]);
   return i < 0 ? -1 : components(grid)[i]!;
 }
 
-/** `from` hücresinden `to` hücresine yürünebilir yol var mı. */
+/** Whether there is a walkable path from cell `from` to cell `to`. */
 export function reachable(grid: NavGrid, from: Cell, to: Cell): boolean {
   const a = componentOf(grid, from);
   return a >= 0 && a === componentOf(grid, to);
 }
 
 /**
- * Varsayımsal kapatma: `blocked` hücreleri (ızgara indeksi) kapalı sayılırsa çiftlerin hepsi
- * hâlâ birbirine ulaşabiliyor mu. Yerleştirmenin BLOCKED kuralı (kapı -> Varış Noktası) için.
+ * Hypothetical blocking: if the `blocked` cells (grid indices) were blocked, could all pairs
+ * still reach each other. For placement's BLOCKED rule (door -> Arrival Point).
  */
 export function stillConnected(grid: NavGrid, blocked: ReadonlySet<number>, pairs: ReadonlyArray<readonly [Cell, Cell]>): boolean {
   for (const [a, b] of pairs) {

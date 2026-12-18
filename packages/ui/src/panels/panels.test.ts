@@ -6,7 +6,7 @@ import type { AppEvent } from "../types";
 import { getPanel, hasPanel, registerPanel, type PanelProps } from "./registry";
 import { PanelStack } from "./stack";
 
-// Svelte derleyicisi olmadan: bileşen yerine taslak (yerleşik "me" kaydı panels/index.ts'te).
+// Without the Svelte compiler: a stub instead of a component (the built-in "me" registration is in panels/index.ts).
 const stub = (() => ({})) as unknown as Component<PanelProps>;
 
 describe("panel kaydı ve yığını", () => {

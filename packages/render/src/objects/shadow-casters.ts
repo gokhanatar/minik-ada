@@ -5,10 +5,10 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 
 /**
- * Gölge düşürenler (ADR 0001, docs/37 §3.7): her kare yalnızca görüş alanındaki uygun mesh'ler
- * (yakın chunk'lar = LOD0, canlı nesneler) gölge haritasına girer; ışık frustumu daralır.
- * Harita istek üzerine yenilenir: liste değişince veya canlı (hareketli) mesh görünürken.
- * Büyük ada: en çok `limit` mesh (kameraya en yakınlar) gölge düşürür; kalite düşünce kapatılabilir.
+ * Shadow casters (ADR 0001, docs/37 §3.7): each frame only the eligible meshes in view (near
+ * chunks = LOD0, live objects) enter the shadow map; the light frustum tightens.
+ * The map is refreshed on demand: when the list changes or while a live (moving) mesh is visible.
+ * Large island: at most `limit` meshes (nearest to the camera) cast shadows; can be turned off when quality drops.
  */
 export class ShadowCasters {
   private readonly eligible = new Set<AbstractMesh>();
@@ -17,7 +17,7 @@ export class ShadowCasters {
   private readonly proxies = new Map<AbstractMesh, AbstractMesh>();
   private sig = -1;
   private on = true;
-  /** Aynı anda gölge düşüren mesh üst sınırı (kameraya en yakınlar). */
+  /** Max meshes casting shadows at once (nearest to the camera). */
   limit = 14;
   private readonly ranked: Array<{ m: AbstractMesh; d: number }> = [];
   private force = true;
@@ -33,7 +33,7 @@ export class ShadowCasters {
     this.obs = scene.onAfterActiveMeshesEvaluationObservable.add(() => this.collect());
   }
 
-  /** Gölgeyi aç/kapat (uyarlamalı kalite). Kapalıyken harita bir kez boşaltılır. */
+  /** Turn shadows on/off (adaptive quality). While off, the map is cleared once. */
   setEnabled(on: boolean): void {
     if (on === this.on) return;
     this.on = on;
@@ -55,8 +55,8 @@ export class ShadowCasters {
   }
 
   /**
-   * Gölge vekili: görünür mesh etkinken gölge listesine onun yerine vekil girer (yaratım gölge
-   * vekili, docs/14 §3.17.2 adım 11). Vekil ana kameranın katman maskesi dışında tutulur.
+   * Shadow proxy: while the visible mesh is active, the proxy enters the shadow list in its place
+   * (creation shadow proxy, docs/14 §3.17.2 step 11). The proxy is kept outside the main camera's layer mask.
    */
   setProxy(m: AbstractMesh, proxy: AbstractMesh | null): void {
     if (proxy) this.proxies.set(m, proxy);
@@ -71,7 +71,7 @@ export class ShadowCasters {
     if (a || b) this.force = true;
   }
 
-  /** Yeniden birleştirme gibi geometri değişimlerinde çağrılır. */
+  /** Called on geometry changes such as a re-merge. */
   invalidate(): void {
     this.force = true;
   }

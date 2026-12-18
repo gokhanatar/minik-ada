@@ -1,4 +1,4 @@
-// Önizleme sayfası (G2 stil onayı): 4 boyut, açık/koyu zemin, animasyon, renk körü görünümleri, kapı tablosu.
+// Preview page (G2 style sign-off): 4 sizes, light/dark background, animation, color-blind views, gate table.
 import { VISIONS, type Vision } from "../grammar/color.ts";
 import { BACKGROUNDS, DARK, SIGNAL, UI } from "../grammar/palette.ts";
 import type { GateReport, IconReport } from "../quality/gates.ts";
@@ -15,7 +15,7 @@ const VISION_TR: Record<Vision, string> = {
   gray: "Gri tonlama",
 };
 
-// Machado (2009) şiddet 1.0, doğrusal RGB (feColorMatrix varsayılan uzayı)
+// Machado (2009) severity 1.0, linear RGB (the default feColorMatrix space)
 const MATRIX: Record<"protan" | "deutan" | "tritan", string> = {
   protan: "0.152286 1.052583 -0.204868 0 0 0.114503 0.786281 0.099216 0 0 -0.003882 -0.048116 1.051998 0 0 0 0 0 1 0",
   deutan: "0.367322 0.860646 -0.227968 0 0 0.280085 0.672501 0.047413 0 0 -0.011820 0.042940 0.968881 0 0 0 0 0 1 0",

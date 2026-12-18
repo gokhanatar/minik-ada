@@ -5,11 +5,11 @@ import { reject } from "../../commands/types";
 import { internId } from "../../shared/id-table";
 
 /**
- * Öğretici durumu (docs/61 §4, docs/66 İP-14). Durum `player.flags` içinde durur: HUD açılış
- * bayrakları `hud.*`, adım durumu `<adım>.done` / `<adım>.skip` / `<adım>.paid`, genel anahtarlar
- * `tut.on` (açık), `hud.all` (tüm HUD açık; çekirdek öğretici sonu ya da "hepsini atla"), `tut.core_done`
- * (çekirdek bitti) ve `tut.off` (öğretici tümüyle kapandı; bağlamsal ipuçları da susar). Komutlar geri al
- * yığınına girmez: öğretici ilerlemesi oyuncunun geri alacağı bir eylem değildir.
+ * Tutorial state (docs/61 §4, docs/66 İP-14). State lives in `player.flags`: HUD reveal flags
+ * `hud.*`, step state `<adım>.done` / `<adım>.skip` / `<adım>.paid` (step), general keys
+ * `tut.on` (on), `hud.all` (full HUD on; end of the core tutorial or "skip all"), `tut.core_done`
+ * (core finished) and `tut.off` (tutorial fully off; contextual hints go quiet too). Commands do not go on the
+ * undo stack: tutorial progress is not an action the player would undo.
  */
 
 const KEY = /^(tut|hud)\.[a-z0-9_.]{1,64}$/;
@@ -23,7 +23,7 @@ function withFlags(root: SaveRoot, set: Record<string, boolean>): SaveRoot {
   return { ...root, player: { ...root.player, flags: { ...root.player.flags, ...set } } };
 }
 
-/** Tek bayrak yazar (HUD açılışı, `tut.on`, `hud.all`). Aynı değer: etkisiz. */
+/** Writes a single flag (HUD reveal, `tut.on`, `hud.all`). Same value: no effect. */
 export const tutorialFlag: CommandHandler<Flag> = {
   type: "tutorial.flag",
   schema: Flag,
@@ -45,9 +45,9 @@ const Finish = z.object({
 type Finish = z.infer<typeof Finish>;
 
 /**
- * Adımı bitirir ya da atlar. Ödül (yalnızca adımın kendi ödülü) `done` iken ve bir kez verilir;
- * atlanıp sonradan yapılan adım ödülünü o zaman alır (docs/61 §3.7). `done` kalıcıdır; `skipped`
- * sonradan `done` olabilir, tersi olmaz.
+ * Finishes or skips a step. The reward (only the step's own reward) is granted once, when `done`;
+ * a step skipped and done later gets its reward then (docs/61 §3.7). `done` is permanent; `skipped`
+ * can later become `done`, not the other way round.
  */
 export const tutorialFinish: CommandHandler<Finish> = {
   type: "tutorial.finish",
@@ -84,8 +84,8 @@ const Seed = z.object({
 type Seed = z.infer<typeof Seed>;
 
 /**
- * Yeni profil başlangıç adasına toplanabilir doğa nesnelerini (ağaç, kaya) bir kez koyar. Bedelsiz
- * ve CP/EP vermez; geri al yığınına girmez. `tut.seeded` bayrağı tekrarı önler. Konum 1/16 m.
+ * Places gatherable nature objects (tree, rock) on a new profile's starting island once. Free
+ * and gives no CP/EP; does not go on the undo stack. The `tut.seeded` flag prevents repeats. Position in 1/16 m.
  */
 export const tutorialSeedIsland: CommandHandler<Seed> = {
   type: "tutorial.seedIsland",

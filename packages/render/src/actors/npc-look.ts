@@ -1,24 +1,24 @@
 import { HAIR_IXS, SKIN_IXS, type OutfitInput, type PartDef, type Slot } from "@minik/character";
 
 /**
- * NPC görünümü (plan §3.6 "karakter parça sisteminin aynısı + tohumlu rastgele varyasyon",
- * docs/20 §3.1): içerikteki `appearance` tohumu (+ ziyaretçide ziyaret tohumu) parça ve renk
- * seçer. Saf ve belirleyici: aynı tohum her cihazda aynı kıyafet. Yalnızca `for` alanında
- * `npc` olan (ya da alanı olmayan) parçalar kullanılır.
+ * NPC appearance (plan §3.6 "same as the character part system + seeded random variation",
+ * docs/20 §3.1): the `appearance` seed in the content (+ the visit seed for visitors) picks parts
+ * and colors. Pure and deterministic: the same seed gives the same outfit on every device. Only
+ * parts whose `for` field contains `npc` (or that have no such field) are used.
  */
 
 export interface NpcAppearance {
   readonly appearanceSeed: number;
   readonly palette: readonly number[];
-  /** Yüzde ölçek (50..120); çocuk tipleri küçük. */
+  /** Percentage scale (50..120); child types are small. */
   readonly scale?: number | undefined;
 }
 
 export interface NpcLook {
   readonly input: OutfitInput;
-  /** Önbellek anahtarı: aynı anahtar aynı mesh. */
+  /** Cache key: the same key gives the same mesh. */
   readonly key: string;
-  /** Dünya ölçeği (1 = yetişkin karakter). */
+  /** World scale (1 = adult character). */
   readonly scale: number;
 }
 
@@ -35,7 +35,7 @@ function rng(seed: number): () => number {
   };
 }
 
-/** Zorunlu slotlar her zaman, isteğe bağlılar olasılıkla. */
+/** Required slots always, optional ones by probability. */
 const PLAN: ReadonlyArray<readonly [Slot, number]> = [
   ["hair", 0.92],
   ["top", 1],

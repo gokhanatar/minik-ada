@@ -6,10 +6,10 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * Yaşam (docs/12 §3.4–3.7, docs/24 §3.6): oyuncunun başlattığı etkinlik bir etkileşim noktasında
- * İlham ve Eğilim XP verir. İlham tavanı Kütüphane seviyesine bağlıdır (100 -> 300) ve zamanla
- * dolmaz (K15). Hız freni İlham tazeliğidir: ortak 6 şarj; şarj etkinlik dışı her 5 EP'de dolar.
- * Şarj yoksa ya da İlham tavandaysa etkinlik yine XP verir, İlham vermez (ceza yok).
+ * Life (docs/12 §3.4–3.7, docs/24 §3.6): an activity the player starts at an interaction point grants
+ * Inspiration and Affinity XP. The Inspiration cap depends on the Library level (100 -> 300) and does not fill
+ * over time (K15). The rate limiter is Inspiration freshness: a shared 6 charges; a charge refills every 5 non-activity EP.
+ * With no charge, or with Inspiration at the cap, the activity still gives XP but no Inspiration (no penalty).
  */
 
 type Affinity = z.infer<typeof AffinityId>;
@@ -21,12 +21,12 @@ const ACTIVITY_EP = 2;
 const XP_MAIN = 10;
 const XP_SIDE = 4;
 
-/** Eğilim seviye eşikleri, toplam XP (docs/12 §3.7: 20 x (n-1)^1,7, 5'e yuvarlı). */
+/** Affinity level thresholds, total XP (docs/12 §3.7: 20 x (n-1)^1.7, rounded to 5). */
 export const AFFINITY_THRESHOLDS: readonly number[] = [0, 20, 65, 130, 210, 310, 420, 545, 685, 840];
 
 /**
- * Etkinlik tablosu (docs/12 §3.5; docs/10 §3.6 eşlemesiyle tamamlandı). Anahtar = etkileşim
- * noktasının `animKey` değeri. Değerler ekonomi simülatörüyle kesinleşir; burası tek kaynaktır.
+ * Activity table (docs/12 §3.5; completed with the docs/10 §3.6 mapping). Key = the interaction point's
+ * `animKey` value. Values are finalized with the economy simulator; this is the single source.
  */
 const ACTIVITIES: Readonly<Record<string, { main?: Affinity; side?: Affinity }>> = {
   read: { main: "curious", side: "scientist" },
@@ -42,7 +42,7 @@ const ACTIVITIES: Readonly<Record<string, { main?: Affinity; side?: Affinity }>>
   stargaze: { main: "explorer", side: "scientist" },
   fish: { main: "collector", side: "foodie" },
   shelve: { main: "collector" },
-  // Depo binasında rafa göz atma (storage_view eylemi, "bld_look" noktası).
+  // Browsing the shelves in the storehouse building (storage_view action, "bld_look" point).
   bld_look: { main: "collector", side: "curious" },
   trade: { main: "collector" },
   craft: { main: "builder", side: "creative" },
@@ -64,7 +64,7 @@ export function affinityLevel(xp: number): number {
   return level;
 }
 
-/** İlham tavanı: para birimi tabanı (100) ile kurulu binaların `capacity["ilham.cap"]` en büyüğü. */
+/** Inspiration cap: the larger of the currency base (100) and `capacity["ilham.cap"]` of built buildings. */
 export function ilhamCap(root: SaveRoot, content: ContentLookup): number {
   let cap = content.get<{ cap?: { base?: number } }>(ILHAM)?.cap?.base ?? 100;
   for (const b of root.buildings) {
@@ -80,7 +80,7 @@ type Inspire = z.infer<typeof Inspire>;
 const DoActivity = z.object({ uid: Uid, point: z.string().min(1).max(32), island: int().min(0).max(7).default(0) });
 type DoActivity = z.infer<typeof DoActivity>;
 
-/** Yalnızca ters komut: XP farkı ve tazelik durumunun önceki değeri. */
+/** Inverse command only: XP delta and the previous freshness state. */
 const Adjust = z.object({ xp: z.array(z.tuple([AffinityId, int()])).max(10), inspire: Inspire.nullable() });
 type Adjust = z.infer<typeof Adjust>;
 
@@ -104,7 +104,7 @@ function activityAt(root: SaveRoot, content: ContentLookup, p: DoActivity) {
   return { act, key: ip.animKey } as const;
 }
 
-/** Tazelik şarjını etkinlik dışı EP'ye göre eşitler (tembel hesap; eşdeğeri her 5 EP'de 1 şarj, tavanda birikmez). */
+/** Syncs freshness charges to non-activity EP (lazy computation; equivalent to 1 charge per 5 EP, no accumulation at the cap). */
 function syncInspire(s: Inspire, work: number): Inspire {
   const gained = Math.floor(Math.max(0, work - s.at) / CHARGE_EP);
   const c = s.charges + gained;
@@ -148,7 +148,7 @@ export const lifeDoActivity: CommandHandler<DoActivity> = {
     const cap = ilhamCap(root, ctx.content);
     let grant = 0;
     let charges = s0.charges;
-    // Tavandayken şarj harcanmaz; art arda aynı nokta İlham'ı yarıya indirir ve EP vermez (docs/24 §3.6).
+    // At the cap no charge is spent; the same point repeatedly halves Inspiration and gives no EP (docs/24 §3.6).
     if (cur < cap && charges > 0) {
       const base = 4 + Math.floor(mainLevel / 3);
       grant = Math.min(same ? Math.floor(base / 2) : base, cap - cur);

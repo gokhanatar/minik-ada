@@ -7,24 +7,24 @@ import { terrainOf } from "../shared/terrain";
 import { BOUNDS_1_0, cellIx, cellXZ, COST, createGrid, PARCEL_CELLS, setCost, setTerrainCell, type Cell, type GridBounds, type NavGrid } from "./grid";
 
 /**
- * Ada -> yol bulma ızgarası (docs/20 §3.4 tablo). Yerleştirmenin türetilmiş indeksinden
- * (`islandIndex`: dünya şekilleri, ayak izi hücreleri) üretilir; kaydedilmez.
+ * Island -> pathfinding grid (docs/20 §3.4 table). Produced from placement's derived index
+ * (`islandIndex`: world shapes, footprint cells); never saved.
  *
- * - açılmamış parsel, su: yürünemez
- * - katman 0-1 (zemin kaplaması), düz/asılı/efekt sınıfı: altındaki zemin
- * - küçük bitki: yürünebilir, maliyet 24
- * - diğer katı ayak izi ve bina ayak izi (kapı hücresi hariç): yürünemez
+ * - unopened parcel, water: unwalkable
+ * - layer 0-1 (ground cover), flat/hanging/effect class: the ground beneath
+ * - small plant: walkable, cost 24
+ * - other solid footprints and building footprints (except the door cell): unwalkable
  *
- * Yenileme artımlıdır: yalnızca değişen nesnelerin eski + yeni hücreleri yeniden hesaplanır,
- * yalnızca o parsellerin `parcelVer` değeri artar ("sıfırdan kur = artımlı" testi).
+ * Refresh is incremental: only the old + new cells of changed objects are recomputed,
+ * and only those parcels' `parcelVer` values increment ("build from scratch = incremental" test).
  */
 
 interface Effect {
   tuple: IslandObjectTuple;
   cells: number[];
-  /** 0 = kapatır, > 0 = taban maliyet (en yükseği geçerli). */
+  /** 0 = blocks, > 0 = base cost (the highest wins). */
   cost: number;
-  /** Bina kapısının ızgara indeksi; yoksa -1. */
+  /** Grid index of the building door; -1 if none. */
   door: number;
 }
 
@@ -33,10 +33,10 @@ export interface IslandNav {
   readonly islandIx: number;
   objects: readonly IslandObjectTuple[] | null;
   parcels: readonly unknown[] | null;
-  /** 1 = açık parsel. */
+  /** 1 = open parcel. */
   readonly open: Uint8Array;
   readonly water: Set<number>;
-  /** Arazi kancası (docs/17 §3.7): seviye -1 hücreleri; seviye/rampa ızgaraya `refresh` ile yazılır. */
+  /** Terrain hook (docs/17 §3.7): level -1 cells; level/ramp are written to the grid by `refresh`. */
   terrain: readonly unknown[] | null;
   readonly terrainWater: Set<number>;
   readonly occ: Map<number, number[]>;
@@ -46,13 +46,13 @@ export interface IslandNav {
 export interface IslandNavOptions {
   islandIx?: number;
   bounds?: GridBounds;
-  /** Su hücreleri (yükseklik -1). Arazi sistemi (docs/17) gelince oradan beslenir. */
+  /** Water cells (height -1). Fed from the terrain system (docs/17) once it lands. */
   water?: Iterable<Cell>;
 }
 
 const PASS_THROUGH = new Set(["flat", "fx", "ghost", "hanging"]);
 
-/** Nesnenin ayak izi hücrelerine etkisi; `null` = etkisiz. */
+/** Effect of an object on its footprint cells; `null` = no effect. */
 export function objectCellCost(sp: Spatial, sizeClass?: string): number | null {
   if (sp.overlapClass === "building") return COST.BLOCKED;
   if (sp.layer <= 1 || PASS_THROUGH.has(sp.overlapClass)) return null;
@@ -120,8 +120,8 @@ function detach(nav: IslandNav, uid: number, dirty: Set<number>): void {
 }
 
 /**
- * Durumu ızgaraya yansıtır; değişen hücre indekslerini döndürür. Nesne dizisi ya da parsel
- * dizisi kimliği değişmediyse hiçbir şey yapmaz (yapısal paylaşım: değişmeyen nesne aynı tuple).
+ * Reflects state onto the grid; returns the indices of changed cells. Does nothing if the identity
+ * of the object array or the parcel array is unchanged (structural sharing: an unchanged object is the same tuple).
  */
 export function refreshIslandNav(nav: IslandNav, root: SaveRoot, content: ContentLookup): number[] {
   const island = root.islands[nav.islandIx];
@@ -197,7 +197,7 @@ export function refreshIslandNav(nav: IslandNav, root: SaveRoot, content: Conten
   return out;
 }
 
-/** Su hücrelerini değiştirir (arazi komutu); değişen hücreleri döndürür. */
+/** Changes water cells (terrain command); returns the changed cells. */
 export function setIslandWater(nav: IslandNav, cells: Iterable<Cell>): number[] {
   const next = new Set<number>();
   for (const c of cells) {
@@ -219,15 +219,15 @@ export interface Footprint {
   ref: string;
   tuple: IslandObjectTuple;
   sp: Spatial;
-  /** Ayak izi dünya hücreleri. */
+  /** Footprint world cells. */
   cells: Array<[number, number]>;
 }
 
 const footprintCache = new WeakMap<readonly IslandObjectTuple[], Footprint[]>();
 
 /**
- * Adadaki nesnelerin ayak izleri (uid sırasıyla). Sistemler yerleştirme modülünü doğrudan
- * içe aktarmasın diye türetilmiş indeksin salt-okunur görünümü burada verilir.
+ * Footprints of the objects on the island (in uid order). A read-only view of the derived index is
+ * exposed here so systems do not import the placement module directly.
  */
 export function islandFootprints(root: SaveRoot, content: ContentLookup, islandIx = 0): Footprint[] {
   const island = root.islands[islandIx];
@@ -249,7 +249,7 @@ const N4: ReadonlyArray<readonly [number, number]> = [
   [0, -1],
 ];
 
-/** Kıyı hücresi: yürünebilir ve 4 komşusundan biri deniz (açılmamış alan) ya da su. */
+/** Shore cell: walkable and one of its 4 neighbors is sea (unopened area) or water. */
 export function isShore(nav: IslandNav, ix: number): boolean {
   const g = nav.grid;
   if (g.cost[ix] === 0) return false;
@@ -261,14 +261,14 @@ export function isShore(nav: IslandNav, ix: number): boolean {
   return false;
 }
 
-/** Tüm kıyı hücreleri (indeks sırasıyla). */
+/** All shore cells (in index order). */
 export function shoreCells(nav: IslandNav): number[] {
   const out: number[] = [];
   for (let i = 0; i < nav.grid.cost.length; i++) if (isShore(nav, i)) out.push(i);
   return out;
 }
 
-/** Hücreye en yakın yürünebilir hücre (halka araması, en çok `maxR`); yoksa -1. */
+/** Walkable cell nearest to a cell (ring search, at most `maxR`); -1 if none. */
 export function nearestWalkable(grid: NavGrid, c: Cell, maxR = 8): number {
   const i0 = cellIx(grid, c[0], c[1]);
   if (i0 >= 0 && grid.cost[i0]! > 0) return i0;

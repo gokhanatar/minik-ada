@@ -18,9 +18,9 @@ import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 
 /**
- * Minik Ada yerel dosya katmanı (docs/39 §3.4). Stok Filesystem eklentisinin vermediği
- * fsync, atomik yeniden adlandırma ve boş alan sorgusunu sağlar. Kök: files/minik/.
- * Yollar köke görelidir; ".." ve mutlak yol reddedilir.
+ * Minik Ada native file layer (docs/39 §3.4). Provides fsync, atomic rename and free space queries
+ * that the stock Filesystem plugin does not. Root: files/minik/.
+ * Paths are relative to the root; ".." and absolute paths are rejected.
  */
 @CapacitorPlugin(name = "MinikStorage")
 public class MinikStoragePlugin extends Plugin {
@@ -95,7 +95,7 @@ public class MinikStoragePlugin extends Plugin {
             File from = resolve(call.getString("from"));
             File to = resolve(call.getString("to"));
             if (!from.exists()) throw new FileNotFoundException("not found");
-            // Aynı dosya sisteminde rename(2) atomiktir ve hedefi değiştirir.
+            // On the same file system rename(2) is atomic and replaces the target.
             if (!from.renameTo(to)) throw new IOException("rename failed");
             call.resolve();
         } catch (Exception e) {
@@ -155,7 +155,7 @@ public class MinikStoragePlugin extends Plugin {
                 try (FileChannel ch = FileChannel.open(d.toPath(), StandardOpenOption.READ)) {
                     ch.force(true);
                 } catch (IOException ignored) {
-                    // Bazı dosya sistemleri dizin fsync'ini desteklemez; rename yine atomiktir.
+                    // Some file systems do not support directory fsync; rename is still atomic.
                 }
             }
             call.resolve();

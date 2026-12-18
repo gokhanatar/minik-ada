@@ -4,7 +4,7 @@
   import type { ItemSize } from "../types";
   import IconButton from "./IconButton.svelte";
 
-  /** Filtre şeridi (plan §5.4): renk daireleri + boyut silüetleri + yeni / favori / sahip olunan; yazı yok. */
+  /** Filter strip (plan §5.4): color circles + size silhouettes + new / favorite / owned; no text. */
   const m = useModel();
   const SIZES: ItemSize[] = ["small", "medium", "large"];
   const f = $derived(m.filters);

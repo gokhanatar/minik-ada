@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Hasat masası: uzun tombul tabla, dört bacak, tabla ortasında turuncu örtü şeridi (Hasat Şenliği).
+// Harvest table: long chubby top, four legs, orange runner across the middle of the top (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.harvesttable_01",
   kitVer: 1,

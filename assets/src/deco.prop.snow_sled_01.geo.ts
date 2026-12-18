@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kızak: önü kıvrık iki kızak ayağı, kısa dikmeler üstünde ahşap oturak.
+// Sled: two runners curled up at the front, wooden seat on short uprights.
 export default defineRecipe({
   id: "deco.prop.snow_sled_01",
   kitVer: 1,

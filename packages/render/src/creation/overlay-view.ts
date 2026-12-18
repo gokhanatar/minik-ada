@@ -9,10 +9,10 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { patternMask, PATTERN_KINDS, PATTERN_MASK_PX, PRINT_ATLAS_PX, type OverlayGeo } from "./overlay";
 
 /**
- * Bindirme malzemeleri ve mesh'leri (Babylon). Desen türü başına tek paylaşımlı malzeme (tekrarlı
- * maske dokusu + köşe rengi); baskı için yaratım başına atlas malzemesi. İkisi de alfa kesitlidir
- * (sıralama sorunu yok) ve yüzeyin hemen üstünde çizildiği için `zOffset` ile öne çekilir.
- * Editör ve ada aynı sınıfı kullanır: iki yerde aynı görünüm.
+ * Overlay materials and meshes (Babylon). One shared material per pattern type (repeating mask
+ * texture + vertex color); an atlas material per creation for prints. Both are alpha-tested
+ * (no sorting issues) and, since they are drawn just above the surface, pulled forward with `zOffset`.
+ * The editor and the island use the same class: the same look in both places.
  */
 
 const AMBIENT = new Color3(0.35, 0.33, 0.38);
@@ -36,7 +36,7 @@ export class OverlayMaterials {
 
   constructor(private readonly scene: Scene) {}
 
-  /** Desen türü (1..4) için paylaşımlı malzeme. */
+  /** Shared material for a pattern type (1..4). */
   pattern(kind: number): StandardMaterial {
     const k = (PATTERN_KINDS as readonly number[]).includes(kind) ? kind : 1;
     let m = this.patterns.get(k);
@@ -51,14 +51,14 @@ export class OverlayMaterials {
     return m;
   }
 
-  /** Baskı atlası malzemesi (256x256 RGBA). Çağıran `disposePrint` ile bırakır. */
+  /** Print atlas material (256x256 RGBA). The caller releases it with `disposePrint`. */
   print(name: string, rgba: Uint8Array): StandardMaterial {
     const tex = RawTexture.CreateRGBATexture(rgba, PRINT_ATLAS_PX, PRINT_ATLAS_PX, this.scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
     tex.wrapU = Constants.TEXTURE_CLAMP_ADDRESSMODE;
     tex.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
     tex.hasAlpha = true;
     const m = base(name, this.scene, tex);
-    // Baskı gece de okunur kalsın diye hafif kendi ışığı vardır.
+    // The print has a slight emissive term so it stays readable at night.
     m.emissiveColor = new Color3(0.22, 0.22, 0.22);
     this.prints.add(m);
     return m;
@@ -80,7 +80,7 @@ export class OverlayMaterials {
   }
 }
 
-/** Sol el sarımı (merge.ts `flippedIndices` ile aynı). */
+/** Left-handed winding (same as merge.ts `flippedIndices`). */
 function flip(src: Uint32Array): Uint32Array {
   const out = new Uint32Array(src.length);
   for (let t = 0; t < src.length; t += 3) {
@@ -91,7 +91,7 @@ function flip(src: Uint32Array): Uint32Array {
   return out;
 }
 
-/** Bindirme mesh'i (geo sarımı sol ele çevrilir); varsayılan kapalıdır. */
+/** Overlay mesh (geo winding flipped to left-handed); disabled by default. */
 export function overlayMesh(scene: Scene, name: string, geo: OverlayGeo, material: Material): Mesh {
   const m = new Mesh(name, scene);
   m.setVerticesData(VertexBuffer.PositionKind, geo.positions, false);

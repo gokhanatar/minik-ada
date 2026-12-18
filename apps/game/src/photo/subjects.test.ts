@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_SUBJECTS, subjectsInFrame, subjectTagsOf, type ProjectorLike, type SubjectTarget } from "./subjects";
 
-// Basit ekran: x,z dünya -> piksel (1 m = 10 px, derinlik 1 sabit); z < 0 kameranın arkasında.
+// Simple screen: x,z world -> pixels (1 m = 10 px, depth fixed at 1); z < 0 is behind the camera.
 const proj: ProjectorLike = {
   project: (x, _y, z) => (z < 0 ? null : { x: x * 10, y: z * 10, depth: 1 }),
   pxPerM: () => 10,
@@ -17,10 +17,10 @@ describe("foto konu etiketleri", () => {
 
   it("yalnızca kadraj içindeki ve yeterince büyük nesneler sayılır", () => {
     const list = [
-      tgt(1, 10, 10, 2, ["bench"]), // 20 px yarıçap: alan ~1257 > %2 x 40000 = 800
-      tgt(2, 10, 12, 0.5, ["lamp"]), // çok küçük (alan ~78)
-      tgt(3, 50, 10, 3, ["tree"]), // kadraj dışı (x = 500)
-      tgt(4, 10, -5, 3, ["flower"]), // kameranın arkasında
+      tgt(1, 10, 10, 2, ["bench"]), // 20 px radius: area ~1257 > 2% x 40000 = 800
+      tgt(2, 10, 12, 0.5, ["lamp"]), // too small (area ~78)
+      tgt(3, 50, 10, 3, ["tree"]), // outside the frame (x = 500)
+      tgt(4, 10, -5, 3, ["flower"]), // behind the camera
     ];
     expect(subjectsInFrame(list, proj, frame)).toEqual(["bench"]);
   });

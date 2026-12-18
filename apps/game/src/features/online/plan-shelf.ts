@@ -3,11 +3,11 @@ import type { SaveRoot } from "@minik/schema";
 import type { onlinePanel as O } from "@minik/ui";
 
 /**
- * Yayın adayları ve plan dosyası (docs/30 §3.4/§3.9, B4). Saf: kayıt kökünden okur, hiçbir şeyi değiştirmez ve ağa dokunmaz.
- * Küçük resim ref'i YEREL yaratım ref'idir (`-<id>`); sunucuya gitmez (SHR-C05).
+ * Publishing candidates and blueprint file (docs/30 §3.4/§3.9, B4). Pure: reads from the save root, changes nothing and never touches the network.
+ * The thumbnail ref is the LOCAL creation ref (`-<id>`); it never goes to the server (SHR-C05).
  */
 
-/** Yerel plan rafı: her plan bir aday. İçe aktarılan planın yaratımı yoktur (küçük resim yok, yedek resim çıkar). */
+/** Local blueprint shelf: each blueprint is a candidate. An imported blueprint has no creation (no thumbnail; the fallback image shows). */
 export function planShelf(root: SaveRoot): O.PublishCandidate[] {
   const live = new Set(root.creations.map((c) => c.id));
   return root.blueprints.map((b) => ({
@@ -20,8 +20,8 @@ export function planShelf(root: SaveRoot): O.PublishCandidate[] {
 }
 
 /**
- * Plan dosyası (`MNKP` zarfı). `withName` false ise ad gövdeden çıkarılır (yalnızca amblem): 13 altı ve 13-17 için sunucu aynısını
- * zorlar; yetişkin adı isteğe bağlı bırakabilir. Taslak (desteksiz parçalı) ve bilinmeyen plan yayınlanamaz: null.
+ * Blueprint file (`MNKP` envelope). If `withName` is false the name is stripped from the body (emblem only): for under-13 and 13-17 the server
+ * enforces the same; an adult may optionally keep the name. A draft (with unsupported parts) or unknown blueprint cannot be published: null.
  */
 export function planFileOf(root: SaveRoot, id: number, withName: boolean): Uint8Array | null {
   const b = root.blueprints.find((x) => x.id === id);

@@ -1,17 +1,17 @@
 import { cameraPosition, smooth, type Bounds, type Pose, type Vec3 } from "../camera/rig";
 
 /**
- * Foto modu kamerası (docs/31 §3.2): oyun kamerasıyla aynı yörünge pozu, daha geniş sınırlar,
- * değişken FOV, ufuk eğimi ve hedef yüksekliği. Saf matematik; Babylon bilmez. Oyun kamerasına
- * dokunmaz: girişte oyun pozu kopyalanır, çıkışta oyun düzeneği olduğu gibi kalır (§3.1-1).
+ * Photo mode camera (docs/31 §3.2): the same orbit pose as the game camera, wider limits, variable FOV,
+ * horizon tilt and target height. Pure math; knows nothing of Babylon. Does not touch the game camera:
+ * the game pose is copied on entry, and the game rig stays as it was on exit (§3.1-1).
  */
 
 export interface PhotoPose extends Pose {
-  /** Dikey görüş açısı, derece. */
+  /** Vertical field of view, degrees. */
   fov: number;
-  /** Ufuk eğimi, derece (-15..+15). */
+  /** Horizon tilt, degrees (-15..+15). */
   roll: number;
-  /** Hedef noktasının araziden yüksekliği, m (0..20). */
+  /** Height of the target point above the terrain, m (0..20). */
   lift: number;
 }
 
@@ -22,17 +22,17 @@ export const PHOTO_LIMITS = {
   tiltMin: 5,
   tiltMax: 88,
   dMin: 1.2,
-  /** "Tüm ada + %40". */
+  /** "Whole island + 40%". */
   dPad: 1.4,
   rollMax: 15,
-  /** 0°'da mıknatıs eşiği. */
+  /** Magnet threshold at 0°. */
   rollMagnet: 2,
-  /** Hedef noktası ada sınır kutusu + 4 m. */
+  /** Target point within the island bounding box + 4 m. */
   targetPad: 4,
   liftMax: 20,
-  /** Arazi ve su yüzeyinin üstünde en az bu kadar. */
+  /** At least this far above the terrain and water surface. */
   groundClear: 0.3,
-  /** Su yüzeyi yüksekliği (m). */
+  /** Water surface height (m). */
   waterY: 0,
 } as const;
 
@@ -53,7 +53,7 @@ export const PHOTO_PRESETS: readonly PhotoPresetId[] = [
   "photo.preset.zone_fit_01",
 ];
 
-/** Kadraja sığdırılacak küre (nesne, karakter, bölge). */
+/** Sphere to fit in the frame (object, character, area). */
 export interface FocusSphere {
   x: number;
   y: number;
@@ -67,14 +67,14 @@ const wrapDeg = (a: number) => ((a % 360) + 360) % 360;
 const shortestDelta = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** Azami mesafe: ada çevrel küresi kısa kenara %40 payla sığar. */
+/** Max distance: the island's bounding sphere fits the short edge with a 40% margin. */
 export function photoDMax(bounds: Bounds, fov: number, aspect: number): number {
   const fovH = 2 * Math.atan(Math.tan((fov * DEG) / 2) * aspect);
   const half = Math.min(fov * DEG, fovH) / 2;
   return Math.max(12, (PHOTO_LIMITS.dPad * bounds.radius) / Math.sin(half));
 }
 
-/** Küreyi kısa kenarın `fill` oranına sığdıran mesafe. */
+/** Distance at which the sphere fills the `fill` ratio of the short edge. */
 export function fitDistance(r: number, fov: number, aspect: number, fill = 0.6): number {
   const tanV = Math.tan((fov * DEG) / 2);
   const short = Math.min(tanV, tanV * aspect);
@@ -82,8 +82,8 @@ export function fitDistance(r: number, fov: number, aspect: number, fill = 0.6):
 }
 
 /**
- * Pozu foto sınırlarına kıstırır (yerinde). Kamera arazi/su yüzeyinin 0.3 m altına inemez:
- * gerekirse eğim yükseltilir (oyun kamerasındaki zemin korumasıyla aynı yol).
+ * Clamps the pose to the photo limits (in place). The camera cannot go below 0.3 m under the
+ * terrain/water surface: pitch is raised if needed (same path as the game camera's ground guard).
  */
 export function clampPhotoPose(p: PhotoPose, bounds: Bounds, aspect: number, terrain: (x: number, z: number) => number = () => 0, tmp: Vec3 = { x: 0, y: 0, z: 0 }): PhotoPose {
   const L = PHOTO_LIMITS;
@@ -120,7 +120,7 @@ export function defaultPhotoPose(bounds: Bounds): PhotoPose {
   };
 }
 
-/** Kadraj ön ayarının hedef pozu (docs/31 §3.2 tablo). `focus` yoksa ada merkezi kullanılır. */
+/** Target pose of a framing preset (docs/31 §3.2 table). Without `focus`, the island center is used. */
 export function presetPose(id: PhotoPresetId, from: PhotoPose, bounds: Bounds, aspect: number, focus: FocusSphere | null = null): PhotoPose {
   const cx = (bounds.minX + bounds.maxX) / 2;
   const cz = (bounds.minZ + bounds.maxZ) / 2;
@@ -147,15 +147,15 @@ const T_ANG = 0.1;
 const T_ZOOM = 0.1;
 
 /**
- * Foto modu kamera düzeneği: istenen poz girdiyle değişir ve kıstırılır, anlık poz kritik sönümlü
- * yayla yaklaşır (oyun kamerasıyla aynı his). Kare başına tahsis yapmaz.
+ * Photo mode camera rig: the desired pose changes with input and is clamped, the current pose
+ * approaches it with a critically damped spring (same feel as the game camera). No per-frame allocation.
  */
 export class PhotoRig {
   readonly desired: PhotoPose;
   readonly current: PhotoPose;
   bounds: Bounds;
   aspect = 9 / 16;
-  /** Ekran yüksekliği (piksel): kaydırma hızını ölçekler. */
+  /** Screen height (pixels): scales the pan speed. */
   viewH = 844;
   reducedMotion = false;
   private readonly vel = { tx: 0, ty: 0, tz: 0, yaw: 0, tilt: 0, lnDist: 0, fov: 0, roll: 0 };
@@ -171,7 +171,7 @@ export class PhotoRig {
     this.current = { ...this.desired };
   }
 
-  /** Oyun kamerasının pozundan başla (FOV 25, eğim yok). */
+  /** Start from the game camera's pose (FOV 25, no tilt). */
   enter(game: Pose): void {
     Object.assign(this.desired, game, { fov: PHOTO_LIMITS.fovDefault, roll: 0, lift: 0 });
     this.clamp();
@@ -184,7 +184,7 @@ export class PhotoRig {
     clampPhotoPose(this.desired, this.bounds, this.aspect, this.terrain, this.tmp);
   }
 
-  /** Tek parmak kaydırma: hedef ekran düzleminde kayar (yaw'a göre döndürülür). */
+  /** One-finger pan: the target slides in the screen plane (rotated by yaw). */
   pan(dxPx: number, dyPx: number): void {
     this.flight = null;
     const d = this.desired;
@@ -210,14 +210,14 @@ export class PhotoRig {
     this.clamp();
   }
 
-  /** İki parmak dikey: 0.25 derece / dp. */
+  /** Two-finger vertical: 0.25 degrees / dp. */
   tilt(dyPx: number): void {
     this.flight = null;
     this.desired.tilt -= 0.25 * dyPx;
     this.clamp();
   }
 
-  /** Yörünge: tek parmakla hedef çevresinde dönme (foto paneli "yörünge" kipi). */
+  /** Orbit: one-finger rotation around the target (the photo panel's "orbit" mode). */
   orbit(dxPx: number, dyPx: number): void {
     this.flight = null;
     this.desired.yaw -= 0.3 * dxPx;
@@ -230,7 +230,7 @@ export class PhotoRig {
     this.clamp();
   }
 
-  /** Ufuk eğimi 1° adım; 0°'a yakınsa mıknatıs. */
+  /** Horizon tilt in 1° steps; magnet near 0°. */
   rollStep(dir: number): void {
     const r = this.desired.roll + Math.sign(dir);
     this.desired.roll = Math.abs(r) < PHOTO_LIMITS.rollMagnet && Math.abs(r) < Math.abs(this.desired.roll) ? 0 : r;
@@ -247,7 +247,7 @@ export class PhotoRig {
     this.clamp();
   }
 
-  /** "Düzelt": ufuk ve FOV varsayılana. */
+  /** "Straighten": horizon and FOV back to default. */
   straighten(): void {
     this.desired.roll = 0;
     this.desired.fov = PHOTO_LIMITS.fovDefault;
@@ -303,7 +303,7 @@ export class PhotoRig {
     c.dist = Math.exp(ln);
     c.lift = d.lift;
     if (this.reducedMotion) Object.assign(c, d);
-    // Anlık poz da zeminin altına inmesin (yay salınımı kıstırılmış hedefi aşabilir).
+    // Keep the current pose above the ground too (spring overshoot can pass the clamped target).
     for (let i = 0; i < 16; i++) {
       const p = cameraPosition(c, this.tmp);
       if (p.y >= Math.max(this.terrain(p.x, p.z), PHOTO_LIMITS.waterY) + PHOTO_LIMITS.groundClear || c.tilt >= PHOTO_LIMITS.tiltMax) break;
@@ -312,7 +312,7 @@ export class PhotoRig {
     return c;
   }
 
-  /** Çekim için: yay beklemeden istenen poza otur (önizleme = çıktı). */
+  /** For the capture: snap to the desired pose without waiting for the spring (preview = output). */
   settle(): PhotoPose {
     this.flight = null;
     Object.assign(this.current, this.desired);

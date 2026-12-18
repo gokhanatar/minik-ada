@@ -18,7 +18,7 @@ describe("oran denetleyicisi (docs/35 §3.5)", () => {
     const findings = auditAll(recipes);
     const errors = findings.filter((f) => !f.ok && f.level === "error");
     expect(errors, formatReport(errors)).toEqual([]);
-    // Denetim boş geçmesin: her dekor en az bir kurala uyar.
+    // Keep the audit from passing vacuously: every decor item matches at least one rule.
     const covered = new Set(findings.map((f) => f.id));
     const uncovered = recipes.filter((r) => r.id.startsWith("deco.") && !covered.has(r.id)).map((r) => r.id);
     expect(uncovered).toEqual([]);

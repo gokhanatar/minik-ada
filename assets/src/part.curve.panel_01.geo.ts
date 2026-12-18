@@ -1,8 +1,8 @@
 import { DEG, defineRecipe, FREE_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Kavisli panel: yay açısı (eğ), yarıçap ve kalınlık tutamaçlı levha; yükseklik eksen ölçeğiyle.
-// Halka diliminin tek pahlı ekstrüzyonu. Yay uzunluğu (açı x yarıçap) en çok 192 U; aşarsa
-// açı aşağı çekilir (docs/14 §3.6 B).
+// Curved panel: a slab with handles for arc angle (bend), radius and thickness; height follows the
+// axis scale. Single chamfered extrusion of a ring sector. Arc length (angle x radius) is at most
+// 192 U; if it is exceeded, the angle is pulled down (docs/14 §3.6 B).
 export default defineRecipe({
   id: "part.curve.panel_01",
   kitVer: 1,
@@ -21,7 +21,7 @@ export default defineRecipe({
     const a0 = 90 - arc / 2, a1 = 90 + arc / 2;
     const ro = R + t / 2, ri = R - t / 2;
     const outline = [...g.arcPath([0, 0], ro, a0, a1), ...g.arcPath([0, 0], ri, a1, a0)];
-    // çevre düzlemi XY; -90 derece x dönüşüyle y -> -z (yükseklik y ekseni olur)
+    // outline plane is XY; a -90 degree x rotation maps y -> -z (height becomes the y axis)
     const body = g.rotate(g.extrude(outline, h, { bevel: g.P1 }), [-90, 0, 0]);
     const m = g.stand(g.paint(body, g.color("lagoon", 2)), [0, 0, 0]);
     const ex = R * Math.cos(a0 * DEG), ez = -R * Math.sin(a0 * DEG);

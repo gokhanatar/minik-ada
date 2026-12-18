@@ -3,9 +3,9 @@ import { grantPlenty, openGame, waitFrames, watch } from "./helpers/game";
 import { buildAll, ev, resetUi } from "./helpers/surfaces";
 
 /**
- * Serbest Atölye girişi (docs/10 §3.2 Atölye, docs/14 §3.1, docs/24 §3.2 kural 7): Atölye paneli ->
- * "Serbest atölye" eylemi -> editör `context: "free"` ile açılır (görsel işaret var) -> parça koy -> Bitir:
- * CP ve malzeme değişmez, yaratım adaya hayalet olarak çıkmaz.
+ * Free Workshop entry (docs/10 §3.2 Workshop, docs/14 §3.1, docs/24 §3.2 rule 7): Workshop panel ->
+ * "Free workshop" action -> the editor opens with `context: "free"` (visual marker present) -> place a part -> Finish:
+ * CP and materials do not change, and the creation does not appear on the island as a ghost.
  */
 test("Atölye -> Serbest Atölye -> parça koy -> Bitir: CP ve malzeme değişmez", async ({ page, baseURL }) => {
   test.setTimeout(240_000);
@@ -26,7 +26,7 @@ test("Atölye -> Serbest Atölye -> parça koy -> Bitir: CP ve malzeme değişme
 
   await ev(page, (m, uid: number) => m.ctx.ui.open("building", { uid }), ws);
   await waitFrames(page, 8);
-  // Eylem şeridinde Serbest atölye düğmesi (AS 3 ile açık).
+  // Free workshop button on the action strip (unlocked at AS 3).
   const btn = page.locator('.minik-ui button.action[aria-label="Serbest atölye"]');
   await expect(btn).toBeVisible();
   await expect(btn).not.toHaveClass(/locked/);
@@ -37,7 +37,7 @@ test("Atölye -> Serbest Atölye -> parça koy -> Bitir: CP ve malzeme değişme
   const free = await ev(page, () => (window as unknown as Record<string, any>)["__minikEditor"].session()?.free as boolean); // eslint-disable-line @typescript-eslint/no-explicit-any
   expect(free).toBe(true);
 
-  // Parça koy (raf karosuna dokunma = dokun-ekle).
+  // Place a part (tapping a shelf tile = tap-to-add).
   for (let i = 0; i < 4; i++) {
     await ev(page, () => {
       const e = (window as unknown as Record<string, any>)["__minikEditor"]; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -51,7 +51,7 @@ test("Atölye -> Serbest Atölye -> parça koy -> Bitir: CP ve malzeme değişme
   const parts = await ev(page, () => (window as unknown as Record<string, any>)["__minikEditor"].session().creation().parts.length as number); // eslint-disable-line @typescript-eslint/no-explicit-any
   expect(parts).toBe(4);
 
-  // Bitir: onay düğmesi, ardından amblem onayı.
+  // Finish: confirm button, then emblem confirmation.
   await page.locator(".minik-ui .ed .right .mi-btn-confirm").click();
   await waitFrames(page, 6);
   const emblem = page.locator(".minik-ui .ed .emblem .acts .mi-btn-confirm");
@@ -61,7 +61,7 @@ test("Atölye -> Serbest Atölye -> parça koy -> Bitir: CP ve malzeme değişme
   const panels = await ev(page, (m) => m.ctx.ui.panels.list.map((p: { id: string }) => p.id) as string[]);
   expect(panels).not.toContain("editor");
   expect(await snap()).toBe(before);
-  // Hayalet çıkmaz: yerleştirme kipi kapalı.
+  // No ghost appears: placement mode is off.
   expect(await ev(page, (m) => m.ui.model.placement?.mode ?? "none")).toBe("none");
   const finished = await ev(page, (m) => m.store.getRoot().creations.filter((c: { state: string }) => c.state === "finished").length as number);
   expect(finished).toBe(1);

@@ -8,10 +8,10 @@
   import CardChip from "./CardChip.svelte";
   import { isSource, type OnlineResult, type ShowcaseEntryView, type ShowcaseSource, type ShowcaseStatusView, type ShowcaseView } from "./model";
 
-  // Haftalık vitrin (ADR 0010, docs/28 §3.7): o haftanın teması için bir plan ya da fotoğraf gönderilir; yalnızca moderasyondan geçenler
-  // başkasına görünür (arkadaşlar; yetişkin bandında `public` tercihe bağlı; 13 altı yalnız arkadaşları + küratörlü içerik). PUAN, SIRALAMA,
-  // OY SAYISI YOKTUR: tepki yalnızca hazır çıkartma ve sayı olarak gösterilmez (sahibine yalnız alınan TÜRLER). Hafta değişince eski vitrin
-  // arşive gider (okunur). Sunucu otoriterdir; bu panel yalnızca ister. Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Weekly showcase (ADR 0010, docs/28 §3.7): a blueprint or photo is submitted for that week's theme; only items that pass moderation
+  // are visible to others (friends; in the adult band `public` is optional; under 13 only friends + curated content). NO SCORE, RANKING
+  // OR VOTE COUNT: a reaction is only a preset sticker and is not shown as a number (the owner sees only the received TYPES). When the week changes, the old showcase
+  // goes to the archive (readable). The server is authoritative; this panel only requests. With the flag off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<ShowcaseView>(args["source"]) ? (args["source"] as ShowcaseSource) : null));
@@ -28,7 +28,7 @@
   let wantPublic = $state(false);
 
   const waiting = $derived(!!view?.current.entries.some((e) => e.mine && (e.status === "pending" || e.status === "reviewing")));
-  // Bekleyen öğe varken durum arada yoklanır (moderatör kararı görünsün; bildirim yok).
+  // While an item is pending, the status is polled now and then (so the moderator's decision shows; no notification).
   $effect(() => {
     if (!source || !waiting) return;
     const t = setInterval(() => void source.refresh(), POLL_MS);
@@ -71,7 +71,7 @@
         <span class="reason" data-reason-kind={e.reason}><Icon id="icon.place.warning" size={24} /><span class="mi-label" class:hidden={!m.settings.labels}>{m.t(`ui.online.publish.reason.${e.reason}`)}</span></span>
       {/if}
       {#if e.received.length > 0}
-        <!-- Alınan tepki TÜRLERİ (sayı yok, gönderen yok). -->
+        <!-- Received reaction TYPES (no counts, no senders). -->
         <span class="got" data-received={e.received.join(",")} aria-label={m.t("ui.online.showcase.received")}>{#each e.received as n (n)}<Icon id="icon.book.sticker" size={24} />{/each}</span>
       {/if}
       {#if current}<IconButton icon="icon.act.delete" size={48} label={m.t("ui.online.showcase.remove")} sleep={busy} onpress={() => run(() => source!.remove(e.entryId))} />{/if}
@@ -103,7 +103,7 @@
   {#if !source || !view}
     <div class="empty" role="status"><Icon id="icon.place.blocked" size={72} /><span class="sr-only">{m.t("ui.online.unavailable")}</span></div>
   {:else if !view.enabled && !view.canSubmit}
-    <!-- İzin kapalı: vitrin için büyüğün izni gerekir (13 altında doğrulanmış ebeveyn izni). -->
+    <!-- Consent off: the showcase needs a grown-up's consent (verified parental consent under 13). -->
     <div class="empty" role="status" data-disabled>
       <Icon id="icon.st.locked" size={72} />
       <span class="mi-label" class:hidden={!m.settings.labels}>{m.t("ui.online.showcase.disabled")}</span>

@@ -5,12 +5,12 @@ import { bandOf, hasAnyConsent, paths, requireProfile, type Env } from "./common
 import { blocked, cardFor } from "./social";
 
 /**
- * Keşfet (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7). Yalnız moderasyon ONAYLI ve yayında planlar; arama yok, serbest metin yok, yalnız
- * kapalı kategori ile göz atma. SUNUCU KİTLEYİ BELİRLER:
- *  - 13 altı (ve 13-17): yalnız küratörlü + "çocuklara uygun" işaretli planlar ve ONAYLI arkadaş planları;
- *  - yetişkin: küratörlü + `public` onaylı planlar + arkadaş planları.
- * `public` plan yalnız doğrulanmış yetişkin sahibin, insan onaylı planıdır (`planPublish`); çocuğun planı arkadaşı dışında kimseye gitmez.
- * Serbest plan adı yalnız yetişkin izleyiciye gider. Sıralama/puan/oy alanı yoktur.
+ * Discover (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7). Only moderation-APPROVED, live blueprints; no search, no free text, browsing
+ * by closed categories only. THE SERVER DECIDES THE AUDIENCE:
+ *  - under 13 (and 13-17): only curated blueprints marked "suitable for children" and APPROVED friend blueprints;
+ *  - adult: curated + approved `public` blueprints + friend blueprints.
+ * A `public` blueprint is only a human-approved blueprint of a verified adult owner (`planPublish`); a child's blueprint never reaches anyone but their friends.
+ * A free-text blueprint name goes only to adult viewers. There are no ranking/score/vote fields.
  */
 export async function discoverList(env: Env, caller: Caller, raw: unknown): Promise<Res<DiscoverListResponse>> {
   const me = await requireProfile(env.deps, caller);
@@ -19,7 +19,7 @@ export async function discoverList(env: Env, caller: Caller, raw: unknown): Prom
   if (!parsed.success) return fail("bad_request");
   const { db } = env.deps;
   const pid = me.value.id;
-  // Okuma için asgari koşul: etkin onay (13 altı: doğrulanmış ebeveyn izni). Küratörlü içerik kişisel veri toplamaz ama oturum çocuğundur.
+  // Minimum condition for reading: active consent (under 13: verified parental consent). Curated content collects no personal data, but the session belongs to a child.
   if (!(await hasAnyConsent(env.deps, caller.uid, pid))) return fail("consent_required");
   const viewer = bandOf(env, me.value);
   const want = parsed.data.category;
@@ -44,7 +44,7 @@ export async function discoverList(env: Env, caller: Caller, raw: unknown): Prom
     if (want !== undefined && planCategoryOf(d.category) !== want) continue;
     if (await blocked(env.deps, pid, d.ownerId)) continue;
     const isFriend = friend || friendIds.has(d.ownerId);
-    // Kitle: arkadaş (arkadaş kitleli ya da herkese açık) | herkese açık + yetişkin izleyici | küratörlü herkese açık + (yetişkin ya da çocuklara uygun).
+    // Audience: friend (friends-only or public) | public + adult viewer | curated public + (adult or suitable for children).
     const publicOk = d.audience === "public" && viewer === "adult";
     const curatedOk = d.curated === true && d.audience === "public" && (viewer === "adult" || d.kidSafe === true);
     if (!isFriend && !publicOk && !curatedOk) continue;
@@ -67,9 +67,9 @@ export async function discoverList(env: Env, caller: Caller, raw: unknown): Prom
 }
 
 /**
- * `moderationCurate`: yalnızca moderatör (+ App Check). Onaylı VE herkese açık (insan onaylı, yetişkin) planı ya da vitrin öğesini küratörlü
- * seçkiye alır/çıkarır; `kidSafe` = "çocuklara uygun" (13 altı yalnız bunları görür). Çocuğun arkadaş kitleli içeriği küratörlüğe ALINAMAZ
- * (yabancıya gitmez): `not_public`. Karar denetim günlüğüne yazılır.
+ * `moderationCurate`: moderators only (+ App Check). Adds/removes an approved AND public (human-approved, adult) blueprint or showcase item
+ * to/from the curated selection; `kidSafe` = "suitable for children" (under-13s see only these). A child's friends-only content CANNOT be curated
+ * (it never reaches strangers): `not_public`. The decision is written to the audit log.
  */
 export async function moderationCurate(env: Env, caller: Caller, raw: unknown): Promise<Res<ModerationCurateResponse>> {
   if (!caller.appCheck) return fail("app_check_required");
@@ -87,7 +87,7 @@ export async function moderationCurate(env: Env, caller: Caller, raw: unknown): 
   if (curated && doc.audience !== "public") return fail("not_public");
   if (curated) {
     const owner = await db.get<PlayerDoc>(paths.player(doc.ownerId));
-    // Küratörlük beyan edilen banda bakar (stüdyo/doğrulanmış yetişkin hesabı); `kids` kipinde de çalışır.
+    // Curation looks at the declared band (studio/verified adult account); it works in `kids` mode too.
     if (!owner || owner.deleted === true || owner.ageBand !== "adult") return fail("not_public");
   }
   await db.update(path, { curated, kidSafe, ...(input.category && input.targetType === "plan" ? { category: input.category } : {}) });

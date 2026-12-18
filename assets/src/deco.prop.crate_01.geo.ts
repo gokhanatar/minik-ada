@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kasa: pahlı küp gövde, iki sarma kuşak, önde çapraz destek.
+// Crate: chamfered cube body, two wrapping bands, diagonal brace on the front.
 export default defineRecipe({
   id: "deco.prop.crate_01",
   kitVer: 1,

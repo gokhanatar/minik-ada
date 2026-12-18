@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Söğüt: gövde, yuvarlak tepe ve yere doğru sarkan çan biçimli yaprak perdesi.
+// Willow: trunk, round top and a bell-shaped curtain of leaves hanging toward the ground.
 export default defineRecipe({
   id: "deco.plant.willow_tree_01",
   kitVer: 1,

@@ -1,6 +1,6 @@
 /**
- * Testler için en küçük sahte WebAudio bağlamı: düğüm yaşamını sayar (sızıntı testi),
- * kaynakların bitişini `advance` ile tetikler. Ses üretmez.
+ * Minimal fake WebAudio context for tests: counts node lifetimes (leak test) and fires
+ * source endings via `advance`. Produces no sound.
  */
 
 export class FakeParam {
@@ -160,7 +160,7 @@ export class FakeAudioContext {
     this.setState("closed");
     return Promise.resolve();
   }
-  /** Saati ilerletir; bitiş zamanı gelen kaynakların `onended`ini çağırır. */
+  /** Advances the clock; calls `onended` on sources whose end time has arrived. */
   advance(dt: number): void {
     this.currentTime += dt;
     for (const s of [...this.sources]) {

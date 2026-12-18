@@ -1,17 +1,17 @@
 /**
- * Uyarlamalı kalite (docs/00 §7.6 "FPS düşünce kademeli düşürme"). Saf: kare sürelerini alır,
- * kademe değişince yeni kademeyi döndürür. Düşüş hızlı (kısa pencere), toparlanma yavaş (uzun
- * süre rahat kalınca bir kademe); gidip gelme olursa toparlanma bekleme süresi uzar.
+ * Adaptive quality (docs/00 §7.6 "step down gradually when FPS drops"). Pure: takes frame times and
+ * returns the new tier when the tier changes. Dropping is fast (short window), recovering is slow (one
+ * tier after staying comfortable for a long time); if it oscillates, the recovery wait grows.
  */
 
 export interface QualityLevel {
-  /** Çizim çözünürlüğü bölen çarpanı (1 = tam). */
+  /** Render resolution divisor (1 = full). */
   renderScale: number;
-  /** LOD ölçeği tavanı (üçgen/çizim denetleyicisine ek). */
+  /** LOD scale ceiling (on top of the triangle/draw controller). */
   lodCap: number;
-  /** Gölge açık mı. */
+  /** Whether shadows are on. */
   shadows: boolean;
-  /** Animasyonlu karakter üst sınırı çarpanı. */
+  /** Multiplier for the animated character cap. */
   actorScale: number;
 }
 
@@ -24,15 +24,15 @@ export const QUALITY_LEVELS: readonly QualityLevel[] = [
 ];
 
 export interface AdaptiveOptions {
-  /** Altına düşünce kademe düşürülen fps. */
+  /** Fps below which the tier drops. */
   lowFps?: number;
-  /** Üstünde kalınca toparlanılan fps. */
+  /** Fps above which it recovers. */
   highFps?: number;
-  /** Ölçüm penceresi (ms). */
+  /** Measurement window (ms). */
   windowMs?: number;
-  /** Toparlanma için rahat kalma süresi (ms). */
+  /** How long it must stay comfortable to recover (ms). */
   recoverMs?: number;
-  /** Kademe değişimleri arası en az süre (ms). */
+  /** Minimum time between tier changes (ms). */
   cooldownMs?: number;
   maxLevel?: number;
 }
@@ -57,7 +57,7 @@ export class AdaptiveQuality {
     return QUALITY_LEVELS[Math.min(this.level, QUALITY_LEVELS.length - 1)]!;
   }
 
-  /** Bir kare süresi (ms). Sekme arka planı gibi uzun duraklar (>250 ms) yok sayılır. Yeni kademe ya da null. */
+  /** One frame time (ms). Long pauses such as a backgrounded tab (>250 ms) are ignored. Returns the new tier or null. */
   push(dtMs: number): number | null {
     if (!(dtMs > 0) || dtMs > 250) {
       this.winMs = 0;
@@ -76,7 +76,7 @@ export class AdaptiveQuality {
     if (fps < this.o.lowFps) {
       this.calmMs = 0;
       if (this.level < this.o.maxLevel && this.sinceChange >= this.o.cooldownMs) {
-        // Toparlanıp yine düştüyse: bir sonraki toparlanma daha uzun beklesin.
+        // If it recovered and dropped again: make the next recovery wait longer.
         if (this.clock - this.lastDropAt < this.recoverWait * 2) this.recoverWait = Math.min(this.recoverWait * 2, 64_000);
         this.lastDropAt = this.clock;
         this.level++;

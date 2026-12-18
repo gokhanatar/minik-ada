@@ -29,14 +29,14 @@ import {
 
 const ID = "bld.home.storage_01";
 
-/** Ambar alnı: çatı prizmasının önüne oturan duvar renkli mansart levha (çatı kenarı çerçeve gibi görünür). */
+/** Barn gable: wall-colored mansard panel set in front of the roof prism (the roof edge reads like a frame). */
 function gablePlate(g: BuildCtx, span: number, rise: number, c: C, pos: Vec3): Mesh {
   const h = span / 2;
   const outline: Vec2[] = [[-h, 0], [h, 0], [h * 0.66, rise * 0.62], [0, rise], [-h * 0.66, rise * 0.62]];
   return g.stand(g.paint(g.extrude(outline, 0.06, { bevel: g.P1, round: 0.04 }), c), pos);
 }
 
-/** Çapraz kuşaklı ambar kapısı: kasa levhası arkada, kanat önde. pos: alt orta, cephe düzleminde. */
+/** Barn door with cross braces: frame panel behind, door leaf in front. pos: bottom center, in the facade plane. */
 function barnDoor(g: BuildCtx, w: number, h: number, leaf: C, frame: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const fz = z + 0.1;
@@ -48,7 +48,7 @@ function barnDoor(g: BuildCtx, w: number, h: number, leaf: C, frame: C, pos: Vec
   );
 }
 
-/** Ağzı açık dolu kasa: üstte malzeme topakları (dışarıdaki kasalar stok doluluğunu gösterir). */
+/** Open full crate: lumps of material on top (the crates outside show how full the stock is). */
 function fullCrate(g: BuildCtx, s: number, c: C, goods: C, goods2: C, pos: Vec3, yaw = 0): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -58,13 +58,13 @@ function fullCrate(g: BuildCtx, s: number, c: C, goods: C, goods2: C, pos: Vec3,
   );
 }
 
-/** Kurutmalık demeti: tepeden bağlı, aşağı açılan altı dilimli koni. pos: asıldığı nokta. */
+/** Drying bundle: tied at the top, a six-segment cone flaring downward. pos: the point it hangs from. */
 function bundle(g: BuildCtx, c: C, pos: Vec3): Mesh {
   const m = g.lathe([[0, 0], { p: [0.1, 0], r: g.P1 }, { p: [0.04, 0.32], r: g.P1 }, [0, 0.32]], { segments: 6 });
   return g.stand(g.paint(m, c), [pos[0], pos[1] - 0.36, pos[2]]);
 }
 
-/** Maden vagonu: z boyunca uzun kasa, iki dingil teker çifti, cevher topakları. Taban pos.y'de. */
+/** Mine cart: long tray along z, two axle wheel pairs, ore lumps. Base at pos.y. */
 function minecart(g: BuildCtx, body: C, rim: C, wheel: C, ore: C, ore2: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -77,9 +77,10 @@ function minecart(g: BuildCtx, body: C, rim: C, wheel: C, ore: C, ore2: C, pos: 
   );
 }
 
-// Depo (docs/11 §3.7): L1 branda altında sandık yığını -> L2 raflı tahta baraka -> L3 mansart çatılı
-// ambar, çıkrıklı vinç -> L4 samanlık katı; A serin kiler (taş mahzen, asılı kurutmalıklar) / B maden
-// ambarı (taş duvar, cevher silosu, raylı vagon) -> L5 büyük ambar, çatı feneri, dışarıda dolu kasalar.
+// Storehouse (docs/11 §3.7): L1 stack of crates under a tarp -> L2 wooden shed
+// with shelves -> L3 barn with a mansard roof, winch crane -> L4 hayloft story; A
+// cool cellar (stone vault, hanging drying bundles) / B mine storehouse (stone
+// wall, ore silo, rail cart) -> L5 large barn, roof lantern, full crates outside.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -111,11 +112,11 @@ export default defineRecipe({
     const pts: Pt[] = [];
     const ground: Part[] = [];
 
-    // iki tonlu kasa: renk sırası yığını canlı tutar; kuşak yalnız istenen kasada
+    // two-tone crate: the color order keeps the stack lively; the band only on the crate that asks for it
     const cr = (s: number, i: number, pos: Vec3, yaw = 0, band = false) => crate(g, s, i % 2 ? wallDk : woodLt, band ? (i % 2 ? rust : wood) : null, pos, yaw);
 
     if (L === 1) {
-      // dört direkli branda çadırı, altında paletin üstünde iki katlı sandık yığını
+      // tarp tent on four posts with a two-layer stack of crates on a pallet beneath
       const cx = -0.3, cz = -0.5;
       const py = Y0 + 0.12;
       parts.push(
@@ -129,11 +130,11 @@ export default defineRecipe({
         cr(0.44, 0, [cx + 0.25, py + 0.5, cz - 0.28], 8, true),
         ...[-0.85, 0.85].flatMap((x) => [-1.15, 0.15].map((z) => rod(g, [cx + x, Y0, z], [cx + x, Y0 + 1.5, z], 0.05, wood))),
         gableRoof(g, 2.05, 1.85, 0.62, tarp, [cx, Y0 + 1.5, cz], "x", 0.08),
-        // önde sarılı branda rulosu
+        // rolled-up tarp in front
         g.at(g.paint(g.capsule(0.08, 1.9), tarpDk), [cx, Y0 + 1.5, cz + 0.93], [0, 0, 90]),
         fine && rod(g, [cx - 0.85, Y0 + 1.55, cz + 0.9], [cx - 1.15, Y0 + 0.05, cz + 1.2], 0.03, rope),
         fine && rod(g, [cx + 0.85, Y0 + 1.55, cz + 0.9], [cx + 1.15, Y0 + 0.05, cz + 1.2], 0.03, rope),
-        // yanda tek başına sandıklar ve çuvallar
+        // loose crates and sacks at the side
         cr(0.42, 1, [0.62, Y0, 0.72], 12, true),
         cr(0.32, 0, [0.62, Y0 + 0.42, 0.72], -10),
         ball(g, 0.22, trim, [-1.05, Y0 + 0.18, 0.75], [1, 0.85, 0.9]),
@@ -143,7 +144,7 @@ export default defineRecipe({
       ground.push(pathStones(g, gravel, DX, 1.25, 0.8, 2));
       pts.push(pt("look_1", "look", [-0.35, Y0, 0.6], 180));
     } else if (L === 2) {
-      // tahta baraka: tek eğimli çatı, kapının solunda raflı servis gözü; sağ yanda dış raf
+      // wooden shed: single-pitch roof, shelved service hatch to the left of the door; outdoor shelf on the right side
       const cx = -0.25, cz = -0.6, w = 2.2, d = 1.4, h = 1.8;
       const fz = cz + d / 2;
       const bayX = -0.75;
@@ -152,7 +153,7 @@ export default defineRecipe({
         box(g, [w + 0.06, 0.22, d + 0.06], stone, [cx, Y0, cz], g.P1),
         shedRoof(g, w + 0.24, d + 0.3, 0.35, tarpDk, [cx, Y0 + h - 0.06, cz]),
         barnDoor(g, 0.8, 1.6, wood, trim, [DX, Y0, fz]),
-        // raflı servis gözü: koyu girinti, üç raf tahtası, raflarda kavanoz ve kutular
+        // shelved service hatch: dark recess, three shelf boards, jars and boxes on the shelves
         box(g, [0.7, 1.15, 0.1], woodDk, [bayX, Y0 + 0.5, fz], g.P1),
         ...[0.5, 0.9, 1.3].map((y) => box(g, [0.78, 0.07, 0.24], woodLt, [bayX, Y0 + y, fz + 0.06], g.P1)),
         box(g, [0.9, 0.08, 0.32], trim, [bayX, Y0 + 1.66, fz + 0.06], g.P1),
@@ -162,7 +163,7 @@ export default defineRecipe({
         fine && cyl(g, 0.07, 0.07, 0.18, tarpDk, [bayX - 0.16, Y0 + 0.97, fz + 0.08], undefined, g.P1),
         fine && box(g, [0.3, 0.16, 0.18], woodLt, [bayX - 0.02, Y0 + 1.37, fz + 0.06], g.P1),
         windowPane(g, 0.42, 0.45, pane, [0.55, Y0 + 0.85, fz], 0, trim),
-        // dış raf: iki dikme, üç raf, raflarda kasalar ve çuval
+        // outdoor shelf: two uprights, three shelves, crates and a sack on the shelves
         box(g, [0.08, 1.75, 1.0], wood, [0.94, Y0, -0.6], g.P1),
         rod(g, [1.38, Y0, -1.06], [1.38, Y0 + 1.75, -1.06], 0.045, wood),
         rod(g, [1.38, Y0, -0.14], [1.38, Y0 + 1.75, -0.14], 0.045, wood),
@@ -174,7 +175,7 @@ export default defineRecipe({
         barrel(g, 0.15, 0.4, woodLt, woodDk, [1.15, Y0 + 0.82, -0.32]),
         ball(g, 0.14, trim, [1.15, Y0 + 1.5, -0.7], [1.2, 0.8, 1]),
         fine && ball(g, 0.12, trim, [1.15, Y0 + 1.48, -0.42], [1.2, 0.8, 1]),
-        // sol önde brandalı küçük yığın (L1'den kalan): üstte örtü, öne sarkan kanat
+        // small tarp-covered stack at front left (left over from L1): cover on top, flap hanging forward
         cr(0.42, 0, [-1.05, Y0, 0.8], 0, true),
         cr(0.36, 1, [-1.05, Y0 + 0.42, 0.8], 8),
         box(g, [0.5, 0.08, 0.5], tarp, [-1.05, Y0 + 0.78, 0.8], g.P1),
@@ -184,7 +185,7 @@ export default defineRecipe({
       ground.push(pathStones(g, gravel, DX, 1.25, fz + 0.35, 3));
       pts.push(pt("look_1", "look", [1.15, Y0, 0.3], 180), pt("work_1", "work", [bayX, Y0, fz + 0.45], 180));
     } else {
-      // L3+: mansart çatılı ambar; L4'te samanlık katı yükselir, L5'te bir kat daha ve çatı feneri
+      // L3+: barn with a mansard roof; the hayloft story rises at L4, another story and a roof lantern at L5
       const A = S === 1, B = S === 2;
       const bx = 0, bz = -0.35, W = 2.1, D = 1.9;
       const wallH = L >= 5 ? 3.1 : L === 4 ? 2.55 : 2.0;
@@ -199,13 +200,13 @@ export default defineRecipe({
         gablePlate(g, W * 0.9, rise * 0.76, wall, [bx, roofY + 0.14, roofFz + 0.02]),
         barnDoor(g, 0.82, 1.62, wood, trim, [DX, Y0, fz]),
         windowPane(g, 0.5, 0.5, pane, [bx + W / 2, Y0 + 0.9, bz - 0.2], 90, trim),
-        // samanlık kapağı ve makara kirişi
+        // hayloft hatch and pulley beam
         box(g, [0.5, 0.55, 0.08], wood, [bx, roofY + 0.24, roofFz + 0.07], g.P1),
         box(g, [0.14, 0.14, 0.6], woodDk, [bx, roofY + rise * 0.8 - 0.06, roofFz + 0.25], g.P1),
         fine && rod(g, [bx, roofY + rise * 0.8 - 0.05, roofFz + 0.48], [bx, roofY + 0.55, roofFz + 0.48], 0.03, rope),
       );
       if (L >= 4) {
-        // samanlık katı: kat kuşağı ve iki küçük pencere
+        // hayloft story: floor band and two small windows
         parts.push(
           windowPane(g, 0.42, 0.45, pane, [-0.62, Y0 + wallH - 0.8, fz]),
           windowPane(g, 0.42, 0.45, pane, [0.62, Y0 + wallH - 0.8, fz]),
@@ -213,7 +214,7 @@ export default defineRecipe({
         );
       }
       if (L >= 5) {
-        // çatı feneri: mahyada ışıklı panjurlu küçük kule, piramit çatı, rüzgârgülü
+        // roof lantern: small lit tower with louvers on the ridge, pyramid roof, weathervane
         const ly = roofY + rise - 0.12;
         parts.push(
           box(g, [0.62, 0.55, 0.62], wall, [bx, ly, bz], g.P2),
@@ -223,7 +224,7 @@ export default defineRecipe({
           rod(g, [bx, ly + 1.05, bz], [bx, ly + 1.4, bz], 0.03, iron),
         );
       }
-      // çıkrıklı vinç: sağ önde direk, öne uzanan kol, ipte asılı sandık; dibinde kollu çıkrık
+      // winch crane: post at front right, boom reaching forward, crate hanging from the rope; crank winch at its foot
       const vx = 1.22, vz = 0.35, vh = L >= 5 ? 2.6 : 2.3;
       parts.push(
         box(g, [0.18, vh, 0.18], wood, [vx, Y0, vz], g.P1),
@@ -239,9 +240,9 @@ export default defineRecipe({
       ground.push(pathStones(g, gravel, DX, 1.25, fz + 0.38, 2));
       pts.push(pt("work_1", "work", [vx - 0.62, Y0, vz + 0.42], 90), pt("resident_1", "resident", [0.72, Y0, 1.2], 0));
 
-      // sol ön köşe: L3 fıçı + kasa; A'da mahzen ağzı ve kasalar, B'de raylı vagon
+      // front left corner: barrel + crate at L3; cellar entrance and crates for A, rail cart for B
       if (B) {
-        // ray avlu süsüdür (üstünde yürünür); vagon raya oturur
+        // the rail is yard decoration (walkable); the cart sits on the rail
         parts.push(minecart(g, wallDk, iron, woodDk, stoneDk, tarp, [-1.15, Y0 + 0.04, 1.05]));
         ground.push(
           box(g, [0.08, 0.08, 1.3], iron, [-1.33, Y0 - 0.04, 0.8], g.P1),
@@ -261,7 +262,7 @@ export default defineRecipe({
       }
 
       if (A) {
-        // serin kiler: sol yanda öne uzanan taş mahzen, tonoz çatı, buz işaretli kapı, havalandırma bacası
+        // cool cellar: stone vault reaching forward on the left side, vaulted roof, door with an ice sign, vent stack
         const kx = -1.24, kd = 1.9, kz = 0.05, kh = L >= 5 ? 1.75 : 1.45;
         const kf = kz + kd / 2;
         parts.push(
@@ -271,7 +272,7 @@ export default defineRecipe({
           box(g, [0.42, 0.1, 0.1], stoneDk, [kx, Y0 + 1.0, kf + 0.01], g.P1),
           ball(g, 0.09, tarp, [kx, Y0 + 1.25, kf + 0.02], [1, 1, 0.6]),
           cyl(g, 0.08, 0.08, 0.5, iron, [kx, Y0 + kh + 0.15, kz - 0.5], undefined, g.P1),
-          // kurutma sundurması: ambara yaslı eğik çatı, iki dikme, kirişte asılı demetler
+          // drying shed: sloped roof leaning against the barn, two posts, bundles hanging from the beam
           box(g, [0.48, 0.08, 1.35], woodDk, [1.22, Y0 + 1.66, -0.62], g.P1, [0, 0, -18]),
           rod(g, [1.4, Y0, -1.22], [1.4, Y0 + 1.66, -1.22], 0.045, wood),
           rod(g, [1.4, Y0, -0.04], [1.4, Y0 + 1.66, -0.04], 0.045, wood),
@@ -281,7 +282,7 @@ export default defineRecipe({
         pts.push(pt("work_2", "work", [kx, Y0, kf + 0.32], 180));
       }
       if (B) {
-        // maden ambarı: sağ arkada dört ayaklı cevher silosu, aşağı inen oluk
+        // mine storehouse: four-legged ore silo at back right, chute running down
         const hx = 1.26, hz = -0.85, hh = L >= 5 ? 2.45 : 1.95;
         parts.push(
           ...[-0.13, 0.13].flatMap((dx) => [-0.24, 0.24].map((dz) => rod(g, [hx + dx, Y0, hz + dz], [hx + dx, Y0 + hh, hz + dz], 0.05, woodDk))),

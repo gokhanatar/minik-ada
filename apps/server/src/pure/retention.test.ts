@@ -41,7 +41,7 @@ describe("saklama: Firestore TTL (U-03)", () => {
     for (const o of ttl) expect(o.indexes.length, o.collectionGroup).toBeGreaterThan(0);
     expect(TTL_EXPLICIT.every((c) => TTL_COLLECTIONS.includes(c))).toBe(true);
     expect(new Set(TTL_RULES.map((r) => r.collection)).size).toBe(TTL_RULES.length);
-    // Alt koleksiyonlar (`inbox`, `stickers`) koleksiyon-grubu kapsamında.
+    // Subcollections (`inbox`, `stickers`) are in collection-group scope.
     for (const c of ["inbox", "stickers"]) expect(ttl.find((o) => o.collectionGroup === c)?.indexes.every((i) => i.queryScope === "COLLECTION_GROUP"), c).toBe(true);
   });
 });

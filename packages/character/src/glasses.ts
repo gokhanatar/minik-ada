@@ -8,9 +8,9 @@ import { B, rigid } from "./skeleton";
 import { channelsOf, num, type PartDef } from "./types";
 
 /**
- * Gözlük (docs/13 §3.5): üç nokta oturması. Köprü burun köprüsü çerçevesine yaslanır, saplar
- * şakakta etkin yüzeyin 1 ab dışından geçerek kulak üst noktasına ulaşır; cam merkezleri göz
- * merkezlerine hizalı, cam düzlemi yüzeyden 6 ab önde. Kafaya rijit bağlı.
+ * Glasses (docs/13 §3.5): three-point fit. The bridge rests on the nose-bridge frame, the temples
+ * pass 1 ab outside the effective surface at the temple and reach the top of the ear; lens centers
+ * are aligned with the eye centers, lens plane 6 ab in front of the surface. Rigidly bound to the head.
  */
 
 export const LENS_GAP = 6;
@@ -23,7 +23,7 @@ export interface GlassesPlan {
   readonly centers: V3[];
   readonly bridge: V3[];
   readonly arms: V3[][];
-  /** Temas örnekleri: köprü ve iki kulak noktası (nokta, hedef yüzey noktası). */
+  /** Contact samples: bridge and two ear points (point, target surface point). */
   readonly contacts: { p: V3; surface: V3 }[];
 }
 
@@ -35,12 +35,12 @@ function outline(shape: number, R: number, k: number, N: number): [number, numbe
     return [R * 1.08 * Math.sign(c) * Math.pow(Math.abs(c), e), R * 0.86 * Math.sign(s) * Math.pow(Math.abs(s), e)];
   }
   if (shape === 2) {
-    // güneş (damla): üst geniş, alt yuvarlak
+    // sun (teardrop): wide top, round bottom
     const y = s > 0 ? R * 0.84 * s : R * 1.02 * s;
     return [R * 1.12 * Math.sign(c) * Math.pow(Math.abs(c), 0.7), y];
   }
   if (shape === 3) {
-    // kalp: klasik kalp eğrisi, yarıçapa ölçekli; tepe çukuru yukarıda
+    // heart: classic heart curve scaled to the radius; notch on top
     const t = a + Math.PI / 2;
     const x = 16 * Math.pow(Math.sin(t), 3);
     const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
@@ -50,8 +50,8 @@ function outline(shape: number, R: number, k: number, N: number): [number, numbe
 }
 
 /**
- * `push`: maske gibi yüz önü parçası varken cam düzlemi ve köprü bu kadar öne alınır (GZ x MA "Y").
- * Şekil 4 tek camlı monokldür: yalnız sağ (D) göz, köprüsüz, tek sap.
+ * `push`: when a front-of-face part such as a mask is present, the lens plane and bridge move forward by this much (GZ x MA "Y").
+ * Shape 4 is a single-lens monocle: right (D) eye only, no bridge, single temple.
  */
 export function planGlasses(part: PartDef, push = 0): GlassesPlan {
   const p = part.fit.kind === "anchor" ? (part.fit.params ?? {}) : {};
@@ -64,7 +64,7 @@ export function planGlasses(part: PartDef, push = 0): GlassesPlan {
     const e = headFront(side * H.eyeX, H.eyeY);
     centers.push([side * H.eyeX, H.eyeY, e.p[2] + LENS_GAP + push]);
   }
-  // köprü: iki camın iç kenarından burun köprüsü noktasına inen yay
+  // bridge: arc dropping from the inner edges of both lenses to the nose-bridge point
   const nb = headFront(0, H.eyeY + 1);
   const bridgeLow: V3 = [0, H.eyeY + 1.5, nb.p[2] + ARM_R + 0.4 + push];
   const inS: V3 = vec.add(centers[0]!, [-lensR * (shape === 1 ? 1.08 : 1) - rim * 0.3, 1.5, 0]);
@@ -77,7 +77,7 @@ export function planGlasses(part: PartDef, push = 0): GlassesPlan {
     const z = inS[2] + (bridgeLow[2] - inS[2]) * Math.sin(Math.PI * t);
     bridge.push([x, inS[1] + lift, z]);
   }
-  // saplar: menteşeden kulak üstüne, kafa yüzeyinin ARM_R + 1 dışından
+  // temples: from the hinge to the top of the ear, ARM_R + 1 outside the head surface
   const arms: V3[][] = [];
   const contacts: { p: V3; surface: V3 }[] = [];
   for (const [i, side] of [
@@ -94,16 +94,16 @@ export function planGlasses(part: PartDef, push = 0): GlassesPlan {
       const t = k / M;
       const d = vec.norm(vec.lerp(d0, d1, t));
       const y = hinge[1] + (earTop[1] - hinge[1]) * t;
-      // yatay yönde kafa yüzeyine izdüşür, sonra 1 + ARM_R dışarı
+      // project onto the head surface horizontally, then 1 + ARM_R outward
       const horiz = vec.norm([d[0], 0, d[2]]);
       const dirH = vec.norm([horiz[0], (y - HEAD_CENTER[1]) / 60, horiz[2]]);
       void dirH;
       const pr = surfaceAtHeight(horiz, y);
       const q = vec.madd(pr.p, pr.n, 1 + ARM_R);
-      // menteşe yakınında yüzeyden uzak (cam önde), sona doğru yüzeye yaslanır
+      // away from the surface near the hinge (lens in front), resting on the surface toward the end
       pts.push(t < 0.35 ? vec.lerp(vec.lerp(hinge, q, t / 0.35), q, t / 0.35) : q);
     }
-    // kulak arkası kancası
+    // hook behind the ear
     const last = pts[pts.length - 1]!;
     const hook1: V3 = [last[0] - side * 0.6, last[1] - 3.5, last[2] - 4.5];
     const h1 = surfaceAtHeight(vec.norm([hook1[0], 0, hook1[2]]), hook1[1]);
@@ -115,17 +115,17 @@ export function planGlasses(part: PartDef, push = 0): GlassesPlan {
     const ear = pts[M]!;
     contacts.push({ p: ear, surface: surfaceAtHeight(vec.norm([ear[0], 0, ear[2]]), ear[1]).p });
   }
-  // köprü teması: etkin yüzey (maske varsa maskenin ön yüzü, push kadar önde)
+  // bridge contact: effective surface (front face of the mask if present, push further forward)
   const nbS = headFront(0, bridge[3]![1]).p;
   contacts.push({ p: bridge[3]!, surface: [nbS[0], nbS[1], nbS[2] + push] });
   if (shape === 4) {
-    // monokl: sağ cam + o yandaki sap; köprü ve sol taraf yok (köprü teması yerine sap teması)
+    // monocle: right lens + the temple on that side; no bridge or left side (temple contact instead of bridge contact)
     return { lensR, shape, rim, centers: [centers[1]!], bridge: [], arms: [arms[1]!], contacts: [contacts[1]!] };
   }
   return { lensR, shape, rim, centers: [centers[0]!, centers[1]!], bridge, arms: [arms[0]!, arms[1]!], contacts };
 }
 
-/** Yatay yön + yükseklikte kafa yüzeyi (y sabit düzlemde süperelips). */
+/** Head surface at a horizontal direction + height (superellipse in the constant-y plane). */
 export function surfaceAtHeight(horiz: RV3, y: number): { p: V3; n: V3 } {
   let lo = 0, hi = 80;
   for (let i = 0; i < 40; i++) {
@@ -147,7 +147,7 @@ export function surfaceAtHeight(horiz: RV3, y: number): { p: V3; n: V3 } {
   return { p, n: vec.norm(g) };
 }
 
-/** Sap koridorları (saç itme; docs/13 §3.6 SA x GZ "I"). */
+/** Temple corridors (hair push; docs/13 §3.6 SA x GZ "I"). */
 export function glassesCorridors(plan: GlassesPlan): Corridor[] {
   return plan.arms.map((path) => ({ path: path.slice(2), clear: 1 + 2 * ARM_R + 1.2, half: 3 }));
 }
@@ -160,7 +160,7 @@ export function buildGlasses(part: PartDef, colors: readonly number[] | undefine
   const segs = 4;
   plan.centers.forEach((c) => {
     const side = c[0] >= 0 ? 1 : -1;
-    // cam düzlemi hafif sarar (dış kenar geriye)
+    // the lens plane wraps slightly (outer edge back)
     const nrm = vec.norm([side * 0.12, 0, 1]);
     const ex = vec.norm(vec.cross([0, 1, 0], nrm));
     const ring: V3[] = [];

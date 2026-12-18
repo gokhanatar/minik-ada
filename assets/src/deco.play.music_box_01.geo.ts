@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Müzik kutusu: kaide üstünde tombul kutu, açık kapak, yan kurma kolu, içinde dönen küçük figür.
+// Music box: chubby box on a plinth, open lid, side winding key, small spinning figure inside.
 export default defineRecipe({
   id: "deco.play.music_box_01",
   kitVer: 1,

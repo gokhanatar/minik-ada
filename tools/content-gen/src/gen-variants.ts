@@ -1,11 +1,11 @@
 /**
- * Dekor varyantları (seçenek aileleri): her çekirdek dekorun parametre ızgarasından ve renk kanalından
- * 6-8 seçenek üretir. Seçenek ayrı bir tanımdır (`variantOf` = ailenin kökü) ama aynı reçeteyi ve aynı
- * tarifi kullanır: `geo.params` yalnız sapmaları taşır, tarif kökünkidir (malzeme bedeli aynı), CP vermez.
- * Katalogda kökün karosu altında "seçenek" olarak, Ada Defteri'nde aile kimliğiyle sayılır.
+ * Decor variants (option families): generates 6-8 options for each core decor item from its parameter grid
+ * and color channel. An option is a separate definition (`variantOf` = the family root) but uses the same recipe
+ * and the same crafting recipe: `geo.params` carries only the deviations, the recipe is the root's (same material cost), no CP.
+ * In the catalog it counts as an "option" under the root's tile, and in the Island Notebook under the family ID.
  *
- * Çıktı: `packages/content/defs/deco/*.json` (varyant tanımları; her çalıştırmada baştan üretilir) ve
- * `locales/tr/content/variants.json` + `locales/tr/notes/variants.json`. Önce `gen-decor` çalışmış olmalı.
+ * Output: `packages/content/defs/deco/*.json` (variant definitions; regenerated from scratch on every run) and
+ * `locales/tr/content/variants.json` + `locales/tr/notes/variants.json`. `gen-decor` must have run first.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -22,11 +22,11 @@ const localesDir = join(root, "locales", "tr");
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** Aile başına seçenek: en az 6; şekil/ton hamlesi zengin ailede 8. */
+/** Options per family: at least 6; 8 for a family rich in shape/tone moves. */
 const MIN_OPTIONS = 6;
 const RICH_OPTIONS = 8;
 
-/** Ad tablosu: tüm `item.*.name` anahtarları (tek dosya + parçalar; üretilen varyant parçası hariç). */
+/** Name table: all `item.*.name` keys (single file + parts; excluding the generated variant part). */
 function loadNames(): Map<string, string> {
   const out = new Map<string, string>();
   const read = (p: string) => {
@@ -53,7 +53,7 @@ function clearOldVariants(): number {
 }
 
 async function main(): Promise<void> {
-  const only = process.env["ONLY"]; // hata ayıklama: yalnız bu alt dizeyi taşıyan aileler (yerel dosyalar ve ad parçası yazılmaz)
+  const only = process.env["ONLY"]; // debugging: only families containing this substring (locale files and the name part are not written)
   const names = loadNames();
   const removed = only ? 0 : clearOldVariants();
   const bases: Json[] = readdirSync(decoDir)
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
     const used = new Set<string>([baseName.toLocaleLowerCase("tr")]);
     const fpd = base["spatial"].footprint as { w: number; d: number; mask?: string[] };
     const rootCells = fpd.mask ? fpd.mask.join("").replace(/0/g, "").length : fpd.w * fpd.d;
-    // Kökün sınıfı hücre kuralından geldiyse seçenek de yeniden sınıflanır; elle verilmişse köke uyar.
+    // If the root's class came from the cell rule, the option is reclassified too; if it was given by hand, it follows the root.
     const sizeFromCells = base["sizeClass"] === SIZE_BY_CELLS(rootCells)[0];
     let n = 1;
     let made = 0;
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
       const bs = base["spatial"] as Json;
       const ips = pointsFromMarks(meta.marks);
       const baseIps = (bs["interactionPoints"] ?? []) as Json[];
-      // Kök noktaların kimlik / anim / aktör alanları korunur (sayı aynıysa); konum geometriden.
+      // The ID / anim / actor fields of the root points are kept (if the count matches); the position comes from geometry.
       const points = ips.length
         ? ips.map((p, i) => (baseIps.length === ips.length ? { ...p, id: baseIps[i]!["id"], animKey: baseIps[i]!["animKey"], for: baseIps[i]!["for"] } : p))
         : baseIps;

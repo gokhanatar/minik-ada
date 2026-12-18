@@ -1,12 +1,12 @@
 import { BUS_VOICE_LIMIT, type BusId } from "../buses";
 
 /**
- * Ses havuzu ve öncelik (docs/34 §3.10): eşzamanlı ses bütçesi, veri yolu sınırı, olay başına
- * `maxInstances` ve `cooldownMs`, saniyede azami ses. Saf mantık; zaman dışarıdan verilir (sn).
+ * Voice pool and priority (docs/34 §3.10): concurrent voice budget, per-bus limit, per-event
+ * `maxInstances` and `cooldownMs`, max voices per second. Pure logic; time is passed in (s).
  */
 
 export interface VoiceMeta {
-  /** Bekleme ve örnek sayısı anahtarı (ör. "build.place:wood"). */
+  /** Key for cooldown and instance counting (e.g. "build.place:wood"). */
   key: string;
   bus: BusId;
   priority: number;
@@ -27,18 +27,18 @@ export interface ActiveVoice {
 export type Admit = { ok: true; id: number; steal: number[] } | { ok: false; reason: "cooldown" | "rate" | "busy" };
 
 export interface PoolOptions {
-  /** Toplam eşzamanlı ses (min cihaz 16). */
+  /** Total concurrent voices (16 on the minimum-spec device). */
   maxVoices: number;
-  /** Saniyede en çok yeni ses (yığılma koruması). */
+  /** Max new voices per second (pile-up protection). */
   maxPerSecond: number;
   busLimits: Readonly<Record<BusId, number>>;
-  /** Bu öncelik ve üstü hız sınırına takılmaz (durum sesleri bilgi taşır, K18). */
+  /** This priority and above are exempt from the rate limit (status sounds carry information, K18). */
   rateExemptPriority: number;
 }
 
 export const DEFAULT_POOL: PoolOptions = { maxVoices: 16, maxPerSecond: 24, busLimits: BUS_VOICE_LIMIT, rateExemptPriority: 8 };
 
-/** Sliding window: son 1 sn içindeki başlangıçlar. */
+/** Sliding window: voice starts within the last 1 s. */
 export class RateLimiter {
   private readonly times: number[] = [];
   constructor(
@@ -87,7 +87,7 @@ export class VoicePool {
     this.active.delete(id);
   }
 
-  /** Kesilecek ses: en düşük öncelik, sonra en eski, sonra en sessiz. */
+  /** Voice to cut: lowest priority first, then oldest, then quietest. */
   private victim(cands: ActiveVoice[], priority: number, exclude: ReadonlySet<number>): ActiveVoice | undefined {
     let best: ActiveVoice | undefined;
     for (const v of cands) {
@@ -106,7 +106,7 @@ export class VoicePool {
     const steal = new Set<number>();
     const live = (): ActiveVoice[] => [...this.active.values()].filter((v) => !steal.has(v.id));
 
-    // Aynı sesin örnek sınırı: en eskisi yerini yenisine bırakır.
+    // Instance limit for the same sound: the oldest voice makes way for the new one.
     const same = live().filter((v) => v.key === meta.key);
     if (same.length >= meta.maxInstances) {
       same.sort((a, b) => a.start - b.start);

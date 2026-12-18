@@ -1,9 +1,9 @@
-// Kamera / foto modu (docs/35 §3.14 #5)
+// Camera / photo mode (docs/35 §3.14 #5)
 import { clay, flat, paper, part, shiftRecipe } from "../grammar/motifs.ts";
 import { disc, rbox, ring } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.hud.photo",

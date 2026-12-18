@@ -1,7 +1,8 @@
 import { bounds, DEG, defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Tente: duvara (-z) tutunan çıta ve öne doğru eğilen çizgili kumaş; uçta yuvarlak sarkan saçak.
-// Uzunluk ve eğim tutamaçlı; çizgiler iki renk kanalında (desen kanalı).
+// Awning: batten attached to the wall (-z) and striped fabric sloping
+// forward; rounded valance hanging at the end. Length and slope have
+// handles; the stripes use two color channels (pattern channel).
 export default defineRecipe({
   id: "part.open.awning_01",
   kitVer: 1,
@@ -19,7 +20,7 @@ export default defineRecipe({
     const sw = L / n;
     const rail = g.stand(g.paint(g.roundedBox([L, um(2), um(1)], g.P1), g.color("coral", 3)), [0, 0, 0]);
     const parts: Mesh[] = [rail];
-    // kumaş: arka üst kenar çıtanın önünden başlar, öne ve aşağı eğilir
+    // fabric: the back top edge starts in front of the batten and slopes forward and down
     const cz = um(0.5) + (D / 2) * Math.cos(s), cy = um(2) - (D / 2) * Math.sin(s);
     const fz = um(0.5) + D * Math.cos(s), fy = um(2) - D * Math.sin(s);
     for (let i = 0; i < n; i++) {

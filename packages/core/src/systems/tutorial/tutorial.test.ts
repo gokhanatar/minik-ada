@@ -21,7 +21,7 @@ describe("tutorial komutları", () => {
     expect(s.dispatch({ type: "tutorial.flag", payload: { key: "hud.me", value: true } }).ok).toBe(true);
     expect(s.getRoot().player.flags).toEqual({ "tut.on": true, "hud.me": true });
     expect(seq).toBeGreaterThan(0);
-    // Ayar ya da başka dallara bayrak yazılamaz.
+    // Flags cannot be written to settings or other branches.
     expect(s.dispatch({ type: "tutorial.flag", payload: { key: "player.admin", value: true } }).ok).toBe(false);
   });
 
@@ -43,7 +43,7 @@ describe("tutorial komutları", () => {
     expect(coins(s)).toBe(0);
     s.dispatch({ type: "tutorial.finish", payload: { id, state: "done", coins: 400 } });
     expect(coins(s)).toBe(400);
-    // `done` sonrasında `skipped` reddedilir (adım geri dönmez).
+    // After `done`, `skipped` is rejected (a step does not go back).
     expect(s.dispatch({ type: "tutorial.finish", payload: { id, state: "skipped" } }).ok).toBe(false);
   });
 });

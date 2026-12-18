@@ -5,9 +5,9 @@ import { tupleTransform, xformOf, type TransformU } from "../objects/coords";
 import type { PoseProjector } from "./projector";
 
 /**
- * Ekran noktası -> uid (docs/19 §3.5), saf. Sıra: çarpışma kutuları (yaw-OBB) -> görsel
- * sınır kutusu -> ekranda `PICK_TOLERANCE` içindeki en yakın nesne. Ekranda `MIN_PICK_SIZE`ten
- * küçük görünen nesnenin seçme alanı o boyuta büyütülür. Birimler metre ve CSS pikseli (= dp).
+ * Screen point -> uid (docs/19 §3.5), pure. Order: collision boxes (yaw-OBB) -> visual bounding box
+ * -> the nearest object within `PICK_TOLERANCE` on screen. An object that appears smaller than
+ * `MIN_PICK_SIZE` on screen gets its pick area grown to that size. Units are meters and CSS pixels (= dp).
  */
 
 export const PICK_TOLERANCE = 12;
@@ -15,7 +15,7 @@ export const PICK_TOLERANCE_EASY = 20;
 export const MIN_PICK_SIZE = 44;
 export const MIN_PICK_SIZE_EASY = 56;
 
-/** Dikey ekseni Y olan, yalnızca yaw ile dönmüş kutu (m). `u` yerel +x yönü (birim), `v` yerel +z. */
+/** Box with Y as its vertical axis, rotated only by yaw (m). `u` is the local +x direction (unit), `v` local +z. */
 export interface Obb {
   cx: number;
   cz: number;
@@ -33,7 +33,7 @@ export interface PickTarget {
   uid: number;
   boxes: Obb[];
   visual: Obb;
-  /** Çevrel küre (m): ucuz ret ve ekran boyutu. */
+  /** Bounding sphere (m): cheap rejection and screen size. */
   cx: number;
   cy: number;
   cz: number;
@@ -43,9 +43,9 @@ export interface PickTarget {
 type WorldShape = ReturnType<typeof worldShape>;
 type IslandIndex = ReturnType<typeof islandIndex>;
 
-const D2_M = 1 / 32; // core D2 birimi = 2 U = 1/32 m
+const D2_M = 1 / 32; // core D2 unit = 2 U = 1/32 m
 
-/** Core dünya kutusu (D2, köşeler: [-x,-z], [+x,-z], [+x,+z], [-x,+z]) -> OBB (m). */
+/** Core world box (D2, corners: [-x,-z], [+x,-z], [+x,+z], [-x,+z]) -> OBB (m). */
 export function obbFromWorldBox(b: WorldShape["boxes"][number]): Obb {
   const x0 = b.xs[0] * D2_M;
   const z0 = b.zs[0] * D2_M;
@@ -69,7 +69,7 @@ export function obbFromWorldBox(b: WorldShape["boxes"][number]): Obb {
   };
 }
 
-/** Yerel AABB (U) + dönüşüm -> OBB (m). */
+/** Local AABB (U) + transform -> OBB (m). */
 export function obbFromLocalAabb(min: readonly number[], size: readonly number[], t: TransformU): Obb {
   const xf = xformOf(t);
   const lcx = (min[0]! + size[0]! / 2) / 16;
@@ -79,7 +79,7 @@ export function obbFromLocalAabb(min: readonly number[], size: readonly number[]
   return {
     cx: xf.x + sx * xf.cos + sz * xf.sin,
     cz: xf.z + sz * xf.cos - sx * xf.sin,
-    // yerel +x = (1, 0) -> (cos, -sin); yerel +z = (0, 1) -> (sin, cos)
+    // local +x = (1, 0) -> (cos, -sin); local +z = (0, 1) -> (sin, cos)
     ux: xf.cos,
     uz: -xf.sin,
     vx: xf.sin,
@@ -104,7 +104,7 @@ export function targetFrom(uid: number, shape: WorldShape, sp: Spatial, t: Trans
 
 const targetCache = new WeakMap<IslandIndex, PickTarget[]>();
 
-/** Core ada indeksinden seçme hedefleri; indeks kimliğiyle önbellekli. */
+/** Pick targets from the core island index; cached by index identity. */
 export function targetsFromIndex(idx: IslandIndex): PickTarget[] {
   const hit = targetCache.get(idx);
   if (hit) return hit;
@@ -114,7 +114,7 @@ export function targetsFromIndex(idx: IslandIndex): PickTarget[] {
   return out;
 }
 
-/** Işın - yaw-OBB kesişimi: giriş t (m) veya null. Işın kutunun içindeyse 0. */
+/** Ray vs yaw-OBB intersection: entry t (m) or null. 0 if the ray starts inside the box. */
 export function rayObb(ray: Ray, b: Obb): number | null {
   const rx = ray.o.x - b.cx;
   const rz = ray.o.z - b.cz;
@@ -154,14 +154,14 @@ function sphereMiss(ray: Ray, t: PickTarget): boolean {
 export interface PickOptions {
   tolerancePx: number;
   minSizePx: number;
-  /** Seçilemeyenler (ör. soluklaştırılmış engel, docs/18 §3.9). */
+  /** Unpickable ones (e.g. a faded occluder, docs/18 §3.9). */
   skip?: (uid: number) => boolean;
 }
 
 export interface PickHit {
   uid: number;
   kind: "collision" | "visual" | "near";
-  /** collision/visual: ışın boyu (m); near: ekran uzaklığı (px). */
+  /** collision/visual: ray length (m); near: screen distance (px). */
   score: number;
 }
 
@@ -171,7 +171,7 @@ function obbCorners(b: Obb): Array<[number, number, number]> {
   return out;
 }
 
-/** Hedefin ekran dikdörtgeni (görsel kutunun 8 köşesinin izdüşümü); küçükse asgari boyuta büyütülür. */
+/** Screen rectangle of the target (projection of the visual box's 8 corners); grown to the minimum size if small. */
 export function screenRect(t: PickTarget, proj: PoseProjector, minSizePx: number): { x0: number; y0: number; x1: number; y1: number; depth: number } | null {
   let x0 = Infinity;
   let y0 = Infinity;
@@ -199,7 +199,7 @@ export function screenRect(t: PickTarget, proj: PoseProjector, minSizePx: number
 
 export function pickObject(ray: Ray, targets: readonly PickTarget[], opts: PickOptions, proj?: PoseProjector, at?: { x: number; y: number }): PickHit | null {
   let best: PickHit | null = null;
-  // 1) çarpışma kutuları
+  // 1) collision boxes
   for (const t of targets) {
     if (opts.skip?.(t.uid) || sphereMiss(ray, t)) continue;
     for (const b of t.boxes) {
@@ -208,14 +208,14 @@ export function pickObject(ray: Ray, targets: readonly PickTarget[], opts: PickO
     }
   }
   if (best) return best;
-  // 2) görsel sınır kutusu
+  // 2) visual bounding box
   for (const t of targets) {
     if (opts.skip?.(t.uid) || sphereMiss(ray, t)) continue;
     const d = rayObb(ray, t.visual);
     if (d !== null && (!best || d < best.score)) best = { uid: t.uid, kind: "visual", score: d };
   }
   if (best || !proj || !at) return best;
-  // 3) ekran yakınlığı: küçük nesnede büyütülmüş alan içi 0, dışında kenara uzaklık <= tolerans.
+  // 3) screen proximity: 0 inside the grown area of a small object; outside it, distance to the edge <= tolerance.
   let bestDepth = Infinity;
   for (const t of targets) {
     if (opts.skip?.(t.uid)) continue;

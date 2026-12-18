@@ -1,8 +1,8 @@
 /**
- * Yaratım editörü (Kolay Yapı) sözleşmesi (docs/66 İP-10, docs/14 §3.3, §3.13–3.15). UI içerik
- * kimliği ve çekirdek kuralı bilmez: oyun özelliği (`apps/game/src/features/editor`) paneli
- * `open("editor", { port })` ile açar; port yalnızca görünüm yayar ve eylem alır. Sahne ve komutlar
- * oyun tarafındadır; panel yalnızca düğmeleri, rafı, kavanozu ve amblem seçiciyi çizer.
+ * Creation editor (Easy Build) contract (docs/66 İP-10, docs/14 §3.3, §3.13–3.15). The UI knows no content
+ * IDs or core rules: the game feature (`apps/game/src/features/editor`) opens the panel with
+ * `open("editor", { port })`; the port only emits views and receives actions. The scene and commands live
+ * on the game side; the panel only draws the buttons, the shelf, the jar and the emblem picker.
  */
 
 import type { CameraOp } from "../../types";
@@ -10,24 +10,24 @@ import type { CameraOp } from "../../types";
 export const EDITOR_PANEL_ID = "editor";
 
 export interface Subscribable<S> {
-  /** Abone hemen güncel görünümü alır; dönen fonksiyon aboneliği kaldırır. */
+  /** The subscriber immediately receives the current view; the returned function unsubscribes. */
   subscribe(fn: (s: S) => void): () => void;
 }
 
-/** Parça rafı karosu (Kolay Yapı: büyük hazır boylar). `ref` yalnızca küçük resim içindir. */
+/** Part shelf tile (Easy Build: large preset sizes). `ref` is only for the thumbnail. */
 export interface ShelfItem {
   key: string;
   ref: string;
   nameKey: string;
 }
 
-/** İlham kartı: renk x parça x konu (docs/14 §3.13); puansız, doğrulamasız. */
+/** Inspiration card: color x part x theme (docs/14 §3.13); no score, no validation. */
 export interface IdeaCard {
-  /** Palet tonu 0..11. */
+  /** Palette hue 0..11. */
   tone: number;
-  /** Raf anahtarı. */
+  /** Shelf key. */
   part: string;
-  /** Konu piktogramı (`PICTOGRAMS` adı). */
+  /** Theme pictogram (a `PICTOGRAMS` name). */
   topic: string;
 }
 
@@ -40,31 +40,31 @@ export interface EditorView {
   parts: number;
   max: number;
   selected: boolean;
-  /** Seçili parçanın renk indeksi (palet tonu * 4 + değer - 1). */
+  /** Color index of the selected part (palette hue * 4 + value - 1). */
   color: number | null;
   canUndo: boolean;
   canRedo: boolean;
-  /** Desteksiz (mor) parça adedi. */
+  /** Number of unsupported (purple) parts. */
   orphans: number;
   canFinish: boolean;
-  /** Serbest Atölye oturumu (docs/24 §3.2 kural 7): panel görsel işaret çizer; Bitir ödülsüzdür. */
+  /** Free Workshop session (docs/24 §3.2 rule 7): the panel draws a visual marker; Finish gives no reward. */
   free?: boolean;
   blocked: FinishBlock | null;
   drag: DragKind;
   snap: SnapHint;
-  /** Her ret/"sığmaz" olayında artar (panel kısa sallanma oynatır). */
+  /** Increments on every rejection/"does not fit" event (the panel plays a short shake). */
   nudge: number;
   idea: IdeaCard | null;
-  /** Amblem önerisi (3 piktogram kimliği). */
+  /** Emblem suggestion (3 pictogram IDs). */
   suggest: readonly [string, string, string];
 }
 
 export type DragPhase = "start" | "move" | "end" | "cancel";
 
 export interface EditorPort extends Subscribable<EditorView> {
-  /** Raf karosuna dokunma: parça uygun soketine takılır. */
+  /** Tapping a shelf tile: the part attaches to a suitable socket. */
   tapShelf(key: string): void;
-  /** Raf karosunu sürükleme (ekran noktası, CSS px). */
+  /** Dragging a shelf tile (screen point, CSS px). */
   dragShelf(key: string, phase: DragPhase, x: number, y: number): void;
   rotate(): void;
   remove(): void;
@@ -72,17 +72,17 @@ export interface EditorPort extends Subscribable<EditorView> {
   undo(): void;
   redo(): void;
   idea(): void;
-  /** Desteksiz parçaları kendi dikeyinde yere indirir. */
+  /** Drops unsupported parts straight down to the ground. */
   dropToGround(): void;
-  /** En alttaki desteksiz parçanın altına destek ekler. */
+  /** Adds a support under the lowest unsupported part. */
   addSupport(): void;
-  /** Bitir: amblem (null = otomatik öneri) -> adlandırma -> pişirme -> adaya hayalet. */
+  /** Finish: emblem (null = automatic suggestion) -> naming -> baking -> ghost on the island. */
   finish(emblem: readonly [string, string, string] | null): void;
-  /** Geri dön: hiçbir şey sormaz, hiçbir şeyi silmez (taslak saklanır). */
+  /** Back: asks nothing, deletes nothing (the draft is kept). */
   leave(): void;
-  /** Serbest/Usta araç köprüsü (`panels/editor-tools`, `ToolsPort`); oyun özelliği takar, UI düz taşır. */
+  /** Free/Master tool bridge (`panels/editor-tools`, `ToolsPort`); plugged in by the game feature, passed through by the UI. */
   tools?: unknown;
-  /** Kamera düğmeleri (çevir, yakınlaş, eğ, parçaya odaklan); jestlerin yedeği. */
+  /** Camera buttons (rotate, zoom, tilt, focus on part); a fallback for gestures. */
   camera?(op: CameraOp): void;
 }
 
@@ -92,32 +92,32 @@ export function editorPortOf(args: Readonly<Record<string, unknown>>): EditorPor
   return typeof p === "object" && p !== null && typeof f?.subscribe === "function" && typeof f?.tapShelf === "function" ? (p as EditorPort) : null;
 }
 
-// --- Palet -------------------------------------------------------------------------
+// --- Palette -------------------------------------------------------------------------
 
-/** Kolay Yapı palet şeridi: 12 ton, ana değer (ColorIx = ton * 4 + değer - 1, değer 2). */
+/** Easy Build palette strip: 12 hues, main value (ColorIx = hue * 4 + value - 1, value 2). */
 export const TONE_COUNT = 12;
 export const toneColorIx = (tone: number): number => tone * 4 + 1;
 export const toneOfColorIx = (ix: number): number => Math.floor(ix / 4);
 
-// --- Bütçe kavanozu ----------------------------------------------------------------
+// --- Budget jar ----------------------------------------------------------------
 
 export type JarState = "calm" | "warn" | "full";
 
-/** Kavanoz doluluğu 0..1 ve durumu: %90'da sarı, %100'de dolu (docs/14 §3.15). */
+/** Jar fill level 0..1 and state: yellow at 90%, full at 100% (docs/14 §3.15). */
 export function jarOf(parts: number, max: number): { fill: number; state: JarState } {
   const m = Math.max(1, max);
   const fill = Math.max(0, Math.min(1, parts / m));
   return { fill, state: parts >= m ? "full" : parts * 10 >= m * 9 ? "warn" : "calm" };
 }
 
-// --- Amblem piktogramları (3 yuva + kategori şeridi, docs/14 §3.14) ------------------
+// --- Emblem pictograms (3 slots + category strip, docs/14 §3.14) ------------------
 
 export interface PictCategory {
   id: string;
   items: readonly string[];
 }
 
-/** 1.0 çekirdek sözlüğü: 8 kategori x 3 piktogram (96'ya içerik dalgasında genişler). */
+/** 1.0 core lexicon: 8 categories x 3 pictograms (grows to 96 in a content wave). */
 export const PICT_CATEGORIES: readonly PictCategory[] = [
   { id: "nature", items: ["sun", "tree", "flower"] },
   { id: "water", items: ["wave", "fish", "boat"] },
@@ -131,7 +131,7 @@ export const PICT_CATEGORIES: readonly PictCategory[] = [
 
 export const PICTOGRAMS: readonly string[] = PICT_CATEGORIES.flatMap((c) => c.items);
 
-/** Amblem kimliği (çekirdek yalnızca `emb.` önekini bekler; kimlikler içerik değil UI verisidir). */
+/** Emblem ID (core only expects the `emb.` prefix; the IDs are UI data, not content). */
 export const emblemId = (name: string): string => {
   const cat = PICT_CATEGORIES.find((c) => c.items.includes(name));
   return `emb.${cat?.id ?? "nature"}.${name}_01`;

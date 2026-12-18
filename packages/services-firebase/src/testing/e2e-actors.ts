@@ -1,17 +1,17 @@
 /**
- * YALNIZCA e2e (çevrim içi katman, B3): emülatör üzerinde "öbür taraf" oyuncuları. Tarayıcıdaki oyun bir ebeveynin çocuk profilidir;
- * arkadaşlık, çıkartma ve ada yayını için ikinci bir hesaba gerek vardır. Bu küçük yerel HTTP sunucusu (127.0.0.1) o hesapları
- * emülatörde kurar ve oyunun test dosyası (Playwright, Node) ona `fetch` ile konuşur. GERÇEK PROJEYE BAĞLANMAZ: proje `demo-minik`,
- * yalnızca emülatör (`MINIK_FIREBASE_EMULATOR=1`), App Check belirteci imzasız. Üretim kodu değildir.
+ * e2e ONLY (online layer, B3): "other side" players on the emulator. The game in the browser is a parent's child profile;
+ * friendship, stickers and island publishing need a second account. This small local HTTP server (127.0.0.1) sets up those
+ * accounts in the emulator and the game's test file (Playwright, Node) talks to it via `fetch`. It NEVER CONNECTS TO THE REAL
+ * PROJECT: the project is `demo-minik`, emulator only (`MINIK_FIREBASE_EMULATOR=1`), the App Check token is unsigned. Not production code.
  *
  *   POST /actor            {ageBand?, nickText?, country?, consent?}  -> {id, playerId, uid}
  *   POST /actor/:id/call   {name, data}                               -> {ok:true,value} | {ok:false,http,reason}
- *   POST /actor/:id/island {}                                         -> {snapshotVer}   (arkadaşlara açık, onaylı ada anlık görüntüsü)
- *   POST /moderator        {}                                         -> {id, uid}       (moderatör talepli oturum: yalnız `moderationDecide`; B4 plan onayı)
- *   POST /actor/:id/consent {publish?}                                -> {}              (yayın kapsamını açar: `publishPlans`; B5 vitrin/Keşfet)
- *   POST /actor/:id/plan   {audience?, category?}                     -> {planId}        (adsız plan dosyasını Storage kutusuna yükler; tetikleyici bitene dek bekler)
- *   POST /actor/:id/photo  {audience?, kind?}                         -> {entryId}       (vitrin fotoğrafı yükler; kind="exif" üst veriyle)
- *   POST /seed/curated     {kidSafe, category}                        -> {planId}        (stüdyo: herkese açık, onaylı, küratörlü plan; yalnız emülatör yönetici yazımı)
+ *   POST /actor/:id/island {}                                         -> {snapshotVer}   (approved island snapshot open to friends)
+ *   POST /moderator        {}                                         -> {id, uid}       (session with the moderator claim: only `moderationDecide`; B4 Blueprint approval)
+ *   POST /actor/:id/consent {publish?}                                -> {}              (enables the publish scope: `publishPlans`; B5 showcase/Discover)
+ *   POST /actor/:id/plan   {audience?, category?}                     -> {planId}        (uploads an unnamed Blueprint file to the Storage inbox; waits until the trigger finishes)
+ *   POST /actor/:id/photo  {audience?, kind?}                         -> {entryId}       (uploads a showcase photo; kind="exif" with metadata)
+ *   POST /seed/curated     {kidSafe, category}                        -> {planId}        (studio: public, approved, curated Blueprint; emulator admin write only)
  *   GET  /health
  */
 import { randomUUID } from "node:crypto";
@@ -65,7 +65,7 @@ async function createActor(o: { ageBand?: string; nickText?: string; country?: s
   return { id, playerId, uid };
 }
 
-/** Moderatör oturumu: profilsiz misafir + `moderator` özel talebi (Auth emülatörü). `profileActivate` çağrılmaz (talebi ezerdi). */
+/** Moderator session: a guest without a profile + the `moderator` custom claim (Auth emulator). `profileActivate` is not called (it would overwrite the claim). */
 async function createModerator(): Promise<{ id: string; uid: string }> {
   const runtime = await createEmulatorRuntime();
   const uid = await runtime.auth.ensureGuest();
@@ -76,7 +76,7 @@ async function createModerator(): Promise<{ id: string; uid: string }> {
   return { id, uid };
 }
 
-// ---- yönetici yazımı (Firestore/Storage emülatörü REST, "Bearer owner" kuralları aşar; yalnızca emülatör) ---------------------
+// ---- admin writes (Firestore/Storage emulator REST, "Bearer owner" bypasses the rules; emulator only) ---------------------
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 function fv(v: Json): Json {
@@ -98,14 +98,14 @@ async function adminPut(path: string, bytes: Uint8Array): Promise<void> {
   if (!res.ok) throw new Error(`admin put ${path}: ${res.status} ${await res.text()}`);
 }
 
-/** Yükleme kutusuna yazar (Storage kuralları geçerli: aktörün kendi oturumu) ve tetikleyicinin kutuyu boşaltmasını bekler. */
+/** Writes to the upload inbox (Storage rules apply: the actor's own session) and waits for the trigger to empty the inbox. */
 async function uploadAndWait(a: Actor, path: string, bytes: Uint8Array, contentType: string, audience: string, category?: string): Promise<void> {
   await a.runtime.files.put(path, bytes, { contentType, customMetadata: { audience, ...(category ? { category } : {}) } });
   await waitStorageObjectGone(path);
 }
 
 let seedN = 0;
-/** Stüdyo içeriği: herkese açık + onaylı + küratörlü plan (gerçek akışta moderatör `moderationCurate` ile; yetişkin doğrulaması emülatörde yok). */
+/** Studio content: a public + approved + curated Blueprint (in the real flow, a moderator via `moderationCurate`; the emulator has no adult verification). */
 async function seedCurated(kidSafe: boolean, category: string): Promise<{ planId: string }> {
   const planId = `studio${Date.now().toString(36)}${++seedN}`.slice(0, 40).padEnd(8, "0");
   await adminPut(`plans/${planId}/plan.minikplan`, planFileBytes(null));

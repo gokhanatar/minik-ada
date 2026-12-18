@@ -3,28 +3,28 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * Hayvan sistemi ortak okumaları (docs/21). Saf; durum yalnızca komutlarla değişir.
+ * Shared reads of the animal system (docs/21). Pure; state changes only through commands.
  */
 
 export const PET_RULES = {
-  /** Aynı anda adada görünen hayvan (plan §3.7). */
+  /** Animals visible on the island at the same time (plan §3.7). */
   activeMax: PET_ACTIVE_MAX,
-  /** Peşte yürüyen en çok hayvan; fazlası "serbest gez" kipine düşer (docs/21 §3.5 kural 2). */
+  /** Max animals walking along behind; the rest fall into "roam free" mode (docs/21 §3.5 rule 2). */
   followMax: 2,
-  /** Yol etkileşimi sayım aralığı: eylem sayacı +3 (kap kuralı, docs/21 §3.2). */
+  /** Path interaction counting interval: action counter +3 (cap rule, docs/21 §3.2). */
   pathEvery: 3,
-  /** Bağ puanı sayım aralığı: eylem sayacı +5 (docs/21 §3.4). */
+  /** Bond points counting interval: action counter +5 (docs/21 §3.4). */
   bondEvery: 5,
-  /** Bağ düzeyi eşikleri L1..L5 (docs/21 §3.4). */
+  /** Bond level thresholds L1..L5 (docs/21 §3.4). */
   bondThresholds: [0, 5, 12, 22, 35] as const,
-  /** Toplam armağan (yol etkileşimi) üst sınırı (docs/21 §3.3 kural 2). */
+  /** Upper limit on total gifts (path interactions) (docs/21 §3.3 rule 2). */
   giftMax: 10,
 } as const;
 
-/** Kozmetik yuvasının açıldığı bağ düzeyi (docs/21 §3.6). */
+/** Bond level at which the cosmetic slot unlocks (docs/21 §3.6). */
 export const SLOT_BOND_LEVEL: Readonly<Record<PetSlot, number>> = { neck: 1, head: 3, back: 3 };
 
-/** Eylem sayacı (docs/12 §3.5): NPC sistemiyle aynı tanım, uygulanmış komut sırası. */
+/** Action counter (docs/12 §3.5): same definition as the NPC system, the applied command sequence. */
 export const txSeq = (root: SaveRoot): number => root.meta.seq + 1;
 
 const idCache = new WeakMap<ContentLookup, readonly string[]>();
@@ -50,7 +50,7 @@ export function ownedByUid(root: SaveRoot, uid: number): PetState | undefined {
 
 export const defIdOf = (root: SaveRoot, p: PetState): string | undefined => root.idTable[p.defIx];
 
-/** Kaydı kimliğe göre değiştirir ya da sona ekler (kayıt sırası eklenme sırasıdır). */
+/** Replaces the record by ID or appends it (record order is insertion order). */
 export function withPet(root: SaveRoot, next: PetState): SaveRoot {
   const i = root.pets.findIndex((p) => p.defIx === next.defIx);
   const pets = i < 0 ? [...root.pets, next] : root.pets.map((p, k) => (k === i ? next : p));
@@ -65,7 +65,7 @@ export function withActive(root: SaveRoot, active: number[], island = 0): SaveRo
   return { ...root, islands: root.islands.map((isl, k) => (k === island ? { ...isl, activePets: active } : isl)) };
 }
 
-/** Bağ düzeyi 1..5 (puan yalnız artar). */
+/** Bond level 1..5 (points only grow). */
 export function bondLevel(points: number): number {
   let lv = 1;
   PET_RULES.bondThresholds.forEach((t, i) => {
@@ -85,8 +85,8 @@ export function freshEntry(def: Pet, defIx: number): PetState {
   };
 }
 
-/** Yol tamam mı (ücretli hayvanın yolu yoktur). */
+/** Whether the path is complete (a paid animal has no path). */
 export const pathComplete = (def: Pet, e: PetState | undefined): boolean => !!e && def.friendship.steps.length > 0 && e.friendship.step >= def.friendship.steps.length;
 
-/** Hayvan adada görünür mü: dost ya da yolun ilk aşaması (İz) tamam. */
+/** Whether the animal is visible on the island: a friend, or the first stage of the path (Trace) is complete. */
 export const visible = (e: PetState | undefined): boolean => !!e && (e.owned || e.friendship.step >= 1);

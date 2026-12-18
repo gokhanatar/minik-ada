@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Rampa: -z ucunda dik yüzlü kama; alçak ucu +z'de tombul dudakla biter. Uzunluk, genişlik ve
-// yükseklik tutamaçlı.
+// Ramp: wedge with a vertical face at the -z end; the low end at +z finishes with a chubby lip.
+// Length, width and height have handles.
 export default defineRecipe({
   id: "part.floor.ramp_01",
   kitVer: 1,

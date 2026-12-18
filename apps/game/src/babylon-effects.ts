@@ -1,10 +1,10 @@
 /**
- * Babylon yan etkili modüller (docs/37 §3.12: ilk paket <= 1,5 MB).
+ * Babylon side-effect modules (docs/37 §3.12: initial bundle <= 1.5 MB).
  *
- * `@babylonjs/core` kök içe aktarımı bütün motoru pakete katardı (10 MB). Artık alt yol içe aktarımı
- * kullanıyoruz; bu yüzden yan etkiyle kaydolan parçalar (gölgelendirici kayıtları, sahne bileşenleri,
- * motor uzantıları) burada AÇIKÇA listelenir. Yeni bir özellik "kayıtsız gölgelendirici/uzantı" hatası
- * verirse ilgili modül buraya eklenir.
+ * A root import of `@babylonjs/core` would pull the whole engine into the bundle (10 MB). We now use subpath
+ * imports, so the pieces that register via side effects (shader registrations, scene components,
+ * engine extensions) are listed EXPLICITLY here. If a new feature throws an "unregistered shader/extension" error,
+ * the relevant module is added here.
  */
 import "@babylonjs/core/Shaders/postprocess.vertex.js";
 import "@babylonjs/core/Shaders/pass.fragment.js";

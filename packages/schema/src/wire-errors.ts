@@ -1,13 +1,13 @@
 /**
- * Çağrılabilir Function hata sınıflandırması (docs/40 §3.10): sunucu işleyicilerinin `fail(code)` kodları
- * HTTPS hata sınıfına BURADA eşlenir. Bağlayıcı (`apps/server/src/functions`) ve sahte sunucu (`testkit`) AYNI
- * fonksiyonu kullanır; istemci de `mapError` ile aynı sınıfları tanır. Sunucu kodu hata iletisinde taşınır
- * (`HttpsError.message`), istemci ilk sözcüğünü "neden" olarak okur.
+ * Callable Function error classification (docs/40 §3.10): the server handlers' `fail(code)` codes
+ * are mapped to the HTTPS error class HERE. The adapter (`apps/server/src/functions`) and the fake server (`testkit`) use the SAME
+ * function; the client also recognises the same classes with `mapError`. The server code is carried in the error message
+ * (`HttpsError.message`), the client reads its first word as the "reason".
  */
 
 export type WireErrorClass = "resource-exhausted" | "permission-denied" | "invalid-argument" | "unavailable" | "failed-precondition";
 
-/** Yetki/sahiplik/onay reddi: istemci `denied` (ya da `consent_required`) görür. */
+/** Authorisation/ownership/consent rejection: the client sees `denied` (or `consent_required`). */
 const PERMISSION = new Set([
   "app_check_required",
   "not_owner",
@@ -22,8 +22,8 @@ const PERMISSION = new Set([
 ]);
 
 /**
- * Mağaza kanıtı/ürün geçersiz: yeniden denemek sonucu değiştirmez -> `invalid`.
- * (`store_unavailable` ayrıdır: geçici, `unavailable`.)
+ * Store proof/product invalid: retrying does not change the result -> `invalid`.
+ * (`store_unavailable` is separate: temporary, `unavailable`.)
  */
 const INVALID_PROOF = new Set(["bad_jws", "bad_chain", "bad_signature", "bundle_mismatch", "bad_payload", "tx_mismatch", "tx_not_found", "unknown_product"]);
 

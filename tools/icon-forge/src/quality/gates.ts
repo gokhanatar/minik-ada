@@ -1,4 +1,4 @@
-// Tüm kalite kapılarını çalıştırır ve rapor üretir.
+// Runs all quality gates and produces a report.
 import type { Vision } from "../grammar/color.ts";
 import type { Recipe } from "../recipe.ts";
 import { renderSvg } from "../render/svg.ts";
@@ -46,14 +46,14 @@ export function runGates(icons: readonly Recipe[]): GateReport {
   const byId = new Map(icons.map((r) => [r.id, r]));
   const failures: string[] = [];
 
-  // Q3: her görme kipinde matris; çift başına en kötü (en yüksek) benzerlik
+  // Q3: a matrix per vision mode; the worst (highest) similarity per pair
   const worst = new Map<string, PairReport>();
   for (const v of VISIONS_Q3) {
     for (const p of matrix(icons, v).pairs) {
       const ra = byId.get(p.a) as Recipe;
       const rb = byId.get(p.b) as Recipe;
       const co = coOccur(ra, rb);
-      // Ayna çifti (geri al / yinele): yön anlamın kendisidir; eşikten muaf, skor raporlanır.
+      // Mirror pair (undo / redo): the direction is the meaning itself; exempt from the threshold, the score is reported.
       const mirrorPair = isMirrorPair(ra, rb);
       const limit = co ? Q3_MAX_COOCCUR : Q3_MAX;
       const key = `${p.a}|${p.b}`;
@@ -65,7 +65,7 @@ export function runGates(icons: readonly Recipe[]): GateReport {
   const pairFailures = pairs.filter((p) => !p.pass);
   for (const p of pairFailures) failures.push(`Q2/Q3 ${p.a} ~ ${p.b}: benzerlik ${p.sim.toFixed(3)} (sınır ${p.limit}), IoU ${p.iou.toFixed(3)} [${p.vision}]`);
 
-  // Durum piktogramları: renksiz (gri) şekil ayrışması
+  // Status pictograms: colorless (gray) shape separation
   const states = icons.filter((r) => r.state);
   const stateIds = new Set(states.map((r) => r.id));
   const stateShape = pairs.filter((p) => stateIds.has(p.a) && stateIds.has(p.b));

@@ -1,4 +1,4 @@
-// Yinele (docs/35 §3.14 #21): geri al'ın aynası.
+// Redo (docs/35 §3.14 #21): mirror of undo.
 import type { Recipe } from "../recipe.ts";
 import { undoParts } from "./undo.ts";
 

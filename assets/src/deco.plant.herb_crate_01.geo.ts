@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sebze sandığı: çıtalı ahşap kasa, içinde lahana topları ve havuç yeşillikleri.
+// Vegetable crate: slatted wooden crate with cabbage heads and carrot tops inside.
 export default defineRecipe({
   id: "deco.plant.herb_crate_01",
   kitVer: 1,

@@ -15,9 +15,9 @@ import type { ShadowCasters } from "../objects/shadow-casters";
 import { dashPixels, ghostMotion, hexRgb01, PATTERN_PX, patternPixels, toneOf, TONE_HEX, type GhostTone } from "./ghost-style";
 
 /**
- * Yerleştirme hayaleti (plan §4.3, docs/35 §3.12): aday nesne (birleşik olmayan tekil mesh)
- * durum tonunda boyanır; ayak izi hücreleri zeminde tonun deseniyle çizilir; çakışılan
- * nesneler (`reasons[].otherUid`) nabız atan örtüyle vurgulanır. Renk + desen + hareket.
+ * Placement ghost (plan §4.3, docs/35 §3.12): the candidate object (an unmerged single mesh) is
+ * tinted with the state tone; footprint cells are drawn on the ground with the tone's pattern;
+ * colliding objects (`reasons[].otherUid`) are highlighted with a pulsing overlay. Color + pattern + motion.
  */
 
 const TONES: readonly GhostTone[] = ["valid", "warn", "block", "float"];
@@ -45,7 +45,7 @@ function cellsGeometry(mesh: Mesh, cells: ReadonlyArray<readonly [number, number
     pos.push(cx, y, cz, cx, y, cz + 1, cx + 1, y, cz + 1, cx + 1, y, cz);
     nrm.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
     uv.push(0, 0, 0, 1, 1, 1, 1, 0);
-    // Sol elde yukarıdan bakışta saat yönü tersi (ada görünümüyle aynı sarım).
+    // Counterclockwise seen from above in the left-handed scene (same winding as the island view).
     idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
   }
   const vd = new VertexData();
@@ -132,7 +132,7 @@ export class GhostView {
     this.drop = new Mesh("ghost_drop", scene);
     const w = 0.03;
     const vd = new VertexData();
-    // İki dik şerit: her yönden görünen kesik dikey çizgi; yükseklik ölçekle verilir.
+    // Two perpendicular strips: a dashed vertical line visible from every direction; height is set via scale.
     vd.positions = [-w, 0, 0, -w, 1, 0, w, 1, 0, w, 0, 0, 0, 0, -w, 0, 1, -w, 0, 1, w, 0, 0, w];
     vd.normals = [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0];
     vd.uvs = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0];
@@ -153,7 +153,7 @@ export class GhostView {
     return this.visible;
   }
 
-  /** Aday mesh'i ve dönüşümü göster (mesh değişmediyse yeniden yüklenmez). */
+  /** Shows the candidate mesh and its transform (not reloaded if the mesh has not changed). */
   show(geo: GeoMesh, t: TransformU): void {
     if (geo !== this.geo) {
       setGeo(this.mesh, geo);
@@ -173,7 +173,7 @@ export class GhostView {
     this.place();
   }
 
-  /** Doğrulama sonucu: ton, ayak izi hücreleri, neden hücreleri (dolu / ada dışı). */
+  /** Validation result: tone, footprint cells, reason cells (occupied / off-island). */
   setStatus(status: PlacementStatus, cells: ReadonlyArray<readonly [number, number]>, badCells: ReadonlyArray<readonly [number, number]>): void {
     const tone = toneOf(status);
     if (tone !== this.tone) this.applyTone(tone);
@@ -188,7 +188,7 @@ export class GhostView {
 
   private applyTone(tone: GhostTone): void {
     const c = color(tone);
-    // Ton grubuna her girişte hareket baştan (VALID: bir kez "oturma").
+    // Motion restarts on every entry into a tone group (VALID: a single "settle").
     this.toneT = 0;
     this.tone = tone;
     this.mat.emissiveColor = c.scale(0.38);
@@ -198,7 +198,7 @@ export class GhostView {
     this.cellsMat.opacityTexture = this.patterns.get(tone)!;
   }
 
-  /** `key` verilirse ve öncekiyle aynıysa örtüler yeniden kurulmaz (sürüklemede her adımda). */
+  /** If `key` is given and matches the previous one, overlays are not rebuilt (every step while dragging). */
   setConflicts(list: readonly ConflictMark[], key?: string): void {
     if (key !== undefined && key === this.conflictKey) return;
     this.conflictKey = key ?? null;
@@ -241,7 +241,7 @@ export class GhostView {
     this.toneT += dt;
     this.place();
     if (!this.reducedMotion) {
-      // Desen akışı: sarı/kırmızı/mor zemin işareti hareket eder; yeşil durgun ışıma.
+      // Pattern flow: the yellow/red/purple ground marker moves; green is a still glow.
       const tex = this.cellsMat.opacityTexture as RawTexture | null;
       if (tex && this.tone !== "valid") tex.uOffset = (this.clock * 0.35) % 1;
       (this.badMat.opacityTexture as RawTexture).uOffset = (this.clock * 0.35) % 1;

@@ -2,9 +2,10 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { HapticPattern, HapticPulse, HapticsBackend } from "../haptics";
 
 /**
- * Yerel titreşim (docs/19 §3.10): stok `@capacitor/haptics` eklentisinin yerel tarafı (JS köprüsü adla
- * kaydedilir; paket uygulamaya eklenmeden `isAvailable` false döner). iOS'ta darbe / bildirim / seçim
- * üreteçleri, Android'de eklentinin eşdeğer süreli titreşimleri. Darbeler arası bekleme JS'te uygulanır.
+ * Native haptics (docs/19 §3.10): the native side of the stock `@capacitor/haptics` plugin (the JS bridge
+ * is registered by name; `isAvailable` returns false until the package is added to the app). Impact /
+ * notification / selection generators on iOS, the plugin's equivalent timed vibrations on Android.
+ * The cooldown between impacts is enforced in JS.
  */
 
 interface HapticsPlugin {

@@ -18,21 +18,21 @@ import {
 } from "./model";
 
 /**
- * Pazar (docs/24 §3.10-3.11, docs/11 Pazar, docs/46 §3.7): enflasyon valfi.
- * - `market.sell`: malzeme -> Sikke, düşük kur, miktar sınırı yok (L1 ham, L3 işlenmiş de).
- * - `market.buy`: Sikke -> malzeme (L3 "sipariş", raf stoğu döngü başına sınırlı) veya dönen
- *   tüccarın ürünü (L2, kozmetik tarif; döngüde bir kez).
- * Para ve malzeme economy'nin dalıdır (türetilmiş `economy.spend/grant`), tarif ödülün
- * (`inventory.grantRecipe`); bu sistem yalnızca `inventory.marketCycle` dalını yazar.
- * İkisi de geri alınır (docs/46 §3.4): ters komutlar türetilmişlerin tersleri + döngü kaydının
- * önceki hali (`market.restore`). Satılan Sikke harcanmışsa ya da alınan malzeme kullanılmışsa geri
- * al durur (economy doğrulaması). Alım-satım Emek Puanı vermez (docs/24 §3.8).
+ * Market (docs/24 §3.10-3.11, docs/11 Market, docs/46 §3.7): the inflation valve.
+ * - `market.sell`: material -> Coins, low rate, no quantity limit (L1 raw, L3 processed too).
+ * - `market.buy`: Coins -> material (L3 "order", shelf stock limited per cycle) or a rotating
+ *   merchant's product (L2, cosmetic recipe; once per cycle).
+ * Currency and materials belong to economy's branch (derived `economy.spend/grant`), the recipe to rewards
+ * (`inventory.grantRecipe`); this system writes only the `inventory.marketCycle` branch.
+ * Both are undoable (docs/46 §3.4): the inverse commands are the inverses of the derived ones + the previous state
+ * of the cycle record (`market.restore`). If the Coins from a sale were spent or the bought material was used, undo
+ * stops (economy validation). Buying and selling give no Effort Points (docs/24 §3.8).
  */
 
 const Trade = z.object({ id: ContentId, n: count().min(1).max(10_000).default(1) });
 type Trade = z.infer<typeof Trade>;
 
-/** Yalnızca ters komut: döngü kaydını aynen geri yazar. */
+/** Inverse command only: writes the cycle record back as is. */
 const Restore = z.object({ refreshIx: count(), bought: z.record(z.string(), count()) });
 type Restore = z.infer<typeof Restore>;
 
@@ -42,7 +42,7 @@ function sellCheck(root: SaveRoot, p: Trade, ctx: Ctx) {
   const rules = marketRules(ctx.content);
   const acc = marketAccess(root, ctx.content, rules);
   if (acc.level <= 0) return reject("no_market");
-  // İnci ve diğer para birimleri hiçbir şeye çevrilmez (docs/24 §3.10).
+  // Pearls and other currencies are never converted into anything (docs/24 §3.10).
   const cls = resourceClass(ctx.content, rules, p.id);
   if (!cls) return reject("not_sellable", p.id);
   if (cls === "processed" ? !acc.sellProcessed : !acc.sellRaw) return reject("market_level", p.id);
@@ -109,7 +109,7 @@ export const marketBuy: CommandHandler<Trade> = {
     const rules = marketRules(ctx.content);
     const cycle = marketCycleIx(root, rules);
     const prev = snapshot(root);
-    // Eski döngünün kaydı atılır: alınmayan stok birikmez (docs/24 §3.10).
+    // The old cycle's record is discarded: unbought stock does not accumulate (docs/24 §3.10).
     const bought = prev.refreshIx === cycle ? { ...prev.bought } : {};
     bought[p.id] = (bought[p.id] ?? 0) + p.n;
     const next: SaveRoot = { ...root, inventory: { ...root.inventory, marketCycle: { ...root.inventory.marketCycle, refreshIx: cycle, bought } } };

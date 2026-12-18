@@ -1,0 +1,137 @@
+{
+  "release": "1.0.0",
+  "frozenAt": "G9",
+  "saveVersion": 1,
+  "contentVersion": "1.0.0",
+  "features": [
+    {
+      "id": "TM01",
+      "status": "done",
+      "gate": "G1",
+      "evidence": "packages/testkit/src/placement.test.ts"
+    },
+    {
+      "id": "TM02",
+      "status": "done",
+      "gate": "G1",
+      "evidence": "packages/testkit/src/save-crash.test.ts"
+    },
+    {
+      "id": "SN11",
+      "status": "done",
+      "gate": "G6",
+      "evidence": "apps/game/e2e/textless.spec.ts"
+    },
+    {
+      "id": "YL01",
+      "status": "done",
+      "gate": "G3",
+      "evidence": "packages/testkit/src/placement.test.ts"
+    },
+    {
+      "id": "YR01",
+      "status": "done",
+      "gate": "G5",
+      "evidence": "packages/testkit/src/creation-plan.test.ts"
+    },
+    {
+      "id": "YR04",
+      "status": "done",
+      "gate": "G5",
+      "evidence": "packages/testkit/src/placement-creation.test.ts"
+    },
+    {
+      "id": "MG01",
+      "status": "done",
+      "gate": "G7",
+      "evidence": "packages/testkit/src/iap-core.test.ts"
+    },
+    {
+      "id": "MG05",
+      "status": "done",
+      "gate": "G7",
+      "evidence": "packages/testkit/src/snapshot.test.ts"
+    },
+    {
+      "id": "YR09",
+      "status": "cut",
+      "movedTo": "1.1",
+      "adr": "docs/adr/0006-ip11-scope-cuts.md"
+    },
+    {
+      "id": "YR-DESEN",
+      "status": "cut",
+      "movedTo": "1.1",
+      "adr": "docs/adr/0006-ip11-scope-cuts.md"
+    },
+    {
+      "id": "BN-EYLEM-ERTELE",
+      "status": "cut",
+      "movedTo": "1.1",
+      "adr": "docs/adr/0007-ip18-building-action-deferral.md"
+    }
+  ],
+  "content": {
+    "buildings": 16,
+    "parts": 60,
+    "decor": 1317,
+    "characterParts": 120,
+    "pets": 3,
+    "recipes": 224,
+    "quests": 64,
+    "events": 2,
+    "npcs": 8,
+    "collections": 46,
+    "research": 32
+  },
+  "flagsOff": [
+    "online",
+    "online.account",
+    "online.sync",
+    "online.friends",
+    "online.visit",
+    "online.publish",
+    "online.challenge",
+    "online.discover",
+    "online.publicDiscovery",
+    "online.scan",
+    "shop.pearlPacks",
+    "shop.club",
+    "world.map",
+    "video.orbitClip",
+    "editor.ruleBlocks",
+    "debug.menu"
+  ],
+  "onlineLayer": {
+    "status": "installed_disabled",
+    "note": "online katman: kuruldu, kapalı (flag), deploy yok",
+    "paths": [
+      "apps/server",
+      "packages/services-firebase"
+    ],
+    "flags": [
+      "online",
+      "online.account",
+      "online.sync",
+      "online.friends",
+      "online.visit",
+      "online.publish",
+      "online.challenge",
+      "online.discover",
+      "online.publicDiscovery",
+      "online.scan"
+    ],
+    "deployed": false
+  },
+  "adr": [
+    "docs/adr/0001-engine-spike.md",
+    "docs/adr/0003-schema-leaf-package.md",
+    "docs/adr/0004-save-container-and-storage-plugin.md",
+    "docs/adr/0005-native-projects.md",
+    "docs/adr/0006-ip11-scope-cuts.md",
+    "docs/adr/0007-ip18-building-action-deferral.md",
+    "docs/adr/0008-backend-firebase.md",
+    "docs/adr/0009-voice-guidance-without-recordings.md",
+    "docs/adr/0010-mixed-audience.md"
+  ]
+}

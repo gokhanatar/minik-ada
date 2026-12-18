@@ -22,7 +22,7 @@ describe("hız sınırı", () => {
     expect(ok).toBe(5);
     expect(p.dropped).toBe(15);
     expect(p.admit(meta({ key: "state", priority: 8 }), 0.2, 0.05).ok).toBe(true);
-    // Pencere kayınca yeniden açılır.
+    // Reopens once the window slides.
     expect(p.admit(meta({ key: "later" }), 1.5, 0.05).ok).toBe(true);
   });
 });
@@ -56,7 +56,7 @@ describe("ses havuzu", () => {
     const next = p.admit(meta({ key: "new", priority: 7 }), 0.1, 5);
     if (!next.ok) throw new Error("kabul edilmeliydi");
     expect(next.steal).toEqual([ids[1]]);
-    // Hepsi 8 öncelikliyse 7 öncelikli istek kimseyi kesemez.
+    // If every voice has priority 8, a priority-7 request cannot cut any of them.
     const q = new VoicePool();
     for (let i = 0; i < limit; i++) q.admit(meta({ key: `s${i}`, priority: 8 }), 0, 5);
     expect(q.admit(meta({ key: "low", priority: 7 }), 0.1, 5)).toEqual({ ok: false, reason: "busy" });

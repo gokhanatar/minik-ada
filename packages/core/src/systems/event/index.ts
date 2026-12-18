@@ -29,15 +29,15 @@ import {
 } from "./model";
 
 /**
- * Etkinlik sistemi (docs/28, plan §3.11). Yaşam döngüsü: YOK -> ETKİN -> ANI (BİTTİ işlemleri tek
- * komutta). Tarih cihazın yerel takvim tarihidir; uygulama açılışta ve ön plana dönüşte
- * `pendingCommands` ile hesaplayıp komut yüküne yazar (core saate bakmaz, yeniden oynatma
- * belirleyici). Geri sayım, son gün, seri yoktur (K15): pencere yalnızca açılış/kapanış anını seçer.
+ * Event system (docs/28, plan §3.11). Lifecycle: NONE -> ACTIVE -> MEMORY (the ENDED operations in a single
+ * command). The date is the device's local calendar date; the app computes it at launch and on return to
+ * foreground via `pendingCommands` and writes it into the command payload (core never reads the clock, replay
+ * is deterministic). No countdowns, last days or streaks (K15): the window only picks the open/close moment.
  *
- * Sistemler birbirini içe aktarmaz: jeton/Sikke economy'nin, tarif ve hediye kopya crafting'in,
- * ada nesnesi placement'ın, CP progression'ın dalıdır; hepsi türetilmiş komuttur.
- * Açılış/kapanış ve tema ödülü geri alınmaz (görev teslimi gibi, docs/46 §3.3); dükkân alımı
- * geri alınır (docs/28 §3.5: palamut iade).
+ * Systems do not import each other: tokens/Coins belong to economy, recipes and gift copies to crafting,
+ * island objects to placement, CP to progression; all are derived commands.
+ * Opening/closing and theme rewards are not undoable (like quest turn-in, docs/46 §3.3); shop purchases
+ * are undoable (docs/28 §3.5: acorn refund).
  */
 
 const DateP = z
@@ -49,7 +49,7 @@ const Place = z.object({ ref: ContentId, pos: z.tuple([U, U, U]), yaw: Deg });
 const Open = z.object({
   event: ContentId,
   date: DateP,
-  /** Jeton noktası ve geçici süs yerleri (uygulama boş hücre seçer); boşsa ada değişmez. */
+  /** Locations for token nodes and temporary decorations (the app picks empty cells); if empty, the island is unchanged. */
   place: z.array(Place).max(16).default([]),
 });
 type Open = z.infer<typeof Open>;
@@ -57,7 +57,7 @@ const Close = z.object({ event: ContentId, date: DateP });
 type Close = z.infer<typeof Close>;
 const Buy = z.object({ event: ContentId, item: ContentId });
 type Buy = z.infer<typeof Buy>;
-/** Yalnızca ters komut: örnek/Anı Dükkânı alım kaydı. `year` yoksa Anı Dükkânı listesi. */
+/** Inverse command only: instance/Memory Shop purchase record. Without `year`, the Memory Shop list. */
 const ShopMark = z.object({ event: ContentId, item: ContentId, year: int().min(2000).max(2200).optional(), on: z.boolean() });
 type ShopMark = z.infer<typeof ShopMark>;
 const Hide = z.object({ event: ContentId, hidden: z.boolean() });
@@ -75,14 +75,14 @@ function putInstance(root: SaveRoot, inst: EventInstance): SaveRoot {
   return withEvents(root, { instances: [...rest, inst] });
 }
 
-/** Geçici nesne izni: tanım başına `count` (jeton noktası + geçici süs). */
+/** Temporary object allowance: `count` per definition (token node + temporary decoration). */
 function placeQuota(def: EventDef): Map<string, number> {
   const m = new Map<string, number>();
   for (const n of [...(def.tokenNodes ?? []), ...(def.tempDecor ?? [])]) m.set(n.id, (m.get(n.id) ?? 0) + n.count);
   return m;
 }
 
-/** Jeton noktaları dolu belirir (docs/28 §3.5: 3 nokta x 3 şarj); şarj gather'ın dalıdır. */
+/** Token nodes appear full (docs/28 §3.5: 3 nodes x 3 charges); charges belong to gather's branch. */
 function fillNodes(content: ContentLookup, place: readonly { ref: string }[], uids: readonly number[]): Command[] {
   const nodes: [string, number][] = [];
   place.forEach((pl, i) => {
@@ -106,7 +106,7 @@ export const eventOpen: CommandHandler<Open> = {
     if (y === null) return reject("out_of_window", p.event);
     if (islandLevel(root) < (def.minAs ?? 1)) return reject("locked", String(def.minAs));
     const list = instancesOf(root, p.event);
-    // Mandal: bu yılın ya da (saat geri alındıysa) daha sonraki bir yılın örneği varsa yeniden açılmaz.
+    // Latch: if there is an instance for this year, or (if the clock was set back) a later year, it does not reopen.
     if (list.some((i) => i.year >= y)) return reject("already_opened", `${p.event}@${y}`);
     if (list.some((i) => i.state === "active")) return reject("previous_active", p.event);
     const quota = placeQuota(def);
@@ -121,8 +121,8 @@ export const eventOpen: CommandHandler<Open> = {
     const def = pkg(ctx.content, p.event)!;
     const year = openYear(def, p.date as EventDate)!;
     const { root: r0, ix } = internId(root, p.event);
-    // Geçici nesneler etkinliğin armağanıdır: tarif bedeli ve CP yok. Uid'ler burada ayrılır ve
-    // yerleştirme ham kipte (`undo`: bedel/CP türetmez, uygunluk yine denetlenir) bu uid'lerle yapılır.
+    // Temporary objects are the event's gift: no recipe cost and no CP. uids are reserved here and
+    // placement runs in raw mode (`undo`: derives no cost/CP, suitability is still checked) with these uids.
     const uid0 = r0.meta.nextUid;
     const placed = p.place.map((_, i) => uid0 + i);
     const r1: SaveRoot = { ...r0, meta: { ...r0.meta, nextUid: uid0 + placed.length } };
@@ -137,10 +137,10 @@ export const eventOpen: CommandHandler<Open> = {
 };
 
 /**
- * BİTTİ işlemleri (docs/28 §3.3): kalan jeton -> Sikke, geçici nesneler kalkar, örnek ANI olur.
- * Oyuncunun kendi koyduğu nesneler, tezgah ve bitmemiş zincir yerinde kalır. Hiç açılmamış
- * (pencereden sonra kuran oyuncu) etkinlik için doğrudan ANI örneği yazar: Anı Dükkânı ve anı
- * zinciri ona da açılır.
+ * ENDED operations (docs/28 §3.3): remaining tokens -> Coins, temporary objects are removed, the instance becomes MEMORY.
+ * Objects the player placed, the stall and an unfinished chain stay in place. For an event that never opened
+ * (a player who installed after the window) it writes a MEMORY instance directly: the Memory Shop and the memory
+ * chain open up for it too.
  */
 export const eventClose: CommandHandler<Close> = {
   type: "event.close",
@@ -176,7 +176,7 @@ export const eventClose: CommandHandler<Close> = {
     const { placed: _gone, ...rest } = act;
     const derived: Command[] = [];
     if (present.length > 0) derived.push({ type: "island.removeObjects", payload: { uids: present, mode: "undo" } });
-    // Kalkan noktaların şarj kaydı da silinir (gather dalı; ham fark komutu).
+    // The charge records of removed nodes are deleted too (gather branch; raw delta command).
     const charges = present.map((u) => [String(u), -(root.inventory.nodes[String(u)] ?? 0)] as [string, number]).filter(([, v]) => v < 0);
     if (charges.length > 0) derived.push({ type: "gather.adjust", payload: { total: 0, work: 0, acc: [], nodes: charges } });
     if (tokens > 0 && def.token) {
@@ -203,7 +203,7 @@ function grantCommands(root: SaveRoot, content: ContentLookup, item: string, cop
   return [{ type: "craft.adjust", payload: { recipe, copies, learn: known ? 0 : 1 } }];
 }
 
-/** Etkinlik dükkânı (docs/28 §3.5): jetonla tarif + hediye kopya; geri alınır (palamut iade). */
+/** Event shop (docs/28 §3.5): recipe + gift copy for tokens; undoable (acorn refund). */
 export const eventBuy: CommandHandler<Buy> = {
   type: "event.buy",
   schema: Buy,
@@ -236,8 +236,8 @@ export const eventBuy: CommandHandler<Buy> = {
 };
 
 /**
- * Anı Dükkânı (docs/28 §3.8): ANI'ya geçmiş etkinliklerin alınmamış ürünleri, hepsi her zaman;
- * fiyat Sikke `jetonFiyatı * r5(8 * g(AS))`. İnci ya da gerçek para istemez.
+ * Memory Shop (docs/28 §3.8): unclaimed products of events that moved to MEMORY, all of them, always;
+ * price in Coins `jetonFiyatı * r5(8 * g(AS))` (token price). Never asks for Pearls or real money.
  */
 export const eventBuyMemory: CommandHandler<Buy> = {
   type: "event.buyMemory",
@@ -291,7 +291,7 @@ export const eventShopMark: CommandHandler<ShopMark> = {
   },
 };
 
-/** "Gizle" (docs/28 §3.5): balondan ve görünümden çıkarır; ilerleme durur, hiçbir şey kaybolmaz. */
+/** "Gizle" ("Hide", docs/28 §3.5): removes it from the balloon and the view; progress pauses, nothing is lost. */
 export const eventHide: CommandHandler<Hide> = {
   type: "event.hide",
   schema: Hide,
@@ -308,17 +308,17 @@ export const eventHide: CommandHandler<Hide> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Haftalık yaratıcı tema (docs/28 §3.7).
+// Weekly creative theme (docs/28 §3.7).
 
 export interface WeeklyTheme {
   key: string;
   picture: string;
-  /** Sürekli hafta indeksi (1970-01-05 epoklu). */
+  /** Continuous week index (epoch 1970-01-05). */
   week: number;
   slot: number;
 }
 
-/** Bu haftanın teması: `floor(gün farkı / 7) mod liste`; aynı hafta herkes aynı temayı görür. */
+/** This week's theme: `floor(day difference / 7) mod list`; everyone sees the same theme in the same week. */
 export function weeklyTheme(content: ContentLookup, date: EventDate): WeeklyTheme | undefined {
   const list = weeklyDef(content)?.weeklyThemes ?? [];
   if (list.length === 0 || !validDate(date)) return undefined;
@@ -328,8 +328,8 @@ export function weeklyTheme(content: ContentLookup, date: EventDate): WeeklyThem
 }
 
 /**
- * Sürekli hafta indeksi (sunucu vitrin haftası, `weekOfMs`) -> o haftanın teması (`mod 52`). Vitrin ve arşiv, sunucunun yazdığı haftayı
- * tema anahtarına çevirir; sunucu tema anahtarı bilmez (docs/28 §3.7, B5). Liste yoksa undefined.
+ * Continuous week index (server showcase week, `weekOfMs`) -> that week's theme (`mod 52`). The showcase and archive convert
+ * the week written by the server into a theme key; the server does not know theme keys (docs/28 §3.7, B5). undefined if there is no list.
  */
 export function weeklyThemeOfWeek(content: ContentLookup, week: number): WeeklyTheme | undefined {
   const list = weeklyDef(content)?.weeklyThemes ?? [];
@@ -339,8 +339,8 @@ export function weeklyThemeOfWeek(content: ContentLookup, week: number): WeeklyT
 }
 
 /**
- * Tema Albümü: kayıt kurulduğu haftadan bugüne gelmiş bütün haftaların temaları (her zaman
- * yapılabilir); gelecek haftalar görünmez. Bu haftanınki her zaman listededir.
+ * Theme Album: the themes of every week from the week the save was created until today (always
+ * doable); future weeks are not visible. This week's theme is always in the list.
  */
 export function themeAlbum(root: SaveRoot, content: ContentLookup, date: EventDate): { key: string; picture: string; done: boolean; current: boolean }[] {
   const list = weeklyDef(content)?.weeklyThemes ?? [];
@@ -354,7 +354,7 @@ export function themeAlbum(root: SaveRoot, content: ContentLookup, date: EventDa
   return [...slots].sort((a, b) => a - b).map((s) => ({ key: list[s]!.key, picture: list[s]!.picture, done: done.has(list[s]!.key), current: s === cur }));
 }
 
-/** "Bu haftanın temasına ekle": doğrulama yok (oyun fotoğrafı yargılamaz); tema başına bir ödül. */
+/** "Bu haftanın temasına ekle" ("Add to this week's theme"): no validation (the game does not judge photos); one reward per theme. */
 export const eventMarkTheme: CommandHandler<Mark> = {
   type: "event.markTheme",
   schema: Mark,
@@ -384,11 +384,11 @@ export const eventMarkTheme: CommandHandler<Mark> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Tepki: anı zincirinde jeton ödülü yerine Sikke (docs/28 §3.3-4).
+// Reaction: Coins instead of a token reward in the memory chain (docs/28 §3.3-4).
 
 /**
- * Etkinlik ANI iken gelen jeton (anı zinciri ödülü, oyuncunun kendi jeton noktası) aynı işlemde
- * bitiş kuruyla Sikke'ye çevrilir: jeton yalnızca etkinlik ETKİN iken birikir.
+ * A token arriving while the event is in MEMORY (memory chain reward, the player's own token node) is converted
+ * to Coins at the end-of-event rate in the same transaction: tokens accumulate only while the event is ACTIVE.
  */
 export const eventReaction: Reaction = (root, events, ctx) => {
   const out: Command[] = [];
@@ -406,7 +406,7 @@ export const eventReaction: Reaction = (root, events, ctx) => {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Okumalar (uygulama/arayüz).
+// Reads (app/UI).
 
 export interface EventStatus {
   id: string;
@@ -414,7 +414,7 @@ export interface EventStatus {
   state: "none" | "active" | "memory";
   year: number | null;
   inWindow: boolean;
-  /** AS `minAs`'e ulaştı mı (ulaşmadıysa pencere açık olsa da başlamaz). */
+  /** Whether AS reached `minAs` (if not, it does not start even while the window is open). */
   eligible: boolean;
   hidden: boolean;
   look: string | null;
@@ -440,9 +440,9 @@ export function eventStatus(root: SaveRoot, content: ContentLookup, date: EventD
 }
 
 /**
- * Açılışta/ön plana dönüşte gönderilecek komutlar (docs/28 §3.3 tarih kuralı 2): önce kapanış,
- * sonra açılış. Oyun sırasında gece yarısı geçilirse uygulama bunu yeniden çağırmaz.
- * Açılış komutuna jeton noktası yerlerini (`place`) uygulama ekler.
+ * Commands to send at launch/return to foreground (docs/28 §3.3 date rule 2): closing first,
+ * then opening. If midnight passes during play, the app does not call this again.
+ * The app adds the token node locations (`place`) to the open command.
  */
 export function pendingCommands(root: SaveRoot, content: ContentLookup, date: EventDate): Command[] {
   if (!validDate(date)) return [];
@@ -469,7 +469,7 @@ export interface ShopItem {
   owned: boolean;
 }
 
-/** Etkinlik dükkânı (jeton fiyatlı; sahip olunanlar işaretli). */
+/** Event shop (priced in tokens; owned items flagged). */
 export function shopView(root: SaveRoot, content: ContentLookup, event: string): ShopItem[] {
   const def = pkg(content, event);
   if (!def?.token) return [];
@@ -477,7 +477,7 @@ export function shopView(root: SaveRoot, content: ContentLookup, event: string):
   return def.shop.map((s) => ({ id: s.id, price: s.price, currency: cur, owned: owns(root, content, s.id) }));
 }
 
-/** Anı Dükkânı: ANI'ya geçmiş etkinliklerin alınmamış ürünleri, Sikke fiyatıyla; dönen raf yok. */
+/** Memory Shop: unclaimed products of events that moved to MEMORY, priced in Coins; no rotating shelf. */
 export function memoryShopView(root: SaveRoot, content: ContentLookup): (ShopItem & { event: string })[] {
   const out: (ShopItem & { event: string })[] = [];
   for (const id of packageIds(content)) {

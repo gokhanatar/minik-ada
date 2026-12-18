@@ -5,9 +5,9 @@ import { asMaterial, asSize, type SizeClass, type SoundMaterial } from "../synth
 import type { Emotion, VoiceKind } from "../voice/murmur";
 
 /**
- * AudioDirector (docs/34 §3.1): oyun kuralı içermez; core olaylarını ses olaylarına çevirir.
- * Saf mantık: çalma bir `AudioSink`e devredilir (testte kayıt tutan sahte alıcı).
- * Yeniden oynatma ve içe aktarma kökenli olaylar sessizdir (docs/46 §3.5).
+ * AudioDirector (docs/34 §3.1): holds no game rules; it maps core events to audio events.
+ * Pure logic: playback is delegated to an `AudioSink` (a recording fake sink in tests).
+ * Events that originate from replay or import are silent (docs/46 §3.5).
  */
 
 export interface PlayRequest {
@@ -27,9 +27,9 @@ export interface RefInfo {
 }
 
 export interface DirectorLookup {
-  /** İçerik tanımı (malzeme, boyut). */
+  /** Content definition (material, size). */
   ref(ref: string): RefInfo | undefined;
-  /** Adadaki nesnenin içerik kimliği (taşıma olayları yalnız uid taşır). */
+  /** Content ID of an object on the island (move events carry only the uid). */
   refOfUid?(uid: number, island: number): string | undefined;
 }
 
@@ -37,7 +37,7 @@ export type HistoryDir = "undo" | "redo" | null;
 
 export const SILENT_ORIGINS: ReadonlySet<string> = new Set(["replay", "import"]);
 
-/** 10 doğrulayıcı durumunun her birinin kendi sesi (docs/34 §3.7, docs/19 §3.10). */
+/** Each of the 10 validator states has its own sound (docs/34 §3.7, docs/19 §3.10). */
 export const STATUS_CUE: Readonly<Record<PlacementStatus, CueId>> = {
   VALID: "state.valid",
   WARNING: "state.warning",
@@ -55,7 +55,7 @@ export function isPlacementStatus(x: string): x is PlacementStatus {
   return Object.prototype.hasOwnProperty.call(STATUS_CUE, x);
 }
 
-/** Tırmanan dizi (docs/34 §3.5): 1.5 sn içindeki ardışık yerleştirmelerde 1..8 basamak. */
+/** Climbing sequence (docs/34 §3.5): steps 1..8 for consecutive placements within 1.5 s. */
 export class PlacementLadder {
   private step = 0;
   private last = Number.NEGATIVE_INFINITY;
@@ -77,7 +77,7 @@ export class PlacementLadder {
   }
 }
 
-/** Her (olay, malzeme) için 4 varyant sırayla döner; art arda aynı varyant gelmez. */
+/** Each (event, material) pair cycles through 4 variants in order; the same variant never repeats back to back. */
 export class VariantCycler {
   private readonly next = new Map<string, number>();
 
@@ -91,8 +91,8 @@ export class VariantCycler {
 }
 
 /**
- * Durum sesi kapısı (docs/34 §3.7): hayalet durumu değiştiğinde bir kez; aynı durumda
- * 1.2 sn'den sık yinelenmez; onay denemesinde yeniden çalar.
+ * Status sound gate (docs/34 §3.7): plays once when the ghost state changes; the same state
+ * does not repeat more often than every 1.2 s; plays again on a confirm attempt.
  */
 export class StatusGate {
   private current: PlacementStatus | null = null;
@@ -115,7 +115,7 @@ export class StatusGate {
   }
 }
 
-/** Toplu işlem sağanağı (docs/34 §3.5): en çok 6 ses, 40 ms arayla + kapanış. */
+/** Bulk action burst (docs/34 §3.5): at most 6 sounds, 40 ms apart, plus a closing sound. */
 export const BURST_MAX = 6;
 export const BURST_GAP = 0.04;
 
@@ -123,7 +123,7 @@ const num = (x: unknown): number | undefined => (typeof x === "number" && Number
 const str = (x: unknown): string | undefined => (typeof x === "string" ? x : undefined);
 const rec = (x: unknown): Record<string, unknown> => (x && typeof x === "object" ? (x as Record<string, unknown>) : {});
 
-/** Kaynak kimliğinden toplama sesi malzemesi (res.raw.wood_01 -> wood). */
+/** Pickup sound material from the resource ID (res.raw.wood_01 -> wood). */
 export function resourceMaterial(id: string): SoundMaterial | "wood_gather" | "stone_gather" {
   if (/\.(wood|plank)_/.test(id)) return "wood_gather";
   if (/\.(stone|brick)_/.test(id)) return "stone_gather";
@@ -152,17 +152,17 @@ export class AudioDirector {
     return { material: asMaterial(d?.material), size };
   }
 
-  /** Malzemeli inşa sesi: varyant sırayla döner. */
+  /** Material-specific build sound: variants cycle in order. */
   private material(id: CueId, ref: string | undefined, extra: CueParams = {}, opts?: PlayRequest): void {
     const { material, size } = this.info(ref);
     this.sink.play(id, { material, size, variant: this.variants.take(`${id}:${material}`), ...extra }, opts);
   }
 
-  /** Bir işlemin (tek jest) olayları. `history` geri al/yinele işlemini belirtir. */
+  /** Events of one action (a single gesture). `history` marks an undo/redo action. */
   handleTx(events: readonly DomainEvent[], origin: string, history: HistoryDir = null): void {
     if (SILENT_ORIGINS.has(origin) || events.length === 0) return;
     if (history) {
-      // Geri al/yinele: nesne ve ekonomi sesleri yerine tek "vup" (docs/34 §3.5).
+      // Undo/redo: a single "whoop" replaces the object and economy sounds (docs/34 §3.5).
       this.sink.play(history === "undo" ? "build.undo" : "build.redo", {});
       this.ladder.reset();
       return;
@@ -216,7 +216,7 @@ export class AudioDirector {
       this.sink.play("ui.confirm", {}, { delay: n * BURST_GAP + 0.03 });
     }
 
-    // Yerleştirme/kaldırma işlemindeki harcama ve iadeler ayrıca ödül sesi çalmaz.
+    // Spending and refunds inside a place/remove action do not play a separate reward sound.
     if (drops.length === 0 && !removal && grants.length > 0) {
       const res = grants.find((g) => g.id.startsWith("res."));
       if (res) {
@@ -237,14 +237,14 @@ export class AudioDirector {
     if (pearls) this.sink.play("event.pearl", {});
   }
 
-  /** Hayalet durumu (yerleştirme modu bunu her doğrulamada çağırır; kapı ne zaman çalacağını seçer). */
+  /** Ghost state (placement mode calls this on every validation; the gate decides when to play). */
   ghostStatus(status: PlacementStatus, confirmAttempt = false): boolean {
     if (!this.gate.pass(status, this.clock(), confirmAttempt)) return false;
     this.sink.play(STATUS_CUE[status], {});
     return true;
   }
 
-  /** Reddedilen komut: durum kodu ise o durumun sesi, değilse yumuşak "olmadı". */
+  /** Rejected command: the sound of that state if the code is a status code, otherwise a soft "nope". */
   rejected(code: string): void {
     if (isPlacementStatus(code)) this.ghostStatus(code, true);
     else this.sink.play("ui.denied", {});
@@ -258,7 +258,7 @@ export class AudioDirector {
     this.material("build.snap", ref);
   }
 
-  /** Malzemesiz ses olayı (arayüz, döndür, kutlama...). */
+  /** Audio event without a material (UI, rotate, celebration...). */
   cue(id: CueId, params: CueParams = {}, opts?: PlayRequest): void {
     this.sink.play(id, params, opts);
   }

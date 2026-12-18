@@ -8,13 +8,13 @@ import { materialLayers, SIZE_SEMITONES, type SizeClass, type SoundMaterial } fr
 import { gainLayers, normalizePeak, sanitize, shift, transposeLayers, type Layer, type Recipe } from "./recipe";
 
 /**
- * Ses kütüphanesi: her ses olayı (cue) parametrik ve deterministik bir reçete üretir
- * (docs/34 §3.5-3.8, docs/19 §3.10 ses eşleri). Aynı kimlik + parametre + varyant = aynı ses;
- * küçük rastgele varyasyon (perde +/- 1 yarım ton, kazanç +/- 1.5 dB) tohumdan gelir.
+ * Sound library: every audio event (cue) produces a parametric, deterministic recipe
+ * (docs/34 §3.5-3.8, docs/19 §3.10 sound pairs). Same ID + parameters + variant = same sound;
+ * small random variation (pitch +/- 1 semitone, gain +/- 1.5 dB) comes from the seed.
  */
 
 export const CUE_IDS = [
-  // Arayüz (docs/34 §3.6)
+  // UI (docs/34 §3.6)
   "ui.tap",
   "ui.select",
   "ui.confirm",
@@ -26,7 +26,7 @@ export const CUE_IDS = [
   "ui.reward",
   "ui.budget_full",
   "ui.shutter",
-  // İnşa (docs/34 §3.5)
+  // Build (docs/34 §3.5)
   "build.pickup",
   "build.place",
   "build.snap",
@@ -46,7 +46,7 @@ export const CUE_IDS = [
   "build.finish",
   "build.unbox",
   "build.upgrade",
-  // Doğrulayıcı durumları (docs/34 §3.7, docs/15 §3.6)
+  // Validator states (docs/34 §3.7, docs/15 §3.6)
   "state.valid",
   "state.warning",
   "state.overlapping",
@@ -57,23 +57,23 @@ export const CUE_IDS = [
   "state.outside_island",
   "state.floating",
   "state.unsupported",
-  // Çevre
+  // Environment
   "env.gather_wood",
   "env.gather_stone",
   "env.gather",
-  // Etkinlik / kutlama
+  // Event / celebration
   "event.level_up",
   "event.confetti",
   "event.parcel",
   "event.pearl",
-  // Mini oyunlar (docs/66 İP-19): pentatonik pedler, davul, olta sesleri, plak bulma
+  // Minigames (docs/66 İP-19): pentatonic pads, drums, fishing-rod sounds, record found
   "game.pad",
   "game.drum",
   "game.cast",
   "game.tug",
   "game.catch",
   "game.record",
-  // Karakter
+  // Character
   "char.murmur",
   "char.exclaim",
 ] as const;
@@ -82,22 +82,22 @@ export type CueId = (typeof CUE_IDS)[number];
 export interface CueParams {
   material?: SoundMaterial;
   size?: SizeClass;
-  /** 0..3; aynı (olay, malzeme) için sırayla dönen varyant. */
+  /** 0..3; variant cycled in order for the same (event, material). */
   variant?: number;
-  /** Tırmanan dizi basamağı 1..8 (0 = yok). */
+  /** Climbing sequence step 1..8 (0 = none). */
   ladderStep?: number;
-  /** Ödül miktarı (nota sayısı en çok 5). */
+  /** Reward amount (at most 5 notes). */
   amount?: number;
-  /** Sekme sırası 1..4. */
+  /** Tab order 1..4. */
   tab?: number;
-  /** Ölçek adımı (-4..4; büyürken alçalır). */
+  /** Scale step (-4..4; goes lower while growing). */
   step?: number;
   voiceSeed?: number;
   voiceKind?: VoiceKind;
   emotion?: Emotion;
   syllables?: number;
   lineSeed?: number;
-  /** Ritim peti 0..4 (Do Re Mi Sol La); `game.pad` perdesi. */
+  /** Rhythm pad 0..4 (C D E G A); pitch of `game.pad`. */
   pad?: number;
 }
 
@@ -106,22 +106,22 @@ export type CueGroup = "ui" | "build" | "state" | "env" | "event" | "char";
 export interface CueDef {
   group: CueGroup;
   bus: BusId;
-  /** 1-9; sınır aşılınca düşük öncelik susar (docs/34 §3.10). */
+  /** 1-9; when the limit is exceeded, lower priority goes silent (docs/34 §3.10). */
   priority: number;
   maxInstances: number;
   cooldownMs: number;
-  /** Süre sınırı (sn): efekt 1.2, kutlama 4. */
+  /** Duration limit (s): effect 1.2, celebration 4. */
   maxDur: number;
-  /** Malzeme varyasyonu (perde/kazanç) uygulanır mı. */
+  /** Whether material variation (pitch/gain) is applied. */
   vary: boolean;
-  /** Malzeme ve boyut perdesi uygulanır mı. */
+  /** Whether material and size pitch are applied. */
   sized: boolean;
-  /** Sesin görsel karşılığı (docs/44 §3.6, zorunlu). */
+  /** Visual counterpart of the sound (docs/44 §3.6, mandatory). */
   visualCue: string;
   build(p: CueParams, r: Rand): Layer[];
 }
 
-/** Öncelikler (docs/34 §3.10): yönlendirme > durum > inşa > arayüz > kutlama > karakter > çevre. */
+/** Priorities (docs/34 §3.10): guidance > status > build > UI > celebration > character > environment. */
 export const PRIORITY = { voiceGuide: 9, state: 8, build: 7, ui: 6, celebration: 5, character: 4, environment: 3, ambience: 2 } as const;
 
 const mat = (p: CueParams): SoundMaterial => p.material ?? "toy";
@@ -129,7 +129,7 @@ const mat = (p: CueParams): SoundMaterial => p.material ?? "toy";
 const notes = (inst: Parameters<typeof instrumentLayers>[0], seq: ReadonlyArray<readonly [number, number, number]>, vel = 0.6, dur = 0.3): Layer[] =>
   seq.flatMap(([t, midi, v]) => instrumentLayers(inst, midi, v * vel, dur, t));
 
-/** Kutlama cümlesi: pentatonik yükselen arpej (müzikle aynı tonda, müziği kesmez). */
+/** Celebration phrase: rising pentatonic arpeggio (same key as the music, does not interrupt it). */
 function phrase(start: number, steps: readonly number[], gap: number, inst: Parameters<typeof instrumentLayers>[0] = "marimba", base = 72): Layer[] {
   return steps.flatMap((s, i) => instrumentLayers(inst, pentaMidi(s, base), i === steps.length - 1 ? 0.75 : 0.6, 0.4, start + i * gap));
 }
@@ -145,7 +145,7 @@ function confettiLayers(r: Rand, start: number, n: number): Layer[] {
 }
 
 const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
-  // ---------- Arayüz: tek "arayüz çalgısı" (yumuşak ahşap + keçe), müziğin tonunda ----------
+  // ---------- UI: a single "UI instrument" (soft wood + felt), in the music's key ----------
   "ui.tap": {
     group: "ui", bus: "ui", priority: PRIORITY.ui, maxInstances: 2, cooldownMs: 60, maxDur: 0.12, vary: false, sized: false,
     build: () => [tone("sine", 1046.5, 0, env(0.003, 0.04, 0.22)), noise("white", 0, env(0.003, 0.006, 0.04), hp(2000))],
@@ -174,7 +174,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     group: "ui", bus: "ui", priority: PRIORITY.ui, maxInstances: 1, cooldownMs: 60, maxDur: 0.3, vary: false, sized: false,
     build: (p) => instrumentLayers("ui_wood", pentaMidi(Math.max(0, Math.min(3, (p.tab ?? 1) - 1)), 72), 0.6, 0.1),
   },
-  // "Olmadı": alçak, tek, kısa, yumuşak; "yanlış" zili değil (docs/34 §3.6, plan §5.4).
+  // "Nope": low, single, short, soft; not a "wrong" buzzer (docs/34 §3.6, plan §5.4).
   "ui.denied": {
     group: "ui", bus: "ui", priority: PRIORITY.ui, maxInstances: 1, cooldownMs: 250, maxDur: 0.5, vary: false, sized: false,
     build: () => [
@@ -198,7 +198,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     build: () => [noise("white", 0, env(0.003, 0.015, 0.2), bp(2500, 2)), noise("white", 0.05, env(0.003, 0.02, 0.15), bp(1800, 2))],
   },
 
-  // ---------- İnşa ----------
+  // ---------- Build ----------
   "build.pickup": {
     group: "build", bus: "build", priority: PRIORITY.build, maxInstances: 3, cooldownMs: 40, maxDur: 0.6, vary: true, sized: true,
     build: (p, r) => materialLayers(mat(p), "pickup", r),
@@ -217,7 +217,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     group: "build", bus: "build", priority: PRIORITY.build, maxInstances: 1, cooldownMs: 60, maxDur: 0.1, vary: false, sized: false,
     build: () => [tone("sine", 1800, 0, env(0.003, 0.015, 0.12))],
   },
-  // Izgara / açı / şekil adımı: en çok 12/sn (cooldown 83 ms).
+  // Grid / angle / shape step: at most 12/s (cooldown 83 ms).
   "build.step": {
     group: "build", bus: "build", priority: PRIORITY.build, maxInstances: 1, cooldownMs: 83, maxDur: 0.1, vary: false, sized: false,
     build: () => [tone("sine", 1500, 0, env(0.003, 0.012, 0.12)), noise("white", 0, env(0.003, 0.005, 0.05), hp(3000))],
@@ -249,7 +249,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     group: "build", bus: "build", priority: PRIORITY.build, maxInstances: 1, cooldownMs: 60, maxDur: 0.2, vary: false, sized: false,
     build: () => [noise("white", 0, env(0.006, 0.06, 0.2), bp(2000, 1.5, 3500)), tone("sine", 900, 0, env(0.003, 0.03, 0.08), { to: 1300 })],
   },
-  // Sakla: kutuya düşme "tup" + kapak (malzemeden bağımsız).
+  // Store: a "thup" dropping into the box + lid (material-independent).
   "build.store": {
     group: "build", bus: "build", priority: PRIORITY.build, maxInstances: 2, cooldownMs: 40, maxDur: 0.4, vary: true, sized: false,
     build: () => [
@@ -260,7 +260,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     ],
     visualCue: "placement.into_box",
   },
-  // Sil: yumuşak "puf" + kâğıt hışırtısı; patlama değil.
+  // Delete: a soft "poof" + paper rustle; not an explosion.
   "build.trash": {
     group: "build", bus: "build", priority: PRIORITY.build, maxInstances: 2, cooldownMs: 40, maxDur: 0.4, vary: true, sized: false,
     build: () => [noise("pink", 0, env(0.01, 0.18, 0.3), lp(1500, 0.7, 500)), noise("white", 0, env(0.01, 0.1, 0.08), bp(3500, 1))],
@@ -289,7 +289,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     build: (_p, r) => [noise("pink", 0, env(0.05, 0.35, 0.1), bp(600, 1, 2400)), ...phrase(0.25, [0, 2, 4, 5], 0.1), ...confettiLayers(r, 0.55, 4)],
     visualCue: "editor.bake_sparkle",
   },
-  // Kutudan çıkma: karton + yay + malzeme sağanağı + kutlama cümlesi (2-4 sn, docs/34 §3.5).
+  // Unboxing: cardboard + spring + material burst + celebration phrase (2-4 s, docs/34 §3.5).
   "build.unbox": {
     group: "build", bus: "event", priority: PRIORITY.celebration, maxInstances: 1, cooldownMs: 800, maxDur: 4, vary: false, sized: false,
     build: (p, r) => [
@@ -314,7 +314,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     visualCue: "building.level_up",
   },
 
-  // ---------- 10 durum: kırmızı alçak/tok, mor havadar/yükselen, sarı yumuşak/kısa ----------
+  // ---------- 10 states: red low/dull, purple airy/rising, yellow soft/short ----------
   "state.valid": {
     group: "state", bus: "build", priority: PRIORITY.state, maxInstances: 1, cooldownMs: 0, maxDur: 0.1, vary: false, sized: false,
     build: () => [tone("sine", 900, 0, env(0.003, 0.035, 0.1), { to: 1300, glide: 0.03 })],
@@ -384,7 +384,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     visualCue: "ghost.link_blink",
   },
 
-  // ---------- Çevre ----------
+  // ---------- Environment ----------
   "env.gather_wood": {
     group: "env", bus: "environment", priority: PRIORITY.environment, maxInstances: 2, cooldownMs: 60, maxDur: 0.8, vary: true, sized: false,
     build: (_p, r) => [
@@ -411,7 +411,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     visualCue: "hud.resource_fly",
   },
 
-  // ---------- Etkinlik / kutlama (2-4 sn; müziğin tonunda, üstüne biner) ----------
+  // ---------- Event / celebration (2-4 s; in the music's key, layered on top) ----------
   "event.level_up": {
     group: "event", bus: "event", priority: PRIORITY.celebration, maxInstances: 1, cooldownMs: 1000, maxDur: 4, vary: false, sized: false,
     build: (_p, r) => [
@@ -442,7 +442,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     visualCue: "hud.pearl_shine",
   },
 
-  // ---------- Mini oyunlar: hata sesi yok, her dokunuş hoş ses çıkarır ----------
+  // ---------- Minigames: no error sound, every tap makes a pleasant sound ----------
   "game.pad": {
     group: "ui", bus: "ui", priority: PRIORITY.ui, maxInstances: 3, cooldownMs: 40, maxDur: 1.4, vary: false, sized: false,
     build: (p) => {
@@ -485,7 +485,7 @@ const D: Record<CueId, Omit<CueDef, "visualCue"> & { visualCue?: string }> = {
     visualCue: "vfx.record_glow",
   },
 
-  // ---------- Karakter: mırıltı dili ----------
+  // ---------- Character: murmur language ----------
   "char.murmur": {
     group: "char", bus: "character", priority: PRIORITY.character, maxInstances: 2, cooldownMs: 0, maxDur: 1.7, vary: false, sized: false,
     build: (p) => {
@@ -512,14 +512,14 @@ export function isCueId(x: string): x is CueId {
   return (CUE_IDS as readonly string[]).includes(x);
 }
 
-/** Tırmanan dizi notası (docs/34 §3.5): basamak 1..8 -> Do5'ten pentatonik. Boyuttan bağımsız, tonda kalır. */
+/** Climbing sequence note (docs/34 §3.5): step 1..8 -> pentatonic from C5. Size-independent, stays in key. */
 export function ladderLayers(step: number): Layer[] {
   if (step < 1) return [];
   const s = Math.min(8, Math.floor(step));
   return instrumentLayers("kalimba", pentaMidi(s - 1, 72), 0.5, 0.25, 0.035);
 }
 
-/** Kimlik + parametre -> reçete. Saf ve deterministik. */
+/** ID + parameters -> recipe. Pure and deterministic. */
 export function buildCue(id: CueId, p: CueParams = {}): Recipe {
   const def = CUES[id];
   const variant = (((p.variant ?? 0) % 4) + 4) % 4;

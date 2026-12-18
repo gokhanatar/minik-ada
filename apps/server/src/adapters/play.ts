@@ -3,8 +3,8 @@ import { fail, ok, type Res } from "../ports";
 import type { PlayVerifier, VerifiedPurchase } from "../pure/purchase";
 
 /**
- * Google Play Developer API `purchases.products` (docs/42 s3.5.4). Erisim belirteci `getAccessToken`
- * arkasindadir (Functions'ta google-auth-library, androidpublisher kapsami). Testte sahte `fetch` kullanilir.
+ * Google Play Developer API `purchases.products` (docs/42 s3.5.4). The access token is behind `getAccessToken`
+ * (google-auth-library in Functions, androidpublisher scope). Tests use a fake `fetch`.
  */
 
 export interface PlayConfig {
@@ -14,8 +14,8 @@ export interface PlayConfig {
 }
 
 interface ProductPurchase {
-  purchaseState?: number; // 0 satin alindi, 1 iptal, 2 bekliyor
-  acknowledgementState?: number; // 0 beklemede, 1 onayli
+  purchaseState?: number; // 0 purchased, 1 canceled, 2 pending
+  acknowledgementState?: number; // 0 pending, 1 acknowledged
   consumptionState?: number;
   orderId?: string;
   purchaseTimeMillis?: string;
@@ -56,7 +56,7 @@ export class PlayDeveloperApi implements PlayVerifier {
       headers: { authorization: `Bearer ${await this.cfg.getAccessToken()}`, "content-type": "application/json" },
       body: "{}",
     });
-    // 400 "zaten onayli/tuketilmis" durumunu da iceren kodlar: idempotent kabul.
+    // Codes that include the 400 "already acknowledged/consumed" state: accepted idempotently.
     if (res.ok || res.status === 400) return ok(undefined);
     return fail("ack_failed", String(res.status));
   }

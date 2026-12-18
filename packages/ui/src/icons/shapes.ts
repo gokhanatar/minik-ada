@@ -1,10 +1,10 @@
 /**
- * Geometrik ikon yedeği (docs/35 §3.9): 48 birimlik ızgarada 12 temel şekil, iki ton dolgu
- * (ana D2 + alt gölge D3), tek çizgi kalınlığı (4 birim), yuvarlak uçlar. Harf, rakam, emoji yok.
- * Sprite (`assets/icons`) geldiğinde bu yedek yalnız eksik kimliklerde kullanılır.
+ * Geometric icon fallback (docs/35 §3.9): 12 basic shapes on a 48-unit grid, two-tone fill (main D2 +
+ * lower shadow D3), a single stroke width (4 units), round caps. No letters, digits or emoji.
+ * Once the sprite (`assets/icons`) arrives, this fallback is used only for missing IDs.
  */
 
-/** Arayüz belirteçleri (docs/35 §3.2): ton -> [D1, D2, D3, D4]. */
+/** UI tokens (docs/35 §3.2): hue -> [D1, D2, D3, D4]. */
 export const TONES = {
   coral: ["#FFD9D0", "#FF9E8A", "#E2705F", "#A84A42"],
   apricot: ["#FFE3C7", "#FFBE85", "#E8975A", "#A66A40"],
@@ -34,14 +34,14 @@ export const PALETTE_TONES = ["coral", "apricot", "honey", "sprout", "grass", "m
 
 interface Common {
   tone: Tone;
-  /** Değer 1..4 (varsayılan 2 = ana). */
+  /** Value 1..4 (default 2 = main). */
   v?: 1 | 2 | 3 | 4;
   op?: number;
-  /** Kesik kontur (eksik/soluk hal): dolgu yok. */
+  /** Dashed outline (missing/faded state): no fill. */
   dash?: boolean;
-  /** Animasyon parçası sınıfı (`p-a`, `p-b`, ...). */
+  /** Animation part class (`p-a`, `p-b`, ...). */
   cls?: string;
-  /** Gölge geçişine girmesin (ince ayrıntı). */
+  /** Excluded from the shadow pass (fine detail). */
   flat?: boolean;
 }
 
@@ -78,7 +78,7 @@ function polar(x: number, y: number, r: number, deg: number): [number, number] {
   return [x + r * Math.cos(a), y + r * Math.sin(a)];
 }
 
-/** Tek şeklin SVG işaretlemesi. `shade`: gölge geçişi rengi. */
+/** SVG markup of a single shape. `shade`: shadow pass color. */
 function element(s: Shape, shade: boolean): string {
   const c = color(s, shade);
   const dashed = s.dash === true;
@@ -137,7 +137,7 @@ function element(s: Shape, shade: boolean): string {
       return `<path d="${d}" ${strokeAttr(s.t ?? 4)}/>`;
     }
     case "dome": {
-      // Kesik daire: tepeden `cut` oranı kadar kubbe; flip: alttan kase.
+      // Cut circle: a dome of the `cut` ratio from the top; flip: a bowl from the bottom.
       const r = s.d / 2;
       const h = s.d * s.cut;
       const yl = s.flip ? s.y + r - h : s.y - r + h;
@@ -166,7 +166,7 @@ function wrap(s: Shape, inner: string): string {
 
 let clipSeq = 0;
 
-/** Tam ikon SVG'si: ana geçiş + alt %35 gölge geçişi (ışık sol üstten, ayrım 12 derece eğik). */
+/** Full icon SVG: main pass + 35% shadow pass at the bottom (light from the top left, split tilted 12 degrees). */
 export function renderShapes(shapes: readonly Shape[], extraClass = ""): string {
   const id = `mi-sh-${++clipSeq}`;
   const base = shapes.map((s) => wrap(s, element(s, false))).join("");

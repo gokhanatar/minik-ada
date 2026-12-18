@@ -1,9 +1,9 @@
 /**
- * Yapı parçası içerik üreteci (docs/14 §3.22, docs/47 §4.1.1): `assets/src/part.*.geo.ts`
- * reçetelerini kurar, uzay tanımını geometriden türetir ve `packages/content/defs/part/<id>.json`
- * yazar. Temel aileler bedelsiz ve tarifsizdir (K20); araştırma aileleri `origin: "research"` ve
- * docs/65 düğümüyle açılır; malzemeli özel parçalar (açıklık, çit, süs) için `rcp.part.*` tarifi
- * üretilir. Tutamaçlar reçetenin `handles` alanından, renk kanalları mesh'in palet hücrelerinden gelir.
+ * Build part content generator (docs/14 §3.22, docs/47 §4.1.1): builds the `assets/src/part.*.geo.ts`
+ * recipes, derives the space definition from geometry and writes `packages/content/defs/part/<id>.json`.
+ * Base families are free and have no recipe (K20); research families have `origin: "research"` and
+ * unlock with a docs/65 node; for special parts with materials (opening, fence, ornament) an `rcp.part.*`
+ * recipe is generated. Handles come from the recipe's `handles` field, color channels from the mesh's palette cells.
  */
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,7 +25,7 @@ interface Family {
   scale: ScaleClass;
   rotation: { step: 90 | 45 | 15 | 1; axes: "yaw" | "yaw+tilt" };
   material: Material;
-  /** Malzemeli özel parça mı (tarif ister). */
+  /** Whether this is a special part with materials (needs a recipe). */
   crafted: boolean;
   unlock?: Cond;
   research?: string;
@@ -34,7 +34,7 @@ interface Family {
 const WORKSHOP = "bld.home.workshop_01";
 const atWorkshop = (level: number): Cond => ({ type: "building", id: WORKSHOP, level });
 
-// docs/14 §3.22 aile tablosu; docs/15 §3.11 döndürme sınıfları, §3.12 ölçek sınıfları.
+// docs/14 §3.22 family table; docs/15 §3.11 rotation classes, §3.12 scale classes.
 const FAMILIES: Record<string, Family> = {
   prim: { category: "basic", scale: "FREE", rotation: { step: 1, axes: "yaw+tilt" }, material: "clay", crafted: false },
   curve: { category: "curved", scale: "FREE", rotation: { step: 1, axes: "yaw+tilt" }, material: "clay", crafted: false, research: "research.yapi.kavisli_01" },
@@ -55,7 +55,7 @@ interface PartOverride {
   research?: string;
   selfSupported?: boolean;
   toggle?: boolean;
-  /** Malzemeli parçanın tarif girdileri ve sikkesi (docs/22 bandı; econ-sim ile kesinleşir). */
+  /** Recipe inputs and Coins of a part with materials (docs/22 band; finalized with econ-sim). */
   inputs?: Array<[string, number]>;
   coin?: number;
   stationLevel?: number;
@@ -72,7 +72,7 @@ const OVERRIDES: Record<string, PartOverride> = {
   "part.fence.post_01": { inputs: [["res.raw.wood_01", 1]], coin: 1 },
   "part.fence.gate_01": { toggle: true, inputs: [["res.proc.plank_01", 2], ["res.raw.metal_01", 1]], coin: 6 },
   "part.fence.chain_01": { material: "metal", inputs: [["res.raw.fiber_01", 2], ["res.raw.metal_01", 1]], coin: 3 },
-  // tabela ve bayrak ilk yaratım akışında gerekir: başlangıçta açık (docs/14 §3.22 not)
+  // the sign and flag are needed in the first Creation flow: unlocked from the start (docs/14 §3.22 note)
   "part.trim.sign_01": { unlock: null, inputs: [["res.proc.plank_01", 1], ["res.raw.wood_01", 1]], coin: 2, stationLevel: 1 },
   "part.trim.flag_01": { material: "fabric", unlock: null, inputs: [["res.proc.cloth_01", 2], ["res.raw.wood_01", 1]], coin: 3, stationLevel: 1 },
   "part.trim.lantern_01": { material: "metal", scale: "LIMITED", inputs: [["res.raw.metal_01", 2], ["res.proc.plank_01", 1]], coin: 8 },
@@ -85,7 +85,7 @@ const OVERRIDES: Record<string, PartOverride> = {
   "part.magic.rope_01": { scale: "FIXED" },
 };
 
-// Canlandır davranışları (docs/14 §3.9); aç/kapa yalnızca menteşeli parçalarda.
+// Animate behaviors (docs/14 §3.9); open/close only on hinged parts.
 const BEHAVIORS = ["beh.motion.spin_01", "beh.motion.sway_01", "beh.motion.bounce_01", "beh.light.blink_01", "beh.sound.play_01", "beh.fx.emit_01"];
 const TOGGLE = "beh.motion.toggle_01";
 
@@ -96,9 +96,9 @@ const aabb = (b: BoxU) => ({
 });
 
 /**
- * Yapı parçaları birbirine yüz yüze değmeli (docs/15 §3.8.2 T1): türetilen kutuların görsel
- * sınırdan 1 U içeri çekilmesi geri alınır. FREE/LIMITED parçada koordinatlar 4 U katına
- * dışa yuvarlanır (ölçek sonrası tamsayı kalsın, docs/15 §3.1); görsel sınır da birlikte büyür.
+ * Build parts must touch face to face (docs/15 §3.8.2 T1): the 1 U inset of the derived boxes from the
+ * visual bounds is undone. On FREE/LIMITED parts the coordinates are rounded outward to a multiple of 4 U
+ * (so they stay integers after scaling, docs/15 §3.1); the visual bounds grow along with them.
  */
 function partBoxes(vb: BoxU, boxes: readonly BoxU[], snap4: boolean): { vb: BoxU; boxes: BoxU[] } {
   const f = (x: number) => (snap4 ? Math.floor(x / 4) * 4 : x);
@@ -123,7 +123,7 @@ function partBoxes(vb: BoxU, boxes: readonly BoxU[], snap4: boolean): { vb: BoxU
   return { vb: v, boxes: out };
 }
 
-/** Renk kanalları: LOD0 yüzey alanına göre en çok kullanılan (en çok 3) palet hücresi; ışıklı hücre sabittir. */
+/** Color channels: the most used (at most 3) palette cells by LOD0 surface area; the emissive cell is fixed. */
 function colorChannels(r: ReturnType<typeof buildRecipe>): number[] {
   const m = r.mesh;
   const P = m.positions, I = m.indices, T = m.uvs;

@@ -1,14 +1,14 @@
 import type { Component } from "svelte";
 
 /**
- * Panel kaydı (docs/66 İP-00): panel kimliği -> Svelte bileşeni. Yeni panel =
- * `panels/<ad>/<Ad>Panel.svelte` + `panels/index.ts`'e tek `registerPanel` satırı.
- * Paneli `AppController.open(id, args)` açar; `PanelHost` yığının üstünü çizer.
+ * Panel registry (docs/66 İP-00): panel ID -> Svelte component. A new panel =
+ * `panels/<ad>/<Ad>Panel.svelte` + a single `registerPanel` line in `panels/index.ts`.
+ * `AppController.open(id, args)` opens the panel; `PanelHost` draws the top of the stack.
  */
 
 export type PanelArgs = Readonly<Record<string, unknown>>;
 
-/** Her panel bileşenine verilen özellikler. */
+/** Props given to every panel component. */
 export interface PanelProps {
   id: string;
   args: PanelArgs;
@@ -16,8 +16,8 @@ export interface PanelProps {
 }
 
 /**
- * `panel`: çerçeveli sayfa (kapat düğmesi, perde; yalnızca yığının en üstteki paneli görünür).
- * `overlay`: çerçevesiz tam ekran kaplama (kutlama, öğretici parmağı); açık olanların hepsi çizilir.
+ * `panel`: a framed page (close button, backdrop; only the top panel of the stack is visible).
+ * `overlay`: a frameless full-screen layer (celebration, tutorial finger); all open ones are drawn.
  */
 export type PanelLayer = "panel" | "overlay";
 
@@ -29,7 +29,7 @@ export interface PanelDef {
 
 const panels = new Map<string, PanelDef>();
 
-/** Aynı kimlik yeniden kaydedilirse sonuncusu geçerlidir (Vite HMR modülü yeniden çalıştırır). */
+/** If the same ID is registered again, the last one wins (Vite HMR reruns the module). */
 export function registerPanel(def: PanelDef): void {
   panels.set(def.id, def);
 }

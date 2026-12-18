@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bambu meşale: taş öbeğine dikili boğumlu bambu, tepede kase ve alev.
+// Bamboo torch: jointed bamboo planted in a stone mound with a bowl and flame at the top.
 export default defineRecipe({
   id: "deco.light.bamboo_torch_01",
   kitVer: 1,

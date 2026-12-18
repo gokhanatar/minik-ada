@@ -4,8 +4,8 @@
   import Icon from "../../components/Icon.svelte";
   import type { CardView } from "./model";
 
-  // Profil kartı (docs/29 §3.7): amblem (3 renkli nokta) + kapalı kümeden takma ad kimlikleri. Ham ad/foto yok.
-  // Yetişkinin serbest takma adı yalnızca sunucu yetişkin izleyiciye gönderdiyse gelir (`nickText`).
+  // Profile card (docs/29 §3.7): emblem (3 colored dots) + nickname IDs from a closed set. No raw name/photo.
+  // An adult's free nickname arrives only if the server sent it to an adult viewer (`nickText`).
   let { card }: { card: CardView | null } = $props();
   const m = useModel();
   const tones = Object.values(TONES);

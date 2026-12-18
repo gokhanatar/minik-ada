@@ -5,17 +5,17 @@ import type { Page, TestInfo } from "@playwright/test";
 import { hideDebugPanel, waitFrames } from "./game";
 
 /**
- * Ekran görüntüsü yardımcıları (docs/64 O-12; mağaza görselleri ve taşma kanıtı).
- * Çıktı: `apps/game/e2e-results/screens/<grup>/<ad>.png` (sürüm kontrolüne girmez).
+ * Screenshot helpers (docs/64 O-12; store images and overflow evidence).
+ * Output: `apps/game/e2e-results/screens/<group>/<name>.png` (not under version control).
  */
 export const RESULTS = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "e2e-results");
 
 export interface SnapOptions {
-  /** Alt klasör (ör. dil veya görünüm). */
+  /** Subfolder (e.g. locale or view). */
   group?: string;
-  /** Geliştirici panelini gizle (varsayılan açık). */
+  /** Hide the developer panel (on by default). */
   clean?: boolean;
-  /** Teste ek olarak bağla. */
+  /** Also attach to the test. */
   info?: TestInfo;
 }
 
@@ -29,7 +29,7 @@ export async function snap(page: Page, name: string, o: SnapOptions = {}): Promi
   return file;
 }
 
-/** JSON rapor yazar (`e2e-results/<ad>.json`) ve yolunu döndürür. */
+/** Writes a JSON report (`e2e-results/<name>.json`) and returns its path. */
 export function writeReport(name: string, data: unknown): string {
   const file = join(RESULTS, `${safe(name)}.json`);
   mkdirSync(dirname(file), { recursive: true });

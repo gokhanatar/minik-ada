@@ -1,7 +1,7 @@
 import { defineRecipe, FREE_Q, um, withHullSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Kubbe (yarım küre): çap 16 U, yükseklik 8 U. Delik oranı değişken parametre: içi oyuk kabuk
-// (duvar >= 1 U). Tabanı pahlı halka.
+// Dome (hemisphere): diameter 16 U, height 8 U. Hole ratio is a variant parameter: hollow shell
+// (wall >= 1 U). Its base is a chamfered ring.
 export default defineRecipe({
   id: "part.prim.dome_01",
   kitVer: 1,
@@ -21,7 +21,7 @@ export default defineRecipe({
     const ri = (r * hole) / 4, hi = (hy * hole) / 4;
     const bv = Math.max(g.P1, Math.min(g.P2, (r - ri) / 2.5, hy / 2.5));
     const n = g.detail === 0 ? 6 : g.detail === 1 ? 3 : 2;
-    // elips profili: normal (cos/a, sin/b) yönünde (kesin; ölçekle basık kubbe yerine)
+    // elliptical profile: along the normal (cos/a, sin/b) (exact; instead of a dome flattened by scaling)
     const ell = (A: number, B: number, a: number, sign: number): PNode => {
       const nn = [Math.cos(a) / A, Math.sin(a) / B];
       const l = Math.hypot(nn[0]!, nn[1]!);

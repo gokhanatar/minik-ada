@@ -2,22 +2,22 @@ import type { SaveManager, Store } from "@minik/core";
 import { expansion, world } from "@minik/core";
 
 /**
- * Geliştirici menüsü (docs/51): yalnızca geliştirme derlemesinde ve `?debug=1` ile.
- * `debug.*` kökenli komutlar kayda `debugTouched` izi bırakır (docs/51 §3.6).
+ * Developer menu (docs/51): only in the development build and with `?debug=1`.
+ * Commands with `debug.*` origin leave a `debugTouched` mark in the save (docs/51 §3.6).
  */
 export interface DebugInfo {
   fps(): number;
   drawCalls(): number;
   backend: string;
-  /** Ek geliştirici düğmeleri (ör. ziyaret modu). */
+  /** Extra developer buttons (e.g. visit mode). */
   actions?: readonly { label: string; run: () => void }[];
-  /** Ek satır (nesne/chunk/üçgen sayaçları). */
+  /** Extra line (object/chunk/triangle counters). */
   extra?: () => string;
-  /** Kamera odağının altındaki hücre (arazi deneme fırçası merkezi). */
+  /** Cell under the camera focus (center of the terrain test brush). */
   focusCell?(): [number, number];
 }
 
-/** Yerleştirme uçtan uca denemesi ve performans kıyası (Faz 4). */
+/** End-to-end placement test and performance benchmark (Phase 4). */
 export interface PlacementDebugActions {
   placeRandom(): void;
   confirm(): void;
@@ -49,7 +49,7 @@ export function mountDebugMenu(root: HTMLElement, store: Store, save: SaveManage
   btn("Geri al", () => store.dispatch({ type: "history.undo", payload: { stack: "island" } }));
   btn("Yinele", () => store.dispatch({ type: "history.redo", payload: { stack: "island" } }));
   btn("Kaydet", () => void save.snapshot());
-  // Arazi deneme fırçası (docs/17): odak hücresi çevresinde 3x3; araç kapıları `debug` kökeninde atlanır.
+  // Terrain test brush (docs/17): 3x3 around the focus cell; tool gates are skipped for the `debug` origin.
   const brush = (): [number, number][] => {
     const [fx, fz] = info.focusCell?.() ?? [0, 0];
     const out: [number, number][] = [];

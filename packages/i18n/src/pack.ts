@@ -1,6 +1,6 @@
 import type { LocaleConfig } from "./config";
 
-/** Düz anahtar -> ICU mesajı sözlüğü (docs/45 §3.1: iç içe nesne yok). */
+/** Flat key -> ICU message dictionary (docs/45 §3.1: no nested objects). */
 export type Messages = Readonly<Record<string, string>>;
 
 export interface LocalePack {
@@ -10,7 +10,7 @@ export interface LocalePack {
   content: Messages;
 }
 
-/** Çevirmen notu (docs/45 §3.3): `context`, grafem cinsinden `maxLen`. */
+/** Translator note (docs/45 §3.3): `context`, `maxLen` in graphemes. */
 export interface NoteEntry {
   context: string;
   maxLen: number;
@@ -28,9 +28,9 @@ export function isMessages(v: unknown): v is Messages {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * Parçalı dosyaları birleştirir (`ui.json` + `ui/*.json`): sıra çağırana aittir (eski tek dosya
- * önce, parçalar ada göre). Nesne olmayan parça olduğu gibi döner ki doğrulama onu
- * `messages_invalid` / L03 olarak yakalasın. Hiç parça yoksa undefined.
+ * Merges sharded files (`ui.json` + `ui/*.json`): the order belongs to the caller (legacy single
+ * file first, shards by name). A non-object shard is returned as is so that validation catches it
+ * as `messages_invalid` / L03. Undefined if there are no shards.
  */
 export function mergeParts(parts: readonly unknown[]): unknown {
   const present = parts.filter((p) => p !== undefined);
@@ -40,7 +40,7 @@ export function mergeParts(parts: readonly unknown[]): unknown {
   return Object.assign({}, ...present) as unknown;
 }
 
-/** Birden çok parçada tanımlı anahtarlar (anahtar -> parça adları); i18n:check hata sayar. */
+/** Keys defined in more than one shard (key -> shard names); i18n:check counts them as errors. */
 export function duplicateKeys(parts: ReadonlyArray<{ name: string; data: unknown }>): Map<string, string[]> {
   const seen = new Map<string, string[]>();
   for (const { name, data } of parts) {

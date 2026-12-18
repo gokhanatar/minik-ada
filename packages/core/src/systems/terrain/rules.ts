@@ -5,8 +5,8 @@ import { TerrainEdit } from "./encode";
 import { cellKey, occupancy, type Occupant } from "./occupancy";
 
 /**
- * Arazi darbe doğrulayıcı (docs/17 §3.9): geçersiz hücreler darbeden çıkarılır, kalanlar
- * uygulanır; hiç değişen hücre yoksa komut oluşmaz. Kodlar docs/17 T1..T11.
+ * Terrain stroke validator (docs/17 §3.9): invalid cells are removed from the stroke, the rest are
+ * applied; if no cell changes, no command is produced. Codes are docs/17 T1..T11.
  */
 
 export type TerrainCode =
@@ -28,7 +28,7 @@ export interface Plan {
   edit: TerrainEdit;
   changed: number;
   skipped: Skipped[];
-  /** Darbe yüzünden geçersizleşip aynı komutta kaldırılan rampalar: [cx, cz, yön]. */
+  /** Ramps invalidated by the stroke and removed in the same command: [cx, cz, direction]. */
   removedRamps: Array<[number, number, number]>;
 }
 
@@ -58,7 +58,7 @@ class SkipLog {
   }
 }
 
-/** Değişen hücrelerin çevresindeki rampaları yeniden doğrular; geçersizleri kaldırır. */
+/** Revalidates the ramps around the changed cells; removes the invalid ones. */
 function sweepRamps(edit: TerrainEdit, touched: Array<[number, number]>, removed: Array<[number, number, number]>): void {
   const check = new Map<number, [number, number]>();
   for (const [x, z] of touched) {
@@ -74,8 +74,8 @@ function sweepRamps(edit: TerrainEdit, touched: Array<[number, number]>, removed
 }
 
 /**
- * Seviye darbesi. `targetOf` hücrenin yeni seviyesini veya aralık hatasını döndürür.
- * Nesne ayak izi altındaki hücrenin seviyesi değişmez (docs/17 T2/T3/T4).
+ * Level stroke. `targetOf` returns the cell's new level or a range error.
+ * The level of a cell under an object footprint never changes (docs/17 T2/T3/T4).
  */
 export function planLevels(
   root: SaveRoot,
@@ -113,7 +113,7 @@ export function planLevels(
       edit.setRamp(x, z, 0);
       removedRamps.push([x, z, r]);
     }
-    // Suya çevrilen hücrede üst boya silinir (docs/17 §3.9); undo chunk'la geri gelir.
+    // On a cell turned into water the top paint is erased (docs/17 §3.9); undo brings it back with the chunk.
     if (next === LEVEL_WATER) edit.setPaint(x, z, paintBase(edit.paint(x, z)));
     touched.push([x, z]);
   }
@@ -121,7 +121,7 @@ export function planLevels(
   return { edit, changed: touched.length, skipped: skip.list(), removedRamps };
 }
 
-/** Boya darbesi: taban veya üst katman. Üst katman 0 = silgi. */
+/** Paint stroke: base or top layer. Top layer 0 = eraser. */
 export function planPaint(root: SaveRoot, islandIx: number, cells: readonly Cell[], layer: "base" | "over", value: number): Plan {
   const edit = new TerrainEdit(root.islands[islandIx]!);
   const skip = new SkipLog();
@@ -144,7 +144,7 @@ export function planPaint(root: SaveRoot, islandIx: number, cells: readonly Cell
   return { edit, changed, skipped: skip.list(), removedRamps: [] };
 }
 
-/** Tek hücre rampa koy/kaldır (docs/17 §3.3). Geçersizse `skipped` dolu, `changed` 0. */
+/** Place/remove a single-cell ramp (docs/17 §3.3). If invalid, `skipped` is filled and `changed` is 0. */
 export function planRamp(root: SaveRoot, content: ContentLookup, islandIx: number, cell: Cell, dir: number): Plan {
   const edit = new TerrainEdit(root.islands[islandIx]!);
   const skip = new SkipLog();
@@ -158,7 +158,7 @@ export function planRamp(root: SaveRoot, content: ContentLookup, islandIx: numbe
   const cur = edit.ramp(x, z);
   if (cur === dir) return { edit, changed: 0, skipped: [], removedRamps };
   if (dir > 0) {
-    // Eğimde yalnızca katman 0 (yol kaplaması) durabilir (docs/17 T10).
+    // On a slope only layer 0 (path cover) can stay (docs/17 T10).
     const on = occupancy(root, content, islandIx).get(cellKey(x, z)) ?? [];
     if (on.some((o) => o.layer > 0)) return out("TERRAIN_SLOPE");
     if (!rampValid(edit, x, z, dir)) return out("RAMP_INVALID");

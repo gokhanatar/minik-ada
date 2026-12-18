@@ -17,9 +17,9 @@ describe("temas kenarı (docs/15 §3.8.2)", () => {
   it("üst üste yüz teması; %10 alan eşiği", () => {
     const a = g(1, block, [0, 0, 0]);
     expect(partContact(a, g(2, block, [0, 16, 0]))).toBe(true);
-    // 16x16 yüzde x kayması 15 -> örtüşme 1x16 = %6.25 < %10: bağ yok.
+    // On a 16x16 face, x offset 15 -> overlap 1x16 = 6.25% < 10%: no bond.
     expect(partContact(a, g(2, block, [15, 16, 0]))).toBe(false);
-    // kayma 14 -> 2x16 = %12.5: bağ.
+    // offset 14 -> 2x16 = 12.5%: bond.
     expect(partContact(a, g(2, block, [14, 16, 0]))).toBe(true);
   });
 
@@ -40,7 +40,7 @@ describe("temas kenarı (docs/15 §3.8.2)", () => {
   it("1 derece farklı neredeyse paralel yüzler 1 U toleransla bağlanır; 45 derece köşe teması bağlanmaz", () => {
     const a = g(1, block, [0, 0, 0]);
     expect(partContact(a, g(2, block, [16, 0, 0], 1))).toBe(true);
-    // 45 derece dönük blok köşesiyle yüze dokunuyor: şeritteki ortak uzunluk küçük.
+    // A block rotated 45 degrees touches the face with its corner: the shared length in the strip is small.
     expect(partContact(a, g(2, block, [8 + 12, 0, 0], 45))).toBe(false);
   });
 
@@ -56,7 +56,7 @@ describe("destek grafı", () => {
     const parts = [g(1, block, [0, 0, 0]), g(2, block, [0, 16, 0]), g(3, block, [16, 16, 0]), g(4, block, [64, 64, 64]), g(5, block, [80, 64, 64]), g(6, balloon, [0, 100, 0], 0, [4, 4, 4]), g(7, block, [0, 84, 0])];
     const gr = buildGraph(parts, []);
     expect(statusOf(gr, 3)).toBe("OK");
-    expect(statusOf(gr, 4)).toBe("UNSUPPORTED"); // 4 ve 5 birbirine tutunuyor, ikisi de yere değmiyor
+    expect(statusOf(gr, 4)).toBe("UNSUPPORTED"); // 4 and 5 hold on to each other, neither touches the ground
     expect(statusOf(gr, 7)).toBe("OK");
     const after = updateGraph(gr, [1], [], []);
     expect(summarize(after)).toEqual({ grounded: [], unsupported: [2, 3, 4, 5], floating: [] });
@@ -127,7 +127,7 @@ describe("destek grafı", () => {
             const byId = new Map([[after.id, after]]);
             const fresh = summarize(buildGraph(after.parts.map((t) => geomOfTuple(s.getRoot(), content, t, after.partExtra, byId)!), after.edges));
             if (JSON.stringify(fresh) !== JSON.stringify({ grounded: after.grounded, unsupported: after.unsupported, floating: after.floating })) return false;
-            // Aday parça hiçbir zaman desteksiz yazılmaz: yalnızca silme/taşıma sonrası yetim kalabilir.
+            // A candidate part is never written unsupported: only after delete/move can one be left orphaned.
           }
           return true;
         },

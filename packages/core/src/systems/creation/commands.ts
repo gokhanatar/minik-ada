@@ -37,10 +37,10 @@ import { bakedHashOf, creationSpace } from "./space";
 import { buildGraph, summarize } from "./support";
 
 /**
- * Yaratım Editörü komutları (docs/14 §3.20, docs/46 §3.7 `creation`). Hepsi `editor` geri al
- * yığınında, atomik ve ters komutludur. Düzenleme yalnızca taslakta yapılır (`reopen` ile açılır).
- * `mode: "undo"` yalnızca ters komut yolunda kullanılır (destek şartı ve bütçe aranmaz:
- * geri al hiçbir zaman reddedilmez, docs/14 §3.20).
+ * Creation Editor commands (docs/14 §3.20, docs/46 §3.7 `creation`). All are on the `editor` undo
+ * stack, atomic and have inverse commands. Editing happens only in a draft (opened with `reopen`).
+ * `mode: "undo"` is used only on the inverse command path (no support requirement or budget check:
+ * undo is never refused, docs/14 §3.20).
  */
 
 const EDITOR: UndoStack = "editor";
@@ -153,7 +153,7 @@ const AddPart = z.object({
   scale: Scale3.default([4, 4, 4]),
   colors: Colors.optional(),
   group: int().min(0).max(65535).default(0),
-  /** Snap'in bulduğu soket çifti: [kendi soketi, hedef pid, hedef soketi]. */
+  /** Socket pair found by snap: [own socket, target pid, target socket]. */
   link: z.tuple([Sock, Pid, Sock]).optional(),
 });
 
@@ -246,7 +246,7 @@ const InsertParts = z.object({
   nextPid: int().min(1).max(65536).optional(),
 });
 
-/** Ters komut yolu (silmenin tersi) ve şablon yapıştırma: kayıtları aynen geri koyar. */
+/** Inverse command path (inverse of delete) and template paste: puts records back as is. */
 export const creationInsertParts = makeHandler({
   type: "creation.insertParts",
   schema: InsertParts,
@@ -416,7 +416,7 @@ export const creationMirrorParts = makeHandler({
     const { c, ix } = f;
     const bad = pidsExist(c, p.pids);
     if (bad) return bad;
-    // Ayna düzlemi seçimin AABB merkezinden geçer; konum tamsayı kalsın diye toplam (min + max) kullanılır.
+    // The mirror plane passes through the selection's AABB center; the sum (min + max) is used so positions stay integers.
     const graph = graphFor(root, ctx.content, c);
     let lo = Infinity;
     let hi = -Infinity;
@@ -558,7 +558,7 @@ const SetHandle = z.object({
   creation: Uid,
   pid: Pid,
   handle: ParamKey,
-  /** null: varsayılana dön (kayıttan çıkar). */
+  /** null: revert to default (remove from the record). */
   value: int().nullable(),
   addEdges: z.array(SocketEdge).max(1200).default([]),
   mode: Mode,
@@ -597,7 +597,7 @@ export const creationSetHandle = makeHandler({
   },
 });
 
-// --- Canlandır -----------------------------------------------------------------------
+// --- Animate -----------------------------------------------------------------------
 
 const Attach = z.object({
   creation: Uid,
@@ -634,7 +634,7 @@ export const creationAttachBehavior = makeHandler({
     }
     const mk = motionKindOf(p.behavior);
     if (mk) {
-      // Hazır hareketler: hız ve genlik 1..3; aç/kapa yalnızca dokununca.
+      // Preset motions: speed and amplitude 1..3; open/close only on tap.
       if (MOTION_TRIGGER[mk] === "tap" && p.trigger !== "tap") return reject("bad_trigger", p.trigger);
       for (const [k, v] of Object.entries(p.params)) if ((k !== "speed" && k !== "amp") || v < MOTION_PARAM.min || v > MOTION_PARAM.max) return reject("bad_param", k);
     }
@@ -694,9 +694,9 @@ const PatternSpec = z.object({
   size: int().min(1).max(4).default(2),
   angle: int().min(0).max(3).default(0),
 });
-const SetPattern = z.object({ creation: Uid, pid: Pid, /** null: deseni kaldır. */ pattern: PatternSpec.nullable() });
+const SetPattern = z.object({ creation: Uid, pid: Pid, /** null: remove the pattern. */ pattern: PatternSpec.nullable() });
 
-/** Parça deseni (docs/14 §3.7): parametrik; geometriyi değiştirmez, parça başına en çok 1. */
+/** Part pattern (docs/14 §3.7): parametric; does not change geometry, at most 1 per part. */
 export const creationSetPattern = makeHandler({
   type: "creation.setPattern",
   schema: SetPattern,
@@ -730,10 +730,10 @@ export const creationSetPattern = makeHandler({
 
 // --- creation.finish / reopen --------------------------------------------------------
 
-/** `context`: "free" = Serbest Atölye'den bitirme (CP/EP yok, docs/24 §3.2 kural 7); varsayılan "island". */
+/** `context`: "free" = finishing from the Free Workshop (no CP/EP, docs/24 §3.2 rule 7); defaults to "island". */
 const Finish = z.object({ creation: Uid, mode: Mode, rev: int().min(0).optional(), context: z.enum(["island", "free"]).default("island") });
 
-/** Bitir ön koşulları (docs/14 §3.17.1): >= 1 parça, yetim yok, bütçeler içinde. Tam yeniden kurma ile. */
+/** Finish preconditions (docs/14 §3.17.1): >= 1 part, no orphans, within budgets. With a full rebuild. */
 export function finishIssue(root: SaveRoot, ctx: Ctx, c: Creation): Reject | null {
   if (c.parts.length === 0) return reject("empty");
   const byId = creationIndex(root);
@@ -778,7 +778,7 @@ export const creationFinish = makeHandler({
       putCreation(root, ix, nc),
       [ev("creation.finished", { creation: c.id, rev })],
       [cmd("creation.reopen", { creation: c.id, mode: "undo", rev: c.rev, space: c.space ?? null, bakedHash: c.bakedHash ?? null })],
-      // Ödül (docs/24 §3.1): geri al ile dönülen bitirme yeni ödül getirmez (CP zaten ters komutla geri gelir).
+      // Reward (docs/24 §3.1): a finish returned to via undo brings no new reward (CP already comes back through the inverse command).
       p.mode === "undo" ? undefined : finishRewards(root, nc, ctx.content, p.context),
     );
   },
@@ -813,11 +813,11 @@ export const creationReopen = makeHandler({
 const Rename = z.object({
   creation: Uid,
   name: z.string().max(200).nullable().optional(),
-  /** Uygulamanın yerel filtresinin (ModerationService) sonucu; ad yalnızca local_ok ile yazılır. */
+  /** Result of the app's local filter (ModerationService); the name is written only with local_ok. */
   nameStatus: NameStatus.optional(),
-  /** Kelime seçici (Çocuk Modu, docs/32 §3.4): sıfat + isim kimliği; ad olarak kimlik çifti saklanır. */
+  /** Word picker (Kid Mode, docs/32 §3.4): adjective + noun IDs; the ID pair is stored as the name. */
   picker: z.tuple([ContentId, ContentId]).optional(),
-  /** Yalnızca ters komut: önceki adı geri yükler (Çocuk Modu klavye kilidi geri almayı engellemez). */
+  /** Inverse command only: restores the previous name (the Kid Mode keyboard lock does not block undo). */
   restore: z.literal(1).optional(),
   emblem: z.tuple([ContentId, ContentId, ContentId]).nullable().optional(),
   emblemPaint: Uid.nullable().optional(),
@@ -836,7 +836,7 @@ export const creationRename = makeHandler({
     if (p.picker !== undefined && p.name !== undefined) return reject("bad_payload", "name_and_picker");
     const next: Record<string, unknown> = { ...c };
     let r = root;
-    // Geri yüklenen kelime seçici adı yeniden seçici yolundan doğrulanır.
+    // A restored word-picker name is revalidated through the picker path.
     const restoredPicker = p.restore === 1 && p.nameStatus === "picker_ok" && typeof p.name === "string" ? parsePickerText(p.name) : null;
     const picker = p.picker ?? restoredPicker;
     if (picker) {
@@ -848,7 +848,7 @@ export const creationRename = makeHandler({
         next["name"] = undefined;
         if (p.nameStatus) next["nameStatus"] = p.nameStatus;
       } else {
-        // Çocuk Modu (K14): klavyeyle ad yalnızca ebeveyn gevşetmesiyle (arayüz atlansa bile).
+        // Kid Mode (K14): keyboard names only with a parental relaxation (even if the UI is bypassed).
         if (p.restore !== 1 && !freeTextAllowed(root)) return reject("free_text_locked");
         if ((p.nameStatus ?? "local_ok") !== "local_ok") return reject("name_blocked");
         const chk = checkName(p.name, ctx.content);

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bahçe şemsiyesi: ağır kaide, ince direk, dilimli iki renkli kubbe, tepede top.
+// Garden umbrella: heavy base, thin pole, segmented two-color canopy, ball on top.
 export default defineRecipe({
   id: "deco.prop.umbrella_01",
   kitVer: 1,

@@ -9,9 +9,9 @@ import { deepFreeze } from "../shared/invariants";
 export interface StoreOptions {
   limits?: Limits;
   log?: Log;
-  /** Oyun saati kaynağı (oynama süresi, ms). Gerçek saat değildir. */
+  /** Game clock source (play time, ms). Not wall-clock time. */
   gameClock?: () => number;
-  /** Geliştirme/test: her işlemde değişmez denetimi ve derin dondurma. */
+  /** Development/test: invariant check and deep freeze on every transaction. */
   dev?: boolean;
   content?: ContentLookup;
 }
@@ -19,8 +19,8 @@ export interface StoreOptions {
 export type CommitListener = (record: TxRecord, state: State) => void;
 
 /**
- * Durum deposu (docs/46 §3.6): tek yazma yolu `dispatch`. Okuma `getState`/`subscribe`.
- * Her başarılı işlem bir `TxRecord` üretir; kayıt yöneticisi bunu günlüğe yazar.
+ * State store (docs/46 §3.6): the only write path is `dispatch`. Reads via `getState`/`subscribe`.
+ * Every successful transaction produces a `TxRecord`; the save manager writes it to the journal.
  */
 export class Store {
   private state: State;
@@ -60,7 +60,7 @@ export class Store {
     return this.state.root;
   }
 
-  /** Yeni jest kimliği; aynı jestteki komutlar aynı kimliği taşır. */
+  /** New gesture ID; commands in the same gesture carry the same ID. */
   newGesture(): number {
     return ++this.gestureSeq;
   }
@@ -79,7 +79,7 @@ export class Store {
     return res;
   }
 
-  /** Günlük kaydını yeniden oynatır (yükleme ileri sarma). Özet tutmazsa reddeder. */
+  /** Replays a journal record (load roll-forward). Rejects it if the digest does not match. */
   replay(record: TxRecord): TxResult | Reject {
     const cmd = record.kind === 4 ? record.commands[0] : record.commands.length === 1 ? record.commands[0] : undefined;
     if (!cmd) return { ok: false, code: "replay_bad_record", reasons: [String(record.seq)] };
@@ -115,15 +115,15 @@ export class Store {
   }
 
   /**
-   * Yalnızca bulut senkron onayı: eşzamanlama üst verisini (`meta.sync`: sürüm vektörü, son gönderilen `seq`) yazar. Komut değildir;
-   * içeriğe, geri al/yinele yığınlarına ve oturum durumuna dokunmaz (oyuncu itme sürerken oynamış olabilir).
+   * Cloud sync acknowledgment only: writes the sync metadata (`meta.sync`: version vector, last pushed `seq`). Not a command;
+   * does not touch content, the undo/redo stacks or session state (the player may have played while the push was in flight).
    */
   setSyncMeta(sync: SaveRoot["meta"]["sync"]): void {
     this.state = this.prepare({ ...this.state, root: { ...this.state.root, meta: { ...this.state.root.meta, sync } } });
     for (const fn of this.stateListeners) fn(this.state);
   }
 
-  /** Yalnızca yükleme/içe aktarma: depoyu yeni köke sıfırlar (komut değildir). */
+  /** Load/import only: resets the store to a new root (not a command). */
   reset(root: SaveRoot): void {
     this.state = this.prepare({ root, session: { redo: { island: [], editor: [] } } });
     for (const fn of this.stateListeners) fn(this.state);

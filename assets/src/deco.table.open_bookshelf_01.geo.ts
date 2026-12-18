@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Açık kitaplık: yan panolar, üst, orta raf ve taban; rafta renkli kitap öbekleri.
+// Open bookshelf: side panels, top, middle shelf and base; colorful clusters of books on the shelf.
 export default defineRecipe({
   id: "deco.table.open_bookshelf_01",
   kitVer: 1,

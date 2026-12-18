@@ -3,17 +3,17 @@ import { boot, closePanels, expectPanel, GATE_DIALOG, richStart, typeGateAnswer 
 import { befriend, EMULATOR, expectCleanOnline, grantConsentAsAdult, grantConsentViaParentArea, GUESTBOOK, myPlayerId, newActor, newModerator, openPublish, PUBLISH, REPORT, seedPlan, watchFailedResponses } from "./helpers/online";
 
 /**
- * Çevrim içi katman, plan yayını + ziyaretçi defteri + çevrim içi paylaş (B4).
- * UÇTAN UCA: tarayıcıdaki oyun <-> Firebase emülatörü (Auth, Functions, Firestore, Storage); GERÇEK Firebase yok. Yalnızca emülatörle koşar:
- * `pnpm --filter @minik/server test:e2e-online`. "Öbür taraf" oyuncular ve moderatör yerel aktör sunucusundadır (`e2e-actors.ts`).
- * Yayın kararı SUNUCUDADIR (Storage kuralı + `planPublish` tetikleyicisi); bu spec yalnızca arayüzü ve sunucu sonucunu doğrular.
+ * Online layer, blueprint publishing + guestbook + online share (B4).
+ * END TO END: the game in the browser <-> Firebase emulator (Auth, Functions, Firestore, Storage); NO real Firebase. Runs only with the emulator:
+ * `pnpm --filter @minik/server test:e2e-online`. "Other side" players and the moderator live on the local actor server (`e2e-actors.ts`).
+ * The publishing decision is made ON THE SERVER (Storage rule + `planPublish` trigger); this spec only verifies the UI and the server outcome.
  */
 test.skip(!EMULATOR, "Firebase emülatörü gerekir: pnpm --filter @minik/server test:e2e-online");
 test.skip(process.env["MINIK_E2E_AUDIENCE"] === "kids", "karma kitle akışı");
 
 const PUBLISH_SCOPES = ["cloudSave", "friends", "stickers", "publish"];
 
-/** Yeni oyuncu: 13 altı, tüm kapsamlar (yayın dahil) açık. */
+/** New player: under 13, all scopes (publishing included) enabled. */
 async function startChild(page: Page, baseURL: string | undefined, scopes: readonly string[] = PUBLISH_SCOPES) {
   await page.setViewportSize({ width: 820, height: 1180 });
   watchFailedResponses(page);
@@ -23,7 +23,7 @@ async function startChild(page: Page, baseURL: string | undefined, scopes: reado
   return s;
 }
 
-/** Storage'a giden yüklemeler (yol adları): yalnızca kayıt/plan dosyaları; hiçbir görsel/küçük resim. */
+/** Uploads going to Storage (path names): only save/blueprint files; no images/thumbnails at all. */
 function watchUploads(page: Page): string[] {
   const names: string[] = [];
   page.on("request", (r) => {
@@ -49,36 +49,36 @@ test.describe("çevrim içi: plan yayını (emülatör)", () => {
     await expect(page.locator(PUBLISH)).toHaveAttribute("data-enabled", "true");
     await expect(page.locator(PUBLISH)).toHaveAttribute("data-mode", "closed");
     await page.locator(`${PUBLISH} [data-candidate="${bp}"]`).click();
-    // Önizleme: yerel küçük resim ya da yedek resim; ad alanı yok (13 altı yalnız amblem).
+    // Preview: local thumbnail or fallback image; no name field (under 13: emblem only).
     await expect(page.locator(`${PUBLISH} [data-preview="${bp}"]`)).toBeVisible();
     await expect(page.locator(`${PUBLISH} [data-with-name]`)).toHaveCount(0);
     await expect(page.locator(`${PUBLISH} [data-emblem-only]`)).toHaveCount(1);
 
-    // Yayınla: 13 altında ebeveyn kapısı çıkar; geçilmeden yükleme olmaz.
+    // Publish: under 13 the parent gate appears; nothing is uploaded until it is passed.
     await page.locator(`${PUBLISH} [data-preview] [data-icon="confirm"]`).click();
     await expect(page.locator(GATE_DIALOG)).toBeVisible();
     expect(uploads.filter((n) => n.startsWith("plans-incoming/"))).toEqual([]);
     await typeGateAnswer(page, GATE_DIALOG);
     await expect(page.locator(GATE_DIALOG)).toHaveCount(0);
 
-    // Durum: yükleme sürerken bekliyor, sunucu otomatik onaylayınca yayında (adsız plan insan incelemesi gerektirmez).
+    // Status: pending while uploading, live once the server auto-approves (an unnamed blueprint needs no human review).
     await expect(row(page)).toHaveCount(1);
     const planId = (await row(page).getAttribute("data-published"))!;
     await expect(row(page, planId)).toHaveAttribute("data-status", "approved", { timeout: 30_000 });
     await expect(row(page, planId)).toHaveAttribute("data-uploading", "false");
 
-    // Sunucu gerçeği: arkadaşı (ayrı ebeveyn) görür, ad yok; sahibi kimliği doğru.
+    // Server truth: the friend (separate parent) sees it, no name; the owner ID is correct.
     const seen = (await friend.call("planList", { scope: "friends" })).items as Array<{ planId: string; ownerId: string; name?: string }>;
     expect(seen.map((i) => i.planId)).toEqual([planId]);
     expect(seen[0]!.ownerId).toBe(await myPlayerId(page));
     expect(seen[0]!.name).toBeUndefined();
 
-    // Yalnızca plan dosyası yüklendi (küçük resim/görsel sunucuya gitmedi, SHR-C05).
+    // Only the blueprint file was uploaded (no thumbnail/image went to the server, SHR-C05).
     const planUploads = uploads.filter((n) => n.startsWith("plans-incoming/"));
     expect(planUploads).toEqual([`plans-incoming/${await myPlayerId(page)}/${planId}.minikplan`]);
     expect(uploads.filter((n) => /\.(png|jpe?g|webp)$/i.test(n) || /thumb/i.test(n))).toEqual([]);
 
-    // Kaldır: anında; arkadaşları artık görmez.
+    // Remove: immediate; friends no longer see it.
     await row(page, planId).locator('[data-icon="icon.act.delete"]').click();
     await expect(row(page)).toHaveCount(0);
     expect((await friend.call("planList", { scope: "friends" })).items).toEqual([]);
@@ -118,7 +118,7 @@ test.describe("çevrim içi: plan yayını (emülatör)", () => {
 
     await openPublish(page);
     await expect(page.locator(PUBLISH)).toHaveAttribute("data-mode", "free");
-    // 1) Adlı plan: yetişkinde kapı yok; bekliyor.
+    // 1) Named blueprint: no gate for an adult; pending.
     await page.locator(`${PUBLISH} [data-candidate="${first}"]`).click();
     await expect(page.locator(`${PUBLISH} [data-with-name]`)).toHaveAttribute("data-with-name", "true");
     await page.locator(`${PUBLISH} [data-preview] [data-icon="confirm"]`).click();
@@ -127,11 +127,11 @@ test.describe("çevrim içi: plan yayını (emülatör)", () => {
     const id1 = (await row(page).first().getAttribute("data-published"))!;
     await expect(row(page, id1)).toHaveAttribute("data-status", "pending", { timeout: 30_000 });
     await expect(row(page, id1)).toHaveAttribute("data-uploading", "false", { timeout: 30_000 });
-    // Moderatör onaylar; bildirim yok, durum Dünya'da (panel bekleyen planı yoklar).
+    // Moderator approves; no notification, the status is in World (the panel polls the pending blueprint).
     expect(await mod.call("moderationDecide", { itemId: `plan_${id1}`, decision: "approve", rule: "ok" })).toEqual({ status: "approved" });
     await expect(row(page, id1)).toHaveAttribute("data-status", "approved", { timeout: 30_000 });
 
-    // 2) Moderatör reddeder: reddedildi + kategori (insan incelemesi).
+    // 2) Moderator rejects: rejected + category (human review).
     await page.locator(`${PUBLISH} [data-candidate="${second}"]`).click();
     await page.locator(`${PUBLISH} [data-preview] [data-icon="confirm"]`).click();
     await expect(row(page)).toHaveCount(2);
@@ -143,7 +143,7 @@ test.describe("çevrim içi: plan yayını (emülatör)", () => {
     await expect(row(page, id2)).toHaveAttribute("data-reason", "review");
     await expect(row(page, id2).locator('[data-reason-kind="review"]')).toBeVisible();
 
-    // 3) Ad kapatılırsa (yalnız amblem) insan incelemesi gerekmez: hemen yayında.
+    // 3) If the name is turned off (emblem only), no human review is needed: live immediately.
     await page.locator(`${PUBLISH} [data-candidate="${third}"]`).click();
     await page.locator(`${PUBLISH} [data-with-name]`).click();
     await expect(page.locator(`${PUBLISH} [data-with-name]`)).toHaveAttribute("data-with-name", "false");
@@ -152,7 +152,7 @@ test.describe("çevrim içi: plan yayını (emülatör)", () => {
     const id3 = (await row(page).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["published"]!))).find((i) => i !== id1 && i !== id2)!;
     await expect(row(page, id3)).toHaveAttribute("data-status", "approved", { timeout: 30_000 });
 
-    // Reddedilen ve yayındakiler kaldırılabilir.
+    // Rejected and live ones can be removed.
     await row(page, id2).locator('[data-icon="icon.act.delete"]').click();
     await expect(row(page)).toHaveCount(2);
     await closePanels(page);
@@ -178,15 +178,15 @@ test.describe("çevrim içi: ziyaretçi defteri ve çevrim içi paylaş (emülat
       await expect(e.locator("[data-card]")).toHaveAttribute("data-card", "nick.adj.parlak_01|nick.noun.kedi_01");
       await expect(e.locator("time")).toBeVisible();
     }
-    // Çocuk izleyiciye yetişkinin serbest adı gitmez.
+    // An adult's free-text name never reaches a child viewer.
     await expect(page.locator(GUESTBOOK)).not.toContainText("Deniz Kaptan");
 
-    // Kaldır.
+    // Remove.
     const firstId = (await page.locator(`${GUESTBOOK} [data-reaction]`).first().getAttribute("data-reaction"))!;
     await page.locator(`${GUESTBOOK} [data-reaction="${firstId}"] [data-icon="icon.act.delete"]`).click();
     await expect(page.locator(`${GUESTBOOK} [data-reaction]`)).toHaveCount(1);
 
-    // Raporla: kapı yok; rapor sonrası çıkartma defterden kalkar.
+    // Report: no gate; after the report the sticker is removed from the notebook.
     await page.locator(`${GUESTBOOK} [data-reaction] [data-icon="icon.place.warning"]`).click();
     await expect(page.locator(REPORT)).toBeVisible();
     await expect(page.locator(GATE_DIALOG)).toHaveCount(0);
@@ -206,7 +206,7 @@ test.describe("çevrim içi: ziyaretçi defteri ve çevrim içi paylaş (emülat
     await page.locator('[data-photo="shutter"]').click();
     await expect(page.locator('[data-photo="review"]')).toBeVisible({ timeout: 90_000 });
     await expect(page.locator('[data-photo="soon-balloon"]')).toHaveCount(0);
-    // Sistem paylaşımı (ebeveyn kapısı arkasında) yerinde; çevrim içi paylaş ayrı gerçek düğme.
+    // System share (behind the parent gate) is in place; online share is a separate real button.
     await expect(page.locator('[data-photo="share"]')).toBeVisible();
     await page.locator('[data-photo="share-online"]').click();
     await expect(page.locator(PUBLISH)).toBeVisible();

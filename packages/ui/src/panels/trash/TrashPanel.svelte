@@ -7,9 +7,9 @@
   import { restoreErrorKey, selectTrash, type TrashItem } from "./model";
 
   /**
-   * Geri Dönüşüm Kutusu (docs/14 §3.21): her öğe küçük resim + amblemle; tek dokunuş geri getirir.
-   * Doluluk sarı rozetle anlatılır; süre ya da geri sayım gösterilmez. "Kutuyu boşalt" yalnızca
-   * ebeveyn alanından açılınca (`args.parent`) görünür ve ayrı bir onay ister.
+   * Recycle Bin (docs/14 §3.21): each item with a thumbnail + emblem; one tap brings it back.
+   * Fullness is shown with a yellow badge; no time or countdown is shown. "Kutuyu boşalt" ("Empty the bin") appears
+   * only when opened from the parent area (`args.parent`) and asks for a separate confirmation.
    */
   let { args }: PanelProps = $props();
   const m = useModel();

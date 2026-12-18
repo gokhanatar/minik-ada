@@ -2,9 +2,9 @@ import { CELL_U, PARCEL_CELLS, type Spatial } from "@minik/schema";
 import { rotY } from "../../shared/fixed";
 
 /**
- * Yerleştirme geometrisi (docs/15 §3.2, §3.4.5). Saklanan her şey tamsayıdır; türetilen
- * kutular D2 (çift çözünürlük) uzayında Q14 trigonometriyle hesaplanır. Çarpışma kutuları
- * dünya uzayında dikey ekseni Y ile hizalı, yalnızca yaw ile dönmüş kutulardır.
+ * Placement geometry (docs/15 §3.2, §3.4.5). Everything stored is an integer; derived
+ * boxes are computed in D2 (double-resolution) space with Q14 trigonometry. Collision boxes
+ * are boxes in world space with the vertical axis aligned to Y, rotated only by yaw.
  */
 
 export interface Transform {
@@ -13,21 +13,21 @@ export interface Transform {
   scale: [number, number, number];
 }
 
-/** D2 uzayında yaw-OBB: 4 köşe (xz) + y aralığı. */
+/** Yaw-OBB in D2 space: 4 corners (xz) + y range. */
 export interface WorldBox {
   xs: [number, number, number, number];
   zs: [number, number, number, number];
   y0: number;
   y1: number;
-  /** D2 hacim (alan x yükseklik). */
+  /** D2 volume (area x height). */
   vol: number;
   yaw: number;
 }
 
 export interface WorldShape {
   boxes: WorldBox[];
-  cells: number[]; // paketlenmiş hücre anahtarları
-  /** Kutuların birleşik AABB'si (D2), geniş faz için. */
+  cells: number[]; // packed cell keys
+  /** Combined AABB of the boxes (D2), for the broad phase. */
   minX: number;
   maxX: number;
   minZ: number;
@@ -41,7 +41,7 @@ export const parcelOfCell = (c: number) => Math.floor(c / PARCEL_CELLS);
 
 const sc = (v: number, q: number) => Math.floor((v * q) / 4);
 
-/** Tanım + dönüşüm -> dünya şekli. */
+/** Definition + transform -> world shape. */
 export function worldShape(sp: Spatial, t: Transform): WorldShape {
   const [qx, qy, qz] = t.scale;
   const boxes: WorldBox[] = [];
@@ -105,7 +105,7 @@ export function worldShape(sp: Spatial, t: Transform): WorldShape {
   return { boxes, cells: footprintCells(sp, t), minX, maxX, minZ, maxZ };
 }
 
-/** Ayak izi hücreleri (dünya hücre anahtarları); 90'ın katı olmayan yaw'da muhafazakâr. */
+/** Footprint cells (world cell keys); conservative for yaw that is not a multiple of 90. */
 export function footprintCells(sp: Spatial, t: Transform): number[] {
   const fp = sp.footprint;
   const ox = fp.origin ? fp.origin[0] : -(fp.w * CELL_U) / 2;
@@ -152,7 +152,7 @@ function project(b: WorldBox, ax: number, az: number): [number, number] {
   return [lo, hi];
 }
 
-/** 2B SAT + y aralığı. `tol` D2 birimde dokunma payı (docs/15: 1 U = 2). */
+/** 2D SAT + y range. `tol` is the touch allowance in D2 units (docs/15: 1 U = 2). */
 export function boxesIntersect(a: WorldBox, b: WorldBox, tol: number): boolean {
   if (a.y1 - tol <= b.y0 || b.y1 - tol <= a.y0) return false;
   for (const box of [a, b]) {
@@ -213,7 +213,7 @@ const area2 = (pts: P2[]) => {
   return s;
 };
 
-/** Kesişim hacmi (D2^3); dar faz geçtikten sonra oran hesabı için (docs/15 §3.4.5 adım 3). */
+/** Intersection volume (D2^3); for the ratio computation after the narrow phase passes (docs/15 §3.4.5 step 3). */
 export function intersectionVolume(a: WorldBox, b: WorldBox): number {
   const yo = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
   if (yo <= 0) return 0;
@@ -223,7 +223,7 @@ export function intersectionVolume(a: WorldBox, b: WorldBox): number {
   return poly.length < 3 ? 0 : area(poly) * yo;
 }
 
-/** Spatial'ın hücre işgal edip etmediği (OCCUPIED kuralı, docs/15 §3.6). */
+/** Whether a spatial occupies cells (OCCUPIED rule, docs/15 §3.6). */
 export function occupiesCells(sp: Spatial): boolean {
   return sp.layer <= 1 || sp.overlapClass === "building";
 }

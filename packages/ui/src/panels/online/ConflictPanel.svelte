@@ -6,10 +6,10 @@
   import type { PanelProps } from "../registry";
   import { isSource, playBar, sizeClass, type ConflictCardView, type ConflictSource, type ConflictView } from "./model";
 
-  // Bulut kayıt çatışması (docs/40 §3.5): iki kart alt alta (tablette yan yana). Hiçbir kart önceden
-  // seçili değildir, "önerilen" rozeti yoktur; yalnızca nesnel göstergeler. Seçim ebeveyn kapısı
-  // gerektirmez ve geri alınabilir (seçilmeyen 30 gün yedekte). Süre göstergesi dolan yol çubuğudur
-  // (kum saati değil, K15).
+  // Cloud save conflict (docs/40 §3.5): two cards stacked (side by side on tablet). No card is
+  // preselected, there is no "recommended" badge; only objective indicators. The choice needs no parent
+  // gate and can be undone (the one not chosen is kept as a backup for 30 days). The time indicator is a
+  // filling path bar (not an hourglass, K15).
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<ConflictView | null>(args["source"]) ? (args["source"] as ConflictSource) : null));

@@ -6,9 +6,9 @@ import flagsJson from "../../../flags.json";
 import { registerFeature } from "../../app/context";
 
 /**
- * Servis kaydı (docs/46 §3.8, plan §7.10): `createLocalServices` ile hepsi Local/Null; 1.5'te
- * yalnızca bu kayıt değişir. Dünya özelliği servisleri `getServices()` ile alır (bootstrap'e
- * dokunulmaz). Bayraklar `apps/game/flags.json`; bilinmeyen bayrak kapalıdır.
+ * Service registry (docs/46 §3.8, plan §7.10): all Local/Null via `createLocalServices`; in 1.5
+ * only this registry changes. The World feature gets services via `getServices()` (bootstrap is
+ * left untouched). Flags are in `apps/game/flags.json`; an unknown flag is off.
  */
 
 const SAMPLE_SOURCES = import.meta.glob("../../../../../packages/content/islands/*.json", { eager: true, import: "default" });
@@ -23,21 +23,21 @@ export function getServices(): Services | null {
   return current;
 }
 
-/** Yerel servislerin girdileri (çevrim içi katman aynı girdilerle Firebase kaydını kurar, docs/40 §3.1). */
+/** Inputs of the local services (the online layer builds the Firebase registry with the same inputs, docs/40 §3.1). */
 export function getLocalDeps(): LocalServicesDeps | null {
   return localDeps;
 }
 
 /**
- * Servis kaydını değiştirir (tek bileşim dikişi, plan §7.10). Yalnızca `features/online` çağırır;
- * 1.0 derlemesinde hiç çağrılmaz.
+ * Replaces the service registry (single composition seam, plan §7.10). Called only by `features/online`;
+ * never called in the 1.0 build.
  */
 export function replaceServices(next: Services): void {
   current = next;
   (window as unknown as Record<string, unknown>)["__minikServices"] = current;
 }
 
-/** Bayrak açık mı (bilinmeyen bayrak = kapalı). */
+/** Whether a flag is on (unknown flag = off). */
 export function flagOn(name: string): boolean {
   return (current?.content.flags() ?? FLAGS)[name] === true;
 }

@@ -2,15 +2,15 @@ import type { Mesh as GeoMesh } from "@minik/geo";
 import type { ObjectXform } from "./coords";
 
 /**
- * Chunk birleştirme (saf): her nesnenin reçete mesh'i dönüşümüyle tek tampona kopyalanır.
+ * Chunk merging (pure): each object's recipe mesh is copied into a single buffer with its transform.
  *
- * Sarım: geo kiti sağ el kuralıyla "dıştan bakışta saat yönü tersi" üretir (geo-studio sağ el
- * sahnesidir). Oyun sahnesi sol eldir; aynı sayılar sol elde aynalanmış sarım verir. Koordinatlar
- * DEĞİŞTİRİLMEZ (çarpışma kutuları ve ayak izi core'da bu sayılarla türetildi), yalnızca üçgenin
- * ikinci ve üçüncü indeksi takas edilir.
+ * Winding: the geo kit produces "counterclockwise seen from outside" by the right-hand rule (geo-studio
+ * is a right-handed scene). The game scene is left-handed; the same numbers give mirrored winding in
+ * a left-handed scene. Coordinates are NOT changed (collision boxes and footprints were derived in core
+ * from these numbers); only the second and third indices of each triangle are swapped.
  *
- * Her nesnenin indeks aralığı tutulur: seçili/taşınan nesne yeniden birleştirme beklemeden
- * aralığı dejenere edilerek gizlenir (docs/37 §3.3 "canlı nesne").
+ * Each object's index range is kept: the selected/carried object is hidden right away by degenerating
+ * its range, without waiting for a re-merge (docs/37 §3.3 "live object").
  */
 
 export interface MergeItem {
@@ -24,7 +24,7 @@ export interface Merged {
   normals: Float32Array;
   uvs: Float32Array;
   indices: Uint32Array;
-  /** uid -> [ilk indeks, indeks sayısı] */
+  /** uid -> [first index, index count] */
   ranges: Map<number, [number, number]>;
   tris: number;
 }
@@ -56,7 +56,7 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
       positions[d] = xf.x + x * xf.cos + z * xf.sin;
       positions[d + 1] = xf.y + p[s + 1]! * xf.sy;
       positions[d + 2] = xf.z + z * xf.cos - x * xf.sin;
-      // Normal: ters-devrik ölçek (1/s), sonra yaw; tekdüze ölçekte boy korunur.
+      // Normal: inverse-transpose scale (1/s), then yaw; its length is preserved under uniform scale.
       let nx = n[s]!;
       let ny = n[s + 1]!;
       let nz = n[s + 2]!;
@@ -87,7 +87,7 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
   return { positions, normals, uvs, indices, ranges, tris: ni / 3 };
 }
 
-/** Tekil mesh için sol el sarımı (indeks kopyası); mesh başına önbellekli. */
+/** Left-handed winding for a single mesh (index copy); cached per mesh. */
 const flipped = new WeakMap<GeoMesh, Uint32Array>();
 export function flippedIndices(mesh: GeoMesh): Uint32Array {
   const hit = flipped.get(mesh);
@@ -103,7 +103,7 @@ export function flippedIndices(mesh: GeoMesh): Uint32Array {
   return out;
 }
 
-/** Gizli nesnelerin aralıklarını dejenere eder (kopya döner; özgün dizi korunur). */
+/** Degenerates the ranges of hidden objects (returns a copy; the original array is preserved). */
 export function maskRanges(indices: Uint32Array, ranges: ReadonlyMap<number, [number, number]>, hidden: Iterable<number>): Uint32Array {
   const out = indices.slice();
   for (const uid of hidden) {

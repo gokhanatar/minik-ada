@@ -1,4 +1,4 @@
-// İlham rozeti (docs/35 §3.14 #188; aile 1 render'ı gelene kadar aynı dilde 2B ikon)
+// Inspiration badge (docs/35 §3.14 #188; a 2D icon in the same language until the family 1 render arrives)
 import { clay, parilti, part } from "../grammar/motifs.ts";
 import { drop } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

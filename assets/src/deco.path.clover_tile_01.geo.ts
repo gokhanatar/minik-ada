@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yonca karo: açık yeşil taban, ortada dört yapraklı tombul yonca kabartması.
+// Clover tile: light green base with a chubby four-leaf clover relief in the middle.
 export default defineRecipe({
   id: "deco.path.clover_tile_01",
   kitVer: 1,

@@ -31,10 +31,10 @@
   );
   const tripped = $derived(capacityTripped(open, now));
 
-  /** Küratörlük yalnız herkese açık, yetişkin sahipli plan/vitrin öğesine uygulanır (çocuğun arkadaş kitleli içeriği yabancıya gitmez). */
+  /** Curation applies only to public blueprint/showcase items with an adult owner (a child's friends-only content never reaches strangers). */
   const curatable = (item: QueueItem): boolean => item.audience === "public" && item.ownerAgeBand === "adult" && (item.targetType === "plan" || item.targetType === "showcase");
 
-  /** Onayla + küratörlü seçkiye al ("çocuklara uygun" işaretli ya da değil). */
+  /** Approve + add to the curated selection (marked "suitable for children" or not). */
   async function approveCurated(item: QueueItem, kidSafe: boolean): Promise<void> {
     pending = item.id;
     error = "";

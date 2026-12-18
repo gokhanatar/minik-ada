@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bahçe bankı: tombul ahşap oturak, sırtlık ve kolçaklar isteğe bağlı.
+// Garden bench: chubby wooden seat; backrest and armrests optional.
 export default defineRecipe({
   id: "deco.seat.bench_01",
   kitVer: 1,

@@ -1,7 +1,8 @@
 import { defineRecipe, faceCenterSockets, familyBevel, FREE_Q, keepHullSockets, um, withSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Silindir: çap 16 U, boy 16 U. Daralma tutamacı (incelt); delik oranı ve kesit açısı (90..360)
-// değişken parametre. Kısmi kesitte daralma sıfıra çekilir; delikli gövdede duvar >= 1 U kalır.
+// Cylinder: diameter 16 U, height 16 U. Taper handle (taper); hole ratio
+// and section angle (90..360) are variant parameters. With a partial
+// section the taper is set to zero; a hollow body keeps a wall >= 1 U.
 export default defineRecipe({
   id: "part.prim.cylinder_01",
   kitVer: 1,
@@ -53,7 +54,7 @@ export default defineRecipe({
     if (full && taper === 0) {
       socks.push(...faceCenterSockets(m, { "+x": "flat", "-x": "flat", "+z": "flat", "-z": "flat" }));
     } else if (!full) {
-      // kesik yüzler: açı 0 düzlemi (z = 0, +z) ve çeyrek kesitte x = 0 düzlemi (-x)
+      // cut faces: the angle-0 plane (z = 0, +z) and, for a quarter section, the x = 0 plane (-x)
       socks.push({ id: "cut0", type: "flat", pos: [segDeg === 180 ? 0 : (r + ri) / 2, h / 2, 0], normal: "+z" });
       if (segDeg === 90) socks.push({ id: "cut1", type: "flat", pos: [0, h / 2, -(r + ri) / 2], normal: "-x" });
     }

@@ -1,18 +1,18 @@
 import type { ContentLookup } from "../ports";
 
 /**
- * Yerel ad süzgeci (docs/32 §3.5, plan §3.12): saf, ağsız, cihaz içi kelime listesi. Yaratım adı,
- * plan adı ve içe aktarılan adlar aynı fonksiyondan geçer (tek kaynak). Sonuç yalnızca karar ve
- * kategori verir; hangi sözcüğün takıldığı dışarı söylenmez (ret deneyimi docs/32 §3.5).
+ * Local name filter (docs/32 §3.5, plan §3.12): pure, network-free, on-device word list. Creation names,
+ * blueprint names and imported names go through the same function (single source). The result gives only a verdict and
+ * a category; which word tripped is never disclosed (rejection experience docs/32 §3.5).
  *
- * Aşamalar: 1 biçim (grafem sınırı, izinli karakter, rakam sınırı, karışık yazı sistemi) ->
- * 2 normalizasyon (NFKC, Türkçe küçük harf, iskelet katlama ı/i ğ/g ..., benzer karakter, tekrar
- * daraltma, ayraçsız biçim) -> 3 liste eşleme (exact/stem/anywhere/allow) -> 4 kişisel veri ve
- * iletişim kalıpları. Liste içerik kuralıdır: `name-filter` (eski `blocked` alanı `anywhere` sayılır).
+ * Stages: 1 format (grapheme limit, allowed characters, digit limit, mixed scripts) ->
+ * 2 normalization (NFKC, Turkish lowercase, skeleton folding ı/i ğ/g ..., confusable characters, repeat
+ * collapsing, separator-free form) -> 3 list matching (exact/stem/anywhere/allow) -> 4 personal data and
+ * contact patterns. The list is a content rule: `name-filter` (the legacy `blocked` field counts as `anywhere`).
  */
 
 export const NAME_MAX_GRAPHEMES = 24;
-/** Toplam rakam sınırı: telefon numarası parçalarını engeller. */
+/** Total digit limit: blocks fragments of phone numbers. */
 export const NAME_MAX_DIGITS = 4;
 
 export type FilterCategory = "profanity" | "sexual" | "hate" | "threat" | "drugs" | "pii" | "contact" | "impersonation";
@@ -28,7 +28,7 @@ export interface FilterLists {
 
 const EMPTY_LISTS: FilterLists = { exact: [], stem: [], anywhere: [], allow: [] };
 
-/** `name-filter` kuralı: `{ exact?, stem?, anywhere?, allow?, blocked? }`. */
+/** `name-filter` rule: `{ exact?, stem?, anywhere?, allow?, blocked? }`. */
 export function filterLists(content: ContentLookup): FilterLists {
   const r = content.rule<Partial<Record<keyof FilterLists | "blocked", unknown>>>("name-filter");
   if (!r) return EMPTY_LISTS;
@@ -42,7 +42,7 @@ const MARK = /\p{M}/u;
 const ZWJ = 0x200d;
 const isRegional = (cp: number) => cp >= 0x1f1e6 && cp <= 0x1f1ff;
 
-/** Belirleyici grafem sayımı: birleşen işaret, ZWJ ile bağlanan ve bölgesel gösterge çiftleri tek sayılır. */
+/** Deterministic grapheme count: combining marks, ZWJ-joined sequences and regional indicator pairs count as one. */
 export function graphemeCount(s: string): number {
   let n = 0;
   let joinNext = false;
@@ -69,19 +69,19 @@ export function graphemeCount(s: string): number {
   return n;
 }
 
-/** Gösterilecek biçim: NFC, art arda boşluk teke, baş/son kırpılır. */
+/** Display form: NFC, runs of spaces collapsed to one, leading/trailing trimmed. */
 export function tidyText(s: string): string {
   return s.normalize("NFC").replace(/\s+/gu, " ").trim();
 }
 
-// --- aşama 2: normalizasyon ------------------------------------------------------------
+// --- stage 2: normalization ------------------------------------------------------------
 
 const FOLD: Readonly<Record<string, string>> = { ı: "i", ğ: "g", ş: "s", ç: "c", ö: "o", ü: "u" };
 const LOOKALIKE: Readonly<Record<string, string>> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s" };
 
 /**
- * Arama/sıralama katlaması (docs/32 §3.7, aşama 2'nin 1-3. adımları): NFKC, Türkçe küçük harf,
- * iskelet katlama (ı -> i, ğ -> g ...), aksanlar atılır.
+ * Search/sort folding (docs/32 §3.7, steps 1-3 of stage 2): NFKC, Turkish lowercase,
+ * skeleton folding (ı -> i, ğ -> g ...), accents removed.
  */
 export function foldText(s: string): string {
   const low = s.normalize("NFKC").toLocaleLowerCase("tr");
@@ -98,7 +98,7 @@ function skeleton(s: string): string {
   return out;
 }
 
-/** Sözcükler ve ayraçsız birleşik dize; her biri iki daraltma biçiminde (tekrar teke / ikiye). */
+/** Words and the separator-free joined string; each in two collapse forms (repeats to one / to two). */
 function forms(s: string, allow: ReadonlySet<string>): { seq: string[]; words: string[]; joined: string[] } {
   const raw = skeleton(s)
     .split(/[^\p{L}\p{N}]+/u)
@@ -120,7 +120,7 @@ function normList(list: readonly string[]): string[] {
   return v;
 }
 
-// --- aşama 4: kişisel veri ve iletişim (dilden bağımsız, `filter.common`) ----------------------
+// --- stage 4: personal data and contact (language-independent, `filter.common`) ----------------------
 
 const CONTACT_WORDS = new Set(["numara", "numaram", "whatsapp", "instagram", "insta", "tiktok", "snapchat", "discord", "telegram", "youtube", "dm"]);
 const LINK_WORDS = new Set(["http", "https", "www", "com", "net", "org"]);
@@ -134,7 +134,7 @@ function commonPattern(seq: readonly string[], words: readonly string[], joined:
     if (CONTACT_WORDS.has(w)) return "contact";
     if (IMPERSONATION_WORDS.has(w)) return "impersonation";
   }
-  // Yazıyla telefon: art arda 5 ve üzeri sayı sözcüğü (sıralı sözcük listesi üzerinde).
+  // Phone number spelled out: 5 or more consecutive number words (over the ordered word list).
   for (const w of seq) {
     run = NUMBER_WORDS.has(w) ? run + 1 : 0;
     if (run >= 5) return "pii";
@@ -147,7 +147,7 @@ function commonPattern(seq: readonly string[], words: readonly string[], joined:
   return null;
 }
 
-// --- aşama 1: biçim -------------------------------------------------------------------
+// --- stage 1: format -------------------------------------------------------------------
 
 const ALLOWED_CHAR = /^[\p{L}\p{M}\p{Nd} '’-]$/u;
 const SCRIPTS: readonly RegExp[] = [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u, /\p{Script=Arabic}/u, /\p{Script=Hebrew}/u, /\p{Script=Han}/u, /\p{Script=Hiragana}/u, /\p{Script=Katakana}/u, /\p{Script=Hangul}/u];
@@ -163,7 +163,7 @@ function mixedScript(text: string): boolean {
     for (const ch of word) {
       if (!/\p{L}/u.test(ch)) continue;
       const s = scriptOf(ch);
-      // Japonca hece alfabeleri Han ile aynı sözcükte doğaldır.
+      // Japanese kana are natural in the same word as Han.
       const fam = s >= 5 && s <= 7 ? 5 : s;
       if (seen === -1) seen = fam;
       else if (seen !== fam) return true;
@@ -173,13 +173,13 @@ function mixedScript(text: string): boolean {
 }
 
 export interface CheckOptions {
-  /** Yüzey grafem sınırı (ad 24, açıklama 80). */
+  /** Surface grapheme limit (name 24, description 80). */
   maxGraphemes?: number;
 }
 
-/** Tam süzgeç: biçim + normalizasyon + listeler + ortak kalıplar. */
+/** Full filter: format + normalization + lists + common patterns. */
 export function checkText(raw: string, lists: FilterLists, opts: CheckOptions = {}): TextCheck {
-  // Denetim, biçim (sıfır genişlikli, yön geçersiz kılma) ve satır sonu karakterleri adda yer alamaz.
+  // Control, format (zero-width, direction override) and line-break characters cannot appear in a name.
   if (/[\p{Cc}\p{Cf}]/u.test(raw)) return { ok: false, code: "bad_char" };
   const text = tidyText(raw);
   if (text.length === 0) return { ok: false, code: "empty" };
@@ -210,7 +210,7 @@ export function checkText(raw: string, lists: FilterLists, opts: CheckOptions = 
   return { ok: true, text };
 }
 
-/** İçerikteki `name-filter` listeleriyle ad denetimi (yaratım, plan, içe aktarma). */
+/** Name check against the `name-filter` lists in content (creation, blueprint, import). */
 export function checkNameText(raw: string, content: ContentLookup, maxGraphemes = NAME_MAX_GRAPHEMES): TextCheck {
   return checkText(raw, filterLists(content), { maxGraphemes });
 }

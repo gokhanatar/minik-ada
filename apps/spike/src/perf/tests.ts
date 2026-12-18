@@ -16,7 +16,7 @@ export interface TestResult {
   chunkRebuildMaxMs: number;
 }
 
-/** Sabit kamera yolu (P2/P4): yörünge + yakınlaş/uzaklaş + hedef kayması. */
+/** Fixed camera path (P2/P4): orbit + zoom in/out + target pan. */
 export function applyCameraPath(world: World, tSec: number): void {
   const c = world.camera;
   c.alpha = Math.PI / 4 + tSec * 0.05;
@@ -26,7 +26,7 @@ export function applyCameraPath(world: World, tSec: number): void {
 }
 
 function slope(points: Array<{ tSec: number; mb: number }>): number | null {
-  // Isınma sonrası (ilk 2 dk atlanır) doğrusal regresyon eğimi, MB / 10 dk.
+  // After warm-up (first 2 min skipped) linear regression slope, MB / 10 min.
   const pts = points.filter((p) => p.tSec >= 120);
   if (pts.length < 3) return null;
   const n = pts.length;
@@ -61,7 +61,7 @@ export class TestRunner {
     return new Promise((res) => (this.resolve = res));
   }
 
-  /** Her kare çağrılır. */
+  /** Called every frame. */
   frame(now: number): void {
     const r = this.running;
     if (!r) return;
@@ -69,7 +69,7 @@ export class TestRunner {
     this.recorder.tick(now);
     applyCameraPath(this.world, t);
     if (r.id === "p4" && now >= r.nextEdit) {
-      // Dakikada 30 yerleştir/sil (docs/37 P4).
+      // 30 place/remove per minute (docs/37 P4).
       if (r.edits % 2 === 0) this.world.addRandomObject();
       else this.world.removeRandomObject();
       r.edits++;

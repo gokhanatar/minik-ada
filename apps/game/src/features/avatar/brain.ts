@@ -1,22 +1,22 @@
 import type { Pt } from "./nav";
 
 /**
- * Karakter durum makinesi (docs/12 §3.4): Idle, MoveTo, toplama (yürü -> 3 vuruş), etkinlik
- * (yürü -> otur/oyna -> ödül), otonom (Wander / AutoActivity). Saf: zaman kare süresinden
- * (ms) ilerler, zamanlayıcı yok; görünüm ve komutlar çağıranın işidir (`BrainEvent`).
- * Oyuncu girdisi her zaman kazanır: yeni hedef eskisini keser.
+ * Character state machine (docs/12 §3.4): Idle, MoveTo, gather (walk -> 3 hits), activity
+ * (walk -> sit/play -> reward), autonomous (Wander / AutoActivity). Pure: time advances by frame duration
+ * (ms), no timers; view and commands are the caller's job (`BrainEvent`).
+ * Player input always wins: a new target interrupts the old one.
  */
 
-/** Yürüyüş 24 U/sn = 1,5 m/sn; 8 hücreden uzun yolda koşu 3 m/sn (docs/12 §3.4 kural 8). */
+/** Walking 24 U/s = 1.5 m/s; on paths longer than 8 cells, running at 3 m/s (docs/12 §3.4 rule 8). */
 export const WALK_MPS = 1.5;
 export const RUN_MPS = 3;
 export const RUN_OVER_M = 8;
-/** Otonom bekleme (docs/12 §3.4 kural 2): yalnız animasyon akışını yönetir. */
+/** Autonomous idle (docs/12 §3.4 rule 2): only manages the animation flow. */
 export const AUTONOMY_MS = 6000;
-/** Toplama: 3 vuruş (docs/23 §3.4: 0,6–0,9 sn; azaltılmış harekette 0,2 sn). */
+/** Gather: 3 hits (docs/23 §3.4: 0.6-0.9 s; 0.2 s with reduced motion). */
 export const GATHER_MS = 900;
 export const GATHER_MS_REDUCED = 200;
-/** Etkinlik döngüsü (docs/12 §3.4: 2–6 sn). */
+/** Activity loop (docs/12 §3.4: 2-6 s). */
 export const ACTIVITY_MS = 3000;
 export const AUTO_ACTIVITY_MS = 5000;
 
@@ -43,14 +43,14 @@ export type BrainEvent =
   | { type: "gatherStart"; uid: number; can: boolean }
   | { type: "gatherDone"; uid: number; can: boolean }
   | { type: "activityStart"; seat: Seat; auto: boolean }
-  /** `rewarded`: ödüllü (oyuncunun başlattığı) etkinlik bitti -> `life.doActivity`. */
+  /** `rewarded`: a rewarded (player-started) activity finished -> `life.doActivity`. */
   | { type: "activityEnd"; seat: Seat; auto: boolean; rewarded: boolean }
   | { type: "autonomy" };
 
 export class AvatarBrain {
   x: number;
   z: number;
-  /** Bakış yönü (birim). */
+  /** Facing direction (unit). */
   fx = 0;
   fz = 1;
   phase: Phase = "idle";
@@ -61,7 +61,7 @@ export class AvatarBrain {
   private path: Pt[] = [];
   private busyMs = 0;
   private idleMs = 0;
-  /** Etkinlikten kalkınca dönülecek yer (oturma noktası engelli hücrede olabilir). */
+  /** Where to return after standing up from an activity (the sitting point may be on a blocked cell). */
   private standAt: Pt | null = null;
 
   constructor(at: Pt) {
@@ -73,7 +73,7 @@ export class AvatarBrain {
     return this.running ? RUN_MPS : WALK_MPS;
   }
 
-  /** Oyuncu ya da otonom yeni hedef: süren etkinlik kesilir (ödüllüyse ödül yine verilir). */
+  /** New target from the player or autonomy: the running activity is interrupted (if rewarded, the reward is still granted). */
   go(points: Pt[], goal: Goal, length: number): BrainEvent[] {
     const out = this.interrupt();
     this.path = points.slice();
@@ -85,7 +85,7 @@ export class AvatarBrain {
     return out;
   }
 
-  /** Yerinde dur (yol yok); süren eylemi keser. */
+  /** Stop in place (no path); interrupts the running action. */
   stop(): BrainEvent[] {
     const out = this.interrupt();
     this.path = [];
@@ -95,7 +95,7 @@ export class AvatarBrain {
     return out;
   }
 
-  /** Hedef nesne kalktı: eylem ödülsüz, cezasız kesilir (docs/12 §5). */
+  /** The target object was removed: the action is interrupted with no reward and no penalty (docs/12 §5). */
   abort(): void {
     if (this.phase === "activity") this.unseat();
     this.path = [];
@@ -105,7 +105,7 @@ export class AvatarBrain {
     this.idleMs = 0;
   }
 
-  /** Işınla (sıkışma kurtarma, docs/12 §5). */
+  /** Teleport (stuck recovery, docs/12 §5). */
   place(at: Pt): void {
     this.x = at.x;
     this.z = at.z;
@@ -113,12 +113,12 @@ export class AvatarBrain {
     this.standAt = null;
   }
 
-  /** Hedefe döner (öğretici işareti); yürüme ya da etkinlik sırasında değişmez. */
+  /** Turns toward the target (tutorial marker); does not change while walking or during an activity. */
   face(dx: number, dz: number): void {
     if (this.phase === "idle") this.look(dx, dz);
   }
 
-  /** Oyuncu komutu olmadan geçen süreyi sıfırlar (dokunuş). */
+  /** Resets the time elapsed without a player command (tap). */
   poke(): void {
     this.idleMs = 0;
   }
@@ -131,11 +131,11 @@ export class AvatarBrain {
     const out: BrainEvent[] = [];
     if (this.phase === "activity" && this.goal?.kind === "activity") {
       const g = this.goal;
-      // Dokunuşla döngü atlanır, ödül yine verilir (docs/12 §3.4 Activity).
+      // A tap skips the loop; the reward is still granted (docs/12 §3.4 Activity).
       out.push({ type: "activityEnd", seat: g.seat, auto: g.auto, rewarded: !g.auto });
       this.unseat();
     } else if (this.phase === "gather" && this.goal?.kind === "gather") {
-      // Vuruş başladıysa toplama tamamlanır (eylem geri bildirimi bekleme değildir).
+      // Once a hit has started, the gather completes (action feedback is not a wait).
       out.push({ type: "gatherDone", uid: this.goal.uid, can: this.goal.can });
     }
     this.busyMs = 0;
@@ -161,7 +161,7 @@ export class AvatarBrain {
     if (g.kind === "gather") {
       this.look(g.face.x - this.x, g.face.z - this.z);
       if (!g.can) {
-        // Şarjsız ya da depo dolu: toplama başlamaz, karakter yalnızca düğüme bakar.
+        // No charge or storage full: gathering does not start, the character only looks at the node.
         this.phase = "idle";
         this.goal = null;
         return [];
@@ -187,7 +187,7 @@ export class AvatarBrain {
     this.fz = dz / l;
   }
 
-  /** Bir kare. */
+  /** One frame. */
   update(dtMs: number): BrainEvent[] {
     const out: BrainEvent[] = [];
     if (this.phase === "walk") {
@@ -237,8 +237,8 @@ export class AvatarBrain {
 }
 
 /**
- * Otonom seçim (docs/12 §3.4 kural 3): 12 hücre içindeki boş noktalar arasından ağırlıklı
- * rastgele, ağırlık = skor x 1 / (1 + uzaklık). `r` [0, 1) rastgele sayı. Aday yoksa -1.
+ * Autonomous choice (docs/12 §3.4 rule 3): weighted random among free points within 12 cells,
+ * weight = score x 1 / (1 + distance). `r` is a random number in [0, 1). -1 if there is no candidate.
  */
 export function pickWeighted(dists: readonly number[], r: number, scores?: readonly number[]): number {
   let sum = 0;

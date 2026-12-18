@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kareli halı: kare zemin üstünde 3x3 dama düzeninde dört renkli kare plaka.
+// Checkered rug: four colors of square tiles in a 3x3 checkerboard layout on a square base.
 export default defineRecipe({
   id: "deco.rug.check_rug_01",
   kitVer: 1,

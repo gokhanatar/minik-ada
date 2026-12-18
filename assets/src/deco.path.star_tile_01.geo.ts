@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yıldız taş: gri taş taban, üstünde iki ters üçgenden oluşan altı köşeli kabartma yıldız.
+// Star stone: gray stone base with a six-pointed relief star made of two inverted triangles on top.
 export default defineRecipe({
   id: "deco.path.star_tile_01",
   kitVer: 1,

@@ -1,7 +1,7 @@
-// StoreKit yapılandırma dosyası (Xcode yerel test / StoreKit Testing) üretici.
-// Kaynak: packages/content/defs/iap/*.json (Purchase tanımları) + locales/tr/content.json (adlar).
-// Fiyatlar docs/25 kademe tablosundan (K1..K7, TL). Çıktı belirleyicidir: kimlikler ürün kimliğinin
-// özetinden türetilir, böylece yeniden üretim gereksiz fark yaratmaz.
+// Generator for the StoreKit configuration file (Xcode local testing / StoreKit Testing).
+// Source: packages/content/defs/iap/*.json (Purchase definitions) + locales/tr/content.json (names).
+// Prices come from the docs/25 tier table (K1..K7, TRY). Output is deterministic: IDs are derived from a hash
+// of the product ID, so regenerating does not create spurious diffs.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,7 +14,7 @@ const outDir = join(appDir, "ios", "App", "App");
 const out = join(outDir, "Minik.storekit");
 const outTest = join(outDir, "Minik-Test.storekit");
 
-// docs/25 §fiyat kademeleri (packages/platform/src/web/fake-iap.ts ile aynı tablo).
+// docs/25 §price tiers (same table as packages/platform/src/web/fake-iap.ts).
 const TIER = { K1: "29.99", K2: "49.99", K3: "59.99", K4: "79.99", K5: "99.99", K6: "149.99", K7: "199.99" };
 const TYPE = { non_consumable: "NonConsumable", consumable: "Consumable" };
 
@@ -55,10 +55,10 @@ const config = {
 writeFileSync(out, JSON.stringify(config, null, 2) + "\n");
 console.log(`storekit: ${products.length} ürün -> ${out}`);
 
-// Hata/Ask to Buy deneme yapılandırması: aynı ürünler; "Ask to Buy" açık (her satın alma onay bekler),
-// StoreKit hata enjeksiyonu alanları hazır ama kapalı (Xcode: Debug > StoreKit > Manage Transactions
-// ya da yapılandırma düzenleyicisinde "Errors" sekmesinden seçilir; `current` null = hata yok).
-// Şemada varsayılan Minik.storekit kalır; geçiş yolu docs/store/iap-baglama.md.
+// Error/Ask to Buy test configuration: same products; "Ask to Buy" on (every purchase waits for approval),
+// StoreKit error injection fields present but off (Xcode: Debug > StoreKit > Manage Transactions
+// or the "Errors" tab in the configuration editor; `current` null = no error).
+// The scheme keeps Minik.storekit as the default; the switch is described in docs/store/iap-setup.md.
 const ERROR_NAMES = ["Load Products", "Purchase", "Verification", "App Store Sync", "Subscription Status", "App Transaction", "Manage Subscriptions Sheet", "Refund Request Sheet", "Offer Code Redeem Sheet"];
 const testConfig = {
   ...config,

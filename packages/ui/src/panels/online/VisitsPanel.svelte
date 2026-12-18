@@ -8,9 +8,9 @@
   import CardChip from "./CardChip.svelte";
   import { isSource, PLAN_CATEGORY_ICON, type VisitsSource, type VisitsView } from "./model";
 
-  // Ziyaret listesi (docs/29 §3.3): arkadaşların salt-okunur ada anlık görüntüleri. Ziyaret
-  // sonrası hazır çıkartma bırakılabilir (serbest metin yok). Kart: AS rozeti + nesne sayısı. Arkadaşların YAYINDAKİ planları altta listelenir:
-  // "rafa al" planın kopyasını yerel rafa koyar (kaynak amblemiyle; ebeveyn kapısı: plan içe aktarma), raporla (docs/33 §3.5).
+  // Visit list (docs/29 §3.3): read-only island snapshots of friends. After a
+  // visit, a preset sticker can be left (no free text). Card: AS badge + object count. Friends' PUBLISHED blueprints are listed below:
+  // "rafa al" ("add to shelf") puts a copy of the blueprint on the local shelf (with the source emblem; parent gate: blueprint import), report (docs/33 §3.5).
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<VisitsView>(args["source"]) ? (args["source"] as VisitsSource) : null));
@@ -107,7 +107,7 @@
       <p class="note" role="status"><Icon id="icon.book.sticker" size={24} /><b dir="ltr">{m.number(view.received)}</b></p>
     {/if}
     {#if view.inbox.length > 0}
-      <!-- Gelen çıkartmalar: kaldır ya da raporla (ebeveyn kapısı gerekmez; docs/33 §3.5). Üzerinde yazı yoktur. -->
+      <!-- Incoming stickers: remove or report (no parent gate needed; docs/33 §3.5). They carry no text. -->
       <ul class="inbox" data-inbox>
         {#each view.inbox as r (r.id)}
           <li class="in" data-reaction={r.id}>

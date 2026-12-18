@@ -6,7 +6,7 @@ import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 const useEmulator = import.meta.env.VITE_USE_EMULATOR === "1";
 const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID ?? "demo-minik";
 
-// Anahtarlar kaynağa gömülmez; gerçek proje değerleri .env.local'dan gelir (depoya girmez).
+// Keys are not embedded in the source; real project values come from .env.local (never committed).
 const app = initializeApp({
   projectId,
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? "emulator",

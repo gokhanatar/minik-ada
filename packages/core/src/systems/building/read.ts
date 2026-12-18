@@ -3,8 +3,8 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * Bina sisteminin içerik ve durum okumaları. Koşul dili docs/47 §3.4; sistemler birbirini içe
- * aktarmadığı için zanaat sisteminde aynı küçük değerlendiricinin bir kopyası vardır.
+ * Content and state reads of the building system. Condition language per docs/47 §3.4; since systems
+ * do not import each other, the crafting system holds a copy of the same small evaluator.
  */
 
 export interface CostDef {
@@ -43,7 +43,7 @@ export function stateOf(root: SaveRoot, id: string): BuildingState | undefined {
   return ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
 }
 
-/** Nesnenin bulunduğu ada; bina ada dışında (saklı) ise -1. */
+/** The island the object is on; -1 if the building is off-island (stored). */
 export function islandOf(root: SaveRoot, uid: number): number {
   return root.islands.findIndex((isl) => isl.objects.some((o) => o[0] === uid));
 }
@@ -75,7 +75,7 @@ export function factsOf(root: SaveRoot, islandIx: number): Facts {
   };
 }
 
-/** Saf yüklem. Henüz sistemi olmayan koşul türleri (görev, koleksiyon...) karşılanmamış sayılır. */
+/** Pure predicate. Condition types without a system yet (quest, collection...) count as unmet. */
 export function evalCondition(c: Condition, f: Facts): boolean {
   switch (c.type) {
     case "all":
@@ -101,7 +101,7 @@ export function evalCondition(c: Condition, f: Facts): boolean {
   }
 }
 
-/** Herhangi bir binanın ulaştığı seviyelerden biri bu eylemi açtı mı (ör. dış kaplama). */
+/** Whether any level reached by any building unlocked this action (e.g. exterior skin). */
 export function actionUnlocked(root: SaveRoot, content: ContentLookup, key: string): boolean {
   for (const b of root.buildings) {
     const def = buildingDef(content, root.idTable[b.defIx] ?? "");
@@ -111,7 +111,7 @@ export function actionUnlocked(root: SaveRoot, content: ContentLookup, key: stri
   return false;
 }
 
-/** Yerleşimi etkileyen uzay alanları; yalnızca bunlar değişirse yükseltmede yeniden doğrulama gerekir. */
+/** Spatial fields that affect placement; revalidation on upgrade is needed only if these change. */
 export function placementKey(sp: Spatial): string {
   return JSON.stringify([sp.footprint, sp.collision, sp.placementRule, sp.overlapClass, sp.layer, sp.door ?? null, sp.selfSupported ?? false, sp.rotation]);
 }

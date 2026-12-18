@@ -3,21 +3,21 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * NPC sistemi ortak yardımcıları: sabitler, kayıt arama, koşul değerlendirme (docs/47 §3.4).
- * Yalnızca okur; yazma komut handler'larındadır.
+ * Shared helpers for the NPC system: constants, record lookup, condition evaluation (docs/47 §3.4).
+ * Read-only; writes happen in command handlers.
  */
 
 /** docs/20 §8 sabitleri. */
 export const NPC_RULES = {
-  /** Aynı anda açık istek üst sınırı. */
+  /** Upper limit of simultaneously open requests. */
   maxOpen: 3,
-  /** İstek üretim aralığı (eylem sayacı). Saatle değil eylemle (K15). */
+  /** Request generation interval (action counter). By action, not by time (K15). */
   offerEvery: 12,
-  /** Şablon tekrar engeli. */
+  /** Template repeat guard. */
   recent: 5,
-  /** Sakinin her N. isteğinde tarif. */
+  /** A recipe on every Nth request of a resident. */
   recipeEvery: 3,
-  /** İstek tamamlamanın Emek Puanı (docs/24 §3.8). */
+  /** Effort Points for completing a request (docs/24 §3.8). */
   requestEp: 3,
   friendshipPerRequest: 1,
   friendshipPerStory: 2,
@@ -28,7 +28,7 @@ export const NPC_RULES = {
 export const SIKKE = "cur.soft.sikke_01";
 const PEARL_PREFIX = "cur.premium.";
 
-/** Adadaki ziyaretçi sayısı tavanı: adanın çekiciliği (AS) belirler (docs/20 §3.1). */
+/** Cap on the number of visitors on the island: determined by the island's appeal (AS) (docs/20 §3.1). */
 export function visitorCap(as: number): number {
   if (as >= 25) return 4;
   if (as >= 18) return 3;
@@ -38,8 +38,8 @@ export function visitorCap(as: number): number {
 }
 
 /**
- * Eylem sayacı (docs/12 §3.5). Ayrı sayaç sistemi gelene kadar uygulanmış komut sırası
- * (`meta.seq`) kullanılır: yalnızca oyuncu/oyun komutlarıyla artar, oyun açık bırakılınca durur.
+ * Action counter (docs/12 §3.5). Until there is a separate counter system, the applied command sequence
+ * (`meta.seq`) is used: it grows only with player/game commands and stops while the game sits idle.
  */
 export const actionCounter = (root: SaveRoot): number => root.meta.seq;
 
@@ -50,13 +50,13 @@ export function npcDef(content: ContentLookup, id: string | undefined): Npc | un
 
 export const defIdOf = (root: SaveRoot, e: NpcState): string | undefined => root.idTable[e.defIx];
 
-/** NPC örneği anahtarı: sakin/çapa = tanım kimliği; ziyaretçi = `kimlik#sıra`. */
+/** NPC instance key: resident/anchor = definition ID; visitor = `kimlik#sıra` (ID#order). */
 export function instanceKey(root: SaveRoot, e: NpcState): string {
   const id = defIdOf(root, e) ?? `?${e.defIx}`;
   return e.visit ? `${id}#${e.visit.seq}` : id;
 }
 
-/** Tanımın çapa kaydı (sakin kaydı ya da ziyaretçi tanımının açılma kaydı). */
+/** The definition's anchor record (resident record or the unlock record of a visitor definition). */
 export function anchorIndex(root: SaveRoot, defId: string): number {
   const ix = idIndex(root, defId);
   if (ix < 0) return -1;
@@ -88,12 +88,12 @@ interface BuildingRow {
   spec?: string;
 }
 
-/** `buildings` dalı bina sistemi gelene kadar gevşek; docs/47 §4.2.7 alanları okunur. */
+/** The `buildings` branch is loose until the building system lands; the docs/47 §4.2.7 fields are read. */
 function buildingRows(root: SaveRoot): BuildingRow[] {
   return (root.buildings as unknown as BuildingRow[]).filter((b) => b && typeof b === "object");
 }
 
-/** Bina kurulu mu, seviyesi (yoksa 0) ve ada nesnesi uid'i. */
+/** Whether the building is built, its level (0 if not) and the island object uid. */
 export function buildingOf(root: SaveRoot, id: string | undefined): { level: number; uid?: number; spec?: string } {
   if (!id) return { level: 0 };
   const ix = idIndex(root, id);
@@ -107,7 +107,7 @@ export function buildingOf(root: SaveRoot, id: string | undefined): { level: num
   };
 }
 
-/** Oyun içi evre (docs/08 §3.12): gün doğumu 5, gündüz 18, gün batımı 5, gece 12 dk. */
+/** In-game phase (docs/08 §3.12): sunrise 5, day 18, sunset 5, night 12 min. */
 export type DayPhase = "sunrise" | "day" | "sunset" | "night";
 export const DAY_MS = 40 * 60 * 1000;
 
@@ -136,8 +136,8 @@ function countPlaced(root: SaveRoot, content: ContentLookup, islandIx: number, t
 export { countPlaced };
 
 /**
- * Koşul değerlendirme (docs/47 §3.4): saf yüklem. Henüz sistemi olmayan dallara bağlı tipler
- * (hava, mevsim, etkinlik, yetki...) ve bilinmeyen tip `false` döner; çökme yok.
+ * Condition evaluation (docs/47 §3.4): pure predicate. Types tied to branches whose systems do not exist yet
+ * (weather, season, event, entitlement...) and unknown types return `false`; no crash.
  */
 export function evalCondition(root: SaveRoot, content: ContentLookup, cond: Condition, islandIx = 0): boolean {
   switch (cond.type) {
@@ -182,7 +182,7 @@ interface RecipeLike {
   unlock?: Condition;
 }
 
-/** Tarif oyuncuda var ya da herkese açık mı (temel tarif, kilitsiz). */
+/** Whether the player has the recipe or it is open to everyone (basic recipe, unlocked). */
 export function recipeAvailable(root: SaveRoot, content: ContentLookup, rcpId: string | undefined): boolean {
   if (!rcpId) return false;
   const r = content.get<RecipeLike>(rcpId);
@@ -192,7 +192,7 @@ export function recipeAvailable(root: SaveRoot, content: ContentLookup, rcpId: s
   return r.origin === "base";
 }
 
-/** Temel ve kilitsiz tarif: zaten herkese açıktır, ödül olarak verilmez. */
+/** Basic, unlocked recipe: already open to everyone, never given as a reward. */
 export function recipeIsFree(content: ContentLookup, rcpId: string): boolean {
   const r = content.get<RecipeLike>(rcpId);
   return !!r && r.origin === "base" && !r.unlock;

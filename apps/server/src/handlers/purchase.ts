@@ -4,14 +4,14 @@ import { txKey, type Store, type VerifiedPurchase } from "../pure/purchase";
 import type { EntitlementsDoc, PearlBalanceDoc, PearlLedgerEntry, PurchaseRecordDoc } from "../types";
 import { idempotent, paths, rateLimit, requireProfile, walletMirror, type Env } from "./common";
 
-/** Yanit ve istek bicimi `@minik/schema` `purchase-wire` ile ortaktir (istemci, sunucu, sahte sunucu). */
+/** The response and request format is shared with `@minik/schema` `purchase-wire` (client, server, fake server). */
 export type PurchaseResult = PurchaseVerifyResponse;
 export type PurchaseStatus = PurchaseVerifyResponse["status"];
 
 /**
- * `purchaseVerify` (docs/42 s3.5.4). Magaza dogrulamasi arayuz arkasinda; teslim IDEMPOTENT:
- * `purchases/{magaza_ozet}` belgesi islem icinde tek kez yaratilir, Inci defter kaydi ayni anahtari kullanir.
- * Ayni islem baska oyuncuya ikinci kez teslim edilmez.
+ * `purchaseVerify` (docs/42 s3.5.4). Store verification sits behind an interface; delivery is IDEMPOTENT:
+ * the `purchases/{store_digest}` document is created exactly once inside a transaction, and the Pearls ledger entry uses the same key.
+ * The same transaction is never delivered a second time to another player.
  */
 export async function purchaseVerify(env: Env, caller: Caller, raw: unknown): Promise<Res<PurchaseResult>> {
   const me = await requireProfile(env.deps, caller);
@@ -37,7 +37,7 @@ export async function purchaseVerify(env: Env, caller: Caller, raw: unknown): Pr
   }, (r) => r.status !== "pending");
 }
 
-/** `requestId` gecersizse ayri kod (idempotency anahtari; docs/40 s3.10). */
+/** Separate code if `requestId` is invalid (idempotency key; docs/40 s3.10). */
 const requestIdOk = (raw: unknown): boolean => typeof raw === "object" && raw !== null && /^[A-Za-z0-9_-]{8,64}$/.test(String((raw as { requestId?: unknown }).requestId));
 
 async function deliver(env: Env, pid: string, v: VerifiedPurchase, proof: string): Promise<Res<PurchaseResult>> {
@@ -72,14 +72,14 @@ async function deliver(env: Env, pid: string, v: VerifiedPurchase, proof: string
       return ok({ status: "delivered", productId: v.productId, pearls: entry.amount, balance: next });
     }
     ent.products[v.productId] = { source: "server", store: v.store, txId: key, at: now, state: "owned" };
-    // Hediye kopyalar bayrakla bir kez verilir; yeniden teslimde ikinci hediye yok (docs/25 s3.7).
+    // Gift copies are granted once via a flag; no second gift on redelivery (docs/25 s3.7).
     if (entry.giftCopies > 0 && ent.giftGranted[v.productId] !== true) ent.giftGranted[v.productId] = true;
     tx.set(paths.entitlements(pid), ent);
     tx.set(paths.wallet(pid), walletMirror(bal?.balance ?? 0, ent, now));
     return ok({ status: "delivered", productId: v.productId, pearls: null, balance: null });
   });
   if (!out.ok || (out.value.status !== "delivered" && !(out.value.status === "already_delivered" && ackRetry))) return out;
-  // Acknowledge teslimden SONRA (docs/42 s3.5.2); basarisizsa `ackPending` kalir, istemci yeniden cagirinca tekrar denenir.
+  // Acknowledge AFTER delivery (docs/42 s3.5.2); if it fails, `ackPending` remains and it is retried when the client calls again.
   if (v.store === "play" && v.needsAck) {
     const p = parsePlayProof(proof);
     if (p) {
@@ -91,7 +91,7 @@ async function deliver(env: Env, pid: string, v: VerifiedPurchase, proof: string
   return out;
 }
 
-/** Iade/iptal: yetki duser; adaya yerlestirilen hicbir sey geri alinmaz. Inci iadesi bakiyeyi 0 altina indirmez. */
+/** Refund/revocation: the entitlement is dropped; nothing placed on the island is taken back. A Pearls refund does not take the balance below 0. */
 export async function applyRefund(env: Env, input: { store: Store; txId: string }): Promise<Res<{ applied: boolean }>> {
   const { db, clock } = env.deps;
   const key = txKey(input.store, input.txId);

@@ -2,10 +2,10 @@ import { registerFeature, type GameContext } from "../../app/context";
 import { needsStamp, slotState } from "./logic";
 
 /**
- * Geri Dönüşüm Kutusu (docs/66 İP-20, docs/14 §3.21). (1) Soğuk açılışta `trash.sweep`: cihaz
- * tarihine göre 7 günden eski öğeler atılır; saat geri alınmışsa o açılışta temizlik yapılmaz.
- * (2) Kutuya yeni girenlere cihaz saati damgası (`trash.stamp`; çekirdek `Date` bilmez).
- * (3) HUD'da kutu düğmesi: kutu boşken yok, dolmak üzereyken sarı. Süre/geri sayım gösterilmez.
+ * Recycle Bin (docs/66 İP-20, docs/14 §3.21). (1) On cold start `trash.sweep`: items older than 7 days
+ * by device date are discarded; if the clock was turned back, no cleanup happens on that launch.
+ * (2) New entries in the bin get a device clock stamp (`trash.stamp`; core knows nothing about `Date`).
+ * (3) A bin button in the HUD: absent while the bin is empty, yellow when nearly full. No time/countdown is shown.
  */
 const SLOT = "trash";
 
@@ -24,7 +24,7 @@ function mount(ctx: GameContext): void {
     if (needsStamp(trash)) {
       const r = ctx.store.dispatch({ type: "trash.stamp", payload: { nowMs: Date.now() } }, "system");
       if (!r.ok) ctx.log.event("trash", "stamp_rejected", { code: r.code });
-      return; // damga yeni kök üretir; bir sonraki tikte düğme eşitlenir
+      return; // the stamp produces a new root; the button syncs on the next tick
     }
     const st = slotState(trash.length);
     const key = `${st.show}:${st.attention}`;

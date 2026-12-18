@@ -2,14 +2,14 @@ import { RATE_LIMITS, type RateLimitName } from "../config";
 import type { RateLimitDoc } from "../types";
 
 /**
- * Sabit pencereli hiz siniri (docs/33 s3.6, docs/40 s3.9 madde 9: kurallarda degil Functions'ta).
- * Saf adim: bir belgeyi ve saati alir, karar + yeni belge verir. Kalicilastirma `handlers/rate-limit.ts`.
+ * Fixed-window rate limit (docs/33 s3.6, docs/40 s3.9 item 9: in Functions, not in the rules).
+ * Pure step: takes a document and the clock, returns a decision + new document. Persistence is in `handlers/rate-limit.ts`.
  */
 
 export interface RateDecision {
   allowed: boolean;
   next: RateLimitDoc;
-  /** Reddedildiyse pencerenin bitisine kalan sure (ms). */
+  /** If rejected, time remaining until the end of the window (ms). */
   retryAfterMs: number;
 }
 
@@ -24,7 +24,7 @@ export function rateConfig(name: RateLimitName): { limit: number; windowMs: numb
   return RATE_LIMITS[name];
 }
 
-/** Belge yolu: anahtar parcalari yol ayiricisi icermez. */
+/** Document path: key parts contain no path separator. */
 export function rateDocPath(name: RateLimitName, key: string): string {
   return `rateLimits/${name}__${key.replace(/[/\\]/g, "_")}`;
 }

@@ -8,7 +8,7 @@ import { effectiveBand, type AudienceMode } from "@minik/schema";
 import type { VpcProvider } from "../vpc/provider";
 import type { ConsentDoc, IdempotencyDoc, PlayerDoc, RateLimitDoc } from "../types";
 
-/** Tum islemcilerin paylastigi ortam: portlar + icerik gorunumu + yapilandirma. */
+/** Environment shared by all handlers: ports + content view + configuration. */
 export interface Env {
   deps: Deps;
   content: ServerContent;
@@ -18,20 +18,20 @@ export interface Env {
   limits?: PlausibilityLimits;
   catalog: ProductCatalog;
   verifiers: Verifiers;
-  /** Firebase Auth yonetimi (hesap silme). */
+  /** Firebase Auth management (account deletion). */
   auth: { deleteUser(uid: string): Promise<void> };
-  /** Dogrulanabilir ebeveyn izni saglayicisi (saglayicidan bagimsiz arayuz; emulatorde sahte). */
+  /** Verifiable parental consent provider (provider-agnostic interface; fake on the emulator). */
   vpc: VpcProvider;
-  /** `mixed` (varsayilan) | `kids` (Kids Category: herkese 13 alti kurallari). Tek yapilandirma noktasi: `parseAudienceMode`. */
+  /** `mixed` (default) | `kids` (Kids Category: under-13 rules for everyone). Single configuration point: `parseAudienceMode`. */
   audienceMode: AudienceMode;
   /**
-   * Plan yayını için asgari hesap yaşı (ms) geçersiz kılma: YALNIZCA emülatör sözleşme/e2e koşuları (`fakeStoreAllowed`) 0 verir;
-   * üretimde yoktur ve `ACCOUNT_AGE_MIN.planPublishMs` (7 gün, docs/33 §3.6) geçerlidir.
+   * Override of the minimum account age (ms) for blueprint publishing: ONLY emulator contract/e2e runs (`fakeStoreAllowed`) pass 0;
+   * it does not exist in production, where `ACCOUNT_AGE_MIN.planPublishMs` (7 days, docs/33 §3.6) applies.
    */
   planMinAgeMs?: number;
 }
 
-/** Profilin gecerli bandi: `kids` kipinde beyan edilen bant yok sayilir (hepsi `under_13`). */
+/** The profile's effective band: in `kids` mode the declared band is ignored (all `under_13`). */
 export const bandOf = (env: Pick<Env, "audienceMode">, p: { ageBand: AgeBand }): AgeBand => effectiveBand(env.audienceMode, p.ageBand);
 
 export const paths = {
@@ -52,7 +52,7 @@ export const paths = {
   purchase: (key: string) => `purchases/${key}`,
   plan: (planId: string) => `publishedBlueprints/${planId}`,
   showcase: (entryId: string) => `showcaseEntries/${entryId}`,
-  /** Vitrin çıkartması: öğe başına izleyici başına tek belge (sayı hiçbir yerde gösterilmez). */
+  /** Showcase sticker: a single document per item per viewer (the count is never shown anywhere). */
   showcaseSticker: (entryId: string, viewerPid: string) => `showcaseEntries/${entryId}/stickers/${viewerPid}`,
   queue: (id: string) => `moderationQueue/${id}`,
   idem: (uid: string, requestId: string) => `idempotency/${uid}_${requestId}`,
@@ -76,7 +76,7 @@ export async function ownsPlayer(deps: Deps, uid: string, pid: string): Promise<
   return p && p.ownerUid === uid && p.deleted !== true ? p : null;
 }
 
-/** Herhangi bir kapsamda GRANTED onay var mı (13 altı: doğrulanmış ebeveyn izni). Keşfet/vitrin okuması için asgari koşul. */
+/** Whether there is GRANTED consent in any scope (under 13: verified parental consent). The minimum condition for Discover/showcase reads. */
 export async function hasAnyConsent(deps: Deps, uid: string, pid: string): Promise<boolean> {
   const c = await deps.db.get<ConsentDoc>(paths.consent(uid, pid));
   return c?.state === "granted";
@@ -87,7 +87,7 @@ export async function hasConsent(deps: Deps, uid: string, pid: string, feature: 
   return c?.state === "granted" && c.features[feature] === true;
 }
 
-/** Cagiran dogrulanmis, App Check'li ve aktif profil sahibi mi. */
+/** Whether the caller is authenticated, has App Check, and owns the active profile. */
 export async function requireProfile(deps: Deps, caller: Caller): Promise<Res<PlayerDoc & { id: string }>> {
   if (!caller.appCheck) return fail("app_check_required");
   if (!caller.playerId) return fail("no_active_profile");
@@ -107,10 +107,10 @@ export async function rateLimit(deps: Deps, name: RateLimitName, key: string): P
   });
 }
 
-/** `requestId` bicimi (docs/40 s3.10): 8-64 karakter, harf/rakam/`_`/`-`. Dizge olmayan deger gecersizdir. */
+/** `requestId` format (docs/40 s3.10): 8-64 characters, letters/digits/`_`/`-`. A non-string value is invalid. */
 export const isRequestId = (v: unknown): boolean => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 
-/** `requestId` anahtarli idempotency: ayni istek ikinci kez calismaz, ilk sonuc doner (docs/40 s3.10). */
+/** `requestId`-keyed idempotency: the same request does not run twice, the first result is returned (docs/40 s3.10). */
 export async function idempotent<T>(deps: Deps, uid: string, requestId: string, fn: () => Promise<Res<T>>, cacheable: (v: T) => boolean = () => true): Promise<Res<T>> {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return fail("bad_request_id");
   const path = paths.idem(uid, requestId);
@@ -121,7 +121,7 @@ export async function idempotent<T>(deps: Deps, uid: string, requestId: string, 
   return res;
 }
 
-/** Istemcinin okudugu cuzdan yansimasi (`players/{p}/private/wallet`); kaynak: `pearlLedger` + `entitlements`. */
+/** Wallet mirror read by the client (`players/{p}/private/wallet`); source: `pearlLedger` + `entitlements`. */
 export function walletMirror(balance: number, ent: { products: Record<string, { state: string }> } | undefined, at: number): { pearls: number; entitlements: string[]; updatedAt: number } {
   return { pearls: balance, entitlements: Object.entries(ent?.products ?? {}).filter(([, v]) => v.state === "owned").map(([k]) => k).sort(), updatedAt: at };
 }

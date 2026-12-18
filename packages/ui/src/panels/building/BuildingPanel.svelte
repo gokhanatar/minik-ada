@@ -15,10 +15,10 @@
   import type { UiCommand } from "../../types";
   import type * as P from "./model";
 
-  // Bina paneli (docs/66 İP-07, docs/10 §3.7): alttan yarım sayfa. Başlık: bina resmi + seviye noktaları
-  // + uzmanlık rozeti; yükselt düğmesi (şartlar tamamsa zıplar); eylem şeridi (açık eylemler resimli,
-  // kilitliler soluk silüet + açan seviye noktaları); zanaat/araştırma/Pazar/kaplama alt ekranları
-  // panelden açılır (ayrı sekme yok). Yazısız tamamlanabilir; çekirdek hedefler 64 dp.
+  // Building panel (docs/66 İP-07, docs/10 §3.7): a half sheet from the bottom. Header: building picture + level dots
+  // + specialty badge; upgrade button (bounces when requirements are met); action strip (unlocked actions pictured,
+  // locked ones a faded silhouette + the level dots that unlock them); crafting/research/Market/skin sub-screens
+  // open from the panel (no separate tabs). Completable without text; core targets are 64 dp.
   let { args }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isBuildingSource(args["source"]) ? args["source"] : null));
@@ -35,7 +35,7 @@
     return source.subscribe((v) => (view = v));
   });
 
-  // Bina kalktıysa (kayıt değişti) ana ekrana dön.
+  // If the building is gone (the save changed), return to the main screen.
   $effect(() => {
     if (view && sub !== "home" && ((sub === "craft" && !view.craft) || (sub === "research" && !view.research) || (sub === "market" && !view.market) || (sub === "skin" && view.skins.length === 0))) sub = "home";
   });
@@ -55,8 +55,8 @@
     if (send(specializeCmd(view.id, s.key))) specPick = null;
   }
 
-  // Eylem şeridi düğmesi (docs/66 İP-18): açık eylem oyun özelliğine gider, kilitli eylem yükseltme ekranını açar.
-  // Olmazsa düğme sallanır (geri bildirim; sessiz ölü düğme yok).
+  // Action strip button (docs/66 İP-18): an unlocked action goes to the game feature, a locked action opens the upgrade screen.
+  // If that fails, the button shakes (feedback; no silent dead button).
   let shaking = $state<string | null>(null);
   function pressAction(a: P.ActionEntry) {
     if (!view || !source) return;

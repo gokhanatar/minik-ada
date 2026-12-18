@@ -1,7 +1,7 @@
 /**
- * Firebase yapılandırması. Değerler derleme değişkenlerinden (`VITE_FIREBASE_*`) `apps/game/src/features/online`
- * içinde okunur; bu paket ortam bilmez. Gizli anahtar içermez (web yapılandırması gizli değildir; koruma
- * Güvenlik Kuralları + App Check içindedir, docs/40 §3.9).
+ * Firebase configuration. Values are read from build variables (`VITE_FIREBASE_*`) in `apps/game/src/features/online`;
+ * this package knows nothing about the environment. Contains no secret keys (the web config is not secret; protection
+ * lives in Security Rules + App Check, docs/40 §3.9).
  */
 
 export interface FirebaseWebConfig {
@@ -13,7 +13,7 @@ export interface FirebaseWebConfig {
   appId: string;
 }
 
-/** Emülatöre bağlanma seçeneği: verilirse gerçek Firebase'e hiç bağlanılmaz. */
+/** Option to connect to the emulator: if given, real Firebase is never contacted. */
 export interface EmulatorOptions {
   host?: string;
   authPort?: number;
@@ -25,21 +25,21 @@ export interface EmulatorOptions {
 export type AppCheckConfig =
   /** Web: reCAPTCHA Enterprise. */
   | { provider: "recaptcha_enterprise"; siteKey: string }
-  /** Yerel: iOS App Attest / Android Play Integrity belirteci eklentiden gelir. */
+  /** Native: the iOS App Attest / Android Play Integrity token comes from the plugin. */
   | { provider: "custom"; getToken: () => Promise<{ token: string; expireTimeMillis: number }> }
-  /** Yalnızca emülatör/geliştirme: hata ayıklama belirteci. */
+  /** Emulator/development only: debug token. */
   | { provider: "debug"; token?: string };
 
 export interface FirebaseRuntimeConfig {
   firebase: FirebaseWebConfig;
-  /** Zorunlu: App Check olmadan bağlantı kurulmaz (docs/40 §3.10). Emülatörde `debug` yeterli. */
+  /** Required: no connection is made without App Check (docs/40 §3.10). `debug` is enough in the emulator. */
   appCheck: AppCheckConfig;
-  /** Functions bölgesi (AB). */
+  /** Functions region (EU). */
   region?: string;
   emulator?: EmulatorOptions;
   /**
-   * SDK uygulama adı. Varsayılan: emülatörde `minik-emulator`, aksi `[DEFAULT]`. Aynı süreçte birden çok oturum
-   * (ör. iki ebeveyn hesabı kullanan sözleşme testleri) için farklı ad verilir.
+   * SDK app name. Default: `minik-emulator` in the emulator, otherwise `[DEFAULT]`. A different name is given for
+   * multiple sessions in one process (e.g. contract tests that use two parent accounts).
    */
   appName?: string;
 }

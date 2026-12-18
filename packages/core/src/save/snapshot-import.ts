@@ -11,9 +11,9 @@ import { deriveSnapshot, derivePrivate, IslandSnapshot, SHOWN_NAME, SNAPSHOT_FOR
 import { encodeMinik, MINIK_FLAG_DRAWINGS, MinikHeader, readMinik, type MinikKind } from "./snapshot-minik";
 
 /**
- * Ada dışa/içe aktarma (docs/41 §3.4–3.6). İçe aktarma doğrulama hattı saf `core` kodudur:
- * istemcide, sahte sunucuda ve 1.5'te Cloud Functions'ta aynı fonksiyon. Sıra sabittir.
- * Hiçbir girdi istisna fırlatmaz; en kötü sonuç gerekçeli rettir.
+ * Island export/import (docs/41 §3.4–3.6). The import validation pipeline is pure `core` code:
+ * the same function on the client, on the fake server and in Cloud Functions in 1.5. The order is fixed.
+ * No input throws; the worst outcome is a rejection with a reason.
  */
 
 export type ImportReason =
@@ -41,19 +41,19 @@ export interface ImportReport {
   unverified: boolean;
 }
 
-/** `ContentDb` yapısal olarak uyar; `resolve` kaldırılmış kimliği canlı karşılığına çözer. */
+/** `ContentDb` fits structurally; `resolve` maps a removed ID to its live counterpart. */
 export type ImportContent = ContentLookup & { resolve?(id: string): string | undefined };
 
 export interface ImportContext {
   content: ImportContent;
-  /** Uygulamanın içerik sürümü; dosyadaki daha yeniyse ret. */
+  /** The app's content version; rejected if the file's is newer. */
   contentVersion: string;
   saveVersion?: number;
-  /** Yerel ad süzgeci (ModerationService kancası); false -> ad atılır, amblem kalır. */
+  /** Local name filter (ModerationService hook); false -> the name is dropped, the emblem stays. */
   nameFilter?: (text: string) => boolean;
-  /** Belirli tür bekleniyorsa (ör. ziyaret yükü yalnızca `island_snapshot`). */
+  /** If a specific kind is expected (e.g. a visit payload is only `island_snapshot`). */
   expectKind?: MinikKind;
-  /** Karantina kayıtlarının `at` alanı (oyun saati). */
+  /** `at` field of quarantine records (game time). */
   gameMs?: number;
 }
 
@@ -61,7 +61,7 @@ export type ImportResult =
   | { ok: true; report: ImportReport; snapshot: IslandSnapshot; quarantine: QuarantineEntry[]; profile: SaveRoot | null }
   | { ok: false; report: ImportReport; reasons: string[] };
 
-/** Profil doğrulamasında `deviceId` yerine geçen sabit; geri yüklemede bu cihazınki yazılır. */
+/** Constant used in place of `deviceId` during profile validation; on restore this device's is written. */
 export const PLACEHOLDER_DEVICE = "00000000-0000-4000-8000-000000000000";
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof Uint8Array);
@@ -78,7 +78,7 @@ export function compareContentVersion(a: string, b: string): number {
   return encodeContentVersion(a) - encodeContentVersion(b);
 }
 
-/** Kimlik tablosunu içerikle eşler: kaldırılmış -> remap (miras), bulunmayan -> bilinmeyen. */
+/** Maps the ID table to content: removed -> remap (legacy), missing -> unknown. */
 function resolveIds(ids: readonly string[], content: ImportContent): { ids: string[]; unknown: Set<number>; legacy: number } {
   const out = [...ids];
   const unknown = new Set<number>();
@@ -101,7 +101,7 @@ function resolveIds(ids: readonly string[], content: ImportContent): { ids: stri
 const parcelKey = (px: number, pz: number) => `${px},${pz}`;
 const PARCEL_U = 128;
 
-/** Adım 9–13: SNAP bütçe, şema, nesne başına doğrulama, makullük, ad süzgeci. */
+/** Steps 9–13: SNAP budget, schema, per-object validation, plausibility, name filter. */
 function checkSnap(raw: unknown, ctx: ImportContext, report: ImportReport, header: MinikHeader): { snap: IslandSnapshot; quarantine: QuarantineEntry[] } | ImportResult {
   if (!isObj(raw) || !isObj(raw["island"])) return rejected(report, "schema", "snap_shape");
   if (typeof raw["formatVer"] === "number" && raw["formatVer"] > SNAPSHOT_FORMAT) return rejected(report, "newer_format", String(raw["formatVer"]));
@@ -120,7 +120,7 @@ function checkSnap(raw: unknown, ctx: ImportContext, report: ImportReport, heade
   let snap = parsed.data;
   if (snap.saveVersion !== header.saveVersion || snap.contentVer !== header.contentVersion) return rejected(report, "corrupt", "header_snap_mismatch");
 
-  // Adım 10: nesne başına. Geçersiz nesne karantinaya; dosya reddedilmez.
+  // Step 10: per object. An invalid object goes to quarantine; the file is not rejected.
   const at = ctx.gameMs ?? 0;
   const quarantine: QuarantineEntry[] = [];
   const { ids, unknown, legacy } = resolveIds(snap.ids, ctx.content);
@@ -160,12 +160,12 @@ function checkSnap(raw: unknown, ctx: ImportContext, report: ImportReport, heade
   });
   const objectExtra = Object.fromEntries(Object.entries(snap.island.objectExtra).filter(([k]) => seen.has(Number(k))));
 
-  // Adım 11: makullük; ret değil, işaret.
+  // Step 11: plausibility; a flag, not a rejection.
   if (snap.island.detail.used > snap.island.detail.cap) report.flags.push("detail_over_cap");
   if (snap.stats.objects !== objects.length) report.flags.push("stats_mismatch");
   if (snap.stats.level !== snap.island.level) report.flags.push("level_mismatch");
 
-  // Adım 12: adlar yerel süzgeçten yeniden.
+  // Step 12: names go through the local filter again.
   const keepName = (text: string | undefined, status: string) => text !== undefined && SHOWN_NAME.has(status) && (ctx.nameFilter?.(text) ?? true);
   let name = snap.island.name;
   if (name.text !== undefined && !keepName(name.text, name.status)) {
@@ -182,7 +182,7 @@ function checkSnap(raw: unknown, ctx: ImportContext, report: ImportReport, heade
   return { snap, quarantine };
 }
 
-/** Adım 7–13 profil (`PRIV`) için: geçiş zinciri, bütçe, sanitize (aynı yükleme kodu), içerik atıfı. */
+/** Steps 7–13 for the profile (`PRIV`): migration chain, budget, sanitize (same loading code), content reference. */
 function checkPriv(raw: unknown, ctx: ImportContext, report: ImportReport, header: MinikHeader): { root: SaveRoot } | ImportResult {
   if (!isObj(raw)) return rejected(report, "schema", "priv_shape");
   let cur: Record<string, unknown>;
@@ -211,7 +211,7 @@ function checkPriv(raw: unknown, ctx: ImportContext, report: ImportReport, heade
   report.quarantined += sane.quarantined;
   if (sane.notes.length > 0) report.flags.push("clamped");
 
-  // Bilinmeyen içerik kimliğine bakan ada nesnesi karantinaya (kayıt reddedilmez).
+  // An island object pointing to an unknown content ID goes to quarantine (the save is not rejected).
   const unknown = resolveIds(root.idTable, ctx.content);
   report.legacyParts += unknown.legacy;
   if (unknown.unknown.size > 0) {
@@ -232,7 +232,7 @@ function checkPriv(raw: unknown, ctx: ImportContext, report: ImportReport, heade
     root = { ...root, quarantine: q };
   }
 
-  // Adlar yerel süzgeçten.
+  // Names go through the local filter.
   const filter = ctx.nameFilter;
   if (filter) {
     root = {
@@ -249,8 +249,8 @@ function checkPriv(raw: unknown, ctx: ImportContext, report: ImportReport, heade
 }
 
 /**
- * İçe aktarma doğrulama hattı (docs/41 §3.6, adım 1–13). Durum yazmaz; çağıran sonucu
- * "Gez" (ziyaret) veya "Bu cihaza geri yükle" (`restoreFromImport` + `replaceProfile`) için kullanır.
+ * Import validation pipeline (docs/41 §3.6, steps 1–13). Writes no state; the caller uses the result for
+ * "Gez" ("Explore", a visit) or "Bu cihaza geri yükle" ("Restore to this device") (`restoreFromImport` + `replaceProfile`).
  */
 export function importIsland(bytes: Uint8Array, ctx: ImportContext): ImportResult {
   const report = emptyReport();
@@ -261,7 +261,7 @@ export function importIsland(bytes: Uint8Array, ctx: ImportContext): ImportResul
   if (file.unverified) report.flags.push("mac_mismatch");
   if (ctx.expectKind && ctx.expectKind !== file.kind) return rejected(report, "wrong_kind", file.kind);
 
-  // Adım 7: sürüm denetimi başlıktan (şemadan önce: yeni sürümün başlığı farklı olabilir).
+  // Step 7: version check from the header (before the schema: a newer version's header may differ).
   const h = isObj(file.header) ? file.header : {};
   const knownSave = ctx.saveVersion ?? SAVE_VERSION;
   if (typeof h["saveVersion"] === "number" && h["saveVersion"] > knownSave) return rejected(report, "newer_save", String(h["saveVersion"]));
@@ -285,12 +285,12 @@ export function importIsland(bytes: Uint8Array, ctx: ImportContext): ImportResul
 }
 
 export interface ExportOptions {
-  /** Bilgi amaçlı gerçek saat (core saate bakmaz; çağıran verir). */
+  /** Informational wall-clock time (core never reads the clock; the caller provides it). */
   exportedAt: number;
   appVersion: string;
   platform: MinikHeader["platform"];
   includeDrawings?: boolean;
-  /** Başlık küçük resmi (WebP, <= 24 KB); 1.0 render tarafı sağlayana dek boş. */
+  /** Header thumbnail (WebP, <= 24 KB); empty in 1.0 until the render side provides it. */
   thumb?: Uint8Array;
   islandIx?: number;
 }
@@ -311,27 +311,27 @@ function headerFor(root: SaveRoot, kind: MinikKind, snap: IslandSnapshot, o: Exp
   };
 }
 
-/** "Arkadaşa göster" (`island_snapshot`): yalnızca `SNAP`; ziyaret yükünün aynısı (plan §7.10). */
+/** "Arkadaşa göster" ("Show a friend", `island_snapshot`): `SNAP` only; identical to the visit payload (plan §7.10). */
 export function exportIsland(root: SaveRoot, o: ExportOptions): Uint8Array {
   const snap = deriveSnapshot(root, { includeDrawings: o.includeDrawings ?? true, islandIx: o.islandIx ?? 0 });
   return encodeMinik({ kind: "island_snapshot", header: headerFor(root, "island_snapshot", snap, o), snap, flags: o.includeDrawings === false ? 0 : MINIK_FLAG_DRAWINGS });
 }
 
-/** Tam yedek (`island_full`): cihaz değişimi / güvenlik kopyası; `SNAP` + `PRIV` (docs/41 §3.4). */
+/** Full backup (`island_full`): device change / safety copy; `SNAP` + `PRIV` (docs/41 §3.4). */
 export function exportFullBackup(root: SaveRoot, o: ExportOptions): Uint8Array {
   const snap = deriveSnapshot(root, { includeDrawings: true, islandIx: o.islandIx ?? 0 });
   return encodeMinik({ kind: "island_full", header: headerFor(root, "island_full", snap, o), snap, priv: derivePrivate(root), flags: MINIK_FLAG_DRAWINGS });
 }
 
-/** `minik-ada-YYYYAAGG.minik`: ada/oyuncu adı dosya adına girmez (docs/41 §3.4). */
+/** `minik-ada-YYYYAAGG.minik` (YYYY year, AA month, GG day): the island/player name never goes into the file name (docs/41 §3.4). */
 export function minikFileName(nowMs: number): string {
   return `minik-ada-${ymd(nowMs)}.minik`;
 }
 
 /**
- * "Bu cihaza geri yükle" kimlik kuralları (docs/41 §3.5 adım 5–7): dosyadaki `playerId` benimsenir,
- * `deviceId` bu cihazınki kalır, `seq = max(yerel seq, vv[deviceId]) + 1`, ebeveyn ayarları ve
- * yetkiler bu cihazdan gelir; geri al ve Geri Dönüşüm Kutusu boştur.
+ * "Restore to this device" identity rules (docs/41 §3.5 steps 5–7): the file's `playerId` is adopted,
+ * `deviceId` stays this device's, `seq = max(local seq, vv[deviceId]) + 1`, parental settings and
+ * entitlements come from this device; undo and the Recycle Bin are empty.
  */
 export function restoreFromImport(local: SaveRoot, profile: SaveRoot, o: { unverified: boolean }): SaveRoot {
   const deviceId = local.meta.deviceId;
@@ -397,10 +397,10 @@ export interface ReplaceOptions {
 }
 
 /**
- * Geri yükleme akışı (docs/41 §3.5 adım 3–4): önce mevcut kaydın "içe aktarma öncesi" yedeği
- * (`slot0/named/`, en çok 3), sonra yeni kök atomik olarak en yeni anlık görüntü olur.
- * Kesinti olursa açılışta ya eski ya yeni kayıt tamdır. Çağıran önce SaveManager'ı durdurur,
- * sonra çekirdeği `loadProfile` ile yeniden başlatır.
+ * Restore flow (docs/41 §3.5 steps 3–4): first a "pre-import" backup of the current save
+ * (`slot0/named/`, at most 3), then the new root atomically becomes the newest snapshot.
+ * If interrupted, at startup either the old or the new save is complete. The caller first stops SaveManager,
+ * then restarts the core with `loadProfile`.
  */
 export async function replaceProfile(o: ReplaceOptions): Promise<Result<{ backup: string; snapshot: string }, string>> {
   const log = o.log ?? nullLog;
@@ -428,7 +428,7 @@ export async function replaceProfile(o: ReplaceOptions): Promise<Result<{ backup
     log.event("save", "import_write_fail", { seq: o.next.meta.seq });
     return err("write_failed");
   }
-  // Budama en son: içe aktarma öncesi yedeklerden en yeni 3'ü kalır.
+  // Pruning comes last: the newest 3 pre-import backups are kept.
   const list = await o.storage.list(NAMED);
   if (list.ok) {
     const pre = list.value.filter((n) => PRE_IMPORT_RE.test(n)).sort();

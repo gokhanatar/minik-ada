@@ -1,7 +1,7 @@
 import { defineRecipe, FREE_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Halka: dış çap 16 U, yatık simit. Yay açısı tutamacı (eğ; 15..360) ve kalınlık tutamacı;
-// kısmi yayın uçları top ile tombul biter.
+// Ring: outer diameter 16 U, torus lying flat. Arc angle handle (bend; 15..360) and thickness
+// handle; the ends of a partial arc finish chubby with a ball.
 export default defineRecipe({
   id: "part.prim.ring_01",
   kitVer: 1,

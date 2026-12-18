@@ -2,8 +2,8 @@ import { gatherNodes, idIndex, pathing, storageCap, type ContentLookup } from "@
 import type { SaveRoot, Spatial } from "@minik/schema";
 
 /**
- * Dünya etkileşim noktaları ve toplama düğümleri (docs/12 §3.4–3.5, docs/23 §3.3–3.4). Saf
- * okumalar: konumlar metre, yön (fx, fz) birim vektör (core yaw: x' = x cos + z sin).
+ * World interaction points and gather nodes (docs/12 §3.4-3.5, docs/23 §3.3-3.4). Pure
+ * reads: positions in meters, direction (fx, fz) a unit vector (core yaw: x' = x cos + z sin).
  */
 
 export interface WorldPoint {
@@ -13,7 +13,7 @@ export interface WorldPoint {
   kind: string;
   animKey: string;
   x: number;
-  /** Nokta yüksekliği (m, nesne tabanına göre). */
+  /** Point height (m, relative to the object base). */
   y: number;
   z: number;
   fx: number;
@@ -22,7 +22,7 @@ export interface WorldPoint {
 
 const U = 16;
 const DEG = Math.PI / 180;
-/** Oturma sınıfı: kök noktaya oturur (diğerleri ayakta oynar). */
+/** Sitting class: sits at the root point (the others play standing). */
 export const SEATED = new Set(["sit", "rest", "sleep"]);
 
 function spatialOf(root: SaveRoot, content: ContentLookup, uid: number, ref: string): Spatial | undefined {
@@ -33,7 +33,7 @@ function spatialOf(root: SaveRoot, content: ContentLookup, uid: number, ref: str
   return st ? def.levels?.[st.level - 1]?.spatial : undefined;
 }
 
-/** Oyuncuya açık etkileşim noktaları; `uid` verilirse yalnızca o nesnenin. */
+/** Interaction points open to the player; if `uid` is given, only that object's. */
 export function playerPoints(root: SaveRoot, content: ContentLookup, uid?: number, islandIx = 0): WorldPoint[] {
   const island = root.islands[islandIx];
   if (!island) return [];
@@ -68,12 +68,12 @@ export function playerPoints(root: SaveRoot, content: ContentLookup, uid?: numbe
   return out;
 }
 
-/** Nesnenin ayak izi hücreleri (yoksa boş). */
+/** Footprint cells of the object (empty if none). */
 export function footprintOf(root: SaveRoot, content: ContentLookup, uid: number): Array<[number, number]> {
   return pathing.islandFootprints(root, content).find((f) => f.uid === uid)?.cells ?? [];
 }
 
-/** Nesne pivotu (m). */
+/** Object pivot (m). */
 export function pivotOf(root: SaveRoot, uid: number, islandIx = 0): { x: number; z: number } | null {
   const o = root.islands[islandIx]?.objects.find((t) => t[0] === uid);
   return o ? { x: o[2] / U, z: o[4] / U } : null;
@@ -81,7 +81,7 @@ export function pivotOf(root: SaveRoot, uid: number, islandIx = 0): { x: number;
 
 export type GatherCheck = { ok: true; res: string } | { ok: false; why: "not_a_node" | "empty" | "storage_full"; res?: string };
 
-/** Dekor toplama düğümü ön denetimi (docs/23 §3.4 adım 2): şarj var mı, depo dolu mu. */
+/** Pre-check for a decor gather node (docs/23 §3.4 step 2): is there a charge, is storage full. */
 export function gatherCheck(root: SaveRoot, content: ContentLookup, uid: number, islandIx = 0): GatherCheck {
   const n = gatherNodes(root, content, islandIx).find((x) => x.uid === uid && x.key === String(uid));
   if (!n) return { ok: false, why: "not_a_node" };
@@ -92,24 +92,24 @@ export function gatherCheck(root: SaveRoot, content: ContentLookup, uid: number,
   return { ok: true, res: n.res };
 }
 
-/** Dekor tanımı toplama düğümü mü (bina düğümleri bina panelinden toplanır). */
+/** Whether the decor definition is a gather node (building nodes are gathered from the building panel). */
 export function isDecorNode(content: ContentLookup, ref: string): boolean {
   return !!content.get<{ gather?: unknown }>(ref)?.gather;
 }
 
-/** Dekor tanımında oyuncu etkileşim noktası var mı (binalar kendi paneline gider). */
+/** Whether the decor definition has a player interaction point (buildings go to their own panel). */
 export function hasPlayerPoints(content: ContentLookup, ref: string): boolean {
   return !!content.get<{ spatial?: Spatial }>(ref)?.spatial?.interactionPoints?.some((p) => p.for.includes("player"));
 }
 
-/** Para birimi / malzeme miktarı (idTable dizini üzerinden). */
+/** Currency / material amount (via the idTable index). */
 export function amountOf(root: SaveRoot, id: string): number {
   const ix = idIndex(root, id);
   if (ix < 0) return 0;
   return id.startsWith("cur.") ? (root.wallet.currencies[String(ix)] ?? 0) : (root.inventory.materials[String(ix)] ?? 0);
 }
 
-/** Malzeme / para kimliği -> HUD ikon kimliği (`res.raw.wood_01` -> `res.wood`). */
+/** Material / currency ID -> HUD icon ID (`res.raw.wood_01` -> `res.wood`). */
 export function iconIdOf(id: string): string {
   const [dom, , name] = id.split(".");
   const base = (name ?? "").replace(/_\d+$/, "");

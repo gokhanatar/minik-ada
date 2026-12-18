@@ -1,12 +1,12 @@
 import type { PlacementStatus } from "@minik/core";
 
 /**
- * Hayalet görsel dili (docs/35 §3.12, plan §4.3), saf. Renk tek bilgi taşıyıcı değildir:
- * her ton grubunun ayrı zemin deseni ve ayrı hareketi vardır (gri tonlamada da ayrışır).
- *   valid: yeşil, düz yumuşak ışıma, bir kez "oturma" (0.94 ezilip döner)
- *   warn : sarı, noktalı zemin, yaklaşıp uzaklaşma (nefes)
- *   block: kırmızı, çapraz taralı zemin, yatay çarpıp geri sekme
- *   float: mor, kesik çizgili zemin + zemine kesik dikey çizgi, dikey süzülme
+ * Ghost visual language (docs/35 §3.12, plan §4.3), pure. Color is never the only carrier of
+ * information: each tone group has its own ground pattern and its own motion (distinct in grayscale too).
+ *   valid: green, plain soft glow, a single "settle" (squash to 0.94 and back)
+ *   warn : yellow, dotted ground, moving in and out (breathing)
+ *   block: red, cross-hatched ground, bumping sideways and bouncing back
+ *   float: purple, dashed ground + dashed vertical line to the ground, vertical hover
  */
 
 export type GhostTone = "valid" | "warn" | "block" | "float";
@@ -26,7 +26,7 @@ export function toneOf(status: PlacementStatus): GhostTone {
   }
 }
 
-/** docs/35 §3.2 işaret renkleri (yalnızca hayalet/piktogram/onay-iptal; dünya nesnesinde değil). */
+/** docs/35 §3.2 signal colors (only for ghosts/pictograms/confirm-cancel; never on world objects). */
 export const TONE_HEX: Readonly<Record<GhostTone, string>> = {
   valid: "#4FB86A",
   warn: "#F2B632",
@@ -42,9 +42,9 @@ export function hexRgb01(hex: string): [number, number, number] {
 export const PATTERN_PX = 64;
 
 /**
- * Zemin hücresi deseni: beyaz RGB + alfa (renk malzemeden gelir). Hücre başına bir döşeme.
- * valid: kenara doğru yumuşayan dolgu; warn: nokta ızgarası; block: çapraz tarama;
- * float: kesik çizgili çerçeve.
+ * Ground cell pattern: white RGB + alpha (the color comes from the material). One tile per cell.
+ * valid: fill that softens toward the edge; warn: dot grid; block: cross-hatching;
+ * float: dashed frame.
  */
 export function patternPixels(tone: GhostTone, px = PATTERN_PX): Uint8Array {
   const out = new Uint8Array(px * px * 4);
@@ -52,7 +52,7 @@ export function patternPixels(tone: GhostTone, px = PATTERN_PX): Uint8Array {
     for (let x = 0; x < px; x++) {
       const u = (x + 0.5) / px;
       const v = (y + 0.5) / px;
-      const edge = Math.min(u, v, 1 - u, 1 - v); // 0 kenar, 0.5 merkez
+      const edge = Math.min(u, v, 1 - u, 1 - v); // 0 edge, 0.5 center
       let a = 0;
       switch (tone) {
         case "valid":
@@ -86,7 +86,7 @@ export function patternPixels(tone: GhostTone, px = PATTERN_PX): Uint8Array {
   return out;
 }
 
-/** Kesik dikey çizgi (FLOATING: nesneden zemine) dokusu: v boyunca aralıklı. */
+/** Texture of the dashed vertical line (FLOATING: from the object to the ground): spaced along v. */
 export function dashPixels(px = 16, dashes = 8): Uint8Array {
   const out = new Uint8Array(px * px * 4);
   for (let y = 0; y < px; y++) {
@@ -101,10 +101,10 @@ export function dashPixels(px = 16, dashes = 8): Uint8Array {
 }
 
 export interface GhostMotion {
-  /** yerel ötelemeler (m) */
+  /** local offsets (m) */
   dx: number;
   dy: number;
-  /** dikey ölçek (oturma) ve genel ölçek (nefes) */
+  /** vertical scale (settle) and overall scale (breathing) */
   sy: number;
   s: number;
 }
@@ -112,14 +112,14 @@ export interface GhostMotion {
 const REST: GhostMotion = { dx: 0, dy: 0, sy: 1, s: 1 };
 
 /**
- * `t`: ton grubuna girişten beri geçen süre (sn). Azaltılmış harekette hareket yok (desen kalır).
- * Süreler docs/35 §3.12 piktogram döngüleriyle uyumlu: sarı 1.8, kırmızı 1.4, mor 1.6 sn.
+ * `t`: time since entering the tone group (s). No motion under reduced motion (the pattern stays).
+ * Durations match the docs/35 §3.12 pictogram cycles: yellow 1.8, red 1.4, purple 1.6 s.
  */
 export function ghostMotion(tone: GhostTone, t: number, reduced = false): GhostMotion {
   if (reduced) return REST;
   switch (tone) {
     case "valid": {
-      // Bir kez otur: 0.25 sn'de 0.94'e ezil, 0.25 sn'de geri.
+      // Settle once: squash to 0.94 in 0.25 s, back in 0.25 s.
       if (t >= 0.5) return REST;
       const k = t < 0.25 ? t / 0.25 : 1 - (t - 0.25) / 0.25;
       return { dx: 0, dy: 0, sy: 1 - 0.06 * k, s: 1 };
@@ -127,7 +127,7 @@ export function ghostMotion(tone: GhostTone, t: number, reduced = false): GhostM
     case "warn":
       return { dx: 0, dy: 0, sy: 1, s: 1 + 0.025 * Math.sin((t / 1.8) * 2 * Math.PI) };
     case "block": {
-      // Yana çarp, geri sek; döngü 1.4 sn, ilk 0.5 sn'de sönümlü sarsıntı.
+      // Bump sideways, bounce back; 1.4 s cycle, damped shake in the first 0.5 s.
       const c = t % 1.4;
       const dx = c < 0.5 ? 0.05 * Math.sin(c * 2 * Math.PI * 4) * (1 - c / 0.5) : 0;
       return { dx, dy: 0, sy: 1, s: 1 };
@@ -137,12 +137,12 @@ export function ghostMotion(tone: GhostTone, t: number, reduced = false): GhostM
   }
 }
 
-/** Seçim kenar ışığı nabzı (0..1), 1.2 sn döngü; azaltılmış harekette sabit. */
+/** Selection rim light pulse (0..1), 1.2 s cycle; constant under reduced motion. */
 export function selectionPulse(t: number, reduced = false): number {
   return reduced ? 0.7 : 0.55 + 0.45 * (0.5 + 0.5 * Math.sin((t / 1.2) * 2 * Math.PI));
 }
 
-/** Core hücre anahtarı (`cellKey`: (cx + 32768) * 65536 + (cz + 32768)) -> [cx, cz]. Test core ile eşler. */
+/** Core cell key (`cellKey`: (cx + 32768) * 65536 + (cz + 32768)) -> [cx, cz]. The test matches it against core. */
 export function decodeCellKey(key: number): [number, number] {
   return [Math.floor(key / 65536) - 32768, (key % 65536) - 32768];
 }

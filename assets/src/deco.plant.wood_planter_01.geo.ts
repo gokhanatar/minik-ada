@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ahşap ekim kutusu: pahlı tahta sandık, üst kenar çıtası, içinde sıra halinde çiçek tümsekleri.
+// Wooden planter box: chamfered wooden box, top edge trim, a row of flower mounds inside.
 export default defineRecipe({
   id: "deco.plant.wood_planter_01",
   kitVer: 1,

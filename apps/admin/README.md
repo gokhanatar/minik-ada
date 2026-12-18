@@ -1,9 +1,9 @@
-# Minik moderasyon aracı (iç araç)
+# Minik moderation tool (internal tool)
 
-Oyundan bağımsız Vite + Svelte web uygulaması (docs/33 §3.7). 1.0'da yayınlanmaz, dağıtılmaz.
-Giriş: Firebase Auth e-posta/parola; hesapta özel talep `moderator: true` olmalıdır.
-Salt-okunur veriyi Firestore'dan okur; karar/engel/itiraz yazımları yalnızca Cloud Functions (callable) üzerinden gider.
+A standalone Vite + Svelte web app, separate from the game (docs/33 §3.7). It is not released or deployed in 1.0.
+Sign-in: Firebase Auth email/password; the account must carry the custom claim `moderator: true`.
+It reads read-only data from Firestore; decision/sanction/appeal writes go only through Cloud Functions (callable).
 
-Emülatörle çalıştırma: `VITE_USE_EMULATOR=1 pnpm --filter @minik/admin dev`
-(Auth 9099, Firestore 8080, Functions 5001; proje kimliği `VITE_FIREBASE_PROJECT_ID`, varsayılan `demo-minik`).
-Gerçek proje için `VITE_FIREBASE_*` ortam değişkenlerini `.env.local` içinde verin; dosya depoya girmez.
+Running against the emulator: `VITE_USE_EMULATOR=1 pnpm --filter @minik/admin dev`
+(Auth 9099, Firestore 8080, Functions 5001; project ID `VITE_FIREBASE_PROJECT_ID`, default `demo-minik`).
+For a real project, provide the `VITE_FIREBASE_*` environment variables in `.env.local`; the file is not committed to the repo.

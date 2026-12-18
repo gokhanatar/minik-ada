@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kerpiç duvar parçası (1 kenar): yumuşak köşeli sıvalı gövde, sıvası dökülmüş yerden görünen tuğla yaması.
+// Adobe wall section (1 edge): plastered body with soft corners, a brick patch showing where the plaster has fallen off.
 export default defineRecipe({
   id: "deco.fence.adobe_wall_01",
   kitVer: 1,

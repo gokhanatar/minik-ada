@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yağ kandili: ayaklı toprak kandil, yana uzanan emzik, emzik ucunda alev.
+// Oil lamp: footed clay lamp, spout reaching sideways, flame at the tip of the spout.
 export default defineRecipe({
   id: "deco.light.oil_lamp_01",
   kitVer: 1,

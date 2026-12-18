@@ -3,11 +3,11 @@ import { hideDebugPanel, openGame, sel, waitFrames } from "./helpers/game";
 import { snap } from "./helpers/screenshot";
 
 /**
- * Mağaza ekran görüntüleri (docs/64 A-20, G-20; docs/66 İP-25). Türkçe arayüz, gömülü örnek adalar,
- * geliştirici paneli gizli. Her aygıt mağazanın istediği piksel boyutunu verir: CSS görünümü x ölçek.
- * Çıktı: `apps/game/e2e-results/screens/store-shots/<aygıt>/<sıra>-<ad>.png` (gitignore'da).
- * Çalıştırma: `pnpm --filter @minik/game exec playwright test store-shots`.
- * Not: oyun sahnesi en çok 2x çözünürlükte çizilir (`bootstrap`); 3x aygıtlarda 3D katman yükseltilmiş olur.
+ * Store screenshots (docs/64 A-20, G-20; docs/66 İP-25). Turkish UI, bundled sample islands,
+ * developer panel hidden. Each device yields the pixel size the store requires: CSS viewport x scale.
+ * Output: `apps/game/e2e-results/screens/store-shots/<device>/<order>-<name>.png` (gitignored).
+ * Run: `pnpm --filter @minik/game exec playwright test store-shots`.
+ * Note: the game scene renders at most at 2x resolution (`bootstrap`); on 3x devices the 3D layer is upscaled.
  */
 
 interface Device {
@@ -16,7 +16,7 @@ interface Device {
   width: number;
   height: number;
   scale: number;
-  /** Mağazanın beklediği piksel boyutu (belgeleme; doğrulama için). */
+  /** Pixel size the store expects (documentation; for verification). */
   store: string;
   touch: boolean;
 }
@@ -30,7 +30,7 @@ const DEVICES: Device[] = [
   { name: "android-tablet", width: 800, height: 1280, scale: 2, store: "1600x2560", touch: true },
 ];
 
-/** Vitrinde en güzel görünen örnek adalar (packages/content/islands). */
+/** Sample islands that look best in the showcase (packages/content/islands). */
 const ISLANDS = ["sample.island.cozy_01", "sample.island.garden_01", "sample.island.harbor_01", "sample.island.castle_01"];
 
 interface Handle {
@@ -47,7 +47,7 @@ interface Pose {
   dist: number;
 }
 
-/** Kamerayı adanın tamamını gösterecek şekilde hemen yerleştirir (uçuş beklemeden). */
+/** Positions the camera immediately to show the whole island (without waiting for the flight). */
 async function frameIsland(page: import("@playwright/test").Page, dist: number): Promise<void> {
   await page.evaluate((k) => {
     const rig = (window as unknown as { __minik: Handle }).__minik.rig;
@@ -89,7 +89,7 @@ for (const d of DEVICES) {
     }
     await page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.ctx.services.visit.leave());
 
-    // Kurma çekmecesi açık: bir örnek ada üstünde araç arayüzü.
+    // Build drawer open: the tool UI over a sample island.
     await page.evaluate((sid) => (window as unknown as { __minik: Handle }).__minik.ctx.services.visit.enterSample(sid), ISLANDS[0]!);
     await waitFrames(page, 30);
     await page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.ctx.services.visit.leave());

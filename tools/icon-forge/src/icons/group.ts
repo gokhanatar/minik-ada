@@ -1,4 +1,4 @@
-// Grupla (docs/35 §3.14 #44)
+// Group (docs/35 §3.14 #44)
 import { clay, kblok, line, part } from "../grammar/motifs.ts";
 import { disc, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

@@ -14,24 +14,24 @@ import type { OverlaySet } from "./overlay";
 import { OverlayMaterials, overlayMesh } from "./overlay-view";
 
 /**
- * Adadaki yaratımlar (plan §4.9): yaratım türü başına tek pişmiş mesh, kopyalar thin instance
- * (1 çizim çağrısı) + hareketli düğüm başına 1. Mesafe LOD'u grup başına (en yakın kopyaya göre):
- * uzakta LOD1 (hareketliler gömülü). Gölgeyi gölge vekili düşürür: vekil ana kameranın katman
- * maskesi dışındadır, gölge haritası listesine `ShadowCasters.setProxy` ile girer.
+ * Creations on the island (plan §4.9): one baked mesh per creation type, copies as thin instances
+ * (1 draw call) + 1 per moving node. Distance LOD per group (by the nearest copy): LOD1 at a
+ * distance (moving parts folded in). Shadows are cast by the shadow proxy: the proxy is outside the
+ * main camera's layer mask and enters the shadow map list via `ShadowCasters.setProxy`.
  *
- * Bindirmeler (baskı atlası, desen türü başına bir mesh) LOD0'da statik kümenin örnek
- * matrisleriyle; hareketli düğümün bindirmeleri düğümle birlikte çizilir. Canlandır: yakın
- * (LOD0) kopyalarda her kare düğüm matrisleri oyun saatinden yeniden yazılır; uzakta animasyon durur.
+ * Overlays (print atlas, one mesh per pattern type) use the static cluster's instance matrices in
+ * LOD0; a moving node's overlays are drawn with the node. Animate: on nearby (LOD0) copies, node
+ * matrices are rewritten from the game clock every frame; animation stops at a distance.
  */
 
-/** Ana kamera varsayılan maskesi 0x0FFFFFFF; vekil yalnızca gölge haritasında çizilir. */
+/** The main camera's default mask is 0x0FFFFFFF; the proxy is drawn only into the shadow map. */
 const SHADOW_ONLY_MASK = 0x10000000;
-/** Bir yaratım türünde aynı anda canlanan en çok kopya (geri kalanı dinlenme pozunda). */
+/** Max copies of one creation type animating at the same time (the rest stay in the rest pose). */
 const ANIMATED_COPIES_MAX = 96;
 
 interface NodeView {
   node: MovingNode;
-  /** [düğüm mesh'i, ...bindirme mesh'leri]: aynı örnek tamponunu paylaşır. */
+  /** [node mesh, ...overlay meshes]: share the same instance buffer. */
   meshes: Mesh[];
   buf: Float32Array | null;
 }
@@ -63,7 +63,7 @@ export class CreationLayer {
   private groups = new Map<number, IslandObjectTuple[]>();
   private readonly lod: LodOptions;
   private readonly overlayMats: OverlayMaterials;
-  /** Oyun saati (s), azaltılmış hareket ve dokunmalı davranışların durumu (kayda girmez). */
+  /** Game clock (s), reduced motion and the state of tap behaviors (never enter the save). */
   private clock = 0;
   private reduced = false;
   private readonly taps = new Map<number, { target: 0 | 1; v: number }>();
@@ -83,21 +83,21 @@ export class CreationLayer {
     return this.lib;
   }
 
-  /** Kare saati: oyun döngüsü her karede çağırır (`dt` saniye). */
+  /** Frame clock: the game loop calls this every frame (`dt` in seconds). */
   tick(dt: number, reducedMotion: boolean): void {
     this.clock += dt;
     this.reduced = reducedMotion;
-    // Dokunmalı geçişler karede bir kez ilerler (düğüm ve kopya sayısından bağımsız).
+    // Tap transitions advance once per frame (independent of node and copy counts).
     for (const st of this.taps.values()) st.v = easeOpen(st.v, st.target, dt, reducedMotion);
   }
 
-  /** Bu yaratım türünde dokununca açılan/kapanan düğüm var mı. */
+  /** Whether this creation type has a node that opens/closes on tap. */
   hasTap(creationId: number): boolean {
     const e = this.entries.get(creationId);
     return !!e && e.baked.moving.some((n) => n.motion.some((m) => m.trigger === "tap"));
   }
 
-  /** Adadaki bir kopyanın dokunmalı davranışlarını çevirir (aç <-> kapa); durum kayda girmez. */
+  /** Toggles the tap behaviors of one copy on the island (open <-> close); the state never enters the save. */
   toggleAt(uid: number): void {
     const cur = this.taps.get(uid);
     this.taps.set(uid, { target: cur && cur.target === 1 ? 0 : 1, v: cur?.v ?? 0 });
@@ -115,7 +115,7 @@ export class CreationLayer {
     return m;
   }
 
-  /** Bindirme kümesinin mesh'leri (baskı + desen türleri); baskı malzemesi çağıranındır. */
+  /** Meshes of the overlay set (print + pattern types); the print material belongs to the caller. */
   private overlayMeshes(prefix: string, set: OverlaySet, printMat: Material | null): Mesh[] {
     const out: Mesh[] = [];
     if (set.print && printMat) out.push(overlayMesh(this.scene, `${prefix}_print`, set.print, printMat));
@@ -144,7 +144,7 @@ export class CreationLayer {
     b.moving.forEach((n, i) => {
       const m = this.mesh(`creation_${id}_mv${i}`, n.mesh);
       if (!m) return;
-      // Hareket kutuyu aşabilir: ayıklama kutusuna güvenme.
+      // Motion can exceed the box: do not trust the culling box.
       m.alwaysSelectAsActiveMesh = true;
       const ov = this.overlayMeshes(`creation_${id}_mv${i}`, n.overlay, printMat);
       for (const o of ov) o.alwaysSelectAsActiveMesh = true;
@@ -174,7 +174,7 @@ export class CreationLayer {
       const buf = new Float32Array(16 * n);
       for (let i = 0; i < n; i++) mulMatrix(buf, i * 16, node, 0, mats, i * 16);
       nv.buf = n > 0 ? buf : null;
-      // Dinamik tampon: yakın kopyalarda her kare yeniden yazılır.
+      // Dynamic buffer: rewritten every frame for nearby copies.
       for (const m of nv.meshes) {
         m.thinInstanceSetBuffer("matrix", nv.buf, 16, false);
         if (n > 0) m.thinInstanceRefreshBoundingInfo(false);
@@ -183,7 +183,7 @@ export class CreationLayer {
     if (e.shown === 0) this.casters?.invalidate();
   }
 
-  /** Yakın kopyalarda düğüm matrislerini oyun saatinden yeniden yazar. */
+  /** Rewrites node matrices of nearby copies from the game clock. */
   private animate(e: Entry): void {
     const n = Math.min(e.tuples.length, ANIMATED_COPIES_MAX);
     for (const nv of e.nodes) {
@@ -202,7 +202,7 @@ export class CreationLayer {
     }
   }
 
-  /** Kare başı: kayıt/gizli/pişirme değiştiyse grupları yeniden kur, sonra LOD seç. */
+  /** Start of frame: rebuild groups if the save/hidden set/baking changed, then pick LODs. */
   update(root: SaveRoot | null, objects: readonly IslandObjectTuple[], hidden: ReadonlySet<number>, hiddenRev: number, cam: readonly [number, number, number], overview: boolean): void {
     const creations = root?.creations ?? null;
     const drawings = root?.drawings ?? null;
@@ -222,7 +222,7 @@ export class CreationLayer {
         const b = this.lib.bakedOf(id, root);
         let e = this.entries.get(id);
         if (!b) {
-          // Worker'da pişiyor: eski sürüm (varsa) ekranda kalır.
+          // Baking in the worker: the old version (if any) stays on screen.
           if (e) {
             e.tuples = tuples;
             this.setInstances(e);
@@ -258,7 +258,7 @@ export class CreationLayer {
     }
   }
 
-  /** Görünür yaratımlar için ana geçiş çizim planı (istatistik / kabul testi). */
+  /** Main pass draw plan for visible creations (stats / acceptance test). */
   plan(): DrawPlan {
     return drawPlan(this.groups, (id) => {
       const e = this.entries.get(id);

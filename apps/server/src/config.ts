@@ -1,18 +1,18 @@
 /**
- * Sunucu sabitleri (docs/40 s3.9-3.10, docs/29 s3.10, docs/33 s3.5-3.6, docs/42 s3.5).
- * Kurallar dosyalarindaki (firestore.rules, storage.rules) listelerle AYNI olmalidir;
- * `test/rules-parity.test.ts` bunu denetler.
+ * Server constants (docs/40 s3.9-3.10, docs/29 s3.10, docs/33 s3.5-3.6, docs/42 s3.5).
+ * They must match the lists in the rules files (firestore.rules, storage.rules);
+ * `test/rules-parity.test.ts` checks this.
  */
 
 export const FUNCTIONS_REGION = "europe-west1";
 
-// Yas bantlari ve izin politikasi TEK kaynaktan (istemci, sunucu, sahte sunucu): packages/schema/src/age-policy.ts.
+// Age bands and consent policy come from a SINGLE source (client, server, fake server): packages/schema/src/age-policy.ts.
 export { AGE_BANDS, AUDIENCE_MODES, type AgeBand, type AudienceMode } from "@minik/schema";
 
 export const VISIBILITIES = ["private", "friends", "public"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 
-/** Kapali cikartma kumesi (docs/29 s3.10). Serbest metin yok. */
+/** Closed sticker set (docs/29 s3.10). No free text. */
 export const STICKER_IDS = [
   "social.sticker.heart_01",
   "social.sticker.cozy_01",
@@ -24,12 +24,12 @@ export const STICKER_IDS = [
   "social.sticker.wave_01",
 ] as const;
 
-/** Dort resimli sikayet secenegi (docs/33 s3.5). */
+/** Four illustrated report options (docs/33 s3.5). */
 export const REPORT_CATEGORIES = ["offensive", "bothering", "impersonation", "other"] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 export const REPORT_TARGET_TYPES = ["island", "plan", "profile", "showcase"] as const;
 
-/** Onay kaydindaki ozellik anahtarlari (docs/33 s4). */
+/** Feature keys in the consent record (docs/33 s4). */
 export const CONSENT_FEATURES = ["cloudSave", "friendsVisit", "receiveStickers", "publishPlans"] as const;
 export type ConsentFeature = (typeof CONSENT_FEATURES)[number];
 
@@ -45,16 +45,16 @@ export const LIMITS = {
   reportNoteMax: 200,
 } as const;
 
-/** Dogrulanabilir ebeveyn izni (VPC): bekleyen oturum 7 gunde duser (docs/29 s3.6). */
+/** Verifiable parental consent (VPC): a pending session expires after 7 days (docs/29 s3.6). */
 export const VPC = { sessionTtlMs: 7 * 86_400_000 } as const;
 
 export const MS = { sec: 1000, min: 60_000, hour: 3_600_000, day: 86_400_000 } as const;
 
-/** Hiz sinirlari: profil basina sabit pencere (docs/33 s3.6, docs/29 s3.8/s3.10). */
+/** Rate limits: fixed window per profile (docs/33 s3.6, docs/29 s3.8/s3.10). */
 export const RATE_LIMITS = {
   syncBegin: { limit: 30, windowMs: MS.hour },
   planPublish: { limit: 5, windowMs: MS.day },
-  /** Vitrin gönderimi (plan ya da fotoğraf): günde 3 (hafta başına üst sınır ayrıca `SHOWCASE_PER_WEEK`). */
+  /** Showcase submissions (blueprint or photo): 3 per day (the per-week cap is separate: `SHOWCASE_PER_WEEK`). */
   showcaseSubmit: { limit: 3, windowMs: MS.day },
   showcaseReact: { limit: 30, windowMs: MS.day },
   snapshotPublish: { limit: 1, windowMs: 10 * MS.min },
@@ -74,10 +74,10 @@ export const PAIRING = { tokenTtlMs: 120 * MS.sec, parentCodeTtlMs: 48 * MS.hour
 
 export const ACCOUNT_AGE_MIN = { planPublishMs: 7 * MS.day, publicSubmitMs: 14 * MS.day } as const;
 
-/** Silme pencereleri (docs/33 s3.12). */
+/** Deletion windows (docs/33 s3.12). */
 export const DELETION = { graceMs: 30 * MS.day, immediateMs: 72 * MS.hour, backupPurgeMs: 60 * MS.day } as const;
 
-/** Veri saklama sureleri (docs/33 s4); zamanlanmis temizlik bunlari kullanir. */
+/** Data retention periods (docs/33 s4); scheduled cleanup uses these. */
 export const RETENTION = {
   visitsMs: 30 * MS.day,
   reactionsMs: 180 * MS.day,
@@ -91,17 +91,17 @@ export const RETENTION = {
   pairingMs: 1 * MS.day,
   pendingMs: 7 * MS.day,
   analyticsMs: 30 * MS.day,
-  /** Karar kayıtları (moderasyon kuyruğu kararı, karar, itiraz, denetim günlüğü): 1 yıl (docs/33 §3.11). */
+  /** Decision records (moderation queue decision, decision, appeal, audit log): 1 year (docs/33 §3.11). */
   moderationRecordsMs: 365 * MS.day,
-  /** Vitrin öğesi: yayın haftası bittikten sonra arşivde okunur kalır; bu süre sonunda silinir (52 hafta). */
+  /** Showcase item: stays readable in the archive after its publishing week ends; deleted at the end of this period (52 weeks). */
   showcaseArchiveMs: 364 * MS.day,
-  /** Vitrin çıkartması: öğeyle aynı ömür, en çok 180 gün (docs/33 çıkartma kuralı). */
+  /** Showcase sticker: same lifetime as the item, at most 180 days (docs/33 sticker rule). */
   showcaseReactionMs: 180 * MS.day,
-  /** Firestore TTL arka plan payı: zamanlanmış temizlik birincil, TTL yalnızca işin aksaması halinde ağ (temizlik + bu pay). */
+  /** Firestore TTL background margin: scheduled cleanup is primary, TTL is only a safety net if the job fails (cleanup + this margin). */
   ttlGraceMs: 7 * MS.day,
 } as const;
 
-/** Sikayet esikleri ve agirliklari (docs/33 s3.5). */
+/** Report thresholds and weights (docs/33 s3.5). */
 export const REPORT_RULES = {
   publicWindowMs: 24 * MS.hour,
   publicDistinctReporters: 3,
@@ -113,15 +113,15 @@ export const REPORT_RULES = {
   perReporterDaily: 10,
 } as const;
 
-/** Makulluk sinirlari (docs/40 s3.6). Icerik surumuyle birlikte guncellenir. */
+/** Plausibility limits (docs/40 s3.6). Updated together with the content version. */
 export interface PlausibilityLimits {
   maxAs: number;
   maxParcels(as: number): number;
-  /** AS basina Detay Puani butcesi. */
+  /** Detail Points budget per AS. */
   detailBudget(as: number): number;
   maxObjects: number;
   maxPearls: number;
-  /** Saniyede en cok Sikke kazanim hizi (kaba ust sinir). */
+  /** Maximum Coins earn rate per second (coarse upper bound). */
   maxCoinPerSec: number;
   launchAtMs: number;
   clockSkewMs: number;
@@ -142,7 +142,7 @@ export const DEFAULT_PLAUSIBILITY: PlausibilityLimits = {
   softCurrencyId: "cur.soft.sikke_01",
 };
 
-/** Inci paketleri (docs/25). Tuketilebilir: teslim = deftere tek kayit. */
+/** Pearl packs (docs/25). Consumable: delivery = a single ledger entry. */
 export const PEARL_PACKS: Readonly<Record<string, number>> = {
   "iap.inci.small_01": 80,
   "iap.inci.medium_01": 200,
@@ -151,5 +151,5 @@ export const PEARL_PACKS: Readonly<Record<string, number>> = {
 
 export const PRODUCT_ID = /^iap\.[a-z0-9]+\.[a-z0-9_]+_[0-9]{2}$/;
 
-/** Agir sayilan suzgec kategorileri: otomatik gizleme ve oncelikli kuyruk (docs/33 s3.5). */
+/** Filter categories treated as severe: automatic hiding and priority queue (docs/33 s3.5). */
 export const SEVERE_FILTER_CATEGORIES = ["sexual", "hate", "threat", "pii", "contact"] as const;

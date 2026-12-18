@@ -1,6 +1,6 @@
 import type { DecorSpec } from "./types";
 
-// Koleksiyon sayfalarını 12 girdiye tamamlayan ek halı, oturak, masa ve oyun dekorları.
+// Extra rug, seat, table and play decor that fill the collection pages up to 12 entries.
 const RUG = { category: "rug", overlap: "flat", material: "fabric", step: 15, inputs: [["res.proc.cloth_01", 3]], layer: 1, scale: "LIMITED" } as const;
 
 export const DECOR: Record<string, DecorSpec> = {

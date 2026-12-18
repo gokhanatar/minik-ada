@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Basket potası: ağır kaide, direk, öne uzanan kol, pano, turuncu çember ve file.
+// Basketball hoop: heavy base, pole, arm reaching forward, backboard, orange rim and net.
 export default defineRecipe({
   id: "deco.play.basket_hoop_01",
   kitVer: 1,

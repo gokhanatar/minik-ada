@@ -3,7 +3,7 @@ import type { ContentDb } from "@minik/content";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Kütüphane araştırması (docs/65): İlham bedeli, kademe <= Kütüphane, ön koşul, anında, geri alınmaz. */
+/** Library research (docs/65): Inspiration cost, tier <= Library, prerequisite, instant, cannot be undone. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -72,7 +72,7 @@ describe("araştırma", () => {
     s.dispatch({ type: "building.upgrade", payload: { id: LIBRARY, expectedLevel: 1 } });
     const r = unlock(s, "research.yapi.sihirli_01");
     expect(r.ok === false && r.code).toBe("requires");
-    expect(unlock(s, "research.editor.canlandirma_01").ok).toBe(true); // başka dal ön koşul sağlamaz
+    expect(unlock(s, "research.editor.canlandirma_01").ok).toBe(true); // another branch does not satisfy the prerequisite
     expect(unlock(s, "research.yapi.sihirli_01").ok).toBe(false);
     expect(unlock(s, "research.yapi.kavisli_01").ok).toBe(true);
     expect(unlock(s, "research.yapi.sihirli_01").ok).toBe(true);

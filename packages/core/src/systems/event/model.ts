@@ -4,12 +4,12 @@ import { idIndex } from "../../shared/id-table";
 import { lastEndedYear, r5g, windowYearAt, type EventDate } from "./calendar";
 
 /**
- * Etkinlik modeli: dal okuma/kanonik yazım, içerik taraması, kur hesabı (docs/28, docs/24 §3.10).
+ * Event model: branch reading/canonical writing, content scan, rate calculation (docs/28, docs/24 §3.10).
  */
 
 export const SIKKE = "cur.soft.sikke_01";
 
-/** Kayıttaki dalı eksik alanları varsayılanla doldurarak okur (eski kayıtlar `{}`). */
+/** Reads the saved branch, filling missing fields with defaults (old saves are `{}`). */
 export interface EventsView {
   instances: EventInstance[];
   memory: number[];
@@ -21,7 +21,7 @@ export function eventsOf(root: SaveRoot): EventsView {
   return { instances: e.instances ?? [], memory: e.memory ?? [], weekly: { done: e.weekly?.done ?? [] } };
 }
 
-/** Kanonik anahtar sırası (şema sırası; kayıt kodlayıcı anahtarları sıralamaz). */
+/** Canonical key order (schema order; the save encoder does not sort keys). */
 function writeInstance(i: EventInstance): EventInstance {
   return {
     defIx: i.defIx,
@@ -52,7 +52,7 @@ export function eventDef(content: ContentLookup, id: string): EventDef | undefin
 
 const indexCache = new WeakMap<ContentLookup, readonly string[]>();
 
-/** Tüm etkinlik tanımları (sıralı). İçerik listelemeyi desteklemiyorsa boş. */
+/** All event definitions (sorted). Empty if the content does not support listing. */
 export function eventIds(content: ContentLookup): readonly string[] {
   let ids = indexCache.get(content);
   if (!ids) {
@@ -62,9 +62,9 @@ export function eventIds(content: ContentLookup): readonly string[] {
   return ids;
 }
 
-/** Paket etkinlikleri (mevsim/festival); haftalık tema listesi hariç. */
+/** Bundled events (season/festival); excluding the weekly theme list. */
 export const packageIds = (content: ContentLookup): string[] => eventIds(content).filter((id) => eventDef(content, id)?.template !== "creative_week");
-/** Gömülü haftalık tema listesi (ilk `creative_week` tanımı). */
+/** Embedded weekly theme list (the first `creative_week` definition). */
 export function weeklyDef(content: ContentLookup): EventDef | undefined {
   for (const id of eventIds(content)) {
     const d = eventDef(content, id);
@@ -82,14 +82,14 @@ export function instancesOf(root: SaveRoot, id: string): EventInstance[] {
 export const activeInstance = (root: SaveRoot, id: string): EventInstance | undefined => instancesOf(root, id).find((i) => i.state === "active");
 export const hasMemory = (root: SaveRoot, id: string): boolean => instancesOf(root, id).some((i) => i.state === "memory");
 
-/** Tarih o yılın penceresindeyse açılacak örnek yılı (AS ve tekrar denetimi hariç). */
+/** If the date is inside that year's window, the instance year to open (excluding the AS and repeat checks). */
 export function openYear(def: EventDef, date: EventDate): number | null {
   if (!def.window) return null;
   const y = windowYearAt(def.window, date);
   return y !== null && y >= (def.firstYear ?? 0) ? y : null;
 }
 
-/** Tarihten önce biten, yayında olmuş en son örnek yılı (yoksa null). */
+/** Year of the latest published instance that ended before the date (null if none). */
 export function endedYear(def: EventDef, date: EventDate): number | null {
   if (!def.window) return null;
   const y = lastEndedYear(def.window, date);
@@ -100,13 +100,13 @@ export function tokenOf(content: ContentLookup, def: EventDef): Currency | undef
   return def.token ? content.get<Currency>(def.token.currency) : undefined;
 }
 
-/** Bitişte jeton başına Sikke: `r5(oran * g(AS))` (docs/24 §3.10; oran jetonun `convertOnExpire` alanı). */
+/** Coins per token at the end: `r5(rate * g(AS))` (docs/24 §3.10; rate is the token's `convertOnExpire` field). */
 export function tokenRate(root: SaveRoot, cur: Currency | undefined): { to: string; rate: number } {
   const c = cur?.convertOnExpire;
   return { to: c?.to ?? SIKKE, rate: r5g(islandLevel(root), c?.rateNum ?? 5, c?.rateDen ?? 1) };
 }
 
-/** Anı Dükkânı jeton başına Sikke: `r5(oran * g(AS))` (docs/28 §3.8). */
+/** Memory Shop Coins per token: `r5(rate * g(AS))` (docs/28 §3.8). */
 export const memoryRate = (root: SaveRoot, def: EventDef): number => r5g(islandLevel(root), def.memoryShop?.rateNum ?? 8, def.memoryShop?.rateDen ?? 1);
 
 export function balance(root: SaveRoot, id: string): number {
@@ -120,7 +120,7 @@ interface Placeable {
 
 export const recipeOf = (content: ContentLookup, item: string): string | undefined => content.get<Placeable>(item)?.recipe;
 
-/** Ürün sahipliği: tarifi öğrenilmiş (dükkân ürünü = tarif + hediye kopya). */
+/** Product ownership: recipe learned (shop product = recipe + gift copy). */
 export function owns(root: SaveRoot, content: ContentLookup, item: string): boolean {
   const r = recipeOf(content, item);
   if (!r) return false;
@@ -128,7 +128,7 @@ export function owns(root: SaveRoot, content: ContentLookup, item: string): bool
   return ix >= 0 && root.inventory.recipes.includes(ix);
 }
 
-/** Jeton para biriminin etkinliği (jeton içerikte `expiresWithEvent` taşır). */
+/** The event of a token currency (the token carries `expiresWithEvent` in content). */
 export function eventOfToken(content: ContentLookup, currency: string): EventDef | undefined {
   const exp = content.get<Currency>(currency)?.expiresWithEvent;
   return exp ? eventDef(content, exp) : undefined;

@@ -4,84 +4,84 @@ import { ProfileCardWire } from "./social-wire";
 import { RequestId } from "./sync-wire";
 
 /**
- * Haftalık tema vitrini, Keşfet ve küratörlük TEL sözleşmesi (B5; ADR 0010, docs/28 §3.7, docs/29 §3.11, docs/32 §3.7, docs/33).
- * İstemci (`services-firebase`), sunucu (`apps/server`) ve sahte sunucu AYNI şemaları kullanır.
+ * Weekly theme showcase, Explore and curation WIRE contract (B5; ADR 0010, docs/28 §3.7, docs/29 §3.11, docs/32 §3.7, docs/33).
+ * The client (`services-firebase`), the server (`apps/server`) and the fake server use the SAME schemas.
  *
- * KARAR (ADR 0010): sıralama, puan, oy sayısı, "en çok" YOKTUR; tepki yalnızca hazır çıkartma (`stickerLeave` deseni) ve hiçbir yerde
- * sayı olarak gösterilmez. Bu dosyadaki hiçbir şema `rank`, `score`, `votes`, `likes`, `count` benzeri alan taşımaz (`.strict()` + test).
- * Vitrin = o haftanın temasına gönderilen plan ya da (oyun içi) fotoğraf; yalnızca moderasyonu geçen öğe başkasına görünür.
+ * DECISION (ADR 0010): there is NO ranking, score, vote count or "most"; a reaction is only a ready-made sticker (`stickerLeave` pattern) and is never
+ * shown as a number anywhere. No schema in this file carries a field like `rank`, `score`, `votes`, `likes`, `count` (`.strict()` + test).
+ * Showcase = a plan or (in-game) photo submitted to that week's theme; only an item that passed moderation is visible to others.
  */
 
 const Id = z.string().min(1).max(128);
 
-// ---- Hafta ve tema ------------------------------------------------------------------------------------------------
+// ---- Week and theme ------------------------------------------------------------------------------------------------
 
 const DAY_MS = 86_400_000;
-/** 1970-01-05 (pazartesi) gün numarası: core `EPOCH_MONDAY` ile aynı (docs/28 §8). */
+/** Day number of 1970-01-05 (Monday): same as core `EPOCH_MONDAY` (docs/28 §8). */
 const EPOCH_MONDAY_DAY = 4;
-/** Gömülü haftalık tema sayısı (evt.weekly.themes_01, docs/28 §3.7). */
+/** Number of embedded weekly themes (evt.weekly.themes_01, docs/28 §3.7). */
 export const WEEKLY_THEME_COUNT = 52;
 
-/** Pazartesi başlangıçlı sürekli hafta indeksi (UTC günü; sunucu saati). Core `weekOfMs` ile aynı. */
+/** Continuous week index starting on Monday (UTC day; server time). Same as core `weekOfMs`. */
 export const weekOfMs = (ms: number): number => Math.floor((Math.floor(ms / DAY_MS) - EPOCH_MONDAY_DAY) / 7);
-/** Hafta -> tema yuvası (`mod 52`); core `themeSlot` ile aynı. */
+/** Week -> theme slot (`mod 52`); same as core `themeSlot`. */
 export const themeSlotOfWeek = (week: number, len: number = WEEKLY_THEME_COUNT): number => (len <= 0 ? 0 : ((week % len) + len) % len);
-/** Haftanın bitişi (ms; hafta sınırı): arşive geçiş anı. */
+/** End of the week (ms; week boundary): moment of moving to the archive. */
 export const weekEndMs = (week: number): number => (week * 7 + 7 + EPOCH_MONDAY_DAY) * DAY_MS;
 
-// ---- Fotoğraf yüklemesi (Storage) -----------------------------------------------------------------------------------
+// ---- Photo upload (Storage) -----------------------------------------------------------------------------------
 
 export const SHOWCASE_PHOTO_CONTENT_TYPE = "image/jpeg";
-/** Vitrin fotoğrafı tavanı: istemci ~640 px JPEG üretir; 192 KB üstü reddedilir. */
+/** Showcase photo cap: the client produces a ~640 px JPEG; above 192 KB is rejected. */
 export const SHOWCASE_PHOTO_MAX_BYTES = 192 * 1024;
 export const SHOWCASE_ENTRY_ID_RE = PLAN_ID_RE;
-/** Yükleme yolu; kurallar (storage.rules), sunucu ve istemci AYNI yolu kullanır. */
+/** Upload path; the rules (storage.rules), server and client use the SAME path. */
 export const showcaseIncomingPath = (playerId: string, entryId: string): string => `showcase-incoming/${playerId}/${entryId}.jpg`;
-/** Yayınlanmış (onaylı) vitrin fotoğrafının yolu; yalnızca sunucu yazar. */
+/** Path of the published (approved) showcase photo; only the server writes it. */
 export const showcasePhotoPath = (entryId: string): string => `showcase/${entryId}/photo.jpg`;
 
-// ---- Öğe ------------------------------------------------------------------------------------------------------------
+// ---- Item ------------------------------------------------------------------------------------------------------------
 
 export const ShowcaseKindWire = z.enum(["plan", "photo"]);
 export type ShowcaseKindWire = z.infer<typeof ShowcaseKindWire>;
 
-/** Hazır çıkartma sayısı (docs/29 §3.10): `STICKER_COUNT` ile aynı kalıp; sunucu sabitiyle eşleşme testi var. */
+/** Number of ready-made stickers (docs/29 §3.10): same pattern as `STICKER_COUNT`; there is a test matching the server constant. */
 export const SHOWCASE_STICKER_MAX = 8;
 
 export const ShowcaseItemWire = z
   .object({
     entryId: Id,
     ownerId: Id,
-    /** Sürekli hafta indeksi; tema istemcide `weeklyThemeOfWeek` ile çözülür (sunucu tema anahtarı bilmez). */
+    /** Continuous week index; the theme is resolved on the client with `weeklyThemeOfWeek` (the server does not know theme keys). */
     week: z.number().int(),
     kind: ShowcaseKindWire,
-    /** `plan` türünde: başvuru yapılan plan (rafa al buna bağlıdır). */
+    /** For the `plan` kind: the plan referred to (take-to-shelf depends on it). */
     planId: z.string().regex(PLAN_ID_RE).optional(),
     status: PlanStatusWire,
     audience: PlanAudienceWire,
-    /** `plan` türünde parça sayısı. */
+    /** For the `plan` kind: part count. */
     parts: z.number().int().nonnegative().optional(),
     publishedAt: z.number().nonnegative(),
-    /** Yalnızca `rejected` ve yalnızca sahibine (kategori; serbest açıklama yok). */
+    /** Only `rejected` and only to the owner (category; no free explanation). */
     reason: PlanRejectKindWire.optional(),
-    /** Başkasının öğesi: sahibin kartı (amblem + kapalı küme takma ad; yetişkin izleyiciye serbest takma ad). Küratörlü/yabancı: null. */
+    /** Someone else's item: the owner's card (emblem + closed-set nickname; free nickname to an adult viewer). Curated/stranger: null. */
     owner: ProfileCardWire.nullable().optional(),
-    /** Bu öğe benimki. */
+    /** This item is mine. */
     mine: z.boolean().optional(),
-    /** Benim bıraktığım çıkartma (0..7); yoksa yok. */
+    /** The sticker I left (0..7); absent if none. */
     myReaction: z.number().int().min(0).max(SHOWCASE_STICKER_MAX - 1).optional(),
-    /** YALNIZCA sahibine: alınan çıkartma TÜRLERİ (tekil, sıralı kimlikler). Sayı, oran ya da kim bıraktı YOKTUR. */
+    /** ONLY to the owner: received sticker TYPES (unique, sorted IDs). There is NO count, ratio or who left it. */
     received: z.array(z.number().int().min(0).max(SHOWCASE_STICKER_MAX - 1)).max(SHOWCASE_STICKER_MAX).optional(),
   })
   .strict();
 export type ShowcaseItemWire = z.infer<typeof ShowcaseItemWire>;
 
-// ---- Çağrılar ---------------------------------------------------------------------------------------------------------
+// ---- Calls ---------------------------------------------------------------------------------------------------------
 
 /**
- * `showcaseSubmit({requestId, planId, audience?})`: kendi YAYINDA (`approved`) planını bu haftanın vitrinine gönderir. Fotoğraf gönderimi
- * Storage yüklemesidir (`showcaseIncomingPath`, `planPublish` deseni); karar sunucudadır. `audience` varsayılan `friends`; `public`
- * yalnız doğrulanmış yetişkin ve her zaman insan incelemesi. Hafta başına en çok `SHOWCASE_PER_WEEK` öğe.
+ * `showcaseSubmit({requestId, planId, audience?})`: submits your own PUBLISHED (`approved`) plan to this week's showcase. Photo submission
+ * is a Storage upload (`showcaseIncomingPath`, `planPublish` pattern); the decision is on the server. `audience` defaults to `friends`; `public`
+ * only for a verified adult and always with human review. At most `SHOWCASE_PER_WEEK` items per week.
  */
 export const SHOWCASE_PER_WEEK = 3;
 export const ShowcaseSubmitRequest = z.object({ requestId: RequestId, planId: z.string().regex(PLAN_ID_RE), audience: PlanAudienceWire.optional() }).strict();
@@ -90,37 +90,37 @@ export const ShowcaseSubmitResponse = z.object({ entryId: Id, week: z.number().i
 export type ShowcaseSubmitResponse = z.infer<typeof ShowcaseSubmitResponse>;
 
 /**
- * `showcaseList({scope})`: `week` = bu haftanın görünür vitrini (kendi öğelerin her durumda + onaylı başkaları), `archive` = geçmiş haftaların
- * ONAYLI öğeleri (okunur, tepki yok), `mine` = yalnız kendi öğelerin (her hafta, her durum).
+ * `showcaseList({scope})`: `week` = this week's visible showcase (your own items in any status + approved items of others), `archive` = APPROVED
+ * items of past weeks (read-only, no reactions), `mine` = only your own items (every week, every status).
  */
 export const ShowcaseListRequest = z.object({ scope: z.enum(["week", "archive", "mine"]) }).strict();
 export type ShowcaseListRequest = z.infer<typeof ShowcaseListRequest>;
 export const ShowcaseListResponse = z.object({ week: z.number().int(), items: z.array(ShowcaseItemWire) }).strict();
 export type ShowcaseListResponse = z.infer<typeof ShowcaseListResponse>;
 
-/** `showcaseReact({requestId, entryId, sticker})`: hazır çıkartma (docs/29 §3.10). Bu haftanın görünür, başkasının öğesine; öğe başına tek (değişir). */
+/** `showcaseReact({requestId, entryId, sticker})`: ready-made sticker (docs/29 §3.10). On someone else's visible item of this week; one per item (it changes). */
 export const ShowcaseReactRequest = z.object({ requestId: RequestId, entryId: Id, sticker: z.number().int().min(0).max(SHOWCASE_STICKER_MAX - 1) }).strict();
 export type ShowcaseReactRequest = z.infer<typeof ShowcaseReactRequest>;
 
-/** `showcaseRemove({entryId})`: sahibi öğeyi anında geri çeker (belge, dosya, açık inceleme kaydı silinir). */
+/** `showcaseRemove({entryId})`: the owner withdraws the item at once (document, file and open review record are deleted). */
 export const ShowcaseRemoveRequest = z.object({ entryId: Id }).strict();
 export type ShowcaseRemoveRequest = z.infer<typeof ShowcaseRemoveRequest>;
 
 /**
- * `discoverList({category?})`: Keşfet. Arama ve serbest metin YOK; yalnız kategori ile göz atma. Sunucu kitleyi belirler (istemciye
- * güvenilmez): 13 altı (ve 13-17) yalnız küratörlü + çocuklara uygun işaretli öğeleri ve ONAYLI arkadaş planlarını görür; yetişkin
- * küratörlü + `public` onaylı + arkadaş planlarını görür. Öğeler `PlanItemWire`'dır (puan/sıralama/oy alanı yok).
+ * `discoverList({category?})`: Explore. NO search and no free text; browsing by category only. The server decides the audience (the client
+ * is not trusted): under 13 (and 13-17) see only curated + kid-safe-marked items and APPROVED friend plans; an adult
+ * sees curated + `public` approved + friend plans. Items are `PlanItemWire` (no score/ranking/vote field).
  */
 export const DiscoverListRequest = z.object({ category: PlanCategoryWire.optional() }).strict();
 export type DiscoverListRequest = z.infer<typeof DiscoverListRequest>;
-/** En çok bu kadar öğe döner (sayfalama yok; sıra anlamsızdır). */
+/** At most this many items are returned (no paging; order is meaningless). */
 export const DISCOVER_MAX_ITEMS = 60;
 export const DiscoverListResponse = z.object({ items: z.array(PlanItemWire).max(DISCOVER_MAX_ITEMS) }).strict();
 export type DiscoverListResponse = z.infer<typeof DiscoverListResponse>;
 
 /**
- * `moderationCurate`: yalnızca moderatör. Onaylı bir planı (ya da vitrin öğesini) küratörlü seçkiye alır/çıkarır; `kidSafe` = "çocuklara uygun"
- * (13 altı Keşfet'te yalnız bunlar). `category` isteğe bağlı (kapalı küme).
+ * `moderationCurate`: moderator only. Adds/removes an approved plan (or showcase item) to/from the curated selection; `kidSafe` = "suitable for kids"
+ * (only these in Explore for under 13). `category` optional (closed set).
  */
 export const ModerationCurateRequest = z
   .object({ targetType: z.enum(["plan", "showcase"]), targetId: Id, curated: z.boolean(), kidSafe: z.boolean().optional(), category: PlanCategoryWire.optional() })
@@ -129,10 +129,10 @@ export type ModerationCurateRequest = z.infer<typeof ModerationCurateRequest>;
 export const ModerationCurateResponse = z.object({ curated: z.boolean(), kidSafe: z.boolean() }).strict();
 export type ModerationCurateResponse = z.infer<typeof ModerationCurateResponse>;
 
-/** Sıralama/puan/oy alanı yasağı (test için tek liste): hiçbir tel şekli bu anahtarlardan birini taşıyamaz. */
+/** Ban on ranking/score/vote fields (single list for tests): no wire shape may carry one of these keys. */
 export const FORBIDDEN_RANK_KEYS = ["rank", "score", "votes", "vote", "likes", "like", "points", "count", "popularity", "trending", "top", "winner", "place"] as const;
 
-// ---- Fotoğraf doğrulaması (sunucu ve sahte sunucu AYNI işlevi kullanır) ---------------------------------------------------
+// ---- Photo validation (the server and the fake server use the SAME function) ---------------------------------------------------
 
 export const SHOWCASE_PHOTO_MIN_SIDE = 64;
 export const SHOWCASE_PHOTO_MAX_SIDE = 1024;
@@ -140,9 +140,9 @@ export const SHOWCASE_PHOTO_MAX_SIDE = 1024;
 export type PhotoCheck = { ok: true; width: number; height: number } | { ok: false; code: "not_a_photo" | "too_large" | "photo_metadata" | "photo_dimensions" };
 
 /**
- * Vitrin fotoğrafı (JPEG) denetimi: sihirli bayt (SOI), kapanış (EOI), boyut tavanı, kenar sınırı ve ÜST VERİ yasağı. EXIF (APP1: konum, cihaz,
- * zaman), IPTC (APP13) ve yorum (COM) bölümleri olan dosya reddedilir: istemci tuvalden üretir (üst veri yoktur), sunucu yine de doğrular.
- * Piksel içeriği burada yorumlanmaz; içerik denetimi insandır (her vitrin fotoğrafı `pending` -> moderatör).
+ * Showcase photo (JPEG) check: magic byte (SOI), end (EOI), size cap, edge limit and METADATA ban. A file with EXIF (APP1: location, device,
+ * time), IPTC (APP13) or comment (COM) segments is rejected: the client produces it from a canvas (no metadata), the server still validates.
+ * Pixel content is not interpreted here; content review is human (every showcase photo is `pending` -> moderator).
  */
 export function inspectShowcasePhoto(bytes: Uint8Array): PhotoCheck {
   if (bytes.length > SHOWCASE_PHOTO_MAX_BYTES) return { ok: false, code: "too_large" };

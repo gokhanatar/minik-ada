@@ -3,8 +3,8 @@ import { mapLiterals, parseMessage, printMessage, type AstNode } from "./icu";
 import type { LocalePack, Messages } from "./pack";
 
 /**
- * Sahte diller (docs/45 §3.13): yayınlanmaz, her derlemede referans paketten (`tr`) üretilir,
- * elle düzenlenmez. Yalnızca düz metin değişir; yer tutucular ve ICU sözdizimi korunur.
+ * Pseudo-locales (docs/45 §3.13): never shipped, generated from the reference pack (`tr`) on every
+ * build, never edited by hand. Only plain text changes; placeholders and ICU syntax are preserved.
  */
 
 const ACCENT: Record<string, string> = {
@@ -16,7 +16,7 @@ const ACCENT: Record<string, string> = {
 const VOWELS = /[aeiouıöüAEIOUİÖÜáéíóúÁÉÍÓÚ]/;
 const PAD = ["á", "é", "í", "ö", "ü"];
 
-/** %40 uzatma: ünlüler yinelenir; yetmezse sona aksanlı ünlü eklenir. */
+/** 40% expansion: vowels are doubled; if that is not enough, accented vowels are appended. */
 export function stretch(text: string, ratio = 0.4): string {
   const chars = Array.from(text);
   let extra = Math.ceil(chars.length * ratio);
@@ -34,7 +34,7 @@ export function stretch(text: string, ratio = 0.4): string {
 
 const HEBREW_A = 0x05d0;
 
-/** Latin harfleri İbrani harfleriyle eşler; rakam ve noktalama aynı kalır. */
+/** Maps Latin letters to Hebrew letters; digits and punctuation stay the same. */
 export function toRtlLetters(text: string): string {
   return Array.from(text)
     .map((ch) => {
@@ -46,7 +46,7 @@ export function toRtlLetters(text: string): string {
     .join("");
 }
 
-/** 200 karakterlik sabit CJK test kümesi (docs/45 §3.6; yayın paketine girmez). */
+/** Fixed 200-character CJK test set (docs/45 §3.6; not in the release pack). */
 const CJK_SOURCE =
   "的一是不了人我在有他这中大来上国个到说们为子和你地出道也时年得就那要下以生会自着去之过家学对可她里后小么心多天而能好都然没日于起还发成事只作当想看文无开手十用主行方又如前所本见经头面公同三已老从动两长知民样现分将外但身些与高意进把法此实回二理美点月明其种声全工己话儿者向情部正名定女问力机给等几很业最间新什打便位因重被走电四第门相次东政海口使教西再平真听世气信北少关并内加化由却代军产入先山五太水万市眼体别处总才场师书比住员九笑性通目华报立马命张活难神数件安表原车白应路期叫死常提感金何更反合放做系计或司利受光王果亲界及今京务制解各任至清物台象记边共风";
 export const CJK_TEST_SET: readonly string[] = [...new Set(Array.from(CJK_SOURCE))].slice(0, 200);
@@ -60,7 +60,7 @@ function fnv1a(s: string): number {
   return h >>> 0;
 }
 
-/** Her sözcük 1–3 test karakteriyle değişir, boşluklar kaldırılır (belirleyici). */
+/** Each word becomes 1–3 test characters and spaces are removed (deterministic). */
 export function toCjk(text: string): string {
   return text
     .replace(/[\p{L}\p{M}]+/gu, (w) => {
@@ -76,7 +76,7 @@ export function toCjk(text: string): string {
 function transform(msg: string, fn: (t: string) => string, wrap: boolean): string {
   if (msg === "") return "";
   const p = parseMessage(msg);
-  // Bozuk kaynak mesaj aynen kalır; doğrulayıcı onu L03 olarak zaten yakalar.
+  // A broken source message stays as is; the validator already catches it as L03.
   if (!p.ok) return msg;
   let ast: AstNode[] = mapLiterals(p.ast, fn);
   if (wrap) {
@@ -98,7 +98,7 @@ export function pseudoConfig(code: TestLocale, ref: LocaleConfig): LocaleConfig 
     case "pseudo-long":
       return { ...base, expansionAllowance: 1.4 };
     case "pseudo-rtl":
-      // Intl yereli referansta kalır (çoğul kategorileri aynı); düzen ve yön aynalanır.
+      // The Intl locale stays the reference one (same plural categories); layout and direction are mirrored.
       return {
         ...base,
         direction: "rtl",
@@ -128,7 +128,7 @@ export function pseudoConfig(code: TestLocale, ref: LocaleConfig): LocaleConfig 
   }
 }
 
-/** Referans paketten sahte dil paketi. */
+/** Pseudo-locale pack from the reference pack. */
 export function makePseudoPack(code: TestLocale, ref: LocalePack): LocalePack {
   const config = pseudoConfig(code, ref.config);
   const fn: (msg: string) => string =

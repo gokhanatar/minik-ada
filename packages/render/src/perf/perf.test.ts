@@ -8,7 +8,7 @@ import { aabbVisible, extractPlanes, makePlanes } from "./frustum";
 import { BUDGET_MIN, costAt, LodScaleController, MIN_SCALE, planLodScale, type LodCandidate } from "./lod-budget";
 import { FrameMeter } from "./frame-meter";
 
-/** Babylon satır vektör düzeninde LH izdüşüm (90 derece, en-boy 1) x birim görünüm (kamera orijinde, +z bakar). */
+/** LH projection in Babylon row-vector layout (90 degrees, aspect 1) x identity view (camera at origin, looking +z). */
 function proj90(): number[] {
   const n = 0.1;
   const f = 1000;
@@ -30,7 +30,7 @@ describe("görüş ayıklama", () => {
   });
 });
 
-/** 6x6 parsel, her birinde 280 nesne: LOD0 ~160, LOD1 ~60, uzak ~8 üçgen/nesne. */
+/** 6x6 parcels, 280 objects each: LOD0 ~160, LOD1 ~60, far ~8 triangles/object. */
 function island(camX: number, camZ: number, camY = 15): LodCandidate[] {
   const out: LodCandidate[] = [];
   for (let px = -3; px < 3; px++) {

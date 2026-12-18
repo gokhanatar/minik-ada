@@ -12,9 +12,9 @@
   import { toolsPortOf } from "../editor-tools/model";
   import { editorPortOf, jarOf, PICT_CATEGORIES, PICTOGRAMS, toneColorIx, toneOfColorIx, TONE_COUNT, type EditorView } from "./model";
 
-  // Yaratım editörü, Kolay Yapı (docs/14 §3.3, docs/66 İP-10): çerçevesiz kaplama. Sahne (3B) oyun
-  // tarafındadır ve kanvas olaylarını kendi dinler; burada yalnızca 6 düğme, rafı, kavanozu, destek
-  // uyarısı ve Bitir -> amblem seçici vardır. Yazısız tamamlanabilir; çekirdek hedefler 64 dp.
+  // Creation editor, Easy Build (docs/14 §3.3, docs/66 İP-10): a frameless overlay. The scene (3D) lives on the game
+  // side and listens to canvas events itself; here there are only the 6 buttons, the shelf, the jar, the support
+  // warning and Finish -> emblem picker. Completable without text; core targets are 64 dp.
   let { args }: PanelProps = $props();
   const m = useModel();
   const port = untrack(() => editorPortOf(args));
@@ -41,7 +41,7 @@
   const jar = $derived(jarOf(view?.parts ?? 0, view?.max ?? 1));
   const dragging = $derived(view?.drag !== undefined && view.drag !== "none");
 
-  // --- Parça rafı: dokun = tak, sürükle = sahneye taşı --------------------------------
+  // --- Part shelf: tap = attach, drag = move into the scene --------------------------------
   let tile: { key: string; id: number; x0: number; y0: number; started: boolean } | null = null;
 
   function tileDown(e: PointerEvent, key: string) {
@@ -50,7 +50,7 @@
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
-      // Yakalama yoksa olaylar yine gelir.
+      // Events still arrive even without capture.
     }
   }
   function tileMove(e: PointerEvent) {
@@ -58,7 +58,7 @@
     if (!t || e.pointerId !== t.id || !port) return;
     const dx = e.clientX - t.x0;
     const dy = e.clientY - t.y0;
-    // Yukarı doğru çekiş sürüklemedir; yatay kaydırma rafı gezdirir.
+    // An upward pull is a drag; horizontal scrolling moves through the shelf.
     if (!t.started && Math.hypot(dx, dy) > 12 && (dy < -6 || Math.abs(dy) > Math.abs(dx))) {
       t.started = true;
       port.dragShelf(t.key, "start", e.clientX, e.clientY);
@@ -85,7 +85,7 @@
     }
   }
 
-  // --- Bitir -> amblem ----------------------------------------------------------------
+  // --- Finish -> emblem ----------------------------------------------------------------
   function pressFinish() {
     if (!port || !view) return;
     if (!view.canFinish) {
@@ -106,7 +106,7 @@
   function confirmEmblem() {
     if (!port || !view) return;
     const out: string[] = slots.filter((s): s is string => !!s);
-    // Boş kalan yuvalar öneriyle tamamlanır: çocuk hiçbir şey seçmeden de onaylayabilir.
+    // Empty slots are filled with suggestions: a child can confirm without choosing anything.
     for (const s of [...view.suggest, ...PICTOGRAMS]) {
       if (out.length >= 3) break;
       if (!out.includes(s)) out.push(s);
@@ -265,7 +265,7 @@
 {/if}
 
 <style>
-  /* Editör açıkken ada arayüzü gizlenir (izole sahne, docs/14 §3.2). */
+  /* While the editor is open, the island UI is hidden (isolated scene, docs/14 §3.2). */
   :global(.minik-ui:has([data-panel="editor"]) .top),
   :global(.minik-ui:has([data-panel="editor"]) .dock),
   :global(.minik-ui:has([data-panel="editor"]) .hud-slots) {
@@ -479,7 +479,7 @@
   }
   .palette {
     display: grid;
-    /* 3 sütun: iki yan sütun arasındaki 168 dp kalan genişliğe sığar (320 dp ekran), yan düğmelere taşmaz. */
+    /* 3 columns: fits the remaining 168 dp between the two side columns (320 dp screen) without spilling onto the side buttons. */
     grid-template-columns: repeat(3, 48px);
     gap: 8px;
     justify-content: center;

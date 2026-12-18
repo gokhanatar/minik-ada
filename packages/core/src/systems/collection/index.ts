@@ -7,31 +7,31 @@ import { internId } from "../../shared/id-table";
 import { SEEN_SETS, achievementDef, achievementProgress, foundIds, lockedEntries, pageDef, pageProgress, stateOf } from "./read";
 
 /**
- * Ada Defteri (docs/26): koleksiyon girdileri, sayfa ödülü, başarımlar, Yaratımlar portfolyosu.
+ * Island Notebook (docs/26): collection entries, page rewards, achievements, Creations portfolio.
  *
- * İşaretleme tepki kuralıyla yapılır (docs/46 §3.5): işlemin olaylarından `collection.mark`
- * türetilir; günlükte yalnızca kök komut durduğu için yeniden oynatma aynı işaretleri üretir.
+ * Marking is done by a reaction rule (docs/46 §3.5): `collection.mark` is derived from the transaction's
+ * events; since only the root command is in the journal, replay produces the same marks.
  *
- * Geri al kararı: işaret, CP benzersizlik kaydı (`uniqueSeen`, docs/46 §3.4) gibi aynı jestin
- * ters komutlarına girer. Geri al "hiç olmamış say" demektir; işaret kalsaydı yerleştir -> geri
- * al ile malzeme harcamadan sayfa doldurulabilirdi. docs/26 §3.2-1 ("kaldırılsa da işli kalır")
- * kaldırma/saklama içindir ve korunur: kaldırma işareti silmez. Ödülü alınmış sayfanın girdileri
- * geri alda da işli kalır (tamamlanan sayfa tamamlanmış kalır, §1.3); ters komut bunları atlar.
+ * Undo decision: like the CP uniqueness record (`uniqueSeen`, docs/46 §3.4), a mark goes into the inverse
+ * commands of the same gesture. Undo means "treat it as never happened"; if the mark stayed, place -> undo
+ * could fill a page without spending materials. docs/26 §3.2-1 ("stays marked even if removed")
+ * is about removing/storing and is preserved: removal does not erase a mark. Entries of a page whose reward
+ * was claimed stay marked on undo too (a completed page stays completed, §1.3); the inverse command skips them.
  *
- * Sayfa ve başarım ödülleri geri alınmaz (görev ödülü gibi, docs/46 §3.3). Kumar yok: RNG çağrılmaz.
+ * Page and achievement rewards are not undoable (like quest rewards, docs/46 §3.3). No gambling: the RNG is never called.
  */
 
 const PEARL = "cur.premium.inci_01";
 const MARK_MAX = 32;
 
-/** Olay -> işaretlenecek kimlik öneki (docs/26 §3.2). Para birimleri girdi değildir. */
+/** Event -> prefix of the ID to mark (docs/26 §3.2). Currencies are not entries. */
 const ON_PLACE = /^(deco|bld|item)\./;
 const ON_GRANT = /^res\./;
 const ON_CRAFT = /^rcp\./;
 const ON_TOKEN = /^item\./;
 const ON_PART = /^cpart\./;
 const ON_PET = /^pet\./;
-/** "Farklı" kümelerin tavanı (save-root `seen`). */
+/** Cap on the "distinct" sets (save-root `seen`). */
 const SEEN_MAX = 200;
 
 const Ids = z.object({ ids: z.array(ContentId).min(1).max(MARK_MAX) });
@@ -73,7 +73,7 @@ export const collectionMark: CommandHandler<Ids> = {
   },
 };
 
-/** Yalnızca ters komut. Alınmış sayfanın girdisi silinmez. */
+/** Inverse command only. An entry of a claimed page is not removed. */
 export const collectionUnmark: CommandHandler<Ids> = {
   type: "collection.unmark",
   schema: Ids,
@@ -96,7 +96,7 @@ export const collectionUnmark: CommandHandler<Ids> = {
   },
 };
 
-/** "Kaç kez" sayaçları (ör. tamamlanan ziyaretçi isteği). Ters komut aynı komutun eksisidir. */
+/** "How many times" counters (e.g. completed visitor requests). The inverse command is the negative of the same command. */
 export const collectionCount: CommandHandler<Count> = {
   type: "collection.count",
   schema: Count,
@@ -114,8 +114,8 @@ export const collectionCount: CommandHandler<Count> = {
 };
 
 /**
- * "Farklı" kümeler (fotoğraf konusu, kıyafet yuvası, davranış, parça türü, çizim): içerik kimliği olmayan
- * anahtarlar `collections.seen` altında tutulur. Ters komut eklenenleri geri alır (işaretle aynı gerekçe).
+ * "Distinct" sets (photo subject, outfit slot, behavior, part type, drawing): keys that are not
+ * content IDs are kept under `collections.seen`. The inverse command removes what was added (same reasoning as marks).
  */
 export const collectionSee: CommandHandler<See> = {
   type: "collection.see",
@@ -146,7 +146,7 @@ export const collectionSee: CommandHandler<See> = {
   },
 };
 
-/** Portfolyo başvurusu (docs/26 §3.5). `finished` tamamlanan yaratım sayacıdır; silme düşürmez. */
+/** Portfolio reference (docs/26 §3.5). `finished` is the completed creation counter; deletion does not decrement it. */
 export const collectionPortfolio: CommandHandler<Portfolio> = {
   type: "collection.portfolio",
   schema: Portfolio,
@@ -155,7 +155,7 @@ export const collectionPortfolio: CommandHandler<Portfolio> = {
   validate: () => null,
   apply(root, p) {
     const cur = stateOf(root).portfolio ?? { uids: [], finished: 0 };
-    // Aynı yaratımın yeniden bitirilmesi ikinci kez sayılmaz.
+    // Finishing the same creation again does not count a second time.
     if ((p.op === "add") === cur.uids.includes(p.uid)) return { root, events: [], inverse: [] };
     const uids = p.op === "add" ? [...cur.uids, p.uid] : cur.uids.filter((u) => u !== p.uid);
     const finished = Math.max(0, cur.finished + p.finished);
@@ -175,10 +175,10 @@ function rewardCommands(rewards: readonly { kind: string; id?: string; n?: numbe
   return out;
 }
 
-/** Bugün teslim edilebilen ödül türleri; kozmetik teslimi ilgili sistemler gelince eklenir. */
+/** Reward types that can be delivered today; cosmetic delivery is added once the relevant systems land. */
 const DELIVERABLE = new Set(["cp", "currency", "material"]);
 
-/** Sayfa ödülü (docs/26 §3.3 `ClaimCollectionPageCommand`). İkinci çağrı reddedilir; iz bırakmaz. */
+/** Page reward (docs/26 §3.3 `ClaimCollectionPageCommand`). A second call is rejected and leaves no trace. */
 export const collectionClaimPage: CommandHandler<ClaimPage> = {
   type: "collection.claimPage",
   schema: ClaimPage,
@@ -208,7 +208,7 @@ export const collectionClaimPage: CommandHandler<ClaimPage> = {
   },
 };
 
-/** Başarım ödülü: ulaşılmış ve alınmamış bütün kademeler tek dokunuşla alınır (yalnızca İnci). */
+/** Achievement reward: all reached and unclaimed tiers are claimed with one tap (Pearls only). */
 export const collectionClaimAchievement: CommandHandler<ClaimAch> = {
   type: "collection.claimAchievement",
   schema: ClaimAch,
@@ -237,16 +237,16 @@ export const collectionClaimAchievement: CommandHandler<ClaimAch> = {
 };
 
 /**
- * Tepki kuralı: ilk kez görülen girdileri işaretler, sayaçları ve portfolyoyu günceller.
- * Saf ve belirleyici (olay sırası + kök durum). İçerikte tanımı olmayan kimlik işaretlenmez.
- * Gelecek sistemlerin olayları docs/46 adlarıyla dinlenir: `creation.finished`, `discovery.found`, `record.found`, `minigame.caught`, `seed.found`, `card.finished`, `theme.applied`.
+ * Reaction rule: marks entries seen for the first time, updates counters and the portfolio.
+ * Pure and deterministic (event order + root state). An ID with no definition in content is not marked.
+ * Events from future systems are listened to by their docs/46 names: `creation.finished`, `discovery.found`, `record.found`, `minigame.caught`, `seed.found`, `card.finished`, `theme.applied`.
  */
 export const collectionReaction: Reaction = (root, events, ctx) => {
   const have = foundIds(root);
   const ids: string[] = [];
   const add = (raw: unknown, re: RegExp) => {
     if (typeof raw !== "string" || !re.test(raw)) return;
-    // Varyant, ailesinin girdisini işaretler (koleksiyon sayfaları aile bazındadır).
+    // A variant marks its family's entry (collection pages are per family).
     const id = ctx.content.get<{ variantOf?: string }>(raw)?.variantOf ?? raw;
     if (have.has(id) || ids.includes(id)) return;
     if (ctx.content.get(id) === undefined) return;
@@ -278,7 +278,7 @@ export const collectionReaction: Reaction = (root, events, ctx) => {
       case "craft.done":
         add(d["recipe"], ON_CRAFT);
         break;
-      // Parça edinme/giyme: tüm temel parçalar baştan sahip olunduğundan girdi ilk giyişte işlenir (docs/26 §3.2).
+      // Part acquire/wear: since all basic parts are owned from the start, the entry is marked on first wear (docs/26 §3.2).
       case "character.equipped":
         add(d["part"], ON_PART);
         if (d["part"] !== null) see("outfit_change", d["slot"]);
@@ -295,7 +295,7 @@ export const collectionReaction: Reaction = (root, events, ctx) => {
       case "pet.adopted":
         if (d["source"] !== "paid") add(d["pet"], ON_PET);
         break;
-      // Küçük içerik setleri (plak, balık/kabuk, tohum, keşif, ilham kartı, tema): üreten sistem olayı kimliği taşır.
+      // Small content sets (record, fish/shell, seed, discovery, Inspiration card, theme): the producing system's event carries the ID.
       case "discovery.found":
       case "record.found":
       case "minigame.caught":
@@ -304,7 +304,7 @@ export const collectionReaction: Reaction = (root, events, ctx) => {
       case "theme.applied":
         add(d["id"], ON_TOKEN);
         break;
-      // Parsel sırları: tür + o türün kaçıncı keşfi olduğu kimliği belirler (item.disc.wreck_01 ...).
+      // Parcel secrets: the type + which discovery of that type it is determine the ID (item.disc.wreck_01 ...).
       case "island.discoveryFound":
         if (typeof d["kind"] === "string" && typeof d["order"] === "number") add(`item.disc.${d["kind"]}_${String(d["order"]).padStart(2, "0")}`, ON_TOKEN);
         break;

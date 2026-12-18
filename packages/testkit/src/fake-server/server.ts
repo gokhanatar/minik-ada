@@ -15,14 +15,14 @@ import { compareVectors, mergeVectors, sErr, sOk, type SaveMeta, type ServiceRes
 import { FakeWorld, type FakeCaller, type WireOutcome } from "./fake-world";
 
 /**
- * Sahte (bellek içi) sunucu (docs/40 §3.12, plan §7.10): belge deposu + dosya deposu + çağrılabilir
- * uç noktalar. Senkron protokolünü (docs/40 §3.4–3.5) ve ziyaret yükünü AYNI `core` doğrulayıcısıyla
- * (`importIsland`) uygular; 1.5'te gerçek arka uç aynı sözleşme testlerinden geçer. Ağ kodu yoktur.
- * Güvenlik Kuralları modellenmez.
+ * Fake (in-memory) server (docs/40 §3.12, plan §7.10): document store + file store + callable
+ * endpoints. Implements the sync protocol (docs/40 §3.4–3.5) and the visit payload with the SAME `core` validator
+ * (`importIsland`); in 1.5 the real backend passes the same contract tests. There is no network code.
+ * Security Rules are not modeled.
  *
- * Çağrılabilir uç noktalar (`syncBegin`, `syncResolve`, `backupList/Restore`, `accountLink`) ham (`unknown`) yük alır ve
- * gerçek sunucuyla AYNI ortak tel sözleşmesine (`@minik/schema` sync-wire) göre ayrıştırır; bu yüzden istemci ile sunucu
- * arasındaki yük uyumsuzluğu sahte sunucuyla koşan normal testlerde de kırılır.
+ * The callable endpoints (`syncBegin`, `syncResolve`, `backupList/Restore`, `accountLink`) take a raw (`unknown`) payload and
+ * parse it against the SAME shared wire contract as the real server (`@minik/schema` sync-wire); so a payload mismatch between
+ * client and server also breaks the normal tests that run against the fake server.
  */
 
 export interface StoredSave {
@@ -51,30 +51,30 @@ export type PlanValidator = (bytes: Uint8Array) => { ok: boolean; reason?: strin
 
 export interface FakeServerOptions {
   content: ImportContent;
-  /** Sunucunun bildiği içerik sürümü (Functions dağıtımı). */
+  /** The content version the server knows (Functions deployment). */
   contentVersion: string;
-  /** Plan zarfı doğrulayıcısı (`core` blueprint içe aktarma doğrulayıcısı; istemciyle aynı fonksiyon). */
+  /** Blueprint envelope validator (the `core` blueprint import validator; the same function as the client). */
   planValidator?: PlanValidator;
-  /** `mixed` (varsayılan) | `kids`: sunucu `MINIK_AUDIENCE_MODE` karşılığı (ADR 0010). */
+  /** `mixed` (default) | `kids`: counterpart of the server's `MINIK_AUDIENCE_MODE` (ADR 0010). */
   audienceMode?: AudienceMode;
-  /** Plan yayını için asgari hesap yaşı (ms); verilmezse 7 gün (docs/33 §3.6). Sözleşme testleri `advanceTime` ile geçer. */
+  /** Minimum account age for Blueprint publishing (ms); 7 days if not given (docs/33 §3.6). Contract tests get past it with `advanceTime`. */
   planMinAgeMs?: number;
 }
 
 export const HISTORY_KEEP = 3;
 
 export class FakeServer {
-  /** Arıza enjeksiyonu (docs/40 §3.12). */
+  /** Fault injection (docs/40 §3.12). */
   readonly faults = { latency: 0, cutUploadAt: null as number | null, corruptDownload: false };
-  /** Uç nokta çağrı sayacı (Null/Local uygulamalarda 0 kalmalı). */
+  /** Endpoint call counter (must stay 0 in the Null/Local implementations). */
   calls = 0;
   private readonly players = new Map<string, PlayerDoc>();
-  /** Anahtar: yükleme yolu (`UploadTicket.uploadPath`). */
+  /** Key: the upload path (`UploadTicket.uploadPath`). */
   private readonly tickets = new Map<string, { playerId: string; deviceId: string; requestId: string; meta: SaveMeta; checksum: string }>();
   private readonly requests = new Map<string, ServiceResult<UploadOutcome>>();
   private readonly snapshots = new Map<string, Uint8Array>();
 
-  /** Hesap, onay, sosyal ve satın alma tarafı (aynı tel sözleşmesi, gerçek sunucu kurallarıyla). */
+  /** Account, consent, social and purchase side (same wire contract, with the real server rules). */
   readonly world: FakeWorld;
 
   constructor(private readonly o: FakeServerOptions) {
@@ -82,9 +82,9 @@ export class FakeServer {
   }
 
   /**
-   * Hesap/onay/sosyal/satın alma çağrıları (`accountLink`, `profileActivate`, `consent*`, `pairing*`, `parentCode*`,
-   * `friend*`, `visitRecord`, `sticker*`, `report`, `purchaseVerify`). Ham yük ortak şemayla ayrıştırılır; hata
-   * gerçek bağlayıcıyla AYNI sınıfta (`classifyWireError`) ve aynı nedenle (`fail()` kodu) döner.
+   * Account/consent/social/purchase calls (`accountLink`, `profileActivate`, `consent*`, `pairing*`, `parentCode*`,
+   * `friend*`, `visitRecord`, `sticker*`, `report`, `purchaseVerify`). The raw payload is parsed with the shared schema; errors
+   * come back in the SAME class as the real connector (`classifyWireError`) and with the same reason (`fail()` code).
    */
   async call(caller: FakeCaller, name: string, raw: unknown): Promise<WireOutcome> {
     await this.hop();
@@ -105,12 +105,12 @@ export class FakeServer {
     return d;
   }
 
-  /** Sunucudaki doğrulama: istemcinin kullandığı fonksiyonun aynısı. */
+  /** Validation on the server: the very same function the client uses. */
   validate(bytes: Uint8Array, expectKind: "island_full" | "island_snapshot"): ImportResult {
     return importIsland(bytes, { content: this.o.content, contentVersion: this.o.contentVersion, expectKind });
   }
 
-  // ---- Senkron (docs/40 §3.4) ----
+  // ---- Sync (docs/40 §3.4) ----
 
   async syncBegin(raw: unknown): Promise<ServiceResult<SyncBeginResponse>> {
     await this.hop();
@@ -119,11 +119,11 @@ export class FakeServer {
     const req = parsed.data;
     const d = this.doc(req.meta.playerId);
     const dev = d.devices.get(req.meta.deviceId);
-    // Geriye giden seq: cihaz kimliği yeniden üretilmeli (SYN-C12).
+    // seq went backwards: the device ID must be regenerated (SYN-C12).
     if (dev && req.meta.seq < dev.lastAckSeq) return sErr("denied", "seq_backwards");
     const cur = d.current;
     if (!cur) return sOk({ decision: "first", ticket: this.issue(req), downloadPath: null, server: null });
-    // Sunucudaki kayıt daha yeni içerikten: ne it ne çek; yerel oynanış sürer (SYN-C10).
+    // The save on the server is from newer content: neither push nor pull; local play continues (SYN-C10).
     if (compareContentVersion(cur.meta.contentVersion, req.appContentVersion) > 0) return sOk({ decision: "deferred", ticket: null, downloadPath: null, server: cur.meta });
     const order = compareVectors(req.meta.vv, cur.meta.vv);
     const download = `saves/${req.meta.playerId}/current.minik`;
@@ -135,7 +135,7 @@ export class FakeServer {
       case "ahead":
         return sOk({ decision: "ahead", ticket: this.issue(req), downloadPath: null, server: cur.meta });
       case "concurrent":
-        // Yerel dal yüklenir ve `conflict/` altına alınır (docs/40 §3.4 adım 5').
+        // The local branch is uploaded and kept under `conflict/` (docs/40 §3.4 step 5').
         return sOk({ decision: "concurrent", ticket: this.issue(req), downloadPath: download, server: cur.meta });
     }
   }
@@ -146,13 +146,13 @@ export class FakeServer {
     return ticket;
   }
 
-  /** Yükleme + `onSaveUploaded` tetikleyicisi: checksum -> kap -> şema -> makullük -> işlem içinde cmp. */
+  /** Upload + `onSaveUploaded` trigger: checksum -> container -> schema -> plausibility -> cmp inside a transaction. */
   async upload(uploadPath: string, bytes: Uint8Array): Promise<ServiceResult<UploadOutcome>> {
     await this.hop();
     const t = this.tickets.get(uploadPath);
     if (!t) return sErr("not_found", "ticket");
     const prev = this.requests.get(t.requestId);
-    if (prev) return prev; // aynı requestId iki kez -> tek terfi (SYN-C09)
+    if (prev) return prev; // same requestId twice -> a single promotion (SYN-C09)
     const received = this.faults.cutUploadAt !== null ? bytes.subarray(0, Math.min(this.faults.cutUploadAt, bytes.length)) : bytes;
     if (received.length !== t.meta.size) return sErr("invalid", "size", true);
     if (toHex(sha256(received)) !== t.checksum) return sErr("invalid", "checksum");
@@ -186,7 +186,7 @@ export class FakeServer {
     return r;
   }
 
-  /** Depolama okuması (`current`, `history/{seq}`, `conflict/{deviceId}-{seq}`). */
+  /** Storage read (`current`, `history/{seq}`, `conflict/{deviceId}-{seq}`). */
   async download(path: string): Promise<ServiceResult<Uint8Array>> {
     await this.hop();
     const out = this.read(path);
@@ -194,8 +194,8 @@ export class FakeServer {
   }
 
   /**
-   * Çatışma çözümü (docs/40 §3.5), gerçek `syncResolve` ile aynı anlam: `server` -> uzak dal kalır, yüklenmiş yerel dal
-   * `conflict/`'ta saklanır; `local` -> yüklenmiş yerel dal baş olur, eski `current` `conflict/`'a taşınır; `vv` birleşir.
+   * Conflict resolution (docs/40 §3.5), same meaning as the real `syncResolve`: `server` -> the remote branch stays, the uploaded
+   * local branch is kept in `conflict/`; `local` -> the uploaded local branch becomes head, the old `current` moves to `conflict/`; `vv` is merged.
    */
   async syncResolve(playerId: string, raw: unknown): Promise<ServiceResult<SyncResolveResponse>> {
     await this.hop();
@@ -218,14 +218,14 @@ export class FakeServer {
     return sOk({ seq: req.seq });
   }
 
-  /** Yedekler = `history` + `conflict` (kimlikler gerçek sunucuyla aynı: `history/{seq}`, `conflict/{deviceId}-{seq}`). */
+  /** Backups = `history` + `conflict` (IDs match the real server: `history/{seq}`, `conflict/{deviceId}-{seq}`). */
   async backupList(playerId: string): Promise<ServiceResult<BackupListResponse>> {
     await this.hop();
     const d = this.doc(playerId);
     return sOk({ items: [...d.history.map((s) => ({ id: `history/${s.meta.seq}`, meta: s.meta })), ...d.conflict.map((s) => ({ id: `conflict/${s.meta.deviceId}-${s.meta.seq}`, meta: s.meta }))] });
   }
 
-  /** Geri yükleme: dosyaları DEĞİŞTİRMEZ, yalnızca indirme yolunu verir (istemci doğrulayıp yeni baş olarak iter). */
+  /** Restore: does NOT change files, only returns the download path (the client validates and pushes it as the new head). */
   async backupRestore(playerId: string, raw: unknown): Promise<ServiceResult<BackupRestoreResponse>> {
     await this.hop();
     const parsed = BackupRestoreRequest.safeParse(raw);
@@ -241,7 +241,7 @@ export class FakeServer {
     return c ? `saves/${playerId}/conflict/${c[1]}-${c[2]}.minik` : null;
   }
 
-  /** Depolama yolundan dosya (Storage okuması): `current`, `history/{seq}`, `conflict/{deviceId}-{seq}`. */
+  /** A file from a storage path (Storage read): `current`, `history/{seq}`, `conflict/{deviceId}-{seq}`. */
   read(path: string): Uint8Array | null {
     const m = /^saves\/([^/]+)\/(current\.minik|history\/(\d+)\.minik|conflict\/([0-9a-f-]{36})-(\d+)\.minik)$/.exec(path);
     if (!m) return null;
@@ -262,9 +262,9 @@ export class FakeServer {
     return { current: d.current, history: d.history, conflict: d.conflict, device: (id) => d.devices.get(id) };
   }
 
-  // ---- Ziyaret yükü (plan §7.10: `.minik` = ziyaret yükünün aynısı) ----
+  // ---- Visit payload (plan §7.10: `.minik` = identical to the visit payload) ----
 
-  /** Yalnızca `island_snapshot` kabul edilir: özel ilerleme (`PRIV`) sunucuya ziyaret yükü olarak çıkmaz. */
+  /** Only `island_snapshot` is accepted: private progress (`PRIV`) never goes to the server as a visit payload. */
   async putIslandSnapshot(playerId: string, bytes: Uint8Array): Promise<ServiceResult<{ quarantined: number }>> {
     await this.hop();
     const res = this.validate(bytes, "island_snapshot");
@@ -279,7 +279,7 @@ export class FakeServer {
     return b ? sOk(b.slice()) : sErr("not_found");
   }
 
-  // ---- Plan yayını doğrulaması (docs/30 §3.6; aynı doğrulayıcı sunucuda) ----
+  // ---- Blueprint publishing validation (docs/30 §3.6; the same validator on the server) ----
 
   async validatePlan(bytes: Uint8Array): Promise<ServiceResult<void>> {
     await this.hop();

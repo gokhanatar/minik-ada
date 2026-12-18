@@ -1,21 +1,21 @@
 /**
- * Silme bildirimi (docs/33 s3.12): "her koleksiyon ve Storage yolu icin silme adimi `deletionManifest`
- * listesinde tanimlidir. Yeni koleksiyon eklendiginde listeye eklenmezse CI kural testi kirilir."
- * `test/deletion-manifest.test.ts` firestore.rules icindeki her kok koleksiyonun burada bulundugunu denetler.
+ * Deletion manifest (docs/33 s3.12): "the deletion step for every collection and Storage path is defined in the `deletionManifest`
+ * list. If a new collection is added and not added to the list, the CI rules test breaks."
+ * `test/deletion-manifest.test.ts` checks that every root collection in firestore.rules is present here.
  */
 
 export type CollectionPolicy =
-  /** `players/{pid}` altindaki her sey (alt koleksiyonlar dahil). */
+  /** Everything under `players/{pid}` (subcollections included). */
   | { kind: "player-tree" }
-  /** Kok koleksiyonda belge kimligi playerId. */
+  /** Document ID in the root collection is the playerId. */
   | { kind: "doc-by-player" }
-  /** Belgeler alan degeri playerId olanlar (birden cok alan olabilir). */
+  /** Documents whose field value is the playerId (there may be several fields). */
   | { kind: "by-field"; fields: readonly string[] }
-  /** Hesap kapsaminda (`accounts/{uid}` agaci). */
+  /** In account scope (the `accounts/{uid}` tree). */
   | { kind: "account-tree" }
-  /** Yasal/guvenlik saklama: silinmez, kimlik alanlari silinir veya sure sonunda temizlik isi kaldirir. */
+  /** Legal/safety retention: not deleted; identity fields are deleted or the cleanup job removes it at the end of the period. */
   | { kind: "retained"; reason: string }
-  /** Kisi verisi icermez (TTL'li teknik belge veya genel yapilandirma). */
+  /** Contains no personal data (a technical document with TTL or general configuration). */
   | { kind: "exempt"; reason: string };
 
 export const COLLECTION_POLICY: Readonly<Record<string, CollectionPolicy>> = {
@@ -31,7 +31,7 @@ export const COLLECTION_POLICY: Readonly<Record<string, CollectionPolicy>> = {
   reactions: { kind: "by-field", fields: ["fromPlayerId", "toPlayerId"] },
   visits: { kind: "by-field", fields: ["visitorId", "hostId"] },
   publishedBlueprints: { kind: "by-field", fields: ["ownerId"] },
-  /** Vitrin ogesi (tepki alt koleksiyonu `stickers` dahil); baskasinin ogesine biraktigi cikartmalar `purgePlayer` icinde silinir. */
+  /** Showcase item (including the reaction subcollection `stickers`); stickers left on someone else's item are deleted in `purgePlayer`. */
   showcaseEntries: { kind: "by-field", fields: ["ownerId"] },
   reports: { kind: "retained", reason: "guvenlik: 1 yil (docs/33 s4), temizlik isi kaldirir" },
   moderationQueue: { kind: "retained", reason: "karar kaydi; icerik kimligi anonimlesir" },
@@ -45,7 +45,7 @@ export const COLLECTION_POLICY: Readonly<Record<string, CollectionPolicy>> = {
   config: { kind: "exempt", reason: "uzaktan yapilandirma, kisi verisi yok" },
 };
 
-/** Oyuncu basina Storage onekleri; plan dosyalari plan belgesi uzerinden ayrica silinir. */
+/** Storage prefixes per player; blueprint files are deleted separately via the blueprint document. */
 export function playerBlobPrefixes(playerId: string): string[] {
   return [`saves/${playerId}/`, `snapshots/${playerId}/`, `review/${playerId}/`, `plans-incoming/${playerId}/`, `showcase-incoming/${playerId}/`];
 }

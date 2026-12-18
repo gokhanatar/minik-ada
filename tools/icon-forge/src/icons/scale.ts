@@ -1,9 +1,9 @@
-// Ölçekle (docs/35 §3.14 #41)
+// Scale (docs/35 §3.14 #41)
 import { accent, clay, kblok, line, part, shiftRecipe } from "../grammar/motifs.ts";
 import { arrow, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.edit.scale",

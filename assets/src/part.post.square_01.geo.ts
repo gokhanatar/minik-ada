@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Kare kolon: pahlı kare gövde; başlık yok / taban + başlık / geniş kare başlık. Yükseklik ve
-// kesit tutamaçlı.
+// Square column: chamfered square shaft; capital none / base + capital / wide square capital.
+// Height and section have handles.
 export default defineRecipe({
   id: "part.post.square_01",
   kitVer: 1,

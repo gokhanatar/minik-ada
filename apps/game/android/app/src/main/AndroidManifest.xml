@@ -3,10 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      İzin listesi kapalıdır (docs/42, docs/64): yalnızca INTERNET (WebView yerel içerik; ağ isteği
-      yapılmaz), com.android.vending.BILLING (Play Billing) ve VIBRATE (dokunsal geri bildirim).
-      Kütüphanelerin birleştirmeye soktuğu başka izinler aşağıda kaldırılır;
-      scripts/check-android-permissions.mjs birleşmiş manifesti denetler.
+      The permission list is closed (docs/42, docs/64): only INTERNET (WebView local content; no network
+      requests are made), com.android.vending.BILLING (Play Billing) and VIBRATE (haptic feedback).
+      Any other permissions that libraries pull into the merge are removed below;
+      scripts/check-android-permissions.mjs audits the merged manifest.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="com.android.vending.BILLING" />

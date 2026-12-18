@@ -1,4 +1,4 @@
-// Q4 renk körü (Machado) + Q5 zemin karşıtlığı.
+// Q4 color blindness (Machado) + Q5 background contrast.
 import { contrastRatio, deltaE2000, hexToRgb, luminance, rgbToLab, simulate, type RGB, type Vision } from "../grammar/color.ts";
 import { BACKGROUNDS, ramp, resolve, SIGNAL, type BackgroundId } from "../grammar/palette.ts";
 import type { Part, Recipe } from "../recipe.ts";
@@ -21,7 +21,7 @@ export interface AdjPair {
 
 export interface ColorBlind {
   id: string;
-  /** Birbirine değen (boşlukla ayrılmamış) farklı renkli parça çiftleri */
+  /** Pairs of differently colored parts that touch each other (not separated by a gap) */
   pairs: AdjPair[];
   minDeltaE: number;
   pass: boolean;
@@ -71,14 +71,14 @@ function overlaps(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
- * Q4 ikon içi: dış kontur olmadığından (docs/35 §3.9) birbirine değen iki parça ya ton farkıyla
- * ya da >= 1.5 birim boşlukla ayrılmalıdır. Boşluksuz değen çiftlerin ana tonları normal + 3 renk körü
- * simülasyonunda CIEDE2000 >= 15 olmalı.
+ * Q4 within an icon: since there is no outer outline (docs/35 §3.9), two touching parts must be separated either
+ * by a tone difference or by a gap of >= 1.5 units. For pairs touching with no gap, the base tones must have
+ * CIEDE2000 >= 15 in normal vision and in all 3 color-blind simulations.
  */
 export function colorBlind(r: Recipe): ColorBlind {
   const parts = r.parts.filter((p) => !p.hidden);
   const masks = parts.map((p) => partMask(r, p));
-  // Üstteki parçanın kapladığı (ve boşluk açtığı) alan alttakinden düşülür: yalnız görünen sınırlar ölçülür.
+  // The area covered (and cut out) by the upper part is subtracted from the lower one: only visible boundaries are measured.
   const cover = parts.map((p, k) => dilate(masks[k] as Uint8Array, p.gap ?? 0));
   const visible = (i: number, except: number): Uint8Array => {
     let v = masks[i] as Uint8Array;
@@ -113,7 +113,7 @@ export interface StatePair {
   pass: boolean;
 }
 
-/** Durum renk çiftleri: palet düzeyi ölçüm (docs/35 §3.2 işaret renkleri). */
+/** Status color pairs: palette-level measurement (docs/35 §3.2 signal colors). */
 export function statePairs(): StatePair[] {
   const ks = Object.keys(SIGNAL) as (keyof typeof SIGNAL)[];
   const out: StatePair[] = [];
@@ -131,9 +131,9 @@ export function statePairs(): StatePair[] {
 }
 
 export const Q5 = {
-  /** Koyu zeminlerde ana kütle (en açık çeyrek) karşıtlığı */
+  /** Contrast of the main mass (lightest quartile) on dark backgrounds */
   minContrast: 3,
-  /** Açık zeminlerde: medyan renk farkı ve en koyu çeyrek karşıtlık tabanı (pastel palet istisnası) */
+  /** On light backgrounds: median color difference and the darkest quartile contrast floor (pastel palette exception) */
   lightMinDeltaE: 15,
   lightMinContrast: 1.5,
   quantile: 0.25,

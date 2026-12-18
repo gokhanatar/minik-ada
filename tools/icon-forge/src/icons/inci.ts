@@ -1,9 +1,9 @@
-// İnci rozeti (docs/35 §3.14 #189; aile 1 render'ı gelene kadar aynı dilde 2B ikon)
+// Pearls badge (docs/35 §3.14 #189; a 2D icon in the same language until the family 1 render arrives)
 import { clay, paper, parilti, part, shiftRecipe } from "../grammar/motifs.ts";
 import { disc, dome } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.cur.inci",

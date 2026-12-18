@@ -6,9 +6,9 @@ import { buildMeView, DEFAULT_PARTS, outfitInput, type MeViewData } from "./view
 import { createMeSource, type MeSourceImpl } from "./source";
 
 /**
- * Ben paneli özelliği (docs/66 İP-05): Ben düğmesi `me` panelini argümansız açar; bu özellik
- * açılışı yakalayıp paneli görünüm kaynağıyla (`source`) yeniden açar. Kaynak kayıttan görünüm
- * üretir, parça/kıyafet küçük resimlerini ekran dışı önizleme sahnesinde pişirir.
+ * Me panel feature (docs/66 İP-05): the Me button opens the `me` panel without arguments; this feature
+ * intercepts the open and reopens the panel with the view source (`source`). The source produces the view
+ * from the save and bakes part/outfit thumbnails in an offscreen preview scene.
  */
 
 const LOOK_PX = 256;
@@ -17,7 +17,7 @@ const PART_PX = 160;
 let offs: Array<() => void> = [];
 let baker: ThumbBaker | null = null;
 
-/** Parça küçük resmi: başlangıç görünümü + o parça (slot odaklı kamera). */
+/** Part thumbnail: starting look + that part (slot-focused camera). */
 function partInput(ctx: GameContext, id: string): { input: OutfitInput; slot: Slot } | null {
   const def = ctx.content.get<PartDef>(id);
   if (!def) return null;
@@ -43,7 +43,7 @@ function mount(ctx: GameContext): void {
       const k = v.outfits[i]?.thumb;
       if (k) looks.set(k, outfitInput(root, ctx.content, o));
     });
-    // Ayna önce pişsin (giyim değişince hemen görünen).
+    // Bake the mirror first (it is visible right away when the outfit changes).
     const mi = looks.get(v.mirror);
     if (mi) b.request(v.mirror, mi, "full", LOOK_PX, true);
     return v;
@@ -67,10 +67,10 @@ function mount(ctx: GameContext): void {
   offs.push(
     ctx.loop.onFrame(() => b.pump()),
     ctx.ui.onEvent((e) => {
-      // Gardırop kapanınca seçimler hemen diske (kıyafet komutları "önemli" değildir, tampon beklemesin).
+      // When the wardrobe closes, choices go to disk immediately (outfit commands are not "important"; do not wait in the buffer).
       if (e.type === "panel.closed" && e.id === "me") void ctx.services.save.flush();
       if (e.type !== "panel.opened" || e.id !== "me" || e.args["source"]) return;
-      // Hiç kıyafet kaydı yoksa başlangıç görünümü kayda yazılır: ilk seçimde saç/ayakkabı kaybolmasın.
+      // If there is no outfit entry at all, the starting look is written to the save: so hair/shoes are not lost on the first choice.
       if (!ctx.store.getRoot().character.current) {
         const commands = Object.entries(DEFAULT_PARTS)
           .filter(([, id]) => ctx.content.get(id))
@@ -84,7 +84,7 @@ function mount(ctx: GameContext): void {
     }),
     () => source.dispose(),
   );
-  // Gardırop açılmadan önce şerit resimleri ısınsın (ilk açılışta boş karo görünmesin).
+  // Warm up the strip images before the wardrobe opens (so empty tiles do not show on first open).
   for (const s of source.view().slots) thumb(s.thumb);
 }
 

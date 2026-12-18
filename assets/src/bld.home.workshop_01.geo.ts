@@ -24,7 +24,7 @@ import {
 
 const ID = "bld.home.workshop_01";
 
-/** Dev tokmak: sap + yuvarlak kafa (atölyenin imzası). Taban pos.y'de, yatay yatar. */
+/** Giant mallet: handle + round head (the workshop's signature). Base at pos.y, lies horizontally. */
 function mallet(g: BuildCtx, handle: C, head: C, pos: Vec3, s = 1, yaw = 0): Mesh {
   const m = g.merge(
     g.at(g.paint(g.capsule(0.035 * s, 0.5 * s), handle), [0.12 * s, 0.07 * s, 0], [0, 0, 90]),
@@ -33,7 +33,7 @@ function mallet(g: BuildCtx, handle: C, head: C, pos: Vec3, s = 1, yaw = 0): Mes
   return g.at(m, pos, [0, yaw, 0]);
 }
 
-/** Çalışma tezgâhı (0.65 m), üstünde tahta ve aletler. */
+/** Workbench (0.65 m) with a board and tools on top. */
 function workbench(g: BuildCtx, len: number, top: C, leg: C, tool: C, metal: C, pos: Vec3, yaw = 0): Mesh {
   const lx = len / 2 - 0.12;
   const m = g.merge(
@@ -48,7 +48,7 @@ function workbench(g: BuildCtx, len: number, top: C, leg: C, tool: C, metal: C, 
   return g.at(m, pos, [0, yaw, 0]);
 }
 
-/** Kütük istifi (piramit), kesitler öne bakar. */
+/** Log pile (pyramid), cut ends facing front. */
 function logPile(g: BuildCtx, bark: C, pos: Vec3, len = 0.9, rows = 3): Mesh {
   const r = 0.11;
   const parts: Mesh[] = [];
@@ -62,9 +62,10 @@ function logPile(g: BuildCtx, bark: C, pos: Vec3, len = 0.9, rows = 3): Mesh {
   return g.merge(...parts);
 }
 
-// Atölye (docs/11 §3.7, plan §3.4 örneği): L1 tenteli açık tezgâh -> L2 alet duvarı, yarım çatı ->
-// L3 çatılı, kapılı, bacalı atölye -> L4 A marangoz (kütük istifi, daire testere) / B demirci (örs,
-// körük, taş baca) -> L5 iki katlı usta atölyesi, vinç kolu, tabela.
+// Workshop (docs/11 §3.7, example from plan §3.4): L1 open bench with an
+// awning -> L2 tool wall, half roof -> L3 roofed workshop with a door and
+// chimney -> L4 A carpenter (log pile, circular saw) / B blacksmith (anvil,
+// bellows, stone chimney) -> L5 two-story master workshop, crane arm, sign.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -95,7 +96,7 @@ export default defineRecipe({
     let path: Part;
 
     if (L === 1) {
-      // açık tezgâh, dört direkli eğik tente, yanında kalas ve kütük tabure
+      // open bench, sloped awning on four posts, plank and log stool beside it
       parts.push(
         workbench(g, 1.6, woodLt, wood, plank, metal, [0.1, Y0, -0.35]),
         ...[[-0.9, -1.0], [1.1, -1.0], [-0.9, 0.45], [1.1, 0.45]].map(([x, z], i) => box(g, [0.1, i < 2 ? 2.25 : 1.95, 0.1], wood, [x!, Y0, z!], g.P1)),
@@ -109,7 +110,7 @@ export default defineRecipe({
       pts.push(pt("work_1", "work", [0.1, Y0, 0.4], 180));
       path = pathStones(g, plank, DX, 1.2, 0.85, 2);
     } else if (L === 2) {
-      // arkada alet duvarı (asılı testere, çekiç, anahtar), öne eğik yarım çatı, iki tezgâh
+      // tool wall at the back (hanging saw, hammer, wrench), half roof sloping forward, two benches
       const wz = -1.05;
       parts.push(
         box(g, [2.8, 2.25, 0.22], woodLt, [-0.05, Y0, wz], g.P2),
@@ -128,7 +129,8 @@ export default defineRecipe({
       pts.push(pt("work_1", "work", [-0.35, Y0, 0.25], 180), pt("work_2", "work", [0.75, Y0, 0.2], 90));
       path = pathStones(g, plank, DX, 1.2, 0.9, 2);
     } else {
-      // L3+: kapılı, alnı öne bakan çatılı atölye (L5'te iki kat), baca; sağ şerit L4 kanadına
+      // L3+: roofed workshop with a door and the gable facing front (two stories at L5), chimney;
+      // the right strip is left for the L4 wing
       const cx = -0.55, cz = -0.6, w = 2.5, d = 1.5;
       const h = L >= 5 ? 3.9 : 2.3;
       const fz = cz + d / 2;
@@ -137,7 +139,7 @@ export default defineRecipe({
         box(g, [w + 0.06, 0.4, d + 0.06], stone, [cx, Y0, cz], g.P2),
         gableRoof(g, d + 0.24, w + 0.3, 1.05, roof, [cx, Y0 + h - 0.06, cz], "z"),
         chimney(g, 0.36, 1.2, stone, stoneDk, [cx + 0.75, Y0 + h + 0.2, cz - 0.3]),
-        // iki kanatlı kapı ve çapraz kuşaklar
+        // double door and cross braces
         box(g, [0.46, 1.6, 0.1], wood, [DX - 0.24, Y0, fz], g.P1),
         box(g, [0.46, 1.6, 0.1], wood, [DX + 0.24, Y0, fz], g.P1),
         fine && rod(g, [DX - 0.42, Y0 + 0.2, fz + 0.06], [DX - 0.06, Y0 + 1.45, fz + 0.06], 0.03, goldDk),
@@ -147,7 +149,7 @@ export default defineRecipe({
         windowPane(g, 0.45, 0.55, pane, [cx + w / 2, Y0 + 0.9, cz], 90),
       );
       if (L >= 5) {
-        // ikinci kat: kuşak, iki pencere, kapı üstünde tokmaklı tabela; sol arkada vinç kolu
+        // second story: band, two windows, mallet sign above the door; crane arm at back left
         parts.push(
           box(g, [w + 0.06, 0.1, d + 0.06], wood, [cx, Y0 + 2.3, cz], g.P1),
           windowPane(g, 0.5, 0.55, pane, [-1.25, Y0 + 2.8, fz]),
@@ -155,7 +157,7 @@ export default defineRecipe({
           windowPane(g, 0.45, 0.55, pane, [cx + w / 2, Y0 + 2.8, cz], 90),
           box(g, [1.0, 0.42, 0.1], gold, [DX, Y0 + 1.86, fz + 0.06], g.P1),
           mallet(g, wood, metal, [DX + 0.02, Y0 + 1.95, fz + 0.16], 1.1, 0),
-          // vinç: direk, kol, ip, asılı sandık
+          // crane: post, arm, rope, hanging crate
           box(g, [0.16, 5.3, 0.16], wood, [-1.86, Y0, -1.2], g.P1),
           box(g, [0.14, 0.14, 2.3], wood, [-1.86, Y0 + 5.0, -0.2], g.P1),
           rod(g, [-1.86, Y0 + 4.2, -1.12], [-1.86, Y0 + 5.0, -0.3], 0.03, wood),
@@ -165,8 +167,8 @@ export default defineRecipe({
         pts.push(pt("look_1", "look", [-1.25, Y0, 1.25], 180));
       }
       if (S === 1) {
-        // marangoz: arkası kapalı kütük sundurması, çatısında dev daire testere tabelası, sehpada
-        // testere, önde kütük istifi
+        // carpenter: log shed closed at the back, giant circular-saw
+        // sign on its roof, saw on a stand, log pile in front
         parts.push(
           box(g, [0.1, 2.15, 0.1], wood, [0.85, Y0, -1.35], g.P1),
           box(g, [0.1, 2.15, 0.1], wood, [1.88, Y0, -1.35], g.P1),
@@ -187,7 +189,7 @@ export default defineRecipe({
         );
         pts.push(pt("work_3", "work", [1.4, Y0, 0.28], 180));
       } else if (S === 2) {
-        // demirci: taş ocak, yüksek taş baca, kızgın ağız, örs ve körük
+        // blacksmith: stone forge, tall stone chimney, glowing mouth, anvil and bellows
         parts.push(
           box(g, [1.15, 1.0, 1.0], stone, [1.38, Y0, -0.85], g.P2),
           box(g, [0.5, 0.32, 0.1], g.emit("warm"), [1.38, Y0 + 0.45, -0.34], g.P1),
@@ -202,7 +204,7 @@ export default defineRecipe({
         );
         pts.push(pt("work_3", "work", [1.35, Y0, 1.25], 180));
       } else {
-        // L3: dış tezgâh ve kütük istifi
+        // L3: outdoor bench and log pile
         parts.push(workbench(g, 1.05, woodLt, wood, plank, metal, [1.4, Y0, -0.6], 270), logPile(g, wood, [1.45, Y0, 0.75], 0.8, 2));
       }
       pts.push(

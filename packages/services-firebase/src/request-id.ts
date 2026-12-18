@@ -1,6 +1,6 @@
 /**
- * Idempotency anahtarı üretimi (docs/40 §3.10): `[A-Za-z0-9_-]{8,64}`. Bir MANTIKSAL işlem için bir kez üretilir ve aynı
- * işlemin yeniden denemesinde (yanıt kaybolduysa) aynen yeniden kullanılır; sunucu ilk sonucu döndürür.
+ * Idempotency key generation (docs/40 §3.10): `[A-Za-z0-9_-]{8,64}`. Generated once per LOGICAL operation and reused
+ * as is when the same operation is retried (if the response was lost); the server returns the first result.
  */
 export function newRequestId(tag: string): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;

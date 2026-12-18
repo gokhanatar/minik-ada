@@ -7,9 +7,9 @@ import { B, rigid } from "./skeleton";
 import { channelsOf, num, type PartDef } from "./types";
 
 /**
- * Şapka (docs/13 §3.5, §3.7): iç yüzey etkin kafa yüzeyidir (saç varsa sıkıştırılmış saç `c`,
- * yoksa ten). Kafa ızgarasında oturma düzleminin üstü şapka kabuğudur; kenar dudağı iç yüzeye
- * iner. Sınıf A bant kafa üstünden şerit, B kep + siper, C bere + ponpon, D geniş kenarlı.
+ * Hat (docs/13 §3.5, §3.7): the inner surface is the effective head surface (compressed hair `c` if there is hair,
+ * otherwise skin). On the head grid, everything above the seating plane is the hat shell; the edge lip drops
+ * to the inner surface. Class A is a band strip over the head, B cap + visor, C beanie + pom-pom, D wide brim.
  */
 
 const CLS = ["A", "B", "C", "D", "E"] as const;
@@ -29,7 +29,7 @@ export function seatOf(part: PartDef): Seat {
   return seat;
 }
 
-/** Şapkanın kafa ızgarasındaki kapsama alanı (>= 0 şapka altında). */
+/** Coverage field of the hat on the head grid (>= 0 under the hat). */
 export function hatField(seat: Seat): (u: number, v: number, p: RV3) => number {
   if (seat.cls === "A") {
     const bp = bandPlane(seat);
@@ -42,7 +42,7 @@ export function hatField(seat: Seat): (u: number, v: number, p: RV3) => number {
 
 export interface HatInfo {
   readonly seat: Seat;
-  /** Rijit parça köşe aralığı. */
+  /** Vertex range of the rigid part. */
   readonly topY: number;
 }
 
@@ -99,7 +99,7 @@ export function buildHat(part: PartDef, colors: readonly number[] | undefined, h
       );
     });
   }
-  // oturma halkası (kafa yüzeyinde düzlemle kesişim), sütun başına
+  // seating ring (intersection of the plane with the head surface), per column
   const N = detail ? 14 : 24;
   const ring: { v: number; u: number; p: V3; n: V3 }[] = [];
   for (let k = 0; k < N; k++) {
@@ -120,7 +120,7 @@ export function buildHat(part: PartDef, colors: readonly number[] | undefined, h
   };
   let topY = BODY.y.top + HAT_T + 3;
   if (seat.cls === "B") {
-    // siper: önde v 0.37..0.63 yayından ileri uzanan eğik levha
+    // visor: slanted plate extending forward from the front arc v 0.37..0.63
     const len = num(p, "visor", 24);
     const M = detail ? 6 : 12;
     const top: number[] = [], bot: number[] = [], outerT: number[] = [], outerB: number[] = [];
@@ -145,7 +145,7 @@ export function buildHat(part: PartDef, colors: readonly number[] | undefined, h
       acc.quad(bot[i]!, bot[i + 1]!, outerB[i + 1]!, outerB[i]!);
       acc.quad(outerT[i]!, outerT[i + 1]!, outerB[i + 1]!, outerB[i]!);
     }
-    // düğme
+    // button
     const tp = surface(s, 0, 0);
     ellipsoid(acc, vec.madd(tp.p, tp.n, inner(0, 0) + HAT_T + 1.2 + 1.2), [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [3, 1.6, 3], ch.B, w, 3, 8);
   }
@@ -160,7 +160,7 @@ export function buildHat(part: PartDef, colors: readonly number[] | undefined, h
   return { seat, topY };
 }
 
-/** Geniş kenarlı şapka: oturma halkasından yükselen tepe + bant + sarkık kenar. */
+/** Wide-brimmed hat: crown rising from the seating ring + band + drooping brim. */
 function buildBrimHat(seat: Seat, ring: { p0: V3; n: V3 }[], cA: number, cB: number, crownH: number, detail: 0 | 1, acc: MeshAcc, w: ReturnType<typeof rigid>): number {
   const N = ring.length;
   const sp = seatPlane(seat);
@@ -185,14 +185,14 @@ function buildBrimHat(seat: Seat, ring: { p0: V3; n: V3 }[], cA: number, cB: num
     }
     rows.push(row);
     if (r === 0 || Math.abs(height * t - 6.5) < height / K / 2) {
-      // bant sınırında renk keskin
+      // sharp color change at the band boundary
     }
   }
-  // tepe kapağı (hafif kubbe)
+  // crown cap (slight dome)
   const capC = acc.add(center(height + 2.2), sp.n, cA, w);
   for (let r = 0; r < K; r++) for (let k = 0; k < N; k++) acc.quad(rows[r]![k]!, rows[r]![(k + 1) % N]!, rows[r + 1]![(k + 1) % N]!, rows[r + 1]![k]!);
   for (let k = 0; k < N; k++) acc.tri(capC, rows[K]![k]!, rows[K]![(k + 1) % N]!);
-  // bant: tepenin tabanında hafif kabarık şerit
+  // band: slightly raised strip at the base of the crown
   const band: number[][] = [];
   for (const [h, out] of [
     [0.4, 0.2],
@@ -211,7 +211,7 @@ function buildBrimHat(seat: Seat, ring: { p0: V3; n: V3 }[], cA: number, cB: num
     band.push(row);
   }
   for (let r = 0; r < band.length - 1; r++) for (let k = 0; k < N; k++) acc.quad(band[r]![k]!, band[r]![(k + 1) % N]!, band[r + 1]![(k + 1) % N]!, band[r + 1]![k]!);
-  // kenar (siper): halkadan dışa, uçta sarkık
+  // brim: outward from the ring, drooping at the tip
   const brim = seat.brim!;
   const lv: [number, number, number][] = [
     [0, 0.6, 0],
@@ -243,17 +243,17 @@ function buildBand(seat: Seat, hair: HairModel, cA: number, cB: number, detail: 
   const half = seat.bandHalf ?? 4;
   const s = seg("head");
   const w = rigid(B.head);
-  // bant düzlemi içinde yön: x ve düzlem içi yukarı
+  // directions within the band plane: x and in-plane up
   const ex: V3 = [1, 0, 0];
   const ey = vec.norm(vec.cross(bp.n, ex));
   const N = detail ? 14 : 28;
   const pts: V3[] = [];
   const nrm: V3[] = [];
   const yMin = bandMinY();
-  // açı aralığı: bant iki ucu kulak üstü yüksekliğinde biter
+  // angle range: the band's two ends stop at the height of the top of the ears
   const angAt = (a: number): { p: V3; n: V3 } => {
     const dir = vec.norm(vec.add(vec.scale(ex, Math.cos(a)), vec.scale(ey, Math.sin(a))));
-    // düzlem içindeki ışın ile kafa yüzeyi kesişimi (ikiye bölme)
+    // intersection of an in-plane ray with the head surface (bisection)
     let lo = 0, hi = 120;
     for (let i = 0; i < 40; i++) {
       const m = (lo + hi) / 2;
@@ -283,7 +283,7 @@ function buildBand(seat: Seat, hair: HairModel, cA: number, cB: number, detail: 
     pts.push(q.p);
     nrm.push(q.n);
   }
-  // şerit: iç yüz yüzeye yaslı, kalınlık 3, genişlik 2*half (düzlem normali boyunca)
+  // strip: inner face resting on the surface, thickness 3, width 2*half (along the plane normal)
   const rows: number[][] = [[], [], [], []];
   for (let i = 0; i <= N; i++) {
     const p = pts[i]!, n = nrm[i]!;
@@ -302,7 +302,7 @@ function buildBand(seat: Seat, hair: HairModel, cA: number, cB: number, detail: 
   }
   for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) acc.quad(rows[j]![i]!, rows[j]![i + 1]!, rows[j + 1]![i + 1]!, rows[j + 1]![i]!);
   if (bow) {
-    // fiyonk: bandın sol üst tarafında iki yaprak + düğüm
+    // bow: two loops + knot on the upper left of the band
     const i = Math.round(N * 0.3);
     const p = pts[i]!, n = nrm[i]!;
     const c = vec.madd(p, n, 4.2);

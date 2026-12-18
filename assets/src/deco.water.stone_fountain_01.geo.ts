@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Taş havuzlu çeşme: dilimli geniş taş havuz, ortada sütun üstünde ikinci çanak, tepede fışkıran su.
+// Fountain with a stone basin: wide segmented stone basin, second
+// bowl on a column in the middle, water spouting from the top.
 export default defineRecipe({
   id: "deco.water.stone_fountain_01",
   kitVer: 1,

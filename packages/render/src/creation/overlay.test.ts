@@ -30,7 +30,7 @@ const part = (o: Partial<FlatPart> = {}): FlatPart => ({
   ...o,
 });
 
-/** Sol üst köşesi kırmızı (renk 5), gerisi saydam çizim. */
+/** A drawing whose top-left corner is red (color 5) and the rest transparent. */
 function dot(color = 5, x = 0, y = 0): string {
   const px = drawing.blankPixels();
   px[y * 64 + x] = color;
@@ -73,7 +73,7 @@ describe("baskı levhası ve desen", () => {
     const w = q.positions[6]! - q.positions[0]!;
     const h = q.positions[4]! - q.positions[1]!;
     expect(w).toBeCloseTo(h, 5);
-    // Karo 5: sütun 1, satır 1.
+    // Tile 5: column 1, row 1.
     for (let i = 0; i < 4; i++) {
       expect(q.uvs[i * 2]!).toBeGreaterThanOrEqual(0.25);
       expect(q.uvs[i * 2]!).toBeLessThanOrEqual(0.5);
@@ -91,7 +91,7 @@ describe("baskı levhası ve desen", () => {
     expect(o.colors[1]).toBeCloseTo(g / 255, 5);
     expect(o.colors[2]).toBeCloseTo(b / 255, 5);
     expect(o.colors[3]).toBe(1);
-    // Periyot 2 U = 0.125 m: komşu iki köşenin UV farkı = konum farkı / 0.125.
+    // Period 2 U = 0.125 m: UV difference between two neighboring vertices = position difference / 0.125.
     let seen = false;
     for (let t = 0; t < o.indices.length && !seen; t += 3) {
       const du = Math.abs(o.uvs[(t + 1) * 2]! - o.uvs[t * 2]!);
@@ -110,7 +110,7 @@ describe("baskı levhası ve desen", () => {
     const a = patternOverlay(local, { kind: 1, ch: 0, color: 20, size: 2, angle: 0 }, [1], 1)!;
     const b = patternOverlay(local, { kind: 1, ch: 0, color: 20, size: 2, angle: 2 }, [1], 1)!;
     expect(Array.from(a.uvs)).not.toEqual(Array.from(b.uvs));
-    // Çok kanallı parçada kanal 1 başka hücreyi ister: küp tek hücreli (kanal 0).
+    // On a multi-channel part, channel 1 wants another cell: the cube is single-cell (channel 0).
     expect(patternOverlay(local, { kind: 1, ch: 1, color: 20, size: 2, angle: 0 }, [1, 9], 2)).toBeNull();
     expect(patternOverlay({ ...local, indices: new Uint32Array(0) }, { kind: 1, ch: 0, color: 20, size: 2, angle: 0 }, [1], 1)).toBeNull();
   });
@@ -222,7 +222,7 @@ describe("Canlandır matematiği", () => {
     }
     expect(motionMatrix(o, 0, m("toggle"), frame, 1, 0, false)).toBe(false);
     motionMatrix(o, 0, m("toggle", 2, 2), frame, 1, 1, false);
-    // Menteşe sabit kalır, öbür uç 90 derece döner.
+    // The hinge stays fixed, the other end turns 90 degrees.
     expect(apply(o, [-0.5, 0, 0])[0]).toBeCloseTo(-0.5, 5);
     expect(apply(o, [0.5, 0, 0])[2]).toBeCloseTo(-1, 4);
   });

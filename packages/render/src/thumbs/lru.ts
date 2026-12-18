@@ -1,6 +1,6 @@
 /**
- * Küçük, bağımlılıksız LRU önbellek (küçük resimler ve pişmiş yaratımlar). Erişilen öğe sona
- * taşınır; sınır aşılınca en eski düşer ve `onEvict` çağrılır (ör. GPU kaynağı serbest bırakma).
+ * Small dependency-free LRU cache (thumbnails and baked creations). An accessed item moves to the end;
+ * when the limit is exceeded, the oldest drops and `onEvict` is called (e.g. to free a GPU resource).
  */
 export class LruCache<K, V> {
   private readonly map = new Map<K, V>();
@@ -26,7 +26,7 @@ export class LruCache<K, V> {
     return v;
   }
 
-  /** Erişim sırasını değiştirmeden bakar. */
+  /** Looks up without changing the access order. */
   peek(key: K): V | undefined {
     return this.map.get(key);
   }

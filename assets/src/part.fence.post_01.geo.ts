@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Çit direği: 3 U kare dikme; başlık düz / sivri / top. Yükseklik tutamaçlı. Dört yanda çit
-// parçaları için ray soketleri, altta pim.
+// Fence post: 3 U square upright; cap flat / pointed / ball. Height has a handle. Rail sockets on
+// all four sides for fence sections, pin at the bottom.
 export default defineRecipe({
   id: "part.fence.post_01",
   kitVer: 1,

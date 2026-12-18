@@ -1,12 +1,13 @@
 import { CELL_U } from "@minik/schema";
 
 /**
- * Otomatik köşe birleşimi (docs/16 §3.6, plan §13 madde 13). Birleşim **türetilir**: kayıtta yalnızca
- * parça durur; görünüm komşuluk maskesinden her çizimde aynı hesaplanır ve reçeteye `join`
- * parametresi + görsel yaw olarak verilir. Çarpışma ve kayıt değişmez.
+ * Automatic corner joining (docs/16 §3.6, plan §13 item 13). Joins are **derived**: only the piece is
+ * stored in the save; the look is computed identically on every draw from the neighbor mask and is
+ * passed to the recipe as the `join` parameter + a visual yaw. Collision and the save do not change.
  *
- * Maske bitleri (dünya, hücre komşusu): 1 = doğu (+x), 2 = kuzey (+z), 4 = batı (-x), 8 = güney (-z).
- * Reçete şekilleri kanonik yönde kurulur: uç {D}, düz {D, B}, köşe {D, K}, T {D, B, K}, artı hepsi.
+ * Mask bits (world, cell neighbors): 1 = east (+x), 2 = north (+z), 4 = west (-x), 8 = south (-z).
+ * Recipe shapes are built in canonical orientation: end {E}, straight {E, W}, corner {E, N},
+ * T {E, W, N}, cross all.
  */
 
 export const JOIN_PARAM = "join";
@@ -33,8 +34,8 @@ const CANON: Record<JoinShape, number> = {
 };
 
 /**
- * Maskeyi yaw kadar (saat yönü, yukarıdan) döndür. Core/Babylon formülünde (x' = x cos + z sin,
- * z' = z cos - x sin) 90 derece: doğu -> güney -> batı -> kuzey -> doğu.
+ * Rotate the mask by yaw (clockwise, seen from above). In the core/Babylon formula (x' = x cos + z sin,
+ * z' = z cos - x sin), 90 degrees: east -> south -> west -> north -> east.
  */
 export function rotateMask(mask: number, yaw: number): number {
   let m = mask & 15;
@@ -48,7 +49,7 @@ export function rotateMask(mask: number, yaw: number): number {
   return m;
 }
 
-/** Komşuluk maskesi -> şekil + görsel yaw (16 durum 6 şekle iner). Tekilde yaw null: kayıttaki yaw kalır. */
+/** Neighbor mask -> shape + visual yaw (16 cases reduce to 6 shapes). For a single piece yaw is null: the stored yaw stays. */
 export function joinShape(mask: number): { shape: JoinShape; yaw: number | null } {
   const m = mask & 15;
   if (m === 0) return { shape: JOIN_SINGLE, yaw: null };
@@ -61,9 +62,10 @@ export function joinShape(mask: number): { shape: JoinShape; yaw: number | null 
 }
 
 /**
- * Reçete çıktısı pivotu sınır kutusu merkezine alır (geo `normalizePivot`); kollu şekillerde
- * (uç hariç kutu simetrik değil) parça hücre merkezinden kayar. Kanonik kolların ucu yarım parça
- * boyunda (`halfLen`, m) olmalı: kol yönündeki sınır oraya oturtulur. Dönüş: yerel [dx, dz] (m).
+ * Recipe output centers the pivot on the bounding box (geo `normalizePivot`); for shapes with arms
+ * (where the box is asymmetric, except the end piece) the piece shifts from the cell center. The tips of
+ * the canonical arms must be half a piece long (`halfLen`, m): the bound along the arm is set there.
+ * Returns: local [dx, dz] (m).
  */
 export function joinOffset(shape: JoinShape, b: { min: readonly number[]; max: readonly number[] }, halfLen: number): [number, number] {
   if (shape === JOIN_SINGLE) return [0, 0];
@@ -72,7 +74,7 @@ export function joinOffset(shape: JoinShape, b: { min: readonly number[]; max: r
   return [axis(!!(m & JOIN_E), !!(m & JOIN_W), b.min[0]!, b.max[0]!), axis(!!(m & JOIN_N), !!(m & JOIN_S), b.min[2]!, b.max[2]!)];
 }
 
-/** Birleşebilen parça: kimlik (aile), konum (U), yaw. */
+/** A joinable piece: ID (family), position (U), yaw. */
 export interface JoinPiece {
   family: string;
   x: number;
@@ -83,12 +85,12 @@ export interface JoinPiece {
 
 const cellOf = (u: number) => Math.floor(u / CELL_U);
 const key = (cx: number, cz: number, y: number) => `${cx},${cz},${y}`;
-/** Parça hücre merkezinde ve dik açıdaysa birleşir; serbest konumlu/eğik parça tekil kalır. */
+/** A piece joins if it is at a cell center and at a right angle; a freely positioned/tilted piece stays single. */
 const aligned = (p: JoinPiece) => p.yaw % 90 === 0 && ((p.x % CELL_U) + CELL_U) % CELL_U === CELL_U / 2 && ((p.z % CELL_U) + CELL_U) % CELL_U === CELL_U / 2;
 
 /**
- * Komşuluk ızgarası: hücre + yükseklik -> aile kümesi. Aynı aile (ör. `fence`) ve aynı yükseklik
- * birleşir; farklı aileler yan yana durur.
+ * Neighbor grid: cell + height -> family set. The same family (e.g. `fence`) at the same height joins;
+ * different families stand side by side.
  */
 export class JoinGrid {
   private readonly cells = new Map<string, Set<string>>();
@@ -121,7 +123,7 @@ export class JoinGrid {
     return m;
   }
 
-  /** Parçanın şekli ve görsel yaw'ı (tekilde kayıttaki yaw). */
+  /** The piece's shape and visual yaw (the stored yaw for a single piece). */
   resolve(p: JoinPiece): { shape: JoinShape; yaw: number } {
     const j = joinShape(this.mask(p));
     return { shape: j.shape, yaw: j.yaw ?? p.yaw };

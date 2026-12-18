@@ -1,8 +1,8 @@
 /**
- * Ada Seviyesi eşikleri (plan §3.2, docs/24): iki bölgeli formül, tamsayıya yuvarlanmış.
- * CP(n) = 50 * n^1.8 (n <= 20); n > 20 için 1.097^(n-20) çarpanı. AS 1 = 0 CP.
- * İlk saat eğrisi (A13): AS 6 ve 7 eşikleri %6 ve %10 düşüktür; AS 8 ve sonrası değişmez.
- * Kesin katsayılar ekonomi simülatöründe kilitlenir; değişirse burası tek kaynaktır.
+ * Island Level thresholds (plan §3.2, docs/24): two-zone formula, rounded to integers.
+ * CP(n) = 50 * n^1.8 (n <= 20); for n > 20 a 1.097^(n-20) multiplier. AS 1 = 0 CP.
+ * First-hour curve (A13): the AS 6 and 7 thresholds are 6% and 10% lower; AS 8 and above are unchanged.
+ * Exact coefficients are locked in the economy simulator; if they change, this is the single source.
  */
 export const AS_MAX = 40;
 
@@ -17,7 +17,7 @@ export const AS_THRESHOLDS: readonly number[] = (() => {
   return t;
 })();
 
-/** Verilen CP ve sürüm tavanı için Ada Seviyesi. */
+/** Island Level for the given CP and version cap. */
 export function levelForCp(cp: number, cap = AS_MAX): number {
   let level = 1;
   for (let n = 2; n <= Math.min(cap, AS_MAX); n++) {

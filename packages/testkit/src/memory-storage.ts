@@ -1,15 +1,15 @@
 import { err, ok, type FileStat, type Storage, type StorageResult } from "@minik/core";
 
 /**
- * Bellek içi `Storage` + çökme modeli (docs/49 kayıt öldürme testleri).
+ * In-memory `Storage` + crash model (docs/49 save-kill tests).
  *
- * Kalıcılık modeli (kötümser):
- *  - `write`/`append` sync olmadan yalnızca "geçerli" görünümü değiştirir; çökmede kaybolur.
- *  - sync ile içerik kalıcı olur (yeni dosyanın adı dahil).
- *  - `rename` geçerli görünümde atomiktir; kalıcı olması için `syncDir` gerekir, yoksa çökmede geri döner.
- *  - `remove` hemen kalıcıdır (en kötü durum: silme geri gelmez).
- *  - `failAfter(n)`: n işlemden sonra süreç "ölür": o ve sonraki her çağrı istisna fırlatır.
- *  - `tornAppends`: çökmede sync edilmemiş ekleme verisinin rastgele öneki kalabilir (yarım yazılmış kayıt).
+ * Durability model (pessimistic):
+ *  - `write`/`append` without sync change only the "current" view; lost on a crash.
+ *  - sync makes the content durable (including the name of a new file).
+ *  - `rename` is atomic in the current view; it needs `syncDir` to be durable, otherwise it reverts on a crash.
+ *  - `remove` is durable immediately (worst case: a deletion never comes back).
+ *  - `failAfter(n)`: after n operations the process "dies": that call and every later call throws.
+ *  - `tornAppends`: on a crash a random prefix of unsynced appended data may remain (a half-written record).
  */
 
 export class ProcessDied extends Error {
@@ -63,7 +63,7 @@ export class MemoryStorage implements Storage {
     }
   }
 
-  /** Süreç çöktü ve yeniden başladı: yalnızca kalıcı olan kalır. */
+  /** The process crashed and restarted: only what is durable remains. */
   crash(): void {
     for (const pr of [...this.pendingRenames].reverse()) {
       const moved = this.files.get(pr.to);
@@ -156,7 +156,7 @@ export class MemoryStorage implements Storage {
     return ok(this.freeBytes);
   }
 
-  /** Test yardımcıları (işlem sayacına girmez). */
+  /** Test helpers (not counted by the operation counter). */
   peek(path: string): Uint8Array | undefined {
     return this.files.get(path)?.current;
   }

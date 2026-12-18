@@ -1,279 +1,279 @@
-# 52 — MVP (1.0) Kapsamı ve "Bitti" Tanımı
+# 52 — MVP (1.0) Scope and Definition of "Done"
 
-> Kapsam: 1.0 — bu dosya yalnızca 1.0'ı tanımlar. 1.1–1.2, 1.5, 1.6 için `docs/54`; 2.0 ve uzun vade için `docs/55`.
+> Scope: 1.0 — this file defines 1.0 only. See `docs/54` for 1.1–1.2, 1.5 and 1.6; `docs/55` for 2.0 and the long term.
 
-## 1. Amaç ve ilkeler
+## 1. Goal and principles
 
-- MVP = **1.0 = mağazada satılan, tamamen çevrimdışı çalışan oyun** (K0). "Prototip" değildir; dikey dilim (`docs/53`) kanıt, 1.0 üründür.
-- 1.0 çekirdek fanteziyi ("bana ait minik bir dünya") tek başına taşımalıdır: ada kur, karakterini giydir, kendi nesneni yarat, fotoğrafını paylaş. Bunlardan biri eksikse 1.0 çıkmaz.
-- Her özellik için brifin 83. bölümünün istediği beş alan verilir: **neden var, bağımlılık, geliştirme karmaşıklığı, oyuncu değeri, zorunlu mu**.
-- Karmaşıklık (K) ve oyuncu değeri (D) puanları `docs/59` §3.1 ölçütleriyle verilmiştir ve o dosyadaki değerlerle aynıdır.
-- Kapsam eklemesi ancak bir şey çıkarılarak yapılır (plan §11.2). Çıkarma sırası §3.5'te önceden bellidir; takvim sıkışınca tartışılmaz, uygulanır.
-- 1.0'da **olmayan** şeyler de kapsamın parçasıdır (§3.4): bir şeyi bilinçli olarak yapmamak, yarım yapmaktan iyidir.
+- MVP = **1.0 = the game sold in the store, running fully offline** (K0). It is not a "prototype"; the vertical slice (`docs/53`) is the proof, 1.0 is the product.
+- 1.0 must carry the core fantasy ("a tiny world of my own") on its own: build an island, dress your character, create your own objects, share a photo. If any of these is missing, 1.0 does not ship.
+- Every feature gets the five fields required by section 83 of the brief: **why it exists, dependencies, development complexity, player value, mandatory or not**.
+- Complexity (K) and player value (D) scores are assigned using the `docs/59` §3.1 criteria and match the values in that file.
+- Scope can only be added by removing something (plan §11.2). The cut order is fixed in advance in §3.5; when the schedule gets tight it is applied, not debated.
+- What is **not** in 1.0 is also part of the scope (§3.4): deliberately not doing something is better than doing it halfway.
 
-## 2. Kararlar
+## 2. Decisions
 
-| Karar | 1.0 kapsamına etkisi |
+| Decision | Effect on 1.0 scope |
 |---|---|
-| K0 | Sunucu, hesap, bulut kayıt, arkadaş, çevrim içi ziyaret yok. Yerine: işletim sistemi yedeği, `.minik` dışa/içe aktarma, plan kodu, gömülü örnek adalar. |
-| K1 | Yığın: TypeScript + Babylon.js + Svelte 5 + Capacitor. G1 geçmezse Godot 4; kapsam listesi değişmez. |
-| K3 | AS 1–25 (1.0 tavanı). Oyuncu seviyesi yok. |
-| K4, K11 | Sikke, İlham, İnci (yalnızca kazanılır), 10 malzeme, etkinlik jetonu. İnci ve yetkiler `wallet` modülünde izole. |
-| K5, K12 | Mağaza: yalnızca tüketilmeyen ürünler + Kurucu Paketi. StoreKit 2 ve Play Billing. Üçüncü taraf veri toplayan SDK yok. |
-| K13, K19 | Tüm modeller ve ikonlar koddan üretilir. Hazır kit, emoji, ikon fontu yok. |
-| K14, K18 | Hedef 4+. Oyun yazı okumadan oynanır. Yaş sorulmaz; herkes çocukmuş gibi korunur. |
-| K15 | Oyunda sıfır zamanlayıcı, sıfır bildirim. |
-| K16 | Gün/gece 40 dakikalık döngü + Gök Kadranı. |
-| K17 | Yalnızca Türkçe; i18n altyapısı eksiksiz. |
-| K20 | Temel yapı parçaları bedelsiz ve sınırsız; palet ilk günden tam; Serbest Atölye bedelsiz. |
+| K0 | No server, account, cloud save, friends or online visits. Instead: OS backup, `.minik` export/import, Blueprint codes, bundled sample islands. |
+| K1 | Stack: TypeScript + Babylon.js + Svelte 5 + Capacitor. If G1 fails, Godot 4; the scope list does not change. |
+| K3 | Island Level (AS) 1–25 (the 1.0 cap). No player level. |
+| K4, K11 | Coins (Sikke), Inspiration, Pearls (earned only), 10 materials, event tokens. Pearls and entitlements are isolated in the `wallet` module. |
+| K5, K12 | Store: non-consumable products + Founder's Pack only. StoreKit 2 and Play Billing. No third-party SDKs that collect data. |
+| K13, K19 | All models and icons are generated from code. No ready-made kits, emoji or icon fonts. |
+| K14, K18 | Target age 4+. The game is playable without reading. Age is not asked; everyone is protected as if they were a child. |
+| K15 | Zero timers and zero notifications in the game. |
+| K16 | 40-minute day/night cycle + Sky Dial. |
+| K17 | Turkish only; the i18n infrastructure is complete. |
+| K20 | Basic building parts are free and unlimited; the full palette is available from day one; Free Workshop is free. |
 
-## 3. Kurallar ve akışlar
+## 3. Rules and flows
 
-### 3.1 1.0 içerik miktarları
+### 3.1 1.0 content quantities
 
-| Kalem | Miktar | Kaynak |
+| Item | Quantity | Source |
 |---|---|---|
-| Parsel | başlangıç 4, 1.0 tavanı 22 (AS 25); ada alanı 48x48 hücre = 36 parsel baştan hazır (1.1: 26, 1.2: 30, 1.3: 33, 1.4: 36) | plan §3.1 |
-| Ada Seviyesi | AS 1–25 | plan §10.2 |
-| Bina | 16 bina x 5 seviye (L4'te uzmanlaşma) | plan §10.2; kesin liste §8 (`docs/10` ile aynı) |
-| Yapı parçası | 60 (ilkel + mimari) | plan §8 |
-| Dekor | 180 | plan §8 |
-| Karakter parçası | 120 (19 yuvanın tamamı dolu) | plan §8 |
-| Hayvan | 3 | plan §10.2 |
-| Tema | 2 | plan §3.9 |
-| Tarif | 40 | plan §8 |
-| Görev | 60 | plan §8 |
-| Etkinlik | 1 gömülü mevsim etkinliği + haftalık yaratıcı tema listesi | plan §3.11 |
-| NPC tipi | 8 | plan §10.2 |
-| Yaratım bütçesi | 40 -> 80 -> 150 parça; boyut kutusu 8x8x12 | plan §4.8 |
-| Yerel plan yuvası | 200 | plan §4.11 |
-| Örnek ada | §8'de önerilen sayı | plan §3.12 |
-| Dil | Türkçe (yayınlanan) + 4 sahte dil (yalnızca test) | plan §5.5 |
-| Mini oyun | 2 (balık, ritim) | plan §12 |
+| Parcels | 4 at start, 1.0 cap 22 (AS 25); island area of 48x48 cells = 36 parcels prepared up front (1.1: 26, 1.2: 30, 1.3: 33, 1.4: 36) | plan §3.1 |
+| Island Level | AS 1–25 | plan §10.2 |
+| Buildings | 16 buildings x 5 levels (specialization at L4) | plan §10.2; final list in §8 (same as `docs/10`) |
+| Building parts | 60 (primitive + architectural) | plan §8 |
+| Decor | 180 | plan §8 |
+| Character parts | 120 (all 19 slots filled) | plan §8 |
+| Animals | 3 | plan §10.2 |
+| Themes | 2 | plan §3.9 |
+| Recipes | 40 | plan §8 |
+| Quests | 60 | plan §8 |
+| Events | 1 bundled seasonal event + weekly creative theme list | plan §3.11 |
+| NPC types | 8 | plan §10.2 |
+| Creation budget | 40 -> 80 -> 150 parts; size box 8x8x12 | plan §4.8 |
+| Local Blueprint slots | 200 | plan §4.11 |
+| Sample islands | the number proposed in §8 | plan §3.12 |
+| Languages | Turkish (shipped) + 4 pseudo-languages (testing only) | plan §5.5 |
+| Mini-games | 2 (fishing, rhythm) | plan §12 |
 
-### 3.2 Özellik listesi (beş alan)
+### 3.2 Feature list (five fields)
 
-Sütunlar: **Neden var** | **Bağımlılık** (özellik kimliği, `docs/59`) | **K** = geliştirme karmaşıklığı 1–5 | **D** = oyuncu değeri 1–5 + tek cümle | **Zorunlu** = Evet / Hayır (kesme sırası numarasıyla, §3.5).
+Columns: **Why it exists** | **Dependencies** (feature ID, `docs/59`) | **K** = development complexity 1–5 | **D** = player value 1–5 + one sentence | **Mandatory** = Yes / No (with the cut order number, §3.5).
 
-**Temel**
+**Foundation**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| TM01 | Komut çekirdeği, değişmez durum, olay yolu, tamsayı koordinat | Her değişikliğin tek yazma yolu: geri al, kayıt günlüğü, analitik ve ileride senkron aynı mekanizmadan çıkar (K9). NaN/kayma sınıfını kökten keser (K8). | - | 3 | 5 — Oyuncu görmez; "hiçbir şey kaybolmaz, her şey geri alınır" hissinin kaynağı. | Evet |
-| TM02 | Kayıt sistemi | Oyuncu adasını asla kaybetmemeli. Atomik yazma, son 3 anlık görüntü, komut günlüğü, geçiş zinciri, tek nesne karantinası. | TM01, TM03, TM04 | 3 | 5 — Aylarca emek verilen adanın güvencesi. | Evet |
-| TM03 | İçerik şemaları, derleyici, doğrulayıcı | Yeni içerik = veri + varlık, kod değil (sütun 6). Hatalı içerik derlemede yakalanır. | - | 3 | 4 — Dolaylı: düzenli içerik güncellemesi ve bozuk öğe görmeme. | Evet |
-| TM04 | Platform arayüzleri ve web sahteleri | Oyun tarayıcıda tam oynanabilmeli ki otomatik test ve hızlı geliştirme döngüsü çalışsın. | - | 2 | 2 — Dolaylı: daha az hata. | Evet |
-| TM05 | Geometri kiti ve Geo Studio | Sanat ekibi yok (K13). Bütün modeller, LOD'lar, çarpışma kutuları ve ikonlar reçeteden üretilir. | TM03 | 5 | 5 — Oyunun bütün görünümü ve parçaların "tam oturması" buradan gelir. | Evet |
-| TM06 | İkon sistemi | İkon bu oyunun ana dilidir (K18, K19). Okumayan çocuk yalnızca ikonla oynar. | TM05 | 3 | 5 — Her düğme, her istek, her durum ikonla anlatılır. | Evet |
-| TM07 | i18n altyapısı, Türkçe paket, sahte diller | Metin koda gömülmez; sonradan dil eklemek yeniden yazım gerektirmez (K17). | TM03 | 3 | 3 — 1.0'da Türkçe oyuncu düzgün dizilmiş metin görür; sonraki dillerin ön koşulu. | Evet |
-| TM08 | Servis arayüzleri, Local/Null uygulamaları, sözleşme testleri | 1.0 kodunda "çevrim içi yok" varsayımı gömülü olmamalı (plan §7.10). 1.5'in bedelini bugünden düşürür. | TM01 | 2 | 2 — 1.0'da sıfır; 1.5'te hesabın, bulutun ve ziyaretin sorunsuz gelmesi. | Evet |
-| TM09 | Özellik bayrakları (yerel) | Dünya sekmesindeki kapalı alt sekmeler ve deneysel özellikler koddan silinmeden kapalı tutulur. | TM01 | 1 | 2 — Dolaylı. | Evet |
-| TM10 | Hata ayıklama menüsü, QA botları, sentetik ada üretici | Kapıların (G2, G4, G9) ölçüm araçları. Brif bölüm 97–98: üretim kalitesi için zorunlu. | TM01, TM12 | 3 | 1 — Yalnızca iç kullanım. | Evet |
-| TM11 | Yerel analitik tamponu, tanılama günlüğü, destek kodu | Cihazdan veri çıkmadığı için (K12) destek ve beta geri bildirimi yalnızca oyuncunun elle dışa aktardığı günlükle yapılır. | TM01, TM04 | 2 | 2 — Sorun yaşayan oyuncuya yardım edilebilmesi. | Evet |
-| TM12 | Chunk render, instancing, LOD, kalite profilleri | Min cihazda 5.000 nesnede 30 fps hedefi başka türlü tutmaz. | TM04, TM05 | 4 | 4 — Yoğun adada akıcılık; ısınmayan telefon. | Evet |
-| TM13 | Yaşam döngüsü, grafik bağlamı kurtarma, yetenek denetimi | Arka plana gidip dönen oyun siyah ekranla açılmamalı; desteklenmeyen cihaz çökme yerine net mesaj görmeli. | TM04, TM12 | 2 | 2 — Oyunun "bozuk" görünmemesi. | Evet |
+| TM01 | Command core, immutable state, event bus, integer coordinates | The single write path for every change: undo, save journal, analytics and future sync all come from the same mechanism (K9). Eliminates the NaN/drift class of bugs at the root (K8). | - | 3 | 5 — Invisible to the player; the source of the feeling that "nothing gets lost, everything can be undone". | Yes |
+| TM02 | Save system | The player must never lose their island. Atomic writes, last 3 snapshots, command journal, migration chain, single-object quarantine. | TM01, TM03, TM04 | 3 | 5 — The guarantee for an island built over months. | Yes |
+| TM03 | Content schemas, compiler, validator | New content = data + assets, not code (pillar 6). Broken content is caught at build time. | - | 3 | 4 — Indirect: regular content updates and never seeing broken items. | Yes |
+| TM04 | Platform interfaces and web fakes | The game must be fully playable in the browser so automated tests and a fast development loop work. | - | 2 | 2 — Indirect: fewer bugs. | Yes |
+| TM05 | Geometry kit and Geo Studio | There is no art team (K13). All models, LODs, collision boxes and icons are generated from recipes. | TM03 | 5 | 5 — The game's whole look and the "perfect fit" of parts come from here. | Yes |
+| TM06 | Icon system | Icons are this game's main language (K18, K19). A child who cannot read plays with icons alone. | TM05 | 3 | 5 — Every button, request and state is conveyed with icons. | Yes |
+| TM07 | i18n infrastructure, Turkish pack, pseudo-languages | Text is not embedded in code; adding a language later does not require a rewrite (K17). | TM03 | 3 | 3 — In 1.0 the Turkish player sees properly laid-out text; prerequisite for future languages. | Yes |
+| TM08 | Service interfaces, Local/Null implementations, contract tests | 1.0 code must not hard-code an "offline only" assumption (plan §7.10). Lowers the cost of 1.5 starting today. | TM01 | 2 | 2 — Zero in 1.0; in 1.5, accounts, cloud and visits arrive without trouble. | Yes |
+| TM09 | Feature flags (local) | Closed sub-tabs on the World tab and experimental features stay off without being deleted from the code. | TM01 | 1 | 2 — Indirect. | Yes |
+| TM10 | Debug menu, QA bots, synthetic island generator | Measurement tools for the gates (G2, G4, G9). Brief sections 97–98: mandatory for production quality. | TM01, TM12 | 3 | 1 — Internal use only. | Yes |
+| TM11 | Local analytics buffer, diagnostics log, support code | Because no data leaves the device (K12), support and beta feedback rely only on logs the player exports manually. | TM01, TM04 | 2 | 2 — Players who hit a problem can be helped. | Yes |
+| TM12 | Chunk rendering, instancing, LOD, quality profiles | The target of 30 fps with 5,000 objects on the min device cannot be met any other way. | TM04, TM05 | 4 | 4 — Smoothness on a busy island; a phone that does not overheat. | Yes |
+| TM13 | Lifecycle, graphics context recovery, capability check | A game returning from the background must not open to a black screen; an unsupported device should see a clear message instead of crashing. | TM04, TM12 | 2 | 2 — The game never looks "broken". | Yes |
 
-**Sunum**
+**Presentation**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| SN01 | Kamera | Minyatür/diorama hissinin kaynağı (dar FOV); parça hassasiyetinden tüm adaya kadar yakınlaşma. | TM12 | 3 | 5 — Her saniye kullanılır. | Evet |
-| SN02 | Jest durum makinesi | Kamera döndürürken kazara nesne taşımayı imkânsız kılar (plan §5.2). | SN01, TM04 | 3 | 5 — "Oyun beni dinliyor" hissi. | Evet |
-| SN03 | HUD ve bilgi mimarisi | 11 sekme yerine 4 düğme; yeni oyuncu yalnızca Kur ve Ben görür. | TM06, TM07 | 3 | 5 — Kaybolmadan her yere ulaşma. | Evet |
-| SN04 | Foto modu | Oyun doğal olarak paylaşılacak içerik üretmeli; kırpma gerekmemeli. | SN01 | 2 | 4 — Adayı en güzel haliyle gösterme. | Evet |
-| SN05 | Paylaşım kartı ve sistem paylaşım sayfası | Tek SDK olmadan tüm platformlara paylaşım; 1.0'ın tek "sosyal" yüzeyi. | SN04, TM04 | 2 | 4 — "Bunu ben yaptım" demenin yolu. | Evet |
-| SN06 | Ses sistemi | Oyuncak hissi (sütun 3): her yerleştirme malzemeye göre ses verir; katmanlı müzik tekrar yorgunluğunu önler. | TM03, TM04 | 3 | 4 — Dokunuşların tatmini; ayrıca okumayan çocuk için ikinci anlatım kanalı. | Evet |
-| SN07 | VFX ve canlılık detayları | Ada "yaşıyor" görünmeli: yaprak, su, kuş, konfeti. | TM12 | 2 | 3 — Boş dururken bile izlenen bir dünya. | Evet |
-| SN08 | Gün/gece döngüsü | Atmosfer + gece keşifleri + foto ışığı; gerçek saate bağlı değil (K16). | TM12 | 2 | 3 — Gün batımı ve tek tek yanan ışıklar. | Evet |
-| SN09 | Gök Kadranı | Kimse saatinden dolayı cezalandırılmaz: oyuncu zamanı seçer (K16). | SN08, BN01 | 1 | 3 — İstediği ışıkta oynama ve fotoğraf çekme. | Evet |
-| SN10 | Erişilebilirlik temeli | Metin ölçeği, renk körü güvenli durum ikonları, yüksek karşıtlık, azaltılmış hareket, el düzeni, tek parmak karşılıkları. | SN03 | 2 | 3 — Daha çok insanın oynayabilmesi; 4–6 yaş motor becerisi için de gerekli. | Evet |
-| SN11 | Metinsiz oynanabilirlik | K18: 4–6 yaş okuyamaz. Resimli istek, nokta/kavanoz miktar gösterimi, sesli yönlendirme, `empty` derleme. | TM06, SN03, SN06 | 3 | 5 — Okumayan çocuk tek başına oynar. | Evet |
-| SN12 | İlk 60 dakika öğretici akışı | Duvar yazısı olmadan, parmak hayaleti ve karakterin bizzat göstermesiyle öğretim (`docs/61`). | YL01, YR03, KR03, BN02, SN11 | 3 | 5 — İlk oturumda sık ödül ve ilk yaratım. | Evet |
+| SN01 | Camera | The source of the miniature/diorama feel (narrow FOV); zoom from part precision out to the whole island. | TM12 | 3 | 5 — Used every second. | Yes |
+| SN02 | Gesture state machine | Makes accidental object moves while rotating the camera impossible (plan §5.2). | SN01, TM04 | 3 | 5 — The feeling that "the game listens to me". | Yes |
+| SN03 | HUD and information architecture | 4 buttons instead of 11 tabs; a new player only sees Build and Me. | TM06, TM07 | 3 | 5 — Reaching everything without getting lost. | Yes |
+| SN04 | Photo mode | The game should naturally produce shareable content; no cropping needed. | SN01 | 2 | 4 — Showing the island at its best. | Yes |
+| SN05 | Share card and system share sheet | Sharing to every platform without a single SDK; 1.0's only "social" surface. | SN04, TM04 | 2 | 4 — The way to say "I made this". | Yes |
+| SN06 | Audio system | Toy feel (pillar 3): every placement sounds according to its material; layered music prevents repetition fatigue. | TM03, TM04 | 3 | 4 — Satisfying touches; also a second channel of communication for children who cannot read. | Yes |
+| SN07 | VFX and liveliness details | The island must look "alive": leaves, water, birds, confetti. | TM12 | 2 | 3 — A world worth watching even when idle. | Yes |
+| SN08 | Day/night cycle | Atmosphere + night discoveries + photo lighting; not tied to real time (K16). | TM12 | 2 | 3 — Sunsets and lights turning on one by one. | Yes |
+| SN09 | Sky Dial | Nobody is penalized for their clock: the player picks the time (K16). | SN08, BN01 | 1 | 3 — Playing and taking photos in the light they want. | Yes |
+| SN10 | Accessibility foundation | Text scale, color-blind-safe state icons, high contrast, reduced motion, handedness layout, single-finger equivalents. | SN03 | 2 | 3 — More people can play; also needed for the motor skills of ages 4–6. | Yes |
+| SN11 | Text-free playability | K18: ages 4–6 cannot read. Picture requests, dot/jar quantity display, audio guidance, `empty` build. | TM06, SN03, SN06 | 3 | 5 — A child who cannot read plays alone. | Yes |
+| SN12 | First 60 minutes tutorial flow | Teaching without walls of text, through the finger ghost and the character demonstrating in person (`docs/61`). | YL01, YR03, KR03, BN02, SN11 | 3 | 5 — Frequent rewards and a first Creation in the first session. | Yes |
 
-**Ada**
+**Island**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| AD01 | Ada ve parsel modeli, arazi görünümü | Oyunun sahnesi. | TM01, TM12 | 3 | 5 — "Benim adam". | Evet |
-| AD02 | Parsel genişleme, keşif işaretleri, kilometre taşı projeleri | İlerleme özgürlük açar: hangi komşu parselin açılacağını oyuncu seçer, ada şekli kişiye özgü olur. | AD01, EK01, EK07 | 2 | 4 — Sisin kalkması ve yeni boş alan. | Evet |
-| AD03 | Arazi boyama | Tema bölgeleri zeminden başlar; ucuz ve güvenli ilk arazi aracı. | AD01 | 2 | 3 — Yol, kumsal, karlı köşe. | Evet |
-| AD04 | Arazi yüksekliği, su, otomatik kenarlar | Düz ada tekdüzedir; 5 ayrık seviye imkânsız geometri üretmeden tepe ve gölet verir. | AD03, KR07, YL01 | 4 | 3 — Tepedeki ev, göletli bahçe. | Evet (ADR ile kesme adayı 3) |
-| AD05 | Bölge etiketleme | Tema bölgeleri sabit kodlanmaz; oyuncu alanı adlandırır, müzik/ambiyans değişir. | AD01, SN06 | 2 | 2 — "Burası benim Japon bahçem". | Hayır (3) |
-| AD06 | Tema (2 tema) | Zemin/ağaç/su/gök setini değiştirir; ilerlemeye dokunmaz. | AD01, TM03 | 2 | 3 — Tropik ile orman arasında seçim. | Evet |
-| AD07 | Hava ön ayarları | Atmosfer ve foto çeşitliliği; yağmur "vay" anı. | SN08 | 2 | 2 — İlk yağmur ve birikintiler. | Hayır (1) |
+| AD01 | Island and parcel model, terrain appearance | The game's stage. | TM01, TM12 | 3 | 5 — "My island". | Yes |
+| AD02 | Parcel expansion, discovery markers, milestone projects | Progress unlocks freedom: the player picks which neighboring parcel opens, so each island's shape is personal. | AD01, EK01, EK07 | 2 | 4 — The fog lifting and new empty space. | Yes |
+| AD03 | Terrain painting | Theme zones start from the ground; a cheap and safe first terrain tool. | AD01 | 2 | 3 — Paths, beaches, a snowy corner. | Yes |
+| AD04 | Terrain height, water, automatic edges | A flat island is monotonous; 5 discrete levels give hills and ponds without producing impossible geometry. | AD03, KR07, YL01 | 4 | 3 — A house on the hill, a garden with a pond. | Yes (cut candidate 3, via ADR) |
+| AD05 | Zone tagging | Theme zones are not hard-coded; the player names an area and the music/ambience changes. | AD01, SN06 | 2 | 2 — "This is my Japanese garden". | No (3) |
+| AD06 | Themes (2 themes) | Changes the ground/tree/water/sky set; does not affect progression. | AD01, TM03 | 2 | 3 — Choosing between tropical and forest. | Yes |
+| AD07 | Weather presets | Atmosphere and photo variety; rain as a "wow" moment. | SN08 | 2 | 2 — The first rain and puddles. | No (1) |
 
-**Yerleştirme**
+**Placement**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| YL01 | Yerleştirme doğrulayıcı, hayalet, çakışma matrisi | Geçersiz aday asla duruma yazılmaz; oyuncu "neden olmuyor"u renk + piktogram + sesle anlar. | TM01, AD01, SN02 | 4 | 5 — Yerleştirmenin kendisi. | Evet |
-| YL02 | Snap ve ızgara hibriti | Katı ızgara yaratıcılığı boğar, tam serbestlik hizalamayı zorlaştırır; öncelik sırası ikisini birleştirir. | YL01 | 3 | 5 — Parçaların "tık" diye oturması. | Evet |
-| YL03 | Kur modu: katalog, envanter, bağlamsal halka | Binlerce nesneyi resimle bulma; seçili nesnede tek halkada tüm eylemler. | YL01, SN03 | 3 | 5 — Aradığını bulma hızı. | Evet |
-| YL04 | Geri al / yinele | Brif bölüm 53: zorunlu. Denemek bedelsiz olmalı. | TM01 | 2 | 5 — Hata yapma korkusunun olmaması. | Evet |
-| YL05 | Geri Dönüşüm Kutusu, sakla/sil, onaylar | Tek yanlış dokunuşla büyük yaratım kaybolmamalı. | YL04, TM02 | 2 | 4 — Silinen şeyin geri gelmesi. | Evet |
-| YL06 | Çizgi-sürükle yerleştirme, otomatik köşe | Yol ve çiti tek tek koymak eziyettir. | YL02 | 3 | 4 — Bir sürüklemede çit. | Evet |
-| YL07 | Çoklu seçim, grup, hizala/dağıt | Bölge taşıma ve düzenli dizilim. | YL03 | 3 | 3 — 20 nesneyi tek harekette taşıma. | Hayır (5) |
-| YL08 | Detay Puanı bütçesi ve göstergesi | Performansın dürüst sınırı; ışık bütçesi dahil. | YL01, TM12 | 2 | 3 — Adanın neden "dolduğunu" anlama. | Evet |
-| YL09 | Günlük ada yedeği, adlandırılmış anlık yedek | "Bölgeyi temizle" pişmanlığının ve bozuk kaydın son çaresi. | TM02 | 1 | 4 — Dünkü adaya dönebilme. | Evet |
+| YL01 | Placement validator, ghost, overlap matrix | An invalid candidate is never written to state; the player understands "why it won't go" through color + pictogram + sound. | TM01, AD01, SN02 | 4 | 5 — Placement itself. | Yes |
+| YL02 | Snap and grid hybrid | A rigid grid stifles creativity, total freedom makes alignment hard; the priority order combines the two. | YL01 | 3 | 5 — Parts "clicking" into place. | Yes |
+| YL03 | Build mode: catalog, inventory, context ring | Finding thousands of objects by picture; all actions in a single ring on the selected object. | YL01, SN03 | 3 | 5 — How fast you find what you want. | Yes |
+| YL04 | Undo / redo | Brief section 53: mandatory. Experimenting must be free. | TM01 | 2 | 5 — No fear of making mistakes. | Yes |
+| YL05 | Recycle Bin, store/delete, confirmations | A large Creation must not vanish with a single wrong tap. | YL04, TM02 | 2 | 4 — Deleted things come back. | Yes |
+| YL06 | Line-drag placement, automatic corners | Placing paths and fences one by one is a chore. | YL02 | 3 | 4 — A fence in one drag. | Yes |
+| YL07 | Multi-select, groups, align/distribute | Moving whole areas and tidy arrangements. | YL03 | 3 | 3 — Moving 20 objects in one go. | No (5) |
+| YL08 | Detail Points budget and indicator | An honest performance limit; includes the light budget. | YL01, TM12 | 2 | 3 — Understanding why the island is "full". | Yes |
+| YL09 | Daily island backup, named snapshot backup | The last resort against "clear area" regret and a corrupt save. | TM02 | 1 | 4 — Being able to go back to yesterday's island. | Yes |
 
-**Yaratım**
+**Creation**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| YR01 | Yaratım Editörü çekirdeği | Oyunun varlık nedeni (K20): hazır nesnelerin ötesinde kendi nesneni kurmak. | YL01, YL02, YL04 | 5 | 5 — "Bu fener oyunda yoktu, ben yaptım". | Evet |
-| YR02 | Destek grafı | Bağlı olmayan parça havada durmamalı; fizik olmadan, deterministik. Kopan parça düşmez, kaybolmaz, hayalet olur. | YR01 | 3 | 5 — Yapının "gerçek" hissi, işinin bozulmaması. | Evet |
-| YR03 | Üç kademe | Alt sınır alçak, üst sınır yüksek, duvar yok: aynı editör 4 yaşa "lego", yetişkine "tasarım aracı". | YR01, YR02 | 3 | 5 — Herkes kendi seviyesinde başlar. | Evet |
-| YR04 | Bedelsiz temel parçalar | "Malzemem bitti, yapamıyorum" anı editörde yaşanmamalı (K20). | TM05, YR01 | 2 | 5 — Sınırsız oyuncak kutusu. | Evet |
-| YR05 | Pişirme ve önbellek | 150 parçalı yaratım adada 1–2 çizim çağrısı olmalı; aksi halde bütçe tutmaz. | YR01, TM12 | 4 | 4 — Çok yaratım koysa da akıcı ada. | Evet |
-| YR06 | Adlandırma, amblem, yerel filtre, kelime seçici | Ad vermek sahiplenmektir; okumayan çocuk amblemle ad verir. Filtre, paylaşım kartına uygunsuz ad çıkmasını önler. | YR01, TM06 | 2 | 4 — Plakaya çakılan ad. | Evet |
-| YR07 | Plan kaydet / yeniden kur | Yaratımı çoğaltma, taşıma, saklama; geriye uyum (remap, miras mesh). | YR05, TM02 | 3 | 4 — Tek dokunuşla yeniden kurma. | Evet |
-| YR08 | Çevrimdışı plan kodu | Sunucusuz paylaşım: 2–4 KB plan, metin kodu/QR (yalnızca gösterilir; okuma ve kamera izni 1.0'da yok)/dosya. | YR07 | 2 | 3 — Arkadaşına yaratımını verme. | Evet |
-| YR09 | Şekil tutamaçları | Parçalar reçete olduğu için biçim değişir; az parçayla çok biçim hem yaratıcılık hem performans. | TM05, YR01 | 4 | 4 — Uzat, eğ, yuvarla. | Evet (ADR ile kesme adayı 5: tutamaç çeşidi azaltılır) |
-| YR10 | Renk, desen, palet, damlalık | Tam palet ilk günden (K20). Tema tutarlılığı ve hız. | YR01 | 2 | 5 — Her parçayı istediği renge boyama. | Evet |
-| YR11 | Resim Tahtası | Okumayan çocuğun imzası; bayrak, tabela, tişört baskısı. | YR10 | 3 | 4 — Kendi çizdiğinin dünyada görünmesi. | Evet |
-| YR12 | Canlandır | Yel değirmeni, atlıkarınca, müzik kutusu: hareket yaratımı oyuncağa çevirir. | YR05 | 3 | 4 — Yaptığı şeyin dönmesi, ses çıkarması. | Evet |
-| YR13 | Serbest Atölye | Denemek bedelsiz olmalı; malzeme ancak adaya taşırken ve yalnızca özel parçalar için istenir. | YR01 | 2 | 4 — Risksiz deneme alanı. | Evet |
-| YR14 | İç içe modüller | Pencere -> ev -> sokak; büyük eserler instanced ve ucuz. | YR05, YR07 | 4 | 3 — Yetişkin oyuncunun büyük projeleri. | Evet (ADR ile kesme adayı 1) |
-| YR15 | Aç ve değiştir | Hazır nesne hem ürün hem derstir. | YR01, TM05 | 3 | 3 — Katalogdaki bankı söküp kendi sürümünü yapma. | Evet (ADR ile kesme adayı 4) |
-| YR16 | İlham kartları ve İlham panosu | Boş sayfa korkusuna karşı; puansız, süresiz. | YR01 | 2 | 3 — "Ne yapsam" anında fikir. | Evet |
-| YR17 | Yaratım Sağlığı göstergesi | Bütçe, desteksiz parça, eş düzlemli yüzey; yalnızca bilgi ve tek dokunuş düzeltme. | YR02 | 2 | 3 — Sorunu görüp hemen düzeltme. | Hayır (10) |
-| YR18 | Usta Yapı araçları | Yetişkin derinliği: simetri, dizi, kılavuz, kat kesiti, itme okları. | YR03 | 4 | 3 — Haftalarca süren eser. | Evet (ADR ile kesme adayı 2: dizi ve yol boyunca çoğaltma 1.1'e) |
+| YR01 | Creation Editor core | The game's reason to exist (K20): building your own objects beyond the ready-made ones. | YL01, YL02, YL04 | 5 | 5 — "This lantern wasn't in the game, I made it". | Yes |
+| YR02 | Support graph | An unconnected part must not float; deterministic, without physics. A detached part does not fall or disappear, it becomes a ghost. | YR01 | 3 | 5 — The structure feels "real" and your work does not break. | Yes |
+| YR03 | Three tiers | Low floor, high ceiling, no walls: the same editor is "Lego" for a 4-year-old and a "design tool" for an adult. | YR01, YR02 | 3 | 5 — Everyone starts at their own level. | Yes |
+| YR04 | Free basic parts | The "I ran out of materials, I can't build" moment must never happen in the editor (K20). | TM05, YR01 | 2 | 5 — An unlimited toy box. | Yes |
+| YR05 | Baking and cache | A 150-part Creation must be 1–2 draw calls on the island; otherwise the budget does not hold. | YR01, TM12 | 4 | 4 — A smooth island even with many Creations. | Yes |
+| YR06 | Naming, emblem, local filter, word picker | Naming is ownership; a child who cannot read names with an emblem. The filter keeps inappropriate names off the share card. | YR01, TM06 | 2 | 4 — A name fixed to the plaque. | Yes |
+| YR07 | Save Blueprint / rebuild | Duplicating, moving and storing a Creation; backward compatibility (remap, legacy mesh). | YR05, TM02 | 3 | 4 — Rebuild with a single tap. | Yes |
+| YR08 | Offline Blueprint code | Sharing without a server: a 2–4 KB Blueprint as a text code / QR (display only; scanning and camera permission are not in 1.0) / file. | YR07 | 2 | 3 — Giving your Creation to a friend. | Yes |
+| YR09 | Shape handles | Because parts are recipes, their shape can change; many shapes from few parts helps both creativity and performance. | TM05, YR01 | 4 | 4 — Stretch, bend, round. | Yes (cut candidate 5, via ADR: fewer handle types) |
+| YR10 | Color, pattern, palette, eyedropper | Full palette from day one (K20). Theme consistency and speed. | YR01 | 2 | 5 — Painting every part any color you want. | Yes |
+| YR11 | Drawing Board | The signature of a child who cannot read; flags, signs, T-shirt prints. | YR10 | 3 | 4 — Seeing your own drawing in the world. | Yes |
+| YR12 | Animate | Windmill, carousel, music box: movement turns a Creation into a toy. | YR05 | 3 | 4 — The thing you made spins and makes sounds. | Yes |
+| YR13 | Free Workshop | Experimenting must be free; materials are only required when moving to the island, and only for special parts. | YR01 | 2 | 4 — A risk-free sandbox. | Yes |
+| YR14 | Nested modules | Window -> house -> street; large works stay instanced and cheap. | YR05, YR07 | 4 | 3 — Big projects for adult players. | Yes (cut candidate 1, via ADR) |
+| YR15 | Open and modify | A ready-made object is both a product and a lesson. | YR01, TM05 | 3 | 3 — Taking apart the catalog bench and making your own version. | Yes (cut candidate 4, via ADR) |
+| YR16 | Inspiration cards and Inspiration board | Against blank-page fear; no scores, no time limits. | YR01 | 2 | 3 — An idea at the "what should I make" moment. | Yes |
+| YR17 | Creation Health indicator | Budget, unsupported parts, coplanar faces; information only, with one-tap fixes. | YR02 | 2 | 3 — Seeing a problem and fixing it immediately. | No (10) |
+| YR18 | Master Build tools | Adult depth: symmetry, arrays, guides, floor section, nudge arrows. | YR03 | 4 | 3 — Works that take weeks. | Yes (cut candidate 2, via ADR: arrays and along-path duplication move to 1.1) |
 
-**Karakter**
+**Character**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| KR01 | Yuva sistemi, tek mesh birleştirme | Binlerce kombinasyon veri olmalı, teknik yük olmamalı. | TM03, TM05 | 4 | 5 — Karakterin "ben" olması. | Evet |
-| KR02 | Tam oturma sistemi | Hiçbir kombinasyonda iç içe geçme, havada durma, kayma olmamalı; parçalar beden ölçüsünden üretilir. | TM05, KR01 | 5 | 5 — Her kıyafetin düzgün durması. | Evet |
-| KR03 | Gardırop, kıyafet yuvaları, renk kanalları | Hızlı değiştirme; tek mesh x sınırsız renk. | KR01, SN03 | 2 | 5 — İlk 5 dakikanın ilk ödülü. | Evet |
-| KR04 | Prosedürel animasyon, poz, emote | Karakter "durmaz"; foto modu poz ister. | KR02 | 4 | 4 — El sallayan, aynaya bakan karakter. | Evet |
-| KR05 | Yaşam sistemi ve İlham | 7 gösterge yerine tek olumlu kaynak; azalan/cezalandıran gösterge yok. | KR04, KR07 | 3 | 4 — Karakterin adayı kullanması. | Evet |
-| KR06 | Eğilimler ve kişilik | İkinci XP çubuğu olmadan kişiselleşme; sınıf kilidi yok. | KR05 | 2 | 3 — Karakterin oynayışa göre şekillenmesi. | Evet |
-| KR07 | Dokun-git hareket, yol bulma | İlk dokunuşun öğrettiği şey; NPC ve hayvanın da temeli. | AD01 | 3 | 4 — Adada dolaşma. | Evet |
+| KR01 | Slot system, single-mesh merging | Thousands of combinations must be data, not a technical burden. | TM03, TM05 | 4 | 5 — The character being "me". | Yes |
+| KR02 | Full fitting system | No combination may interpenetrate, float or slide; parts are generated from body measurements. | TM05, KR01 | 5 | 5 — Every outfit sits right. | Yes |
+| KR03 | Wardrobe, outfit slots, color channels | Fast changes; one mesh x unlimited colors. | KR01, SN03 | 2 | 5 — The first reward of the first 5 minutes. | Yes |
+| KR04 | Procedural animation, poses, emotes | The character never "stands still"; photo mode needs poses. | KR02 | 4 | 4 — A character that waves and looks in the mirror. | Yes |
+| KR05 | Life system and Inspiration | A single positive resource instead of 7 meters; no draining/punishing meters. | KR04, KR07 | 3 | 4 — The character uses the island. | Yes |
+| KR06 | Affinities and personality | Personalization without a second XP bar; no class locks. | KR05 | 2 | 3 — The character takes shape from how you play. | Yes |
+| KR07 | Tap-to-go movement, pathfinding | What the first tap teaches; also the foundation for NPCs and animals. | AD01 | 3 | 4 — Walking around the island. | Yes |
 
-**Bina**
+**Buildings**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| BN01 | Bina sistemi (16 bina) | Her bina bir işlev taşır; saf dekor bina yok. | YL01, TM03 | 3 | 4 — Adanın "yapılacak şeyleri". | Evet |
-| BN02 | Yükseltme L1–5, önizleme, kutudan açılma | Yükseltme silüeti değiştirir ve en az bir yeni eylem açar; süre yok. | BN01, EK01 | 3 | 4 — Dünyanın gözle görülür gelişmesi. | Evet |
-| BN03 | Uzmanlaşma (L4) | İki ada aynı olmasın: aynı bina farklı yöne gider. | BN02 | 2 | 3 — Anlamlı bir seçim. | Hayır (9) |
-| BN04 | Dış görünüm kaplaması | Seviyeden bağımsız kozmetik; tema bölgesine uyum; satılabilir içerik. | BN01 | 2 | 2 — Binayı temaya uydurma. | Hayır (2) |
+| BN01 | Building system (16 buildings) | Every building has a function; there are no purely decorative buildings. | YL01, TM03 | 3 | 4 — The island's "things to do". | Yes |
+| BN02 | Upgrades L1–5, preview, unboxing | An upgrade changes the silhouette and unlocks at least one new action; no build time. | BN01, EK01 | 3 | 4 — The world visibly growing. | Yes |
+| BN03 | Specialization (L4) | No two islands alike: the same building goes in different directions. | BN02 | 2 | 3 — A meaningful choice. | No (9) |
+| BN04 | Exterior skins | Cosmetic, independent of level; fits the theme zone; sellable content. | BN01 | 2 | 2 — Matching a building to its theme. | No (2) |
 
-**Ekonomi ve ilerleme**
+**Economy and progression**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| EK01 | Para birimleri, malzemeler, cüzdan modülü | Her birimin tek amacı var; İnci ve yetkiler izole modülde (1.5'te sunucuya taşınır). | TM01, TM03 | 3 | 4 — Anlaşılır ekonomi. | Evet |
-| EK02 | Kaynak toplama | Zamanlayıcısız tempo: malzeme emekle gelir, kaynak noktaları oynadıkça yenilenir. | EK01, AD01, KR07 | 2 | 4 — Dokun-topla tatmini. | Evet |
-| EK03 | Zanaat | Malzeme -> mobilya/dekor/kıyafet; anında, beklemesiz. | EK01, BN01 | 2 | 4 — "Bunu ben ürettim". | Evet |
-| EK04 | Depo kapasitesi | Sonsuz stoklamayı sınırlar (tempo freni). | EK01, BN01 | 1 | 2 — Dolaylı. | Evet |
-| EK05 | Araştırma ağacı | Güç değil imkân açar: yaratıcı araçlar ve parça aileleri. Ağacın tam tanımı `docs/65`. | EK01, KR05, BN01 | 3 | 4 — Yeni araç açma sevinci. | Evet |
-| EK06 | Pazar | Enflasyon valfi: fazla malzeme satışı, dönen tüccar. | EK01, BN01, CN01 | 2 | 3 — Fazlayı değerlendirme. | Evet |
-| EK07 | Canlılık Puanı ve Ada Seviyesi | Tek ilerleme ekseni; kaynağı çeşitliliktir, kopya değil. | EK01, BN02 | 2 | 5 — "Adam büyüyor". | Evet |
-| EK08 | Ekonomi simülatörü | Denge sayıları bu araçtan çıkmadan içerik kilitlenmez. | TM03, EK01 | 3 | 2 — Dolaylı: ne duvar ne boşluk. | Evet |
+| EK01 | Currencies, materials, wallet module | Every unit has a single purpose; Pearls and entitlements are in an isolated module (moved to the server in 1.5). | TM01, TM03 | 3 | 4 — An understandable economy. | Yes |
+| EK02 | Resource gathering | Timer-free pacing: materials come from effort, resource nodes refresh as you play. | EK01, AD01, KR07 | 2 | 4 — Tap-to-collect satisfaction. | Yes |
+| EK03 | Crafting | Material -> furniture/decor/clothing; instant, no waiting. | EK01, BN01 | 2 | 4 — "I made this". | Yes |
+| EK04 | Storehouse capacity | Limits endless stockpiling (a pacing brake). | EK01, BN01 | 1 | 2 — Indirect. | Yes |
+| EK05 | Research tree | Unlocks possibilities, not power: creative tools and part families. The full tree is defined in `docs/65`. | EK01, KR05, BN01 | 3 | 4 — The joy of unlocking a new tool. | Yes |
+| EK06 | Market | Inflation valve: selling surplus materials, a returning merchant. | EK01, BN01, CN01 | 2 | 3 — Making use of the surplus. | Yes |
+| EK07 | Liveliness Points (CP) and Island Level | A single progression axis; its source is variety, not copies. | EK01, BN02 | 2 | 5 — "My island is growing". | Yes |
+| EK08 | Economy simulator | Content is not locked until the balance numbers come out of this tool. | TM03, EK01 | 3 | 2 — Indirect: neither walls nor gaps. | Yes |
 
-**Canlılar**
+**Creatures**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| CN01 | NPC çekirdeği | Ada tepki vermeli (döngünün "CANLAN" adımı); ucuz simülasyon. | KR01, KR07 | 3 | 3 — Tekneyle gelen ilk ziyaretçi. | Evet |
-| CN02 | NPC istekleri | Sikke kaynağı ve yönlendirilmiş mini görev; reddetmenin cezası yok. | CN01, IL01 | 2 | 3 — Küçük, resimli hedefler. | Evet |
-| CN03 | Sakin öyküleri | Sandbox'ı yönetmeden renklendiren hafif hikâye. | CN02 | 2 | 3 — Sakinlere bağlanma. | Hayır (11) |
-| CN04 | Evcil hayvanlar (3) | Kumarsız, görünür dostluk yolu; bakım zorunluluğu yok. | CN01 | 2 | 3 — Peşine takılan kedi. | Evet |
+| CN01 | NPC core | The island must react (the loop's "CANLAN" ("COME ALIVE") step); cheap simulation. | KR01, KR07 | 3 | 3 — The first visitor arriving by boat. | Yes |
+| CN02 | NPC requests | A Coins source and a guided mini-quest; no penalty for declining. | CN01, IL01 | 2 | 3 — Small, illustrated goals. | Yes |
+| CN03 | Resident stories | A light story that colors the sandbox without directing it. | CN02 | 2 | 3 — Getting attached to residents. | No (11) |
+| CN04 | Pets (3) | A visible friendship path without gambling; no mandatory care. | CN01 | 2 | 3 — A cat that follows you around. | Yes |
 
-**İçerik sistemleri**
+**Content systems**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| IL01 | Görev sistemi | HUD'da tek balon; veri tanımlı koşul dili; 60 görev. | TM01, TM03 | 3 | 4 — "Şimdi ne yapsam" sorusunun cevabı. | Evet |
-| IL02 | Günlük 3 öneri | İsteğe bağlı; atlanınca kayıp yok, seri yok, birikmez. | IL01 | 1 | 2 — Kısa oturum için fikir. | Hayır (6) |
-| IL03 | Ada Defteri | Koleksiyoncu ve tamamlayıcı için ilerleme; yaratımlar sayfası portfolyo. | TM03, EK07 | 2 | 4 — Dolan sayfalar. | Evet |
-| IL04 | Başarımlar | Yaratıcılık/keşif odaklı; öğütme yok. | IL01 | 1 | 2 — Küçük takdirler. | Hayır (7) |
-| IL05 | Keşifler | Gece/hava koşullu nadirler, keşif işaretli parseller. | SN08, IL03 | 2 | 3 — Ateş böceklerini bulma. | Hayır (8) |
-| IL06 | Etkinlik çerçevesi + 1 gömülü etkinlik | Etkinlik veri paketidir; 1.5'te aynı paket CDN'den iner. | IL01, TM03 | 3 | 3 — Mevsimin adayı değiştirmesi. | Evet |
-| IL07 | Haftalık yaratıcı tema (yerel) | Gönderimsiz, yerel ödüllü haftalık öneri; 1.6 meydan okumasının çevrimdışı atası. | IL06, SN04 | 1 | 3 — Her hafta yeni bir yapı fikri. | Hayır (12) |
-| IL08 | Mini oyunlar (balık, ritim) | İskele ve Müzik Stüdyosu etkinliklerine oyun katmanı; kapsamı 2 ile sınırlı. | BN01, KR05 | 3 | 3 — İnşa dışı kısa mola. | Hayır (4) |
-| IL09 | Örnek adalar ve yerel ziyaret modu | İlk "başka adalar" hissi; salt-okunur ziyaret modunun ilk kullanıcısı (1.5'te yalnızca taşıma katmanı eklenir). | TM12, MG05 | 2 | 3 — İlham ve "bunu nasıl yapmış" merakı. | Evet |
+| IL01 | Quest system | A single bubble in the HUD; data-defined condition language; 60 quests. | TM01, TM03 | 3 | 4 — The answer to "what should I do now". | Yes |
+| IL02 | 3 daily suggestions | Optional; nothing lost if skipped, no streaks, no accumulation. | IL01 | 1 | 2 — Ideas for a short session. | No (6) |
+| IL03 | Island Notebook | Progression for collectors and completionists; the Creations page is a portfolio. | TM03, EK07 | 2 | 4 — Pages filling up. | Yes |
+| IL04 | Achievements | Focused on creativity/exploration; no grinding. | IL01 | 1 | 2 — Small recognitions. | No (7) |
+| IL05 | Discoveries | Rarities tied to night/weather, parcels with discovery markers. | SN08, IL03 | 2 | 3 — Finding the fireflies. | No (8) |
+| IL06 | Event framework + 1 bundled event | An event is a data pack; in 1.5 the same pack is downloaded from the CDN. | IL01, TM03 | 3 | 3 — The season changing the island. | Yes |
+| IL07 | Weekly creative theme (local) | A weekly suggestion with local rewards and no submission; the offline ancestor of the 1.6 challenge. | IL06, SN04 | 1 | 3 — A new build idea every week. | No (12) |
+| IL08 | Mini-games (fishing, rhythm) | A game layer on the Pier and Music Studio activities; scope capped at 2. | BN01, KR05 | 3 | 3 — A short break from building. | No (4) |
+| IL09 | Sample islands and local visit mode | The first feeling of "other islands"; the first user of the read-only visit mode (1.5 only adds a transport layer). | TM12, MG05 | 2 | 3 — Inspiration and "how did they make that" curiosity. | Yes |
 
-**Mağaza, güvenlik, yedek**
+**Store, safety, backup**
 
-| Kimlik | Özellik | Neden var | Bağımlılık | K | D ve oyuncu değeri | Zorunlu |
+| ID | Feature | Why it exists | Dependencies | K | D and player value | Mandatory |
 |---|---|---|---|---|---|---|
-| MG01 | `Iap` eklentisi, yetki önbelleği, geri yükleme | Reklamsız gelir; sunucusuz doğrulama (tüketilmeyen ürün, mağazadan yeniden okuma). | TM04 | 2 | 4 — Aldığının her cihazda geri gelmesi. | Evet |
-| MG02 | Mağaza ekranı, paketler, Kurucu Paketi | Parça çeşidi satılır, yetenek satılmaz; fiyat ve içerik açık. | MG01, MG03, EK01 | 2 | 3 — Şeffaf alışveriş. | Evet |
-| MG03 | Ebeveyn kapısı ve ebeveyn alanı | Satın alma, dış bağlantı, dışa paylaşım, dışa/içe aktarma çocuğun önünde olmamalı (K14). | SN03 | 2 | 4 — Ebeveyn güveni; mağaza onayı. | Evet |
-| MG04 | Çocuk Modu (ayrı bir mod değil, varsayılan durum) | Herkes çocukmuş gibi korunur: serbest metin yerine kelime seçici, aylık harcama sınırı. Serbest metin yalnızca ebeveyn kapısından açılır; gevşetmeler cihazda kalır, tek dokunuşla sıfırlanır. | MG03, YR06 | 2 | 4 — Güvenli varsayılan. | Evet |
-| MG05 | Dışa/içe aktarma ve OS yedeği | Sunucu yokken cihaz kaybına karşı tek koruma. | TM02 | 2 | 4 — Yeni telefona adayı taşıma. | Evet |
-| MG06 | "Verilerimi sil" ve gizlilik ekranı | Mağaza ve mevzuat şartı; güven. | TM02, MG03 | 1 | 2 — Denetim oyuncuda. | Evet |
+| MG01 | `Iap` plugin, entitlement cache, restore | Ad-free revenue; serverless verification (non-consumables, re-read from the store). | TM04 | 2 | 4 — What you bought comes back on every device. | Yes |
+| MG02 | Store screen, bundles, Founder's Pack | Part variety is sold, abilities are not; price and contents are clear. | MG01, MG03, EK01 | 2 | 3 — Transparent shopping. | Yes |
+| MG03 | Parent gate and parent area | Purchases, external links, external sharing and export/import must not be in front of the child (K14). | SN03 | 2 | 4 — Parental trust; store approval. | Yes |
+| MG04 | Kid Mode (not a separate mode, the default state) | Everyone is protected as if they were a child: a word picker instead of free text, a monthly spending limit. Free text can only be enabled through the parent gate; relaxations stay on the device and are reset with a single tap. | MG03, YR06 | 2 | 4 — A safe default. | Yes |
+| MG05 | Export/import and OS backup | The only protection against device loss while there is no server. | TM02 | 2 | 4 — Moving the island to a new phone. | Yes |
+| MG06 | "Delete my data" and privacy screen | A store and regulatory requirement; trust. | TM02, MG03 | 1 | 2 — Control stays with the player. | Yes |
 
-### 3.3 Özet sayılar
+### 3.3 Summary numbers
 
-| Ölçü | Değer |
+| Measure | Value |
 |---|---|
-| 1.0 özellik sayısı | 97 |
-| Zorunlu (kesilemez) | 80 |
-| Zorunlu ama ADR ile kesme adayı | 5 (YR14, YR18 kısmi, AD04, YR15, YR09 kısmi) |
-| Zorunlu değil (kesme sırası belli) | 12 |
-| R = 5 özellik | 2 (YR01, KR02) |
+| 1.0 feature count | 97 |
+| Mandatory (cannot be cut) | 80 |
+| Mandatory but a cut candidate via ADR | 5 (YR14, YR18 partial, AD04, YR15, YR09 partial) |
+| Not mandatory (cut order fixed) | 12 |
+| Features with R = 5 | 2 (YR01, KR02) |
 
-### 3.4 1.0'da bilinçli olarak olmayanlar
+### 3.4 Deliberately not in 1.0
 
-| Olmayan | Neden | Ne zaman |
+| Not included | Why | When |
 |---|---|---|
-| Hesap, bulut kayıt, arkadaş, çevrim içi ziyaret, tepki | K0 | 1.5 |
-| İnci satışı, abonelik, tüketilen ürün | Sunucu doğrulaması ister (K11) | 1.5 / 1.6 |
-| Gönderimli meydan okuma, herkese açık keşif | Moderasyon operasyonu | 1.6 |
-| Bildirim | K15: bildirilecek bir şey yok; izin istenmez | Çevrim içi dönemde aday |
-| Zamanlayıcı, inşaat yuvası, hızlandırma | K15 | Hiçbir zaman |
-| Üçüncü taraf analitik/çökme SDK'sı | K12; plan §7.9 | Hiçbir sürümde varsayılan değil (ADR ile). 1.5+ olay akışı yalnızca ebeveyn kapısından doğrulanmış profillerden ve ebeveyn onayıyla; çocuk profillerinden asla |
-| Yaş sorusu | K14 | 1.5 (hesap akışında yaş bandı) |
-| İngilizce ve diğer diller | K17 | 1.1–1.2 |
-| Kalan 8 bina, L6–7, ev iç mekânı, 300 parça | Kapsam | 1.1–1.2 |
-| Video klip | WebView'da kırılgan | 1.1 |
-| Ada Günlüğü, Yaşayan eser, Keşif Balonu | Plan §13'te MVP sonrası; G0'da 1.1 olarak kapatıldı (§8) | 1.1 |
-| Ezgi Kutusu, Sahne modu, Kural blokları, desen üreteci | Plan §4.11 | 1.1–1.2 |
-| Festival Bileti (tüketilmeyen, süresi dolmaz) | Plan §10.2; Anı Dükkânı mekanizması 1.0'dadır (docs/28) | 1.1–1.2 |
-| İkinci ada, dünya haritası, Usta İşleri, plan pazarı, ortak inşa | Chunk akışı + sunucu | 2.0 |
-| Loot box, reklam, güç satışı, İnci -> Sikke dönüşümü | K5 | Hiçbir zaman |
-| Serbest sohbet | K10 | Hiçbir zaman |
+| Accounts, cloud save, friends, online visits, reactions | K0 | 1.5 |
+| Selling Pearls, subscriptions, consumables | Require server verification (K11) | 1.5 / 1.6 |
+| Challenges with submissions, public discovery | Moderation operations | 1.6 |
+| Notifications | K15: nothing to notify about; no permission is requested | Candidate for the online era |
+| Timers, construction slots, speed-ups | K15 | Never |
+| Third-party analytics/crash SDKs | K12; plan §7.9 | Not the default in any release (by ADR). The 1.5+ event stream only from profiles verified through the parent gate and with parental consent; never from child profiles |
+| Age question | K14 | 1.5 (age band in the account flow) |
+| English and other languages | K17 | 1.1–1.2 |
+| Remaining 8 buildings, L6–7, house interiors, 300 parts | Scope | 1.1–1.2 |
+| Video clips | Fragile in WebView | 1.1 |
+| Island Diary, Living Creation, Discovery Balloon | Post-MVP in plan §13; closed as 1.1 at G0 (§8) | 1.1 |
+| Ezgi Kutusu (Melody Box), Stage mode, rule blocks, pattern generator | Plan §4.11 | 1.1–1.2 |
+| Festival Pass (non-consumable, does not expire) | Plan §10.2; the Anı Dükkânı (Memento Shop) mechanism is in 1.0 (docs/28) | 1.1–1.2 |
+| Second island, world map, Master Works, Blueprint market, co-building | Chunk streaming + server | 2.0 |
+| Loot boxes, ads, selling power, Pearls -> Coins conversion | K5 | Never |
+| Free chat | K10 | Never |
 
-### 3.5 Kesme sırası
+### 3.5 Cut order
 
-Tetikleyici: kritik yoldaki bir kapı tarihinin 1 haftadan fazla sapması (`docs/60` §8) ya da 1.0 toplam karmaşıklığının 260'ı aşması (`docs/59` §8).
+Trigger: a gate date on the critical path slipping by more than 1 week (`docs/60` §8), or total 1.0 complexity exceeding 260 (`docs/59` §8).
 
-**A. Zorunlu olmayanlar (karar ürün sahibinde, ADR gerekmez; sırayla kesilir)**
+**A. Non-mandatory features (the product owner decides, no ADR needed; cut in order)**
 
-| Sıra | Özellik | Kesilirse 1.0'da ne olur | Nereye gider |
+| Order | Feature | What happens in 1.0 if cut | Where it goes |
 |---|---|---|---|
-| 1 | AD07 Hava ön ayarları | Hava her zaman açık; Gök Kadranı yalnızca saat seçer | 1.1 |
-| 2 | BN04 Dış görünüm kaplaması | Binalar yalnızca seviye görünümüyle | 1.1 (satılabilir içerik olarak) |
-| 3 | AD05 Bölge etiketleme | Müzik katmanı yalnızca gün evresine göre değişir | 1.1 |
-| 4 | IL08 Mini oyunlar | Balık ve ritim yalnızca etkinlik animasyonu olur | 1.1 |
-| 5 | YL07 Çoklu seçim, grup, hizala | Yalnızca tek nesne taşıma; editördeki grup aracı kalır | 1.1 |
-| 6 | IL02 Günlük 3 öneri | Yalnızca tek görev balonu | 1.1 |
-| 7 | IL04 Başarımlar | Defter'de başarım sayfası gizli | 1.1 |
-| 8 | IL05 Koşullu keşifler | Yalnızca keşif işaretli parseller kalır | 1.1 |
-| 9 | BN03 Uzmanlaşma | L4 tek yol; seçim 1.1'de eklenir (kayıt şemasında `spec` alanı boş kalır) | 1.1 |
-| 10 | YR17 Yaratım Sağlığı göstergesi | Bütçe çubuğu ve desteksiz parça banner'ı kalır; eş düzlem uyarısı yok | 1.1 |
-| 11 | CN03 Sakin öyküleri | Sakinler yalnızca istek verir | 1.1 |
-| 12 | IL07 Haftalık yaratıcı tema | İlham kartları aynı işi görür | 1.1 |
+| 1 | AD07 Weather presets | Weather is always clear; the Sky Dial only picks the time | 1.1 |
+| 2 | BN04 Exterior skins | Buildings only have their level appearance | 1.1 (as sellable content) |
+| 3 | AD05 Zone tagging | The music layer only changes with time of day | 1.1 |
+| 4 | IL08 Mini-games | Fishing and rhythm become activity animations only | 1.1 |
+| 5 | YL07 Multi-select, groups, align | Single-object moves only; the group tool in the editor stays | 1.1 |
+| 6 | IL02 3 daily suggestions | A single quest bubble only | 1.1 |
+| 7 | IL04 Achievements | The achievements page is hidden in the Notebook | 1.1 |
+| 8 | IL05 Conditional discoveries | Only parcels with discovery markers remain | 1.1 |
+| 9 | BN03 Specialization | L4 has a single path; the choice is added in 1.1 (the `spec` field in the save schema stays empty) | 1.1 |
+| 10 | YR17 Creation Health indicator | The budget bar and the unsupported-part banner remain; no coplanar warning | 1.1 |
+| 11 | CN03 Resident stories | Residents only give requests | 1.1 |
+| 12 | IL07 Weekly creative theme | Inspiration cards do the same job | 1.1 |
 
-**B. Planın 1.0 satırında adı geçenler (kesmek için ADR gerekir)**
+**B. Features named in the plan's 1.0 row (cutting requires an ADR)**
 
-| Sıra | Özellik | Küçültülmüş hali |
+| Order | Feature | Reduced form |
 |---|---|---|
-| 1 | YR14 İç içe modüller | 1.0'da yok; plan olarak kopyalama kalır |
-| 2 | YR18 Usta Yapı araçları | Simetri, itme okları, kat kesiti kalır; dizi/dairesel/yol boyunca çoğaltma ve özel kılavuzlar 1.1 |
-| 3 | AD04 Arazi yüksekliği | Yalnızca boyama ve su; yükseklik 1.1 |
-| 4 | YR15 Aç ve değiştir | Yalnızca İlham panosundaki örnek yaratımlar açılabilir |
-| 5 | YR09 Şekil tutamaçları | Yalnızca uzat ve köşe yuvarlaklığı; eğ, çatı eğimi, kemer açıklığı, basamak sayısı 1.1 |
+| 1 | YR14 Nested modules | Not in 1.0; copying as a Blueprint remains |
+| 2 | YR18 Master Build tools | Symmetry, nudge arrows and floor section remain; array/radial/along-path duplication and custom guides in 1.1 |
+| 3 | AD04 Terrain height | Painting and water only; height in 1.1 |
+| 4 | YR15 Open and modify | Only the sample Creations on the Inspiration board can be opened |
+| 5 | YR09 Shape handles | Only stretch and corner rounding; bend, roof pitch, arch opening and step count in 1.1 |
 
-**C. Hiçbir koşulda kesilmeyenler:** TM01, TM02, TM05, TM06, SN01, SN02, SN11, YL01, YL04, YR01–YR06, YR10, KR01–KR03, EK07, MG01, MG03, MG05. Bunlardan biri yetişmiyorsa özellik kesilmez, **yayın tarihi kayar**.
+**C. Never cut under any circumstances:** TM01, TM02, TM05, TM06, SN01, SN02, SN11, YL01, YL04, YR01–YR06, YR10, KR01–KR03, EK07, MG01, MG03, MG05. If one of these is not ready, the feature is not cut; **the release date slips**.
 
-## 4. Veri
+## 4. Data
 
-1.0 kapsamı `docs/59` §4'teki özellik dosyasında `release: "1.0"` ve `mandatory` alanlarıyla tutulur. Yayın adayı için kapsam kilidi aşağıdaki biçimde sürüm kontrolüne girer; G12'de her satır doldurulmuş olmalıdır.
+1.0 scope is tracked in the feature file in `docs/59` §4 with the `release: "1.0"` and `mandatory` fields. For a release candidate, the scope lock goes into version control in the format below; every row must be filled in by G12.
 
 ```json
 {
@@ -293,90 +293,90 @@ Tetikleyici: kritik yoldaki bir kapı tarihinin 1 haftadan fazla sapması (`docs
 }
 ```
 
-`status` değerleri: `planned`, `in_progress`, `done`, `cut`. Veri şemaları için `docs/47`.
+`status` values: `planned`, `in_progress`, `done`, `cut`. See `docs/47` for data schemas.
 
-## 5. Hata durumları
+## 5. Failure cases
 
-| Durum | Neden | Önleme | Tespit | Kurtarma |
+| Case | Cause | Prevention | Detection | Recovery |
 |---|---|---|---|---|
-| Kapsam kayması | "Küçük bir ek" zinciri | Ekle-çıkar kuralı; 1.0 satır sayısı ve toplam K izlenir | Haftalık gözden geçirmede sayı artışı | §3.5 A listesi uygulanır |
-| Kapı geçilmeden içerik büyütme | Takvim baskısı | Kapı kuralı (plan §11.1) | Kapı raporu yokken sonraki fazın dalı açılmış | Dal dondurulur |
-| G8 tutmadı (dilim eğlenceli değil) | Çekirdek varsayım yanlış | Dilim içerikten önce sınanır | `docs/53` §3.4 ölçütleri | İçerik büyütülmez; çekirdek yeniden tasarlanır (`docs/53` §3.9) |
-| DoD maddesi ölçülemiyor | Madde sözle yazılmış, testi yok | §6'daki her maddenin ölçüm yöntemi var | G12 denetimi | Test yazılır; madde testsiz "tamam" sayılmaz |
-| Zorunlu özellik yetişmiyor | Tahmin hatası | §3.5 C listesi önceden belli | Kritik yol sapması | Yayın tarihi kayar; özellik yarım çıkarılmaz |
-| Kesilen özelliğin izi kaldı | Kod kesildi, UI girişi ya da içerik atfı kaldı | Kesme = bayrak kapatma + içerik doğrulayıcı | İçerik doğrulayıcı: kapalı bayrağa atıf veren tanım hata verir | Atıf kaldırılır ya da bayrak koşulu eklenir |
-| 1.0 oyuncusu AS 25 tavanına erken çarptı | Zaman eğrisi 90. günde AS 25 öngörür (1.0 tavanı 25; ömürlük eğri); hızlı oyuncu daha erken varır | Simülatörde "tavana varış günü" çıktısı; taşan CP saklanır (§8); AS 20 sonrası yenilik çarpanı öğütmeyi keser | Simülatör: aktif profil tavana < 75 günde varıyor | 1.1 takvimi öne çekilir ya da AS 21–25 eşikleri/yeni tür arzı yeniden dengelenir (bekleme eklenmez, K15) |
+| Scope creep | A chain of "small additions" | Add-remove rule; the 1.0 row count and total K are tracked | Count increase in the weekly review | The §3.5 A list is applied |
+| Growing content without passing a gate | Schedule pressure | Gate rule (plan §11.1) | The next phase's branch opened with no gate report | The branch is frozen |
+| G8 fails (the slice is not fun) | A core assumption is wrong | The slice is tested before content | `docs/53` §3.4 criteria | Content is not scaled up; the core is redesigned (`docs/53` §3.9) |
+| A DoD item cannot be measured | The item is written in words with no test | Every item in §6 has a measurement method | G12 audit | A test is written; an item without a test does not count as "done" |
+| A mandatory feature is not ready | Estimation error | The §3.5 C list is fixed in advance | Critical path slip | The release date slips; the feature does not ship half-done |
+| A cut feature leaves traces | The code was cut, but a UI entry or content reference remains | Cut = turning off the flag + content validator | Content validator: a definition referencing a disabled flag fails | The reference is removed or a flag condition is added |
+| A 1.0 player hits the AS 25 cap early | The time curve predicts AS 25 on day 90 (1.0 cap is 25; lifetime curve); fast players get there sooner | "Day the cap is reached" output in the simulator; overflow CP is kept (§8); the novelty multiplier after AS 20 cuts off grinding | Simulator: the active profile reaches the cap in < 75 days | The 1.1 schedule is pulled forward, or the AS 21–25 thresholds / supply of new types are rebalanced (no waits are added, K15) |
 
-## 6. Test ve kabul ölçütleri
+## 6. Testing and acceptance criteria
 
-### 6.1 1.0 "Bitti" tanımı (DoD)
+### 6.1 1.0 Definition of Done (DoD)
 
-Plan §16'daki tanımın ölçülebilir biçimi. Her satır "kanıt" olmadan tamam sayılmaz.
+The measurable form of the definition in plan §16. No row counts as done without "evidence".
 
-| # | Ölçüt | Ölçüm yöntemi | Eşik |
+| # | Criterion | Measurement method | Threshold |
 |---|---|---|---|
-| D01 | 1.0 özellik listesindeki her özellik çalışır ve dokümante | Kapsam kilidi dosyasında `status: done` ya da `cut` | %100 |
-| D02 | Uçak modunda baştan sona tam oynanış | Elle senaryo + ağsız Playwright koşusu | Satın alma dışında 0 engel |
-| D03 | İlk 60 dakika akışı doğrulanmış | Başsız bot + 8 insan testi | Bot %100; insanlarda takılma noktası 0 (P0/P1) |
-| D04 | Min cihazda tüm bütçeler | `docs/37` bütçe testleri gerçek cihazda | Plan §7.6 tablosu |
-| D05 | 5.000 nesneli sentetik ada | Sentetik ada koşusu, min cihaz | >= 30 fps |
-| D06 | Çökmesiz oturum | Kapalı beta, mağaza panoları | >= %99.5 |
-| D07 | Kayıt dayanıklılığı | Her yazma adımında süreç öldürme, bozuk bayt, dolu disk | %100 geçer, 0 veri kaybı |
-| D08 | Dışa aktar -> başka cihazda içe aktar | iOS -> Android ve Android -> iOS elle test | Ada, karakter, planlar, satın alma hariç ilerleme eksiksiz |
-| D09 | OS yedeğinden geri dönüş | iCloud cihaz yedeği ve Android Otomatik Yedekleme ile silip kurma | Ada geri gelir |
-| D10 | Kayıt geçişi | 2 sürüm geriden altın dosyalar | Yüklenir, bayt-eşit yeniden yazılır |
-| D11 | İçerik doğrulayıcı | `pnpm content:build` | 0 hata |
-| D12 | Yerleşim taraması | 6 ekran x 5 dil paketi x metin ölçeği %150 | 0 taşma/kırpma/üst üste binme |
-| D13 | Dil paketi ekleme kanıtı | Deneme dil klasörü eklenir | Kod değişmeden oyun o dilde açılır |
-| D14 | Zamanlayıcı yok | Kod taraması + arayüz taraması (sayaç/saat bileşeni). K15 muafiyeti: İnci harcamasında 3 dk geri al penceresi ve ebeveyn kapısında 3 yanlışta 30 sn bekleme ve çevrim içi hesap silmede 30 gün geri alma penceresi güvenlik gecikmesidir, bu testte muaf tutulur | 0 |
-| D15 | Satın alma kenar senaryoları | İki mağazada sandbox: iptal, bekleyen, iade, geri yükleme, çift dokunma, aile paylaşımı (yalnızca iOS) | Hepsi yeşil |
-| D16 | Çocuk Modu, ebeveyn kapısı, "verilerimi sil" | Elle senaryo + Playwright | Çalışır; kapısız satın alma/dış bağlantı yolu 0 |
-| D17 | Ekonomi simülatörü | 5 profil x 180 gün + uzun ufuk koşusu (`docs/24` §3.12) | Hedef eğri +-%15; "48 saat ilerleme yok" alarmı 0; A1–A17 yeşil |
-| D18 | Çevrim içi hazırlık | Plan §7.10 tablosunun her satırı + sahte sunucu sözleşme testleri | Hepsi yeşil |
-| D19 | Metinsiz derleme | `empty` dil paketiyle ilk 60 dk botu + insan testi | Tamamlanır |
-| D20 | İkon kalite kapıları | Okunabilirlik, silüet, ayırt edilebilirlik, renk körü, çocuk tanıma | Tüm ikonlar geçer; kaynakta 0 emoji/sembol karakteri |
-| D21 | Oturma testi | İkili kombinasyon x 20 poz, tüm parçalar | 0 hata |
-| D22 | 4–6 yaş oynatma testi | `docs/53` §3.5 protokolü, 1.0 derlemesiyle yinelenir | 5 çocuktan >= 4 |
-| D23 | Yaratıcılık ölçütleri | Plan §4.11 (a), (b), (c) | Üçü de tutar |
-| D24 | Veri çıkışı yok | Ağ izlemesi (vekil sunucu) ile 60 dk oynanış | Mağaza uç noktaları dışında 0 istek |
-| D25 | Hata durumu | Hata takibi | Açık P0/P1 = 0 |
+| D01 | Every feature on the 1.0 feature list works and is documented | `status: done` or `cut` in the scope lock file | 100% |
+| D02 | Full playthrough from start to finish in airplane mode | Manual scenario + Playwright run with no network | 0 blockers apart from purchases |
+| D03 | First 60 minutes flow verified | Headless bot + 8 human tests | Bot 100%; 0 sticking points for humans (P0/P1) |
+| D04 | All budgets on the min device | `docs/37` budget tests on a real device | Plan §7.6 table |
+| D05 | Synthetic island with 5,000 objects | Synthetic island run, min device | >= 30 fps |
+| D06 | Crash-free sessions | Closed beta, store dashboards | >= 99.5% |
+| D07 | Save durability | Process kill at every write step, corrupt bytes, full disk | 100% pass, 0 data loss |
+| D08 | Export -> import on another device | Manual tests iOS -> Android and Android -> iOS | Island, character, Blueprints and progress (excluding purchases) complete |
+| D09 | Restore from OS backup | Wipe and reinstall with iCloud device backup and Android Auto Backup | The island comes back |
+| D10 | Save migration | Golden files from 2 versions back | Load, and re-write byte-identical |
+| D11 | Content validator | `pnpm content:build` | 0 errors |
+| D12 | Layout sweep | 6 screens x 5 language packs x 150% text scale | 0 overflow/clipping/overlap |
+| D13 | Proof of adding a language pack | A trial language folder is added | The game opens in that language with no code changes |
+| D14 | No timers | Code scan + UI scan (counter/clock components). K15 exemptions: the 3-minute undo window for spending Pearls, the 30 s wait after 3 wrong answers at the parent gate, and the 30-day undo window for online account deletion are safety delays and are exempt from this test | 0 |
+| D15 | Purchase edge cases | Sandbox in both stores: cancel, pending, refund, restore, double tap, Family Sharing (iOS only) | All green |
+| D16 | Kid Mode, parent gate, "delete my data" | Manual scenario + Playwright | Works; 0 ungated paths to purchases/external links |
+| D17 | Economy simulator | 5 profiles x 180 days + long-horizon run (`docs/24` §3.12) | Target curve +-15%; 0 "no progress for 48 hours" alarms; A1–A17 green |
+| D18 | Online readiness | Every row of the plan §7.10 table + fake server contract tests | All green |
+| D19 | Text-free build | First-60-minutes bot with the `empty` language pack + human test | Completes |
+| D20 | Icon quality gates | Legibility, silhouette, distinctiveness, color blindness, child recognition | All icons pass; 0 emoji/symbol characters in source |
+| D21 | Fitting test | Pairwise combinations x 20 poses, all parts | 0 errors |
+| D22 | Ages 4–6 playtest | `docs/53` §3.5 protocol, repeated with the 1.0 build | >= 4 of 5 children |
+| D23 | Creativity criteria | Plan §4.11 (a), (b), (c) | All three met |
+| D24 | No data leaves the device | 60 min of play under network monitoring (proxy) | 0 requests apart from store endpoints |
+| D25 | Bug status | Bug tracker | Open P0/P1 = 0 |
 
-### 6.2 Önem dereceleri
+### 6.2 Severity levels
 
-| Derece | Tanım | 1.0 için |
+| Level | Definition | For 1.0 |
 |---|---|---|
-| P0 | Veri kaybı, çökme, satın alma hatası, çocuk güvenliği ihlali, ilerlemeyi kilitleyen hata | Yayın engeli |
-| P1 | Ana akışta yanlış davranış; geçici çözüm var ama oyuncu bulamaz | Yayın engeli |
-| P2 | İkincil akışta hata; görsel bozukluk | 1.0.x yamasına kalabilir (en fazla §8'deki sayı) |
-| P3 | Cila | Sıraya alınır |
+| P0 | Data loss, crash, purchase bug, child-safety violation, progression-blocking bug | Release blocker |
+| P1 | Wrong behavior in the main flow; a workaround exists but the player cannot find it | Release blocker |
+| P2 | Bug in a secondary flow; visual glitch | May wait for a 1.0.x patch (up to the number in §8) |
+| P3 | Polish | Queued |
 
-## 7. Bağımlılıklar
+## 7. Dependencies
 
-- `docs/00` §10.2, §16 (kaynak kapsam ve DoD).
-- `docs/59` (kimlikler, puanlar), `docs/60` (sıra ve kritik yol).
-- `docs/53` (dilim ve oynatma testi protokolü), `docs/54` (kesilenlerin gideceği sürümler).
-- `docs/49`, `docs/50` (test ve QA ayrıntısı), `docs/64` (yayın kontrol listesi).
-- Özelliklerin tasarım ayrıntısı: `docs/08`–`docs/45` içindeki ilgili sistem dokümanı.
+- `docs/00` §10.2, §16 (source scope and DoD).
+- `docs/59` (IDs, scores), `docs/60` (order and critical path).
+- `docs/53` (slice and playtest protocol), `docs/54` (releases that cut features move to).
+- `docs/49`, `docs/50` (test and QA details), `docs/64` (release checklist).
+- Feature design details: the relevant system document in `docs/08`–`docs/45`.
 
-## 8. Yeni sabitler (öneri)
+## 8. New constants (proposed)
 
-| Sabit | Değer | Not |
+| Constant | Value | Note |
 |---|---|---|
-| 1.0 için 16 bina (kesin) | Ev, Atölye, Depo, Usta Kulübesi, Bahçe, Koru ve Taş Ocağı, Hayvan Köşesi, İskele, Kütüphane, Laboratuvar, Gözlemevi, Müzik Stüdyosu, Spor Sahası, Kafe, Pazar, Meydan | G0'da plan değeri kabul edildi; `docs/10` ile aynı. Laboratuvar 1.0'da cam (10. malzeme) + yüzey efektleri üretir |
-| 1.1–1.2'ye kalan 8 bina (kesin) | 1.1: Terzi, Liman (Keşif Balonu ile), Müze, Sanat Stüdyosu; 1.2: Sera, Foto Stüdyosu, Plaj ve Havuz, Oyun Parkı | G0'da plan değeri kabul edildi; `docs/54` |
-| Gömülü örnek ada sayısı | 6 | Her oyuncu tipinden en az birine hitap edecek çeşitlilik; boyut bütçesi `docs/37` |
-| AS tavanı sonrası taşan CP | Saklanır; sonraki sürümde AS'ye sayılır | 1.0 oyuncusu tavanda ilerleme kaybetmez |
-| Simülatör çıktısı: tavana varış günü | Ürün kararı (plan §3.2): aktif profil 90. günde AS 25 (tavan) ve 22 parsel; AS 40 ~2. yıl; gündelik profil AS 40'a 4–5 yılda | Simülatörle doğrulanır |
-| 1.0'da açık kalabilecek P2 sayısı | <= 15 | Yayın kararı için |
-| Kapsam kilidi noktası | G9 | Bundan sonra 1.0'a özellik eklenmez |
-| Kesme tetikleyicisi | Kritik yolda kapı sapması > 1 hafta ya da toplam K > 260 | `docs/59`, `docs/60` ile ortak |
+| 16 buildings for 1.0 (final) | Ev (House), Atölye (Workshop), Depo (Storehouse), Usta Kulübesi (Master's Hut), Bahçe (Garden), Koru ve Taş Ocağı (Grove and Quarry), Hayvan Köşesi (Animal Corner), İskele (Pier), Kütüphane (Library), Laboratuvar (Laboratory), Gözlemevi (Observatory), Müzik Stüdyosu (Music Studio), Spor Sahası (Sports Field), Kafe (Cafe), Pazar (Market), Meydan (Square) | The plan value was accepted at G0; same as `docs/10`. In 1.0 the Laboratory produces glass (the 10th material) + surface effects |
+| 8 buildings left for 1.1–1.2 (final) | 1.1: Terzi (Tailor), Liman (Harbor; with the Discovery Balloon), Müze (Museum), Sanat Stüdyosu (Art Studio); 1.2: Sera (Greenhouse), Foto Stüdyosu (Photo Studio), Plaj ve Havuz (Beach and Pool), Oyun Parkı (Playground) | The plan value was accepted at G0; `docs/54` |
+| Number of bundled sample islands | 6 | Enough variety to appeal to at least one of each player type; size budget in `docs/37` |
+| CP overflow beyond the AS cap | Kept; counts toward AS in the next release | A 1.0 player loses no progress at the cap |
+| Simulator output: day the cap is reached | Product decision (plan §3.2): the active profile reaches AS 25 (the cap) and 22 parcels on day 90; AS 40 around year 2; the casual profile reaches AS 40 in 4–5 years | Verified with the simulator |
+| Number of P2s that may stay open in 1.0 | <= 15 | For the release decision |
+| Scope lock point | G9 | No features are added to 1.0 after this |
+| Cut trigger | Gate slip on the critical path > 1 week, or total K > 260 | Shared with `docs/59`, `docs/60` |
 
-**Planda bulunan ve bu dosyayı etkileyen çelişkiler (G0'da kapatıldı):**
+**Contradictions found in the plan that affect this file (closed at G0):**
 
-1. Plan §8 "MVP içerik hedefi: 24 bina x 5 seviye" der; §10.2 1.0 satırı "16 bina" der. G0'da kapatıldı: 1.0'da 16 bina, kalan 8 bina 1.1–1.2; içerik hedefi 16 bina x 5 seviye, 60 yapı parçası, 180 dekor, 120 karakter parçası, 3 hayvan, 2 tema, 40 tarif, 60 görev, 1 etkinlik paketi (bu dosya uyumlu).
-2. Zaman eğrisi (plan §3.2) ile 1.0 tavanı. Ürün kararıyla güncellendi (ömürlük ilerleme): zaman eğrisi 30. günde AS 20 ve 16 parsel, 90. günde AS 25 ve 22 parsel (1.0 tavanı: AS 25, parsel 22); taşan CP saklanır, tavan yükselince geriye dönük işlenir; 1.1 = AS 28 / 26 parsel, 1.2 = AS 32 / 30, 1.3 = AS 36 / 33, 1.4 = AS 40 / 36.
-3. Plan §4.11 "Yaşayan eser"i 1.0 listesinde sayar; §13 madde 7–8 "MVP sonrası" der. G0'da kapatıldı: Yaşayan eser 1.1 (YR19; bu dosya uyumlu).
-4. Plan §3.16 (7. gün) "Ada Günlüğü ilk sayfa" der; §13 madde 4 "MVP sonrası" der. G0'da kapatıldı: Ada Günlüğü 1.1 (IL10; bu dosya uyumlu).
-5. Plan §3.2 (3. gün) ve §3.16 (5. gün) "arkadaş kodu/ziyaret, tepkiler" der. G0'da kapatıldı: arkadaş/ziyaret/tepki 1.5; 1.0'da karşılığı örnek adalar ve plan kodudur (bu dosya uyumlu).
-6. Plan §10.2 "Çocuk Modu"nu 1.0'da sayar; K14 "yaş sorulmaz" der. G0'da kapatıldı: Çocuk Modu ayrı bir mod değil, varsayılan durumdur; ebeveyn kapısından geçen yetişkin tek tek gevşetir (serbest metin ad, paylaşım sayfası, dışa/içe aktarma); gevşetmeler cihazda kalır, tek dokunuşla sıfırlanır; 1.0'da yaş sorulmaz (bu dosya uyumlu).
-7. Plan §7.3 `BuildingState{level, spec, timer}` alanında `timer` geçer. G0'da kapatıldı: `BuildingState{level, spec}`; `timer` alanı plandan ve `docs/47`'den kaldırıldı.
+1. Plan §8 says "MVP content target: 24 buildings x 5 levels"; the 1.0 row in §10.2 says "16 buildings". Closed at G0: 16 buildings in 1.0, the remaining 8 in 1.1–1.2; content target 16 buildings x 5 levels, 60 building parts, 180 decor items, 120 character parts, 3 animals, 2 themes, 40 recipes, 60 quests, 1 event pack (this file is consistent).
+2. The time curve (plan §3.2) versus the 1.0 cap. Updated by product decision (lifetime progression): the time curve gives AS 20 and 16 parcels on day 30, AS 25 and 22 parcels on day 90 (1.0 cap: AS 25, 22 parcels); overflow CP is kept and applied retroactively when the cap rises; 1.1 = AS 28 / 26 parcels, 1.2 = AS 32 / 30, 1.3 = AS 36 / 33, 1.4 = AS 40 / 36.
+3. Plan §4.11 counts "Living Creation" in the 1.0 list; §13 items 7–8 say "post-MVP". Closed at G0: Living Creation is 1.1 (YR19; this file is consistent).
+4. Plan §3.16 (day 7) says "Island Diary first page"; §13 item 4 says "post-MVP". Closed at G0: Island Diary is 1.1 (IL10; this file is consistent).
+5. Plan §3.2 (day 3) and §3.16 (day 5) say "friend code/visits, reactions". Closed at G0: friends/visits/reactions are 1.5; in 1.0 their counterparts are sample islands and Blueprint codes (this file is consistent).
+6. Plan §10.2 counts "Kid Mode" in 1.0; K14 says "age is not asked". Closed at G0: Kid Mode is not a separate mode but the default state; an adult who passes the parent gate relaxes it item by item (free-text names, share sheet, export/import); relaxations stay on the device and are reset with a single tap; age is not asked in 1.0 (this file is consistent).
+7. Plan §7.3 includes `timer` in `BuildingState{level, spec, timer}`. Closed at G0: `BuildingState{level, spec}`; the `timer` field was removed from the plan and from `docs/47`.

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// A tipi kara tahta tabela: iki eğik ahşap çerçeve, içlerinde koyu tahta yüzü (yazı yok).
+// A-frame chalkboard sign: two slanted wooden frames with a dark board face inside each (no text).
 export default defineRecipe({
   id: "deco.sign.chalk_board_01",
   kitVer: 1,

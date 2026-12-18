@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bar taburesi: yuvarlak minder, ince metal gövde, alt halka ve geniş taban.
+// Bar stool: round cushion, thin metal frame, footrest ring and wide base.
 export default defineRecipe({
   id: "deco.seat.bar_stool_01",
   kitVer: 1,

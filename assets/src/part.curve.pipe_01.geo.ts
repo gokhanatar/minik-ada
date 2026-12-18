@@ -1,7 +1,8 @@
 import { bentTube, DEG, defineRecipe, um } from "../../packages/geo/src/index";
 
-// Boru: yatık bükük tüp (simit yayı), uçlarında pahlı bilezik. Yay açısı (eğ), yarıçap ve
-// kalınlık tutamaçlı. Yay uzunluğu en çok 192 U; kalınlık yarıçaptan küçük tutulur.
+// Pipe: bent tube lying flat (torus arc) with chamfered collars at
+// its ends. Arc angle (bend), radius and thickness have handles. Arc
+// length is at most 192 U; thickness is kept smaller than the radius.
 export default defineRecipe({
   id: "part.curve.pipe_01",
   kitVer: 1,

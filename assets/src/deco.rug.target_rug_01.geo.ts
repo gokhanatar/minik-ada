@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Hedef halı: üç eş merkezli yuvarlak kat, dıştan içe koyulaşır.
+// Target rug: three concentric round layers, darkening from the outside in.
 export default defineRecipe({
   id: "deco.rug.target_rug_01",
   kitVer: 1,

@@ -33,7 +33,7 @@ describe("parsel açma modeli (docs/09 §3.5)", () => {
     expect(r.ok).toBe(true);
     expect(store.getRoot().islands[0]!.parcels).toHaveLength(5);
     expect(frontierParcels(store.getRoot(), content).some((p) => p.px === target.px && p.pz === target.pz)).toBe(false);
-    // Çift dokunuş koruması.
+    // Double-tap guard.
     const again = store.dispatch({ type: "island.unlockParcel", payload: { island: 0, px: f[1]!.px, pz: f[1]!.pz, expected: 4 } });
     expect(again.ok).toBe(false);
     if (target.discovery) {

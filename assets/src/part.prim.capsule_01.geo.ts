@@ -1,6 +1,6 @@
 import { defineRecipe, faceCenterSockets, FREE_Q, um, withHullSockets } from "../../packages/geo/src/index";
 
-// Kapsül: çap 16 U, boy 32 U (2 hücre). Tutamaçsız; boy ve çap eksen ölçeğiyle değişir.
+// Capsule: diameter 16 U, length 32 U (2 cells). No handles; length and diameter change with the axis scale.
 export default defineRecipe({
   id: "part.prim.capsule_01",
   kitVer: 1,

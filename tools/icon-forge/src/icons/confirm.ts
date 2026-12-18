@@ -1,4 +1,4 @@
-// Onay (docs/35 §3.14 #18, §3.10)
+// Confirm (docs/35 §3.14 #18, §3.10)
 import { part, paper, sig } from "../grammar/motifs.ts";
 import { disc, seg } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

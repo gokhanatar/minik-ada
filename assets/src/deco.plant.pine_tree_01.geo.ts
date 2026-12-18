@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çam ağacı: üç tombul koni kat, en üstte yuvarlatılmış tepe, kısa gövde.
+// Pine tree: three chubby cone tiers, a rounded top at the very peak, short trunk.
 export default defineRecipe({
   id: "deco.plant.pine_tree_01",
   kitVer: 1,

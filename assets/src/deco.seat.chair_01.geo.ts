@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sandalye: nane minderli oturak, yuvarlak bacaklar, hafif geriye yatık sırtlık.
+// Chair: seat with a mint cushion, round legs, slightly reclined backrest.
 export default defineRecipe({
   id: "deco.seat.chair_01",
   kitVer: 1,

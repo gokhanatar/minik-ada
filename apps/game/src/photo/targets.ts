@@ -2,7 +2,7 @@ import { islandIndex, type ContentLookup, type Store } from "@minik/core";
 import { targetsFromIndex } from "@minik/render";
 import type { SubjectTarget } from "./subjects";
 
-/** Ada nesnelerinin seçme hedefleri (çevrel küre) + tanım etiketleri; nesne seçimiyle aynı indeks. */
+/** Pick targets of island objects (bounding sphere) + definition tags; same index as object picking. */
 export function photoSubjectTargets(store: Store, content: ContentLookup): SubjectTarget[] {
   const idx = islandIndex(store.getRoot(), content, 0);
   const out: SubjectTarget[] = [];

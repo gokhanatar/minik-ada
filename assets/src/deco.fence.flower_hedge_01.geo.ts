@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çiçekli çalı çit (hücre çizimi): hücreyi dolduran tombul yeşil blok, yüzeyinde iri pastel çiçekler.
+// Flowering hedge (cell-drawn): a chubby green block filling the cell, large pastel flowers on its surface.
 export default defineRecipe({
   id: "deco.fence.flower_hedge_01",
   kitVer: 1,

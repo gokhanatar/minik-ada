@@ -1,8 +1,8 @@
 /**
- * Servis sözleşmesinin ortak tipleri (docs/29 §3.5, docs/40 §3.3, docs/46 §3.8).
- * Her uzak yöntem `Promise<ServiceResult<T>>` döner, istisna fırlatmaz, asla askıda kalmaz.
- * `unavailable` hata değil normal 1.0 yanıtıdır (docs/46'daki `unsupported` ile aynı anlam;
- * kod kümesi docs/29 ve docs/40'taki daha ayrıntılı listeyi izler).
+ * Shared types of the service contract (docs/29 §3.5, docs/40 §3.3, docs/46 §3.8).
+ * Every remote method returns `Promise<ServiceResult<T>>`, never throws and never hangs.
+ * `unavailable` is not an error but the normal 1.0 response (same meaning as `unsupported` in docs/46;
+ * the code set follows the more detailed list in docs/29 and docs/40).
  */
 
 export type ServiceErrorCode =
@@ -34,12 +34,12 @@ export const sErr = (code: ServiceErrorCode, detail?: string, retryable = false)
   error: detail === undefined ? { code, retryable } : { code, retryable, detail },
 });
 
-/** Yerel uygulamaların hemen çözülen yanıtı (OFF-C03: <= 50 ms; ağ yok, zamanlayıcı yok). */
+/** Immediately resolved response of local implementations (OFF-C03: <= 50 ms; no network, no timers). */
 export const now = <T>(r: ServiceResult<T>): Promise<ServiceResult<T>> => Promise.resolve(r);
 
 export const UNAVAILABLE: ServiceResult<never> = { ok: false, error: { code: "unavailable", retryable: false } };
 
-/** Abonelik listesi; yerel uygulamalar çoğunlukla hiç yaymaz. */
+/** Subscriber list; local implementations mostly never emit. */
 export class Listeners<T> {
   private readonly set = new Set<(v: T) => void>();
 
@@ -55,7 +55,7 @@ export class Listeners<T> {
       try {
         fn(v);
       } catch {
-        // Dinleyici hatası servisi düşürmez.
+        // A listener error never takes the service down.
       }
     }
   }

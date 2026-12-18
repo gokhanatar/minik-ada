@@ -60,7 +60,7 @@ describe("cakisma cozumu ve yedekler", () => {
     expect(await t.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeUndefined();
     expect(await t.blobs.get(storagePaths.conflict(PLAYER_A, DEVICE_1, 1))).toBeDefined();
     expect(await syncResolve(t.env, A(t), { requestId: "req-res-002", deviceId: DEV2, seq: 1, choice: "local" })).toMatchObject({ code: "no_conflict" });
-    // Ayni requestId ikinci kez: ilk sonuc.
+    // Same requestId a second time: first result.
     expect(await syncResolve(t.env, A(t), { requestId: "req-res-001", deviceId: DEV2, seq: 1, choice: "local" })).toEqual(r);
 
     const s = await world();
@@ -68,7 +68,7 @@ describe("cakisma cozumu ve yedekler", () => {
     await up(s, DEV2, 1);
     await syncResolve(s.env, A(s), { requestId: "req-res-003", deviceId: DEV2, seq: 1, choice: "server" });
     expect((await s.db.get<SaveMetaDoc>(`players/${PLAYER_A}/private/save`))?.vv).toEqual({ [DEVICE_1]: 1 });
-    // Secilmeyen yerel dal 30 gun saklanir (docs/40 s3.5 kural 2); silinmez.
+    // The unchosen local branch is kept for 30 days (docs/40 s3.5 rule 2); not deleted.
     expect(await s.blobs.get(storagePaths.conflict(PLAYER_A, DEV2, 1))).toBeDefined();
     expect(await syncResolve(s.env, A(s), { requestId: "req-res-004", deviceId: DEV2, seq: 1, choice: "remote" })).toMatchObject({ code: "bad_request" });
   });
@@ -100,10 +100,10 @@ describe("onay, silme, gorunurluk", () => {
     const t = makeEnv();
     await seedPlayer(t, { uid: "u-a", pid: PLAYER_A, features: [] });
     expect(await consentGet(t.env, A(t))).toMatchObject({ ok: true, value: { state: "none" } });
-    // 13 alti: dogrulanabilir ebeveyn izni (VPC) oturumu acilir; `granted` yalniz webhook ile gelir.
+    // Under 13: a verifiable parental consent (VPC) session opens; `granted` arrives only via the webhook.
     const asked = await consentRequest(t.env, A(t), { playerId: PLAYER_A, features: { cloudSave: true } });
     expect(asked).toMatchObject({ ok: true, value: { state: "pending_verification", session: { id: expect.stringMatching(/^vpc_/) } } });
-    // Tel bicimi: tum onay anahtarlari tam (eksik = false); istek alani (`requested`) disari cikmaz.
+    // Wire format: all consent keys complete (missing = false); the request field (`requested`) is not exposed.
     const pending = await consentGet(t.env, A(t), { playerId: PLAYER_A });
     expect(pending).toMatchObject({ ok: true, value: { state: "pending_verification", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false } } });
     expect(ConsentGetResponse.safeParse(pending.ok ? pending.value : null).success).toBe(true);
@@ -136,20 +136,20 @@ describe("ziyaret, cikartma, sikayet, suzgec, analitik", () => {
     const t = await world();
     const vr = { requestId: rid(), hostId: PLAYER_A, snapshotVer: 1 };
     expect(await visitRecord(t.env, B(t), vr)).toEqual({ ok: true, value: {} });
-    // Ayni requestId ikinci kez: ikinci ziyaret belgesi yazilmaz.
+    // Same requestId a second time: no second visit document is written.
     expect(await visitRecord(t.env, B(t), vr)).toEqual({ ok: true, value: {} });
     expect(await t.db.query("visits")).toHaveLength(1);
     await seedPlayer(t, { uid: "u-x", pid: "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4", features: ["friendsVisit"] });
     expect(await visitRecord(t.env, caller("u-x", "9f506ed1-4d71-4ebf-9a55-6c2dab8e5fb4"), { requestId: rid(), hostId: PLAYER_A, snapshotVer: 1 })).toMatchObject({ code: "not_friend" });
     const sreq = { requestId: rid(), hostId: PLAYER_A, sticker: 0, cell: 4 };
     const s = await stickerLeave(t.env, B(t), sreq);
-    // Yeniden deneme: ayni cikartma, ikinci belge ve ikinci kota harcamasi yok.
+    // Retry: same sticker, no second document and no second quota spend.
     expect(await stickerLeave(t.env, B(t), sreq)).toEqual(s);
     if (!s.ok) throw new Error(s.code);
     expect(await t.db.get(`players/${PLAYER_A}/inbox/${s.value.id}`)).toMatchObject({ sticker: 0, fromPlayerId: PLAYER_B });
     expect((await t.db.get<{ stickerId: string }>(`reactions/${s.value.id}`))?.stickerId).toBe(STICKER_IDS[0]);
     expect(await stickerLeave(t.env, B(t), { requestId: rid(), hostId: PLAYER_A, sticker: 99, cell: 4 })).toMatchObject({ code: "bad_sticker" });
-    // Tetikleyici cagrilabilir islemin belgesini yeniden islemez: gunluk kota iki kez harcanmaz (emulator sozlesmesinde bulundu).
+    // The trigger does not reprocess the callable's document: the daily quota is not spent twice (found in the emulator contract).
     expect(await onReactionCreated(t.env, s.value.id)).toBe("kept");
     for (let i = 0; i < 2; i++) expect(await stickerLeave(t.env, B(t), { requestId: rid(), hostId: PLAYER_A, sticker: 1, cell: i })).toMatchObject({ ok: true });
     expect(await onReactionCreated(t.env, s.value.id)).toBe("kept");
@@ -166,7 +166,7 @@ describe("ziyaret, cikartma, sikayet, suzgec, analitik", () => {
     expect(await report(t.env, A(t), rq)).toEqual(first);
     expect(await t.db.query("reports")).toHaveLength(1);
     expect(await report(t.env, A(t), { requestId: rid(), targetType: "profile", targetId: PLAYER_B, category: "serbest" as never })).toMatchObject({ code: "bad_request" });
-    // Tek tel sozlesmesi: `{kind, text, locale?}` -> `{status, category}` (istemci ve sunucu ayni sema).
+    // Single wire contract: `{kind, text, locale?}` -> `{status, category}` (client and server share the schema).
     expect(moderationCheck(t.env, A(t), { kind: "name", text: "Mavi Ada", locale: "tr" })).toEqual({ ok: true, value: { status: "approved", category: null } });
     expect(moderationCheck(t.env, A(t), { kind: "name", text: "a\u200bb" })).toMatchObject({ ok: true, value: { status: "rejected" } });
     expect(moderationCheck(t.env, A(t), { text: "Mavi Ada" })).toMatchObject({ code: "bad_request" });

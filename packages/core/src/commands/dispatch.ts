@@ -6,8 +6,8 @@ import type { CommandRegistry } from "./registry";
 import { reject, type Command, type CommandMeta, type Ctx, type DomainEvent, type Limits, type Reject, type State, type UndoStack } from "./types";
 
 /**
- * İşlem hattı (docs/46 §3.3): şema -> doğrula -> uygula -> türetilmişler (atomik) ->
- * değişmezler -> seq. Reddedilen komut hiçbir iz bırakmaz (durum referansı değişmez).
+ * Transaction pipeline (docs/46 §3.3): schema -> validate -> apply -> derived (atomic) ->
+ * invariants -> seq. A rejected command leaves no trace (the state reference does not change).
  */
 
 export const BATCH = "core.batch";
@@ -16,22 +16,22 @@ export const REDO = "history.redo";
 
 export interface TxRecord {
   seq: number;
-  /** Günlük kaydı türü: 1 komut işlemi, 4 geri al/yinele (docs/39 §3.3). */
+  /** Journal record kind: 1 command transaction, 4 undo/redo (docs/39 §3.3). */
   kind: 1 | 4;
   gestureId: number;
   gameMs: number;
-  /** Yalnızca kök komut(lar); türetilmişler yeniden oynatmada yeniden üretilir. */
+  /** Root command(s) only; derived commands are regenerated on replay. */
   commands: Command[];
-  /** kind=4 için yön: 0 geri al, 1 yinele. */
+  /** Direction for kind=4: 0 undo, 1 redo. */
   dir?: 0 | 1;
   stack?: UndoStack;
   important: boolean;
-  /** İşlem geri al yığınına yazıldı mı (yeniden oynatma aynısını üretir). */
+  /** Whether the transaction was written to the undo stack (replay reproduces the same). */
   undo: boolean;
   check: TxCheck;
 }
 
-/** Yeniden oynatma sonrası karşılaştırılan ucuz özet: [nesne sayısı, para toplamı, cp]. */
+/** Cheap digest compared after replay: [object count, currency total, cp]. */
 export type TxCheck = [number, number, number];
 
 export interface TxOk {
@@ -125,8 +125,8 @@ function applyMany(registry: CommandRegistry, root: SaveRoot, cmds: Command[], c
   let labelKey: string | undefined;
   const budget = { count: 0 };
   for (const c of cmds) {
-    // Türetme bütçesi kök komut başınadır: dizi kipindeki 64 yerleştirmenin her biri kendi
-    // harcamasını türetir; bütçe tek komuttaki kaçak türetmeyi sınırlar, toplu işin boyunu değil.
+    // The derivation budget is per root command: each of the 64 placements in array mode derives its
+    // own spend; the budget limits runaway derivation within a single command, not the size of a batch.
     const res = applyOne(registry, r, c, ctx, 0, { count: 0 });
     if (!res.ok) return res;
     r = res.root;
@@ -137,8 +137,8 @@ function applyMany(registry: CommandRegistry, root: SaveRoot, cmds: Command[], c
     stack ??= res.stack;
     labelKey ??= res.labelKey;
   }
-  // Tepki kuralları: en çok iki tur (görev ilerlemesi -> sonraki görevin açılması).
-  // Geri al/yinele yolunda çalışmaz: tepkilerin etkisi ters komutlarda zaten vardır.
+  // Reaction rules: at most two rounds (quest progress -> unlocking the next quest).
+  // Does not run on the undo/redo path: the inverse commands already contain the reactions' effects.
   if (withReactions && registry.reactions.length > 0) {
     let pending: DomainEvent[] = events;
     for (let round = 0; round < 2 && pending.length > 0; round++) {
@@ -178,7 +178,7 @@ function finish(
     meta: {
       ...root.meta,
       seq,
-      // Oynama süresi kayda komutla girer (gameMs kayıtta; yeniden oynatmada aynı sonuç).
+      // Play time enters the save through a command (gameMs is in the save; same result on replay).
       playTimeMs: Math.max(root.meta.playTimeMs, record.gameMs),
       rng: { ...root.meta.rng, counter: rngCounter },
       integrity: { ...root.meta.integrity, commandCount: root.meta.integrity.commandCount + 1 },
@@ -191,7 +191,7 @@ function finish(
   return { ok: true, state: { root: committed, session }, events, record: { ...record, seq, check: txCheck(committed) } };
 }
 
-/** Kök komut veya `core.batch` (tek jest = tek işlem = tek geri al adımı). */
+/** Root command or `core.batch` (one gesture = one transaction = one undo step). */
 export function runCommand(
   registry: CommandRegistry,
   state: State,
@@ -257,14 +257,14 @@ function runHistory(registry: CommandRegistry, state: State, cmd: Command, ctx: 
     if (entry) {
       redoAfterPop = redoAfterPop.slice(0, -1);
     } else if (ctx.meta.origin === "replay" && p?.entry) {
-      // Yinele yığını oturumda yaşar; yeniden oynatmada kayıttaki girdi kullanılır.
+      // The redo stack lives in the session; replay uses the input recorded in the save.
       entry = p.entry;
     } else {
       return reject("nothing_to_redo", stack);
     }
   }
 
-  // Ters komutlar normal hattan geçer (doğrulama dahil). Geçmezse adım atlanmaz, durur (docs/46 §3.4).
+  // Inverse commands go through the normal pipeline (validation included). If one fails, the step is not skipped; it stops (docs/46 §3.4).
   const res = applyMany(registry, rootAfterPop, fromTuples(entry.inverse), ctx, false);
   if (!res.ok) return { ...res, code: isUndo ? "undo_blocked" : "redo_blocked" };
 

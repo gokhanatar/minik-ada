@@ -26,8 +26,8 @@ import { loadRepoContent, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 import { MemoryStorage } from "./memory-storage";
 
 /**
- * Yerel servis sözleşmeleri (docs/46 §3.8, docs/41 OFF-C03, docs/40 ACC-C01/C02, docs/29 §3.5,
- * docs/43 §3.7). 1.0'da ağ yoktur; her yöntem hemen çözülür, istisna fırlatmaz.
+ * Local service contracts (docs/46 §3.8, docs/41 OFF-C03, docs/40 ACC-C01/C02, docs/29 §3.5,
+ * docs/43 §3.7). 1.0 has no network; every method resolves immediately and never throws.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ const sampleJson = JSON.parse(readFileSync(join(here, "..", "..", "content", "is
 
 let content: ContentDb;
 let sample: { id: string; bytes: Uint8Array };
-// İçerik derlemesi yük altında 10 sn'yi aşabilir.
+// Content compilation can exceed 10 s under load.
 beforeAll(() => {
   content = loadRepoContent();
   const m = sampleToMinik(sampleJson, { contentVersion: "1.0.0", saveVersion: SAVE_VERSION });
@@ -63,7 +63,7 @@ function services(storage = new MemoryStorage()) {
   return { s, visits, storage };
 }
 
-/** Bir servisin her yöntemi: [ad, çağrı]. Async olanlar 50 ms içinde çözülmeli (OFF-C03). */
+/** Every method of a service: [name, call]. Async ones must resolve within 50 ms (OFF-C03). */
 function asyncCalls(): [string, () => Promise<ServiceResult<unknown> | void>][] {
   const { s } = services();
   const ref = { source: "sample" as const, id: sample.id };
@@ -187,7 +187,7 @@ describe("SocialService (LocalSocial)", () => {
     for (let i = 0; i < VISITED_SHELF_MAX + 3; i++) ids.push(social.addImported(sample.bytes));
     const list = await social.listVisitedImports();
     expect(list.ok && list.value.length).toBe(VISITED_SHELF_MAX);
-    expect((await social.openSnapshot({ source: "imported", localId: ids[0]! })).ok).toBe(false); // düştü
+    expect((await social.openSnapshot({ source: "imported", localId: ids[0]! })).ok).toBe(false); // dropped
     expect((await social.openSnapshot({ source: "imported", localId: ids.at(-1)! })).ok).toBe(true);
     const bad = social.addImported(new Uint8Array(80));
     const r = await social.openSnapshot({ source: "imported", localId: bad });

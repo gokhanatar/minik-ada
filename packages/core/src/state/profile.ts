@@ -4,14 +4,14 @@ export interface NewProfileInput {
   playerId: string;
   deviceId: string;
   createdAt: number;
-  /** Belirleyici rastgelelik tohumu (uint32); çağıran üretir, core rastgelelik üretmez. */
+  /** Deterministic randomness seed (uint32); the caller generates it, core generates no randomness. */
   seed: number;
   contentVersion: string;
   appBuild: number;
   manifestHash: string;
 }
 
-/** İlk kurulum profili (docs/39 §3.6 A1 "ilk kurulum"). Çocuk Modu varsayılan durumdur (K14). */
+/** First-install profile (docs/39 §3.6 A1 "first install"). Kid Mode is the default state (K14). */
 export function createProfile(p: NewProfileInput): SaveRoot {
   return {
     meta: {
@@ -55,7 +55,7 @@ export function createProfile(p: NewProfileInput): SaveRoot {
         seasonMode: "auto",
         backupNudge: true,
       },
-      // Öğretici açık (docs/61): HUD kademeli belirir. Eski kayıtlarda bayrak yoktur: HUD eskisi gibi tam.
+      // Tutorial on (docs/61): the HUD appears gradually. Old saves lack the flag: the HUD stays full as before.
       flags: { "tut.on": true },
       tier: "easy",
     },

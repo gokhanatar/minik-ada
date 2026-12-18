@@ -1,26 +1,26 @@
 import type { Intent, Point } from "@minik/input";
 
 /**
- * Nesne dokunuşu yönlendirici (docs/66 İP-00): seçili olmayan bir nesneye tek dokunuş,
- * yerleştirme denetleyicisinden ÖNCE kayıtlı işleyicilere sorulur (bina -> panel, toplama
- * düğümü -> toplama). İlk eşleşen ve `true` döndüren işleyici dokunuşu tüketir; hiçbiri
- * tüketmezse davranış eskisi gibidir (denetleyici nesneyi seçer). Hayalet varken, ziyaret/kıyas
- * modunda veya çift dokunuşta yönlendirme yapılmaz.
+ * Object tap router (docs/66 İP-00): a single tap on an unselected object is offered to the registered
+ * handlers BEFORE the placement controller (building -> panel, gather node -> gather).
+ * The first handler that matches and returns `true` consumes the tap; if none consumes it,
+ * behavior is unchanged (the controller selects the object). No routing happens while a ghost exists,
+ * in visit/benchmark mode, or on a double tap.
  */
 
 export interface TapTarget {
   uid: number;
-  /** Tanım kimliği (`bld.art.music_studio_01`). */
+  /** Definition ID (`bld.art.music_studio_01`). */
   ref: string;
-  /** Kimliğin ilk parçası (`bld`). */
+  /** First segment of the ID (`bld`). */
   prefix: string;
-  /** İçerik tanımının etiketleri (`building`, ...). */
+  /** Tags of the content definition (`building`, ...). */
   tags: readonly string[];
   at: Point;
 }
 
 export type TapPredicate = (t: TapTarget) => boolean;
-/** `true`: dokunuş tüketildi (nesne seçilmez). `false`: sıradaki işleyiciye / seçime geç. */
+/** `true`: the tap was consumed (the object is not selected). `false`: move on to the next handler / selection. */
 export type TapHandler = (t: TapTarget) => boolean;
 
 export const byPrefix =
@@ -34,10 +34,10 @@ export const byTag =
     tags.some((x) => t.tags.includes(x));
 
 export interface InteractionsDeps {
-  /** Ekran noktasındaki nesne (yerleştirme denetleyicisiyle aynı seçim kuralları). */
+  /** Object at the screen point (same pick rules as the placement controller). */
   pick(p: Point): { uid: number; ref: string } | null;
   tagsOf(ref: string): readonly string[];
-  /** Yönlendirme şu an kapalı mı (hayalet var, ziyaret/foto/kıyas modu). */
+  /** Whether routing is currently off (ghost present, visit/photo/benchmark mode). */
   blocked(): boolean;
 }
 
@@ -46,7 +46,7 @@ export class Interactions {
 
   constructor(private readonly d: InteractionsDeps) {}
 
-  /** Kayıt sırası önceliktir. Dönen fonksiyon kaydı siler. */
+  /** Registration order is priority. The returned function removes the registration. */
   registerTapHandler(when: TapPredicate, run: TapHandler): () => void {
     const h = { when, run };
     this.handlers.push(h);
@@ -56,7 +56,7 @@ export class Interactions {
     };
   }
 
-  /** applyIntent "tap" dalı; tüketildiyse true. */
+  /** The "tap" branch of applyIntent; true if consumed. */
   handleIntent(i: Intent): boolean {
     if (i.type !== "tap" || i.double || i.target !== "object" || this.handlers.length === 0 || this.d.blocked()) return false;
     const hit = this.d.pick(i.at);

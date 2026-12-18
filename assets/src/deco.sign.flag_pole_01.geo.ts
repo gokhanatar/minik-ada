@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bayrak direği: taş kaide, ince direk, tepede top, renkli düz bayrak.
+// Flagpole: stone plinth, thin pole, ball on top, colored plain flag.
 export default defineRecipe({
   id: "deco.sign.flag_pole_01",
   kitVer: 1,

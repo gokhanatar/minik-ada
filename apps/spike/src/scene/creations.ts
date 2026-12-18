@@ -12,7 +12,7 @@ export interface BakedCreation {
   bakeMs: number;
 }
 
-/** Oyuncu yaratımı taklidi: 8x8x12 hücre kutusu içinde 150 parçalı kule/yapı. */
+/** Player creation mock: a 150-part tower/structure inside an 8x8x12 cell box. */
 export function makeCreationParts(seed: number, count = 150): Part[] {
   const rng = mulberry32(seed);
   const parts: Part[] = [];

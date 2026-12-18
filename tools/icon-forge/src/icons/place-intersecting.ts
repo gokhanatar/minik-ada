@@ -1,4 +1,4 @@
-// Yerleştirme: INTERSECTING / katı çakışma (docs/35 §3.12)
+// Placement: INTERSECTING / solid overlap (docs/35 §3.12)
 import { blok, clay, part, sig } from "../grammar/motifs.ts";
 import { seg } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

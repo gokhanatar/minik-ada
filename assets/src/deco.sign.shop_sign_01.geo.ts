@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Dükkan asma tabelası: ayaklı direk, yan kol, iki askıdan sallanan yuvarlak köşeli boş levha.
+// Hanging shop sign: post on a foot, side arm, blank board with rounded corners swinging from two hangers.
 export default defineRecipe({
   id: "deco.sign.shop_sign_01",
   kitVer: 1,

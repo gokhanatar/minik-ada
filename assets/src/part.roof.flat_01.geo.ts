@@ -1,7 +1,7 @@
 import { boxGridSockets, cellCenters, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Düz çatı / saçak: duvarların dışına taşan döşeme ve üstünde 1 U içeriden koyu kaplama.
-// Boy, genişlik, kalınlık ve saçak tutamaçlı.
+// Flat roof / eave: slab overhanging the walls with a dark covering inset 1 U on top.
+// Length, width, thickness and eave have handles.
 export default defineRecipe({
   id: "part.roof.flat_01",
   kitVer: 1,

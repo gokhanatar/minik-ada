@@ -40,7 +40,7 @@ describe("çarpışma", () => {
   });
 
   it("L biçimi iki kutuya bölünür", () => {
-    // 2 m x 0.5 m taban + üstünde bir ucunda 0.5 x 1 m kule
+    // 2 m x 0.5 m base + a 0.5 x 1 m tower on one end of it
     const base = stand(roundedBox([2, 0.5, 1], 0.04), [0, 0, 0]);
     const tower = stand(roundedBox([0.5, 1, 1], 0.04), [0.75, 0.5, 0]);
     const c = deriveCollision(normalizePivot(merge(base, tower)));
@@ -49,7 +49,7 @@ describe("çarpışma", () => {
       c.boxes.some((b) => [0, 1, 2].every((a) => p[a]! >= b.min[a]! && p[a]! <= b.max[a]!));
     expect(inside([12, 20, 0])).toBe(true); // kule tepesi
     expect(inside([-12, 3, 0])).toBe(true); // taban uzak ucu
-    expect(inside([-12, 20, 0])).toBe(false); // tabanın üstündeki boşluk
+    expect(inside([-12, 20, 0])).toBe(false); // the gap above the base
     expect(Math.max(...c.boxes.map((b) => b.max[1]))).toBe(23);
   });
 

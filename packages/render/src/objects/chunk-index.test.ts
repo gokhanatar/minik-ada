@@ -11,7 +11,7 @@ describe("kirli chunk farkı", () => {
     const objs = [obj(1, 0, 0), obj(2, 10, 10), obj(3, -20, 0)];
     expect(ix.diffAll(objs)).toEqual(new Set([chunkOfU(0, 0), chunkOfU(-20, 0)]));
     expect(ix.diffAll(objs).size).toBe(0);
-    // Değerce aynı yeni kayıtlar (yükleme sonrası) da kirletmez.
+    // New records that are equal by value (after a load) do not dirty anything either.
     expect(ix.diffAll(objs.map((o) => [...o] as IslandObjectTuple)).size).toBe(0);
   });
 

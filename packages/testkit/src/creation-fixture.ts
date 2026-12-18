@@ -3,9 +3,9 @@ import type { ContentDb } from "@minik/content";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
 /**
- * Yaratım fikstürü (render/küçük resim kabul testleri): gerçek içerikle bitmiş bir yaratım —
- * yan yana iki blok (ortak yüz iç yüzeydir), üstte bir blok, dönen (Canlandır) bir bayrak —
- * ve adaya konmuş `copies` kopyası.
+ * Creation fixture (render/thumbnail acceptance tests): a finished Creation with real content:
+ * two blocks side by side (the shared face is an inner surface), one block on top, a rotating (Animate) flag,
+ * and `copies` copies placed on the island.
  */
 
 export interface CreationFixture {
@@ -28,7 +28,7 @@ export function creationFixture(opts: { copies?: number; content?: ContentDb } =
   const content = opts.content ?? loadRepoContent();
   const store = newGameStore(content);
   fundStore(store, 500);
-  // Bayrak tarifi işlenmiş malzeme de ister.
+  // The flag recipe also needs a processed material.
   must(store.dispatch({ type: "economy.grant", payload: { id: "res.proc.cloth_01", n: 100, reason: "test" } }, "system"));
   must(store.dispatch({ type: "creation.create", payload: { maxParts: 40 } }));
   const root0 = store.getRoot();

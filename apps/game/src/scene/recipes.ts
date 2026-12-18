@@ -1,8 +1,8 @@
 import type { Recipe } from "@minik/geo";
 import type { RecipeSource } from "@minik/render";
 
-// Reçeteler derleme zamanında dosya sisteminden toplanır (geo-studio ile aynı kaynak):
-// yeni nesne = yeni .geo.ts dosyası; render varlık yolunu bilmez.
+// Recipes are collected from the file system at build time (same source as geo-studio):
+// a new object = a new .geo.ts file; render does not know the asset path.
 const mods = import.meta.glob<Recipe>("../../../../assets/src/*.geo.ts", { eager: true, import: "default" });
 
 const byId = new Map<string, Recipe>();

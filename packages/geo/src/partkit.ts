@@ -15,9 +15,9 @@ export interface Opening {
 }
 
 /**
- * Açıklık yolu (x0, y0)'dan yukarı, tepeden geçip (x1, y0)'a iner (soldan sağa). Pencere
- * deliğinde alttan kapanır; kapı boşluğunda dış çevreye eklenir. Biçim: 0 dikdörtgen,
- * 1 basık kemer, 2 yarım daire üst.
+ * The opening path goes up from (x0, y0), over the top and down to (x1, y0) (left to right). For a window
+ * hole it closes at the bottom; for a door opening it is added to the outer perimeter. Shape: 0 rectangle,
+ * 1 segmental arch, 2 semicircular top.
  */
 export function openingPath(kind: number, x0: number, x1: number, y0: number, y1: number, detail: Detail): PNode[] {
   if (kind <= 0) return [[x0, y0], [x0, y1], [x1, y1], [x1, y0]];
@@ -35,9 +35,9 @@ export function openingPath(kind: number, x0: number, x1: number, y0: number, y1
 }
 
 /**
- * Duvar biçimli parçanın soketleri (boy x boyunca, kalınlık z, taban y = 0): üstte `ridge`
- * (çatı/duvar oturur), altta `flat`, uçlarda `rail`, iki yüzde `flat`; açıklık varsa ön yüzde
- * açıklık merkezinde `frame` (pencere/kapı `insert` soketiyle takılır) ve açıklığa düşen alt/yüz soketleri atlanır.
+ * Sockets of a wall-shaped part (length along x, thickness z, base y = 0): `ridge` on top
+ * (a roof/wall sits on it), `flat` at the bottom, `rail` at the ends, `flat` on both faces; if there is an opening, a `frame`
+ * at the opening center on the front face (a window/door attaches with its `insert` socket) and the bottom/face sockets falling into the opening are skipped.
  */
 export function wallSockets(L: number, H: number, T: number, opening?: Opening): PartSocket[] {
   const out: PartSocket[] = [];
@@ -56,9 +56,9 @@ export function wallSockets(L: number, H: number, T: number, opening?: Opening):
 }
 
 /**
- * Bükük tüp (boru, dirsek): XZ düzleminde simit yayı, açık uçlarında pahlı bilezik (düz kapak
- * kenarı görünmez). Başlangıç ucu -x'e bakar; bitiş ucu yönü eksene oturuyorsa ray soketi alır.
- * Tam halkada üst/alt düz soket. Taban y = 0.
+ * Bent tube (pipe, elbow): a torus arc in the XZ plane, with beveled collars at its open ends (the flat cap
+ * edge is not visible). The start end faces -x; the end gets a rail socket if its direction sits on an axis.
+ * Flat sockets top/bottom for a full ring. Base y = 0.
  */
 export function bentTube(g: BuildCtx, R: number, rt: number, arcDeg: number, body: PaletteColor, ring: PaletteColor): Mesh {
   const a = arcDeg * DEG;
@@ -66,7 +66,7 @@ export function bentTube(g: BuildCtx, R: number, rt: number, arcDeg: number, bod
   const cl = Math.min(um(2), (R * a) / 4);
   const rc = rt + um(1);
   const collar = g.paint(g.cylinder(rc, rc, cl, g.P1), ring);
-  // u açısında yay noktası (R cos u, 0, -R sin u), artan u yönündeki teğet (-sin u, 0, -cos u)
+  // arc point at angle u (R cos u, 0, -R sin u), tangent in the increasing-u direction (-sin u, 0, -cos u)
   const place = (u: number, along: number): Mesh =>
     g.at(collar, [R * Math.cos(u) - Math.sin(u) * along, 0, -R * Math.sin(u) - Math.cos(u) * along], [90, u / DEG, 0]);
   const tube = g.paint(g.torus(R, rt, arcDeg), body);
@@ -75,7 +75,7 @@ export function bentTube(g: BuildCtx, R: number, rt: number, arcDeg: number, bod
   if (full) {
     socks.push({ id: "top", type: "flat", pos: [R, rt, 0], normal: "+y" }, { id: "bottom", type: "flat", pos: [R, -rt, 0], normal: "-y" });
   } else {
-    // -90 derece yaw sonrası: başlangıç dış normali +z -> -x; bitiş teğeti (cos a, -sin a)
+    // after a -90 degree yaw: start outer normal +z -> -x; end tangent (cos a, -sin a)
     socks.push({ id: "start", type: "rail", pos: [R, 0, 0], normal: "-x" });
     const ex = Math.cos(a), ez = -Math.sin(a);
     const d: AxisDir | null = Math.abs(ex) > 0.999 ? (ex > 0 ? "+x" : "-x") : Math.abs(ez) > 0.999 ? (ez > 0 ? "+z" : "-z") : null;
@@ -86,8 +86,8 @@ export function bentTube(g: BuildCtx, R: number, rt: number, arcDeg: number, bod
 }
 
 /**
- * Kapı (açıklık ailesi): kasa (üst ve yanlarda 1 U taşar) + `n` kanat; biçim 0 tahta, 1 tablalı,
- * 2 lomboz. Taban y = 0, kasa arka yüzü z = -1 U. Arka yüzde açıklığa takılan pim, yanlarda menteşe.
+ * Door (opening family): frame (overhangs 1 U on top and sides) + `n` leaves; shape 0 plank, 1 paneled,
+ * 2 porthole. Base y = 0, frame back face z = -1 U. A pin on the back face that plugs into the opening, hinges on the sides.
  */
 export function doorLeaves(g: BuildCtx, W: number, n: 1 | 2, style: number): [Mesh, PartSocket[]] {
   const H = um(24), b = um(1), fd = um(2), ld = um(1.5);

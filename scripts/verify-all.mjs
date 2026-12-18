@@ -1,5 +1,5 @@
-// Tam doğrulama: tüm kapıları sırayla koşar, yalnızca kısa özet basar.
-// Kullanım: node scripts/verify-all.mjs [--push]  (--push: hepsi yeşilse origin/master'a gönderir)
+// Full verification: runs all gates in order, prints only a short summary.
+// Usage: node scripts/verify-all.mjs [--push]  (--push: pushes to origin/master if all are green)
 import { spawnSync } from "node:child_process";
 
 const steps = [

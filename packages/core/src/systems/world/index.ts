@@ -5,9 +5,9 @@ import { reject } from "../../commands/types";
 import { clockAt, PHASES, phaseAtMs, SEASONS, skyDialAccess, skyState, WEATHERS, type Phase, type Weather } from "./model";
 
 /**
- * Dünya (docs/08 §3.12): Gök Kadranı seçimi ve saat eşitlemesi. Seçim `meta.clock.phaseOverride` /
- * `weatherOverride` olarak tutulur; "auto" seçimi kaldırır (doğal akış). Ayar niteliğinde olduğundan
- * geri al yığınına girmez (docs/46 §3.3 "ayarlar").
+ * World (docs/08 §3.12): Sky Dial selection and clock sync. The selection is kept as `meta.clock.phaseOverride` /
+ * `weatherOverride`; "auto" removes the selection (natural flow). Since it is setting-like, it does not
+ * go on the undo stack (docs/46 §3.3 "settings").
  */
 
 const SetSkyDial = z.object({
@@ -17,7 +17,7 @@ const SetSkyDial = z.object({
 type SetSkyDial = z.infer<typeof SetSkyDial>;
 
 const Sync = z.object({
-  /** Mevsim görünümü (kar yalnızca kışta); uygulama `season()` ile hesaplayıp verir. */
+  /** Season look (snow only in winter); the app computes it with `season()` and passes it in. */
   look: z.enum(SEASONS as unknown as [string, ...string[]]).nullable().default(null),
 });
 type Sync = z.infer<typeof Sync>;
@@ -55,8 +55,8 @@ export const setSkyDial: CommandHandler<SetSkyDial> = {
 };
 
 /**
- * Saat eşitlemesi: oyun saatindeki konumu `meta.clock`'a yazar, anlık evre/havayı `world`'e (docs/47 WorldState).
- * Bekleme değildir: durum yalnızca geçen oyun süresini kaydeder. Yeniden oynatmada `gameMs` günlükten gelir.
+ * Clock sync: writes the position in the game clock to `meta.clock`, the current phase/weather to `world` (docs/47 WorldState).
+ * It is not a wait: the state only records the elapsed game time. On replay `gameMs` comes from the journal.
  */
 export const sync: CommandHandler<Sync> = {
   type: "world.sync",

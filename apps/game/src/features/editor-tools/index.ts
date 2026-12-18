@@ -8,9 +8,9 @@ import { StageFx } from "./stage-fx";
 import { EditorTools } from "./tools";
 
 /**
- * Serbest ve Usta araçları (docs/66 İP-11, docs/14 §3.3-3.10): editör `open()` içinde bu girişi çağırır;
- * `port.tools` alanına `ToolsPort` takılır ve panel (`panels/editor-tools`) araç çubuğunu çizer.
- * Kolay kademede hiçbir araç görünmez (yalnızca kademe anahtarı). Dönen fonksiyon her şeyi söker.
+ * Free and Master tools (docs/66 İP-11, docs/14 §3.3-3.10): the editor calls this entry in `open()`;
+ * a `ToolsPort` is plugged into `port.tools` and the panel (`panels/editor-tools`) draws the toolbar.
+ * In the Easy tier no tools are visible (only the tier switch). The returned function tears everything down.
  */
 
 export interface EditorToolsMount {
@@ -18,9 +18,9 @@ export interface EditorToolsMount {
   session: EditorSession;
   stage: EditorStage;
   port: EditorPort;
-  /** Sahneyi ve editör görünümünü yeniden eşitler. */
+  /** Resyncs the scene and the editor view. */
   refresh: () => void;
-  /** Başka yaratımı editörde açar (şu anki kapanır, taslak saklanır). */
+  /** Opens another creation in the editor (the current one closes, its draft is kept). */
   reopen: (creation: number) => void;
 }
 
@@ -44,14 +44,14 @@ export function mountEditorTools(m: EditorToolsMount): () => void {
     const v = tools.view();
     for (const fn of listeners) fn(v);
   };
-  /** Araç eylemi sonrası: sahne ve görünüm eşitlenir; ret sesi editörün nudge yoluyla gelir. */
+  /** After a tool action: the scene and view are synced; the reject sound comes through the editor's nudge path. */
   const act = (fn: () => unknown) => {
     fn();
     m.refresh();
     push();
   };
 
-  // --- Resim Tahtası -------------------------------------------------------------------
+  // --- Drawing Board --------------------------------------------------------------------
   const boardEmit = () => {
     if (!board) return;
     const v = board.view();
@@ -128,7 +128,7 @@ export function mountEditorTools(m: EditorToolsMount): () => void {
     ctx.ui.open(T.BOARD_PANEL_ID, { port: bp });
   };
 
-  // --- Köprü ----------------------------------------------------------------------------
+  // --- Bridge ---------------------------------------------------------------------------
   const toolsPort: T.ToolsPort = {
     subscribe(fn) {
       listeners.add(fn);
@@ -178,13 +178,13 @@ export function mountEditorTools(m: EditorToolsMount): () => void {
   port.tools = toolsPort;
 
   const offs: Array<() => void> = [];
-  // Editör görünümü her değişince: çoklu seçim / damlalık gözlemi ve araç görünümü.
+  // Whenever the editor view changes: multi-select / eyedropper observation and the tool view.
   offs.push(
     port.subscribe(() => {
       tools.observe();
       push();
     }),
-    // Kademe başka yerden (Ayarlar) değişirse oturum da uyar.
+    // If the tier changes elsewhere (Settings), the session follows.
     ctx.store.subscribe((s) => {
       if (s.root.player.tier !== tools.tier) {
         tools.applyTier(s.root.player.tier);

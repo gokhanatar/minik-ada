@@ -1,6 +1,6 @@
-// Uygulama ikonu ve açılış ekranı üretici: ada amblemi icon-forge geometri diliyle (docs/35 §3.9 ızgara,
-// motif ve palet) kurulur, resvg ile her platform boyutuna rasterleştirilir. Çıktılar apps/game/android
-// ve apps/game/ios altındaki kaynak dosyalarının üzerine yazılır; betik belirleyicidir.
+// App icon and splash screen generator: the island emblem is built with the icon-forge geometry language (docs/35 §3.9 grid,
+// motifs and palette) and rasterized with resvg to every platform size. The outputs overwrite the resource files under
+// apps/game/android and apps/game/ios; the script is deterministic.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ import { renderSvg } from "./render/svg.ts";
 const here = dirname(fileURLToPath(import.meta.url));
 const game = resolve(process.argv[2] ?? join(here, "..", "..", "..", "apps", "game"));
 
-/** Ada amblemi: lagün dairesi üstünde ada, ev, ağaç ve güneş. */
+/** Island emblem: an island, house, tree and sun on a lagoon disc. */
 const [soil, grass] = ada("", 24, 30, 34);
 const [wall, roof, door] = ev("", 19, 22.5, 0.7);
 export const emblem: Recipe = {
@@ -40,7 +40,7 @@ export const emblem: Recipe = {
   anim: { kind: "act", durMs: 0, parts: [] },
 };
 
-/** Amblemi `size` piksellik kareye, kenarlarda `pad` oranında boşlukla, verilen zeminle yerleştirir. */
+/** Places the emblem in a `size`-pixel square with a `pad` fraction of margin at the edges, on the given background. */
 function composeSvg(size: number, pad: number, bg: string | null, w = size, h = size): string {
   const inner = renderSvg(emblem, { size: 512, bare: true });
   const box = Math.min(w, h) * (1 - 2 * pad);
@@ -61,22 +61,22 @@ function png(size: number, pad: number, bg: string | null, w = size, h = size): 
   return pngSvg(composeSvg(size, pad, bg, w, h), w);
 }
 
-// Zemin: ikon kare zemini kağıt kremi, açılış ekranı krem (docs/35 §3.2 UI).
+// Background: the icon square background is paper cream, the splash screen is cream (docs/35 §3.2 UI).
 const ICON_BG = UI.cream;
 const SPLASH_BG = UI.cream;
 let n = 0;
 
-// iOS: tek 1024 ikon (Xcode 14+ tek boyut), saydamlık yok.
+// iOS: a single 1024 icon (Xcode 14+ single size), no transparency.
 write("ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png", png(1024, 0.06, ICON_BG));
 n++;
-// iOS açılış: 2732 kare, ortada amblem; LaunchScreen.storyboard aspectFill ile kırpar.
+// iOS splash: a 2732 square with the emblem centered; LaunchScreen.storyboard crops it with aspectFill.
 const splash = png(2732, 0.37, SPLASH_BG);
 for (const f of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
   write(`ios/App/App/Assets.xcassets/Splash.imageset/${f}`, splash);
   n++;
 }
 
-// Android: eski tip (kare + yuvarlak) ve uyarlanabilir ön plan (108 dp, güvenli bölge 66 dp).
+// Android: legacy (square + round) and the adaptive foreground (108 dp, safe zone 66 dp).
 const DENSITY = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 } as const;
 const res = "android/app/src/main/res";
 for (const [d, k] of Object.entries(DENSITY)) {
@@ -107,7 +107,7 @@ write(
   `${res}/values/ic_launcher_background.xml`,
   `<?xml version="1.0" encoding="utf-8"?>\n<!-- tools/icon-forge/src/app-icon.ts üretir -->\n<resources>\n    <color name="ic_launcher_background">${ICON_BG}</color>\n    <color name="splash_background">${SPLASH_BG}</color>\n</resources>\n`,
 );
-// Kaynak SVG (mağaza görselleri ve inceleme için).
+// Source SVG (for store graphics and review).
 write("native-assets/app-emblem.svg", composeSvg(1024, 0.06, ICON_BG) + "\n");
 
 function roundSvg(size: number): string {

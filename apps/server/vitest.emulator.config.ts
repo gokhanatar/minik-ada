@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Yalnizca `test:emulator` betiginden calisir (Firebase emulatoru ayakta olmali). Kok vitest bunu icermez.
+// Runs only from the `test:emulator` script (the Firebase emulator must be up). The root vitest does not include this.
 export default defineConfig({
   test: {
     include: ["emulator-tests/**/*.test.ts"],

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// İpli sahil çiti parçası (1 kenar): ortada yuvarlak başlı ahşap direk, iki yana sarkan kalın halat.
+// Rope beach fence section (1 edge): round-topped wooden post in the middle with thick rope sagging to both sides.
 export default defineRecipe({
   id: "deco.fence.rope_fence_01",
   kitVer: 1,

@@ -62,7 +62,7 @@ describe("snap motoru (docs/15 §3.10)", () => {
     add(s, id, BLOCK, [64, 0, 64]);
     const r = snap(s, id, BLOCK, [87, 0, 30], { guides: true });
     expect(r.kind).toBe("guide");
-    expect(r.transform.pos[0]).toBe(80); // sol kenar komşunun sağ kenarına (72) hizalanır
+    expect(r.transform.pos[0]).toBe(80); // the left edge aligns to the neighbor's right edge (72)
   });
 
   it("ızgara: AABB alt kenarı adıma oturur (parite kendiliğinden); 1/4 hücre", () => {

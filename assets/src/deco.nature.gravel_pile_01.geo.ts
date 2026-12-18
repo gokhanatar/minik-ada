@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çakıl öbeği: alçak taş tümseği ve çevresine dağılmış yuvarlak çakıllar.
+// Gravel pile: low stone mound with round pebbles scattered around it.
 export default defineRecipe({
   id: "deco.nature.gravel_pile_01",
   kitVer: 1,

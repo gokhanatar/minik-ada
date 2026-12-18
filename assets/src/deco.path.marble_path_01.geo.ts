@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mermer yol (hücre çizimi): krem taban, karşı çeyreklerde pastel damarlı iki kare: dama düzeni.
+// Marble path (cell-drawn): cream base, two pastel-veined squares in opposite quadrants: a checkerboard layout.
 export default defineRecipe({
   id: "deco.path.marble_path_01",
   kitVer: 1,

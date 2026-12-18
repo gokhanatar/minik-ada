@@ -1,7 +1,7 @@
 /**
- * Yerleştirme jestlerinin saf matematiği (docs/16 §3.5, docs/19 §3.3, plan §4.5): dizi kipi
- * (çizgi-sürükle) örneklemesi ve eksen kilidi, döndürme yumuşak snap'i ve titreşim tıkları.
- * Girdi zemin noktaları U cinsinden kayan sayıdır; çıktı konum ve yaw tamsayıdır (K8).
+ * Pure math of the placement gestures (docs/16 §3.5, docs/19 §3.3, plan §4.5): line mode
+ * (drag-a-line) sampling and axis lock, rotation soft snap and haptic ticks.
+ * Input ground points are floats in U; output position and yaw are integers (K8).
  */
 
 export interface GroundPoint {
@@ -12,16 +12,16 @@ export interface GroundPoint {
 export interface LinePiece {
   x: number;
   z: number;
-  /** Bacak yönüne bakan yaw (derece, 45'in katı); yön henüz belli değilse null. */
+  /** Yaw facing the leg direction (degrees, multiple of 45); null if the direction is not known yet. */
   yaw: number | null;
 }
 
 export interface LineOptions {
-  /** Ardışık iki parça arası (U; çapraz bacakta her eksende bu kadar). */
+  /** Spacing between two consecutive pieces (U; on a diagonal leg, this much on each axis). */
   spacing: number;
-  /** 45 derecelik çapraz bacaklara izin (adımı 90 olan parça, ör. çit, yalnızca dik). */
+  /** Allows 45-degree diagonal legs (a piece with a 90 step, e.g. a fence, is orthogonal only). */
   diagonal: boolean;
-  /** En çok parça (başlangıç dahil); komut toplu sınırı `batchMax`. */
+  /** Max pieces (including the start); the command batch limit is `batchMax`. */
   max: number;
 }
 
@@ -33,12 +33,12 @@ interface Leg {
   n: number;
 }
 
-/** Bir kare/hücre ızgarasında tek boyutlu yaslama: tek genişlik hücre ortasına, çift kenara. */
+/** One-dimensional alignment on a tile/cell grid: odd widths to the cell center, even widths to the edge. */
 export function snapToGrid(u: number, cells: number, cell = 16): number {
   return cells % 2 === 1 ? Math.floor(u / cell) * cell + cell / 2 : Math.round(u / cell) * cell;
 }
 
-/** Yön vektörü -> 45/90 derecelik birim yön (her bileşen -1, 0, 1). */
+/** Direction vector -> 45/90-degree unit direction (each component -1, 0, 1). */
 export function snapDirection(vx: number, vz: number, diagonal: boolean): [number, number] {
   const step = diagonal ? 45 : 90;
   const k = Math.round((Math.atan2(vz, vx) * 180) / Math.PI / step) * step;
@@ -47,8 +47,8 @@ export function snapDirection(vx: number, vz: number, diagonal: boolean): [numbe
 }
 
 /**
- * Yön -> parçanın yerel +x'ini o yöne çeviren yaw. Core `rotY` (x' = x cos + z sin, z' = z cos - x sin):
- * yerel +x -> (cos, -sin); doğu 0, güney 90, batı 180, kuzey 270.
+ * Direction -> the yaw that turns the piece's local +x toward it. Core `rotY` (x' = x cos + z sin, z' = z cos - x sin):
+ * local +x -> (cos, -sin); east 0, south 90, west 180, north 270.
  */
 export function directionYaw(dx: number, dz: number): number {
   const a = Math.round((Math.atan2(-dz, dx) * 180) / Math.PI);
@@ -56,10 +56,11 @@ export function directionYaw(dx: number, dz: number): number {
 }
 
 /**
- * Dizi kipi çizgisi. Parmak başlangıç noktasından sürükledikçe parçalar ayak izi adımıyla belirir;
- * yön 90/45 derecelik eksene yumuşak kilitlidir (bacak boyunca küçük sapma yok sayılır). Parmak
- * eksenden belirgin ayrılınca son parçadan yeni bacak başlar (L şekli); geri dönünce bacak
- * kısalır, eksene dönünce bacak geri alınır (silgi gerekmez). Aynı noktaya ikinci parça konmaz.
+ * Line mode path. As the finger drags from the start point, pieces appear at footprint steps;
+ * the direction is softly locked to a 90/45-degree axis (small drift along the leg is ignored). When
+ * the finger clearly leaves the axis, a new leg starts from the last piece (L shape); moving back
+ * shortens the leg, and returning to the previous axis undoes the leg (no eraser needed). No second
+ * piece is placed on the same point.
  */
 export class LineBuilder {
   private readonly legs: Leg[];
@@ -70,11 +71,11 @@ export class LineBuilder {
     readonly opts: LineOptions,
   ) {
     this.legs = [{ ox: start.x, oz: start.z, dx: 0, dz: 0, n: 0 }];
-    // Bacağı terk eşiği: aralığın 3/4'ü, 0.75..1.5 hücre arası (uzun aralıkta da kolay dönülsün).
+    // Leg-leave threshold: 3/4 of the spacing, clamped to 0.75..1.5 cells (so turning stays easy with long spacing).
     this.turn = Math.max(12, Math.min(opts.spacing * 0.75, 24));
   }
 
-  /** Bacak sayısı (dönüşler + 1). */
+  /** Number of legs (turns + 1). */
   get legCount(): number {
     return this.legs.length;
   }
@@ -89,7 +90,7 @@ export class LineBuilder {
       if (leg.dx === 0 && leg.dz === 0) {
         if (Math.hypot(vx, vz) < s * 0.5) {
           leg.n = 0;
-          // Yeni bacak henüz yön almadıysa ve parmak önceki bacağın eksenine döndüyse bacak kalkar.
+          // If the new leg has no direction yet and the finger returned to the previous leg's axis, the leg is removed.
           if (prev && this.perp(prev, p) < this.turn) {
             this.legs.pop();
             continue;
@@ -98,7 +99,7 @@ export class LineBuilder {
         }
         const [dx, dz] = snapDirection(vx, vz, this.opts.diagonal);
         if (prev && ((dx === prev.dx && dz === prev.dz) || (dx === -prev.dx && dz === -prev.dz))) {
-          // Aynı eksen: önceki bacak uzar ya da kısalır.
+          // Same axis: the previous leg grows or shrinks.
           this.legs.pop();
           continue;
         }
@@ -112,7 +113,7 @@ export class LineBuilder {
       const n = Math.max(0, Math.min(room, Math.round(along / (s * len))));
       if (off > this.turn) {
         if (n === 0) {
-          // Bacak boş: yönü yeniden seç (köşe oluşmaz).
+          // Empty leg: pick the direction again (no corner is formed).
           leg.dx = 0;
           leg.dz = 0;
           continue;
@@ -158,16 +159,16 @@ export class LineBuilder {
   }
 }
 
-/** 0..359 aralığına sar. */
+/** Wrap into the 0..359 range. */
 export const wrapDeg = (d: number): number => ((Math.round(d) % 360) + 360) % 360;
 
-/** Serbest (1 derece) adımda 15'in katlarına mıknatıs yarıçapı (derece). */
+/** Magnet radius (degrees) to multiples of 15 for the free (1-degree) step. */
 export const YAW_MAGNET = 4;
 
 /**
- * Ham açı -> tanımın döndürme adımına yumuşak snap (docs/15 §3.4, plan §4.5: 90 / 45 / 15 / 1).
- * 15 ve üstü adımda en yakın kata oturur; 1 derecede 15'in katlarına `YAW_MAGNET` içinde yapışır.
- * Sonuç her zaman adımın katıdır (doğrulayıcı `bad_yaw` vermez).
+ * Raw angle -> soft snap to the definition's rotation step (docs/15 §3.4, plan §4.5: 90 / 45 / 15 / 1).
+ * With a step of 15 or more, it settles on the nearest multiple; at 1 degree it sticks to multiples
+ * of 15 within `YAW_MAGNET`. The result is always a multiple of the step (the validator never gives `bad_yaw`).
  */
 export function snapYaw(raw: number, step: number): number {
   if (step <= 1) {
@@ -177,12 +178,12 @@ export function snapYaw(raw: number, step: number): number {
   return wrapDeg(Math.round(raw / step) * step) % 360;
 }
 
-/** İki ham açı arasında geçilen 15 derecelik sınır sayısı (titreşim tıkları, docs/19 §3.2). */
+/** Number of 15-degree boundaries crossed between two raw angles (haptic ticks, docs/19 §3.2). */
 export function yawTicks(prevRaw: number, nextRaw: number, every = 15): number {
   return Math.abs(Math.floor(nextRaw / every) - Math.floor(prevRaw / every));
 }
 
-/** İki açının farkı (derece, -180..180]: halka tutamacında sarmayı önler. */
+/** Difference between two angles (degrees, -180..180]: prevents wrap-around on the ring handle. */
 export function angleDelta(from: number, to: number): number {
   let d = (to - from) % 360;
   if (d <= -180) d += 360;
@@ -190,7 +191,7 @@ export function angleDelta(from: number, to: number): number {
   return d;
 }
 
-/** Ekran noktasının merkeze göre açısı (derece; y aşağı olduğundan saat yönü pozitif = yaw yönü). */
+/** Angle of a screen point around the center (degrees; since y points down, clockwise is positive = yaw direction). */
 export function screenAngle(cx: number, cy: number, x: number, y: number): number {
   return (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
 }

@@ -4,12 +4,12 @@ import type { DispatchResult, LocaleOption, OnlineParentPort, SettingsPort, Supp
 import { encodeSupportCode, type DiagSummary } from "./support-code";
 
 /**
- * Ayarlar panelinin oyun tarafı (docs/66 İP-02): ParentGate, dil değişimi ve destek kodu.
- * Kapı belirteci yalnızca burada, bellekte yaşar; `settings.set`'e yalnızca belirteç geçerliyken
- * `gate: "settings"` konur (core settings sistemi, docs/42 §3.3).
+ * Game side of the Settings panel (docs/66 İP-02): ParentGate, locale switching and support code.
+ * The gate token lives only here, in memory; `gate: "settings"` is put on `settings.set` only while the token
+ * is valid (core settings system, docs/42 §3.3).
  */
 
-/** İlk Usta aracı: Usta kademesini açar (docs/14 §3.3 "Açılma" sütunu). */
+/** First Master tool: unlocks the Master tier (docs/14 §3.3 "Unlock" column). */
 export const MASTER_RESEARCH = "research.editor.serbest_dondurme_01";
 
 export interface LocaleHost {
@@ -21,19 +21,19 @@ export interface SettingsPortDeps {
   store: Pick<Store, "getRoot" | "dispatch">;
   gate: ParentGate;
   i18n: LocaleHost;
-  /** Cihaz dili (`"auto"` seçilince); bulunamazsa ilk paket. */
+  /** Device language (when `"auto"` is chosen); the first pack if not found. */
   deviceLocale(available: readonly string[]): string;
-  /** Dilin kendi adı (özad). */
+  /** The language's own name (endonym). */
   localeName(code: string): string;
   diag(): DiagSummary;
-  /** Destek ekranındaki ek özet satırları (yalnızca sayaç/durum). */
+  /** Extra summary lines on the support screen (counters/state only). */
   diagLines?(d: DiagSummary): SupportInfo["lines"];
-  /** Çevrim içi ebeveyn girişleri (yalnızca `VITE_ONLINE=1` derlemesinde katman kurulunca); her okumada yeniden sorulur. */
+  /** Online parent entries (only in the `VITE_ONLINE=1` build once the layer is set up); re-queried on every read. */
   online?(): OnlineParentPort | null;
 }
 
 export interface SettingsPortHandle extends SettingsPort {
-  /** Ebeveyn alanından çıkış / arka plan: kapı kapanır, belirteç düşer. */
+  /** Leaving the parent area / background: the gate closes, the token is dropped. */
   closeGate(): void;
 }
 
@@ -82,7 +82,7 @@ export function createSettingsPort(d: SettingsPortDeps): SettingsPortHandle {
       },
     },
     setGated(patch) {
-      // Belirteç yoksa yine denenir: sıkılaştıran yama kapı istemez, gevşeten core'da reddedilir.
+      // Tried even without a token: a tightening patch needs no gate, a relaxing one is rejected in core.
       return set(patch, tokenLive());
     },
     resetProtections() {

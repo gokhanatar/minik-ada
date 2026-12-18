@@ -10,11 +10,11 @@ import { pickMinikFile } from "./file-io";
 import { inspectImport, restoreOnRecovery, supportCode, writeRecoveredRoot, type CardData, type SaveProblem } from "./lifecycle";
 
 /**
- * Açılışta yüklenemeyen kayıt ekranları (docs/39 §3.6.2 ve §3.6.4; K18 yazısız):
- * - `newer`: daha yeni sürümün kaydı. Tek bayt yazılmaz; resimli "güncelle" kartı + yeniden dene.
- * - `recovery`: geçerli aday yok. Destek kodu, "yedekten dön" (.minik, ebeveyn kapısı + önizleme),
- *   "yeni başla" (iki adımlı onay; eski dosyalar `corrupt/` altında kalır). Çökme ya da boş ekran yok.
- * Kabuk UI henüz kurulmadığı için düz DOM; resimler `@minik/ui` motifleri.
+ * Screens for a save that fails to load at startup (docs/39 §3.6.2 and §3.6.4; K18 textless):
+ * - `newer`: a save from a newer version. Not a single byte is written; illustrated "update" card + retry.
+ * - `recovery`: no valid candidate. Support code, "restore from backup" (.minik, parent gate + preview),
+ *   "start fresh" (two-step confirmation; old files stay under `corrupt/`). No crash or blank screen.
+ * Plain DOM since the shell UI is not set up yet; images are `@minik/ui` motifs.
  */
 
 export interface LoadProblemOptions {
@@ -125,7 +125,7 @@ export async function showLoadProblem(o: LoadProblemOptions): Promise<void> {
   };
 
   if (o.outcome.kind === "newer") {
-    // Yazma yasak (docs/39 §3.6.2): yalnızca güncelle kartı; aynı kayıtla yeniden dene.
+    // Writing is forbidden (docs/39 §3.6.2): only the update card; retry with the same save.
     box.setAttribute("aria-label", t("ui.save.boot.newer"));
     show(row("fileNewer", "arrow", "update"), code(), round("act.redo", t("ui.save.retry"), () => location.reload(), "retry"));
     return;
@@ -196,7 +196,7 @@ export async function showLoadProblem(o: LoadProblemOptions): Promise<void> {
   const restore = async () => {
     const token = await askParentGate(root, gate, "import_export");
     if (!token) return;
-    // Kapıdan hemen sonra (aynı jestin içinde) seçici açılır.
+    // The picker opens right after the gate (within the same gesture).
     const picked = await pickMinikFile();
     if (!picked.ok) {
       if (picked.reason !== "cancelled") problem(picked.reason === "too_large" ? "broken" : "failed");
@@ -226,7 +226,7 @@ export async function showLoadProblem(o: LoadProblemOptions): Promise<void> {
   };
 
   const fresh = () => {
-    // İki adımlı onay: önce yeni ada resmi, sonra tamam.
+    // Two-step confirmation: first the new island image, then done.
     show(
       row("fileBroken", "arrow", "box"),
       row("fresh"),

@@ -52,10 +52,10 @@ import { subjectsInFrame, type SubjectTarget } from "./subjects";
 import { label, onLangChange, t } from "./strings";
 
 /**
- * Foto modu (docs/31) + paylaşım kartı (docs/30): oyun kamerasına ve durumuna dokunmaz; ayrı foto
- * kamerası, foto süresince geçerli ışık/hava seçimi (K16), ekran dışı çekim, CPU post hattı,
- * 2B kart birleştirme. Durum yazımı yalnızca `photo.record` / `sharecard.record` (sayaç/görev).
- * Dışarı çıkış tek kapıdan: ebeveyn kapısı -> ShareGateway (K14).
+ * Photo mode (docs/31) + share card (docs/30): does not touch the game camera or state; separate photo
+ * camera, light/weather choice valid for the duration of the photo (K16), offscreen capture, CPU post pipeline,
+ * 2D card compositing. State is written only via `photo.record` / `sharecard.record` (counter/quest).
+ * Export goes through a single gate: parent gate -> ShareGateway (K14).
  */
 
 export interface PhotoModeDeps {
@@ -71,27 +71,27 @@ export interface PhotoModeDeps {
   hemi: HemisphericLight;
   gate: ParentGate;
   share: ShareGateway;
-  /** Foto moduna girerken/çıkarken (yerleştirme seçimini bırakmak vb.). */
+  /** When entering/leaving photo mode (releasing the placement selection etc.). */
   onToggle?: (active: boolean) => void;
   /**
-   * Etkin haftalık tema / görevin içerik indeksi (docs/24 §3.2 kural 8, AS 21+ yenilik anahtarı); etkin tema ya da
-   * görev yoksa undefined. Verilmezse kare anahtarsız kaydedilir.
+   * Content index of the active weekly theme / quest (docs/24 §3.2 rule 8, AS 21+ novelty key); undefined if there is no active theme or
+   * quest. If not provided, the frame is saved without a key.
    */
   taskKey?: () => number | undefined;
-  /** Ada nesneleri (çevrel küre + etiketler); karedeki konu etiketleri bundan çıkar. Verilmezse konu boş. */
+  /** Island objects (bounding sphere + tags); the subject tags in the frame are derived from this. If not provided, subjects are empty. */
   subjectTargets?: () => readonly SubjectTarget[];
-  /** "Yakında" yer tutucusu (çevrim içi paylaşım) görünsün mü; verilmezse görünmez. Ağ isteği yok. */
+  /** Whether the "Yakında" (coming soon) placeholder (online sharing) is shown; hidden if not provided. No network requests. */
   soon?: () => boolean;
   /**
-   * Çevrim içi paylaşım (docs/30 §3.9): katman kurulu ve yayın bayrağı açıksa gerçek akışı açan işlev, aksi halde null.
-   * 1.5'te fotoğrafın kendisi sunucuya GİTMEZ (fotoğraf UGC yüzeyi yok, docs/32); çevrim içi paylaşım = arkadaşlara plan yayını
-   * (Dünya > Planlar > Yayınla). Dış ağa açık bağlantı yoktur.
+   * Online sharing (docs/30 §3.9): a function that opens the real flow if the layer is set up and the publishing flag is on, otherwise null.
+   * In 1.5 the photo itself does NOT go to the server (no photo UGC surface, docs/32); online sharing = publishing a blueprint to friends
+   * (World > Blueprints > Publish). There is no link open to the external network.
    */
   online?: () => (() => void) | null;
   /**
-   * Haftalık tema vitrini (B5, ADR 0010): çevrim içi katman kurulu, vitrin bayrağı açık ve yayın izni varsa gönderici işlev, aksi halde null.
-   * Gönderilen şey ÇEKİLEN FOTOĞRAFIN kendisidir (kart/filigran/ad yok), en çok 640 px kenar, JPEG, üst veri yok (tuvalden üretilir); sunucu
-   * her fotoğrafı insan incelemesine alır. `true` dönerse foto modundan çıkılır.
+   * Weekly theme showcase (B5, ADR 0010): a sender function if the online layer is set up, the showcase flag is on and publishing permission exists, otherwise null.
+   * What is sent is THE CAPTURED PHOTO itself (no card/watermark/name), at most 640 px on the edge, JPEG, no metadata (produced from the canvas); the server
+   * puts every photo into human review. If it returns `true`, photo mode exits.
    */
   showcase?: () => ((jpeg: Uint8Array) => Promise<boolean>) | null;
 }
@@ -99,13 +99,13 @@ export interface PhotoModeDeps {
 export interface PhotoMode {
   readonly active: boolean;
   toggle(): void;
-  /** Köşedeki giriş düğmesini gizler/gösterir (öğretici açıkken ilk karede görünmez; docs/61 §3.3). */
+  /** Hides/shows the corner entry button (not visible on the first frame while the tutorial is on; docs/61 §3.3). */
   setEntryHidden(hidden: boolean): void;
-  /** Foto modu açıkken jestleri tüketir. */
+  /** Consumes gestures while photo mode is open. */
   handleIntent(i: Intent): boolean;
-  /** Fare tekerleği (masaüstü geliştirme). */
+  /** Mouse wheel (desktop development). */
   wheel(deltaY: number): void;
-  /** Kare başı: foto kamerasını günceller, nesne LOD'u için kamera konumunu yazar. */
+  /** Per frame: updates the photo camera, writes the camera position for object LOD. */
   frame(dt: number, outCamPos: Vec3): void;
 }
 
@@ -117,16 +117,16 @@ const PHASE_SWATCH: Readonly<Record<LightPhase, [string, string]>> = {
   night: ["#27304F", "#CFEBFF"],
 };
 
-/** Kâğıt uçak piktogramı (paylaş): assets/icons'ta yok, geometriyle çizilir. */
+/** Paper plane pictogram (share): not in assets/icons, drawn with geometry. */
 const SHARE_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M6 23L42 8L33 41L23 30L6 23Z" fill="#93C2F2"/><path d="M23 30L42 8L19 27Z" fill="#5B95D6"/><path d="M19 27L21 38L23 30Z" fill="#3B659C"/></svg>`;
-/** Kart piktogramı: bantlı küçük kart. */
+/** Card pictogram: a small taped card. */
 const CARD_SVG = `<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><rect x="10" y="5" width="28" height="38" rx="4" fill="#FFFDF8" stroke="#CFC8BD" stroke-width="2"/><rect x="13" y="9" width="22" height="20" rx="2" fill="#95D68F"/><rect x="13" y="32" width="22" height="7" rx="2" fill="#FFD978"/></svg>`;
 
 function btn(parent: HTMLElement, aria: string | (() => string), inner: HTMLElement | string, fn: () => void, size = 48): HTMLButtonElement {
   const b = document.createElement("button");
   if (typeof aria === "string") b.setAttribute("aria-label", aria);
   else {
-    // Kalıcı düğmeler dil paketi bağlanınca / dil değişince yeniden etiketlenir.
+    // Persistent buttons are relabeled when the locale pack is attached / the locale changes.
     const set = () => b.setAttribute("aria-label", aria());
     set();
     onLangChange(set);
@@ -167,7 +167,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   const mark = new Image();
   mark.src = markIcon;
 
-  // Foto ayarları (docs/31 §4 PhotoSettings); kalıcı ayara yazımı ayarlar ekranının işidir.
+  // Photo settings (docs/31 §4 PhotoSettings); writing them to persistent settings is the settings screen's job.
   const s = {
     ratio: "9:16" as PhotoRatio,
     filterId: "photo.filter.none_01" as string,
@@ -189,7 +189,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     reducedEffects: d.store.getRoot().player.settings.reducedEffects,
   });
 
-  // ---- ışık: foto süresince; çıkışta özgün değerler döner ----
+  // ---- light: for the duration of the photo; original values restored on exit ----
   let saved: null | { dir: Vector3; pos: Vector3; sunC: Color3; sunI: number; hemiC: Color3; hemiG: Color3; hemiI: number; clear: Color4; fogMode: number; fogD: number; fogC: Color3 } = null;
   const applyLight = () => {
     const l = photoLight(s.dayPos, s.sunYaw, s.weather);
@@ -263,7 +263,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       if (!k.startsWith(`${group}:`)) continue;
       const on = k === `${group}:${chosen}`;
       b.style.outline = on ? "3px solid #E2705F" : "none";
-      // Seçili üye: ekran okuyucuya da bildirilir; zaten seçili olana basmak durumu değiştirmez.
+      // Selected member: announced to screen readers too; pressing the already selected one does not change state.
       b.setAttribute("role", "radio");
       b.setAttribute("aria-checked", on ? "true" : "false");
     }
@@ -292,7 +292,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     });
     sel.set(`phase:${ph}`, b);
   }
-  // Filtre adı: seçili filtrenin etiketi görünür (düğmeler yalnızca resimli önizleme).
+  // Filter name: the selected filter's label is visible (the buttons are only illustrated previews).
   const filterName = chip("font:600 12px system-ui,sans-serif;color:#4A3F3A;text-shadow:0 0 3px #FFFDF8,0 0 6px #FFFDF8;text-align:center;min-height:14px");
   panel.insertBefore(filterName, rowB);
   const filterKey = (id: string) => `photo.ui.filter_${id.replace("photo.filter.", "").replace(/_01$/, "")}`;
@@ -300,7 +300,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   onLangChange(showFilterName);
   const SVG = "http://www.w3.org/2000/svg";
   for (const f of PHOTO_FILTERS) {
-    // Resimli önizleme: küçük manzara, gerçek filtre matrisiyle boyanır.
+    // Illustrated preview: a small landscape painted with the real filter matrix.
     const m = filterMatrix(f, 100);
     const fid = `pf_${f.id.replace(/\W/g, "_")}`;
     const vals = [0, 4, 8].flatMap((o) => [m[o]!, m[o + 1]!, m[o + 2]!, 0, m[o + 3]!]).concat([0, 0, 0, 1, 0]).map((v) => v.toFixed(4)).join(" ");
@@ -335,18 +335,18 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
   });
   const shutter = btn(shutterRow, () => label("photo.ui.shutter"), icon(photoIcon, 44), () => void capture(), 72);
   shutter.dataset["photo"] = "shutter";
-  // HUD köşesindeki giriş düğmesi (docs/31 §3.1); foto modunda gizlenir. Üst köşede: alt sağ köşe
-  // yerleştirme şeridinin onay düğmesiyle çakışıyordu (e2e duman testi, 320x568 / 375x812).
+  // Entry button in the HUD corner (docs/31 §3.1); hidden in photo mode. In the top corner: the bottom right corner
+  // collided with the placement strip's confirm button (e2e smoke test, 320x568 / 375x812).
   let entryLocked = false;
   const entry = chip("position:fixed;inset-inline-end:12px;top:max(12px,env(safe-area-inset-top));pointer-events:auto");
   entry.dataset["photoEntry"] = "";
-  // 48 dp: HUD alan bütçesi (footprint) için; master'ın 60 dp'si bütçeyi aşırır.
+  // 48 dp: for the HUD area budget (footprint); master's 60 dp would exceed the budget.
   btn(entry, () => label("photo.ui.enter"), icon(photoIcon, 32), () => toggle(), 48);
-  // Arayüz kabuğunun ALTINDA kalır: panel/kaplama açıkken karartmanın arkasında, dokunulamaz.
+  // Stays BELOW the UI shell: while a panel/overlay is open it sits behind the dimmer and cannot be tapped.
   d.host.insertBefore(entry, d.host.firstChild);
   window.addEventListener("resize", () => active && layoutMask());
 
-  // Odak bandı sürükleme (docs/31 §3.7): kadraj içinde dikey konum.
+  // Focus band drag (docs/31 §3.7): vertical position within the frame.
   let bandDrag: { y0: number; c0: number } | null = null;
   band.onpointerdown = (e) => {
     e.stopPropagation();
@@ -381,7 +381,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     layoutMask();
   };
 
-  // ---- çekim ----
+  // ---- capture ----
   const names = (): { islandName?: NameInfo } => {
     const n = d.store.getRoot().islands[0]?.name;
     return n ? { islandName: { ...(n.text ? { text: n.text } : {}), status: n.status, emblem: n.emblem } } : {};
@@ -415,7 +415,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     return out;
   };
   const toBlob = (c: HTMLCanvasElement) => new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.92));
-  /** Vitrin fotoğrafı: ham çekim, en çok 640 px, JPEG 0.78 (tuvalden: EXIF/konum yok); 192 KB'ı aşarsa kalite düşürülür. */
+  /** Showcase photo: raw capture, at most 640 px, JPEG 0.78 (from the canvas: no EXIF/location); quality is reduced if it exceeds 192 KB. */
   const showcaseJpeg = async (src: HTMLCanvasElement): Promise<Uint8Array | null> => {
     const k = Math.min(1, 640 / Math.max(src.width, src.height));
     const out = document.createElement("canvas");
@@ -488,7 +488,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     btn(row, label("photo.ui.share"), SHARE_SVG, () => void shareCurrent(), 60).dataset["photo"] = "share";
     const goOnline = d.soon?.() ? null : (d.online?.() ?? null);
     if (goOnline) {
-      // Gerçek akış: foto modundan çıkılır (kabuk arayüz geri gelir), sonra plan yayını paneli açılır.
+      // Real flow: exit photo mode (the shell UI returns), then the blueprint publishing panel opens.
       btn(row, label("ui.online.publish.title"), iconSvg("icon.world.share", null), () => {
         wrap.remove();
         toggle();
@@ -508,7 +508,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       }, 60).dataset["photo"] = "showcase";
     }
     if (d.soon?.()) {
-      // Çevrim içi paylaşım henüz yok: soluk düğme + filiz rozeti, basınca "Yakında" balonu (ağ yok).
+      // Online sharing does not exist yet: faded button + sprout badge, pressing shows a "Yakında" bubble (no network).
       const sb = btn(row, () => `${label("ui.soon.share")}, ${label("ui.soon.badge")}`, iconSvg("icon.world.share", null), () => {
         balloon.style.display = balloon.style.display === "none" ? "flex" : "none";
       }, 60);
@@ -545,13 +545,13 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
     }
   }
 
-  // ---- giriş/çıkış ----
+  // ---- enter/exit ----
   function toggle(): void {
     if (busy) return;
     active = !active;
     root.hidden = !active;
     entry.hidden = active || entryLocked;
-    // Foto sırasında oyun arayüzü (HUD, alt menü, balonlar) gizli: foto denetimleriyle çakışmasın.
+    // The game UI (HUD, bottom menu, bubbles) is hidden during the photo: so it does not clash with the photo controls.
     for (const el of Array.from(d.host.children)) {
       if (el !== root && el !== entry && el instanceof HTMLElement) el.style.visibility = active ? "hidden" : "";
     }
@@ -560,7 +560,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
       rig.reducedMotion = d.store.getRoot().player.settings.reducedMotion;
       rig.aspect = d.canvas.clientWidth / Math.max(1, d.canvas.clientHeight);
       rig.enter(d.gameRig.current);
-      // Varsayılan ışık: oyunun o anki gök durumu (K16: seçim yalnızca foto süresince geçerli).
+      // Default light: the game's current sky state (K16: the choice applies only for the duration of the photo).
       const root0 = d.store.getRoot();
       const sky = world.skyState(root0, (root0.world as { anchorMs?: number }).anchorMs ?? 0);
       s.phase = sky.phase;
@@ -608,7 +608,7 @@ export function createPhotoMode(d: PhotoModeDeps): PhotoMode {
           rig.tilt(i.dy);
           break;
         case "tap":
-          // Boş alana dokunuş: UI gizle / geri getir (docs/31 §3.5).
+          // Tap on empty space: hide / restore the UI (docs/31 §3.5).
           setUiHidden(!uiHidden);
           break;
         default:

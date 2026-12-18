@@ -1,13 +1,13 @@
 import { sErr, type ServiceResult } from "@minik/services";
 import { PortError } from "./ports";
 
-/** Çağrı zaman aşımı: oyun hiçbir an buluta ulaşmayı beklemez (docs/40 §1.1, docs/41). */
+/** Call timeout: the game never waits at any moment for the cloud to respond (docs/40 §1.1, docs/41). */
 export const DEFAULT_TIMEOUT_MS = 5_000;
 
 export function mapError(e: unknown): ServiceResult<never> {
   const code = e instanceof PortError ? e.code : typeof (e as { code?: unknown })?.code === "string" ? (e as { code: string }).code : "internal";
   const c = code.replace(/^(functions|auth|storage|firestore|app-check)\//, "");
-  // Sunucu nedeni (`HttpsError.message` = `fail()` kodu, ör. `tx_owned_by_other`): ayrintida kalir, sinif `code`'dan gelir.
+  // Server reason (`HttpsError.message` = the `fail()` code, e.g. `tx_owned_by_other`): kept in the details; the class comes from `code`.
   const first = e instanceof Error ? (e.message.split(" ")[0] ?? "") : "";
   const detail = /^[a-z][a-z0-9_]{2,47}$/.test(first) && first !== c ? first : code;
   switch (c) {
@@ -51,7 +51,7 @@ export function mapError(e: unknown): ServiceResult<never> {
   }
 }
 
-/** Sözleşme: asla fırlatmaz, asla askıda kalmaz. */
+/** Contract: never throws, never hangs. */
 export async function guarded<T>(fn: () => Promise<T>, ms = DEFAULT_TIMEOUT_MS): Promise<ServiceResult<T>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

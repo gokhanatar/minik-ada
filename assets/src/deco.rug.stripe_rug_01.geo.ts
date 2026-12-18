@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çizgili dikdörtgen halı: açık zemin üstünde üç enine renk şeridi (ince plakalar).
+// Striped rectangular rug: three crosswise color stripes on a light base (thin plates).
 export default defineRecipe({
   id: "deco.rug.stripe_rug_01",
   kitVer: 1,

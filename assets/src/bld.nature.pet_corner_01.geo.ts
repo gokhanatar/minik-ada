@@ -22,22 +22,22 @@ import {
 
 const ID = "bld.nature.pet_corner_01";
 
-/** Torna dilimi: LOD0'da n, uzakta %40'ı (açık dilimli tornalar ayrıntıyla kendiliğinden azalmaz). */
+/** Lathe segments: n at LOD0, 40% of that further away (open-segment lathes do not reduce automatically with detail). */
 const seg = (g: BuildCtx, n: number) => (g.detail === 0 ? n : Math.max(4, Math.round(n * 0.4)));
 
-/** Torna parçası: profil y ekseninde döner, taban pos.y'de. */
+/** Lathe piece: the profile revolves around the y axis, base at pos.y. */
 function turn(g: BuildCtx, nodes: readonly PNode[], n: number, c: C | null, pos: Vec3, rot?: Vec3): Mesh {
   const m = g.lathe(nodes, { segments: seg(g, n) });
   return g.stand(c ? g.paint(m, c) : m, pos, rot);
 }
 
-/** Küçük top (kuş, oyuncak): ucuz torna yumurta; merkez pos. */
+/** Small ball (bird, toy): cheap lathe egg; centered at pos. */
 function blob(g: BuildCtx, r: number, c: C, pos: Vec3, s: Vec3 = [1, 1, 1]): Mesh {
   const m = g.paint(g.lathe([[0, -r], { p: [r * 0.9, -r * 0.45], smooth: true }, { p: [r, r * 0.15], smooth: true }, { p: [r * 0.6, r * 0.8], smooth: true }, [0, r]], { segments: seg(g, 8) }), c);
   return g.at(g.scale(m, s), pos);
 }
 
-/** Alçak çit: uçlar arasında yuvarlak başlı dikmeler + tek kuşak. */
+/** Low fence: round-topped pickets between the endpoints + a single rail. */
 function fence(g: BuildCtx, a: [number, number], b: [number, number], h: number, post: C, rail: C): Mesh {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const len = Math.hypot(dx, dz);
@@ -47,31 +47,31 @@ function fence(g: BuildCtx, a: [number, number], b: [number, number], h: number,
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
     const at: Vec3 = [a[0] + dx * t, Y0, a[1] + dz * t];
-    // uzakta yuvarlak baş görünmez: dikme düz kutu
+    // the round top is invisible further away: the picket is a plain box
     parts.push(g.detail === 0 ? turn(g, [[0, 0], [0.065, 0], { p: [0.065, h - 0.04], smooth: true }, { p: [0.04, h + 0.02], smooth: true }, [0, h + 0.04]], 6, post, at) : box(g, [0.12, h + 0.04, 0.12], post, at, g.P1));
   }
   parts.push(g.stand(g.paint(g.roundedBox([0.07, 0.12, len], g.P1), rail), [(a[0] + b[0]) / 2, Y0 + h * 0.45, (a[1] + b[1]) / 2], [0, yaw, 0]));
   return g.merge(...parts);
 }
 
-/** Mama / su kabı: yayvan kase, içi dolu; taban pos.y'de. */
+/** Food / water bowl: wide bowl, filled; base at pos.y. */
 function bowl(g: BuildCtx, r: number, c: C, fill: C, pos: Vec3): Mesh {
   return turn(g, [{ p: [0, 0], c }, [r * 0.8, 0], [r, 0.13], { p: [r * 0.82, 0.13], c: fill }, [0, 0.1]], 10, null, pos);
 }
 
-/** Yuvarlak minder (kabarık kenarlı); taban pos.y'de. */
+/** Round cushion (puffy rim); base at pos.y. */
 function cushion(g: BuildCtx, r: number, c: C, mid: C, pos: Vec3): Mesh {
   return turn(g, [{ p: [0, 0.07], c: mid }, { p: [r * 0.6, 0.07], smooth: true }, { p: [r * 0.8, 0.16], smooth: true, c }, { p: [r, 0.09], smooth: true }, [r * 0.92, 0], [0, 0]], 12, null, pos);
 }
 
-/** Pati izi: yassı taban + üç parmak (tabela süsü); pos: merkez, yüz +z. */
+/** Paw print: flat pad + three toes (sign decoration); pos: center, faces +z. */
 function paw(g: BuildCtx, s: number, c: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const pad = (r: number, px: number, py: number) => g.at(g.paint(g.lathe([[0, 0], { p: [r, 0.02], smooth: true }, { p: [r * 0.7, 0.06], smooth: true }, [0, 0.07]], { segments: seg(g, 8) }), c), [px, py, z], [90, 0, 0]);
   return g.merge(pad(0.11 * s, x, y - 0.03 * s), ...[-1, 0, 1].map((k) => g.lod(0) && pad(0.05 * s, x + k * 0.1 * s, y + 0.12 * s - Math.abs(k) * 0.03 * s)));
 }
 
-/** Kulübe: gövde, beşik çatı (alın öne), kemerli koyu kapı, isim levhası. pos: taban ortası. */
+/** Kennel: body, gable roof (gable end facing front), dark arched door, name plate. pos: base center. */
 function doghouse(g: BuildCtx, w: number, h: number, d: number, wall: C, roof: C, hole: C, plate: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -82,12 +82,12 @@ function doghouse(g: BuildCtx, w: number, h: number, d: number, wall: C, roof: C
   );
 }
 
-/** Oyun kulesi: dört dikmeli güverte, üstünde yuvarlak pencereli kulübe ve sivri çatı, arkaya inen rampa. */
+/** Play tower: deck on four posts topped by a hut with a round window and a pointed roof, ramp descending to the back. */
 function playTower(g: BuildCtx, post: C, deck: C, hut: C, roof: C, hole: C, ramp: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const D = 1.0;
   const rampLen = Math.hypot(D + 0.1, 0.95);
-  // eğim: arka uç yerde, ön uç güverte kenarında
+  // slope: the back end on the ground, the front end at the deck edge
   const tilt = (Math.atan2(D + 0.1, 0.95) * 180) / Math.PI;
   return g.merge(
     ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => rod(g, [x + sx * 0.36, y, z + sz * 0.36], [x + sx * 0.36, y + D, z + sz * 0.36], 0.055, post))),
@@ -95,12 +95,12 @@ function playTower(g: BuildCtx, post: C, deck: C, hut: C, roof: C, hole: C, ramp
     box(g, [0.72, 0.62, 0.66], hut, [x, y + D + 0.1, z - 0.08], g.P2),
     hipRoof(g, 0.92, 0.86, 0.5, roof, [x, y + D + 0.68, z - 0.08]),
     g.at(g.paint(g.lathe([[0, 0], [0.15, 0], [0.15, 0.06], [0, 0.06]], { segments: seg(g, 10) }), hole), [x, y + D + 0.42, z + 0.24], [90, 0, 0]),
-    // rampa: arkaya (-z) iner, üstünde basamak çıtaları
+    // ramp: descends to the back (-z), with step slats on top
     g.at(g.paint(g.roundedBox([0.36, 0.08, rampLen], g.P1), ramp), [x, y + (D + 0.1) / 2, z - 0.46 - 0.47], [-tilt, 0, 0]),
   );
 }
 
-/** Yatık oyun tüneli (z boyunca): çizgili halkalar, koyu ağızlar. pos: taban ortası. */
+/** Play tunnel lying on its side (along z): striped rings, dark openings. pos: base center. */
 function tunnel(g: BuildCtx, r: number, len: number, a: C, b: C, mouth: C, pos: Vec3): Mesh {
   const h = len / 2;
   const nodes: PNode[] = [
@@ -116,7 +116,7 @@ function tunnel(g: BuildCtx, r: number, len: number, a: C, b: C, mouth: C, pos: 
   return g.stand(g.lathe(nodes, { segments: seg(g, 12) }), pos, [90, 0, 0]);
 }
 
-/** Kuşluk kulesi: kare gövde, kat kat sivri çatılı kuş evleri, tünek çubukları, kuşlar. pos: taban. */
+/** Aviary tower: square body, stacked bird houses with pointed roofs, perches, birds. pos: base. */
 function birdTower(g: BuildCtx, H: number, wood: C, house: C, roof: C, hole: C, bird: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const parts: Part[] = [box(g, [0.28, H, 0.28], wood, pos, g.P1), box(g, [0.7, 0.14, 0.7], wood, pos, g.P1)];
@@ -135,7 +135,7 @@ function birdTower(g: BuildCtx, H: number, wood: C, house: C, roof: C, hole: C, 
   return g.merge(...parts);
 }
 
-/** Kademeli çeşme: alçak havuz, ayaklı tepe kasesi, fışkıran su; pos: taban. */
+/** Tiered fountain: low basin, raised top bowl, spouting water; pos: base. */
 function fountain(g: BuildCtx, r: number, stone: C, water: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -145,7 +145,7 @@ function fountain(g: BuildCtx, r: number, stone: C, water: C, pos: Vec3): Mesh {
   );
 }
 
-/** Çerçeveli lastik atlama halkası (yüz +z); pos: taban ortası. */
+/** Framed tire jump ring (faces +z); pos: base center. */
 function tireJump(g: BuildCtx, R: number, frame: C, tire: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const cy = y + 0.45 + R;
@@ -159,7 +159,7 @@ function tireJump(g: BuildCtx, R: number, frame: C, tire: C, pos: Vec3): Mesh {
   );
 }
 
-/** A çerçeve rampası (x boyunca), uçlarda renkli temas bantları; pos: taban ortası. */
+/** A-frame ramp (along x) with colored contact bands at the ends; pos: base center. */
 function aFrame(g: BuildCtx, span: number, h: number, w: number, a: C, b: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const len = Math.hypot(span / 2, h);
@@ -172,9 +172,9 @@ function aFrame(g: BuildCtx, span: number, h: number, w: number, a: C, b: C, pos
   return g.merge(side(-1), side(1));
 }
 
-// Hayvan Köşesi (docs/11 §3.7): L1 alçak çitli köşe, mama kabı -> L2 küçük kulübe, su kabı -> L3 tünelli,
-// tırmanmalı oyun alanı -> L4 A kuşluk kulesi, tünekler / B engel parkuru, rampa -> L5 çeşmeli hayvan
-// bahçesi, gece lambaları, pati kemerli giriş.
+// Animal Corner (docs/11 §3.7): L1 corner with a low fence, food bowl -> L2 small kennel, water bowl ->
+// L3 play area with a tunnel and climbing -> L4 A aviary tower, perches / B obstacle course, ramp -> L5
+// animal garden with a fountain, night lamps and an entrance arch with a paw.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -204,11 +204,11 @@ export default defineRecipe({
     const agility = S === 2;
     const big = L >= 5;
 
-    // --- çit: L1 arka-sol köşe; L2+ arka ve sol boydan, sağ arka parça
+    // --- fence: back-left corner at L1; at L2+ full length along the back and left, plus a back-right section
     if (L === 1) parts.push(fence(g, [-1.86, -1.86], [0.3, -1.86], 0.5, cream, mint), fence(g, [-1.86, -1.4], [-1.86, 0.1], 0.5, cream, mint));
     else parts.push(fence(g, [-1.86, -1.86], [1.86, -1.86], 0.5, cream, mint), fence(g, [-1.86, -1.4], [-1.86, 1.25], 0.5, cream, mint), fence(g, [1.86, -1.4], [1.86, -0.6], 0.5, cream, mint));
 
-    // gölgelik ağaç (arka sol), minder ve ilk hayvan noktası
+    // shade tree (back left), cushion and the first pet point
     const th = big ? 2.4 : 1.75;
     parts.push(
       turn(g, [[0, 0], [0.14, 0], [0.08, th], [0, th]], 7, woodDk, [-1.3, Y0, -1.3]),
@@ -217,11 +217,11 @@ export default defineRecipe({
     );
     pts.push(pt("pet_1", "pet", [-1.0, Y0 + 0.12, -0.5], 135));
 
-    // mama kabı (L1), su kabı (L2+), oyuncak top; dostluk yolu noktası
+    // food bowl (L1), water bowl (L2+), toy ball; friendship path point
     parts.push(bowl(g, 0.17, red, sand, [0.15, Y0, -0.3]), L >= 2 && bowl(g, 0.17, mintDk, mint, [0.55, Y0, -0.35]), g.lod(0) && blob(g, 0.1, red, [0.8, Y0 + 0.1, 0.55]));
     pts.push(pt("work_1", "work", [0.35, Y0, 0.25], 180));
 
-    // kuş yemliği (sağ ön köşe; Kuş Evi'nde kuleye katılır, L5'te yerini fener alır)
+    // bird feeder (front right corner; joins the tower in the Bird House, replaced by a lantern at L5)
     const fx = 1.55, fz = 1.5;
     if (!birds && !big) {
       parts.push(
@@ -234,26 +234,26 @@ export default defineRecipe({
       );
     }
 
-    // --- L2+: kulübe ve önündeki paspas (hayvan noktası)
+    // --- L2+: kennel and the doormat in front of it (pet point)
     if (L >= 2) {
       parts.push(doghouse(g, 0.95, 0.78, 0.85, straw, red, dark, cream, [1.05, Y0, -1.15]), g.lod(0) && paw(g, 0.9, cream, [1.05, Y0 + 1.12, -0.62]));
       pts.push(pt("pet_2", "pet", [1.05, Y0, -0.4], 0));
     }
 
-    // --- L3+: oyun kulesi (sol) ve oyun tüneli (sağ kenar, z boyunca)
+    // --- L3+: play tower (left) and play tunnel (right edge, along z)
     if (L >= 3) {
       parts.push(playTower(g, woodDk, wood, straw, red, dark, mint, [-0.3, Y0, 0.35]), tunnel(g, 0.3, 1.3, red, gold, dark, [1.58, Y0, 0.55]));
       pts.push(pt("pet_3", "pet", [-0.3, Y0, 0.35], 90), pt("work_2", "work", [1.58, Y0, -0.4], 0));
     }
 
-    // --- L4: bank (otur), A kuşluk kulesi + tünekler, B engel parkuru
+    // --- L4: bench (sit), A aviary tower + perches, B obstacle course
     if (L >= 4) {
       parts.push(bench(g, 0.8, wood, woodDk, [-1.5, Y0, 1.45]));
       pts.push(pt("sit_1", "sit", [-1.5, Y0 + 0.35, 1.45], 0));
     }
     if (birds) {
       parts.push(birdTower(g, big ? 5.4 : 4.2, woodDk, straw, red, dark, gold, [-0.25, Y0, -1.4]));
-      // tünekler: T biçimli iki direk, üstlerinde kuş
+      // perches: two T-shaped poles with birds on them
       for (const [tx, tz, h] of [
         [0.55, 0.65, 1.35],
         [1.05, 0.35, 1.0],
@@ -265,11 +265,11 @@ export default defineRecipe({
       parts.push(
         aFrame(g, 1.3, 1.55, 0.7, mint, red, [-1.25, Y0, 0.6]),
         tireJump(g, 0.3, cream, red, [0.8, Y0, 0.62]),
-        // engel çubukları: kulübe önünde iki alçak çit
+        // jump bars: two low fences in front of the kennel
         box(g, [0.08, 0.45, 0.08], cream, [-0.25, Y0, -1.2], g.P1),
         box(g, [0.08, 0.45, 0.08], cream, [0.3, Y0, -1.2], g.P1),
         box(g, [0.62, 0.07, 0.08], red, [0.02, Y0 + 0.34, -1.2], g.P1),
-        // başlangıç kemeri: iki direk, çizgili afiş, pati
+        // start arch: two posts, striped banner, paw
         box(g, [0.1, 2.15, 0.1], woodDk, [0.32, Y0, -0.5], g.P1),
         box(g, [0.1, 2.15, 0.1], woodDk, [1.85, Y0, -0.5], g.P1),
         box(g, [1.62, 0.48, 0.1], mint, [1.085, Y0 + 1.62, -0.5], g.P1),
@@ -278,7 +278,7 @@ export default defineRecipe({
       );
     }
 
-    // --- L5: çeşme, gece lambaları, pati kemerli giriş
+    // --- L5: fountain, night lamps, entrance arch with a paw
     if (big) {
       const glow = g.emit("warm");
       parts.push(

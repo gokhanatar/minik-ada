@@ -3,19 +3,19 @@ import type { AppStoreVerifier, PlayVerifier, Store, StoreTxState, VerifiedPurch
 import { decodeJws } from "./apple";
 
 /**
- * YALNIZCA EMULATOR: gercek magaza cagrisi yapmayan dogrulayicilar (sozlesme testi, `pnpm --filter @minik/server test:contract`).
- * Gercek App Store/Play dogrulamasi ag ve Apple/Google anahtari ister; emulatorde bunlar yoktur. Bu dogrulayicilar
- * ayni `AppStoreVerifier`/`PlayVerifier` arayuzunu uygular, bu yuzden teslim, idempotency, iade ve hata siniflari
- * uretimle AYNI kod yolundan gecer. Yalnizca "magazanin ne dedigi" betiklenir.
+ * EMULATOR ONLY: verifiers that make no real store calls (contract test, `pnpm --filter @minik/server test:contract`).
+ * Real App Store/Play verification needs the network and Apple/Google keys; the emulator has neither. These verifiers
+ * implement the same `AppStoreVerifier`/`PlayVerifier` interface, so delivery, idempotency, refunds and error classes
+ * go through EXACTLY the same code path as production. Only "what the store says" is scripted.
  *
- * Kanit bicimi (testkit `contract/fake-store.ts` ile aynidir):
+ * Proof format (same as testkit `contract/fake-store.ts`):
  *  - appstore: `base64url({"alg":"none"}).base64url({txId,productId,state,fault?}).fake`
  *  - play:     `{"productId","token":"fake:<state>:<txId>[:unavailable]"}`
  *
- * KORUMA: `fakeStoreAllowed` yalnizca Functions emulatorunde, `demo-` proje kimligiyle ve acik bayrakla acilir.
+ * GUARD: `fakeStoreAllowed` is enabled only in the Functions emulator, with a `demo-` project ID and an explicit flag.
  */
 
-/** Gercek bir projede asla acilmaz: emulator + `demo-*` proje + `MINIK_EMULATOR_FAKE_STORE=1`. */
+/** Never enabled in a real project: emulator + `demo-*` project + `MINIK_EMULATOR_FAKE_STORE=1`. */
 export function fakeStoreAllowed(env: NodeJS.ProcessEnv): boolean {
   return env["FUNCTIONS_EMULATOR"] === "true" && /^demo-/.test(env["GCLOUD_PROJECT"] ?? "") && env["MINIK_EMULATOR_FAKE_STORE"] === "1";
 }

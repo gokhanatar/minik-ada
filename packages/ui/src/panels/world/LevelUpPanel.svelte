@@ -6,9 +6,9 @@
   import type { PanelProps } from "../registry";
   import { readLevelUp } from "./model";
 
-  // Ada Seviyesi atlama kutlaması (docs/24, docs/61): büyük seviye rozeti, açılan şeylerin
-  // resimleri; dokununca ödüller HUD'daki seviye rozetine uçar ve kutlama kapanır. Her an
-  // atlanabilir (dokun). Ses çekirdek olaydan gelir (AudioDirector); zamanlayıcı yok.
+  // Island Level-up celebration (docs/24, docs/61): a large level badge, pictures of the things
+  // unlocked; on tap the rewards fly to the level badge in the HUD and the celebration closes. It can be
+  // skipped at any time (tap). The sound comes from the core event (AudioDirector); no timer.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const a = $derived(readLevelUp(args));
@@ -16,7 +16,7 @@
 
   function done() {
     if (flying) return;
-    // Azaltılmış harekette uçuş yok: doğrudan kapanır.
+    // With reduced motion there is no flight: it closes directly.
     if (m.reducedMotion || a.unlocks.length === 0) {
       close();
       return;
@@ -25,7 +25,7 @@
   }
 
   function onEnd(e: AnimationEvent, last: boolean) {
-    // Uçuş en son ödülle biter (öncekiler yarıda kesilmez).
+    // The flight ends with the last reward (earlier ones are not cut off).
     if (flying && last && e.animationName.startsWith("lu-fly") && e.target === e.currentTarget) close();
   }
 </script>
@@ -120,7 +120,7 @@
     animation: lu-in 420ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
     animation-delay: calc(var(--i) * 90ms + 200ms);
   }
-  /* Ödül uçuşu: HUD'daki seviye rozetine (sol üst) doğru küçülerek gider. */
+  /* Reward flight: shrinks while moving toward the level badge in the HUD (top left). */
   .flying .gifts li {
     animation: lu-fly 650ms cubic-bezier(0.5, 0, 0.8, 0.4) both;
     animation-delay: calc(var(--i) * 60ms);

@@ -1,8 +1,8 @@
 import { createHash, createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
 
 /**
- * Yalniz test: kucuk DER kurucusu ile ES256 (P-256) X.509 sertifika zinciri uretir.
- * Gercek Apple kokuyle ilgisi yoktur; kok parmak izi testte yapilandirmadan verilir.
+ * Test only: generates an ES256 (P-256) X.509 certificate chain with a small DER builder.
+ * Unrelated to the real Apple root; the root fingerprint is passed from configuration in the test.
  */
 const der = (tag: number, ...parts: Buffer[]): Buffer => {
   const body = Buffer.concat(parts);
@@ -38,7 +38,7 @@ export interface TestCert {
 
 export interface CertOptions {
   cn: string;
-  /** Ust halkanin ozel anahtari; yoksa kendinden imzali. */
+  /** Private key of the issuer (the link above in the chain); self-signed if absent. */
   issuer?: { cn: string; key: KeyObject };
   notBeforeMs: number;
   notAfterMs: number;
@@ -65,7 +65,7 @@ export function makeCert(o: CertOptions): TestCert {
   return { der: cert, b64: cert.toString("base64"), key: privateKey, publicKey, sha256Hex: createHash("sha256").update(cert).digest("hex") };
 }
 
-/** kok -> ara -> yaprak. `x5c` yaprak once siralanir. */
+/** root -> intermediate -> leaf. `x5c` is ordered leaf first. */
 export function makeChain(nowMs: number): { root: TestCert; inter: TestCert; leaf: TestCert; x5c: string[] } {
   const nb = nowMs - 86_400_000;
   const na = nowMs + 86_400_000 * 30;

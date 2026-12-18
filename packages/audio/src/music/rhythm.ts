@@ -2,15 +2,15 @@ import { hashParts, seeded } from "../rng";
 import { pentaMidi } from "../theory";
 
 /**
- * Ritim mini oyunu kalıpları (docs/66 İP-19). Süre yok: kalıp, sırayla dokunulacak ped dizisidir;
- * yanlış ped yalnız kendi sesini çalar (bedel yok). 12 kalıp 12 plağa karşılık gelir; kalıp
- * uzunluğu 3'ten 5'e yavaşça artar. Perdeler Do majör pentatonik (Do Re Mi Sol La).
+ * Rhythm minigame patterns (docs/66 İP-19). No timer: a pattern is a sequence of pads to tap in
+ * order; a wrong pad just plays its own sound (no penalty). The 12 patterns map to 12 records;
+ * pattern length grows slowly from 3 to 5. Pitches are C major pentatonic (C D E G A).
  */
 
 export const PAD_COUNT = 5;
 export const PATTERN_STEPS = (pattern: number): number => 3 + Math.min(2, Math.floor(Math.max(0, pattern) / 4));
 
-/** Kalıp numarası -> ped dizisi (art arda aynı ped gelmez). Saf ve belirleyici. */
+/** Pattern number -> pad sequence (the same pad never repeats back to back). Pure and deterministic. */
 export function rhythmPattern(pattern: number): number[] {
   const r = seeded(hashParts("rhythm", pattern));
   const out: number[] = [];

@@ -8,9 +8,9 @@ import { graphFor, movingCount, xfOf } from "./model";
 import { flatMotion, type FlatMotion } from "./motion";
 
 /**
- * Pişirme girdisi ve ada uzay tanımı (docs/14 §3.17.2 adım 12, docs/15 §3.1, §3.6 son not).
- * Ayak izi parça kutularının birleşimidir (hücreye yukarı yuvarlanır); çarpışma, kutuların
- * açgözlü birleştirilmesiyle <= 4 AABB'lik tutucu üst kümedir. Pivot taban-merkezdir.
+ * Bake input and island spatial definition (docs/14 §3.17.2 step 12, docs/15 §3.1, §3.6 final note).
+ * The footprint is the union of part boxes (rounded up to cells); the collision is a conservative superset
+ * of <= 4 AABBs from a greedy merge of the boxes. The pivot is base-center.
  */
 
 type Box6 = [number, number, number, number, number, number];
@@ -19,12 +19,12 @@ const vol = (b: Box6) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
 const union = (a: Box6, b: Box6): Box6 => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.max(a[4], b[4]), Math.max(a[5], b[5])];
 const contains = (a: Box6, b: Box6) => a[0] <= b[0] && a[1] <= b[1] && a[2] <= b[2] && a[3] >= b[3] && a[4] >= b[4] && a[5] >= b[5];
 
-/** Kutuları en çok `max` kutuya indirir: her adımda hacim artışı en küçük çift birleşir (belirleyici). */
+/** Reduces boxes to at most `max`: each step merges the pair with the smallest volume increase (deterministic). */
 export function mergeBoxes(input: readonly Box6[], max = 4): Box6[] {
   const list: Box6[] = [];
   for (let i = 0; i < input.length; i++) {
     const b = input[i]!;
-    // Başka bir kutunun içinde kalan kutu (eşitse yalnızca ilki tutulur) atılır.
+    // A box inside another box is dropped (if equal, only the first is kept).
     const inside = input.some((o, j) => j !== i && contains(o, b) && (!contains(b, o) || j < i));
     if (!inside) list.push(b);
   }
@@ -69,12 +69,12 @@ export function mergeBoxes(input: readonly Box6[], max = 4): Box6[] {
 }
 
 export interface CreationSpace {
-  /** Editör koordinatında pivot (taban-merkez); adadaki nesne konumu bu noktadır. */
+  /** Pivot in editor coordinates (base-center); the object position on the island is this point. */
   pivot: V3;
   spatial: Spatial;
 }
 
-/** Yaratımın ada uzay tanımı. Parça yoksa null. */
+/** Island spatial definition of the creation. null if there are no parts. */
 export function creationSpace(root: SaveRoot, content: ContentLookup, c: Creation): CreationSpace | null {
   const byId = creationIndex(root);
   const graph = graphFor(root, content, c, byId);
@@ -108,7 +108,7 @@ export function creationSpace(root: SaveRoot, content: ContentLookup, c: Creatio
     } else tris += def.tris;
   }
   const moving = movingCount(c, byId);
-  // Detay Puanı (docs/14 §3.15): ceil(üçgen/400) + 2 x çizim çağrısı + 3 x hareket düğümü.
+  // Detail Points (docs/14 §3.15): ceil(triangles/400) + 2 x draw calls + 3 x motion nodes.
   const cost = Math.max(1, Math.min(200, Math.ceil(tris / 400) + 2 * (1 + mods.size) + 3 * moving + moduleCost));
 
   const spatial: Spatial = {
@@ -120,7 +120,7 @@ export function creationSpace(root: SaveRoot, content: ContentLookup, c: Creatio
     layer: 2,
     rotation: { step: 1, axes: "yaw" },
     scaleClass: "FIXED",
-    // docs/15 §3.6: ayak izi >= 2x2 hücre (veya oturma noktası, 1.1) solid; değilse deco.
+    // docs/15 §3.6: footprint >= 2x2 cells (or a seating point, 1.1) is solid; otherwise deco.
     overlapClass: w >= 2 && d >= 2 ? "solid" : "deco",
     ...(selfSupported ? { selfSupported: true } : {}),
     cost,
@@ -131,18 +131,18 @@ export function creationSpace(root: SaveRoot, content: ContentLookup, c: Creatio
 export interface FlatPart {
   recipeId: string;
   params: Record<string, number>;
-  /** Yaratım pivotuna göre (U; döndürülmüş modül içi konumlar Q14 ile yuvarlanır). */
+  /** Relative to the creation pivot (U; rotated positions inside modules are rounded via Q14). */
   transform: { pos: V3; yaw: number; tilt: number; scale: V3 };
   colors: number[];
   moving: boolean;
   placeholder: boolean;
-  /** Üst yaratımdan yaprağa pid yolu (modül içi parçalar için birden çok). */
+  /** pid path from the parent creation to the leaf (multiple for parts inside modules). */
   path: number[];
-  /** Canlandır davranışları (çözülmüş; yalnızca hareketli parçada). */
+  /** Animate behaviors (resolved; only on moving parts). */
   motion?: FlatMotion[];
-  /** Baskı: çizimin kayıt metni (pişirme çalışanı kök görmez, veriyi taşır). */
+  /** Print: the drawing's save text (the bake worker does not see the root, it carries the data). */
   drawing?: string;
-  /** Parametrik desen (parça yerel uzayında). */
+  /** Parametric pattern (in the part's local space). */
   pattern?: PartPattern;
 }
 
@@ -156,7 +156,7 @@ interface Frame {
   yaw: number;
 }
 
-/** Pişirme girdisi: modüller açılmış düz parça listesi (render/geo birleştirmesi). */
+/** Bake input: flat part list with modules inflated (render/geo merge). */
 export function flattenCreation(root: SaveRoot, content: ContentLookup, c: Creation): FlatCreation {
   const byId = creationIndex(root);
   const pivot = creationSpace(root, content, c)?.pivot ?? [0, 0, 0];
@@ -207,7 +207,7 @@ export function flattenCreation(root: SaveRoot, content: ContentLookup, c: Creat
   return { pivot, parts };
 }
 
-/** Pişirme önbellek anahtarı: kanonik kaynak + kullanılan tanım sürümleri (docs/14 §3.17.2 adım 1). */
+/** Bake cache key: canonical source + versions of the definitions used (docs/14 §3.17.2 step 1). */
 export function bakedHashOf(root: SaveRoot, content: ContentLookup, c: Creation): string {
   const byId = creationIndex(root);
   const parts = c.parts.map((t) => {
@@ -215,7 +215,7 @@ export function bakedHashOf(root: SaveRoot, content: ContentLookup, c: Creation)
     const def = defOfRef(root, content, t[1], t[14], byId);
     return [`${root.idTable[t[1]] ?? "?"}@${def?.ver ?? 0}`, ...t.slice(2)];
   });
-  // Baskı verisi karmaya girer: aynı çizim kimliği başka pikselle gelirse pişirme yenilenir.
+  // Print data goes into the hash: if the same drawing ID comes with different pixels, the bake is refreshed.
   const draws = Object.values(c.partExtra).flatMap((e) => (e.drawingId === undefined ? [] : [[e.drawingId, root.drawings.find((d) => d.id === e.drawingId)?.data ?? ""]]));
   return "b1:" + toHex(sha256(encodePayload(draws.length > 0 ? [parts, c.partExtra, c.edges, draws] : [parts, c.partExtra, c.edges]))).slice(0, 32);
 }

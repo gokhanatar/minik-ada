@@ -1,8 +1,8 @@
 /**
- * "Aç ve değiştir" kaynak planları (docs/14 §3.11): hazır dekorların yapı parçalarından kurulu
- * halini tanımlar ve `deco.*` JSON'una `openable` + `sourcePlan` (PlanBody) olarak yazar.
- * Yalnızca bedelsiz (`free`) temel parçalar kullanılır; böylece Serbest rafta olmayan parça çıkmaz.
- * Konumlar U cinsindendir (taban-merkez, kutu 128x192x128; nesne kutunun ortasındadır).
+ * "Open and modify" source Blueprints (docs/14 §3.11): defines the build-part version of the ready-made decor
+ * and writes it into the `deco.*` JSON as `openable` + `sourcePlan` (PlanBody).
+ * Only free (`free`) base parts are used, so no part that is not on the Free shelf comes out.
+ * Positions are in U (base-center, box 128x192x128; the object is in the middle of the box).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -22,7 +22,7 @@ type Rgb = "a" | "b" | "c";
 interface P {
   ref: string;
   pos: [number, number, number];
-  /** Çeyrek ölçek (4 = 1x). */
+  /** Quarter scale (4 = 1x). */
   s?: [number, number, number];
   col?: Rgb;
   hgt?: number;
@@ -32,7 +32,7 @@ const b = (pos: [number, number, number], s: [number, number, number], col: Rgb 
 const cyl = (pos: [number, number, number], s: [number, number, number], col: Rgb = "a"): P => ({ ref: CYL, pos, s, col });
 const post = (pos: [number, number, number], hgt: number, col: Rgb = "a"): P => ({ ref: POST, pos, hgt, col });
 
-/** Dekor kimliği -> parçalar. Nesne (64, *, 64) çevresindedir. */
+/** Decor ID -> parts. The object is around (64, *, 64). */
 export const PLANS: Readonly<Record<string, readonly P[]>> = {
   "deco.seat.bench_01": [b([64, 12, 64], [10, 1, 4]), b([48, 0, 64], [1, 3, 4], "b"), b([80, 0, 64], [1, 3, 4], "b"), b([64, 16, 58], [10, 3, 1], "c")],
   "deco.table.table_01": [b([64, 20, 64], [10, 1, 10]), b([48, 0, 48], [1, 5, 1], "b"), b([80, 0, 48], [1, 5, 1], "b"), b([48, 0, 80], [1, 5, 1], "b"), b([80, 0, 80], [1, 5, 1], "b")],

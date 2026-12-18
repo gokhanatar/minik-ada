@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kır çiçeği karışımı: çimen tutamları arasında farklı boylarda karışık renkli küçük çiçekler.
+// Wildflower mix: small flowers of mixed colors and different heights among tufts of grass.
 export default defineRecipe({
   id: "deco.plant.wildflower_bed_01",
   kitVer: 1,

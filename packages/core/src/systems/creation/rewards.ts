@@ -3,26 +3,26 @@ import type { Command } from "../../commands/types";
 import type { ContentLookup } from "../../ports";
 
 /**
- * Yaratım tamamlama ödülü (docs/24 §3.1 `cp.creation.finish`; §3.2 kural 3-4, 7-8; §3.8 EP). Yeni parça türü
- * yalnızca finish formülündeki `5*yeniTür` terimiyle sayılır (ayrı `cp.part.first` ödülü yok: çift sayım olmasın).
- * Durum ayrı alan istemez: ada `uniqueSeen` kümesi (CP "kimlik başına bir kez", docs/06 §6) anahtar aralıklarına
- * bölünür. Ödül `progression.markUnique` / `gather.effort` türetilmiş komutlarıyla gelir; geri al ters komutlarını
- * kendiliğinden toplar.
+ * Creation completion reward (docs/24 §3.1 `cp.creation.finish`; §3.2 rules 3-4, 7-8; §3.8 EP). A new part type
+ * counts only through the `5*yeniTür` term in the finish formula (no separate `cp.part.first` reward, to avoid double counting).
+ * No separate state field is needed: the island's `uniqueSeen` set (CP "once per ID", docs/06 §6) is split into
+ * key ranges. The reward comes through the derived commands `progression.markUnique` / `gather.effort`; undo collects their inverse
+ * commands automatically.
  */
 
-/** Değerlendirilmiş yaratım (CP verdi ya da 0 verdi); yeniden bitirme/düzenleme ikinci ödül getirmez. */
+/** Evaluated creation (gave CP or gave 0); re-finishing/editing brings no second reward. */
 const KEY_DONE = 1_000_000;
-/** Yaratım için EP bir kez verildi. */
+/** EP for the creation was granted once. */
 const KEY_EP = 1_500_000;
-/** Bitmiş bir yaratımda ilk kez kullanılan parça türü (anahtar = idTable indeksi); CP'si finish formülündedir. */
+/** Part type used for the first time in a finished creation (key = idTable index); its CP is in the finish formula. */
 const KEY_PART = 2_000_000;
-/** Yenilik çarpanı için CP almış yaratım benzerlik sınıfları (baskın parça ailesi + boyut sınıfı), [2^29, 2^30). */
+/** Similarity classes of creations that earned CP, for the novelty multiplier (dominant part family + size class), [2^29, 2^30). */
 const KEY_CLASS = 2 ** 29;
-/** CP almış parça çoklu kümesi özeti (kopya denetimi) ve CP veren yaratım sayacı. */
+/** Hash of part multisets that earned CP (duplicate check) and the counter of CP-earning creations. */
 const KEY_HASH = 2 ** 30;
 
 export const CREATION_MIN_PARTS = 3;
-/** Yenilik çarpanı AS 21'de başlar; tekrar eden sınıf taban CP'nin %15'ini verir (kural 8). */
+/** The novelty multiplier starts at AS 21; a repeated class gives 15% of the base CP (rule 8). */
 const NOVELTY_FROM_AS = 21;
 const NOVELTY_REPEAT_PCT = 15;
 
@@ -35,7 +35,7 @@ function fnv(s: string): number {
   return h;
 }
 
-/** Parça çoklu kümesi (varlık + adet, konumdan bağımsız) özeti. */
+/** Hash of a part multiset (asset + count, position-independent). */
 function multisetKey(c: Creation): number {
   const n = new Map<number, number>();
   for (const t of c.parts) n.set(t[1], (n.get(t[1]) ?? 0) + 1);
@@ -43,13 +43,13 @@ function multisetKey(c: Creation): number {
   return KEY_HASH + (fnv(s) & (KEY_HASH - 1));
 }
 
-/** Sıra çarpanı: 1-10. yaratım %100, 11-30. %50, sonrası %20; alt sınır 5 (kural 3). */
+/** Order multiplier: creations 1-10 get 100%, 11-30 get 50%, after that 20%; floor 5 (rule 3). */
 function orderScaled(base: number, order: number): number {
   const pct = order <= 10 ? 100 : order <= 30 ? 50 : 20;
   return Math.max(5, Math.floor((base * pct) / 100));
 }
 
-/** Benzerlik sınıfı anahtarı: baskın parça ailesi (eşitlikte ada göre ilki) + boyut sınıfı (<10, <25, 25+ parça). */
+/** Similarity class key: dominant part family (first by name on ties) + size class (<10, <25, 25+ parts). */
 function classKey(root: SaveRoot, content: ContentLookup, c: Creation): number {
   const n = new Map<string, number>();
   for (const t of c.parts) {
@@ -69,8 +69,8 @@ function classKey(root: SaveRoot, content: ContentLookup, c: Creation): number {
 }
 
 /**
- * `context`: "free" (Serbest Atölye) ise hiçbir ödül yok (kural 7); yaratım adaya taşınıp ada bağlamında
- * bitirilince kurallar uygulanır.
+ * `context`: if "free" (Free Workshop) there is no reward at all (rule 7); the rules apply once the creation is
+ * moved to the island and finished in the island context.
  */
 export function finishRewards(root: SaveRoot, c: Creation, content: ContentLookup, context: "island" | "free" = "island", island = 0): Command[] {
   if (context === "free") return [];
@@ -89,12 +89,12 @@ export function finishRewards(root: SaveRoot, c: Creation, content: ContentLooku
   };
   if (seen.has(done)) return out;
   if (c.parts.length < CREATION_MIN_PARTS) {
-    // CP vermeyen yaratım 1 EP; aç-bitir döngüsü ikinci kez EP getirmez.
+    // A creation that gives no CP gives 1 EP; an open-finish loop does not yield EP a second time.
     epOnce(1);
     return out;
   }
 
-  // Modül örnekleri (ref < 0) parça türü sayılmaz; yalnızca kataloğun parçaları.
+  // Module instances (ref < 0) do not count as part types; only catalog parts do.
   const types = [...new Set(c.parts.map((t) => t[1]).filter((r) => r >= 0))];
   const fresh = types.filter((r) => !seen.has(KEY_PART + r));
   const dupe = seen.has(multisetKey(c));
@@ -105,12 +105,12 @@ export function finishRewards(root: SaveRoot, c: Creation, content: ContentLooku
     const base = 65 + 5 * Math.min(fresh.length, 10) + (c.parts.length >= 10 ? 10 : 0);
     cp = orderScaled(base, order);
     const cls = classKey(root, content, c);
-    // Yenilik çarpanı (kural 8): AS 21+ ve sınıf daha önce CP aldıysa taban CP'nin %15'i, alt sınır 1.
+    // Novelty multiplier (rule 8): at AS 21+ and if the class already earned CP, 15% of the base CP, floor 1.
     if (isl.level >= NOVELTY_FROM_AS && seen.has(cls)) cp = Math.max(1, Math.floor((cp * NOVELTY_REPEAT_PCT) / 100));
     out.push(mark(multisetKey(c), cp));
     if (!seen.has(cls)) out.push(mark(cls, 0));
   }
-  // Türler yalnızca "görüldü" diye işaretlenir; CP'leri finish formülünde sayıldı.
+  // Types are only marked as "seen"; their CP was counted in the finish formula.
   for (const r of fresh) out.push(mark(KEY_PART + r, 0));
   if (cp > 0) out.push(ep(5));
   else epOnce(1);

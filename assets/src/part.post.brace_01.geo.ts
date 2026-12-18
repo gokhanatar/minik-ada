@@ -1,7 +1,7 @@
 import { DEG, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Payanda (çapraz): eğik çubuk; alt ucunda zemine, üst ucunda kiriş altına oturan iki yastık.
-// Yatay açıklık ve eğim tutamaçlı (yükseklik = açıklık x tan eğim).
+// Brace (diagonal): slanted bar with two pads, one at the bottom end sitting on the ground and one
+// at the top end under a beam. Horizontal span and slope have handles (height = span x tan slope).
 export default defineRecipe({
   id: "part.post.brace_01",
   kitVer: 1,

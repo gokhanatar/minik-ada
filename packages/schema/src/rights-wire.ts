@@ -4,12 +4,12 @@ import { ProfileCardWire } from "./social-wire";
 import { RequestId } from "./sync-wire";
 
 /**
- * Veri hakları TEL sözleşmesi (docs/33 §3.12, docs/42, uyum C-04/C-05): inceleme özeti, dışa aktarma, hesap silme ve silme
- * iptali. İstemci (`services-firebase`), sunucu (`apps/server`) ve sahte sunucu AYNI şemaları kullanır. Ebeveyn kapısı
- * istemcidedir; sunucu yalnızca sahiplik/App Check denetler.
+ * Data rights WIRE contract (docs/33 §3.12, docs/42, compliance C-04/C-05): review summary, export, account deletion and deletion
+ * cancel. The client (`services-firebase`), the server (`apps/server`) and the fake server use the SAME schemas. The parent gate
+ * is on the client; the server only checks ownership/App Check.
  */
 
-/** `dataSummary({})`: sunucudaki profilin özeti (yalnızca sayılar ve kendi kartı; başkasının verisi yok). */
+/** `dataSummary({})`: summary of the profile on the server (only counts and own card; no one else's data). */
 export const DataSummaryResponse = z
   .object({
     profile: z.object({ ageBand: z.enum(["under_13", "13_15", "16_17", "adult"]), createdAt: z.number().nonnegative(), visibility: z.enum(["private", "friends", "public"]), card: ProfileCardWire.nullable() }).strict(),
@@ -31,21 +31,21 @@ export const DataSummaryResponse = z
   .strict();
 export type DataSummaryResponse = z.infer<typeof DataSummaryResponse>;
 
-/** `exportData({requestId})`: indirme paketi (zip) Storage'a yazılır; istemci yolu indirir. Günde en çok 2. */
+/** `exportData({requestId})`: the download package (zip) is written to Storage; the client downloads the path. At most 2 per day. */
 export const ExportDataRequest = z.object({ requestId: RequestId }).strict();
 export type ExportDataRequest = z.infer<typeof ExportDataRequest>;
 export const ExportDataResponse = z.object({ path: z.string().min(1), bytes: z.number().int().nonnegative() }).strict();
 export type ExportDataResponse = z.infer<typeof ExportDataResponse>;
 
 /**
- * `accountDelete({requestId})`: hesabı siler (tüm profiller). Kalıcı silme 30 gün sonra (geri alma penceresi);
- * o sürece profiller başkalarına görünmez. Zaten bekleyen bir silme varsa AYNI istek döner (pencere uzamaz).
+ * `accountDelete({requestId})`: deletes the account (all profiles). Permanent deletion after 30 days (undo window);
+ * until then the profiles are invisible to others. If a deletion is already pending the SAME request is returned (the window is not extended).
  */
 export const AccountDeleteRequest = z.object({ requestId: RequestId }).strict();
 export type AccountDeleteRequest = z.infer<typeof AccountDeleteRequest>;
 export const AccountDeleteResponse = z.object({ requestId: z.string().min(1), executeAfter: z.number().nonnegative() }).strict();
 export type AccountDeleteResponse = z.infer<typeof AccountDeleteResponse>;
 
-/** `deletionCancel({requestId})`: pencere içinde silmeyi geri alır. */
+/** `deletionCancel({requestId})`: undoes the deletion within the window. */
 export const DeletionCancelRequest = z.object({ requestId: RequestId }).strict();
 export type DeletionCancelRequest = z.infer<typeof DeletionCancelRequest>;

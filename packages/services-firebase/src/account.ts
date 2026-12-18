@@ -49,12 +49,12 @@ import { newRequestId } from "./request-id";
 import type { ParentIdentitySource, Runtime } from "./ports";
 
 /**
- * Hesap (docs/40 §3.2): misafir (anonim Auth) -> ebeveyn hesabına bağlama. Auth yalnızca
- * `requestConsent` / `linkWithParent` ile BAŞLAR (onaysız kimlik oluşturulmaz). Sunucu `accountLink`
- * ile `playerId` çakışmasını çözer; `rekeyed` ise çağıran `account.rekey` komutunu uygular.
+ * Account (docs/40 §3.2): guest (anonymous Auth) -> linking to a parent account. Auth STARTS only via
+ * `requestConsent` / `linkWithParent` (no identity is created without consent). The server resolves
+ * `playerId` collisions via `accountLink`; if `rekeyed`, the caller applies the `account.rekey` command.
  */
 
-/** `accountLink` ilk çağrısında hesap belgesi henüz yazılmamış olabilir (`no_account`): yeniden deneme sayısı ve aralığı. */
+/** On the first `accountLink` call the account document may not be written yet (`no_account`): retry count and interval. */
 const NO_ACCOUNT_RETRIES = 12;
 const NO_ACCOUNT_DELAY_MS = 400;
 
@@ -66,9 +66,9 @@ export interface FirebaseAccountDeps {
   consent: ConsentCache;
   onDeleteProfile?: () => void;
   onExport?: () => void;
-  /** Kayıt özeti (hesap bağlanırken sunucuya gider); yoksa gönderilmez. */
+  /** Save summary (sent to the server while linking the account); not sent if missing. */
   saveMeta?: () => SaveMeta;
-  /** Yeni profil kartı alanları (yaş bandı, takma ad, amblem); yalnızca sunucuda `players/{playerId}` yoksa kullanılır. */
+  /** New profile card fields (age band, nickname, emblem); used only if `players/{playerId}` does not exist on the server. */
   profile?: () => AccountLinkProfile;
 }
 
@@ -85,7 +85,7 @@ export class FirebaseAccountService implements AccountService {
     this.lastState = this.getState();
   }
 
-  /** Auth değişimini dinler (oturum açık kaldıysa durumu tazeler). */
+  /** Listens for Auth changes (refreshes state if the session stayed signed in). */
   start(): void {
     this.offAuth ??= this.d.runtime.auth.onChange(() => this.emit());
   }
@@ -115,7 +115,7 @@ export class FirebaseAccountService implements AccountService {
     return a.isAnonymous() ? "guest" : "linked";
   }
 
-  /** `accountLink` çağrısı (yük ortak tel sözleşmesi, docs/40 §3.2 adım 3). `rekeyed` ise yerel kimlik güncellenir. */
+  /** `accountLink` call (payload per the shared wire contract, docs/40 §3.2 step 3). If `rekeyed`, the local identity is updated. */
   private async callAccountLink(): Promise<LinkOutcome> {
     const rt = this.d.runtime;
     const request: AccountLinkRequest = {
@@ -125,8 +125,8 @@ export class FirebaseAccountService implements AccountService {
       ...(this.d.saveMeta ? { saveMeta: this.d.saveMeta() } : {}),
       ...(this.d.profile ? { profile: this.d.profile() } : {}),
     };
-    // Hesap belgesini Auth tetikleyicisi (`accountOnCreate`) eşzamansız yazar: yeni misafir kimlikten hemen sonraki ilk çağrı
-    // `no_account` dönebilir. Başarısız sonuç önbelleğe alınmaz; kısa aralıkla birkaç kez (yeni requestId ile) yeniden denenir.
+    // The Auth trigger (`accountOnCreate`) writes the account document asynchronously: the first call right after a new guest
+    // identity may return `no_account`. A failed result is not cached; it is retried a few times at a short interval (with a new requestId).
     let raw: unknown;
     for (let attempt = 0; ; attempt++) {
       try {
@@ -146,7 +146,7 @@ export class FirebaseAccountService implements AccountService {
   }
 
   async linkWithParent(provider: LinkProvider): Promise<ServiceResult<LinkOutcome>> {
-    // Onay akışı (docs/29 §3.6) başlamadan kimlik bağlanmaz.
+    // No identity is linked before the consent flow (docs/29 §3.6) starts.
     if (this.d.consent.current().state === "none" || this.d.consent.current().state === "revoked") return sErr("consent_required");
     return guarded(async () => {
       const rt = this.d.runtime;
@@ -162,10 +162,11 @@ export class FirebaseAccountService implements AccountService {
   }
 
   /**
-   * Onay talebinden ÖNCE sunucu profilini kurar ve etkinleştirir: sunucu kimliği `pid` özel talebinden alır
-   * (`requireProfile`), talep ise `profileActivate` ile profil varken yazılır. Profil belgesi yalnızca yaş bandı, takma ad
-   * kimlikleri ve amblem taşır; başka hiçbir veri onaydan önce yazılmaz. Misafir (anonim) kimlikle çalışır; ebeveyn kimliği
-   * sonra `linkWithParent` ile bağlanır. `profile` sağlanmamışsa (test/eski çağıran) atlanır.
+   * Sets up and activates the server profile BEFORE the consent request: the server takes the identity from the `pid`
+   * custom claim (`requireProfile`), and the claim is written by `profileActivate` while the profile exists. The profile
+   * document carries only the age band, nickname IDs and emblem; no other data is written before consent. Works with the
+   * guest (anonymous) identity; the parent identity is linked later via `linkWithParent`. Skipped if `profile` is not
+   * provided (test/legacy caller).
    */
   private async ensureServerProfile(): Promise<ServiceResult<void>> {
     if (this.profileReady || !this.d.profile) return sOk(undefined);
@@ -178,9 +179,9 @@ export class FirebaseAccountService implements AccountService {
   }
 
   /**
-   * Aktif profil seçimi (sunucu `profileActivate`): sunucu `pid`/`ab` özel taleplerini yazar, istemci
-   * belirteci yeniler; Güvenlik Kuralları bu taleplere bakar. Oturum yoksa sunucuya gidilmez (`skipped`).
-   * Hiçbir zaman fırlatmaz: hata `ServiceResult` olarak döner, oyun çevrimdışı sürer.
+   * Active profile selection (server `profileActivate`): the server writes the `pid`/`ab` custom claims and the client
+   * refreshes its token; Security Rules check these claims. With no session, the server is not called (`skipped`).
+   * Never throws: errors come back as a `ServiceResult` and the game carries on offline.
    */
   async activateProfile(): Promise<ServiceResult<"active" | "skipped">> {
     const rt = this.d.runtime;
@@ -188,7 +189,7 @@ export class FirebaseAccountService implements AccountService {
     const request: ProfileActivateRequest = { playerId: this.identity.playerId };
     const claims = await callWire(rt, "profileActivate", request, ProfileActivateResponse);
     if (!claims.ok) return claims;
-    // Özel talepler (`pid`, `ab`) sunucuda yazıldı; Güvenlik Kuralları yeni belirteci okur.
+    // Custom claims (`pid`, `ab`) were written on the server; Security Rules read the new token.
     const refreshed = await guarded(async () => {
       await rt.auth.refreshToken?.();
     });
@@ -215,7 +216,7 @@ export class FirebaseAccountService implements AccountService {
   }
 
   switchProfile(_playerId: string): Promise<ServiceResult<void>> {
-    // Çoklu profil kapalı (`multiProfile: false`).
+    // Multiple profiles are disabled (`multiProfile: false`).
     return Promise.resolve(sErr("unavailable"));
   }
 
@@ -230,17 +231,17 @@ export class FirebaseAccountService implements AccountService {
   }
 
   async requestConsent(features: ConsentFeatures, opts: ConsentRequestOptions = {}): Promise<ServiceResult<ConsentRecord>> {
-    // Anonim kimlik ilk kez burada doğar (onay talebi = çevrim içi anahtarın ilk açılışı).
+    // The anonymous identity is born here for the first time (consent request = first activation of the online switch).
     const guest = await guarded(() => this.d.runtime.auth.ensureGuest());
     if (!guest.ok) return guest;
     const profile = await this.ensureServerProfile();
     if (!profile.ok) return profile;
-    // Kimin onay vereceği sunucuda belirlenir (yaş bandı + ülke eşiği): 13 altı VPC oturumu, yetişkin doğrudan `granted`.
+    // Who gives consent is decided on the server (age band + country threshold): a VPC session under 13, an adult gets `granted` directly.
     const request: ConsentRequestRequest = { playerId: this.identity.playerId, features: featuresToWire(features), ...(opts.parentContact ? { parentContact: opts.parentContact } : {}) };
     const r = await callWire(this.d.runtime, "consentRequest", request, ConsentRequestResponse);
     if (!r.ok) return r;
     const session = r.value.session ? { sessionId: r.value.session.id, expiresAt: r.value.session.expiresAt, url: r.value.session.url } : undefined;
-    // Yanıt yalnızca durumu taşır; zaten verilmiş onayın anahtarlarını sunucudan oku (`granted` için ebeveyn izninde yalnızca webhook'la gelir).
+    // The response carries only the status; read the keys of an already granted consent from the server (for `granted` under parental permission they arrive only via webhook).
     if (r.value.state === "granted") {
       const got = await this.getConsent();
       return got.ok && session ? sOk({ ...got.value, vpc: session }) : got;
@@ -269,10 +270,10 @@ export class FirebaseAccountService implements AccountService {
   }
 
   /**
-   * Silme (docs/33 §3.12). `profile`: yerel veri silinir (uygulama bağlar); sunucu profili hesabı silmeyle birlikte gider.
-   * `account`: sunucu hesabı silme isteği (`accountDelete`): 30 gün geri alma penceresi; bu sürede profiller başkalarına
-   * görünmez. Zaten bekleyen bir silme varsa AYNI istek döner. `immediate` yalnızca e-posta onayı bağlantısıyla hızlanır
-   * (istemci pencereyi kısaltamaz; bayrak yok sayılır).
+   * Deletion (docs/33 §3.12). `profile`: local data is deleted (the app wires this); the server profile goes with
+   * account deletion. `account`: server account deletion request (`accountDelete`): a 30-day undo window, during which
+   * profiles are invisible to others. If a deletion is already pending, the SAME request is returned. `immediate` is
+   * expedited only via the email confirmation link (the client cannot shorten the window; the flag is ignored).
    */
   async requestDeletion(scope: "profile" | "account", _immediate = false): Promise<ServiceResult<DeletionTicket>> {
     if (scope === "profile") this.d.onDeleteProfile?.();
@@ -314,7 +315,7 @@ export class FirebaseAccountService implements AccountService {
     return sOk({ state: "requested", requestId, executeAfter: doc.value ? (num(doc.value["executeAfter"]) ?? null) : null });
   }
 
-  /** Yerel `.minik` dışa aktarma akışı bağlanır; sunucu verisi için `exportRemoteData` kullanılır. */
+  /** Wires the local `.minik` export flow; use `exportRemoteData` for server data. */
   async requestDataExport(): Promise<ServiceResult<ExportTicket>> {
     this.d.onExport?.();
     return sOk({ kind: this.d.runtime.auth.uid() === null || this.getState() === "guest" ? ("local_file" as const) : ("remote" as const) });
@@ -325,7 +326,7 @@ export class FirebaseAccountService implements AccountService {
     return callWire(this.d.runtime, "dataSummary", {} satisfies EmptyRequest, DataSummaryResponse);
   }
 
-  /** Sunucu veri paketini (zip) oluşturur ve indirir. Günde en çok 2 farklı istek; aynı istek yeniden denenebilir. */
+  /** Builds and downloads the server data package (zip). At most 2 distinct requests per day; the same request can be retried. */
   async exportRemoteData(): Promise<ServiceResult<RemoteExport>> {
     if (this.d.runtime.auth.uid() === null) return sErr("unavailable");
     const request: ExportDataRequest = { requestId: newRequestId("exp") };

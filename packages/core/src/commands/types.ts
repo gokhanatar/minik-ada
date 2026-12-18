@@ -3,7 +3,7 @@ import type { ZodType } from "zod";
 import type { ContentLookup } from "../ports";
 import type { Rng } from "../shared/rng";
 
-/** Komut: `alan.eylem` + yalnızca tamsayı/metin/kimlik içeren yük (docs/46 §3.3). */
+/** Command: `domain.action` + a payload containing only integers/text/IDs (docs/46 §3.3). */
 export interface Command<T extends string = string, P = unknown> {
   type: T;
   payload: P;
@@ -16,11 +16,11 @@ export interface CommandMeta {
   gestureId: number;
   gameMs: number;
   origin: Origin;
-  /** Yeniden oynatmada: özgün işlem geri al yığınına yazılmış mıydı (günlükten). */
+  /** On replay: whether the original transaction was written to the undo stack (from the journal). */
   replayUndo?: boolean;
 }
 
-/** Kaydedilmeyen oturum dalı (docs/46 §3.6). */
+/** Unsaved session branch (docs/46 §3.6). */
 export interface Session {
   redo: Record<UndoStack, UndoEntry[]>;
 }
@@ -37,7 +37,7 @@ export interface Limits {
   derivedCountMax: number;
   batchMax: number;
   ledgerMax: number;
-  /** Sürüm başına Ada Seviyesi tavanı (1.0: 25). */
+  /** Island Level cap per version (1.0: 25). */
   asCap: number;
 }
 
@@ -74,22 +74,22 @@ export interface DomainEvent<T extends string = string, D = unknown> {
 export interface Applied {
   root: SaveRoot;
   events: DomainEvent[];
-  /** Bu komutun etkisini geri alan komutlar; tek yönlü etkilerde boş. */
+  /** Commands that undo this command's effect; empty for one-way effects. */
   inverse: Command[];
-  /** Aynı işlem içinde sırayla uygulanacak türetilmiş komutlar. */
+  /** Derived commands applied in order within the same transaction. */
   derived?: Command[];
 }
 
 export interface CommandHandler<P = unknown> {
   type: string;
   schema: ZodType<P>;
-  /** Geri al yığınına girer mi (docs/46 §3.3 "geri alınamayan komutlar"). */
+  /** Whether it goes on the undo stack (docs/46 §3.3 "non-undoable commands"). */
   undoable: boolean;
-  /** Hangi geri al yığınına girer. */
+  /** Which undo stack it goes on. */
   stack?: UndoStack;
-  /** Günlükte hemen fsync (docs/39 §3.4). */
+  /** Immediate fsync in the journal (docs/39 §3.4). */
   important: boolean;
-  /** Geri al düğmesine basılı tutunca gösterilecek etiket anahtarı. */
+  /** Label key shown while the undo button is held. */
   labelKey?: string;
   validate(root: SaveRoot, payload: P, ctx: Ctx): Reject | null;
   apply(root: SaveRoot, payload: P, ctx: Ctx): Applied;

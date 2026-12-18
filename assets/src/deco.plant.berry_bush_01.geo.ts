@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Meyveli çalı: dik oval yaprak kütlesi, yanında küçük tümsek, salkım salkım yaban mersini.
+// Berry bush: upright oval mass of leaves, a small mound beside it, clusters of blueberries.
 export default defineRecipe({
   id: "deco.plant.berry_bush_01",
   kitVer: 1,

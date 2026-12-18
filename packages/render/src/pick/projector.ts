@@ -1,8 +1,8 @@
 import { cameraPosition, type Pose, type Ray, type Vec3, type Viewport } from "../camera/rig";
 
 /**
- * Pozdan ekran ışını ve izdüşüm (saf). `CameraRig.screenRay` ile aynı matematik; seçme
- * hem ışın hem ekran uzaklığı (tolerans, asgari seçme alanı) için buna bakar.
+ * Screen ray and projection from a pose (pure). Same math as `CameraRig.screenRay`; picking uses
+ * it for both the ray and the screen distance (tolerance, minimum pick area).
  */
 export class PoseProjector {
   readonly pos: Vec3 = { x: 0, y: 0, z: 0 };
@@ -56,7 +56,7 @@ export class PoseProjector {
     return { o: { ...this.pos }, d: { x: dx / l, y: dy / l, z: dz / l } };
   }
 
-  /** Dünya noktası -> ekran pikseli + derinlik (m); kameranın arkasındaysa null. */
+  /** World point -> screen pixel + depth (m); null if behind the camera. */
   project(x: number, y: number, z: number): { x: number; y: number; depth: number } | null {
     const vx = x - this.pos.x;
     const vy = y - this.pos.y;
@@ -71,7 +71,7 @@ export class PoseProjector {
     return { x: ((nx + 1) * this.viewport.width) / 2, y: ((ny + 1) * this.viewport.height) / 2, depth };
   }
 
-  /** Bu derinlikte 1 m kaç piksel. */
+  /** How many pixels 1 m spans at this depth. */
   pxPerM(depth: number): number {
     return this.viewport.height / 2 / (Math.max(1e-4, depth) * this.tanV);
   }

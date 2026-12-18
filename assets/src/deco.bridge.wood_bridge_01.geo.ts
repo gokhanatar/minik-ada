@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ahşap köprü parçası (1 hücre, x boyunca): iki taşıyıcı kiriş, enine dört tahta, iki yanda alçak korkuluk.
+// Wooden bridge section (1 cell, along x): two load-bearing beams, four cross planks, low railings on both sides.
 export default defineRecipe({
   id: "deco.bridge.wood_bridge_01",
   kitVer: 1,

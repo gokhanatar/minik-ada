@@ -22,24 +22,24 @@ import {
 
 const ID = "bld.nature.pier_01";
 
-/** Güverte üstü (m); su yüzeyi y = 0. */
+/** Top of the deck (m); the water surface is at y = 0. */
 const DY = 0.32;
 
-/** Torna dilimi: LOD0'da n, uzakta %40'ı (açık dilimli tornalar ayrıntıyla kendiliğinden azalmaz). */
+/** Lathe segments: n at LOD0, 40% of that further away (open-segment lathes do not reduce automatically with detail). */
 const seg = (g: BuildCtx, n: number) => (g.detail === 0 ? n : Math.max(4, Math.round(n * 0.4)));
 
-/** Torna parçası: profil y ekseninde döner, taban pos.y'de. */
+/** Lathe piece: the profile revolves around the y axis, base at pos.y. */
 function turn(g: BuildCtx, nodes: readonly PNode[], n: number, c: C | null, pos: Vec3, rot?: Vec3): Mesh {
   const m = g.lathe(nodes, { segments: seg(g, n) });
   return g.stand(c ? g.paint(m, c) : m, pos, rot);
 }
 
-/** Kazık: sudan (y = 0) yükselen yuvarlak direk. */
+/** Pile: round post rising from the water (y = 0). */
 function piling(g: BuildCtx, r: number, h: number, c: C, x: number, z: number): Mesh {
   return turn(g, [[0, 0], [r, 0], { p: [r, h - 0.03], smooth: true }, [0, h]], 6, c, [x, 0, z]);
 }
 
-/** Güverte parçası: tahta tabla, altında kiriş ve kazıklar (x0..x1, z0 > z1). */
+/** Deck section: plank top with beams and piles beneath (x0..x1, z0 > z1). */
 function deck(g: BuildCtx, x0: number, x1: number, z0: number, z1: number, plank: C, beam: C): Mesh {
   const w = x1 - x0, d = z0 - z1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const parts: Mesh[] = [box(g, [w, 0.1, d], plank, [cx, DY - 0.1, cz], g.P1)];
@@ -48,12 +48,12 @@ function deck(g: BuildCtx, x0: number, x1: number, z0: number, z1: number, plank
     const z = z0 - 0.12 - ((d - 0.24) * i) / (n - 1);
     parts.push(piling(g, 0.075, DY - 0.08, beam, x0 + 0.1, z), piling(g, 0.075, DY - 0.08, beam, x1 - 0.1, z));
   }
-  // kenar tahtası: tablaya kalınlık ve çizgi verir
+  // edge board: gives the top thickness and an outline
   if (g.lod(0)) parts.push(box(g, [0.08, 0.12, d], beam, [x1 - 0.04, DY - 0.14, cz], g.P1 / 2 + 0.02));
   return g.merge(...parts);
 }
 
-/** Kütük sal: z boyunca yatık kütükler, üstte iki çapraz tahta. Taban y = 0 (su yüzeyi). */
+/** Log raft: logs lying along z, two cross boards on top. Base at y = 0 (water surface). */
 function raft(g: BuildCtx, cx: number, cz: number, w: number, len: number, log: C, band: C): Mesh {
   const n = Math.max(2, Math.round(w / 0.27));
   const r = 0.12;
@@ -66,24 +66,24 @@ function raft(g: BuildCtx, cx: number, cz: number, w: number, len: number, log: 
   return g.merge(...out);
 }
 
-/** Baba (halat bağlama): göbekli demir döküm; taban pos.y'de. */
+/** Bollard (for tying ropes): bellied cast iron; base at pos.y. */
 function bollard(g: BuildCtx, c: C, pos: Vec3): Mesh {
   return turn(g, [[0, 0], [0.12, 0], { p: [0.09, 0.12], smooth: true }, [0.1, 0.2], { p: [0.14, 0.24], smooth: true }, [0.12, 0.3], [0, 0.31]], 8, c, pos);
 }
 
-/** Şamandıra / ağ yüzdürücüsü: iki renkli yumurta; taban pos.y'de. */
+/** Buoy / net float: two-color egg; base at pos.y. */
 function buoy(g: BuildCtx, r: number, a: C, b: C, pos: Vec3): Mesh {
   return turn(g, [{ p: [0, 0], c: a }, { p: [r * 0.9, r * 0.4], smooth: true }, { p: [r, r * 0.9], smooth: true, c: b }, { p: [r * 0.7, r * 1.55], smooth: true, c: a }, [0, r * 1.75]], 8, null, pos);
 }
 
-/** Küçük balık (akvaryum süsü): gövde + kuyruk. */
+/** Small fish (aquarium decoration): body + tail. */
 function fish(g: BuildCtx, s: number, c: C, pos: Vec3, yaw: number): Mesh {
   const body = g.scale(g.lathe([[0, -0.1], { p: [0.06, -0.04], smooth: true }, { p: [0.05, 0.05], smooth: true }, [0, 0.1]], { segments: seg(g, 6) }), [0.6, 1, 1]);
   const tail = g.at(g.lathe([[0, 0], [0.05, 0.06], [0, 0.07]], { segments: 4 }), [0, 0.08, 0]);
   return g.at(g.scale(g.paint(g.merge(body, tail), c), s), pos, [90, yaw, 0]);
 }
 
-/** Direk feneri: kalın direk, ışıklı fener kutusu, sivri başlık; ışık işareti. pos: taban. */
+/** Post lantern: thick post, glowing lantern box, pointed cap; light marker. pos: base. */
 function lanternPost(g: BuildCtx, h: number, post: C, cap: C, glow: C, pos: Vec3, id: string): Mesh {
   const [x, y, z] = pos;
   return g.markLight(
@@ -99,7 +99,7 @@ function lanternPost(g: BuildCtx, h: number, post: C, cap: C, glow: C, pos: Vec3
   );
 }
 
-/** Kayık: basık yumurta gövde, iç oturak, kürek. pos: taban ortası, z boyunca uzanır. */
+/** Rowboat: flattened egg hull, inner seat, oar. pos: base center, extends along z. */
 function boat(g: BuildCtx, hull: C, rim: C, seat: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const top = 0.1;
@@ -113,9 +113,10 @@ function boat(g: BuildCtx, hull: C, rim: C, seat: C, pos: Vec3): Mesh {
   );
 }
 
-// İskele (docs/11 §3.7): L1 kısa tahta iskele, bir baba -> L2 ucunda küçük kulübe -> L3 uzun iskele,
-// direk feneri -> L4 A kayıklı barınak, ağ kurutma / B dalış kulesi, merdiven -> L5 akvaryum havuzlu,
-// iki katlı kulübeli büyük iskele. Arsa 2x5: ön sıra (z 1.5..2.5) kara, arkası su (y = 0).
+// Pier (docs/11 §3.7): L1 short wooden pier, one bollard -> L2 small hut at the
+// end -> L3 long pier, post lantern -> L4 A boathouse with a rowboat, net drying
+// / B diving tower, ladder -> L5 large pier with an aquarium pool and a two-story
+// hut. Lot 2x5: the front row (z 1.5..2.5) is land, the rest is water (y = 0).
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -147,7 +148,7 @@ export default defineRecipe({
     const dive = S === 2;
     const big = L >= 5;
 
-    // --- kara ucu: taş ayak, basamak, kasa ve kova; uzak su köşelerinde eski bağlama kazıkları
+    // --- land end: stone footing, step, crate and bucket; old mooring piles in the far water corners
     parts.push(
       box(g, [1.3, DY, 0.42], stone, [XC, 0, 1.68], g.P1),
       box(g, [0.7, DY - 0.1, 0.24], stoneLt, [DX, 0, 2.0], g.P1),
@@ -160,7 +161,7 @@ export default defineRecipe({
       turn(g, [{ p: [0, 0], c: iron }, [0.13, 0], [0.16, 0.26], { p: [0.14, 0.26], c: sea }, [0, 0.22]], 10, null, [0.55, Y0 + 0.36, 2.05]),
     );
 
-    // --- güverte: L1 kısa, L2 kulübeye kadar, L3+ uzun ve sağda uç platform; L1-L2 uzak suda bağlı sal
+    // --- deck: short at L1, up to the hut at L2, long with an end platform on the right at L3+; raft moored in the far water at L1-L2
     const end = L === 1 ? -0.6 : L === 2 ? -1.45 : -2.35;
     if (L <= 2) {
       const rz0 = L === 1 ? -1.0 : -1.62, rz1 = -2.3;
@@ -171,7 +172,7 @@ export default defineRecipe({
     if (L === 1) {
       parts.push(
         bollard(g, iron, [XC + 0.38, DY, -0.1]),
-        // olta: tahtaya dikili kamış, ucunda şamandıra
+        // fishing rod: rod planted in the planks with a float at its tip
         rod(g, [XC - 0.4, DY, -0.2], [XC - 0.3, DY + 1.3, -0.75], 0.025, beam),
         buoy(g, 0.07, red, stoneLt, [XC - 0.25, 0, -0.85]),
       );
@@ -183,7 +184,7 @@ export default defineRecipe({
       else pts.push(pt("sit_1", "sit", [-0.67, DY + 0.35, 0], 90));
     }
 
-    // --- L2+: uçta kulübe (alın karaya bakar); L3 yükselir, L5 iki kat ve çatı köşkü
+    // --- L2+: hut at the end (gable end faces the land); taller at L3, two stories and a roof kiosk at L5
     if (L >= 2) {
       const hutW = big ? 1.2 : 1.0, hutD = big ? 1.1 : 1.0;
       const hutH = big ? 3.0 : L >= 3 ? 2.1 : 1.6;
@@ -200,7 +201,7 @@ export default defineRecipe({
       );
       if (L >= 3) parts.push(windowPane(g, 0.36, 0.4, glass, [hx + 0.3, DY + 1.35, fz], 0, stoneLt));
       if (big) {
-        // ikinci kat: kat kuşağı, ışıklı pencereler, mahyada köşk ve bayrak
+        // second story: floor band, lit windows, kiosk and flag on the ridge
         parts.push(
           box(g, [hutW + 0.06, 0.1, hutD + 0.06], stoneLt, [hx, DY + 2.0, hz], g.P1),
           windowPane(g, 0.4, 0.5, glow, [hx - 0.25, DY + 2.25, fz]),
@@ -213,13 +214,13 @@ export default defineRecipe({
       }
     }
 
-    // --- L3+: sol uçta direk feneri, sudaki şamandıralar
+    // --- L3+: post lantern at the left end, buoys in the water
     if (L >= 3) {
       parts.push(lanternPost(g, big ? 3.6 : 3.1, beam, redDk, glow, [-0.68, DY, -2.12], "lamp_end"), buoy(g, 0.13, red, stoneLt, [0.62, 0, -1.2]), fine && buoy(g, 0.11, red, stoneLt, [0.7, 0, 1.0]));
       pts.push(pt("look_1", "look", [-0.3, DY, -2.05], 180));
     }
 
-    // --- L4-A: kayık barınağı (arka duvar, yan perde, beşik çatı), uç platformda ağ kurutma
+    // --- L4-A: boathouse (back wall, side screen, gable roof), net drying on the end platform
     if (boatSpec) {
       const bx = 0.64, bz0 = -1.25, bz1 = 0.3, bh = 2.1;
       const bmid = (bz0 + bz1) / 2;
@@ -230,7 +231,7 @@ export default defineRecipe({
         gableRoof(g, bz1 - bz0 + 0.1, 0.66, 0.42, red, [bx, bh - 0.04, bmid], "z"),
         boat(g, red, stoneLt, plank, [bx, 0, -0.45]),
         g.lod(0) && rod(g, [0.36, DY, -0.1], [0.5, DY - 0.05, -0.2], 0.03, sand),
-        // ağ kurutma: iki direk, üst kiriş, sarkan ağ ve yüzdürücüler
+        // net drying: two posts, top beam, hanging net and floats
         box(g, [0.1, 1.6, 0.1], beam, [0.35, DY, -2.2], g.P1),
         box(g, [0.1, 1.6, 0.1], beam, [0.88, DY, -2.2], g.P1),
         box(g, [0.66, 0.1, 0.12], beam, [0.615, DY + 1.57, -2.2], g.P1),
@@ -240,7 +241,7 @@ export default defineRecipe({
       pts.push(pt("work_2", "work", [0.08, DY, -0.2], 90));
     }
 
-    // --- L4-B: uç platformda dalış kulesi (tırmanma merdiveni, atlama tahtası), suya inen merdiven
+    // --- L4-B: diving tower on the end platform (climbing ladder, diving board), ladder down into the water
     if (dive) {
       const tx = 0.6, tz = -2.0, H = big ? 3.3 : 2.8;
       parts.push(
@@ -258,7 +259,7 @@ export default defineRecipe({
       pts.push(pt("work_2", "work", [tx, DY + H + 0.12, tz], 0));
     }
 
-    // --- L5: sağ suda akvaryum havuzu (cam duvar, taş kenar, içinde balıklar)
+    // --- L5: aquarium pool in the water on the right (glass wall, stone rim, fish inside)
     if (big) {
       const ax = 0.62, az = 0.92;
       parts.push(
@@ -272,7 +273,7 @@ export default defineRecipe({
       pts.push(pt("resident_1", "resident", [0.05, DY, 0.85], 90));
     }
 
-    // kara döşemesi yalnızca kara hücrelerinde; basamak taşı kapıdan iskeleye
+    // land paving only on land cells; stepping stones from the door to the pier
     const yard = g.merge(g.stand(g.paint(g.roundedBox([1.96, Y0, 0.98], g.P1), sand), [0, 0, 1.99]), pathStones(g, stoneLt, DX, 2.22, 2.22, 1));
     return finish(g, ID, p, yard, parts, pts);
   },

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBuildingSource } from "./source";
 import { buildingOfUid, buildingView, type ContentLike } from "./view";
 
-// Gerçek bina/tarif/araştırma tanımları (JSON); Babylon/Svelte yok.
+// Real building/recipe/research definitions (JSON); no Babylon/Svelte.
 const defs = import.meta.glob<Record<string, unknown>>(
   [
     "../../../../../packages/content/defs/bld/*.json",
@@ -62,7 +62,7 @@ describe("bina paneli görünümü", () => {
     expect(v.upgrade).toMatchObject({ to: 2, needsSpec: false });
     expect(v.upgrade!.cost.length).toBeGreaterThan(0);
     expect(v.craft!.recipes.length).toBeGreaterThan(0);
-    // Sıra: yapılabilir, eksik, kilitli.
+    // Order: makeable, missing, locked.
     const rank = { ok: 0, poor: 1, locked: 2 } as const;
     const ranks = v.craft!.recipes.map((r) => rank[r.state]);
     expect([...ranks].sort()).toEqual(ranks);

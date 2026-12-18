@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kuş yemliği: direk üstünde tepsi, ortada küçük kulübe, iki eğik çatı levhası, tepside tohum taneleri.
+// Bird feeder: tray on a post, small hut in the middle, two sloped roof panels, seeds on the tray.
 export default defineRecipe({
   id: "deco.play.bird_feeder_01",
   kitVer: 1,

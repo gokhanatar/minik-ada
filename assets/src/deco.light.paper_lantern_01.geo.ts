@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kağıt fener (yerde): tahta ayak, şişkin kağıt gövde, ortada ışıklı kuşak, tepe kapağı.
+// Paper lantern (on the ground): wooden stand, bulging paper body, glowing band in the middle, top cap.
 const PAPER = ["coral", "honey", "lilac"] as const;
 
 export default defineRecipe({

@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
 /**
- * Dizi kipi (plan §13 madde 12, docs/16 §3.5): bir çizgi tek `core.batch` = tek geri al adımı;
- * içindeki tek parça geçersizse ya da bedel yetmezse hiçbiri yazılmaz (atomik).
+ * Line mode (plan §13 item 12, docs/16 §3.5): a line is a single `core.batch` = a single undo step;
+ * if any one part in it is invalid or the cost is not covered, none of it is written (atomic).
  */
 
 let content: ContentDb;
@@ -18,7 +18,7 @@ const place = (x: number, z: number, yaw = 0): Command => ({ type: "island.place
 const batch = (cmds: Command[]): Command => ({ type: "core.batch", payload: { commands: cmds } });
 const objects = (s: Store) => s.getRoot().islands[0]!.objects.length;
 
-/** Açık adadaki ilk `n` geçerli çit hücresi (satır satır, hücre ortası). */
+/** The first `n` valid fence cells on the open island (row by row, cell center). */
 function freeCells(s: Store, n: number): Array<[number, number]> {
   const out: Array<[number, number]> = [];
   for (let cz = -16; cz < 16 && out.length < n; cz++) {
@@ -65,7 +65,7 @@ describe("dizi kipi: toplu yerleştirme atomik ve tek geri al", () => {
     const s = newGameStore(content);
     fundStore(s);
     const cells = freeCells(s, 6);
-    // Bir hücreye katı nesne (kuyu) koy; çizgi o hücreden geçsin.
+    // Put a solid object (well) on a cell; make the line pass through that cell.
     const [bx, bz] = cells[3]!;
     expect(s.dispatch({ type: "island.placeObject", payload: { ref: "deco.water.well_01", pos: [bx, 0, bz], yaw: 0 } }).ok).toBe(true);
     const before = s.getRoot();
@@ -76,7 +76,7 @@ describe("dizi kipi: toplu yerleştirme atomik ve tek geri al", () => {
 
   it("bedel yetmezse hiçbiri konmaz (denetleyici yalnızca karşılanabilen parçaları gönderir)", () => {
     const s = newGameStore(content);
-    // Çit: 2 tahta + 4 Sikke; üç parçalık bedel var, dördüncüsü yok.
+    // Fence: 2 planks + 4 Coins; the cost covers three pieces, not a fourth.
     for (const [id, n] of [["res.raw.wood_01", 6], ["cur.soft.sikke_01", 12]] as const) s.dispatch({ type: "economy.grant", payload: { id, n, reason: "test" } }, "system");
     const cells = freeCells(s, 4);
     const before = s.getRoot();
@@ -95,7 +95,7 @@ describe("dizi kipi: toplu yerleştirme atomik ve tek geri al", () => {
     const uid = s.getRoot().islands[0]!.objects[0]![0];
     expect(s.dispatch({ type: "island.moveObjects", payload: { moves: [[uid, x, 0, z, 90]] } }).ok).toBe(true);
     expect(s.getRoot().islands[0]!.objects[0]![5]).toBe(90);
-    // Adımın katı olmayan yaw doğrulayıcıda reddedilir (snap zorunlu).
+    // A yaw that is not a multiple of the step is rejected by the validator (snap is mandatory).
     expect(s.dispatch({ type: "island.moveObjects", payload: { moves: [[uid, x, 0, z, 45]] } }).ok).toBe(false);
     s.dispatch({ type: "history.undo", payload: { stack: "island" } });
     expect(s.getRoot().islands[0]!.objects[0]![5]).toBe(0);

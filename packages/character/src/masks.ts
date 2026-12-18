@@ -7,9 +7,9 @@ import { bottomGarment, shoeGarment, topGarment, jacketGarment, type Garment } f
 import type { PartDef } from "./types";
 
 /**
- * Parçanın `kaplar` / `ister` / `işgal` maskeleri geometriden türetilir (docs/13 §3.6): kapsama
- * alanı bölge örneklerinin en az %30'unu kaplıyorsa bölge biti açılır. İçerik üreteci bu
- * değerleri JSON'a yazar; testler JSON ile türetilenin eşitliğini denetler.
+ * The part's `kaplar` / `ister` / `işgal` masks are derived from geometry (docs/13 §3.6): a region bit
+ * is set if the coverage field covers at least 30% of the region samples. The content generator writes
+ * these values to JSON; tests check that JSON equals the derived values.
  */
 
 export interface PartMasks {
@@ -73,10 +73,10 @@ export function deriveMasks(part: Omit<PartDef, "covers" | "needs" | "occupies">
     case "earring":
       return { covers: 0, needs: RB.EAR, occupies: 0 };
     case "mask":
-      // göz maskesi deliklidir: EYES örtmez (docs/13 §3.6 GO x MA notu)
+      // the eye mask has holes: it does not cover EYES (docs/13 §3.6 GO x MA note)
       return { covers: maskShape(p) === 1 ? 0 : RB.NOSE_MOUTH, needs: 0, occupies: 0 };
     case "back":
-      // pelerin ve kanat sırtı işgal eder; çanta gövdesi yalnız sırt üstü yaması (alt bel AL ile çakışmasın)
+      // cape and wings occupy the back; the bag body is only a patch on the upper back (so the lower waist does not clash with AL)
       return { covers: 0, needs: 0, occupies: RB.BACK_UPPER };
     case "effect":
       return { covers: RB.AURA, needs: 0, occupies: 0 };

@@ -1,7 +1,7 @@
 import { cellCenters, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Korkuluk duvarı: alt kaide, üst küpeşte ve aralarında tombul dikmeler. Boy, yükseklik ve
-// dikme adedi (basamak sayacı gibi nokta dizisi) tutamaçlı; kalınlık 4 U.
+// Parapet wall: bottom base, top handrail and chubby balusters between them. Length, height and
+// baluster count (a point array like the step counter) have handles; thickness 4 U.
 export default defineRecipe({
   id: "part.wall.parapet_01",
   kitVer: 1,

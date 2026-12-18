@@ -6,9 +6,9 @@ import { idIndex, internId } from "../../shared/id-table";
 import { entitlementHandlers } from "./entitlements";
 
 /**
- * Cüzdan (docs/47 §4.2.5): İnci ve yetkiler izole, tek yazma yolu. 1.0'da yerel otorite;
- * çevrim içi dönemde bu modülün uygulaması sunucu-otoriter olur, core'un geri kalanı değişmez.
- * İnci harcaması geri al yığınına girmez; kendi güvenlik penceresi vardır (K15 muafiyeti).
+ * Wallet (docs/47 §4.2.5): Pearls and entitlements are isolated, with a single write path. Local authority in 1.0;
+ * in the online era this module's implementation becomes server-authoritative, the rest of core does not change.
+ * Spending Pearls does not go on the undo stack; it has its own safety window (K15 exemption).
  */
 
 const PEARL = /^cur\.premium\.[a-z0-9_]+_[0-9]{2}$/;

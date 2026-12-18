@@ -1,7 +1,7 @@
 <script lang="ts">
   import { GLYPHS, piePath } from "./glyphs";
 
-  // Araç piktogramı: sabit SVG dizeleri (glyphs.ts); `pie` verilirse açı dilimi çizilir.
+  // Tool pictogram: fixed SVG strings (glyphs.ts); if `pie` is given, an angle slice is drawn.
   interface Props {
     kind: string;
     size?: number;

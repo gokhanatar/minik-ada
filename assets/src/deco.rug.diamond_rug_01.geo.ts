@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Baklava desenli halı: dikdörtgen zemin, üstünde 45 derece dönük iki iç eşkenar dörtgen.
+// Diamond-pattern rug: rectangular base with two nested rhombuses rotated 45 degrees on top.
 export default defineRecipe({
   id: "deco.rug.diamond_rug_01",
   kitVer: 1,

@@ -1,7 +1,8 @@
 import { defineRecipe, LIMITED_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Fener başlığı: alt tabla, ışıklı cam gövde, dört köşe dikmesi, külah ve askı halkası. Ölçek
-// sınıfı LIMITED (tekdüze 0.75..1.5; boyutlar yeniden üretilir, pah gerilmez). Üstte askı soketi.
+// Lantern cap: bottom tray, glowing glass body, four corner uprights, conical top and hanging ring.
+// Scale class LIMITED (uniform 0.75..1.5; dimensions are regenerated, the chamfer is not
+// stretched). Hang socket on top.
 export default defineRecipe({
   id: "part.trim.lantern_01",
   kitVer: 1,

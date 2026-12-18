@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Limonata standı: ahşap tezgah, iki dikme üstünde çizgili tente, tezgahta sürahi.
+// Lemonade stand: wooden counter, striped awning on two uprights, pitcher on the counter.
 export default defineRecipe({
   id: "deco.table.lemonade_stand_01",
   kitVer: 1,

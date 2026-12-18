@@ -1,7 +1,7 @@
 import { cellCenters, defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Mahya ve uç süsü: çatı sırtına oturan yuvarlak rulo; iki ucunda süs (yok / top / kıvrık
-// boynuz / sivri). Boy tutamaçlı, süs biçimi değişken parametre.
+// Ridge and end ornament: round roll sitting on the roof ridge; ornaments at both ends (none / ball
+// / curled horn / pointed). Length has a handle, ornament style is a variant parameter.
 export default defineRecipe({
   id: "part.roof.ridge_01",
   kitVer: 1,

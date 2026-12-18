@@ -1,15 +1,15 @@
 import type { Subscribable } from "../terrain/port";
 
 /**
- * Mini oyun paneli kapısı (docs/66 İP-19). UI içerik kimliği bilmez: oyun özelliği paneli
- * `open("minigame", { port })` ile açar; port yalnız görünüm yayar ve dokunuşları alır.
- * Hiçbir görünümde süre, geri sayım, puan ya da ceza yoktur (K15): her dokunuş ilerletir.
+ * Minigame panel gate (docs/66 İP-19). The UI knows no content IDs: the game feature opens the panel with
+ * `open("minigame", { port })`; the port only emits views and receives taps.
+ * No view has a time limit, countdown, score or penalty (K15): every tap moves things forward.
  */
 
 export type GamePhase = "sunrise" | "day" | "sunset" | "night";
 export type GameWeather = "clear" | "rain" | "snow" | "fog";
 
-/** Bulunan girdi: ikon kimliği ve yerelleştirilmiş ad (ikincil etiket). */
+/** The found entry: icon ID and localized name (secondary label). */
 export interface FoundView {
   icon: string;
   name: string;
@@ -18,7 +18,7 @@ export interface FoundView {
 
 export interface FishingView {
   kind: "fish" | "shell";
-  /** Dokunuş basamağı: 0 olta at, 1 çek, 2 kaldır. Sonuç gelince `result` dolar. */
+  /** Tap step: 0 cast, 1 reel, 2 lift. `result` is filled when the outcome arrives. */
   stage: 0 | 1 | 2;
   steps: number;
   phase: GamePhase;
@@ -30,11 +30,11 @@ export interface FishingView {
 
 export interface RhythmView {
   kind: "rhythm" | "pads";
-  /** Hedef ped dizisi (pads kipinde boş). */
+  /** Target pad sequence (empty in pads mode). */
   pattern: readonly number[];
-  /** Sıradaki hedefin dizini; kalıp bitince pattern.length. */
+  /** Index of the next target; pattern.length when the pattern is done. */
   step: number;
-  /** Son dokunulan ped (-1 yok): ped kısa süre parlar (animasyon sınıfı, zamanlayıcı değil). */
+  /** Last tapped pad (-1 none): the pad glows briefly (animation class, not a timer). */
   lastPad: number;
   tapCount: number;
   record: FoundView | null;
@@ -64,17 +64,17 @@ export interface StudioView {
 export type MinigameView = FishingView | RhythmView | StudioView;
 
 export interface MinigamePort extends Subscribable<MinigameView> {
-  /** Balık/kabuk: sıradaki sakin dokunuş. */
+  /** Fishing/shell: the next calm tap. */
   tap(): void;
-  /** Ritim: ped (0..4) çalınır. */
+  /** Rhythm: pad (0..4) is played. */
   pad(i: number): void;
   drum(): void;
-  /** Sonuçtan sonra yeni tur. */
+  /** A new round after the result. */
   again(): void;
   pickBase(ix: number): void;
   pickZone(ix: number): void;
   setLayer(which: "phase" | "event", on: boolean): void;
-  /** Defter koleksiyon sekmesini açar. */
+  /** Opens the Notebook collection tab. */
   openCollection(): void;
 }
 

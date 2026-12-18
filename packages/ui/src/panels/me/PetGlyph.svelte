@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Hayvan portresi: türe göre kulak/gaga değişen yuvarlak geometri, hayvanın kendi renkleriyle.
-  // Dost olunmamış hayvan silüet (soluk kontur) çizilir.
+  // Pet portrait: round geometry whose ears/beak change by species, in the pet's own colors.
+  // A pet not yet befriended is drawn as a silhouette (faded outline).
   interface Props {
     species: string;
     colors: readonly string[];

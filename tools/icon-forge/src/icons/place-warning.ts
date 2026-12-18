@@ -1,11 +1,11 @@
-// Yerleştirme: WARNING / yol daralıyor (docs/35 §3.12)
+// Placement: WARNING / path narrowing (docs/35 §3.12)
 import { clay, figur, part, shiftRecipe, sig } from "../grammar/motifs.ts";
 import { rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
 const [body, head] = figur("", 24, 41, 0.8, clay("clay", 3));
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.place.warning",

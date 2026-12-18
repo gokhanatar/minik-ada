@@ -2,8 +2,8 @@ import { expansion, type ContentLookup } from "@minik/core";
 import { PARCEL_CELLS, type SaveRoot } from "@minik/schema";
 
 /**
- * Parsel açma görünüm modeli (docs/09 §3.2-3.5, §3.8): saf okumalar. Maliyet konuma değil sıraya
- * bağlıdır; kart Sikke + malzeme + AS rozeti ve bekleyen kilometre taşını gösterir.
+ * Parcel unlock view model (docs/09 §3.2-3.5, §3.8): pure reads. Cost depends on order, not on
+ * position; the card shows Coins + materials + an AS badge and the pending milestone.
  */
 
 const SIKKE = "cur.soft.sikke_01";
@@ -17,11 +17,11 @@ export interface CostLine {
 export interface FrontierParcel {
   px: number;
   pz: number;
-  /** Keşif türü anahtarı (sis altında silüet), yoksa null. */
+  /** Discovery kind key (silhouette under the fog), otherwise null. */
   discovery: string | null;
-  /** Bütün şartlar tamam mı (kontur atar). */
+  /** Whether all requirements are met (the outline pulses). */
   ready: boolean;
-  /** AS kapısı geçildi mi. */
+  /** Whether the AS gate has been passed. */
   asOk: boolean;
 }
 
@@ -69,7 +69,7 @@ export function frontierParcels(root: SaveRoot, content: ContentLookup, islandIx
   }));
 }
 
-/** Seçili sınır parselinin kartı; kural yoksa veya sıradaki satır yoksa null. */
+/** Card for the selected border parcel; null if there is no rule or no next row. */
 export function card(root: SaveRoot, content: ContentLookup, px: number, pz: number, islandIx = 0): Card | null {
   const rules = expansion.parcelRules(content);
   const island = root.islands[islandIx];
@@ -92,7 +92,7 @@ export function card(root: SaveRoot, content: ContentLookup, px: number, pz: num
   };
 }
 
-/** Açık parsellerde henüz keşfedilmemiş işaretler. */
+/** Markers on open parcels that have not been discovered yet. */
 export function openDiscoveries(root: SaveRoot, content: ContentLookup, islandIx = 0): OpenDiscovery[] {
   const rules = expansion.parcelRules(content);
   const island = root.islands[islandIx];
@@ -100,16 +100,16 @@ export function openDiscoveries(root: SaveRoot, content: ContentLookup, islandIx
   return island.parcels.filter((p) => p.discovery && !p.discovery.found).map((p) => ({ px: p.px, pz: p.pz, kind: kindOf(rules, p.discovery!.defIx) ?? "" }));
 }
 
-/** Dünya noktası (m) hangi parselde. */
+/** Which parcel a world point (m) is in. */
 export const parcelAt = (x: number, z: number): [number, number] => [Math.floor(x / PARCEL_CELLS), Math.floor(z / PARCEL_CELLS)];
 
-/** Parsel merkezi (m). */
+/** Parcel center (m). */
 export const parcelCenter = (px: number, pz: number): { x: number; z: number } => ({ x: (px + 0.5) * PARCEL_CELLS, z: (pz + 0.5) * PARCEL_CELLS });
 
-/** Keşif eylemi kaç dokunuş (docs/09 §3.8: kaz/kır/temizle, 3 dokunuş). */
+/** How many taps the discovery action takes (docs/09 §3.8: dig/break/clear, 3 taps). */
 export const DISCOVERY_TAPS = 3;
 
-/** Bir dokunuş ekranda "tık" mı (sürükleme değil). */
+/** Whether a tap is a "click" on screen (not a drag). */
 export function isTap(down: { x: number; y: number; t: number }, up: { x: number; y: number; t: number }): boolean {
   return Math.hypot(up.x - down.x, up.y - down.y) < 12 && up.t - down.t < 600;
 }

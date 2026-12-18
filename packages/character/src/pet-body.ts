@@ -4,32 +4,32 @@ import { FIXED, ixUv } from "./palette";
 import { rigid } from "./skeleton";
 
 /**
- * Hayvan beden vekili (docs/21 §3.6–3.7): tür başına ölçü -> kemik başları -> rijit bağlı
- * elipsoit/tüp parçalar -> tek skinned mesh (karakterle aynı palet materyali, 1 çizim çağrısı).
- * Birim ab, +y yukarı, +z hayvanın baktığı yön (karakter vekiliyle aynı eksenler). Kozmetik
- * oturtma 1.0 vekilinde yok; yuva çerçeveleri (`basUstu`, `boyun`, `sirt`) kemik başlarından okunur.
+ * Animal body proxy (docs/21 §3.6–3.7): per-species measurements -> bone heads -> rigidly bound
+ * ellipsoid/tube parts -> single skinned mesh (same palette material as the character, 1 draw call).
+ * Unit ab, +y up, +z the direction the animal faces (same axes as the character proxy). The 1.0 proxy has
+ * no cosmetic fitting; slot frames (`basUstu`, `boyun`, `sirt`) are read from the bone heads.
  *
- * Pozlar render saatiyle üretilir (kayda girmez): dört ayaklı çapraz yürüyüş, boşta kuyruk,
- * oturma, kıvrılıp uyuma, sevilme sıçraması; kuşta zıplama ve kanat çırpma.
+ * Poses are generated from the render clock (never saved): quadruped diagonal walk, idle tail,
+ * sitting, curling up to sleep, petting hop; hopping and wing flapping for birds.
  */
 
 export type PetSpecies = "cat" | "dog" | "bird";
 export const PET_SPECIES: readonly PetSpecies[] = ["cat", "dog", "bird"];
 
-/** Tablo LOD0 üçgen tavanı (docs/21 §3.6); kozmetikli tavan +500. */
+/** Table LOD0 triangle cap (docs/21 §3.6); +500 with cosmetics. */
 export const PET_TRI_CAP: Readonly<Record<PetSpecies, number>> = { cat: 1400, dog: 1500, bird: 700 };
 
 export interface PetRig {
   readonly species: PetSpecies;
   readonly bones: readonly string[];
   readonly parent: readonly number[];
-  /** Dinlenme kemik başları (ab, model uzayı). */
+  /** Rest bone heads (ab, model space). */
   readonly head: readonly RV3[];
-  /** Ebeveyne göre öteleme (ab); kök için baş konumu. */
+  /** Translation relative to the parent (ab); head position for the root. */
   readonly offset: readonly RV3[];
-  /** Bağlantı çerçeveleri (kozmetik yuvaları). */
+  /** Attachment frames (cosmetic slots). */
   readonly frames: Readonly<Record<"basUstu" | "boyun" | "sirt", RV3>>;
-  /** Omuz/sırt yüksekliği (kuşta toplam boy). */
+  /** Shoulder/back height (total height for birds). */
   readonly height: number;
 }
 
@@ -60,7 +60,7 @@ const BIRD_BONES: readonly BoneSpec[] = [
   ["leg_R", "body", [-3, 8, 1]],
 ];
 
-/** Köpek: kedi iskeleti x 1,22 + kulak kemiği (12 kemik). */
+/** Dog: cat skeleton x 1.22 + ear bone (12 bones). */
 const DOG_SCALE = 1.22;
 const DOG_BONES: readonly BoneSpec[] = [
   ...CAT_BONES.map(([n, p, h]) => [n, p, [h[0] * DOG_SCALE, h[1] * DOG_SCALE, h[2] * DOG_SCALE]] as BoneSpec),
@@ -90,7 +90,7 @@ export function petRig(species: PetSpecies): PetRig {
   return RIGS[species];
 }
 
-/** İçerikteki tür adı -> 1.0 vekili. Vekili henüz olmayan tür (tavşan, ördek...) en yakın gövdeye düşer. */
+/** Species name in content -> 1.0 proxy. A species without a proxy yet (rabbit, duck...) falls back to the closest body. */
 export function petSpeciesOf(species: string): PetSpecies {
   if (species === "cat" || species === "dog" || species === "bird") return species;
   if (species === "duck") return "bird";
@@ -117,7 +117,7 @@ const Y: RV3 = [0, 1, 0];
 const Z: RV3 = [0, 0, 1];
 const AXES: readonly [RV3, RV3, RV3] = [X, Y, Z];
 
-/** Renk kanalları A (ana), B (ikincil), C (detay); eksikler A'dan. */
+/** Color channels A (main), B (secondary), C (detail); missing ones come from A. */
 function channels(colors: readonly number[] | undefined, fallback: readonly number[]): [number, number, number] {
   const c = colors && colors.length ? colors : fallback;
   const a = c[0] ?? 30;
@@ -128,12 +128,12 @@ function quadruped(acc: MeshAcc, rig: PetRig, k: number, col: [number, number, n
   const b = (n: string) => rig.bones.indexOf(n);
   const s = (v: RV3): V3 => [v[0] * k, v[1] * k, v[2] * k];
   const [A, Bc, C] = col;
-  // Gövde: arka yarı kalçaya, ön yarı göğse bağlı (oturma pozunda ayrı eğilir).
+  // Body: back half bound to the hip, front half to the chest (they bend separately in the sitting pose).
   ellipsoid(acc, s([0, 46, -18]), AXES, s([16, 15, 24]), A, rigid(b("hips")), 6, 10);
   ellipsoid(acc, s([0, 48, 12]), AXES, s([17, 16, 22]), A, rigid(b("chest")), 6, 10);
   ellipsoid(acc, s([0, 40, 4]), AXES, s([12, 9, 22]), Bc, rigid(b("chest")), 4, 8);
   ellipsoid(acc, s([0, 58, 32]), AXES, s([10, 12, 10]), A, rigid(b("neck")), 4, 8);
-  // Kafa (tablo yarı eksenleri 26/24/24; vekilde biraz küçük, sevimli oran korunur).
+  // Head (table half-axes 26/24/24; slightly smaller on the proxy, keeping the cute proportions).
   const H = b("head");
   ellipsoid(acc, s([0, 72, 44]), AXES, s([22, 20, 20]), A, rigid(H), 7, 12);
   ellipsoid(acc, s([0, 65, dog ? 66 : 60]), AXES, s(dog ? [11, 9, 12] : [10, 8, 7]), Bc, rigid(H), 4, 8);
@@ -141,14 +141,14 @@ function quadruped(acc: MeshAcc, rig: PetRig, k: number, col: [number, number, n
   for (const side of [1, -1]) {
     ellipsoid(acc, s([side * 8, 76, 61]), AXES, s([3, 3.6, 2]), FIXED.eye, rigid(H), 3, 6);
     if (dog) {
-      // Sarkık kulaklar: kulak kemiğine bağlı (yaylı ikincil hareket).
+      // Floppy ears: bound to the ear bone (springy secondary motion).
       ellipsoid(acc, s([side * 19, 82, 42]), AXES, s([4, 12, 8]), Bc, rigid(b("ears")), 4, 6);
     } else {
       ellipsoid(acc, s([side * 12, 90, 42]), AXES, s([6.5, 9, 3.5]), A, rigid(H), 4, 6);
       ellipsoid(acc, s([side * 12, 89, 43.5]), AXES, s([4, 6, 2]), C, rigid(H), 3, 6);
     }
   }
-  // Bacaklar: kalçadan yere tüp + pati.
+  // Legs: tube from the hip to the ground + paw.
   for (const [name, x, z] of [
     ["leg_FL", 11, 24],
     ["leg_FR", -11, 24],
@@ -159,7 +159,7 @@ function quadruped(acc: MeshAcc, rig: PetRig, k: number, col: [number, number, n
     tube(acc, [s([x, 44, z]), s([x, 22, z + 1]), s([x, 5, z + 2])], () => 5.5 * k, () => A, () => w, { segs: 7 });
     ellipsoid(acc, s([x, 4, z + 4]), AXES, s([5.5, 4, 7]), Bc, w, 3, 6);
   }
-  // Kuyruk: iki kemik (kökten yukarı kıvrık).
+  // Tail: two bones (curled upward from the root).
   const ta = rigid(b("tail_a"));
   const tb = rigid(b("tail_b"));
   tube(acc, [s([0, 50, -40]), s([0, 56, -47]), s([0, 64, -52])], () => (dog ? 4.5 : 4) * k, () => A, () => ta, { segs: 6, caps: false });
@@ -184,7 +184,7 @@ function bird(acc: MeshAcc, rig: PetRig, col: [number, number, number]): void {
   ellipsoid(acc, [0, 15, -14], AXES, [5, 1.8, 8], Bc, rigid(b("tail")), 3, 8);
 }
 
-/** Tür + renk kanalları -> tek skinned mesh (belirleyici). */
+/** Species + color channels -> single skinned mesh (deterministic). */
 export function buildPetBody(species: PetSpecies, colors?: readonly number[]): PetMesh {
   const rig = RIGS[species];
   const acc = new MeshAcc();
@@ -220,14 +220,14 @@ export function buildPetBody(species: PetSpecies, colors?: readonly number[]): P
   };
 }
 
-// ---------------------------------------------------------------- poz üreteci
+// ---------------------------------------------------------------- pose generator
 
 export type PetClip = "idle" | "walk" | "sit" | "sleep" | "react" | "fly";
 
 export interface PetPose {
-  /** Kemik başına yerel dönüş (x, y, z, w), dinlenmeye göre. */
+  /** Local rotation per bone (x, y, z, w), relative to rest. */
   readonly rot: Float64Array;
-  /** Kök ötelemesi (ab). */
+  /** Root translation (ab). */
   readonly rootPos: V3;
 }
 
@@ -248,8 +248,8 @@ function setRot(p: PetPose, i: number, q: Readonly<Quat>): void {
 const TAU = Math.PI * 2;
 
 /**
- * Klip örnekleyici. `tMs`: klibin render saati; `phase`: yürüyüşte kat edilen yoldan gelen faz
- * (0..1). Hareket azaltma açıksa genlikler `amp` ile küçültülür.
+ * Clip sampler. `tMs`: the clip's render clock; `phase`: phase derived from the distance walked
+ * (0..1). With reduced motion on, amplitudes are scaled down by `amp`.
  */
 export function petPose(rig: PetRig, clip: PetClip, tMs: number, phase: number, amp = 1, out: PetPose = petRestPose(rig)): PetPose {
   const b = (n: string) => rig.bones.indexOf(n);
@@ -279,7 +279,7 @@ export function petPose(rig: PetRig, clip: PetClip, tMs: number, phase: number, 
   const tailB = b("tail_b");
   switch (clip) {
     case "walk": {
-      // Çapraz çiftler aynı fazda (docs/21 §3.7): FL+BR, FR+BL.
+      // Diagonal pairs share a phase (docs/21 §3.7): FL+BR, FR+BL.
       const sw = Math.sin(phase * TAU) * 28 * amp;
       setRot(out, legs[0]!, quatAxis(X, sw));
       setRot(out, legs[1]!, quatAxis(X, sw));
@@ -303,7 +303,7 @@ export function petPose(rig: PetRig, clip: PetClip, tMs: number, phase: number, 
       break;
     }
     case "sleep": {
-      // Kıvrılma: gövde yere iner, bacaklar katlanır, kafa öne, kuyruk yana sarılır.
+      // Curling up: body lowers to the ground, legs fold, head forward, tail wraps to the side.
       out.rootPos[1] = -h * 0.5;
       for (const i of legs) setRot(out, i, quatAxis(X, i === legs[0] || i === legs[2] ? -80 : 80));
       setRot(out, b("neck"), quatAxis(X, 20));
@@ -314,7 +314,7 @@ export function petPose(rig: PetRig, clip: PetClip, tMs: number, phase: number, 
       break;
     }
     case "react": {
-      // Sevilme: küçük sıçramalar + hızlı kuyruk.
+      // Petting: small hops + fast tail.
       const t = (tMs % 520) / 520;
       out.rootPos[1] = Math.sin(t * Math.PI) * h * 0.16 * amp;
       setRot(out, tailA, quatAxis(Y, Math.sin(tMs / 55) * 30 * amp));

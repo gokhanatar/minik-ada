@@ -8,8 +8,8 @@ import { buildPurchaseVerify, FirebaseEntitlementService, purchaseRequestId, pur
 import { FakeServerRuntime } from "./testing/fake-server-runtime";
 
 /**
- * İstemci tarafı satın alma doğrulaması (docs/42 §3.5.4): tel biçimi, idempotent `requestId`, hata kodlarının
- * `confirmed | retry | denied` kararına eşlenmesi ve sahte sunucuyla uçtan uca akış. Kanıt hiçbir yerde saklanmaz.
+ * Client-side purchase verification (docs/42 §3.5.4): wire format, idempotent `requestId`, mapping of error codes to
+ * the `confirmed | retry | denied` verdict, and the end-to-end flow with a fake server. The proof is never stored anywhere.
  */
 
 const ok = (status: PurchaseVerifyResponse["status"]): ServiceResult<PurchaseVerifyResponse> => sOk({ status, productId: "iap.pack.founder_01", pearls: null, balance: null });
@@ -21,10 +21,10 @@ describe("istek biçimi", () => {
     expect(a).toBe(purchaseRequestId("appstore", "tx-1", "a.b.c"));
     expect(a).not.toBe(purchaseRequestId("play", "tx-1", "a.b.c"));
     expect(a).not.toBe(purchaseRequestId("appstore", "tx-2", "a.b.c"));
-    // İade sonrası imzalı işlem değişir -> yeni kimlik (eski önbellekli "teslim" yanıtı iadeyi gizlemez).
+    // After a refund the signed transaction changes -> a new ID (the old cached "delivered" response does not mask the refund).
     expect(a).not.toBe(purchaseRequestId("appstore", "tx-1", "a.b.d"));
     expect(a).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
-    // Ham işlem kimliği tel üzerinde görünmez.
+    // The raw transaction ID never appears on the wire.
     expect(a).not.toContain("tx-1");
     expect(a).not.toContain("a.b.c");
   });
@@ -86,7 +86,7 @@ describe("sahte sunucuyla uçtan uca", () => {
     expect(first).toEqual({ ok: true, value: { status: "delivered", productId: tx.productId, pearls: 80, balance: 80 } });
     expect(purchaseVerdict(first)).toBe("confirmed");
     expect(a.pearls()).toBe(80);
-    // Aynı işlem yeniden sunulur (açılış uzlaştırması): aynı requestId -> aynı sonuç, ikinci teslim yok.
+    // The same transaction is resubmitted (launch reconciliation): same requestId -> same result, no second delivery.
     expect(await a.verifyTransaction({ store: "appstore", productId: tx.productId, txId: tx.txId, proof: proof() })).toEqual(first);
     expect(a.pearls()).toBe(80);
     const b = await actor(server, "uid-b", randomUUID());

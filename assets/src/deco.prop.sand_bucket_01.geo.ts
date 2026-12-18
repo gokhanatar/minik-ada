@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kova ve kürek: sapı kalkık plastik kova, yanına yaslanmış küçük kürek.
+// Bucket and spade: plastic bucket with its handle raised and a small spade leaning against it.
 export default defineRecipe({
   id: "deco.prop.sand_bucket_01",
   kitVer: 1,

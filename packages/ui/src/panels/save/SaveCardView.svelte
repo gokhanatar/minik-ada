@@ -5,7 +5,7 @@
   import type { SaveArtId } from "./art";
   import type { SaveCard } from "./bridge";
 
-  // Ada kartı (docs/39 §3.10 adım 7): küçük resim, AS, nesne sayısı, oynama süresi; metin yok.
+  // Island card (docs/39 §3.10 step 7): thumbnail, AS, object count, playtime; no text.
   let { card, badge = null, dim = false }: { card: SaveCard; badge?: SaveArtId | null; dim?: boolean } = $props();
   const m = useModel();
   const hours = $derived(Math.floor(card.playMin / 60));

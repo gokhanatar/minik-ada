@@ -29,7 +29,7 @@ import {
 
 const DETAILS: Detail[] = [0, 1, 2];
 
-/** Her ilkel şekil üç ayrıntıda; merkez orijinde olduğu varsayılan dışbükey şekiller işaretli. */
+/** Every primitive at three detail levels; convex shapes assumed centered at the origin are flagged. */
 const SHAPES: { name: string; make: (d: Detail) => Mesh; convex: boolean }[] = [
   { name: "roundedBox", make: (d) => roundedBox([1, 0.5, 0.7], 0.08, { detail: d }), convex: true },
   { name: "roundedBox ince", make: (d) => roundedBox([0.8, 0.06, 0.3], 0.04, { detail: d }), convex: true },

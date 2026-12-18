@@ -1,6 +1,6 @@
 /**
- * Katman matrisi (docs/46 §3.2). Satır paketi sütun paketini içe aktarabilir mi?
- * Burada yalnızca YASAK yönler tanımlanır; listelenmeyen yön serbesttir.
+ * Layer matrix (docs/46 §3.2). May the row package import the column package?
+ * Only FORBIDDEN directions are defined here; any direction not listed is allowed.
  */
 const pkg = (name) => `^packages/${name}/`;
 

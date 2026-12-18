@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Petek karo: bal tonlu taban, üstünde üç altıgen petek gözü.
+// Honeycomb tile: honey-toned base with three hexagonal honeycomb cells on top.
 export default defineRecipe({
   id: "deco.path.honeycomb_tile_01",
   kitVer: 1,

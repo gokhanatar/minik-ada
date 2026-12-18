@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Oyuncak ayı: oturan tombul ayı, yuvarlak kulaklar, açık renk burun, öne uzanan bacaklar.
+// Teddy bear: chubby sitting bear, round ears, light-colored snout, legs stretched forward.
 export default defineRecipe({
   id: "deco.prop.teddy_bear_01",
   kitVer: 1,

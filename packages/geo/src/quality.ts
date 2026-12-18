@@ -2,7 +2,7 @@
 export type Detail = 0 | 1 | 2;
 
 export const KIT_VERSION = 1;
-/** 1 hücre = 1 m = 16 U (K8). */
+/** 1 cell = 1 m = 16 U (K8). */
 export const U_PER_M = 16;
 
 /** docs/48 §8 */
@@ -23,7 +23,7 @@ export const P2 = 0.08;
 export const P3 = 0.16;
 export const P4 = 0.32;
 
-/** Pah ailesi seçimi (docs/35 §3.6): kısa kenar x 0.18, P1..P4'e yuvarla. */
+/** Bevel family selection (docs/35 §3.6): short edge x 0.18, rounded to P1..P4. */
 export function familyBevel(shortEdge: number): number {
   const target = Math.min(0.32, Math.max(0.04, shortEdge * 0.18));
   let best: number = BEVEL_FAMILY[0];
@@ -32,9 +32,9 @@ export function familyBevel(shortEdge: number): number {
 }
 
 /**
- * Pah dilimi. docs/35: LOD0 3, LOD1 1, vekil 0. Ek: P2 altındaki pahlar LOD0'da 2 dilim
- * (4-8 cm'lik yayda 3. dilim görünmez, bütçeyi yer) ve LOD1'de düz kenar (orta mesafede
- * alt piksel; LOD1 / LOD0 <= 0.40 ancak böyle tutar).
+ * Bevel segments. docs/35: LOD0 3, LOD1 1, proxy 0. Addition: bevels below P2 get 2 segments at LOD0
+ * (on a 4-8 cm arc the 3rd segment is invisible and eats budget) and a straight edge at LOD1 (subpixel at medium
+ * distance; only this way does LOD1 / LOD0 <= 0.40 hold).
  */
 export function bevelSegs(radius: number, detail: Detail): number {
   const big = radius >= P2 - 1e-9;
@@ -44,8 +44,8 @@ export function bevelSegs(radius: number, detail: Detail): number {
 }
 
 /**
- * Çevre dilimi. docs/35: LOD0 çap < 0.5 m ise 10, değilse 16. docs/48 §3.5: LOD1'de yarıya.
- * Ek: çapı 0.15 m altındaki ince saplar LOD0'da 8. Vekil (2) en kaba.
+ * Circumferential segments. docs/35: LOD0 10 if diameter < 0.5 m, otherwise 16. docs/48 §3.5: halved at LOD1.
+ * Addition: thin stems under 0.15 m diameter get 8 at LOD0. The proxy (2) is the coarsest.
  */
 export function circleSegs(radius: number, detail: Detail): number {
   const d = radius * 2;
@@ -55,7 +55,7 @@ export function circleSegs(radius: number, detail: Detail): number {
   return d < 0.15 ? 3 : d < 0.5 ? 4 : 6;
 }
 
-/** Yay dilimi: tam çember diliminin açıyla orantılı payı. */
+/** Arc segments: the share of the full-circle segment count proportional to the angle. */
 export function arcSegs(radius: number, angleDeg: number, detail: Detail): number {
   return Math.max(1, Math.round((circleSegs(radius, detail) * Math.abs(angleDeg)) / 360));
 }

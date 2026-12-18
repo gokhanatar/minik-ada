@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
 /**
- * YALNIZ geliştirme/e2e: `MINIK_FLAGS_OVERRIDE='{"online":true,...}'` verilirse `flags.json` değerleri derleme zamanında
- * ezilir (çevrim içi katmanı uçtan uca sınamak için). Ortam değişkeni verilmedikçe hiçbir şey değişmez; üretim derlemesi
- * `flags.json`'u olduğu gibi kullanır (yayın derlemesinde bu değişken tanımlanmaz).
+ * Development/e2e ONLY: if `MINIK_FLAGS_OVERRIDE='{"online":true,...}'` is given, the `flags.json` values are overridden
+ * at build time (to test the online layer end to end). Nothing changes unless the env variable is set; the production build
+ * uses `flags.json` as is (this variable is never defined in release builds).
  */
 function flagsOverride(): Plugin | null {
   const raw = process.env["MINIK_FLAGS_OVERRIDE"];
@@ -28,7 +28,7 @@ export default defineConfig({
     target: "es2022",
     sourcemap: false,
     chunkSizeWarningLimit: 8000,
-    // Ses tahtası: sesleri tek tek dinleyip onaylamak için geliştirici sayfası (docs/34 §3.12).
+    // Sound board: developer page for listening to and signing off sounds one by one (docs/34 §3.12).
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),

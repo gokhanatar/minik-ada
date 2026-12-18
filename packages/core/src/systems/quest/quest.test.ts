@@ -11,8 +11,8 @@ import { createRegistry, economyBalance } from "../index";
 import { AUTO_ACTIVE_MAX, questsOf, selectHudQuest } from "./index";
 
 /**
- * Görev sistemi birim testleri: sahte içerik + olay yayan test komutu. Gerçek içerikle
- * (yerleştirme, bina, zanaat) entegrasyon testleri packages/testkit/src/quest*.test.ts.
+ * Quest system unit tests: fake content + a test command that emits events. Integration tests with real content
+ * (placement, buildings, crafting) are in packages/testkit/src/quest*.test.ts.
  */
 
 const SIKKE = "cur.soft.sikke_01";
@@ -83,7 +83,7 @@ const craft = (recipe: string, qty = 1): [string, Def] => ["craft.done", { recip
 const entry = (s: Store, id: string) => questsOf(s.getRoot()).active.find((e) => e.id === id);
 const tick = (s: Store) => ok(s, "economy.grant", { id: SIKKE, n: 1, reason: "t" });
 
-/** Görevi elle "alınmış" yapar (test kısayolu; yeniden açılmaz). */
+/** Marks the quest as "claimed" by hand (test shortcut; it does not reopen). */
 function forceDone(s: Store, ids: string[]) {
   let r = s.getRoot();
   const done: number[] = [...r.quests.done];
@@ -114,7 +114,7 @@ describe("görev akışı", () => {
     emit(s, craft("rcp.deco.bench_01"));
     expect(entry(s, "qst.craft.chain_01")!.progress).toEqual([1]);
     const before = economyBalance(s.getRoot(), SIKKE);
-    // Tek işlemde ikinci üretim: adım biter, aynı olay yeni adımı saymaz.
+    // A second production in one transaction: the step ends, and the same event does not count toward the new step.
     emit(s, craft("rcp.deco.chair_01"));
     expect(entry(s, "qst.craft.chain_01")).toMatchObject({ step: 1, status: "active", progress: [0] });
     expect(economyBalance(s.getRoot(), SIKKE)).toBe(before + 5);
@@ -130,7 +130,7 @@ describe("görev akışı", () => {
     expect(economyBalance(root, SIKKE)).toBe(before + 5 + 40);
     expect(economyBalance(root, ILHAM)).toBe(10);
     expect(root.inventory.recipes).toContain(idIndex(root, "rcp.special.lamp_01"));
-    // İdempotent: ikinci teslim reddedilir, tekrar açılmaz.
+    // Idempotent: a second claim is rejected and it does not reopen.
     const again = s.dispatch({ type: "quest.claim", payload: { quest: "qst.craft.chain_01" } });
     expect(again.ok === false && again.code).toBe("already_claimed");
     tick(s);
@@ -148,7 +148,7 @@ describe("görev akışı", () => {
       }),
     ]);
     const s = newStore(c);
-    // Araştırma önceden yapılmış (geriye dönük adil, docs/27 §1-7).
+    // Research was done beforehand (retroactively fair, docs/27 §1-7).
     const t = internId(s.getRoot(), "research.yapi.kule_01");
     s.reset({ ...t.root, research: { done: [t.ix] } });
     tick(s);
@@ -334,10 +334,10 @@ describe("oyuncu komutları", () => {
     expect(offers).toHaveLength(3);
     const cats = offers.map((id) => (c.get<{ steps: { objectives: { type: string }[] }[] }>(id)!.steps[0]!.objectives[0]!.type));
     expect(new Set(cats).size).toBe(3);
-    expect(questsOf(s.getRoot()).active.some((e) => e.daily)).toBe(false); // istersen: kendiliğinden başlamaz
+    expect(questsOf(s.getRoot()).active.some((e) => e.daily)).toBe(false); // optional: does not start on its own
     const same = s.dispatch({ type: "quest.refreshDaily", payload: {} });
     expect(same.ok === false && same.code).toBe("same_day");
-    // Aynı oyuncu + gün -> aynı öneriler (bağımsız depo).
+    // Same player + day -> same suggestions (independent store).
     const s2 = newStore(c);
     setLevel(s2, 6);
     ok(s2, "quest.refreshDaily");
@@ -347,7 +347,7 @@ describe("oyuncu komutları", () => {
     ok(s, "quest.takeDaily", { quest: offers[1]! });
     const daily = questsOf(s.getRoot()).active.filter((e) => e.daily);
     expect(daily).toHaveLength(2);
-    // Biri bitsin (ödül bekliyor), diğeri yarım kalsın.
+    // One finishes (awaiting its reward), the other is left half done.
     const doneId = offers.find((id) => id === "qst.daily.craft_01" || id === "qst.daily.craft_02");
     if (doneId && questsOf(s.getRoot()).daily!.taken.includes(doneId)) emit(s, craft("rcp.deco.bench_01", 2));
     const claimable = questsOf(s.getRoot()).active.filter((e) => e.daily && e.status === "claimable").map((e) => e.id);
@@ -383,7 +383,7 @@ describe("HUD görev balonu", () => {
     expect(selectHudQuest(s.getRoot(), c)).toMatchObject({ id: "qst.story.sb_01", reason: "story" });
     emit(s, ["economy.spent", { id: SIKKE, n: 1 }]);
     expect(selectHudQuest(s.getRoot(), c)!.id).toBe("qst.story.sa_01");
-    // Hikayeler bitince: en yüksek ilerleme oranı (1/2 > 1/4).
+    // Once stories finish: the highest progress ratio (1/2 > 1/4).
     forceDone(s, ["qst.story.sa_01", "qst.story.sb_01"]);
     emit(s, craft("rcp.deco.flower_01"));
     expect(selectHudQuest(s.getRoot(), c)).toMatchObject({ id: "qst.build.bp_01", reason: "progress", n: 1, of: 2 });

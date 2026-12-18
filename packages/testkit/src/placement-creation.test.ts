@@ -2,7 +2,7 @@ import { createProfile, createRegistry, economyBalance, Store, validatePlacement
 import { describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
-/** Yaratımı adaya yerleştirme (docs/14 §3.17, docs/15 §3.8): `ref = -creationId`. */
+/** Placing a Creation on the island (docs/14 §3.17, docs/15 §3.8): `ref = -creationId`. */
 
 const box = (min: number[], size: number[]) => ({ min, size });
 const spatial = (o: Record<string, unknown>) => ({ footprint: { w: 1, d: 1 }, visualBounds: box([-8, 0, -8], [16, 16, 16]), height: 16, placementRule: "free", layer: 2, overlapClass: "structure", cost: 1, ...o });
@@ -31,7 +31,7 @@ const must = (r: ReturnType<Store["dispatch"]>) => {
 const undo = (s: Store) => s.dispatch({ type: "history.undo", payload: { stack: "island" } });
 const redo = (s: Store) => s.dispatch({ type: "history.redo", payload: { stack: "island" } });
 
-/** Bitmiş yaratım: iki bedelsiz blok + bir bayrak (2 odun + 3 Sikke). */
+/** A finished Creation: two free blocks + one flag (2 wood + 3 Coins). */
 function finished(s: Store, finish = true): number {
   must(s.dispatch({ type: "creation.create", payload: { maxParts: 40 } }));
   const c = s.getRoot().creations[s.getRoot().creations.length - 1]!.id;
@@ -42,7 +42,7 @@ function finished(s: Store, finish = true): number {
   return c;
 }
 
-/** Yaratımın adada geçerli olduğu ilk konum (düzeltme önerisi dahil). */
+/** The first position where the Creation is valid on the island (including the fix suggestion). */
 function spot(s: Store, ref: string): [number, number, number] {
   const v = validatePlacement(s.getRoot(), content, { ref, transform: { pos: [0, 0, 0], yaw: 0, scale: [4, 4, 4] } });
   if (["VALID", "WARNING", "OVERLAPPING"].includes(v.status)) return [0, 0, 0];
@@ -68,7 +68,7 @@ describe("yaratım yerleştirme", () => {
     const sp = s.getRoot().creations[0]!.space!;
     expect(s.getRoot().islands[0]!.detail.used).toBe(used + sp.cost);
 
-    // Saklama %100 iade; geri al yeniden koyar ve iadeyi geri alır.
+    // Storing refunds 100%; undo places it again and reverses the refund.
     must(s.dispatch({ type: "island.removeObjects", payload: { uids: [o[0]] } }));
     expect(s.getRoot().islands[0]!.objects).toHaveLength(0);
     expect(economyBalance(s.getRoot(), WOOD)).toBe(wood);

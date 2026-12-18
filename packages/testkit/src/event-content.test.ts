@@ -4,7 +4,7 @@ import { EventDef, type Collection, type Currency, type Quest } from "@minik/sch
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent } from "./content-fixture";
 
-/** Etkinlik içeriği (docs/28 §3.2, §3.5, §3.7, §6-11): Hasat Şenliği paketi ve haftalık tema listesi. */
+/** Event content (docs/28 §3.2, §3.5, §3.7, §6-11): the Harvest Festival bundle and the weekly theme list. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -55,7 +55,7 @@ describe("Hasat Şenliği paketi", () => {
       expect(content.get<{ origin: string; recipe: string }>(s)!.origin).toBe("event");
     }
     expect(page.rewards).toEqual([{ kind: "cp", n: 60 }, { kind: "currency", id: "cur.premium.inci_01", n: 5 }]);
-    // Jeton noktası etkinlik jetonu verir.
+    // A token node grants event tokens.
     for (const n of e.tokenNodes ?? []) expect(content.get<{ gather?: { res: string } }>(n.id)!.gather?.res).toBe(e.token!.currency);
   });
 

@@ -27,9 +27,9 @@
   } from "./model";
   import type { UiCommand } from "../../types";
 
-  // Defter (docs/66 İP-12, docs/26, docs/27): Görevler (günlük 3 öneri + liste), Koleksiyon (kapak
-  // halkaları, çıkartma sayfaları, ödül şeridi), Başarımlar, Portfolyo. Yazısız tamamlanabilir:
-  // her satır resim + halka + ödül resmi; çekirdek hedefler 64 dp.
+  // Notebook (docs/66 İP-12, docs/26, docs/27): Quests (3 daily suggestions + list), Collection (cover
+  // rings, sticker pages, reward strip), Achievements, Portfolio. Completable without text:
+  // every row is picture + ring + reward picture; core targets are 64 dp.
   let { args }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isBookSource(args["source"]) ? args["source"] : null));
@@ -452,7 +452,7 @@
   .cats {
     display: flex;
     flex-wrap: wrap;
-    /* Etiket dairenin altında akışın içindedir: kaç satır olursa olsun sıralar çakışmaz. */
+    /* The label sits in the flow below the circle: rows never collide, however many lines it takes. */
     gap: 8px;
     justify-content: center;
   }

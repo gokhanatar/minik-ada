@@ -1,9 +1,9 @@
 import type { EventWindow } from "@minik/schema";
 
 /**
- * Etkinlik takvimi (docs/28 §3.3-3.4, §3.7). Core `Date` kullanmaz: cihazın yerel takvim tarihi
- * dışarıdan tarih parçaları olarak verilir (systems/world `DateParts` deseni) ve komut yüküne
- * yazılır; yeniden oynatma aynı sonucu üretir. Bütün hesap tamsayıdır.
+ * Event calendar (docs/28 §3.3-3.4, §3.7). Core does not use `Date`: the device's local calendar date
+ * is passed in as date parts (the systems/world `DateParts` pattern) and written into the command
+ * payload; replay produces the same result. All arithmetic is integer.
  */
 
 export interface EventDate {
@@ -12,7 +12,7 @@ export interface EventDate {
   month: number;
   /** 1..31 */
   day: number;
-  /** Platformun bildiği yarımküre; `hemisphereFlip` pencereleri için (yoksa kuzey). */
+  /** Hemisphere known to the platform; for `hemisphereFlip` windows (north if absent). */
   hemisphere?: "north" | "south";
 }
 
@@ -30,7 +30,7 @@ export function validDate(d: EventDate): boolean {
   return Number.isInteger(d.year) && Number.isInteger(d.month) && Number.isInteger(d.day) && d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= daysInMonth(d.year, d.month);
 }
 
-/** 1970-01-01'den bu yana gün (H. Hinnant, tamsayı): takvim farkı yıl geçişinde süreklidir. */
+/** Days since 1970-01-01 (H. Hinnant, integer): calendar differences are continuous across year boundaries. */
 export function dayNumber(y: number, m: number, d: number): number {
   const yy = m <= 2 ? y - 1 : y;
   const era = Math.floor(yy / 400);
@@ -42,7 +42,7 @@ export function dayNumber(y: number, m: number, d: number): number {
 
 export const dayOf = (d: EventDate): number => dayNumber(d.year, d.month, d.day);
 
-/** Pencerenin `year` yılında başlayan örneği: [ilk gün, son gün] (iki uç dahil). */
+/** The window's instance starting in year `year`: [first day, last day] (both inclusive). */
 export function windowRange(w: EventWindow, year: number, hemisphere: "north" | "south" = "north"): [number, number] {
   let m = w.startMonth;
   if (w.hemisphereFlip && hemisphere === "south") {
@@ -54,7 +54,7 @@ export function windowRange(w: EventWindow, year: number, hemisphere: "north" | 
   return [start, start + w.days - 1];
 }
 
-/** Tarih bir pencere örneğinin içindeyse örneğin yılı (pencerenin başladığı yıl), değilse null. */
+/** If the date falls inside a window instance, the instance's year (the year the window started); otherwise null. */
 export function windowYearAt(w: EventWindow, date: EventDate): number | null {
   const d = dayOf(date);
   for (const y of [date.year, date.year - 1]) {
@@ -64,28 +64,28 @@ export function windowYearAt(w: EventWindow, date: EventDate): number | null {
   return null;
 }
 
-/** Tarihten önce tamamen bitmiş en son pencere örneğinin yılı. */
+/** Year of the latest window instance that fully ended before the date. */
 export function lastEndedYear(w: EventWindow, date: EventDate): number {
   const d = dayOf(date);
   for (let y = date.year; y > date.year - 3; y--) if (windowRange(w, y, date.hemisphere)[1] < d) return y;
   return date.year - 3;
 }
 
-/** Haftalık tema epoku (docs/28 §8): 1970-01-05 pazartesi. */
+/** Weekly theme epoch (docs/28 §8): Monday 1970-01-05. */
 export const EPOCH_MONDAY = dayNumber(1970, 1, 5);
 
-/** Pazartesi başlangıçlı sürekli hafta indeksi (yıl geçişinde tekrar etmez). */
+/** Continuous week index starting on Monday (does not repeat across years). */
 export const weekOfDay = (day: number): number => Math.floor((day - EPOCH_MONDAY) / 7);
 export const weekOf = (date: EventDate): number => weekOfDay(dayOf(date));
-/** Duvar saati ms -> hafta (kayıt oluşturma anı; UTC günü, bir günlük kayma kabul, docs/28 §3.3-1). */
+/** Wall-clock ms -> week (save creation time; UTC day, a one-day drift is accepted, docs/28 §3.3-1). */
 export const weekOfMs = (ms: number): number => weekOfDay(Math.floor(ms / DAY_MS));
 
-/** Listede hafta konumu (`mod liste uzunluğu`; docs/28 §3.7: 52). */
+/** Week position in the list (`mod list length`; docs/28 §3.7: 52). */
 export const themeSlot = (week: number, len: number): number => (len <= 0 ? 0 : ((week % len) + len) % len);
 
 /**
- * Sikke ölçek çarpanı `g(AS) = 1,20^(AS-1)` (docs/24 §3.5) Q16 sabit noktada; her adım tabana
- * yuvarlanır (belirleyici). `r5(k * g(AS))`: 5'in en yakın katı, en az 5.
+ * Coins scale factor `g(AS) = 1.20^(AS-1)` (docs/24 §3.5) in Q16 fixed point; each step rounds down
+ * (deterministic). `r5(k * g(AS))`: nearest multiple of 5, at least 5.
  */
 export function gQ16(as: number): number {
   let g = 65536;

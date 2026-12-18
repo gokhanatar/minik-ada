@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sulama kabı: tombul gövde, öne uzanan ince emzik ve süzgeç başlığı, üstte sap.
+// Watering can: chubby body, thin spout reaching forward with a rose head, handle on top.
 export default defineRecipe({
   id: "deco.prop.watering_can_01",
   kitVer: 1,

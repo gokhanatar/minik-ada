@@ -4,9 +4,9 @@ import { asThresholds, gScale, l6Gate, l7Gate, recipePrice, round10, upgradeSikk
 import { hash32 } from "./rng";
 
 /**
- * Yapılandırma + içerik -> dizinli dünya kataloğu (binalar, dekorlar, tarifler, araştırma,
- * keşifler, sayfalar, görevler, sürümler). Katalog koşudan bağımsızdır ve sabit tohumla
- * üretilir; Monte Carlo yalnızca oyuncu davranışını değiştirir.
+ * Config + content -> indexed world catalog (buildings, decor, recipes, research,
+ * discoveries, pages, quests, releases). The catalog is independent of the run and generated
+ * with a fixed seed; Monte Carlo varies only player behavior.
  */
 
 export const MI = Object.fromEntries(MATS.map((m, i) => [m, i])) as Record<Mat, number>;
@@ -22,10 +22,10 @@ export const toPairs = (cost: Cost): Pairs => {
   return out;
 };
 
-/** Malzeme grubu: 0 yaygın ham, 1 nadir ham, 2 işlenmiş (docs/24 §3.9). */
+/** Material group: 0 common raw, 1 rare raw, 2 processed (docs/24 §3.9). */
 export const matGroup = (ix: number): 0 | 1 | 2 => (ix <= 3 ? 0 : ix <= 5 ? 1 : 2);
 
-/** İlk erişim AS'si (docs/23 §8 ve docs/11 §3.3'ün büyüğü; dekor malzemesi seçerken). */
+/** First-access AS (the larger of docs/23 §8 and docs/11 §3.3; when picking decor materials). */
 export const MAT_FIRST_AS = [1, 1, 1, 5, 8, 13, 4, 6, 6, 14];
 
 export interface GatherSpec {
@@ -43,13 +43,13 @@ export interface BLevel {
   mats: Pairs;
   cp: number;
   since: number;
-  /** Bu seviyedeki kaynak noktaları (içerikten; yoksa docs/23 tablosundan). */
+  /** Resource nodes at this level (from content; otherwise from the docs/23 table). */
   gather: GatherSpec[];
-  /** Değerler içerik paketinden mi geldi. */
+  /** Whether the values came from the content pack. */
   fromContent: boolean;
 }
 
-/** Simülatör bina kimliği -> içerik kimliği. */
+/** Simulator building ID -> content ID. */
 export const BUILDING_CONTENT_ID: Record<string, string> = {
   ev: "bld.home.house_01",
   bahce: "bld.nature.garden_01",
@@ -94,9 +94,9 @@ export interface DDef {
   craft: number;
   content: boolean;
   seat: boolean;
-  /** Doğal kaynak noktası taşıyan dekor (içerik `gather`; ör. ağaç, kaya). */
+  /** Decor carrying a natural resource node (content `gather`; e.g. tree, rock). */
   gather: GatherSpec | null;
-  /** Sürüm içeriğinin damla günü (`versions[].drip`); yoksa sürüm yayın gününden itibaren hepsi açık. */
+  /** Drip day of the release content (`versions[].drip`); if absent, everything is open from the release day. */
   avail?: number;
 }
 
@@ -115,7 +115,7 @@ export interface CDef {
   research: number;
   decor: number;
   isPart: boolean;
-  /** Sayfa grubu: 0 = El İşleri (24), 1 = Dikiş/Deney/Mutfak (16). */
+  /** Page group: 0 = Handicrafts (24), 1 = Sewing/Experiment/Kitchen (16). */
   pageGroup: 0 | 1;
 }
 
@@ -136,13 +136,13 @@ export type DiscCat = "marker" | "night" | "dayWeather" | "hidden" | "season" | 
 
 export interface XDef {
   ix: number;
-  /** Damla günü (`versions[].drip`). */
+  /** Drip day (`versions[].drip`). */
   avail?: number;
   cat: DiscCat;
   gateAs: number;
-  /** marker: kaçıncı işaretli parsel (0 tabanlı). */
+  /** marker: index of the marked parcel (0-based). */
   markerSeq: number;
-  /** 0 koşulsuz, 1 gün evresi (Gözlemevi L1 ile her an), 2 hava (Gözlemevi L2 ile her an). */
+  /** 0 unconditional, 1 day phase (any time with Observatory L1), 2 weather (any time with Observatory L2). */
   needsCondition: 0 | 1 | 2;
   vIx: number;
   cp: number;
@@ -167,7 +167,7 @@ export interface PDef {
 
 export interface QDef {
   ix: number;
-  /** Damla günü (`versions[].drip`). */
+  /** Drip day (`versions[].drip`). */
   avail?: number;
   as: number;
   sikke: number;
@@ -175,9 +175,9 @@ export interface QDef {
   inci: number;
   ilham: number;
   onStart: Pairs;
-  /** Ödül malzemesi (alınınca verilir). */
+  /** Reward material (granted on claim). */
   rewardMats: Pairs;
-  /** Öğretici anlatım süresi (sn). */
+  /** Tutorial narration duration (s). */
   wait: number;
   vIx: number;
   actions: number;
@@ -195,7 +195,7 @@ export interface Catalog {
   disc: XDef[];
   pages: PDef[];
   quests: QDef[];
-  /** Sürüm başına eklenen parça türü, yaratım ailesi (yenilik sınıfı) ve istek türü. */
+  /** Part types, Creation families (novelty class) and request types added per release. */
   partTypesByVersion: number[];
   familiesByVersion: number[];
   requestTypesByVersion: number[];
@@ -204,13 +204,13 @@ export interface Catalog {
   pageRewardDecor: number[];
   requestDecor: number[];
   marketDecor: number[];
-  /** `binaId:seviye` -> o seviyenin açtığı dekor dizinleri. */
+  /** `buildingId:level` -> indices of the decor that level unlocks. */
   levelDecor: Map<string, number[]>;
-  /** Ara açılımlar (EP eşiği artan sırada; `minCap`: görünmesi için gereken sürüm AS tavanı). */
+  /** Intermediate unlocks (EP threshold ascending; `minCap`: the release AS cap needed for it to appear). */
   granular: { ep: number; minCap: number }[];
 }
 
-/** "odun 3, tas 2" biçimli maliyet metni. */
+/** Cost text in the form "odun 3, tas 2" ("wood 3, stone 2"). */
 export function parseCost(text: string): Cost {
   const out: Cost = {};
   for (const part of text.split(",")) {
@@ -220,7 +220,7 @@ export function parseCost(text: string): Cost {
   return out;
 }
 
-/** Sabit tohumlu karıştırma (katalog her koşuda aynı). */
+/** Fixed-seed shuffle (the catalog is the same on every run). */
 const h = (a: number, b: number): number => hash32(0x5eed ^ a, b);
 
 function versionIndexForGate(cfg: SimConfig, gate: number, minV: number): number {
@@ -228,7 +228,7 @@ function versionIndexForGate(cfg: SimConfig, gate: number, minV: number): number
   return cfg.versions.length - 1;
 }
 
-/** Geç sürüm CP ölçeği (plan §3.2; docs/24 §8 açık karar 9). */
+/** Late-release CP scale (plan §3.2; docs/24 §8 open decision 9). */
 export function lateScale(cfg: SimConfig, thr: readonly number[]): number[] {
   const step = (n: number): number => thr[n]! - thr[n - 1]!;
   return cfg.versions.map((v, i) => {
@@ -249,7 +249,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   const scale = lateScale(cfg, thr);
   const vIxOf = (id: string): number => Math.max(0, cfg.versions.findIndex((v) => v.id === id));
 
-  // --- Binalar (docs/11 §3.7; L6/L7 docs/11 §3.9). İçerikte tanımlı binalar içerikten okunur. ---
+  // --- Buildings (docs/11 §3.7; L6/L7 docs/11 §3.9). Buildings defined in content are read from content. ---
   const fallbackGather = (id: string, L: number): GatherSpec[] => {
     const nd = cfg.nodes;
     if (id === "bahce") {
@@ -272,7 +272,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     const levels: BLevel[] = b.levels.map((l, i) => {
       const L = i + 1;
       const cl = cb?.levels[i];
-      // docs/11 §3.4 tek biçim: L1 araştırma istemez; L3 kademe II; L5 kademe IV.
+      // docs/11 §3.4 uniform rule: L1 needs no research; L3 tier II; L5 tier IV.
       const tier = cl ? cl.tier : L === 3 ? 2 : L === 5 ? 4 : 0;
       const as = cl ? cl.as : l.as;
       const since = versionIndexForGate(cfg, as, vIx);
@@ -280,7 +280,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
       const mats = cl ? toPairs(cl.mats) : toPairs(l.mats);
       const gather = cl && cl.gather.length > 0 ? cl.gather.map((g) => ({ mat: MI[g.mat], slots: g.slots, max: g.max, y: g.y })) : fallbackGather(b.id, L);
       const rawSikke = cl ? cl.sikke : l.sikke;
-      // Yükseltme bedeli kapı AS'sine göre ölçeklenir: eski binanın geç seviyesi, açıldığı AS'nin fiyatında kalmasın (docs/24 §3.5, A5).
+      // Upgrade cost scales with the gate AS: an old building's late level must not stay at the price of the AS where it unlocked (docs/24 §3.5, A5).
       const sikke = L >= 3 && rawSikke > 0 ? round10(rawSikke * Math.pow(gScale(cfg, as) / gScale(cfg, Math.min(as, b.acilis)), cfg.building.priceBeta)) : rawSikke;
       return { L, as, tier, sikke, mats, cp: Math.round(cpBase * scale[since]!), since, gather, fromContent: !!cl };
     });
@@ -295,7 +295,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   });
   const bIx = Object.fromEntries(buildings.map((b) => [b.id, b.ix])) as Record<string, number>;
 
-  // --- Tarifler (docs/22 §3.6) ---
+  // --- Recipes (docs/22 §3.6) ---
   const recipes: CDef[] = cfg.craftRecipes.map((rc, ix) => {
     const isPart = rc.kind === "special" && rc.size === null;
     const group: 0 | 1 = rc.kind === "process" || (rc.kind === "item" && rc.station === "atolye") || (isPart && rc.station === "atolye") ? 0 : 1;
@@ -318,7 +318,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     };
   });
 
-  // İçerikteki istasyon tarifleri girdileri geçersiz kılar (`rcp.process.*` <-> `recipe.process.*`).
+  // Station recipes in content override the inputs (`rcp.process.*` <-> `recipe.process.*`).
   if (cfg.useContent) {
     for (const cr of content.recipes) {
       const rc = recipes.find((x) => x.id === cr.id.replace(/^rcp\./, "recipe."));
@@ -328,7 +328,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     }
   }
 
-  // --- Dekor kataloğu (docs/16 §3.2) ---
+  // --- Decor catalog (docs/16 §3.2) ---
   const decor: DDef[] = [];
   const addDecor = (d: Omit<DDef, "ix">): number => {
     decor.push({ ...d, ix: decor.length });
@@ -340,7 +340,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     return n ? { mat: MI[n.gather.mat], slots: 1, max: n.gather.max, y: n.gather.y } : null;
   };
 
-  // İçerikteki dekorlar: yalnızca odun/taş/lif isteyenler başlangıç seti (docs/16 "başlangıç 14").
+  // Decor in content: only those needing wood/stone/fiber form the starter set (docs/16 "starter 14").
   const assigned: Record<string, number> = {};
   const bump = (k: string): void => {
     assigned[k] = (assigned[k] ?? 0) + 1;
@@ -363,7 +363,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     addDecor({ id: d.id, size: d.sizeClass, cp, cost: toPairs(d.inputs), coin: d.coin, source, gateAs, price: 0, vIx: 0, craft: -1, content: true, seat: d.category === "seat", gather: naturalOf(d.id) });
   }
 
-  // docs/22 item tarifleri: istasyonda üretilen dekorlar.
+  // docs/22 item recipes: decor produced at a station.
   const craftSourceBucket: Record<string, string> = { building: "building", as: "as", quest: "request", request: "request", research: "research", discovery: "discovery", ilham: "as" };
   for (const rc of recipes) {
     const def = cfg.craftRecipes[rc.ix]!;
@@ -376,7 +376,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     rc.decor = addDecor({ id: rc.id.replace("recipe.", "deco.craft."), size, cp: sizeCp(size, 0), cost: rc.inputs, coin: 0, source: "craft", gateAs: rc.as, price: 0, vIx: 0, craft: rc.ix, content: false, seat, gather: null });
   }
 
-  // Sentetik dekorlar: kalan kaynak ve boyut adetleri.
+  // Synthetic decor: the remaining source and size counts.
   const remain = { ...cfg.catalog.bySource } as Record<string, number>;
   for (const [k, n] of Object.entries(assigned)) remain[k] = Math.max(0, (remain[k] ?? 0) - n);
   const sizePool: (0 | 1 | 2)[] = [];
@@ -389,12 +389,12 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   }
   let sizeCursor = 0;
   const nextSize = (): 0 | 1 | 2 => sizePool[sizeCursor++ % Math.max(1, sizePool.length)] ?? 0;
-  // _vIx: `cfg.catalog.lateUnitPow` ile geç sürüm birim ölçeği henüz bağlı değil (docs/24 "Bilinen açık"); ölçümler ölçeksizdir.
+  // _vIx: the late-release unit scale via `cfg.catalog.lateUnitPow` is not wired yet (docs/24 "Known gap"); measurements are unscaled.
   const synthCost = (size: 0 | 1 | 2, gateAs: number, salt: number, _vIx = 0): Pairs => {
     const [lo, hi] = cfg.catalog.copyUnits[size]!;
     const units = lo + (h(2, salt) % (hi - lo + 1));
     const avail = MAT_FIRST_AS.map((a, i) => (a <= gateAs ? i : -1)).filter((i) => i >= 0);
-    // Yaygın malzeme daha olası: ağırlık yaygın 3, nadir 1, işlenmiş 2.
+    // Common materials are more likely: weight common 3, rare 1, processed 2.
     const weighted: number[] = [];
     for (const i of avail) for (let k = 0; k < (matGroup(i) === 0 ? 3 : matGroup(i) === 1 ? 1 : 2); k++) weighted.push(i);
     const a = weighted[h(3, salt) % weighted.length]!;
@@ -415,13 +415,13 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     return addDecor({ id: `deco.sim.${source}_${String(salt).padStart(4, "0")}`, size, cp: sizeCp(size, vIx), cost: synthCost(size, gateAs, salt, vIx), coin: 0, source, gateAs, price, vIx, craft: -1, content: false, seat: h(5, salt) % 6 === 0, gather: null });
   };
 
-  // AS ödülü (docs/16 §3.2 "Ada Seviyesi ödülü"): AS atlayınca bedelsiz açılır; kalan adet AS 2..25 arasına yayılır.
+  // AS reward (docs/16 §3.2 "Island Level reward"): unlocks for free on reaching the AS; the remaining count is spread over AS 2..25.
   const nAs = remain["as"] ?? 0;
   for (let i = 0; i < nAs; i++) {
     const gate = 2 + Math.floor((i * 24) / Math.max(1, nAs));
     synth("as", gate);
   }
-  // Bina seviyesi açılımları (docs/11 §3.8).
+  // Building level unlocks (docs/11 §3.8).
   const levelDecor = new Map<string, number[]>();
   const byBld = { ...cfg.catalog.byBuilding };
   for (const rc of recipes) {
@@ -439,7 +439,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
       levelDecor.set(key, [...(levelDecor.get(key) ?? []), ix]);
     }
   }
-  // Araştırma düğümleri ve dekorları.
+  // Research nodes and their decor.
   const research: RDef[] = cfg.research.map((rd, ix) => ({ ix, id: rd.id, tier: rd.tier, minAs: rd.minAs, cost: rd.cost, requires: -1, vIx: vIxOf(rd.surum), decor: [], partTypes: rd.partTypes, recipes: [] }));
   cfg.research.forEach((rd, ix) => {
     const node = research[ix]!;
@@ -457,7 +457,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     }
   });
 
-  // İstek/öykü, sayfa, Pazar, etkinlik dekorları.
+  // Request/story, page, Market and event decor.
   const requestDecor: number[] = [];
   const nReq = remain["request"] ?? 0;
   for (let i = 0; i < nReq; i++) requestDecor.push(synth("request", 5 + Math.floor((i * 15) / Math.max(1, nReq))));
@@ -472,14 +472,14 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   const eventDecor: number[] = [];
   for (let i = 0; i < (remain["event"] ?? 0); i++) eventDecor.push(synth("event", cfg.event.minAs));
 
-  // --- Keşifler (docs/09 §3.8, docs/63 §3.3) ---
+  // --- Discoveries (docs/09 §3.8, docs/63 §3.3) ---
   const disc: XDef[] = [];
   const addDisc = (x: Omit<XDef, "ix">): number => {
     disc.push({ ...x, ix: disc.length });
     return disc.length - 1;
   };
   const dcp = (vIx: number): number => Math.round(cfg.cp.discovery * scale[vIx]!);
-  // İşaret türü sırası enkaz/kayalık/antik dönüşümlü (docs/09 §3.8 adetleri 4/3/3).
+  // Marker type order alternates wreck/rocky/ancient (docs/09 §3.8 counts 4/3/3).
   const markerTypes = ["wreck", "rocks", "antique", "wreck", "rocks", "antique", "wreck", "antique", "rocks", "wreck"];
   const typeOrder: Record<string, number> = { wreck: 0, rocks: 0, antique: 0 };
   let discDecorLeft = remain["discovery"] ?? 0;
@@ -494,19 +494,19 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     const k = typeOrder[t]!++;
     const x: Omit<XDef, "ix"> = { cat: "marker", gateAs: 1, markerSeq: seq, needsCondition: 0, vIx: 0, cp: dcp(0), mats: [], nodes: [], decor: [], partTypes: 0, recipe: -1 };
     if (t === "wreck") {
-      x.mats = [[MI.tahta, 6]]; // docs/23 §3.3 enkaz 6 tahta
+      x.mats = [[MI.tahta, 6]]; // docs/23 §3.3 wreck 6 planks
       x.decor = takeDiscDecor(k === 0 ? 3 : k < 3 ? 1 : 0, 6);
       if (k === 3) x.partTypes = 2;
-      if (k === 0) x.recipe = gazebo; // docs/22 #18 Çardak (enkaz işareti)
+      if (k === 0) x.recipe = gazebo; // docs/22 #18 Gazebo (wreck marker)
     } else if (t === "rocks") {
       x.mats = [
         [MI.tas, 8],
         [MI.metal, 2],
-      ]; // docs/23 §3.3 kayalık
+      ]; // docs/23 §3.3 rocky outcrop
       x.nodes = k === 0 ? [{ mat: MI.metal, count: 2, max: cfg.nodes.vein.max, y: 1 }] : [{ mat: MI.kristal, count: k === 1 ? 1 : 2, max: 2, y: 1 }];
       if (k === 2) x.decor = takeDiscDecor(1, 10);
     } else {
-      x.mats = [[MI.kristal, 3]]; // docs/23 §3.3 antik taş
+      x.mats = [[MI.kristal, 3]]; // docs/23 §3.3 ancient stone
       if (k === 0) x.partTypes = 3;
       else x.decor = takeDiscDecor(1, 10);
     }
@@ -523,7 +523,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   for (const x of disc) if (x.cat === "hidden" && discDecorLeft > 0) x.decor.push(...takeDiscDecor(1, x.gateAs));
   for (let i = 0; i < cfg.discoveries.season; i++) addDisc({ cat: "season", gateAs: cfg.event.minAs, markerSeq: -1, needsCondition: 0, vIx: 0, cp: dcp(0), mats: [], nodes: [], decor: [], partTypes: 0, recipe: -1 });
 
-  // --- Sürüm içeriği (1.1+; adetler VARSAYIM) ---
+  // --- Release content (1.1+; counts are an ASSUMPTION) ---
   const partTypesByVersion: number[] = [];
   const familiesByVersion: number[] = [];
   const requestTypesByVersion: number[] = [];
@@ -551,7 +551,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     requestTypesByVersion.push(v.requestTypes);
   });
 
-  // --- Sayfalar (docs/26 §3.4) ---
+  // --- Pages (docs/26 §3.4) ---
   const pages: PDef[] = [];
   const pg = cfg.pages;
   const pcp = (vIx: number): number => Math.round(cfg.cp.page * scale[vIx]!);
@@ -582,7 +582,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     for (let k = 0; k < v.extraPages; k++) addPage("lateDisc", Math.min(v.discoveries, per * (k + 1)), vIx, vIx);
   });
 
-  // --- Görevler (docs/27) ---
+  // --- Quests (docs/27) ---
   const quests: QDef[] = [];
   let qSalt = 1;
   const kOf = (): number => {
@@ -594,7 +594,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     const [lo, hi] = cfg.quests.actionsToComplete;
     return lo! + (h(10, qSalt++) % (hi! - lo! + 1));
   };
-  // docs/27 §3.7 görev tablosu (1.0, 60 görev).
+  // docs/27 §3.7 quest table (1.0, 60 quests).
   cfg.quests.list.forEach((row, i) => {
     const [as, sikke, inci, ilham, onStart, rewardMats, wait] = row as [number, number, number?, number?, string?, string?, number?];
     const tutorial = i < cfg.quests.tutorialCount;
@@ -606,7 +606,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
     for (let i = 0; i < v.quests; i++) quests.push({ ix: quests.length, as: lo + Math.floor((i * (v.asCap - lo + 1)) / Math.max(1, v.quests)), sikke: 0, k: kOf(), inci: 0, ilham: 0, onStart: [], rewardMats: [], wait: 0, vIx, actions: actions() });
   });
 
-  // --- Ücretli paket dekorları (docs/24 §3.14: CP 0) ---
+  // --- Paid pack decor (docs/24 §3.14: CP 0) ---
   const paidDecor: number[] = [];
   const nPaid = cfg.paid.founderDecor + cfg.paid.monthlyDecor * 24;
   for (let i = 0; i < nPaid; i++) {
@@ -640,7 +640,7 @@ export function buildCatalog(cfg: SimConfig, content: SimContent): Catalog {
   };
 }
 
-/** Ara açılım yolu: `refPath` üzerinde AS'nin doğrusal enterpolasyonu (EP -> AS). */
+/** Intermediate unlock path: linear interpolation of AS along `refPath` (EP -> AS). */
 export function refAs(path: readonly (readonly [number, number])[], ep: number): number {
   for (let i = 1; i < path.length; i++) {
     const [e1, a1] = path[i]!;
@@ -652,7 +652,7 @@ export function refAs(path: readonly (readonly [number, number])[], ep: number):
   return path[path.length - 1]![1];
 }
 
-/** Ara açılım dizisi: `epPerStep` aralıklarıyla artan EP eşikleri; sürüm kapısı yoldan (AS tavanı, tam sayıya yukarı yuvarlı). */
+/** Intermediate unlock sequence: EP thresholds rising in `epPerStep` steps; the release gate comes from the path (AS cap, rounded up to an integer). */
 export function granularSteps(cfg: SimConfig): { ep: number; minCap: number }[] {
   const g = cfg.granular;
   const out: { ep: number; minCap: number }[] = [];
@@ -669,20 +669,20 @@ export function granularSteps(cfg: SimConfig): { ep: number; minCap: number }[] 
   return out;
 }
 
-/** Bir bina seviyesinin açtığı sentetik dekorlar. */
+/** Synthetic decor unlocked by a building level. */
 export function decorForLevel(cat: Catalog, bix: number, level: number): number[] {
   return cat.levelDecor.get(`${cat.buildings[bix]!.id}:${level}`) ?? [];
 }
 
-/** Depo seviyesine göre malzeme tavanı (docs/24 §3.9). */
+/** Material cap by Storehouse level (docs/24 §3.9). */
 export function storageCap(cfg: SimConfig, ix: number, depoLevel: number, spec: number): number {
   const base = capFor(cfg, ix, depoLevel);
-  // Depo L4 uzmanlığı A (Kiler): odun/lif/kil +80 (docs/11 Depo L4).
+  // Storehouse L4 specialization A (Pantry): wood/fiber/clay +80 (docs/11 Storehouse L4).
   if (depoLevel >= 4 && spec === 0 && (ix === 0 || ix === 2 || ix === 3)) return base + cfg.storage.specBonus;
   return base;
 }
 
-/** docs/24 §3.1 statik CP arzı (sürüm başına) ve kanal dökümü. */
+/** docs/24 §3.1 static CP supply (per release) and channel breakdown. */
 export function staticSupply(cfg: SimConfig, cat: Catalog): { byVersion: number[]; byChannel: Record<string, number>[] } {
   const nv = cfg.versions.length;
   const byVersion = new Array<number>(nv).fill(0);
@@ -695,7 +695,7 @@ export function staticSupply(cfg: SimConfig, cat: Catalog): { byVersion: number[
   for (const d of cat.decor) {
     if (d.source === "paid") continue;
     add(d.vIx, "cp.place.unique", d.cp);
-    // docs/24 §3.1 arz tablosu varsayımı: kopyalar benzersizin %75'i.
+    // docs/24 §3.1 supply table assumption: copies are 75% of unique.
     add(d.vIx, "cp.place.copy", Math.floor(d.cp * 0.5) + Math.floor(d.cp * 0.25));
   }
   for (const x of cat.disc) add(x.vIx, "cp.discovery", x.cp);
@@ -704,7 +704,7 @@ export function staticSupply(cfg: SimConfig, cat: Catalog): { byVersion: number[
   cat.partTypesByVersion.forEach((n, v) => {
     if (n) add(v, "cp.part.first", Math.round(n * cfg.cp.partFirst * cat.scale[v]!));
   });
-  // docs/24 §3.1: yaratım 10 tam + 20 yarım + 20 düşük (1.0).
+  // docs/24 §3.1: Creations 10 full + 20 half + 20 low (1.0).
   add(0, "cp.creation.finish", 10 * 48 + 20 * 24 + 20 * 10);
   for (let v = 0; v < nv; v++) {
     const capPrev = v === 0 ? 1 : cfg.versions[v - 1]!.asCap;
@@ -722,7 +722,7 @@ export function staticSupply(cfg: SimConfig, cat: Catalog): { byVersion: number[
   return { byVersion, byChannel };
 }
 
-/** 1.0'da erişilebilen parça türü sayısı (docs/24 §3.1 "60 parça türü" ile kıyaslanır). */
+/** Number of part types reachable in 1.0 (compared with the docs/24 §3.1 "60 part types"). */
 export function basePartTypes(cfg: SimConfig, cat: Catalog): number {
   const cap10 = cfg.versions[0]!.parcelCap;
   return (

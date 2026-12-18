@@ -4,30 +4,30 @@ import { isMessages, mergeParts, type LocalePack } from "./pack";
 import { makePseudoPack } from "./pseudo";
 
 /**
- * Dil paketi yükleyici (docs/45 §3.1). Yeni dil = `locales/<kod>/` klasörü; kod değişmez.
- * IO yapmaz: dosyaları çağıranın verdiği `PackSource` okur (Vite glob, Node fs, bellek).
+ * Locale pack loader (docs/45 §3.1). A new language = a `locales/<code>/` folder; no code changes.
+ * Does no IO: files are read by the `PackSource` the caller provides (Vite glob, Node fs, memory).
  */
 
-/** `ui`, `content`, `notes`: eski tek dosya + `<dosya>/*.json` parçaları birleşik okunur. */
+/** `ui`, `content`, `notes`: the legacy single file + `<file>/*.json` shards are read merged. */
 export type PackFile = "locale.config" | "ui" | "content" | "notes" | "fonts";
 
-/** Parçalanabilen dosyalar: `locales/<kod>/<dosya>.json` ve `locales/<kod>/<dosya>/<parça>.json`. */
+/** Shardable files: `locales/<code>/<file>.json` and `locales/<code>/<file>/<shard>.json`. */
 export const SPLIT_FILES = ["ui", "content", "notes"] as const;
 
 export interface PackSource {
-  /** Kaynakta bulunan paket klasörleri. */
+  /** Pack folders found in the source. */
   codes(): string[];
-  /** Parçalı dosyalarda birleşik sözlük döner (eski tek dosya önce, parçalar ada göre). */
+  /** For sharded files, returns the merged dictionary (legacy single file first, shards by name). */
   read(code: string, file: PackFile): Promise<unknown>;
-  /** Paket içi varlığın (yazı tipi dosyası) URL'si; yoksa null. */
+  /** URL of an in-pack asset (font file); null if missing. */
   assetUrl?(code: string, path: string): string | null;
 }
 
 const FILE_RE = /locales\/([^/]+)\/(?:(locale\.config|ui|content|notes|fonts\/fonts)|(ui|content|notes)\/([^/]+))\.json$/;
 
 /**
- * Vite `import.meta.glob("<kök>/locales/**\/*.json")` sonucundan kaynak. Anahtarlar yol,
- * değerler tembel yükleyici (modül varsayılan dışa aktarımı JSON'dur).
+ * Source built from the result of Vite `import.meta.glob("<root>/locales/**\/*.json")`. Keys are
+ * paths, values are lazy loaders (the module's default export is the JSON).
  */
 export function globSource(modules: Record<string, () => Promise<unknown>>, assets: Record<string, string> = {}): PackSource {
   const files = new Map<string, Array<{ order: string; load: () => Promise<unknown> }>>();
@@ -36,7 +36,7 @@ export function globSource(modules: Record<string, () => Promise<unknown>>, asse
     const m = FILE_RE.exec(path.replace(/\\/g, "/"));
     if (!m) continue;
     const file = m[2] ? (m[2] === "fonts/fonts" ? "fonts" : m[2]) : m[3]!;
-    // Eski tek dosya ("") parçalardan önce sıralanır.
+    // The legacy single file ("") sorts before the shards.
     const order = m[2] ? "" : `/${m[4]!}`;
     const key = `${m[1]}/${file}`;
     files.set(key, [...(files.get(key) ?? []), { order, load }].sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0)));
@@ -59,7 +59,7 @@ export function globSource(modules: Record<string, () => Promise<unknown>>, asse
   };
 }
 
-/** Bellekteki paketler (testler, araçlar). */
+/** In-memory packs (tests, tools). */
 export function memorySource(packs: Record<string, Partial<Record<PackFile, unknown>>>): PackSource {
   return {
     codes: () => Object.keys(packs).filter((c) => packs[c]?.["locale.config"] !== undefined).sort(),
@@ -73,9 +73,9 @@ export type LoadResult = { ok: true; pack: LocalePack; fonts: FontsManifest | nu
 export interface LoaderOptions {
   source: PackSource;
   appVersion: string;
-  /** Sahte diller (geliştirici/CI derlemesi); yayında kapalı. */
+  /** Pseudo-locales (developer/CI build); disabled in release. */
   includeTestLocales: boolean;
-  /** Anahtar kümesinin doğruluk kaynağı. */
+  /** Source of truth for the key set. */
   reference?: string;
 }
 
@@ -91,7 +91,7 @@ export class PackLoader {
     return this.opts.source;
   }
 
-  /** Seçilebilir diller: kaynak klasörleri (+ açıksa sahte diller). Sahte klasör kapalıyken gizlenir. */
+  /** Selectable languages: the source folders (+ pseudo-locales if enabled). The pseudo folder is hidden while disabled. */
   available(): string[] {
     const codes = this.opts.source.codes().filter((c) => this.opts.includeTestLocales || !isTestLocale(c));
     if (this.opts.includeTestLocales) for (const t of TEST_LOCALES) if (!codes.includes(t)) codes.push(t);
@@ -103,7 +103,7 @@ export class PackLoader {
     if (!p) {
       p = this.loadUncached(code);
       this.cache.set(code, p);
-      // Başarısız yükleme önbellekte kalmaz (paket sonradan düzeltilebilir).
+      // A failed load is not cached (the pack can be fixed later).
       void p.then((r) => {
         if (!r.ok) this.cache.delete(code);
       });
@@ -144,8 +144,8 @@ function isFontsManifest(v: unknown): v is FontsManifest {
 }
 
 /**
- * Cihaz dillerini paket listesiyle eşler (docs/45 §3.1): tam eşleşme, sonra dil öneki;
- * eşleşme yoksa referans dil.
+ * Matches the device languages against the pack list (docs/45 §3.1): exact match, then the
+ * language prefix; with no match, the reference language.
  */
 export function matchLocale(device: readonly string[], available: readonly string[], reference = "tr"): string {
   const avail = available.filter((c) => !isTestLocale(c));

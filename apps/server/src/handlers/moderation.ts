@@ -11,7 +11,7 @@ const sanctionsPath = (pid: string) => `players/${pid}/private/sanctions`;
 
 export type ReportOutcome = "ignored" | "recorded" | "queued" | "hidden";
 
-/** Hedefin sahibi, baglami ve agir bulgusu. */
+/** The target's owner, context and severe finding. */
 async function resolveTarget(env: Env, type: Target, id: string): Promise<{ ownerId: string; context: "friends" | "public"; severe: boolean } | null> {
   const { db } = env.deps;
   if (type === "profile") return (await db.get(paths.player(id))) ? { ownerId: id, context: "friends", severe: false } : null;
@@ -43,7 +43,7 @@ async function setTargetStatus(env: Env, type: Target, id: string, status: Revie
   }
 }
 
-/** Firestore `reports/{id}` olusturma tetikleyicisi: sikayet hattinin tamami (docs/33 s3.5). */
+/** Firestore `reports/{id}` creation trigger: the whole report pipeline (docs/33 s3.5). */
 export async function onReportCreated(env: Env, reportId: string): Promise<ReportOutcome> {
   const { db, clock } = env.deps;
   const path = `reports/${reportId}`;
@@ -61,7 +61,7 @@ export async function onReportCreated(env: Env, reportId: string): Promise<Repor
     await db.delete(path);
     return "ignored";
   }
-  // Cocuk profilinde serbest not yok (docs/33 s3.5); `kids` kipinde herkes 13 alti sayilir (gecerli bant).
+  // No free-text note on a child profile (docs/33 s3.5); in `kids` mode everyone counts as under 13 (effective band).
   if (r.note !== undefined && bandOf(env, reporter) !== "adult") await db.update(path, { note: null });
   await db.update(path, { createdAtMs: toMs(r.createdAt) || clock.nowMs() });
 
@@ -70,7 +70,7 @@ export async function onReportCreated(env: Env, reportId: string): Promise<Repor
     await db.update(path, { processed: true, ignored: "rate_limited" });
     return "ignored";
   }
-  // Sikayet edenin gozunden hemen gizle.
+  // Hide immediately from the reporter's view.
   await db.set(paths.hidden(r.reporterPid, `${r.targetType}_${r.targetId.replace(/[/:]/g, "_")}`), { targetType: r.targetType, targetId: r.targetId, at: clock.nowMs() });
 
   const target = await resolveTarget(env, r.targetType, r.targetId);
@@ -129,7 +129,7 @@ export interface AppealDoc {
   itemId: string;
   ownerId: string;
   createdAt: number;
-  /** Ikinci inceleme farkli kisiye gider; sogutma bitene kadar karar verilemez. */
+  /** The second review goes to a different person; no decision can be made until the cooldown ends. */
   cooldownUntil: number;
   firstReviewerUid: string;
   status: "open" | "upheld" | "overturned";
@@ -143,8 +143,8 @@ async function audit(env: Env, e: { actorUid: string; action: string; itemId?: s
 }
 
 /**
- * Moderator karari. Kayitlar degistirilemez (docs/33 s3.7): karar belgesi yalnizca eklenir.
- * apps/admin adlari kabul edilir: `itemId` (= queueId), `hide` (= severe), `escalate_legal` (= escalate), `rejectCategory` (kural adi).
+ * Moderator decision. Records are immutable (docs/33 s3.7): decision documents are append-only.
+ * apps/admin names are accepted: `itemId` (= queueId), `hide` (= severe), `escalate_legal` (= escalate), `rejectCategory` (rule name).
  */
 export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?: string; itemId?: string; decision: string; rule?: string; rejectCategory?: string }): Promise<Res<{ status: ReviewStatus }>> {
   const input = {
@@ -179,14 +179,14 @@ export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?
   } else if (q.targetType === "plan") {
     await db.update(paths.plan(q.targetId), { status, nameStatus: status === "approved" ? "approved" : "rejected" });
   } else if (q.targetType === "showcase") {
-    // Moderatör reddi/gizlemesinde ham ret kodu yok: sahibine kategori `review` görünür (planRejectKind: kod yok -> review).
+    // No raw rejection code on a moderator rejection/hide: the owner sees category `review` (planRejectKind: no code -> review).
     if (await db.get(paths.showcase(q.targetId))) await db.update(paths.showcase(q.targetId), { status });
   }
   if (input.decision === "severe") {
     const s = (await db.get<{ count: number }>(sanctionsPath(q.ownerId))) ?? { count: 0 };
     await db.set(sanctionsPath(q.ownerId), { count: s.count + 1, lastAt: clock.nowMs() });
   }
-  // Sikayetciler: karar sikayeti dogruladiysa isabet puani artar, haksizsa duser (docs/33 s3.5).
+  // Reporters: if the decision confirmed the report the accuracy score rises, if unfounded it drops (docs/33 s3.5).
   if (q.reason === "reports" || q.reason === "severe_report") {
     const reports = await db.query<ReportDoc>("reports", [{ field: "targetId", op: "==", value: q.targetId }]);
     const upheld = input.decision !== "approve";
@@ -194,13 +194,13 @@ export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?
       const prev = await db.get<{ approved: number; total: number }>(statsPath(data.reporterPid));
       await db.set(statsPath(data.reporterPid), updateHitRate(prev, upheld));
     }
-    // Haksiz sikayet: icerik geri acilir.
+    // Unfounded report: the content is reopened.
     if (!upheld) await setTargetStatus(env, q.targetType, q.targetId, "approved");
   }
-  // Karar kaydı 1 yıl saklanır (docs/33 §3.11); Firestore TTL alanı yedek ağdır, temizlik işi birincildir.
+  // The decision record is kept for 1 year (docs/33 §3.11); the Firestore TTL field is the backup net, the cleanup job is primary.
   await db.update(paths.queue(input.queueId), { state: "decided", status, decidedAt: clock.nowMs(), expireAt: clock.nowMs() + RETENTION.moderationRecordsMs + RETENTION.ttlGraceMs });
   await audit(env, { actorUid: caller.uid, action: `decide:${raw.decision}`, itemId: input.queueId, rule: input.rule });
-  // Olumsuz karar itiraz hakki dogurur: ikinci inceleme farkli kisiye, 24 saat sogutmadan sonra.
+  // A negative decision gives a right of appeal: the second review goes to a different person, after a 24-hour cooldown.
   if (status !== "approved") {
     const appeal: AppealDoc = { itemId: input.queueId, ownerId: q.ownerId, createdAt: clock.nowMs(), cooldownUntil: clock.nowMs() + APPEAL_COOLDOWN_MS, firstReviewerUid: caller.uid, status: "open" };
     await db.set(`appeals/${input.queueId}`, appeal);
@@ -208,7 +208,7 @@ export async function moderationDecide(env: Env, caller: Caller, raw: { queueId?
   return ok({ status });
 }
 
-/** Kullanici engelleme (agir ihlal): profil gorunmez olur, gorunurluk kapanir, kayit denetim gunlugune yazilir. */
+/** Blocking a user (severe violation): the profile becomes invisible, visibility is turned off, the entry is written to the audit log. */
 export async function moderationBlockUser(env: Env, caller: Caller, input: { userId: string; reason: string }): Promise<Res<{ ok: true }>> {
   const { db } = env.deps;
   if (!caller.appCheck) return fail("app_check_required");
@@ -224,7 +224,7 @@ export async function moderationBlockUser(env: Env, caller: Caller, input: { use
   return ok({ ok: true });
 }
 
-/** Itiraz karari: ikinci inceleme farkli kisi + sogutma sonrasi. `overturned` icerigi geri acar. */
+/** Appeal decision: the second review by a different person + after the cooldown. `overturned` reopens the content. */
 export async function moderationResolveAppeal(env: Env, caller: Caller, input: { appealId: string; outcome: "upheld" | "overturned" }): Promise<Res<{ ok: true }>> {
   const { db, clock } = env.deps;
   if (!caller.appCheck) return fail("app_check_required");

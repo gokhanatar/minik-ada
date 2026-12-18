@@ -1,4 +1,4 @@
-// Taşı (docs/35 §3.14 #39)
+// Move (docs/35 §3.14 #39)
 import { accent, blok, part } from "../grammar/motifs.ts";
 import { wedge } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

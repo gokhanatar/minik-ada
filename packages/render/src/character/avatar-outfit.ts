@@ -1,10 +1,10 @@
 import { compileOutfit, SLOTS, type CharacterMesh, type OutfitInput, type PartDef, type Slot } from "@minik/character";
 
 /**
- * Kayıttaki karakter dalı -> giydirme derleyicisi girdisi (docs/13 §3.10, docs/47 §4.2.3).
- * Parçalar idTable indeksi (defIx) olarak durur; içerikte olmayan ya da yuvası uyuşmayan parça
- * atlanır (oyun sürer). Kıyafet hiç yoksa (ilk profil) varsayılan görünüm; zorunlu yuvalar
- * (üst, alt) boşsa her zaman varsayılan parçayla dolar. Saf: Babylon bilmez.
+ * Character branch in the save -> input for the dress-up compiler (docs/13 §3.10, docs/47 §4.2.3).
+ * Parts are stored as idTable indices (defIx); a part missing from the content or with a mismatched
+ * slot is skipped (the game goes on). With no outfit at all (first profile), the default look is used;
+ * required slots (top, bottom) are always filled with the default part when empty. Pure: knows nothing of Babylon.
  */
 
 export interface AvatarState {
@@ -16,7 +16,7 @@ export interface PartLookup {
   get<T = unknown>(id: string): T | undefined;
 }
 
-/** İlk profil görünümü (Geo Studio varsayılanıyla aynı). */
+/** First profile look (same as the Geo Studio default). */
 export const DEFAULT_LOOK: Readonly<Partial<Record<Slot, string>>> = {
   hair: "cpart.hair.bob_01",
   top: "cpart.top.tee_01",
@@ -58,7 +58,7 @@ export function avatarOutfit(ch: AvatarState, idTable: readonly string[], conten
   return out;
 }
 
-/** Derleme anahtarı: aynı anahtar = aynı mesh (gereksiz yeniden derlemeyi önler). */
+/** Compile key: same key = same mesh (avoids needless recompiles). */
 export function avatarKey(ch: AvatarState): string {
   return JSON.stringify([ch.body?.skin ?? null, ch.current?.parts ?? null, ch.current?.colors ?? null]);
 }

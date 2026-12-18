@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Saman balyası: yumuşak köşeli sarı blok, iki koyu bağ ipi (Hasat Şenliği; üstüne oturulur).
+// Hay bale: yellow block with soft corners, two dark binding twines (Harvest Festival; can be sat on).
 export default defineRecipe({
   id: "deco.event.haybale_01",
   kitVer: 1,

@@ -51,7 +51,7 @@ describe("EmulatorVpcProvider (sahte; onay/ret senaryolu)", () => {
     now.t += 8 * 86_400_000;
     expect(await p.status(s.id)).toBe("expired");
     expect(await p.status("bilinmeyen")).toBe("expired");
-    // Kayıt başka süreçte kaldıysa durum oturum kimliğinden türetilir (Functions emülatörü).
+    // If the record stayed in another process, the state is derived from the session ID (Functions emulator).
     const other = make().p;
     expect(await other.status("vpc_a_x")).toBe("approved");
     expect(await other.status("vpc_d_x")).toBe("denied");

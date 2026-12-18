@@ -4,10 +4,10 @@ import type { IslandSnapshot } from "../save/snapshot-island";
 import { buildVisitView, type VisitView } from "./view";
 
 /**
- * Ziyaret oturumu (`VisitSession`, docs/29 §3.3): oyuncu durumundan ayrı, salt-okunur.
- * Örnek ada, içe aktarılan dosya ve (1.5) uzak anlık görüntü aynı doğrulayıcıdan geçer.
- * Geçerli komut kümesi kapalı listedir; başka her komut `denied` ile reddedilir
- * (UI'da zaten düğmesi yoktur; bu ikinci savunmadır).
+ * Visit session (`VisitSession`, docs/29 §3.3): separate from player state, read-only.
+ * Sample islands, imported files and (1.5) remote snapshots pass through the same validator.
+ * The valid command set is a closed list; any other command is rejected with `denied`
+ * (the UI has no button for it anyway; this is the second line of defense).
  */
 
 export type VisitRef = { source: "sample"; id: string } | { source: "imported"; localId: string } | { source: "remote"; ownerId: string; snapshotVer: number };
@@ -39,7 +39,7 @@ export class VisitSession {
     return this.current?.report ?? this.lastReport;
   }
 
-  /** Baytları doğrular (docs/41 §3.6) ve görünümü kurar. Yalnızca `island_snapshot` SNAP'ı okunur. */
+  /** Validates the bytes (docs/41 §3.6) and builds the view. Only the SNAP of an `island_snapshot` is read. */
   open(ref: VisitRef, bytes: Uint8Array, ctx: ImportContext): VisitOpen {
     this.phaseValue = "validating";
     this.current = null;
@@ -55,7 +55,7 @@ export class VisitSession {
     return { ok: true, view, snapshot: res.snapshot, report: res.report };
   }
 
-  /** Ziyarette komut kapısı: kapalı liste dışı `denied`; `visit.exit` oturumu kapatır. */
+  /** Command gate during a visit: anything outside the closed list is `denied`; `visit.exit` closes the session. */
   command(type: string): { ok: true } | Reject {
     if (this.phaseValue !== "active") return { ok: false, code: "denied", reasons: ["not_active"] };
     if (!VISIT_COMMANDS.has(type)) return { ok: false, code: "denied", reasons: [type] };
@@ -63,7 +63,7 @@ export class VisitSession {
     return { ok: true };
   }
 
-  /** Çıkış her an, tek adım; ziyaretin kalıcı durumu yoktur. */
+  /** Exit is available at any time, in one step; a visit has no persistent state. */
   leave(): void {
     this.current = null;
     this.phaseValue = "idle";

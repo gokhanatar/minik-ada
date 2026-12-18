@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Denge kütüğü: yerden yüksek uzun kütük, iki ahşap ayak ve uçlarda basamak.
+// Balance beam: long log raised off the ground, two wooden legs and steps at the ends.
 export default defineRecipe({
   id: "deco.play.balance_beam_01",
   kitVer: 1,

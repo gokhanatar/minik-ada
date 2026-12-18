@@ -9,7 +9,7 @@ function setup(volume: VolumeSettings = DEFAULT_VOLUME) {
   return { fake, engine };
 }
 
-/** Bir veri yolunun giriş düğümü (gain) — sahte bağlamdaki canlı düğümlerden bulunur. */
+/** Input node (gain) of a bus, found among the live nodes of the fake context. */
 function busInput(engine: AudioEngine, bus: Parameters<AudioEngine["busInput"]>[0]): FakeGain {
   return engine.busInput(bus) as unknown as FakeGain;
 }
@@ -31,7 +31,7 @@ describe("ses motoru", () => {
     await Promise.resolve();
     expect(fake.resumeCalls).toBe(1);
     expect(engine.status).toBe("running");
-    // Sonraki dokunuşlar çalışan bağlamda yeniden denemez.
+    // Later taps do not retry once the context is running.
     target.dispatchEvent(new Event("pointerdown"));
     await Promise.resolve();
     expect(fake.resumeCalls).toBe(1);

@@ -2,8 +2,8 @@ import type { Shape, Tone } from "../../icons/shapes";
 import { icon, sparkle, type IconDef } from "../book/icons";
 
 /**
- * Mini oyun ikon yedekleri (docs/35 §3.9 grameri, docs/66 İP-19): balık, kabuk, plak, ritim pedleri,
- * davul ve olta basamakları. Harf yok; ayrımı renk + biçim taşır. Etiketler panelde `ui.minigame.*`.
+ * Minigame icon fallbacks (docs/35 §3.9 grammar, docs/66 İP-19): fish, shell, record, rhythm pads,
+ * drum and fishing-rod steps. No letters; color + shape carry the distinction. Labels are `ui.minigame.*` in the panel.
  */
 
 export const FISH_TONES: readonly Tone[] = ["lagoon", "apricot", "honey", "lavender", "sky", "coral", "sprout", "lilac"];
@@ -41,7 +41,7 @@ const record = (i: number): IconDef => {
   ]);
 };
 
-/** Pedler renk + iç biçimle ayrışır (renk körü dostu): daire, kare, üçgen, yaprak, yıldız. */
+/** Pads differ by color + inner shape (color-blind friendly): circle, square, triangle, leaf, star. */
 const padInner = (i: number): Shape =>
   [
     { k: "disc", x: 24, y: 24, d: 16, tone: "paper", flat: true },
@@ -64,7 +64,7 @@ export const MINIGAME_ICONS: readonly IconDef[] = [
     { k: "capsule", x1: 14, y1: 6, x2: 22, y2: 16, t: 4, tone: "apricot", v: 3, cls: "p-a" },
     { k: "capsule", x1: 34, y1: 6, x2: 26, y2: 16, t: 4, tone: "apricot", v: 3, cls: "p-a" },
   ]),
-  // Olta basamakları: at, çek, kaldır (resimli; bekleme yok)
+  // Fishing-rod steps: cast, reel, lift (pictured; no waiting)
   icon("icon.mg.cast", "lift", [
     { k: "wave", x: 4, y: 36, len: 40, amp: 2.5, periods: 3, t: 3, tone: "lagoon", flat: true },
     { k: "capsule", x1: 8, y1: 30, x2: 30, y2: 6, t: 4, tone: "clay", v: 3, cls: "p-a" },

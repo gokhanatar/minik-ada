@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mantar yer lambası: kısa tombul sap, altı ışıklı yuvarlak şapka.
+// Mushroom ground lamp: short chubby stem, round cap glowing from beneath.
 const CAPS = ["coral", "lilac", "honey"] as const;
 
 export default defineRecipe({

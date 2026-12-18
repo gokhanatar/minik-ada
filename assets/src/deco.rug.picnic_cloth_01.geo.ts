@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Piknik örtüsü: beyaz kare örtü, üstünde ikişer boyuna ve enine şeritle kareli desen.
+// Picnic cloth: white square cloth with a checked pattern of two lengthwise and two crosswise stripes.
 export default defineRecipe({
   id: "deco.rug.picnic_cloth_01",
   kitVer: 1,

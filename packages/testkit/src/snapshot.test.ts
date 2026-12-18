@@ -31,11 +31,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 import { MemoryStorage } from "./memory-storage";
 
-/** Ada dışa/içe aktarma (docs/41 §3.4–3.6, IMP-Cxx). */
+/** Island export/import (docs/41 §3.4–3.6, IMP-Cxx). */
 
 let content: ContentDb;
 let ctx: { content: ImportContent; contentVersion: string };
-// İçerik derlemesi yük altında 10 sn'yi aşabilir.
+// Content compilation can exceed 10 s under load.
 beforeAll(() => {
   content = loadRepoContent();
   ctx = { content, contentVersion: "1.0.0" };
@@ -86,7 +86,7 @@ describe("dışa aktar -> içe aktar", () => {
     expect(r.profile).toBeNull();
     expect(r.snapshot.island.objects).toHaveLength(5);
     expect(new Set(r.snapshot.ids)).toEqual(new Set(["deco.seat.bench_01", "deco.water.well_01", "deco.plant.flower_01", "deco.prop.crate_01", "deco.light.lantern_01"]));
-    // İçe aktarılan parçalarla yeniden kodlama = özgün baytlar.
+    // Re-encoding with the imported parts = the original bytes.
     expect(encodeMinik({ kind: "island_snapshot", header: r.report.header!, snap: r.snapshot, flags: 4 })).toEqual(a);
     expect(readMinikHeader(a)).toMatchObject({ kind: "island_snapshot", as: root.islands[0]!.level, objectCount: 5 });
     expect(minikFileName(OPTS.exportedAt)).toMatch(/^minik-ada-\d{8}\.minik$/);
@@ -115,21 +115,21 @@ describe("dışa aktar -> içe aktar", () => {
     const localWithGuard: SaveRoot = { ...local, meta: { ...local.meta, seq: 999 }, player: { ...local.player, settings: { ...local.player.settings, relaxations: ["shareSheet"] } } };
     const restored = restoreFromImport(localWithGuard, r.profile, { unverified: r.report.unverified });
 
-    expect(restored.meta.playerId).toBe(TEST_PLAYER); // dosyadaki benimsenir
-    expect(restored.meta.deviceId).toBe(OTHER_DEVICE); // bu cihazınki kalır
+    expect(restored.meta.playerId).toBe(TEST_PLAYER); // the one in the file is adopted
+    expect(restored.meta.deviceId).toBe(OTHER_DEVICE); // this device's stays
     expect(restored.meta.seq).toBe(1000);
     expect(restored.meta.sync.vector[OTHER_DEVICE]).toBe(1000);
     expect(restored.player.settings.relaxations).toEqual(["shareSheet"]);
     expect(restored.meta.integrity["flags"]).toEqual(["file_restore", "foreign_import"]);
     expect(restored.meta.playerHistory).toEqual([OTHER_PLAYER]);
 
-    // Ada, envanter, cüzdan bakiyeleri, kimlik tablosu bayt-eşit.
+    // Island, inventory, wallet balances and the ID table are byte-identical.
     const pick = (x: SaveRoot) => encodePayload({ islands: x.islands, idTable: x.idTable, inventory: x.inventory, currencies: x.wallet.currencies, ledger: x.wallet.ledger, buildings: x.buildings, npcs: x.npcs, research: x.research, stats: x.stats });
     expect(pick(restored)).toEqual(pick(toPersisted(root)));
-    // Dosyaya girmeyenler.
+    // Things that do not go into the file.
     expect(restored.undo).toEqual([]);
     expect(restored.trash).toEqual([]);
-    // Görünür bölüm, tam kökten türetilenle aynı.
+    // The visible section is the same as the one derived from the full root.
     expect(encodePayload(r.snapshot)).toEqual(encodePayload(deriveSnapshot(root, { includeDrawings: true })));
   });
 });
@@ -147,7 +147,7 @@ describe("bozuk / eski / yeni dosyalar (IMP-C04, C09, C11)", () => {
     newer[4] = 2;
     expect(reason(newer)).toBe("newer_container");
     const flipped = good.slice();
-    flipped[good.length - 60] = flipped[good.length - 60]! ^ 0xff; // SNAP verisi içinde
+    flipped[good.length - 60] = flipped[good.length - 60]! ^ 0xff; // inside the SNAP data
     expect(reason(flipped)).toBe("corrupt");
     expect(reason(good.subarray(0, good.length - 7))).toBe("corrupt");
     expect(reason(new Uint8Array(MINIK_LIMITS.fileMax + 1))).toBe("too_large");
@@ -172,8 +172,8 @@ describe("bozuk / eski / yeni dosyalar (IMP-C04, C09, C11)", () => {
     const newerFormat = reencode(good, (s) => ({ snap: { ...s, formatVer: 2 } }));
     expect(importIsland(newerFormat, ctx).report.reason).toBe("newer_format");
 
-    // Uygulama kayıt sürümü 2'yi biliyor, dosya 1: anlık görüntü biçimi değişmediği için ziyaret açılır;
-    // tam yedekte profil geçiş zincirinden geçer (1 -> 2 adımı henüz yok -> migration_failed).
+    // The app knows save version 2, the file is 1: the visit opens because the snapshot format did not change;
+    // a full backup sends the profile through the migration chain (the 1 -> 2 step does not exist yet -> migration_failed).
     expect(importIsland(good, { ...ctx, saveVersion: 2 }).ok).toBe(true);
     const full = exportFullBackup(islandStore().getRoot(), OPTS);
     expect(importIsland(full, { ...ctx, saveVersion: 2 }).report.reason).toBe("migration_failed");
@@ -209,7 +209,7 @@ describe("karantina ve bütçe (IMP-C06, C12)", () => {
       objs.push([900, alien, 8, 0, 8, 0, 0, 4, 4, 4, 0, 0, 0, 0]);
       objs.push([901, 0, 4000, 0, 8, 0, 0, 4, 4, 4, 0, 0, 0, 0]);
       objs.push([objs[0]![0], 0, 24, 0, 24, 0, 0, 4, 4, 4, 0, 0, 0, 0]);
-      objs.push([903, 0, 8, 0, 8, 999, 0, 4, 4, 4, 0, 0, 0, 0]); // aralık dışı yaw
+      objs.push([903, 0, 8, 0, 8, 999, 0, 4, 4, 4, 0, 0, 0, 0]); // out-of-range yaw
       return { snap: { ...s, ids: [...s.ids, "deco.alien.thing_01"], island: { ...s.island, objects: objs } } };
     });
     const r = importIsland(bad, ctx);
@@ -254,8 +254,8 @@ describe("karantina ve bütçe (IMP-C06, C12)", () => {
     expect(snapOf(bytes).snap.island.name.text).toBe("Güneşli Liman");
     const r = importIsland(bytes, { ...ctx, nameFilter: () => false });
     expect(r.ok && r.snapshot.island.name).toEqual({ emblem: [1, 2, 3], status: "local_ok" });
-    expect(r.report.droppedNames).toBe(2); // ada adı + sahip adı (oyuncu adı yoksa ada adı)
-    // Onaysız ad hiç dışa çıkmaz.
+    expect(r.report.droppedNames).toBe(2); // island name + owner name (island name if there is no player name)
+    // An unapproved name never goes out.
     const pending: SaveRoot = { ...named, islands: [{ ...named.islands[0]!, name: { text: "Gizli", emblem: [0, 0, 0], status: "pending" } }] };
     expect(JSON.stringify(readMinik(exportIsland(pending, OPTS)))).not.toContain("Gizli");
   });
@@ -298,7 +298,7 @@ describe("geri yükleme akışı: önce yedek, sonra değiştir (docs/41 §3.5, 
       try {
         await replaceProfile({ storage, current, next, appBuild: 1, nowMs: 1_790_000_000_000 });
       } catch {
-        // enjekte edilmiş çökme
+        // injected crash
       }
       storage.crash();
       const loaded = await loadProfile({ storage, registry, log: nullLog });

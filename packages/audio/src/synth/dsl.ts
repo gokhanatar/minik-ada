@@ -1,6 +1,6 @@
 import type { Env, FilterSpec, NoiseColor, NoiseLayer, ToneLayer, Wave } from "./recipe";
 
-/** Reçete yazımını kısaltan küçük yardımcılar. */
+/** Small helpers that shorten recipe authoring. */
 
 export const env = (a: number, d: number, peak: number, h = 0): Env => (h > 0 ? { a, d, peak, h } : { a, d, peak });
 

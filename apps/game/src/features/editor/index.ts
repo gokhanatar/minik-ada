@@ -8,22 +8,22 @@ import { mountEditorTools } from "../editor-tools";
 import { EditorStage } from "./stage";
 
 /**
- * Yaratım editörü, Kolay Yapı (docs/66 İP-10, docs/14, docs/15): Atölye panelindeki "yarat" düğmesi
- * (veya geliştirici HUD düğmesi) izole editör sahnesini açar. Sahne ada sahnesiyle aynı `Scene`
- * içinde ama ayrı kök, katman, kamera ve ışıktadır (`stage.ts`). Panel (`panels/editor`) yalnızca
- * düğme/raf/kavanoz çizer; sürükle-bırak, seçim ve kamera kanvas olaylarından (pencere yakalama
- * evresi, arazi araçlarıyla aynı yöntem) buradan yönetilir. Her düzenleme çekirdek komuttur
- * (`EditorSession`); taslak komut günlüğünde ve 10 saniyede bir diskte durur.
+ * Creation editor, Easy Build (docs/66 İP-10, docs/14, docs/15): the "create" button in the Workshop panel
+ * (or the developer HUD button) opens the isolated editor scene. The scene lives in the same `Scene`
+ * as the island scene but with its own root, layer, camera and light (`stage.ts`). The panel (`panels/editor`) only
+ * draws buttons/shelf/jar; drag-and-drop, selection and the camera are driven from here via canvas events (window capture
+ * phase, same approach as the terrain tools). Every edit is a core command
+ * (`EditorSession`); the draft lives in the command log and on disk every 10 seconds.
  *
- * Bitir: amblem -> `creation.rename` -> `creation.finish` -> editör kapanır -> adaya hayalet
- * (`placement.beginPlace("-<id>")`). Geri dön hiçbir şey silmez; taslak sonraki açılışta sürer.
+ * Finish: emblem -> `creation.rename` -> `creation.finish` -> the editor closes -> ghost on the island
+ * (`placement.beginPlace("-<id>")`). Going back deletes nothing; the draft continues on the next open.
  */
 
 const PANEL = "editor";
 const SAVE_EVERY_S = 10;
-/** Sürüklenen parça parmağın üstünde görünsün (docs/19 §3.2, Kolay kademe 64 dp). */
+/** The dragged part should appear above the finger (docs/19 §3.2, Easy tier 64 dp). */
 const FINGER_OFFSET = 64;
-/** Alt çekmece bölgesi (CSS px): burada bırakılan raf karosu iptal sayılır. */
+/** Bottom drawer region (CSS px): a shelf tile dropped here counts as cancelled. */
 const DRAWER_ZONE = 150;
 const MOVE_SLOP = 8;
 
@@ -48,7 +48,7 @@ function mountEditor(ctx: GameContext): void {
     return { x: clientX - r.left, y: clientY - r.top };
   };
 
-  // --- Görünüm eşitleme ------------------------------------------------------------
+  // --- View sync ---------------------------------------------------------------------
   const emit = () => {
     if (!session) return;
     const v = session.view();
@@ -57,7 +57,7 @@ function mountEditor(ctx: GameContext): void {
   let heardNudge = 0;
   const refresh = () => {
     if (!session || !stage) return;
-    // Reddedilen eylem sessizce eski hale döner; yalnızca kısa "olmaz" sesi (bütçe doluysa kavanoz sesi).
+    // A rejected action silently reverts; only a short "no" sound (the jar sound if the budget is full).
     if (session.nudge !== heardNudge) {
       heardNudge = session.nudge;
       ctx.audio.director.cue(session.isFull() ? "ui.budget_full" : "ui.denied");
@@ -69,7 +69,7 @@ function mountEditor(ctx: GameContext): void {
     emit();
   };
 
-  // --- Sürükleme -------------------------------------------------------------------
+  // --- Dragging ----------------------------------------------------------------------
   interface Drag {
     src: { key: string } | { pid: number };
     preview: Preview | null;
@@ -132,7 +132,7 @@ function mountEditor(ctx: GameContext): void {
     refresh();
   };
 
-  // --- Panel köprüsü ---------------------------------------------------------------
+  // --- Panel bridge ------------------------------------------------------------------
   const port: EditorPort = {
     subscribe(fn) {
       listeners.add(fn);
@@ -154,7 +154,7 @@ function mountEditor(ctx: GameContext): void {
         updateDrag(x, y);
       } else if (phase === "move") updateDrag(x, y);
       else if (phase === "end") {
-        // Çekmece bölgesine bırakılan karo iptaldir (geri götürme).
+        // A tile dropped in the drawer region is cancelled (taken back).
         updateDrag(x, y);
         endDrag(y < ctx.canvas.clientHeight - DRAWER_ZONE);
       } else endDrag(false);
@@ -195,7 +195,7 @@ function mountEditor(ctx: GameContext): void {
       if (!session) return;
       const id = session.finish(emblem);
       if (id === null) {
-        // Engel: kamera ilk desteksiz parçaya odaklanır, düğme uyur (hata metni yok).
+        // Obstacle: the camera focuses on the first unsupported part, the button goes dormant (no error text).
         const o = session.orphans()[0];
         const g = o !== undefined ? session.geoms().find((x) => x.pid === o) : undefined;
         if (g) stage?.focus([(g.aabb[0] + g.aabb[3]) / 2, (g.aabb[1] + g.aabb[4]) / 2, (g.aabb[2] + g.aabb[5]) / 2]);
@@ -206,8 +206,8 @@ function mountEditor(ctx: GameContext): void {
       ctx.log.event("editor", "finished", { creation: id, free });
       close();
       ctx.audio.director.cue("build.place");
-      // Serbest Atölye: ödül yok, adaya hayalet yok; yaratım planda durur, adada yeniden açılıp bitirilince kurallar işler (docs/24 §3.2 kural 7).
-      // Editörden çıkışta yaratım hayalet olarak elde (docs/61 tut.create.place_22).
+      // Free Workshop: no reward, no ghost on the island; the creation stays as a blueprint, and rules apply once it is reopened and finished on the island (docs/24 §3.2 rule 7).
+      // On leaving the editor the creation is in hand as a ghost (docs/61 tut.create.place_22).
       if (!free) ctx.ui.beginPlace(String(-id));
     },
     leave() {
@@ -227,7 +227,7 @@ function mountEditor(ctx: GameContext): void {
         case "tilt":
           return stage.tiltPreset();
         default: {
-          // Seçili parçaya, yoksa bütün yaratımın ortasına odaklan.
+          // Focus on the selected part, otherwise on the middle of the whole creation.
           const gs = session.geoms();
           const sel = session.selected;
           const list = sel !== null ? gs.filter((g) => g.pid === sel) : gs;
@@ -246,7 +246,7 @@ function mountEditor(ctx: GameContext): void {
     },
   };
 
-  // --- Aç / kapat ------------------------------------------------------------------
+  // --- Open / close ------------------------------------------------------------------
   const workshopParts = (): number => {
     const root = ctx.store.getRoot();
     const wsIx = root.idTable.indexOf("bld.home.workshop_01");
@@ -271,7 +271,7 @@ function mountEditor(ctx: GameContext): void {
     closing = false;
     st.show();
     refresh();
-    // Serbest/Usta araçları (docs/66 İP-11): paneli ve kademeyi kaydeder; Kolay kademede panele hiçbir şey eklemez.
+    // Free/Master tools (docs/66 İP-11): registers the panel and tier; adds nothing to the panel in the Easy tier.
     toolsOff = mountEditorTools({ ctx, session: s, stage: st, port, refresh, reopen: (creation) => { close(); open({ creation }); } });
     ctx.ui.open(PANEL, { port });
     ctx.log.event("editor", "opened", { creation: s.id, parts: s.creation().parts.length });
@@ -279,9 +279,9 @@ function mountEditor(ctx: GameContext): void {
   };
 
   /**
-   * Aç ve değiştir (docs/14 §3.11): katalog nesnesinin `sourcePlan`ı yeni bir yaratım taslağı olarak
-   * kurulur ve editörde açılır. Özgün tanım değişmez; `fromAsset` kaynağı kaydeder. Bitir ile oyuncunun
-   * kendi sürümü olur.
+   * Open and modify (docs/14 §3.11): the catalog object's `sourcePlan` is built as a new creation draft
+   * and opened in the editor. The original definition does not change; `fromAsset` records the source. On Finish it becomes
+   * the player's own version.
    */
   const openDef = (ref: string): boolean => {
     if (session || blocked()) return false;
@@ -313,14 +313,14 @@ function mountEditor(ctx: GameContext): void {
     session = null;
     lastCreations = null;
     ctx.ui.close(PANEL);
-    // Taslak kritik veridir: çıkışta diske.
+    // The draft is critical data: flushed to disk on exit.
     void ctx.services.save.flush();
     dirty = false;
     ctx.log.event("editor", "closed", {});
     closing = false;
   };
 
-  // --- Kanvas girdisi (pencere yakalama evresi; ada jest makinesi görmez) ----------------
+  // --- Canvas input (window capture phase; the island gesture machine does not see it) ----------------
   const owned = new Map<number, { x: number; y: number }>();
   type Gesture = { kind: "part"; pid: number; x0: number; y0: number; moving: boolean } | { kind: "orbit"; moved: boolean } | { kind: "pinch"; d: number; a: number; my: number };
   let gesture: Gesture | null = null;
@@ -346,7 +346,7 @@ function mountEditor(ctx: GameContext): void {
     try {
       ctx.canvas.setPointerCapture?.(e.pointerId);
     } catch {
-      // Yakalama desteklenmiyorsa olaylar pencereden yine gelir.
+      // If pointer capture is not supported, events still arrive from the window.
     }
     const p = local(e.clientX, e.clientY);
     owned.set(e.pointerId, p);
@@ -375,7 +375,7 @@ function mountEditor(ctx: GameContext): void {
         const d = dist();
         if (g.d > 1 && d > 1) stage.zoom(d / g.d);
         g.d = d;
-        // Burma: parmak çizgisinin açısı kadar döner; orta nokta dikey kayarsa bakış eğilir.
+        // Twist: rotates by the angle of the finger line; if the midpoint slides vertically, the view tilts.
         const a = angle();
         let da = a - g.a;
         if (da > Math.PI) da -= 2 * Math.PI;
@@ -415,7 +415,7 @@ function mountEditor(ctx: GameContext): void {
     if (g.kind === "part") {
       if (g.moving) endDrag(e.type === "pointerup");
     } else if (!g.moved && e.type === "pointerup") {
-      // Boş yere dokunuş seçimi kaldırır.
+      // A tap on an empty spot clears the selection.
       session.select(null);
       refresh();
     }
@@ -432,7 +432,7 @@ function mountEditor(ctx: GameContext): void {
   window.addEventListener("pointercancel", onUp, opts);
   window.addEventListener("wheel", onWheel, { capture: true, passive: true });
 
-  // --- Girişler ve döngü -------------------------------------------------------------
+  // --- Entries and loop --------------------------------------------------------------
   const offs: Array<() => void> = [];
   offs.push(
     ctx.ui.onEvent((ev) => {
@@ -441,7 +441,7 @@ function mountEditor(ctx: GameContext): void {
         else open(openOpts(ev.data));
       } else if (ev.type === "panel.closed" && ev.id === PANEL) close();
       else if (ev.type === "panel.opened" && ev.id === PANEL && !ev.args["port"]) {
-        // Kodla (port'suz) açıldıysa gerçek açılışa çevir.
+        // If opened from code (without a port), convert it into a real open.
         ctx.ui.close(PANEL);
         open();
       }
@@ -460,9 +460,9 @@ function mountEditor(ctx: GameContext): void {
       }
     }),
   );
-  // Geliştirici HUD düğmesi: Atölye olmadan da editörü açar (bütçe 40).
+  // Developer HUD button: opens the editor even without a Workshop (budget 40).
   if (ctx.dev) offs.push(ctx.ui.hudSlots.add({ id: "editor", area: "side", icon: "icon.nav.build", labelKey: "ui.editor.hud", order: 90, press: () => void open() }));
-  // Geliştirici/test kancası.
+  // Developer/test hook.
   (window as unknown as Record<string, unknown>)["__minikEditor"] = { open, openDef, close, port, session: () => session, stage: () => stage };
 
   teardown = [

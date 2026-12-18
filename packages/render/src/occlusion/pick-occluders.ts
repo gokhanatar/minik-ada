@@ -1,7 +1,7 @@
 /**
- * Engel seçimi (docs/18 §3.9), saf matematik: kamera ile öznenin örnek noktaları arasındaki
- * doğru parçasını kesen kutular engeldir. Özne kutunun içindeyse (destek, zemin kaplaması) atlanır;
- * en az 2 örneği kesen adaylar sayılır; kameraya en yakın `max` tanesi döner.
+ * Occluder picking (docs/18 §3.9), pure math: boxes that intersect the segment between the camera and
+ * the subject's sample points are occluders. If the subject is inside the box (support, ground covering)
+ * it is skipped; candidates intersecting at least 2 samples count; the `max` nearest to the camera are returned.
  */
 
 export type V3 = readonly [number, number, number];
@@ -16,7 +16,7 @@ export interface Candidate {
   box: Box;
 }
 
-/** Doğru parçası (a -> b) kutuyu kesiyor mu (slab testi). */
+/** Whether segment (a -> b) intersects the box (slab test). */
 export function segmentHitsBox(a: V3, b: V3, box: Box): boolean {
   let t0 = 0;
   let t1 = 1;

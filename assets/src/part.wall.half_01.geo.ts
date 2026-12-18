@@ -1,7 +1,7 @@
 import { defineRecipe, um, wallSockets, withHullSockets } from "../../packages/geo/src/index";
 
-// Yarım duvar: 1 m yüksek alçak duvar, üstünde iki yana 2 U taşan koyu harpuşta (kapak taşı).
-// Boy, yükseklik ve kalınlık tutamaçlı.
+// Half wall: low wall 1 m high with a dark coping (cap stone) overhanging 2 U on both sides on top.
+// Length, height and thickness have handles.
 export default defineRecipe({
   id: "part.wall.half_01",
   kitVer: 1,

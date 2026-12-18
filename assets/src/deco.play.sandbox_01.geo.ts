@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kum havuzu: dört ahşap kenar tahtası, içinde kum ve küçük kova.
+// Sandbox: four wooden edge boards with sand and a small bucket inside.
 export default defineRecipe({
   id: "deco.play.sandbox_01",
   kitVer: 1,

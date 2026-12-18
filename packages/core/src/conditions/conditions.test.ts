@@ -24,7 +24,7 @@ function base(): SaveRoot {
   });
 }
 
-/** Kimlik tablosuna ekleyip indeksini veren küçük yardımcı (testte durum elle kurulur). */
+/** Small helper that adds to the ID table and returns the index (state is built by hand in tests). */
 function ix(root: SaveRoot, id: string): [SaveRoot, number] {
   const i = root.idTable.indexOf(id);
   if (i >= 0) return [root, i];
@@ -173,7 +173,7 @@ describe("koşul dili: durum tipleri", () => {
       events: { instances: [{ defIx: evt, year: 2027, state: "active", shop: [], converted: false }] },
     };
     for (const c of cs) expect(ev(r, c)).toBe(true);
-    // ANI örneği: yalnızca `memory: true` ile açık sayılır (anı zinciri).
+    // MEMORY instance: counts as unlocked only with `memory: true` (memory chain).
     r = { ...r, events: { instances: [{ defIx: evt, year: 2027, state: "memory", shop: [], converted: true }] } };
     expect(ev(r, { type: "event_active", id: "evt.spring.bloom_01" })).toBe(false);
     expect(ev(r, { type: "event_active", id: "evt.spring.bloom_01", memory: true })).toBe(true);
@@ -184,7 +184,7 @@ describe("koşul dili: durum tipleri", () => {
   it("flag, day_phase, weather, season", () => {
     let r = base();
     expect(ev(r, { type: "flag", key: "tut.first_place" })).toBe(false);
-    expect(ev(r, { type: "weather", kind: "clear" })).toBe(false); // dal yoksa false
+    expect(ev(r, { type: "weather", kind: "clear" })).toBe(false); // false if the branch is missing
     expect(ev(r, { type: "season", season: "spring" })).toBe(false);
     expect(dayPhaseOf(r)).toBe("sunrise");
     r = {

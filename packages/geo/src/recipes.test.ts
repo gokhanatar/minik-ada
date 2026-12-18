@@ -9,7 +9,7 @@ const entries = Object.entries(mods)
   .map(([path, recipe]) => ({ path, recipe, file: path.split("/").pop()!.replace(/\.geo\.ts$/, ""), source: sources[path] ?? "" }))
   .sort((a, b) => a.file.localeCompare(b.file));
 
-// Hasat Şenliği (docs/28 §3.5) 13 + İP-16 dekor dalgası; 1.0 kataloğu 180 dekor + koleksiyon tamamlayan 13 (docs/52 §3.1).
+// Harvest Festival (docs/28 §3.5) 13 + the İP-16 decor wave; the 1.0 catalog is 180 decor items + 13 that complete collections (docs/52 §3.1).
 const EXPECTED = [
   "deco.bridge.rope_bridge_01",
   "deco.bridge.stone_bridge_01",

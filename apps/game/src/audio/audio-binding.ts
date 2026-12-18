@@ -2,8 +2,8 @@ import { AudioDirector, AudioEngine, fromSaveVolume, MusicPlayer, PHASES, sameVo
 import type { DomainEvent, Log, Store } from "@minik/core";
 
 /**
- * Ses bağlama (docs/34 §3.1): core olay yolunu AudioDirector'a, ayarları motora bağlar.
- * core sesi bilmez; burası yalnız dinler. Yeniden oynatma kökenli olaylar sessizdir.
+ * Audio binding (docs/34 §3.1): connects the core event bus to the AudioDirector and the settings to the engine.
+ * core knows nothing about audio; this module only listens. Replay-origin events are silent.
  */
 
 export interface AudioDeps {
@@ -51,8 +51,8 @@ export function mountAudio({ store, content, log, doc = document }: AudioDeps): 
     () => performance.now() / 1000,
   );
 
-  // Olaylar işlem (tx) başına toplanır: onCommit olaylardan hemen önce gelir; yeniden
-  // oynatmada onCommit çağrılmaz, o olaylar "replay" kökenli olduğundan zaten sessizdir.
+  // Events are collected per transaction (tx): onCommit arrives right before the events; during
+  // replay onCommit is not called, and those events are silent anyway because their origin is "replay".
   let pending: PendingTx | null = null;
   let history: HistoryDir = null;
   let scheduled = false;
@@ -82,7 +82,7 @@ export function mountAudio({ store, content, log, doc = document }: AudioDeps): 
   });
   music.start();
 
-  // Ayarlara uyum: ses düzeyleri değişince motor ve müzik çalıcı güncellenir.
+  // Follow settings: when volume levels change, the engine and the music player are updated.
   const offState = store.subscribe((s) => {
     const v = fromSaveVolume(s.root.player.settings.volume);
     if (!sameVolume(v, volume)) {
@@ -90,7 +90,7 @@ export function mountAudio({ store, content, log, doc = document }: AudioDeps): 
       engine.setVolume(v);
       music.refresh();
     }
-    // Evre `world.sync`'in yazdığı anlık durumdan (doğal akış + Gök Kadranı).
+    // Phase comes from the snapshot written by `world.sync` (natural flow + Sky Dial).
     music.setContext({ phase: phaseOf((s.root.world as { dayPhase?: string }).dayPhase ?? s.root.meta.clock.phaseOverride) });
   });
 

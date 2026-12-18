@@ -2,14 +2,14 @@ import type { SocketEdge } from "@minik/schema";
 import { cellsOf, partContact, type PartGeom } from "./geom";
 
 /**
- * Bağlantı grafı ve destek (docs/15 §3.8–3.9). Düğüm: parça veya modül örneği; kenar: soket
- * eşleşmesi (saklanır) veya geometrik temas (türetilir). Kökler: zemine değenler ve
- * `selfSupported` parçalar. Destek bileşen düzeyindedir: bir bağlı bileşen kök içeriyorsa
- * tüm üyeleri desteklidir (BFS(kökler) ile aynı sonuç).
+ * Connection graph and support (docs/15 §3.8–3.9). Node: part or module instance; edge: socket
+ * match (stored) or geometric contact (derived). Roots: parts touching the ground and
+ * `selfSupported` parts. Support is at component level: if a connected component contains a root,
+ * all its members are supported (same result as BFS(roots)).
  *
- * Artımlı güncelleme yalnızca değişen parçaların komşularını ve dokunulan bileşenleri
- * yeniden gezer; kopya-yazma (copy-on-write) ile eski graf bozulmaz (reddedilen işlem
- * önbelleği kirletmez). Değişmez: artımlı = sıfırdan kurulan (özellik testi).
+ * Incremental updates revisit only the neighbors of changed parts and the touched components;
+ * copy-on-write keeps the old graph intact (a rejected transaction does not pollute
+ * the cache). Invariant: incremental = built from scratch (property test).
  */
 
 export interface SupportGraph {
@@ -43,8 +43,8 @@ function sockMap(edges: readonly SocketEdge[], geoms: ReadonlyMap<number, PartGe
 }
 
 /**
- * Grafı günceller: `removed` parçaları çıkarır, `changed` (eklenen veya geometrisi değişen)
- * parçaları yeniden yerleştirir, soket kenarlarını `edges` ile değiştirir.
+ * Updates the graph: removes `removed` parts, re-inserts `changed` parts (added or with changed geometry),
+ * replaces socket edges with `edges`.
  */
 export function updateGraph(g: SupportGraph, removed: readonly number[], changed: readonly PartGeom[], edges: readonly SocketEdge[]): SupportGraph {
   const geoms = new Map(g.geoms);
@@ -147,7 +147,7 @@ export function updateGraph(g: SupportGraph, removed: readonly number[], changed
   return { geoms, contact, sock, grid, supported, edges: [...edges] };
 }
 
-/** Tam yeniden kurma (yükleme, içe aktarma, doğrulama). */
+/** Full rebuild (load, import, validation). */
 export function buildGraph(geoms: readonly PartGeom[], edges: readonly SocketEdge[]): SupportGraph {
   return updateGraph(EMPTY_GRAPH, [], geoms, edges);
 }
@@ -157,7 +157,7 @@ export function degree(g: SupportGraph, pid: number): number {
   return s.size;
 }
 
-/** derece 0 -> FLOATING, derece >= 1 ama köke yol yok -> UNSUPPORTED (docs/15 §3.6). */
+/** degree 0 -> FLOATING, degree >= 1 but no path to a root -> UNSUPPORTED (docs/15 §3.6). */
 export function statusOf(g: SupportGraph, pid: number): SupportStatus {
   if (g.supported.has(pid)) return "OK";
   return degree(g, pid) === 0 ? "FLOATING" : "UNSUPPORTED";
@@ -182,7 +182,7 @@ export function summarize(g: SupportGraph): SupportSummary {
   return { grounded, unsupported, floating };
 }
 
-/** Karşılaştırma için kanonik özet (özellik testleri: artımlı = sıfırdan). */
+/** Canonical digest for comparison (property tests: incremental = from scratch). */
 export function graphSignature(g: SupportGraph): string {
   const pairs = (m: ReadonlyMap<number, ReadonlySet<number>>) =>
     [...m.entries()]

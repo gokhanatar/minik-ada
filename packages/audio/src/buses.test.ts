@@ -21,7 +21,7 @@ describe("veri yolu düzeyleri", () => {
     const v = { master: 50, levels: { ...DEFAULT_LEVELS, build: 100 }, mono: false };
     expect(busGain(v, "build")).toBeCloseTo(0.25, 10);
     expect(busGain(v, "build", -6)).toBeCloseTo(0.25 * dbToGain(-6), 10);
-    // Kısma yalnız aşağı yönlüdür.
+    // Ducking only ever lowers the gain.
     expect(busGain(v, "build", 6)).toBeCloseTo(0.25, 10);
     expect(busGain({ ...v, master: 0 }, "music")).toBe(0);
   });

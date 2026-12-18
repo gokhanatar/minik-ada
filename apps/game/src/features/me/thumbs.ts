@@ -12,10 +12,10 @@ import { compileOutfit, idle, restPose, type OutfitInput, type Slot } from "@min
 import { CharacterView, createPaletteMaterial } from "@minik/render";
 
 /**
- * Gardırop küçük resim fırını (docs/13 §3.13 adım 9, docs/66 İP-05): ana sahneye dokunmayan ayrı
- * önizleme sahnesi + kendi kamerası; karakter derlenir, slota göre kamera odaklanır, hedef dokuya
- * çizilip PNG adresine çevrilir. Kuyruk kare kancasından tek tek işlenir (aynı anda bir çekim).
- * Sahne ana döngüde çizilmez; yalnızca çekim anında render hedefine çizilir.
+ * Wardrobe thumbnail baker (docs/13 §3.13 step 9, docs/66 İP-05): a separate preview scene that does not touch the main scene,
+ * plus its own camera; the character is assembled, the camera focuses by slot, and it is drawn to the target texture
+ * and converted to a PNG URL. The queue is processed one at a time from the frame hook (one capture at a time).
+ * The scene is not drawn in the main loop; it is drawn to the render target only at capture time.
  */
 
 export type Focus = "head" | "torso" | "legs" | "feet" | "wrist" | "full";
@@ -42,7 +42,7 @@ export function focusOf(slot: Slot | "full"): Focus {
   }
 }
 
-/** Odak bölgesi: merkez yüksekliği ve kare kenarı, boy oranı olarak. */
+/** Focus region: center height and square edge, as a ratio of height. */
 const FRAME: Readonly<Record<Focus, readonly [number, number]>> = {
   head: [0.84, 0.42],
   torso: [0.6, 0.56],
@@ -74,7 +74,7 @@ export class ThumbBaker {
     private readonly engine: AbstractEngine,
     private readonly onError: (key: string, err: string) => void = () => {},
   ) {
-    // Yeni sahne "son kurulan sahne" olur; sahnesiz kurulan nesneler ana sahneye gitsin diye geri alınır.
+    // The new scene becomes the "last created scene"; it is reverted so objects created without a scene go to the main scene.
     const main = EngineStore.LastCreatedScene;
     this.scene = new Scene(engine, { virtual: true });
     if (main) EngineStore._LastCreatedScene = main;
@@ -102,7 +102,7 @@ export class ThumbBaker {
     return this.urls.has(key) || this.queued.has(key);
   }
 
-  /** Kuyruğa ekler; `front` = hemen görünen (ayna) önce çekilir. */
+  /** Adds to the queue; `front` = the immediately visible one (mirror) is captured first. */
   request(key: string, input: OutfitInput, focus: Focus, px: number, front = false): void {
     if (this.has(key) || this.disposed) return;
     this.queued.add(key);
@@ -120,7 +120,7 @@ export class ThumbBaker {
     return this.queue.length + (this.busy ? 1 : 0);
   }
 
-  /** Kare kancası: boşsa sıradaki çekimi başlatır. */
+  /** Frame hook: if idle, starts the next capture. */
   pump(): void {
     if (this.busy || this.disposed) return;
     const job = this.queue.shift();
@@ -142,7 +142,7 @@ export class ThumbBaker {
     const mesh = compileOutfit(job.input);
     this.view.setMesh(mesh);
     this.view.applyPose(idle(0, 0, restPose()));
-    // Boy: bind pozunda en yüksek köşe (ab -> m) + ayakkabı tabanı.
+    // Height: the highest vertex in bind pose (ab -> m) + shoe sole.
     let top = 0;
     for (let i = 1; i < mesh.positions.length; i += 3) top = Math.max(top, mesh.positions[i]!);
     const h = (top + mesh.rootLift) / 256;

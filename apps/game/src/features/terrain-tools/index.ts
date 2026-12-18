@@ -4,13 +4,13 @@ import { brushCells, clampSize, dominantSkip, lineCells, rayGround, rejectSkip, 
 import { BrushPreview } from "./preview";
 
 /**
- * Arazi araçları (docs/17 §3.6, docs/66 İP-13): HUD düğmesi araç modunu açar; kaplama paneli
- * (`terrain`) aracı, fırça boyutunu ve boyayı seçer. Modda tek parmak sürükleme fırçadır (darbe
- * bitince tek `terrain.*` komutu = tek geri al), iki parmak kamerayı kaydırır/yakınlaştırır.
- * Girdi kanvas olayları pencere yakalama evresinde alınır; yerleştirme denetleyicisine dokunulmaz.
+ * Terrain tools (docs/17 §3.6, docs/66 İP-13): a HUD button opens tool mode; the overlay panel
+ * (`terrain`) chooses the tool, brush size and paint. In this mode a one-finger drag is the brush (one
+ * `terrain.*` command when the stroke ends = one undo), two fingers pan/zoom the camera.
+ * Input canvas events are taken in the window capture phase; the placement controller is not touched.
  */
 
-/** Taban boyalarının arayüz renkleri (PAINT_BASE_IDS sırası). */
+/** UI colors of the base paints (PAINT_BASE_IDS order). */
 const PAINT_COLORS = ["#95D68F", "#C7E07E", "#F3DFA8", "#B0886A", "#9A938A", "#CFC8BD", "#5FB066", "#F1F5FB"];
 const PAINT_KEYS = ["grass", "drygrass", "sand", "soil", "rock", "gravel", "moss", "snow"];
 
@@ -104,7 +104,7 @@ function mountTerrainTools(ctx: GameContext): void {
     ctx.log.event("terrain", "tool_mode", { on: false });
   };
 
-  // --- Girdi ---
+  // --- Input ---
   const owned = new Map<number, { x: number; y: number }>();
   let two: { d: number; mx: number; my: number } | null = null;
 
@@ -146,7 +146,7 @@ function mountTerrainTools(ctx: GameContext): void {
     }
     const cmd = strokeCommand(tool, s.cells, { paint, firstLevel });
     if (!cmd) return;
-    // Geliştirme derlemesinde kilitli araç da denenebilir (çekirdek kapısı yalnızca oyuncu kökeninde).
+    // In the development build a locked tool can be tried too (the core gate applies only to the player origin).
     const r = ctx.store.dispatch(cmd, ctx.dev && level() < toolNeed(tool) ? "debug" : "player");
     if (r.ok) {
       const ch = r.events.find((e) => e.type === "terrain.changed")?.data as { skipped?: { code: string; cells: [number, number][] }[] } | undefined;
@@ -171,7 +171,7 @@ function mountTerrainTools(ctx: GameContext): void {
     try {
       ctx.canvas.setPointerCapture?.(e.pointerId);
     } catch {
-      // Yakalama desteklenmiyorsa olaylar pencereden yine gelir.
+      // If pointer capture is not supported, events still arrive from the window.
     }
     const p = local(e);
     owned.set(e.pointerId, p);
@@ -179,7 +179,7 @@ function mountTerrainTools(ctx: GameContext): void {
       strokeId = e.pointerId;
       beginStroke(p);
     } else if (owned.size === 2) {
-      // İkinci parmak: darbe iptal, iki parmak kamera.
+      // Second finger: cancel the stroke, two-finger camera.
       endStroke(false);
       const [a, b] = [...owned.values()] as [{ x: number; y: number }, { x: number; y: number }];
       two = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
@@ -223,7 +223,7 @@ function mountTerrainTools(ctx: GameContext): void {
   window.addEventListener("pointerup", onUp, opts);
   window.addEventListener("pointercancel", onUp, opts);
 
-  // HUD düğmesi: boya aracı açılınca (AS 9) belirir.
+  // HUD button: appears once the paint tool unlocks (AS 9).
   let slotOff: (() => void) | null = null;
   const syncSlot = () => {
     const show = ctx.dev || level() >= toolNeed("paint");
@@ -240,7 +240,7 @@ function mountTerrainTools(ctx: GameContext): void {
   });
   const offUi = ctx.ui.onEvent((ev) => {
     if (ev.type === "panel.closed" && ev.id === "terrain") leave();
-    // Bina eylem şeridinden (features/buildings/actions.ts) arazi fırçasına geçiş.
+    // Switch to the terrain brush from the building action strip (features/buildings/actions.ts).
     if (ev.type === "custom" && ev.name === "terrain.enter") enter();
   });
   const offFrame = ctx.loop.onFrame((dt) => preview.update(dt));
@@ -256,7 +256,7 @@ function mountTerrainTools(ctx: GameContext): void {
     () => slotOff?.(),
     () => preview.dispose(),
   ];
-  // Geliştirici/test kancası: modu kodla aç.
+  // Developer/test hook: open the mode from code.
   (window as unknown as Record<string, unknown>)["__minikTerrain"] = { enter, port, strokeAt: (cells: [number, number][]) => ctx.store.dispatch(strokeCommand(tool, cells, { paint, firstLevel: 0 })!, "player") };
 }
 

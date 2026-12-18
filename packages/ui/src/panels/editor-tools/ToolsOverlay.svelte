@@ -5,9 +5,9 @@
   import ToolGlyph from "./ToolGlyph.svelte";
   import { INSTANT_TOOLS, MASTER_TOOLS, MOTIONS_ALL, PATTERN_KINDS, STEPS, YAW_STEPS, toolsOfTier, type Axis, type ListItem, type ToolId, type ToolsPort, type ToolsView } from "./model";
 
-  // Serbest ve Usta araçları (docs/14 §3.3-3.10, docs/66 İP-11): sağ kenarda küçük, kaydırmalı, katlanabilir
-  // bir sütun ve tek seferde tek açılan küçük sayfa. Yazısız: her anlam piktogramdadır, etiketler aria-label'dır.
-  // Kolay kademede yalnızca kademe anahtarı görünür; ileri araçlar Serbest/Usta'dadır, Usta çekmecesi yalnızca Usta'da.
+  // Free and Master tools (docs/14 §3.3-3.10, docs/66 İP-11): a small, scrollable, collapsible column on the right
+  // edge and a small page, one open at a time. Text-free: all meaning is in the pictogram, labels are aria-labels.
+  // At the Easy tier only the tier switch is visible; advanced tools are in Free/Master, the Master drawer only in Master.
   let { tools, folded }: { tools: ToolsPort; folded: boolean } = $props();
   const m = useModel();
   let view = $state.raw<ToolsView | null>(null);
@@ -16,7 +16,7 @@
 
   $effect(() => tools.subscribe((v) => (view = v)));
 
-  // Kademe düşünce açık sayfa/çekmece kapanır (görünmeyen araç açık kalmaz).
+  // When the tier drops, the open page/drawer closes (no invisible tool stays open).
   $effect(() => {
     const t = view?.tier;
     if (t === "easy") sheet = null;
@@ -32,7 +32,7 @@
   function press(id: ToolId) {
     if (!view) return;
     if (INSTANT_TOOLS.includes(id)) {
-      // Seçili parça yokken çoğaltılacak bir şey yok: düğme uykuda ("olmadı" geri bildirimi verir).
+      // With no part selected there is nothing to duplicate: the button sleeps (gives "nope" feedback).
       if (ready) tools.duplicate();
       return;
     }
@@ -346,7 +346,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none !important;
-    /* Sağ üst sütun (fikir, Bitir, Geri dön) etiketli büyür: araç sütunu etiket yüksekliği kadar aşağıdan başlar. */
+    /* The top-right column (idea, Finish, Back) grows with labels: the tool column starts lower by the label height. */
     --tz-top: calc(max(12px, env(safe-area-inset-top)) + 200px + 2 * 1.3 * 13px * var(--ts, 1));
   }
   .col {

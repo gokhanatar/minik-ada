@@ -8,12 +8,12 @@ import { fundStore, loadRepoContent, TEST_PLAYER } from "./content-fixture";
 import { FakeServer, FakeSyncService, HISTORY_KEEP } from "./fake-server";
 
 /**
- * Senkron ve ziyaret yükü sözleşme testleri (docs/40 §6 SYN-Cxx, plan §7.10). Sahte sunucu
- * gerçek arka ucun yerine geçer; 1.5'te aynı testler gerçek uygulamaya karşı koşar.
+ * Sync and visit payload contract tests (docs/40 §6 SYN-Cxx, plan §7.10). The fake server
+ * stands in for the real backend; in 1.5 the same tests run against the real implementation.
  */
 
 let content: ContentDb;
-// İçerik derlemesi yük altında 10 sn'yi aşabilir.
+// Content compilation can exceed 10 s under load.
 beforeAll(() => {
   content = loadRepoContent();
 }, 120_000);
@@ -47,7 +47,7 @@ class Device {
     return this.store.getRoot();
   }
 
-  /** Yerel ilerleme: para + adaya bir sandık (ada farkı görünsün). */
+  /** Local progress: currency + one chest on the island (so the island diff is visible). */
   change(): void {
     fundStore(this.store, 10);
     const x = -120 + 16 * (this.placed % 15);
@@ -93,7 +93,7 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
     const ins = server.inspect(TEST_PLAYER);
     expect(ins.current?.meta.seq).toBe(a.root.meta.seq);
     expect(ins.history.length).toBeLessThanOrEqual(HISTORY_KEEP);
-    // Değişiklik yoksa yeniden itme yok.
+    // No change -> no re-push.
     expect(await a.sync.syncNow("background")).toEqual({ ok: true, value: { status: "up_to_date" } });
   });
 
@@ -105,7 +105,7 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
     expect(await b.sync.syncNow("launch")).toEqual({ ok: true, value: { status: "pulled" } });
     expect(island(b.root)).toEqual(island(a.root));
     expect(b.root.meta.deviceId).toBe(DEV_B);
-    expect(b.sync.backups).toHaveLength(1); // çekme öncesi otomatik yedek
+    expect(b.sync.backups).toHaveLength(1); // automatic backup before pull
     expect((await b.sync.syncNow("interval")).ok && b.sync.getState()).toBe("idle");
     expect(await b.sync.syncNow("interval")).toEqual({ ok: true, value: { status: "up_to_date" } });
     expect(await a.sync.syncNow("interval")).toEqual({ ok: true, value: { status: "up_to_date" } });
@@ -129,10 +129,10 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
     expect(c.local.device).toBe("this");
     expect(c.remote.device).toBe("other");
     expect(compareVectors(c.local.meta.vv, c.remote.meta.vv)).toBe("concurrent");
-    // Uzak sürüm ziyaret modunda gezilebilir.
+    // The remote version can be browsed in visit mode.
     const p = await b.sync.previewRemote();
     expect(p.ok && encodePayload(p.value.snapshot)).toEqual(island(a.root));
-    // Çatışmadayken senkron durur.
+    // Sync stops while in conflict.
     expect(await b.sync.syncNow("interval")).toEqual({ ok: true, value: { status: "conflict" } });
   });
 
@@ -159,7 +159,7 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
     expect(ins.current!.meta.deviceId).toBe(DEV_B);
     expect(ins.conflict.some((s) => s.meta.deviceId === DEV_A)).toBe(true);
     expect(compareVectors(ins.current!.meta.vv, aVv)).toBe("ahead");
-    // A bir sonraki senkronda B'nin adasını çeker.
+    // On its next sync, A pulls B's island.
     expect(await a.sync.syncNow("launch")).toEqual({ ok: true, value: { status: "pulled" } });
     expect(island(a.root)).toEqual(island(b.root));
   });
@@ -241,7 +241,7 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
     a.change();
     await a.sync.syncNow("manual");
     const r = a.root;
-    // Aynı deviceId ile eski bir yedekten dönmüş cihaz (OS yedeği yanlış yapılandırması).
+    // A device restored from an old backup with the same deviceId (OS backup misconfiguration).
     a.store = new Store(createRegistry(), { ...r, meta: { ...r.meta, seq: 1, sync: { ...r.meta.sync, lastUploadedSeq: null } } }, { content });
     const res = await a.sync.syncNow("launch");
     expect(res.ok === false && res.error.code).toBe("denied");
@@ -270,7 +270,7 @@ describe("SyncService sözleşmesi: sahte sunucu", () => {
             lastVv = { ...cur.meta.vv };
           }
         }
-        // A'nın ittiği her anlık görüntü: current, geçmiş veya conflict/'ta ya da sonraki bir sürümün atası.
+        // Every snapshot A pushed is in current, history or conflict/, or is the ancestor of a later version.
         const ins = server.inspect(TEST_PLAYER);
         for (const seq of pushedByA) {
           const kept = [ins.current, ...ins.history, ...ins.conflict].some((x) => x && (x.meta.vv[DEV_A] ?? 0) >= seq);

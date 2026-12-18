@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tropik hamak: iki ahşap direk, aralarında iplerle gerili sarkık kumaş yatak.
+// Tropical hammock: two wooden posts with a sagging fabric bed strung between them on ropes.
 export default defineRecipe({
   id: "deco.seat.tropical_hammock_01",
   kitVer: 1,

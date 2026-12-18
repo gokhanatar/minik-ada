@@ -4,15 +4,15 @@ import { coinCount, flightAt, makeFlights, type Flight } from "./fly";
 import { waysFor } from "./ways";
 
 /**
- * Ekonomi yardımı (docs/24): (1) eksik kaynak/paraya dokununca "nereden bulunur" balonu için
- * içerikten yol listesi sağlar (UI paketine `registerEconomyHelp`); (2) `economy.granted`
- * (Sikke/İlham) anında HUD göstergesine uçan para animasyonu ve iniş sesi. Kare kancası
- * kullanır; zamanlayıcı yok.
+ * Economy help (docs/24): (1) when a missing resource/currency is tapped, provides the list of ways from content
+ * for the "where to find it" bubble (`registerEconomyHelp` in the UI package); (2) on `economy.granted`
+ * (Coins/Inspiration), a money animation flying to the HUD indicator plus a landing sound. Uses the frame hook;
+ * no timers.
  */
 
 const MAX_LIVE = 24;
 const SVG_NS = "http://www.w3.org/2000/svg";
-/** İşlemin olay grubunda bunlar varsa "kazanç" değil iade/yerleştirme sayılır. */
+/** If the transaction's event group contains these, it counts as a refund/placement, not a "gain". */
 const NOT_EARNING = new Set(["island.objectPlaced", "island.objectsMoved", "island.objectsRemoved"]);
 
 interface Sprite {
@@ -91,8 +91,8 @@ function mount(ctx: GameContext): void {
     }
   };
 
-  // Olaylar işlem başına toplanır (ses bağlamasıyla aynı desen): geri al/yinele, yerleştirme ve
-  // kaldırma iadeleri kazanç sayılmaz; yeniden oynatma sessizdir.
+  // Events are collected per transaction (same pattern as the audio binding): undo/redo, placement and
+  // removal refunds do not count as gains; replay is silent.
   let history = false;
   let pending: { origin: string; grants: Array<[string, number]>; skip: boolean } | null = null;
   let scheduled = false;

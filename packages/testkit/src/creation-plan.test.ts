@@ -19,8 +19,8 @@ import { describe, expect, it } from "vitest";
 import { loadRepoContent } from "./content-fixture";
 
 /**
- * Yaratım + plan entegrasyonu (docs/14 §3.18, docs/30): gerçek parça içeriği henüz yok, bu
- * yüzden sahte parça tanımları kullanılır. Kural dosyası (socket-compat.json) gerçek içerikten.
+ * Creation + Blueprint integration (docs/14 §3.18, docs/30): there is no real part content yet, so
+ * fake part definitions are used. The rules file (socket-compat.json) comes from real content.
  */
 
 const box = (min: number[], size: number[]) => ({ min, size });
@@ -80,7 +80,7 @@ const newCreation = (s: Store, maxParts = 150) => {
 };
 const add = (s: Store, creation: number, ref: string, pos: number[], extra: Record<string, unknown> = {}) => must(s.dispatch({ type: "creation.addPart", payload: { creation, ref, pos, yaw: 0, ...extra } }));
 
-/** 150 parçalı kale: 8x8 zemin + iki kat duvar + kule, renkli ve gruplu. */
+/** A 150-part castle: 8x8 floor + two stories of walls + a tower, colored and grouped. */
 function buildCastle(s: Store): number {
   const id = newCreation(s, 150);
   let n = 0;

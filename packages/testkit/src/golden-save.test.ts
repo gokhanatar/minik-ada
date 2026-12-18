@@ -8,10 +8,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
 /**
- * Altın kayıt dosyaları (docs/39 §3.13, docs/41): saveVersion 1 için sürüme göre dondurulmuş örnekler.
- * Dosyalar sürüm kontrolündedir; kod değişse de eski bayt dizisi açılmalı ve aynı baytlara geri yazılmalı.
- * Şema bilerek değişirse (saveVersion artar) bu dosyalar DEĞİŞTİRİLMEZ: yeni sürüm için yeni altın dosya
- * eklenir ve migrasyon testi eskisini yenisine çevirir. Yalnızca v1 dosyalarını yeniden üretmek gerekirse:
+ * Golden save files (docs/39 §3.13, docs/41): samples frozen per version for saveVersion 1.
+ * The files are under version control; even when the code changes, the old byte sequence must load and write back to the same bytes.
+ * If the schema changes on purpose (saveVersion goes up) these files are NOT changed: a new golden file is added for the
+ * new version and the migration test converts the old one into the new one. If only the v1 files need regenerating:
  * `MINIK_GOLDEN_REGEN=1 npx vitest run packages/testkit/src/golden-save`.
  */
 
@@ -25,7 +25,7 @@ beforeAll(() => {
   content = loadRepoContent();
 }, 120_000);
 
-/** Belirleyici örnek profil: birkaç dekor, ada adı değil, sabit tohum. */
+/** Deterministic sample profile: a few decor items, no island name, fixed seed. */
 function goldenStore(): Store {
   const s = newGameStore(content);
   fundStore(s, 200);
@@ -82,7 +82,7 @@ describe("altın kayıt v1 (.sav)", () => {
   it("v1 -> hedef sürüm göçü kimliktir; ileride v2 göçü bu dosyadan başlar", () => {
     const r = readSnapshot(bytes(), SAVE_VERSION);
     if (r.kind !== "ok") throw new Error(r.kind);
-    // Hedef sürüm 1 iken göç zinciri boştur; sürüm artınca bu satır eski dosyanın göçünü sınar.
+    // While the target version is 1 the migration chain is empty; once the version goes up this line tests the old file's migration.
     const migrated = migrate(r.payload, 1, undefined, 1);
     expect(migrated).toEqual(r.payload);
     expect(SaveRoot.safeParse(migrated).success).toBe(true);

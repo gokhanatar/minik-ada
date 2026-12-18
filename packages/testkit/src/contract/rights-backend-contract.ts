@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { expectFail, onboard, requestId, type Actor, type WireHarness } from "./wire-harness";
 
 /**
- * Veri hakları sözleşmesi (docs/33 §3.12, docs/42, uyum C-04/C-05, B3): ebeveyn alanı "veriyi incele" (`dataSummary`),
- * "dışa aktar" (`exportData`), "çevrim içini durdur" (`consentRevoke`), "hesabı sil" (`accountDelete` + `deletionCancel`).
- * Aynı senaryolar sahte sunucuya, Firebase bağdaştırıcısına ve emülatöre koşar.
+ * Data rights contract (docs/33 §3.12, docs/42, compliance C-04/C-05, B3): parent area "review data" (`dataSummary`),
+ * "export" (`exportData`), "stop online" (`consentRevoke`), "delete account" (`accountDelete` + `deletionCancel`).
+ * The same scenarios run against the fake server, the Firebase adapter and the emulator.
  */
 
 async function befriend(a: Actor, b: Actor): Promise<void> {
@@ -37,7 +37,7 @@ export function rightsBackendContract(name: string, make: () => Promise<WireHarn
       expect(forA.counts).toMatchObject({ friends: 1, stickersReceived: 1, visitsMade: 0, reportsFiled: 0 });
       const forB = DataSummaryResponse.parse(await b.call("dataSummary", {}));
       expect(forB.counts).toMatchObject({ friends: 1, visitsMade: 1, reportsFiled: 1, stickersReceived: 0 });
-      // Özet yalnızca sahibi içindir; etkin profil olmadan açılmaz.
+      // The summary is for the owner only; it does not open without an active profile.
       const g = await h.guest();
       await expectFail(g.call("dataSummary", {}), "permission-denied", "no_active_profile");
       await expectFail(a.call("dataSummary", { x: 1 }), "invalid-argument", "bad_request");
@@ -53,7 +53,7 @@ export function rightsBackendContract(name: string, make: () => Promise<WireHarn
       expect(ExportDataResponse.parse(await a.guest.call("exportData", { requestId: r1 }))).toEqual(first);
       ExportDataResponse.parse(await a.guest.call("exportData", { requestId: requestId("ex") }));
       await expectFail(a.guest.call("exportData", { requestId: requestId("ex") }), "resource-exhausted", "rate_limited");
-      // Yeniden denemeler (aynı requestId) kota dolsa bile ilk sonucu verir.
+      // Retries (same requestId) return the first result even when the quota is full.
       expect(ExportDataResponse.parse(await a.guest.call("exportData", { requestId: r1 }))).toEqual(first);
       await expectFail(a.guest.call("exportData", {}), "invalid-argument", "bad_request_id");
       await expectFail(a.guest.call("exportData", { requestId: "x" }), "invalid-argument", "bad_request_id");
@@ -71,7 +71,7 @@ export function rightsBackendContract(name: string, make: () => Promise<WireHarn
       await expectFail(a.call("visitRecord", { hostId: randomUUID(), snapshotVer: 1 }), "permission-denied", "consent_required");
       expect(DataSummaryResponse.parse(await a.call("dataSummary", {})).consent).toMatchObject({ state: "revoked" });
       ExportDataResponse.parse(await a.guest.call("exportData", { requestId: requestId("ex") }));
-      // Sunucu belgeleri korunur: onay yeniden verilirse (yeni ebeveyn izni) hesap kaldığı yerden sürer.
+      // Server documents are kept: if consent is granted again (new parental permission) the account resumes where it left off.
       await a.guest.grantConsent(a.playerId, { friendsVisit: true });
       expect(ConsentGetResponse.parse(await a.call("consentGet", { playerId: a.playerId }))).toMatchObject({ state: "granted" });
     });
@@ -85,19 +85,19 @@ export function rightsBackendContract(name: string, make: () => Promise<WireHarn
       const del = AccountDeleteResponse.parse(await a.guest.call("accountDelete", { requestId: rid }));
       expect(del.requestId).toBe(rid);
       expect(del.executeAfter).toBeGreaterThan(0);
-      // Yeniden istek (başka requestId) pencereyi uzatmaz: ilk istek döner.
+      // A repeat request (different requestId) does not extend the window: the first request is returned.
       expect(AccountDeleteResponse.parse(await a.guest.call("accountDelete", { requestId: requestId("del") }))).toEqual(del);
-      // Bekleyen silme: profil artık etkin sayılmaz (başkalarına da kullanılamaz).
+      // Pending deletion: the profile no longer counts as active (it cannot be used by others either).
       await expectFail(a.call("pairingCreate", {}), "permission-denied", "not_owner");
       await expectFail(a.call("dataSummary", {}), "permission-denied", "not_owner");
-      // Geri alma: yalnız sahibi ve doğru istek; yanlış kimlik reddedilir.
+      // Cancel: only the owner and the right request; a wrong ID is rejected.
       await expectFail(a.guest.call("deletionCancel", { requestId: requestId("zz") }), "invalid-argument", "invalid");
       await expectFail(b.guest.call("deletionCancel", { requestId: rid }), "invalid-argument", "invalid");
       await expectFail(a.guest.call("deletionCancel", {}), "invalid-argument", "bad_request");
       expect(await a.guest.call("deletionCancel", { requestId: rid })).toEqual({ ok: true });
       await expectFail(a.guest.call("deletionCancel", { requestId: rid }), "invalid-argument", "invalid");
       PairingCreateResponse.parse(await a.call("pairingCreate", {}));
-      // Biçim dışı istek.
+      // Malformed request.
       await expectFail(a.guest.call("accountDelete", {}), "invalid-argument", "bad_request_id");
       await expectFail(a.guest.call("accountDelete", { requestId: requestId("del"), playerId: a.playerId }), "invalid-argument", "bad_request");
     });

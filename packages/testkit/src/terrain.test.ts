@@ -46,14 +46,14 @@ describe("arazi + yerleştirme (gerçek içerik)", () => {
   it("engebeli zemin FLOATING GROUND_UNEVEN; düzle düzeltmesi geçerli ve tek toplu komutla uygulanır", () => {
     const s = newGameStore(content);
     fundStore(s);
-    // Bank 2x1: (0, y, 8) konumunda (-1,0) ve (0,0) hücreleri.
+    // Bench 2x1: cells (-1,0) and (0,0) at position (0, y, 8).
     setLevel(s, [[0, 0]], 1);
     const v = check(s, "deco.seat.bench_01", [0, 0, 8]);
     expect(v.status).toBe("FLOATING");
     expect(v.reasons.map((r) => r.code)).toContain("GROUND_UNEVEN");
     const fix = v.fixes.find((f) => f.kind === "flatten");
     expect(fix).toBeDefined();
-    expect(fix!.terrain!.level).toBe(0); // eşitlikte alçak
+    expect(fix!.terrain!.level).toBe(0); // low on a tie
     const r = s.dispatch({
       type: "core.batch",
       payload: {
@@ -66,7 +66,7 @@ describe("arazi + yerleştirme (gerçek içerik)", () => {
     expect(r.ok).toBe(true);
     expect(terrainLevelAt(s.getRoot(), 0, 0)).toBe(0);
     expect(s.getRoot().islands[0]!.objects).toHaveLength(1);
-    // Tek geri al adımı ikisini birden geri alır.
+    // A single undo step reverts both.
     s.dispatch({ type: "history.undo", payload: { stack: "island" } });
     expect(s.getRoot().islands[0]!.objects).toHaveLength(0);
     expect(terrainLevelAt(s.getRoot(), 0, 0)).toBe(1);
@@ -77,11 +77,11 @@ describe("arazi + yerleştirme (gerçek içerik)", () => {
     fundStore(s);
     setLevel(s, [[-1, 0], [0, 0]], 2);
     setLevel(s, [[1, 0]], 0);
-    // Fıçı 1x1 hücre kesişiminde: 4 hücre (-1..0, -1..0) -> 2,2,0,0 -> eşitlikte alçak 0.
+    // Barrel at a 1x1 cell intersection: 4 cells (-1..0, -1..0) -> 2,2,0,0 -> low on a tie, 0.
     const v = check(s, "deco.prop.barrel_01", [0, 0, 0]);
     expect(v.reasons.map((r) => r.code)).toContain("GROUND_UNEVEN");
     expect(v.fixes.find((f) => f.kind === "flatten")?.terrain?.level).toBe(0);
-    // (0,0) hücresine (seviye 2) bir nesne koy: düzle onu değiştirmek zorunda -> öneri yok.
+    // Put an object on cell (0,0) (level 2): flattening would have to change it -> no suggestion.
     expect(s.dispatch({ type: "island.placeObject", payload: { ref: "deco.prop.crate_01", pos: [8, 16, 8], yaw: 0 } }).ok).toBe(true);
     const v2 = check(s, "deco.prop.barrel_01", [0, 0, 0]);
     expect(v2.fixes.find((f) => f.kind === "flatten")).toBeUndefined();
@@ -108,7 +108,7 @@ describe("arazi + yerleştirme (gerçek içerik)", () => {
     setLevel(s, cells, 3);
     const failures: string[] = [];
     for (const id of content.withPrefix("deco")) {
-      if (content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule === "water") continue; // su hücresine konur
+      if (content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule === "water") continue; // goes on a water cell
       const v = check(s, id, [0, 3 * TERRAIN_STEP_U, 0]);
       if (!["VALID", "WARNING"].includes(v.status)) failures.push(`${id}: ${v.status} ${v.reasons.map((r) => r.code).join(",")}`);
     }

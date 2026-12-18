@@ -17,7 +17,7 @@ const run = (s: Store, type: string, payload: unknown = {}) => {
 };
 const boot = (): Store => {
   const s = newFreshStore(content);
-  // Görev açılımları tepki kuralından gelir: ilk komuttan sonra öğretici başlar.
+  // Quest unlocks come from the reaction rule: the tutorial starts after the first command.
   run(s, "economy.grant", { id: "cur.soft.sikke_01", n: 10, reason: "test" });
   return s;
 };

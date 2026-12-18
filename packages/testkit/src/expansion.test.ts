@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Ada genişlemesi (docs/09) gerçek içerik ve `rules/parcels.json` ile. */
+/** Island expansion (docs/09) with real content and `rules/parcels.json`. */
 
 let content: ContentDb;
 let rules: expansion.ParcelRules;
@@ -33,7 +33,7 @@ function fund(s: Store, sikke = 5_000_000, res = 5_000): void {
   for (const id of ALL_RES) expect(s.dispatch({ type: "economy.grant", payload: { id, n: res, reason: "test" } }, "system").ok).toBe(true);
 }
 
-/** Bina durumunu doğrudan kurar (bina sistemi bu testin konusu değil). */
+/** Sets up building state directly (the building system is not the subject of this test). */
 function withBuildings(root: SaveRoot, list: [string, number][]): SaveRoot {
   let r = root;
   const rows: SaveRoot["buildings"] = [...r.buildings];
@@ -61,13 +61,13 @@ describe("maliyet tablosu", () => {
     let total = 0;
     rules.rows.forEach((r, n) => {
       expect(r.total).toBe(n + 5);
-      // Bağımsız denetim: kayan noktalı formül, aynı basamak kuralıyla.
+      // Independent check: the floating-point formula, with the same rounding rule.
       const raw = n <= 18 ? 200 * 1.35 ** n : 200 * 1.35 ** 18 * 1.15 ** (n - 18);
       const step = raw < 1000 ? 10 : raw < 10_000 ? 50 : raw < 100_000 ? 500 : 5000;
       const formula = Math.round(raw / step) * step;
       expect(roundedPow(200, 27, 20, n, [{ below: 1000, step: 10 }, { below: 10_000, step: 50 }, { below: 100_000, step: 500 }, { step: 5000 }], { from: 18, num: 23, den: 20 })).toBe(formula);
       if (overrides[String(n)] !== undefined) {
-        // Odun/taş bedeli Sikke'ye kaydırıldı: geçersiz kılma formülden yüksek.
+        // The wood/stone cost was shifted to Coins: the override is higher than the formula.
         expect(r.sikke).toBe(overrides[String(n)]);
         expect(r.sikke).toBeGreaterThan(formula);
       } else expect(r.sikke).toBe(formula);
@@ -125,7 +125,7 @@ describe("maliyet tablosu", () => {
     expect(check((d) => (d.discovery.cp = 1.5)).length).toBeGreaterThan(0);
     expect(check((d) => (d.field.min = -3.5)).length).toBeGreaterThan(0);
     expect(check((d) => (d.start[0] = [5, 5])).some((m) => m.includes("başlangıç"))).toBe(true);
-    // Halka toplamı tutsa da iç halka kenarında yalnızca 8 parsel var: 9 işaret sığmaz.
+    // Even if the ring total adds up, the inner ring edge has only 8 parcels: 9 markers do not fit.
     expect(check((d) => Object.assign(d.discovery.rings, { innerEdge: 9, innerCorner: 1, outer: 0 })).some((m) => m.includes("halka"))).toBe(true);
   });
 });
@@ -145,10 +145,10 @@ describe("parsel açma", () => {
     const root = s.getRoot();
     expect(root.islands[0]!.parcels.at(-1)).toMatchObject({ px: 1, pz: 0, order: 4 });
     expect(economyBalance(root, SIKKE)).toBe(before.sikke - 200);
-    expect(economyBalance(root, "res.raw.wood_01")).toBe(before.wood); // odun bedeli yok (parsel1b: odun isteklere kalır)
+    expect(economyBalance(root, "res.raw.wood_01")).toBe(before.wood); // no wood cost (parsel1b: wood is left for requests)
     expect(economyBalance(root, "res.raw.stone_01")).toBe(before.stone - 2);
     expect(economyBalance(root, "res.raw.fiber_01")).toBe(before.fiber - 2);
-    // Sıradaki açılışın fiyatı konuma değil sıraya bağlı: 270 + taş 3 + lif 2 (AS 6).
+    // The price of the next unlock depends on order, not position: 270 + stone 3 + fiber 2 (AS 6).
     expect(expansion.nextRow(root, rules)).toMatchObject({ total: 6, as: 6, sikke: 270 });
   });
 
@@ -254,7 +254,7 @@ function completeMilestone(s: Store, key: string): void {
   expect(s.dispatch({ type: "expansion.advance", payload: { key, step: 2 } }).ok).toBe(true);
 }
 
-/** 8 parsel açık kayıt (KT1 görünür). */
+/** A save with 8 parcels unlocked (KT1 visible). */
 function atEight(): Store {
   const s = newGameStore(content);
   fund(s);
@@ -373,7 +373,7 @@ describe("yerleştirme yeni parselde", () => {
     expect(unlock(s, 1, 0).ok).toBe(true);
     expect(validatePlacement(s.getRoot(), content, cand).status).toBe("VALID");
     expect(s.dispatch({ type: "island.placeObject", payload: { ref: cand.ref, pos: cand.transform.pos, yaw: 0 } }).ok).toBe(true);
-    // Hâlâ kapalı komşu parsel reddedilir.
+    // A neighboring parcel that is still locked is rejected.
     expect(validatePlacement(s.getRoot(), content, { ...cand, transform: { ...cand.transform, pos: [16 * 16 + 40, 0, 40] } }).status).toBe("OUTSIDE_ISLAND");
   });
 });

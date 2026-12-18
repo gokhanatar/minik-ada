@@ -2,11 +2,11 @@ import { validatePlacement, CONFIRMABLE, type ContentLookup, type Store } from "
 import type { IslandObjectTuple, SaveRoot } from "@minik/schema";
 
 /**
- * Geliştirici kıyası (docs/37 §3.14 S-1K / S-5K benzeri). İki yol:
- *  - `addRealObjects`: gerçek komutlarla (önce `debug` kökenli bol malzeme) doğrulanmış yerleştirme.
- *    Detay Puanı tavanı (başlangıç 300) ve açık parsel sayısı sınırlar.
- *  - `benchRoot`: render kıyası için store'a yazılmayan sentetik kök (36 parsel, N nesne,
- *    doğrulamasız). Kayda/günlüğe hiçbir şey gitmez.
+ * Developer benchmark (similar to docs/37 §3.14 S-1K / S-5K). Two paths:
+ *  - `addRealObjects`: placement validated through real commands (first, plenty of materials with `debug` origin).
+ *    Limited by the Detail Points cap (starting at 300) and the number of open parcels.
+ *  - `benchRoot`: a synthetic root not written to the store, for render benchmarks (36 parcels, N objects,
+ *    no validation). Nothing goes to the save/log.
  */
 
 function rng(seed: number): () => number {
@@ -20,7 +20,7 @@ function rng(seed: number): () => number {
   };
 }
 
-/** Zipf benzeri: birkaç tür çok, çoğu az (gerçek adalar gibi; spike ile aynı dağılım). */
+/** Zipf-like: a few kinds are common, most are rare (like real islands; same distribution as the spike). */
 function zipfPicker(n: number, r: () => number): () => number {
   const w = Array.from({ length: n }, (_, i) => 1 / Math.pow(i + 1, 0.9));
   const total = w.reduce((a, b) => a + b, 0);
@@ -46,7 +46,7 @@ export function benchRoot(base: SaveRoot, decoIds: readonly string[], n: number,
   const pick = zipfPicker(ix.length, r);
   const objects: IslandObjectTuple[] = [];
   for (let i = 0; i < n; i++) {
-    const x = Math.floor(r() * 736) - 368; // 48x48 alan, kenardan 1 hücre içeride
+    const x = Math.floor(r() * 736) - 368; // 48x48 area, 1 cell in from the edge
     const z = Math.floor(r() * 736) - 368;
     objects.push([i + 1, ix[pick()]!, x, 0, z, Math.floor(r() * 24) * 15, 0, 4, 4, 4, 0, 0, 0, 0]);
   }
@@ -59,12 +59,12 @@ export function benchRoot(base: SaveRoot, decoIds: readonly string[], n: number,
 
 const MATERIALS = ["cur.soft.sikke_01", "res.raw.wood_01", "res.raw.stone_01", "res.raw.fiber_01", "res.raw.clay_01", "res.raw.metal_01", "res.raw.crystal_01", "res.proc.plank_01", "res.proc.brick_01", "res.proc.cloth_01", "res.proc.glass_01"];
 
-/** Ekonomiyi atla: `debug` kökenli bol malzeme (kayda debug izi düşer, docs/51 §3.6). */
+/** Skip the economy: plenty of materials with `debug` origin (leaves a debug mark in the save, docs/51 §3.6). */
 export function grantPlenty(store: Store, n = 50_000): void {
   for (const id of MATERIALS) store.dispatch({ type: "economy.grant", payload: { id, n, reason: "debug" } }, "debug");
 }
 
-/** Gerçek komutlarla N nesne (rastgele geçerli konum). Yerleşen sayı ve durma nedeni döner. */
+/** N objects via real commands (random valid positions). Returns the number placed and the stop reason. */
 export function addRealObjects(store: Store, content: ContentLookup, decoIds: readonly string[], n: number, seed = Date.now()): { placed: number; stop: string } {
   grantPlenty(store);
   const r = rng(seed);

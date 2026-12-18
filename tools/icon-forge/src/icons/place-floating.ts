@@ -1,4 +1,4 @@
-// Yerleştirme: FLOATING / havada (docs/35 §3.12)
+// Placement: FLOATING / in the air (docs/35 §3.12)
 import { blok, clay, flat, part, sig } from "../grammar/motifs.ts";
 import { capsule } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

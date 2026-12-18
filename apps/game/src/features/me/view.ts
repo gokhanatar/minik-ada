@@ -4,9 +4,9 @@ import { cellRgb, TONE_HEX, TONES } from "@minik/geo";
 import { AffinityId, OUTFIT_SLOTS_MAX, type Outfit, type Pet, type SaveRoot } from "@minik/schema";
 
 /**
- * Ben paneli görünümü (docs/66 İP-05): kayıt + içerik -> panelin `MeView`'i. Saf (Babylon yok);
- * panel sözleşmesiyle (`packages/ui/src/panels/me/me-model.ts`) yapısal olarak aynıdır.
- * Küçük resim anahtarları: `part:<id>` (parça mankende), `look:<imza>` (tam kıyafet).
+ * Me panel view (docs/66 İP-05): save + content -> the panel's `MeView`. Pure (no Babylon);
+ * structurally identical to the panel contract (`packages/ui/src/panels/me/me-model.ts`).
+ * Thumbnail keys: `part:<id>` (part on the mannequin), `look:<signature>` (full outfit).
  */
 
 export interface ContentLike {
@@ -50,13 +50,13 @@ export interface MeViewData {
   activeMax: number;
 }
 
-/** Gardırop şeridinin sırası (docs/13 §3.11); içerikte parçası olmayan yuva gösterilmez. */
+/** Order of the wardrobe strip (docs/13 §3.11); a slot with no part in content is not shown. */
 export const SLOT_ORDER: readonly CharSlot[] = ["hair", "top", "bottom", "shoes", "jacket", "hat", "glasses", "bag", "necklace", "wrist", "earring", "beard", "mask", "back"];
 
-/** Zorunlu yuvaların varsayılanı: kayıtta kıyafet yokken karakter bunları giyer. */
+/** Defaults for mandatory slots: the character wears these when the save has no outfit. */
 export const DEFAULT_PARTS: Readonly<Partial<Record<CharSlot, string>>> = { top: "cpart.top.tee_01", bottom: "cpart.bottom.pants_01", hair: "cpart.hair.bob_01", shoes: "cpart.shoes.sneaker_01" };
 
-/** Ev seviyesi -> kıyafet yuvası (docs/12 §3.3): L1 2 .. L5 10; Ev yokken 2. */
+/** House level -> outfit slots (docs/12 §3.3): L1 2 .. L5 10; 2 without a House. */
 export const HOUSE_ID = "bld.home.house_01";
 export function outfitSlotCount(root: SaveRoot): number {
   const ix = root.idTable.indexOf(HOUSE_ID);
@@ -69,13 +69,13 @@ const css = (ix: number): string => {
   return `rgb(${r},${g},${b})`;
 };
 const swatches = (list: readonly number[]): Swatch[] => list.map((ix) => ({ ix, css: css(ix) }));
-/** Giysi paleti: A bölgesi 12 ton x 4 değer (değer önce: açık tonlar üstte). */
+/** Clothing palette: zone A 12 hues x 4 values (value first: light tones on top). */
 export const CLOTH_IXS: readonly number[] = [1, 2, 3, 4].flatMap((v) => TONES.map((_, t) => (v - 1) * 16 + t));
 const SKIN_SW = swatches(SKIN_IXS);
 const HAIR_SW = swatches(HAIR_IXS);
 const CLOTH_SW = swatches(CLOTH_IXS);
 
-/** Eğilim rengi: ton sırası eğilim sırasıyla döner (D2 ana değer). */
+/** Affinity color: the hue order rotates with the affinity order (D2 main value). */
 const AFF_TINT = (i: number): string => TONE_HEX[TONES[i % TONES.length]!][2];
 
 type PartDefLike = PartDef & { origin?: string; unlock?: unknown; for?: string[]; nameKey?: string };
@@ -95,7 +95,7 @@ export function ownsPart(root: SaveRoot, content: ContentLike, id: string): bool
   return ix >= 0 && root.inventory.cparts.includes(ix);
 }
 
-/** Geçerli kıyafetin kimlik hali (zorunlu yuvalar varsayılanla dolar). */
+/** ID form of the current outfit (mandatory slots filled with defaults). */
 export function wornParts(root: SaveRoot, content: ContentLike, outfit: Outfit | undefined = root.character.current): Partial<Record<CharSlot, string>> {
   const out: Partial<Record<CharSlot, string>> = {};
   const parts = outfit?.parts ?? {};
@@ -103,7 +103,7 @@ export function wornParts(root: SaveRoot, content: ContentLike, outfit: Outfit |
     const id = root.idTable[ix];
     if (id && content.get(id)) out[slot] = id;
   }
-  // Hiç kıyafet kaydı yoksa başlangıç görünümü; varsa yalnızca zorunlu yuvalar tamamlanır.
+  // If there is no outfit entry at all, the starting look; otherwise only the mandatory slots are filled in.
   const fill = outfit === undefined ? (Object.keys(DEFAULT_PARTS) as CharSlot[]) : (CHARACTER_REQUIRED_SLOTS as readonly CharSlot[]);
   for (const s of fill) if (!out[s] && DEFAULT_PARTS[s] && content.get(DEFAULT_PARTS[s]!)) out[s] = DEFAULT_PARTS[s]!;
   return out;
@@ -115,7 +115,7 @@ function channelsOf(def: PartDefLike, slot: CharSlot, colors: readonly number[] 
   return Array.from({ length: n }, (_, k) => ({ ix: colors?.[k] ?? def.defaultColors?.[k] ?? (slot === "hair" ? DEFAULT_HAIR : CLOTH_IXS[0]!), options: k === 0 ? opts : CLOTH_SW }));
 }
 
-/** Derleyici girdisi (kayıttaki kıyafet ya da kayıtlı yuva). */
+/** Assembler input (the outfit in the save or a saved slot). */
 export function outfitInput(root: SaveRoot, content: ContentLike, outfit: Outfit | undefined = root.character.current): OutfitInput {
   const ids = wornParts(root, content, outfit);
   const parts: Partial<Record<CharSlot, PartDef>> = {};
@@ -125,7 +125,7 @@ export function outfitInput(root: SaveRoot, content: ContentLike, outfit: Outfit
   return { parts, colors, skin: root.character.body?.skin ?? DEFAULT_SKIN };
 }
 
-/** Görünüm imzası: aynı imza aynı render (küçük resim önbellek anahtarı). */
+/** View signature: same signature, same render (thumbnail cache key). */
 export function lookKey(input: OutfitInput): string {
   const parts = Object.entries(input.parts)
     .map(([s, d]) => `${s}=${(d as PartDef).id}`)
@@ -218,7 +218,7 @@ export function buildMeView(root: SaveRoot, content: ContentLike): MeViewData {
   });
 
   const pets = root.pets.map((p) => petView(root, content, p, () => true)).filter((p): p is NonNullable<typeof p> => p !== null);
-  // Dostlar önce (kayıt sırası), sonra yolu sürenler.
+  // Friends first (save order), then those on the path.
   pets.sort((a, b) => Number(b.owned) - Number(a.owned));
 
   return {

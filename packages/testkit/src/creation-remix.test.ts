@@ -3,7 +3,7 @@ import { PlanBody, type Creation } from "@minik/schema";
 import { describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
-/** İP-11 kesinti kaldırma: aç ve değiştir (sourcePlan), desen, baskı karması, Canlandır parametreleri. */
+/** İP-11 cut removal: open and modify (sourcePlan), pattern, print mix, Animate parameters. */
 
 const content = loadRepoContent();
 const withPlan = content.withPrefix("deco").filter((id) => (content.get<{ sourcePlan?: unknown }>(id)?.sourcePlan ?? null) !== null);

@@ -1,7 +1,7 @@
 /**
- * Jest durum makinesi (docs/19 §3.3). Saf: DOM bilmez, oyun durumuna yazmaz.
- * Girdi = işaretçi olayları + bağlam; çıktı = niyetler (Intent). Eşikler dp ve ms'dir,
- * kare hızından bağımsızdır (kenar durumu #10).
+ * Gesture state machine (docs/19 §3.3). Pure: knows nothing of the DOM, never writes game state.
+ * Input = pointer events + context; output = intents (Intent). Thresholds are in dp and ms,
+ * independent of frame rate (edge case #10).
  */
 
 export type Target = "ui" | "handle" | "selected" | "object" | "ground" | "canvas";
@@ -78,17 +78,17 @@ export const THRESHOLDS: Thresholds = {
   minContactMs: 30,
 };
 
-/** Kolay Yapı / "küçük eller" eşikleri (docs/19 §3.2). */
+/** Easy Build / "small hands" thresholds (docs/19 §3.2). */
 export const THRESHOLDS_EASY: Thresholds = { ...THRESHOLDS, tapSlop: 16, dragSlopCam: 16, twistStartRad: (12 * Math.PI) / 180 };
 
 export interface GestureContext {
-  /** Kement aracı açık mı (zeminde uzun basış). */
+  /** Whether the lasso tool is on (long press on the ground). */
   lassoTool: boolean;
-  /** Dokun-al kipi: nesneye dokunuş taşımayı başlatır (Kolay Yapı'da varsayılan). */
+  /** Tap-to-pick mode: tapping an object starts carrying it (default in Easy Build). */
   carryMode: boolean;
-  /** Uzun basışın nesne üstünde al-taşı anlamı var mı (ada gezintisinde yok). */
+  /** Whether a long press on an object means pick-up-and-carry (not while touring the island). */
   longPressPickup: boolean;
-  /** Seçili nesne/hayalet üstünde başlayan iki parmak burma nesneyi döndürür (plan §5.2 kural 3 ile tutarlı: aksi halde kamera). */
+  /** A two-finger twist that starts on the selected object/ghost rotates the object (consistent with plan §5.2 rule 3: otherwise camera). */
   objectTwist?: boolean;
 }
 
@@ -122,7 +122,7 @@ export class GestureMachine {
     if (th) this.th = th;
   }
 
-  /** Dokun-al kipini başlat ("taşı" düğmesi, satır 34). */
+  /** Start tap-to-pick mode ("move" button, row 34). */
   beginCarry(at: Point): Intent[] {
     if (this.state !== "IDLE") return [];
     this.state = "CARRY";
@@ -130,7 +130,7 @@ export class GestureMachine {
     return [{ type: "object.pickup", at }];
   }
 
-  /** Taşımayı iptal et (iptal düğmesi, mod değişimi; satır 37). */
+  /** Cancel carrying (cancel button, mode change; row 37). */
   cancelCarry(): Intent[] {
     if (!this.carrying) return [];
     this.carrying = false;
@@ -139,14 +139,14 @@ export class GestureMachine {
   }
 
   down(id: number, at: Point, t: number, target: Target): Intent[] {
-    if (this.fingers.length >= 2) return []; // üçüncü parmak yok sayılır
+    if (this.fingers.length >= 2) return []; // a third finger is ignored
     const f: Finger = { id, start: at, pos: at, t0: t, target, moved: 0 };
     this.fingers.push(f);
 
     if (this.fingers.length === 2) return this.secondDown();
 
     if (this.carrying) {
-      // CARRY: dokunuş bırakır; kamera jestleri normal çalışır (satır 35–36).
+      // CARRY: a tap drops; camera gestures work normally (rows 35–36).
       this.state = "PRESS";
       return [];
     }
@@ -185,18 +185,18 @@ export class GestureMachine {
         out.push({ type: "lasso.cancel" });
         break;
       case "UI_CAPTURED":
-        // Arayüzde bir parmak varken dünyadaki ikinci parmak kamera sayılır (docs/19 §3.11).
+        // While one finger is on the UI, a second finger in the world counts as camera (docs/19 §3.11).
         this.fingers.shift();
         this.state = "PRESS";
         return [];
       default:
-        break; // PAINT: vuruş korunur (satır 39)
+        break; // PAINT: the stroke is kept (row 39)
     }
     const [a, b] = this.fingers as [Finger, Finger];
     const span = Math.max(this.th.pinchMinSpan, dist(a.pos, b.pos));
     const ang = angle(a.pos, b.pos);
     const m = mid(a.pos, b.pos);
-    // Nesne burması adayı: parmaklardan biri seçili nesnede/hayalette indi (aktif sürükleme yine iptal edildi).
+    // Object twist candidate: one of the fingers landed on the selected object/ghost (the active drag is still cancelled).
     const obj = this.ctx.objectTwist === true && (a.target === "selected" || b.target === "selected");
     this.two = { span0: span, ang0: ang, mid0: m, spanPrev: span, angPrev: ang, midPrev: m, yawOpen: false, y0: [a.pos.y, b.pos.y], obj };
     this.state = "TWO_PENDING";
@@ -204,8 +204,8 @@ export class GestureMachine {
   }
 
   /**
-   * Kare başına toplu hareket (docs/19 §3.1: girdi kare başına bir kez, en son konum).
-   * İki parmak aynı karede birlikte değerlendirilir; tek tek işlemek eğimi burma sanabilir.
+   * Batched move per frame (docs/19 §3.1: input once per frame, latest position).
+   * Both fingers are evaluated together in the same frame; handling them one by one could mistake a tilt for a twist.
    */
   moveMany(updates: ReadonlyArray<readonly [number, Point]>, t: number): Intent[] {
     if (this.fingers.length === 2 && updates.length > 1) {
@@ -245,7 +245,7 @@ export class GestureMachine {
             this.state = "OBJ_DRAG";
             return [{ type: "object.drag.begin", at }, { type: "haptic", pattern: "pickup" }];
           }
-          // Hızlı savurma kameradır (satır 16).
+          // A fast fling is camera (row 16).
           this.state = "CAM_PAN";
           return [{ type: "cam.pan.begin" }, { type: "cam.pan", dx: at.x - f.start.x, dy: at.y - f.start.y }];
         }
@@ -279,7 +279,7 @@ export class GestureMachine {
       const dyB = b.pos.y - two.y0[1];
       const sameDir = Math.sign(dyA) === Math.sign(dyB) && Math.abs(dyA) >= this.th.tiltStart && Math.abs(dyB) >= this.th.tiltStart;
       if (two.obj && dAng >= this.th.twistStartRad && dSpan < this.th.pinchStart) {
-        // Seçili nesne + burma = nesne döndür; çimdik önce gelirse kamera (aşağıdaki dal).
+        // Selected object + twist = rotate the object; if a pinch comes first, it is camera (branch below).
         this.state = "TWO_OBJ";
         out.push({ type: "object.rotate.begin" }, { type: "object.rotate", radians: normAngle(ang - two.ang0) });
       } else if (sameDir && dSpan < 6 && dAng < this.th.twistStartRad) {
@@ -330,7 +330,7 @@ export class GestureMachine {
     if (this.state === "TWO_PENDING" || this.state === "TWO_FREE" || this.state === "TWO_TILT" || this.state === "TWO_OBJ") {
       const end: Intent = this.state === "TWO_OBJ" ? { type: "object.rotate.end" } : { type: "cam.two.end" };
       if (this.fingers.length === 1) {
-        // Kalan parmak kaydırmaya devam eder; nesne jestine dönülmez (satır 32).
+        // The remaining finger keeps panning; it does not return to the object gesture (row 32).
         const rest = this.fingers[0]!;
         rest.start = rest.pos;
         rest.moved = this.th.dragSlopCam;
@@ -386,7 +386,7 @@ export class GestureMachine {
     return { type: "tap", at: f.pos, target: f.target, double };
   }
 
-  /** Zaman ilerlemesi: uzun basış kararı (satır 8–10). Her karede çağrılır. */
+  /** Time advance: long press decision (rows 8–10). Called every frame. */
   tick(t: number): Intent[] {
     if (this.state !== "PRESS" || this.fingers.length !== 1 || this.carrying) return [];
     const f = this.fingers[0]!;
@@ -402,7 +402,7 @@ export class GestureMachine {
     return [];
   }
 
-  /** pointercancel, arka plana geçiş, yön değişimi, modal (satır 40). */
+  /** pointercancel, going to background, orientation change, modal (row 40). */
   cancel(): Intent[] {
     const out: Intent[] = [];
     switch (this.state) {

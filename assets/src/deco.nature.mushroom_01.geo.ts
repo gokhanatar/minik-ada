@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mantar: tombul sap, krem alt yüzlü yuvarlak kırmızı şapka, hafif eğik duruş.
+// Mushroom: chubby stem, round red cap with a cream underside, slightly tilted pose.
 export default defineRecipe({
   id: "deco.nature.mushroom_01",
   kitVer: 1,

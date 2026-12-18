@@ -1,4 +1,4 @@
-/** Dosya düzeni (docs/39 §3.1). */
+/** File layout (docs/39 §3.1). */
 export const SLOT = "slot0";
 export const DAILY = `${SLOT}/daily`;
 export const NAMED = `${SLOT}/named`;
@@ -14,7 +14,7 @@ export const pad12 = (n: number) => String(n).padStart(12, "0");
 export const snapName = (seq: number) => `snap-${pad12(seq)}.mks`;
 export const journalName = (baseSeq: number) => `journal-${pad12(baseSeq)}.mkj`;
 
-/** Unix ms -> YYYYMMDD (UTC). core `Date` kullanmaz; sivil takvim hesabı (Howard Hinnant). */
+/** Unix ms -> YYYYMMDD (UTC). core does not use `Date`; civil calendar arithmetic (Howard Hinnant). */
 export function ymd(ms: number): string {
   const days = Math.floor(ms / 86_400_000);
   const z = days + 719468;

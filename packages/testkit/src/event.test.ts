@@ -6,9 +6,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
 /**
- * Etkinlik sistemi gerçek içerikle (docs/28 §6): yaşam döngüsü (YOK -> ETKİN -> ANI -> sonraki
- * yıl), mandal ve tek çevrim, dükkân + geri al, Anı Dükkânı, anı zinciri jeton çevrimi, geçici
- * jeton noktaları, haftalık tema, yeniden oynatma.
+ * The event system with real content (docs/28 §6): lifecycle (NONE -> ACTIVE -> MEMORY -> next
+ * year), latch and single conversion, shop + undo, Memory Shop, memory chain token conversion, temporary
+ * token nodes, weekly theme, replay.
  */
 
 let content: ContentDb;
@@ -66,7 +66,7 @@ describe("Hasat Şenliği yaşam döngüsü", () => {
     expect(instances(s)).toEqual([{ defIx: s.getRoot().idTable.indexOf(EVT), year: 2027, state: "active", shop: [], converted: false }]);
     expect(active(s)).toBe(true);
     expect(event.eventStatus(s.getRoot(), content, IN_2027)[0]).toMatchObject({ id: EVT, state: "active", year: 2027, inWindow: true, look: "autumn" });
-    // Zincirin ilk görevi açıldı; onStart tezgah tarifini verdi.
+    // The chain's first quest opened; onStart granted the workbench recipe.
     expect(quest.questsOf(s.getRoot()).active.some((e) => e.id === "qst.season.harvest_01")).toBe(true);
     expect(learned(s, "rcp.deco.stall_01")).toBe(true);
     expect(fail(s, "event.open", { event: EVT, date: d(2027, 10, 3) })).toBe("already_opened");
@@ -88,7 +88,7 @@ describe("Hasat Şenliği yaşam döngüsü", () => {
     expect(instances(s)[0]).toMatchObject({ state: "memory", converted: true, tokensConverted: 42 });
     expect(active(s)).toBe(false);
     expect(conditions.evalCondition(s.getRoot(), { type: "event_active", id: EVT, memory: true }, content)).toBe(true);
-    // İkinci kapanış ve saat geri alınıp yeniden açma reddedilir; çevrim tekrarlanmaz.
+    // A second close and reopening after rolling the clock back are rejected; the conversion does not repeat.
     expect(fail(s, "event.close", { event: EVT, date: AFTER_2027 })).toBe("already_closed");
     expect(fail(s, "event.open", { event: EVT, date: IN_2027 })).toBe("already_opened");
     expect(event.pendingCommands(s.getRoot(), content, IN_2027)).toEqual([]);
@@ -111,7 +111,7 @@ describe("Hasat Şenliği yaşam döngüsü", () => {
     fc.assert(
       fc.property(fc.array(fc.tuple(fc.integer({ min: 2027, max: 2029 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 28 })), { minLength: 1, maxLength: 12 }), (dates) => {
         const s = as5();
-        grant(s, TOKEN, 0 + 1); // etkinlik yokken gelen jeton dokunulmadan kalır
+        grant(s, TOKEN, 0 + 1); // tokens arriving while no event is active stay untouched
         let conversions = 0;
         let bought = false;
         for (const [y, m, dd] of dates) {
@@ -224,8 +224,8 @@ describe("anı zinciri ve jeton noktaları", () => {
     expect(placed).toHaveLength(3);
     const objs = () => s.getRoot().islands[0]!.objects.map((o) => o[0]);
     for (const u of placed) expect(objs()).toContain(u);
-    expect(bal(s, "res.raw.fiber_01")).toBe(fiber); // bedelsiz
-    // Jeton noktası EP ile yenilenen kaynak noktasıdır: dokununca palamut verir.
+    expect(bal(s, "res.raw.fiber_01")).toBe(fiber); // free of charge
+    // A token node is a resource node refreshed with EP: tapping it grants acorns.
     run(s, "gather.collect", { uid: placed[0] });
     expect(bal(s, TOKEN)).toBe(1);
     run(s, "island.placeObject", { ref: STALL, pos: [0, 0, 0], yaw: 0 });
@@ -243,7 +243,7 @@ describe("haftalık yaratıcı tema", () => {
     const now = d(2026, 10, 2);
     const t = event.weeklyTheme(content, now)!;
     expect(t).toBeDefined();
-    expect(event.weeklyTheme(content, d(2026, 10, 4))!.key).toBe(t.key); // pazar, aynı hafta
+    expect(event.weeklyTheme(content, d(2026, 10, 4))!.key).toBe(t.key); // Sunday, same week
     expect(event.weeklyTheme(content, d(2026, 10, 5))!.key).not.toBe(t.key);
     const album = event.themeAlbum(s.getRoot(), content, now);
     expect(album.find((a) => a.current)?.key).toBe(t.key);
@@ -256,11 +256,11 @@ describe("haftalık yaratıcı tema", () => {
     const future = event.weeklyTheme(content, d(2026, 10, 19))!.key;
     expect(fail(s, "event.markTheme", { key: future, date: now })).toBe("future_theme");
     expect(fail(s, "event.markTheme", { key: "nope", date: now })).toBe("unknown_theme");
-    // Kaçan hafta yok: iki hafta sonra geçen haftaların temaları albümde, yapılabilir.
+    // No missed weeks: two weeks later the themes of past weeks are in the album and can be made.
     const later = d(2026, 10, 19);
     expect(event.themeAlbum(s.getRoot(), content, later).map((a) => a.key)).toContain(event.weeklyTheme(content, d(2026, 10, 12))!.key);
     run(s, "event.markTheme", { key: event.weeklyTheme(content, d(2026, 10, 12))!.key, date: later });
-    // Bir yıl sonra bütün 52 tema albümde.
+    // After one year, all 52 themes are in the album.
     expect(event.themeAlbum(s.getRoot(), content, d(2027, 11, 1))).toHaveLength(52);
   });
 });

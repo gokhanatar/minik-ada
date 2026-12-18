@@ -21,7 +21,7 @@ describe("paylaşım kapısı (SHR-C01)", () => {
     expect(await gw.shareImage(img())).toEqual({ ok: false, code: "gate_required" });
     expect(fake.calls).toHaveLength(0);
 
-    // Yanlış kapsam belirteci kabul edilmez.
+    // A token with the wrong scope is not accepted.
     gw.grant(passGate(gate, "purchase"));
     expect(gw.needsGate()).toBe(true);
 
@@ -30,7 +30,7 @@ describe("paylaşım kapısı (SHR-C01)", () => {
     expect(await gw.shareImage(img())).toEqual({ ok: true, value: "completed" });
     expect(fake.calls).toEqual([{ fileName: "minik-ada-kart-0001.jpg", mime: "image/jpeg", bytes: 3 }]);
 
-    // 5 dk sonra belirteç düşer.
+    // The token is dropped after 5 min.
     clock.t += 5 * 60_000;
     expect(gw.needsGate()).toBe(true);
     expect((await gw.shareImage(img())).ok).toBe(false);

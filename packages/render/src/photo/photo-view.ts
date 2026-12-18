@@ -13,9 +13,9 @@ import { filterMatrix, tiltMaxRadius, type PostSettings } from "./post";
 import { frameFov, type Rect, type Size } from "./ratio";
 
 /**
- * Foto modu görünümü (docs/31 §3.2, §3.7, §3.12): ayrı Babylon kamerası, önizleme post işlemleri
- * (tilt-shift iki geçiş + renk/vinyet) ve ekran dışı çıktı yakalama. Oyun kamerasına dokunmaz;
- * çıkışta önceki etkin kamera geri gelir.
+ * Photo mode view (docs/31 §3.2, §3.7, §3.12): a separate Babylon camera, preview post-processing
+ * (two-pass tilt-shift + color/vignette) and offscreen output capture. Does not touch the game camera;
+ * the previously active camera returns on exit.
  */
 
 const DEG = Math.PI / 180;
@@ -63,7 +63,7 @@ void main(void) {
   gl_FragColor = vec4(clamp(o * f, 0.0, 1.0), c.a);
 }`;
 
-/** Foto kamerası: pozu Babylon kamerasına uygular; ufuk eğimi kameranın z dönüşüdür. */
+/** Photo camera: applies the pose to the Babylon camera; horizon tilt is the camera's z rotation. */
 export class PhotoCamera {
   readonly camera: TargetCamera;
   private readonly tmp: Vec3 = { x: 0, y: 0, z: 0 };
@@ -88,7 +88,7 @@ export class PhotoCamera {
     this.prev = null;
   }
 
-  /** Önizleme: kamera tüm ekranı çizer; kadraj maskesi DOM'dadır. */
+  /** Preview: the camera draws the full screen; the framing mask lives in the DOM. */
   update(dt: number, viewW: number, viewH: number): PhotoPose {
     this.rig.viewH = viewH;
     const p = this.rig.update(dt);
@@ -103,7 +103,7 @@ export class PhotoCamera {
     this.camera.setTarget(this.target);
     this.camera.rotation.z = p.roll * DEG;
     this.camera.fov = fovDeg * DEG;
-    // Yakın kırpma 0.1 m (nesnenin içine yaklaşırken boş görüntüyü azaltır, docs/31 §3.2).
+    // Near clip 0.1 m (reduces blank views when getting close into an object, docs/31 §3.2).
     this.camera.minZ = Math.max(0.1, Math.min(0.3, p.dist * 0.02));
     this.camera.maxZ = p.dist + 2 * this.rig.bounds.radius + 600;
   }
@@ -114,13 +114,13 @@ export class PhotoCamera {
   }
 }
 
-/** Önizleme post işlemleri; ayarlar her kare `set` ile güncellenir. */
+/** Preview post-processing; settings are updated every frame via `set`. */
 export class PhotoPostFx {
   private readonly blurH: PostProcess;
   private readonly blurV: PostProcess;
   private readonly color: PostProcess;
   private settings: PostSettings | null = null;
-  /** Kadraj, ekran oranında (0..1, y üstten). */
+  /** Framing, in screen ratio (0..1, y from the top). */
   private frame = { x: 0, y: 0, w: 1, h: 1 };
   private viewW = 1;
   private viewH = 1;
@@ -143,7 +143,7 @@ export class PhotoPostFx {
         e.setFloat2("dir", dx, dy);
         e.setFloat2("texel", 1 / Math.max(1, pp.width), 1 / Math.max(1, pp.height));
         e.setFloat4("frame", f.x, f.y, f.w, f.h);
-        // Yarıçap kadraj kısa kenarına oranlı: ekran pikseline çevrilir (önizleme = çıktı).
+        // The radius is proportional to the framing's short edge: converted to screen pixels (preview = output).
         const r = on && s ? tiltMaxRadius(s.tilt, fw, fh, 1e9) * (pp.width / Math.max(1, this.viewW)) : 0;
         e.setFloat3("tilt", s ? s.tilt.center / 100 : 0.5, s ? s.tilt.width / 200 : 0.15, r);
       };
@@ -169,7 +169,7 @@ export class PhotoPostFx {
     this.frame = { x: frame.x / this.viewW, y: frame.y / this.viewH, w: frame.w / this.viewW, h: frame.h / this.viewH };
   }
 
-  /** Çekimde CPU yolu uygulanır; önizleme geçişleri geçici olarak kameradan ayrılır. */
+  /** At capture the CPU path is applied; preview passes are temporarily detached from the camera. */
   detach(): void {
     for (const pp of [this.blurH, this.blurV, this.color]) this.camera.detachPostProcess(pp);
   }
@@ -186,14 +186,14 @@ export class PhotoPostFx {
 export interface RawImage {
   w: number;
   h: number;
-  /** RGBA8, üst satır önce. */
+  /** RGBA8, top row first. */
   data: Uint8ClampedArray;
 }
 
 /**
- * Ekran dışı yakalama (docs/31 §3.12): seçilen çıktı boyutunda render hedefi, 4x örnekleme;
- * kadrajın dikey açısı önizlemedeki maskeyle aynı görüş hacmini verir. Post işlemleri kapalı
- * çizilir (CPU yolu `applyPost` uygular). Kamera ayarları `finally` içinde geri yüklenir (PHO-C04).
+ * Offscreen capture (docs/31 §3.12): a render target at the chosen output size, 4x sampling; the
+ * framing's vertical angle gives the same view volume as the preview mask. Drawn with post-processing
+ * off (the CPU path applies `applyPost`). Camera settings are restored inside `finally` (PHO-C04).
  */
 export async function capturePhoto(engine: AbstractEngine, photo: PhotoCamera, fx: PhotoPostFx | null, pose: PhotoPose, size: Size, viewH: number, frameH: number, samples = 4): Promise<RawImage> {
   let out: RawImage | null = null;
@@ -208,7 +208,7 @@ export async function capturePhoto(engine: AbstractEngine, photo: PhotoCamera, f
         const sy = invertY ? h - 1 - y : y;
         dst.set(src.subarray(sy * row, sy * row + row), y * row);
       }
-      // Alfa kanalı yok (JPEG): tam opak.
+      // No alpha channel (JPEG): fully opaque.
       for (let i = 3; i < dst.length; i += 4) dst[i] = 255;
       out = { w, h, data: dst };
       ok?.("");

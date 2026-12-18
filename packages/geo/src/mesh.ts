@@ -12,8 +12,8 @@ export interface Mark {
 }
 
 /**
- * Kitin tek çıktı biçimi: düz tamponlar. Saat yönü tersine sarım (dıştan bakışta), dışa normal.
- * Mesh'ler değişmezdir; her işlem yeni mesh döndürür (tamponlar paylaşılabilir).
+ * The kit's single output format: flat buffers. Counterclockwise winding (seen from outside), outward normals.
+ * Meshes are immutable; every operation returns a new mesh (buffers may be shared).
  */
 export interface Mesh {
   readonly positions: Float32Array;
@@ -21,7 +21,7 @@ export interface Mesh {
   readonly uvs: Float32Array;
   readonly indices: Uint32Array;
   readonly marks: readonly Mark[];
-  /** Kullanılan en küçük pah yarıçapı (m). Tam yuvarlak kenarlar Infinity sayılır. */
+  /** Smallest bevel radius used (m). Fully rounded edges count as Infinity. */
   readonly bevelMin: number;
 }
 
@@ -30,7 +30,7 @@ export interface Bounds {
   readonly max: Vec3;
 }
 
-/** Üçgen alanının iki katının karesi bunun altındaysa üçgen üretilmez. */
+/** No triangle is produced if the square of twice its area is below this. */
 const DEGENERATE_EPS = 1e-18;
 
 export class MeshBuilder {
@@ -65,7 +65,7 @@ export class MeshBuilder {
     return [this.n[k * 3]!, this.n[k * 3 + 1]!, this.n[k * 3 + 2]!];
   }
 
-  /** Sarımı köşe normallerine göre kendisi seçer; dejenere üçgeni atlar. */
+  /** Picks the winding itself from the vertex normals; skips degenerate triangles. */
   tri(a: number, b: number, c: number): void {
     const pa = this.pos(a);
     const fn = v3.cross(v3.sub(this.pos(b), pa), v3.sub(this.pos(c), pa));
@@ -98,8 +98,8 @@ export interface GridVertex {
 }
 
 /**
- * Satır x sütun ızgara yüzey. `cellColor` verilirse her hücre kendi köşelerini alır
- * (renk sınırında UV karışmasın); yoksa köşeler paylaşılır.
+ * Row x column grid surface. If `cellColor` is given, each cell gets its own vertices
+ * (so UVs do not blend at a color boundary); otherwise vertices are shared.
  */
 export function gridSurface(
   b: MeshBuilder,
@@ -181,7 +181,7 @@ function transformMarks(marks: readonly Mark[], m: Mat4, nm: number[]): Mark[] {
   });
 }
 
-/** Genel afin dönüşüm; aynalamada (det < 0) sarım ters çevrilir. */
+/** General affine transform; winding is flipped for mirroring (det < 0). */
 export function transform(mesh: Mesh, m: Mat4): Mesh {
   const src = mesh.positions;
   const sn = mesh.normals;
@@ -215,13 +215,13 @@ export const translate = (m: Mesh, t: Vec3): Mesh => transform(m, mat4.translati
 export const rotate = (m: Mesh, deg: Vec3): Mesh => transform(m, mat4.euler(deg));
 export const scale = (m: Mesh, s: number | Vec3): Mesh => transform(m, mat4.scaling(typeof s === "number" ? [s, s, s] : s));
 
-/** Döndür (Euler derece, önce) ve ötele. */
+/** Rotate (Euler degrees, first) and translate. */
 export function at(m: Mesh, pos: Vec3, rotDeg?: Vec3): Mesh {
   const r = rotDeg ? mat4.euler(rotDeg) : mat4.identity();
   return transform(m, mat4.mul(mat4.translation(pos), r));
 }
 
-/** Sınır kutusunun tabanını `pos.y`'ye oturtur, x/z'de `pos` kadar öteler. */
+/** Seats the bottom of the bounding box at `pos.y` and translates by `pos` in x/z. */
 export function stand(m: Mesh, pos: Vec3, rotDeg?: Vec3): Mesh {
   const r = rotDeg ? rotate(m, rotDeg) : m;
   const b = bounds(r);
@@ -232,7 +232,7 @@ export function mirror(m: Mesh, axis: "x" | "y" | "z"): Mesh {
   return scale(m, axis === "x" ? [-1, 1, 1] : axis === "y" ? [1, -1, 1] : [1, 1, -1]);
 }
 
-/** Birleştirme (boolean yok; parçalar üst üste biner). Boş/null girdiler atlanır. */
+/** Merge (no boolean; parts overlap). Empty/null inputs are skipped. */
 export function merge(...parts: ReadonlyArray<Mesh | null | undefined | false>): Mesh {
   const list = parts.filter((p): p is Mesh => !!p);
   let nv = 0, ni = 0;
@@ -259,21 +259,21 @@ export function merge(...parts: ReadonlyArray<Mesh | null | undefined | false>):
   return { positions, normals, uvs, indices, marks, bevelMin };
 }
 
-/** Y ekseni çevresinde n kopya. */
+/** n copies around the Y axis. */
 export function radial(m: Mesh, n: number, startDeg = 0): Mesh {
   const parts: Mesh[] = [];
   for (let i = 0; i < n; i++) parts.push(rotate(m, [0, startDeg + (360 * i) / n, 0]));
   return merge(...parts);
 }
 
-/** Merkezlenmiş dizi: kopyalar (i - (n-1)/2) * step konumlarında. */
+/** Centered array: copies at positions (i - (n-1)/2) * step. */
 export function array(m: Mesh, n: number, step: Vec3): Mesh {
   const parts: Mesh[] = [];
   for (let i = 0; i < n; i++) parts.push(translate(m, v3.scale(step, i - (n - 1) / 2)));
   return merge(...parts);
 }
 
-/** Tüm köşeleri tek palet hücresine boyar. */
+/** Paints all vertices with a single palette cell. */
 export function paint(m: Mesh, c: PaletteColor): Mesh {
   const [u, v] = paletteUv(c);
   const uvs = new Float32Array((m.positions.length / 3) * 2);
@@ -292,7 +292,7 @@ function weldKey(p: Float32Array, i: number): string {
   return `${Math.round(p[i]! * 1e5)},${Math.round(p[i + 1]! * 1e5)},${Math.round(p[i + 2]! * 1e5)}`;
 }
 
-/** Konumu çakışan köşeleri gruplar (belirleyici: ilk görülme sırası). */
+/** Groups vertices at the same position (deterministic: first-appearance order). */
 function weldGroups(p: Float32Array): { group: Int32Array; count: number } {
   const map = new Map<string, number>();
   const group = new Int32Array(p.length / 3);
@@ -308,7 +308,7 @@ function weldGroups(p: Float32Array): { group: Int32Array; count: number } {
   return { group, count: map.size };
 }
 
-/** Alan ağırlıklı, konumu çakışan köşelerde birleştirilmiş düzgün normaller. */
+/** Area-weighted smooth normals, merged at vertices sharing a position. */
 export function recomputeNormals(m: Mesh): Mesh {
   const p = m.positions;
   const { group, count } = weldGroups(p);
@@ -340,7 +340,7 @@ export function recomputeNormals(m: Mesh): Mesh {
   return { ...m, normals };
 }
 
-/** Çakışan köşelerde ortalanmış normaller (öteleme yönü). */
+/** Normals averaged at coincident vertices (offset direction). */
 function averagedNormals(m: Mesh): Float32Array {
   const { group, count } = weldGroups(m.positions);
   const acc = new Float64Array(count * 3);
@@ -362,8 +362,8 @@ function averagedNormals(m: Mesh): Float32Array {
 }
 
 /**
- * Ofset kabuk: kapalı yüzeyi (çakışan köşelerde ortalanmış) normal yönünde öteler.
- * Giydirme için temel: beden vekilinin dışına kalınlık kadar oturan yüzey. Dikişler açılmaz.
+ * Offset shell: moves a closed surface along its normals (averaged at coincident vertices).
+ * The basis for dressing: a surface sitting outside the body proxy by the thickness. Seams do not open.
  */
 export function offsetShell(m: Mesh, thickness: number): Mesh {
   const dir = averagedNormals(m);
@@ -372,7 +372,7 @@ export function offsetShell(m: Mesh, thickness: number): Mesh {
   return { ...m, positions };
 }
 
-/** Konum eşlemesi; normaller yeniden hesaplanır (düzgün). */
+/** Position mapping; normals are recomputed (smooth). */
 export function warp(m: Mesh, fn: (p: Vec3) => Vec3): Mesh {
   const positions = new Float32Array(m.positions.length);
   for (let i = 0; i < positions.length; i += 3) {
@@ -384,7 +384,7 @@ export function warp(m: Mesh, fn: (p: Vec3) => Vec3): Mesh {
   return dropDegenerate(recomputeNormals({ ...m, positions }));
 }
 
-/** Alanı sıfıra inen üçgenleri ayıklar. */
+/** Removes triangles whose area collapses to zero. */
 export function dropDegenerate(m: Mesh): Mesh {
   const p = m.positions;
   const keep: number[] = [];
@@ -399,7 +399,7 @@ export function dropDegenerate(m: Mesh): Mesh {
   return keep.length === m.indices.length ? m : { ...m, indices: new Uint32Array(keep) };
 }
 
-/** Organik "kil" yumruları: düşük frekanslı, tohumlu öteleme (normal yönünde). */
+/** Organic "clay" bumps: low-frequency, seeded offset (along the normal). */
 export function lumpy(m: Mesh, amp: number, seed: number, freq = 3): Mesh {
   const dir = averagedNormals(m);
   const positions = new Float32Array(m.positions.length);
@@ -413,11 +413,11 @@ export function lumpy(m: Mesh, amp: number, seed: number, freq = 3): Mesh {
   return dropDegenerate(recomputeNormals({ ...m, positions }));
 }
 
-/** docs/35 §3.1: organik sapma boyutta en çok %4, eğimde en çok 3 derece. */
+/** docs/35 §3.1: organic deviation at most 4% in size, at most 3 degrees in tilt. */
 export const ASYM_SIZE_MAX = 0.04;
 export const ASYM_TILT_MAX_DEG = 3;
 
-/** Hafif asimetri: tohumlu eksen ölçeği ve eğim (yerel orijin çevresinde). */
+/** Slight asymmetry: seeded axis scale and tilt (around the local origin). */
 export function asym(m: Mesh, amount: number, rng: () => number): Mesh {
   const a = Math.min(Math.abs(amount), ASYM_SIZE_MAX);
   const r = () => rng() * 2 - 1;
@@ -428,14 +428,14 @@ export function asym(m: Mesh, amount: number, rng: () => number): Mesh {
   return transform(m, mat4.mul(mat4.euler([rx, 0, rz]), mat4.scaling(s)));
 }
 
-/** Verilen yüksekliğin altındaki köşeleri düzleme bastırır (zemine oturan düz taban). */
+/** Presses vertices below the given height onto a plane (flat base sitting on the ground). */
 export function flattenBase(m: Mesh, y0 = 0): Mesh {
   const positions = new Float32Array(m.positions);
   for (let i = 1; i < positions.length; i += 3) if (positions[i]! < y0) positions[i] = y0;
   return dropDegenerate({ ...m, positions });
 }
 
-/** Belirleyicilik özeti: tamponların FNV-1a'sı (8 hex). */
+/** Determinism digest: FNV-1a of the buffers (8 hex). */
 export function hashMesh(m: Mesh): string {
   let h = hashBytes(new Uint8Array(m.positions.buffer, m.positions.byteOffset, m.positions.byteLength));
   h = hashBytes(new Uint8Array(m.normals.buffer, m.normals.byteOffset, m.normals.byteLength), h);

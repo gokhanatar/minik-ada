@@ -1,5 +1,5 @@
-// Çocuk tanıma testi (docs/35 §3.13 Q10) için yazdırılabilir kartlar: ikon büyük, kartta metin yok.
-// Gözlemci formu ayrı sayfadadır; kart sırası formdaki sırayla aynıdır.
+// Printable cards for the child recognition test (docs/35 §3.13 Q10): large icon, no text on the card.
+// The observer form is on a separate page; the card order matches the order in the form.
 import { UI } from "../grammar/palette.ts";
 import { slugOf, type Recipe } from "../recipe.ts";
 import { renderSvg } from "../render/svg.ts";
@@ -8,7 +8,7 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/** Bulma soruları için birlikte görünen kümeler (4-6 ikon). */
+/** Sets shown together for the find questions (4-6 icons). */
 function findSets(icons: readonly Recipe[]): Recipe[][] {
   const byId = new Map(icons.map((r) => [r.id, r]));
   const sets: Recipe[][] = [];

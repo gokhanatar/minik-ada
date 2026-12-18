@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kütük masa: kalın kütük gövde, üstünde geniş kesik kütük dilimi, dibinde kök çıkıntıları.
+// Log table: thick log body with a wide cut log slice on top and root bumps at its foot.
 export default defineRecipe({
   id: "deco.table.log_table_01",
   kitVer: 1,

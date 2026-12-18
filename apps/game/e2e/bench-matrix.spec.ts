@@ -5,18 +5,18 @@ import { hideDebugPanel, waitFrames, watch } from "./helpers/game";
 import { RESULTS, writeReport } from "./helpers/screenshot";
 
 /**
- * Büyük ada kıyas matrisi (ürün kuralı: "ada ne kadar büyürse büyüsün sorun olmamalı";
- * docs/00 §7.6-7.7, docs/37, docs/38). Sentetik 36 parsellik dolu ada (`setBench`), nesne sayısı
- * 100..10000, üç görünüm: yakın, genel bakış, süpürme (kamera adayı boydan boya gezer).
- * Ölçülen: çizim çağrısı, görünür üçgen, kare başına JS süresi, bellek, birleştirme/açılış süresi.
- * Rapor: `e2e-results/bench-matrix-<etiket>.json` ve `.md` (etiket: MINIK_BENCH_LABEL, varsayılan "run").
- * Yazılım işleyicide (SwiftShader) fps cihaz değerini temsil etmez; çizim çağrısı, üçgen ve JS ms
- * temsilidir. Eşikler bütçeyi (docs/00 §7.6 min cihaz) korur; kare süresi yalnız eğilim içindir.
+ * Large-island benchmark matrix (product rule: "no matter how big the island grows, it must not be a problem";
+ * docs/00 §7.6-7.7, docs/37, docs/38). Synthetic fully built 36-parcel island (`setBench`), object count
+ * 100..10000, three views: close-up, overview, sweep (the camera travels across the whole island).
+ * Measured: draw calls, visible triangles, JS time per frame, memory, merge/startup time.
+ * Report: `e2e-results/bench-matrix-<label>.json` and `.md` (label: MINIK_BENCH_LABEL, default "run").
+ * On a software renderer (SwiftShader) fps does not represent device values; draw calls, triangles and JS ms
+ * are representative. Thresholds protect the budget (docs/00 §7.6 min device); frame time is for trends only.
  */
 
 const COUNTS = (process.env["MINIK_BENCH_COUNTS"] ?? "100,500,1000,3000,5000,10000").split(",").map(Number);
 const LABEL = process.env["MINIK_BENCH_LABEL"] ?? "run";
-/** Cihaz katmanı (min/mid/top): bütçe denetleyicisi buna göre daraltır; uyarlamalı kalite kıyas boyunca kapalı. */
+/** Device tier (min/mid/top): the budget controller narrows accordingly; adaptive quality is off for the whole benchmark. */
 const TIER = process.env["MINIK_BENCH_TIER"] ?? "min";
 const NO_TIER = process.env["MINIK_BENCH_NO_TIER"] === "1";
 const SAMPLE_FRAMES = 40;
@@ -38,7 +38,7 @@ interface View {
   jsP95Ms: number;
   jsMaxMs: number;
   renderMeanMs: number;
-  /** Etkin mesh dağılımı (ad önekine göre): teşhis. */
+  /** Active mesh distribution (by name prefix): diagnostics. */
   kinds: Record<string, number>;
   fps: number;
 }
@@ -137,7 +137,7 @@ test("büyük ada kıyas matrisi", async ({ page, baseURL }) => {
       .poll(() => page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.objects.stats().pending), { timeout: 600_000, intervals: [250] })
       .toBe(0);
     const buildMs = Date.now() - tb;
-    // Yerleşme: LOD ölçeği oturur, planın tetiklediği yeni işler biter (soğuk başlangıç ölçüme girmesin).
+    // Settle: the LOD scale settles and new jobs triggered by the plan finish (so a cold start does not leak into the measurement).
     await waitFrames(page, 60);
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { __minik: Handle }).__minik.objects.stats().pending), { timeout: 600_000, intervals: [250] })
@@ -182,8 +182,8 @@ test("büyük ada kıyas matrisi", async ({ page, baseURL }) => {
 
   const top = rows[rows.length - 1]!;
   expect(top.views.length).toBe(3);
-  // Bütçe kapısı (docs/00 §7.6 min cihaz): çizim çağrısı ve görünür üçgen, nesne sayısından bağımsız.
-  // Yazılım işleyicide deterministik sayaçlardır; kare süresi yalnız rapora girer.
+  // Budget gate (docs/00 §7.6 min device): draw calls and visible triangles, independent of object count.
+  // On a software renderer these are deterministic counters; frame time only goes into the report.
   if (!NO_TIER && TIER === "min" && process.env["MINIK_BENCH_ASSERT"] !== "0") {
     for (const r of rows) {
       expect(r.farRegions ?? 0, `${r.n} nesne: uzak katman bölgesi`).toBeLessThanOrEqual(36);

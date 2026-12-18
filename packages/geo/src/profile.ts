@@ -3,9 +3,9 @@ import type { PaletteColor } from "./palette";
 import { arcSegs, bevelSegs, type Detail } from "./quality";
 
 /**
- * Profil düğümü: düz nokta (köşe; varsayılan yuvarlaklıkla), ya da ayrıntılı düğüm.
- * `r` köşe yuvarlama yarıçapı (0 = keskin), `n` açık normal (yay örnekleri), `smooth`
- * komşulardan düzgün normal, `c` bu düğümden itibaren geçerli bant rengi.
+ * Profile node: a plain point (corner; with the default roundness), or a detailed node.
+ * `r` corner rounding radius (0 = sharp), `n` explicit normal (arc samples), `smooth`
+ * smooth normal from the neighbors, `c` band color in effect from this node onward.
  */
 export type PNode =
   | Vec2
@@ -17,11 +17,11 @@ export interface PPoint {
   readonly c: PaletteColor | undefined;
 }
 
-/** İşlenmiş profil: her noktada birim normal (yolun sağı = dış). */
+/** Processed profile: a unit normal at every point (right of the path = outside). */
 export interface Profile {
   readonly pts: readonly PPoint[];
   readonly closed: boolean;
-  /** Sıkıştırılmamış en küçük köşe yarıçapı (m); yoksa Infinity. */
+  /** Smallest unclamped corner radius (m); Infinity if none. */
   readonly bevelMin: number;
 }
 
@@ -42,8 +42,8 @@ function norm(nodes: readonly PNode[], defaultR: number): NodeN[] {
 }
 
 /**
- * Köşeleri yay ile yuvarlar ve her noktaya normal atar. Yay dilimi `detail`'den gelir
- * (reçete dilim sayısı yazmaz). Keskin köşe iki nokta (iki normal) olarak çoğaltılır.
+ * Rounds corners with arcs and assigns a normal to every point. The arc segment count comes from `detail`
+ * (recipes do not write segment counts). A sharp corner is duplicated as two points (two normals).
  */
 export function makeProfile(
   nodes: readonly PNode[],
@@ -51,7 +51,7 @@ export function makeProfile(
 ): Profile {
   const closed = opts.closed ?? false;
   const ns = norm(nodes, opts.round ?? 0);
-  // ardışık çakışan düğümleri at
+  // drop consecutive coincident nodes
   const list: NodeN[] = [];
   for (const q of ns) {
     const last = list[list.length - 1];
@@ -111,7 +111,7 @@ export function makeProfile(
       out.push({ p: q.p, n: nIn, c: color }, { p: q.p, n: nOut, c: color });
       continue;
     }
-    // teğet uzunluğu; komşu kenar paylaşılıyorsa yarısı kullanılabilir
+    // tangent length; if the neighboring edge is shared, half can be used
     const lenIn = v2.len(v2.sub(q.p, prev!.p));
     const lenOut = v2.len(v2.sub(next!.p, q.p));
     const availIn = filleted(i - 1) ? lenIn / 2 : lenIn;
@@ -139,8 +139,8 @@ export function makeProfile(
 }
 
 /**
- * Yay örnekleri (açık normalli düğümler). a0 -> a1 derece; artan açı CCW.
- * Normal yolun sağı: CCW yayda dışa, CW yayda içe (merkeze) bakar.
+ * Arc samples (nodes with explicit normals). a0 -> a1 degrees; increasing angle is CCW.
+ * The normal is the right of the path: outward on a CCW arc, inward (toward the center) on a CW arc.
  */
 export function arcNodes(
   center: Vec2,
@@ -167,8 +167,8 @@ export function arcNodes(
 }
 
 /**
- * Ekstrüzyon çevresi için yay: iç noktalar düzgün (komşulardan normal), uçlar köşe düğümü
- * (çevre yuvarlamasıyla pahlanır; düz kenara keskin geçiş olmaz). `ends: "none"` uçları atlar.
+ * Arc for an extrusion perimeter: interior points smooth (normal from neighbors), ends are corner nodes
+ * (beveled by the perimeter rounding; no hard transition to a straight edge). `ends: "none"` skips the ends.
  */
 export function arcPath(
   center: Vec2,
@@ -191,7 +191,7 @@ export function arcPath(
   return out;
 }
 
-/** Kenarları w x h, köşeleri yuvarlanacak dikdörtgen çevresi (CCW, merkezli). */
+/** Rectangle perimeter with sides w x h and corners to be rounded (CCW, centered). */
 export function rectOutline(w: number, h: number): Vec2[] {
   return [
     [-w / 2, -h / 2],
@@ -201,7 +201,7 @@ export function rectOutline(w: number, h: number): Vec2[] {
   ];
 }
 
-/** Düzgün çokgen (CCW). */
+/** Regular polygon (CCW). */
 export function ngonOutline(n: number, r: number, startDeg = 90): Vec2[] {
   const out: Vec2[] = [];
   for (let i = 0; i < n; i++) {
@@ -220,13 +220,13 @@ export function polygonArea(pts: readonly Vec2[]): number {
   return a / 2;
 }
 
-/** Kulak kırpma üçgenleme (basit çokgen). İndeksler girdi dizisine göre. */
+/** Ear-clipping triangulation (simple polygon). Indices refer to the input array. */
 export function triangulate(pts: readonly Vec2[]): [number, number, number][] {
   const n0 = pts.length;
   if (n0 < 3) return [];
   let idx = Array.from({ length: n0 }, (_, i) => i);
   if (polygonArea(pts) < 0) idx = idx.reverse();
-  // eşdoğrusal ve çakışan noktaları at
+  // drop collinear and coincident points
   const clean = (list: number[]) => {
     let changed = true;
     while (changed && list.length > 3) {
@@ -285,9 +285,9 @@ export function triangulate(pts: readonly Vec2[]): [number, number, number][] {
 }
 
 /**
- * Delikli çokgen üçgenleme: her delik, en sağ köşesinden görünen bir dış köşeye köprüyle bağlanıp
- * tek basit çokgene çevrilir, sonra kulak kırpılır. Dış çevre ve delikler her yönde verilebilir.
- * İndeksler birleşik diziye göre: [dış..., delik0..., delik1...].
+ * Triangulation of a polygon with holes: each hole is bridged from its rightmost vertex to a visible outer vertex,
+ * turning it into a single simple polygon, then ear clipping runs. The outer perimeter and holes can be in any orientation.
+ * Indices refer to the combined array: [outer..., hole0..., hole1...].
  */
 export function triangulateHoles(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): [number, number, number][] {
   if (holes.length === 0) return triangulate(outer);
@@ -322,7 +322,7 @@ export function triangulateHoles(outer: readonly Vec2[], holes: readonly (readon
     }
     let ci: number;
     if (bi < 0) {
-      // ışın kesmezse en yakın köşe
+      // if the ray hits nothing, the nearest vertex
       ci = 0;
       for (let i = 1; i < poly.length; i++) if (v2.len(v2.sub(all[poly[i]!]!, M)) < v2.len(v2.sub(all[poly[ci]!]!, M))) ci = i;
     } else {
@@ -355,14 +355,14 @@ export function triangulateHoles(outer: readonly Vec2[], holes: readonly (readon
   return triangulate(pts).map(([a, b, c]) => [poly[a]!, poly[b]!, poly[c]!]);
 }
 
-/** 3B yol yardımcıları. */
+/** 3D path helpers. */
 export const path = {
   line(a: Vec3, b: Vec3, n = 1): Vec3[] {
     const out: Vec3[] = [];
     for (let i = 0; i <= n; i++) out.push(v3.lerp(a, b, i / n));
     return out;
   },
-  /** `plane` düzleminde yay: xy (z sabit), xz (y sabit), yz. Açılar derece. */
+  /** Arc in the `plane` plane: xy (z constant), xz (y constant), yz. Angles in degrees. */
   arc(center: Vec3, radius: number, a0Deg: number, a1Deg: number, segs: number, plane: "xy" | "xz" | "yz" = "xy"): Vec3[] {
     const out: Vec3[] = [];
     for (let i = 0; i <= segs; i++) {
@@ -378,7 +378,7 @@ export const path = {
     }
     return out;
   },
-  /** Kübik Bezier. */
+  /** Cubic Bezier. */
   bezier(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, segs: number): Vec3[] {
     const out: Vec3[] = [];
     for (let i = 0; i <= segs; i++) {

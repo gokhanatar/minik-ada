@@ -8,8 +8,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newFreshStore, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
 /**
- * Görev sistemi gerçek içerikle (docs/27, docs/61): öğretici zinciri bina/yerleştirme/toplama/
- * zanaat komutlarıyla uçtan uca, geri al, yeniden oynatma, NPC öykü bağı ve görev doğrulayıcısı.
+ * The quest system with real content (docs/27, docs/61): the tutorial chain end to end with building/placement/gathering/
+ * crafting commands, undo, replay, the NPC story link and the quest validator.
  */
 
 let content: ContentDb;
@@ -53,7 +53,7 @@ describe("görev içeriği", () => {
         expect(q.rewards).toEqual([]);
       }
     }
-    // Öğretici zinciri tek başlangıçlı ve atlanabilir.
+    // The tutorial chain has a single start and is skippable.
     const tutorial = ids.map((id) => content.get<Quest>(id)!).filter((q) => q.kind === "tutorial");
     expect(tutorial.filter((q) => !q.unlock).map((q) => q.id)).toEqual(["qst.tutorial.house_01"]);
     expect(tutorial.every((q) => q.skippable)).toBe(true);
@@ -77,7 +77,7 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
     run(s, "quest.claim", { quest: "qst.tutorial.garden_01" });
     expect(entry(s, "qst.tutorial.decor_01")).toMatchObject({ progress: [0] });
 
-    // Üç farklı süs; sonuncuyu geri almak ilerlemeyi de geri alır.
+    // Three different ornaments; undoing the last one also undoes the progress.
     run(s, "island.placeObject", { ref: "deco.plant.flower_01", pos: [-64, 0, 80], yaw: 0 });
     run(s, "island.placeObject", { ref: "deco.plant.flower_01", pos: [-96, 0, 96], yaw: 0 });
     run(s, "island.placeObject", { ref: "deco.plant.bush_01", pos: [-32, 0, 80], yaw: 0 });
@@ -96,12 +96,12 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
     expect(entry(s, "qst.tutorial.upgrade_01")!.status).toBe("claimable");
     run(s, "quest.claim", { quest: "qst.tutorial.upgrade_01" });
 
-    // Toplama: ağaç ve kaya kaynak noktası.
+    // Gathering: tree and rock resource nodes.
     top(s);
     const tree = run(s, "island.placeObject", { ref: "deco.plant.round_tree_01", pos: [0, 0, 80], yaw: 0 });
     const rock = run(s, "island.placeObject", { ref: "deco.nature.rock_01", pos: [32, 0, 80], yaw: 0 });
     const uidOf = (r: typeof tree) => (r.events.find((e) => e.type === "island.objectPlaced")!.data as { uid: number }).uid;
-    // Noktalar oynadıkça dolar (docs/24 §3.8): emek puanı ver.
+    // Nodes refill through play (docs/24 §3.8): grant effort points.
     run(s, "gather.effort", { n: 60, cat: "craft" });
     for (let i = 0; i < 3; i++) {
       run(s, "gather.collect", { uid: uidOf(tree) });
@@ -115,7 +115,7 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
     run(s, "building.build", { id: "bld.home.workshop_01", pos: [80, 0, 0], yaw: 0 });
     const planks = economyBalance(s.getRoot(), "res.proc.plank_01");
     run(s, "quest.claim", { quest: "qst.tutorial.workshop_01" });
-    // onStart: bank için 3 tahta (görev kendi önkoşulunu taşır, docs/27 §3.2-3).
+    // onStart: 3 planks for the bench (the quest carries its own prerequisite, docs/27 §3.2-3).
     expect(economyBalance(s.getRoot(), "res.proc.plank_01")).toBe(planks + 3);
     run(s, "craft.make", { recipe: "rcp.workshop.bench_01" });
     run(s, "quest.claim", { quest: "qst.tutorial.craft_bench_01" });
@@ -148,7 +148,7 @@ describe("öğretici zinciri (gerçek komutlar)", () => {
       expect(now - coins, name).toBe(expected[i]);
       coins = now;
     });
-    // Atlanan bank adımının onStart tahtası da verildi.
+    // The onStart planks of the skipped bench step were granted too.
     expect(economyBalance(s.getRoot(), "res.proc.plank_01")).toBe(3);
     expect(quest.questsOf(s.getRoot()).skipped).toHaveLength(7);
   });
@@ -174,10 +174,10 @@ describe("NPC öyküsü ve görev", () => {
     s.reset({ ...t.root, buildings: [...t.root.buildings, { objectUid: 999_999, defIx: t.ix, level: 1 }], islands: t.root.islands.map((i) => ({ ...i, level: 6 })) });
     run(s, "npc.unlock", { npc: LALE });
     expect(entry(s, "qst.story.lale_01")).toMatchObject({ status: "active" });
-    expect(entry(s, "qst.build.cafe_01")!.status).toBe("claimable"); // geriye dönük adil
+    expect(entry(s, "qst.build.cafe_01")!.status).toBe("claimable"); // retroactively fair
     const before = economyBalance(s.getRoot(), SIKKE);
     run(s, "npc.advanceStory", { npc: LALE, island: 0 });
-    expect(economyBalance(s.getRoot(), SIKKE)).toBe(before + 150); // ödülü NPC verdi
+    expect(economyBalance(s.getRoot(), SIKKE)).toBe(before + 150); // the NPC gave the reward
     expect(entry(s, "qst.story.lale_01")!.status).toBe("claimable");
     const mid = economyBalance(s.getRoot(), SIKKE);
     run(s, "quest.claim", { quest: "qst.story.lale_01" });
@@ -195,7 +195,7 @@ describe("görev doğrulayıcısı (V-Q*)", () => {
   });
 
   const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-  /** Kimliği verilen tanımı değiştirip doğrular; dönen kural kodları. */
+  /** Changes the definition with the given ID and validates it; returns the rule codes. */
   function rulesAfter(edit: Record<string, (d: Record<string, unknown>) => void>, extra: SourceDef[] = []): string[] {
     const list = sources.map((s) => {
       const d = s.data as Record<string, unknown>;
@@ -240,7 +240,7 @@ describe("görev doğrulayıcısı (V-Q*)", () => {
     ).toContain("V-Q09");
     expect(rulesAfter({ "qst.story.lale_03": (d) => (d["rewards"] = [{ kind: "currency", id: SIKKE, n: 10 }]) })).toContain("V-Q10");
     expect(rulesAfter({ "qst.story.lale_03": (d) => (d["giver"] = "npc.resident.librarian_01") })).toContain("V-Q10");
-    // Bağlanmamış öykü görevi.
+    // An unlinked story quest.
     const orphan: SourceDef = { file: "qst/qst.story.lale_09.json", data: { ...clone(sources.find((s) => (s.data as { id: string }).id === "qst.story.lale_05")!.data as object), id: "qst.story.lale_09", nameKey: "qst.story.lale_09.name" } };
     expect(rulesAfter({}, [orphan])).toContain("V-Q10");
   });

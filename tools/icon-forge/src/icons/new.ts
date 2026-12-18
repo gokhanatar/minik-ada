@@ -1,4 +1,4 @@
-// Yeni (docs/35 §3.14 #245)
+// New (docs/35 §3.14 #245)
 import { clay, part } from "../grammar/motifs.ts";
 import { burst, disc } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

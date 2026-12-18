@@ -1,10 +1,10 @@
 import type { Shape, Tone } from "../../icons/shapes";
 
 /**
- * Ada ve dünya araçlarının ikon yedekleri (docs/35 §3.9 grameri, docs/17, docs/09, docs/08 §3.12):
- * arazi fırçaları, genel bakış, parsel/keşif, Gök Kadranı evre ve havaları. Sözlüğe (`lexicon.ts`)
- * eklenir; sprite geldiğinde aynı kimlikler sprite'tan çizilir. Etiketler bölüm dosyalarındadır
- * (`locales/tr/ui/{terrain,parcels,sky}.json`), bu yüzden girdi etiketi boş.
+ * Icon fallbacks for island and world tools (docs/35 §3.9 grammar, docs/17, docs/09, docs/08 §3.12):
+ * terrain brushes, overview, parcel/exploration, Sky Dial phases and weather. Added to the lexicon
+ * (`lexicon.ts`); when the sprite arrives, the same IDs are drawn from the sprite. Labels are in the section files
+ * (`locales/tr/ui/{terrain,parcels,sky}.json`), so the entry label is empty.
  */
 
 interface Entry {
@@ -34,7 +34,7 @@ const cloud = (x: number, y: number, s = 1, tone: Tone = "pebble", extra: Partia
 ];
 
 export const WORLD_TOOL_ICONS: readonly Entry[] = [
-  // Arazi araçları (docs/17 §3.6)
+  // Terrain tools (docs/17 §3.6)
   e("icon.terrain.tool", "nod", [...land(30), { k: "capsule", x1: 30, y1: 6, x2: 22, y2: 26, t: 4, tone: "clay", v: 3, cls: "p-a" }, { k: "drop", x: 20, y: 25, w: 10, h: 13, rot: 200, tone: "coral", cls: "p-a" }]),
   e("icon.terrain.paint", "drop", [...land(32, "sprout"), { k: "capsule", x1: 34, y1: 6, x2: 26, y2: 22, t: 5, tone: "clay", v: 3, cls: "p-a" }, { k: "drop", x: 24, y: 22, w: 12, h: 16, rot: 200, tone: "grass", cls: "p-a" }]),
   e("icon.terrain.path", "slideR", [...land(26), { k: "wave", x: 8, y: 30, len: 32, amp: 2, periods: 1.5, t: 5, tone: "clay", v: 3, flat: true, cls: "p-a" }]),
@@ -46,7 +46,7 @@ export const WORLD_TOOL_ICONS: readonly Entry[] = [
   e("icon.terrain.size_3", "pop", [{ k: "rbox", x: 13, y: 13, w: 22, h: 22, r: 5, tone: "clay" }]),
   e("icon.terrain.size_5", "pop", [{ k: "rbox", x: 6, y: 6, w: 36, h: 36, r: 9, tone: "clay" }]),
 
-  // Genişleme (docs/09)
+  // Expansion (docs/09)
   e("icon.world.overview", "bob", [
     { k: "rbox", x: 6, y: 9, w: 36, h: 30, r: 6, tone: "lagoon", v: 1 },
     { k: "rbox", x: 13, y: 15, w: 13, h: 10, r: 3, tone: "grass" },
@@ -63,7 +63,7 @@ export const WORLD_TOOL_ICONS: readonly Entry[] = [
     { k: "disc", x: 24, y: 31, d: 5, tone: "honey", v: 4, flat: true },
   ]),
 
-  // Gök Kadranı (docs/08 §3.12)
+  // Sky Dial (docs/08 §3.12)
   e("icon.sky.dial", "spin", [
     { k: "ring", x: 24, y: 24, d: 38, t: 4, tone: "lavender", flat: true },
     ...sun(17, 19, 14),

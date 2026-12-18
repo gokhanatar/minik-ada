@@ -20,17 +20,17 @@ import type { ContentDb } from "@minik/content";
 import type { Hit } from "./session";
 
 /**
- * İzole editör sahnesi (docs/14 §3.2): ada sahnesiyle aynı Babylon `Scene` içinde, ama ayrı kök
- * düğüm (uzak ofset), ayrı katman maskesi, ayrı kamera ve ayrı stüdyo ışığı. Ada nesneleri editör
- * kamerasında görünmez, editör nesneleri ada kamerasında görünmez; ada ışıkları editör nesnelerini
- * aydınlatmaz (Gök Kadranı etkilemez). Tabla 8x8 hücre, boyut kutusu 8x8x12 hücre.
+ * Isolated editor scene (docs/14 §3.2): inside the same Babylon `Scene` as the island scene, but with its own root
+ * node (far offset), its own layer mask, its own camera and its own studio light. Island objects are invisible to the editor
+ * camera, editor objects are invisible to the island camera; island lights do not illuminate editor objects
+ * (the Sky Dial has no effect). The board is 8x8 cells, the size box 8x8x12 cells.
  *
- * Çekirdek koordinatı U (tamsayı); sahne metresi = U / 16 (`M_PER_U`). Hareketsiz parça başına
- * bir mesh (seçim/sürükleme için); pişmiş tek mesh yalnızca Bitir sonrası adada çizilir.
+ * Core coordinates are U (integer); scene meters = U / 16 (`M_PER_U`). One mesh per static part
+ * (for selection/dragging); the single baked mesh is drawn only on the island after Finish.
  */
 
 export const EDITOR_LAYER = 0x10000000;
-/** Editör kökünün dünya ofseti (m): adadan uzak, kamera kırpma düzlemlerinin dışında. */
+/** World offset of the editor root (m): far from the island, outside the camera clip planes. */
 const OFFSET = new Vector3(4096, 0, 4096);
 const DEG = Math.PI / 180;
 const BOX_U: [number, number, number] = [128, 192, 128];
@@ -56,12 +56,12 @@ export class EditorStage {
   private readonly content: ContentDb;
   private readonly material: Material;
   private readonly baker: CreationBaker;
-  /** Baskı ve desen bindirmeleri: adadaki yaratımla aynı malzeme ve aynı yüz (`render/creation/overlay`). */
+  /** Print and pattern overlays: same material and same face as the creation on the island (`render/creation/overlay`). */
   private readonly overlayMats: OverlayMaterials;
   private printMat: Material | null = null;
   private atlasSig = "";
   private readonly parts = new Map<number, PartMesh>();
-  /** Canlandır ön izlemesi için parçanın düğüm çerçevesi (yerel kutu ve konum). */
+  /** The part's node frame for the Animate preview (local box and position). */
   private readonly frames = new WeakMap<Mesh, NodeFrame>();
   private readonly statics: Mesh[] = [];
   private readonly lights: Light[] = [];
@@ -84,7 +84,7 @@ export class EditorStage {
     this.root = new TransformNode("editor_root", scene);
     this.root.position.copyFrom(OFFSET);
 
-    // Çevre: sonsuz mesafede krem-mavi kubbe, zemin tablası, ızgara ve boyut kutusu çizgileri.
+    // Environment: a cream-blue dome at infinite distance, ground board, grid and size box lines.
     const dome = MeshBuilder.CreateSphere("editor_dome", { diameter: 300, sideOrientation: Mesh.BACKSIDE, segments: 12 }, scene);
     const domeMat = new StandardMaterial("editor_dome_mat", scene);
     domeMat.disableLighting = true;
@@ -127,7 +127,7 @@ export class EditorStage {
     frame.isPickable = false;
     this.adopt(frame);
 
-    // Seçim kutusu (tel kafes) ve soket işareti.
+    // Selection box (wireframe) and socket marker.
     this.selBox = MeshBuilder.CreateBox("editor_sel", { size: 1 }, scene);
     const selMat = new StandardMaterial("editor_sel_mat", scene);
     selMat.wireframe = true;
@@ -146,7 +146,7 @@ export class EditorStage {
     this.marker.setEnabled(false);
     this.adopt(this.marker);
 
-    // Sabit stüdyo ışığı (gündüz): yalnızca editör katmanını aydınlatır.
+    // Fixed studio light (daytime): lights only the editor layer.
     const hemi = new HemisphericLight("editor_hemi", new Vector3(0, 1, 0), scene);
     hemi.intensity = 0.8;
     hemi.groundColor = new Color3(0.62, 0.58, 0.68);
@@ -161,7 +161,7 @@ export class EditorStage {
     this.camera.minZ = 0.5;
     this.camera.maxZ = 400;
     this.camera.layerMask = EDITOR_LAYER;
-    // Editör eğimi 5..85 derece (docs/18 §3.7); beta dikeyden ölçülür.
+    // Editor tilt 5..85 degrees (docs/18 §3.7); beta is measured from the vertical.
     this.camera.lowerBetaLimit = 5 * DEG;
     this.camera.upperBetaLimit = 85 * DEG;
     this.camera.lowerRadiusLimit = 7;
@@ -190,7 +190,7 @@ export class EditorStage {
     return this.shown;
   }
 
-  /** Editör kamerasını etkinleştirir; ada ışıkları editör nesnelerini aydınlatmaz. */
+  /** Activates the editor camera; island lights do not illuminate editor objects. */
   show(): void {
     if (this.shown) return;
     this.shown = true;
@@ -218,7 +218,7 @@ export class EditorStage {
     this.root.setEnabled(false);
   }
 
-  /** Kare başı: etkin kamerayı tut, işaret parıltısını canlandır. */
+  /** Per frame: keep the active camera, animate the marker glow. */
   update(dt: number, reduced: boolean): void {
     if (!this.shown) return;
     if (this.scene.activeCamera !== this.camera) this.scene.activeCamera = this.camera;
@@ -229,7 +229,7 @@ export class EditorStage {
     }
   }
 
-  // --- Kamera ---------------------------------------------------------------------
+  // --- Camera ---------------------------------------------------------------------
 
   orbit(dx: number, dy: number): void {
     this.camera.alpha -= dx * 0.008;
@@ -240,48 +240,48 @@ export class EditorStage {
     this.camera.radius = Math.min(this.camera.upperRadiusLimit ?? 46, Math.max(this.camera.lowerRadiusLimit ?? 7, this.camera.radius / factor));
   }
 
-  /** İki parmak burması: kamerayı hedef etrafında döndürür (radyan). */
+  /** Two-finger twist: rotates the camera around the target (radians). */
   twist(rad: number): void {
     this.camera.alpha -= rad;
   }
 
-  /** Düğme adımı: yatay dönüş (derece). */
+  /** Button step: horizontal rotation (degrees). */
   orbitStep(deg: number): void {
     this.camera.alpha += deg * DEG;
   }
 
-  /** Düğme: bakış yüksekliği önayarları (yandan, orta, yukarıdan). */
+  /** Button: view height presets (side, middle, top-down). */
   tiltPreset(): void {
     const presets = [25, 50, 75].map((d) => d * DEG);
     const next = presets.find((b) => b > this.camera.beta + 0.05) ?? presets[0]!;
     this.camera.beta = next;
   }
 
-  /** Hedefi bir noktaya (U) kaydırır (engel odağı). */
+  /** Moves the target to a point (U) (obstacle focus). */
   focus(u: readonly [number, number, number]): void {
     this.camera.target.set(OFFSET.x + u[0] * M_PER_U, u[1] * M_PER_U, OFFSET.z + u[2] * M_PER_U);
   }
 
-  /** Kameranın editör koordinatındaki konumu (U). */
+  /** Camera position in editor coordinates (U). */
   cameraPosU(): [number, number, number] {
     const p = this.camera.position;
     return [(p.x - OFFSET.x) / M_PER_U, p.y / M_PER_U, (p.z - OFFSET.z) / M_PER_U];
   }
 
-  // --- Seçim ışını ----------------------------------------------------------------
+  // --- Pick ray ---------------------------------------------------------------------
 
   private toU(p: Vector3): [number, number, number] {
     return [(p.x - OFFSET.x) / M_PER_U, p.y / M_PER_U, (p.z - OFFSET.z) / M_PER_U];
   }
 
-  /** Ekran noktasındaki parça (CSS px, kanvas yerel); `exclude` sürüklenen parçayı atlar. */
+  /** Part at the screen point (CSS px, canvas-local); `exclude` skips the dragged part. */
   pickPart(x: number, y: number, exclude?: number): { pid: number; hit: Hit } | null {
     const info = this.scene.pick(x, y, (m) => (m.metadata as { editorPid?: number } | null)?.editorPid !== undefined && (m.metadata as { editorPid: number }).editorPid !== exclude && m.isEnabled(), false, this.camera);
     if (!info?.hit || !info.pickedMesh || !info.pickedPoint) return null;
     const pid = (info.pickedMesh.metadata as { editorPid: number }).editorPid;
     const n = info.getNormal(true, true);
     const normal: [number, number, number] = n ? [norm(n.x), norm(n.y), norm(n.z)] : [0, 1, 0];
-    // En baskın eksen: yan yüz ile üst yüz karışmasın.
+    // Dominant axis: so side and top faces do not get mixed up.
     if (n) {
       const ax = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
       const big = ax.indexOf(Math.max(...ax));
@@ -292,7 +292,7 @@ export class EditorStage {
     return { pid, hit: { point: this.toU(info.pickedPoint), normal } };
   }
 
-  /** Işının zemin düzlemiyle (y = 0) kesişimi (U); tabla dışına çıkarsa kutuya kırpılır. */
+  /** Intersection of the ray with the ground plane (y = 0) (U); clamped to the box if it leaves the board. */
   pickGround(x: number, y: number): Hit | null {
     const ray = this.scene.createPickingRay(x, y, null as unknown as Matrix, this.camera);
     if (ray.direction.y >= -1e-4) return null;
@@ -303,7 +303,7 @@ export class EditorStage {
     return { point: [clamp(u[0], BOX_U[0]), 0, clamp(u[2], BOX_U[2])], normal: [0, 1, 0] };
   }
 
-  // --- Parçalar -------------------------------------------------------------------
+  // --- Parts ------------------------------------------------------------------------
 
   private flatMesh(flat: FlatPart, offset: readonly [number, number, number], bare: boolean, atlas: PrintAtlas | null = null): Mesh {
     const defaults = this.content.get<{ defaultColors?: number[] }>(flat.recipeId)?.defaultColors;
@@ -325,7 +325,7 @@ export class EditorStage {
     return m;
   }
 
-  /** Baskı ve desen bindirmeleri parçanın çocuğudur: Canlandır önizlemesi ve kesit onunla birlikte gider. */
+  /** Print and pattern overlays are children of the part: they travel with it in the Animate preview and the section. */
   private addOverlays(m: Mesh, flat: FlatPart, local: GeoMesh, pos: [number, number, number], yaw: number, atlas: PrintAtlas | null): void {
     const ov = partOverlays(flat, local, atlas, flat.colors.length);
     const add = (geo: Parameters<typeof overlayMesh>[2] | null, mat: Material | null, name: string) => {
@@ -341,14 +341,14 @@ export class EditorStage {
   }
 
   /**
-   * Kayıttaki taslağı sahneye uygular: yalnızca değişen parçanın mesh'i yeniden kurulur. Desteksiz
-   * parçalar mor, seçili parça tel kafesle işaretlenir.
+   * Applies the saved draft to the scene: only the mesh of a changed part is rebuilt. Unsupported
+   * parts are purple; the selected part is marked with a wireframe.
    */
   sync(root: SaveRoot, c: Creation, geoms: readonly PartGeom[], selected: number | null, orphans: ReadonlySet<number>): void {
     const flat = flattenCreation(root, this.content, c);
     const pivot = flat.pivot;
     const seen = new Set<number>();
-    // Baskı atlası: bütün çizimler tek dokuda (adadaki pişirmeyle aynı); çizim kümesi değişirse yenilenir.
+    // Print atlas: all drawings in a single texture (same as the bake on the island); refreshed if the set of drawings changes.
     const atlas = buildPrintAtlas(flat.parts.flatMap((fp) => (fp.drawing !== undefined ? [fp.drawing] : [])));
     const aSig = atlas ? [...atlas.slots.keys()].join("|") : "";
     if (aSig !== this.atlasSig) {
@@ -396,8 +396,8 @@ export class EditorStage {
   }
 
   /**
-   * Canlandır ön izlemesi: adadaki düğümle aynı matematik (`render/creation/motion-math`), parçanın
-   * yerel eksenlerinde. Dokununca aç/kapa ön izlemede kendiliğinden gidip gelir.
+   * Animate preview: same math as the node on the island (`render/creation/motion-math`), in the part's
+   * local axes. A tap-toggle goes back and forth on its own in the preview.
    */
   preview(pid: number, motions: readonly FlatMotion[], t: number, reduced: boolean): void {
     const mesh = this.parts.get(pid)?.mesh;
@@ -412,21 +412,21 @@ export class EditorStage {
     this.parts.get(pid)?.mesh.setPreTransformMatrix(Matrix.Identity());
   }
 
-  /** Parçanın sahne mesh'i (editor-tools: kat kesiti, canlandırma önizlemesi, baskı çıkartması). */
+  /** The part's scene mesh (editor-tools: floor section, animate preview, print decal). */
   meshOf(pid: number): Mesh | undefined {
     return this.parts.get(pid)?.mesh;
   }
 
-  /** Sürüklenen parçanın özgün mesh'ini soluklaştırır. */
+  /** Fades the original mesh of the dragged part. */
   hideOriginal(pid: number | null): void {
     this.hiddenPid = pid;
     for (const [id, p] of this.parts) p.mesh.visibility = id === pid ? 0.3 : 1;
   }
 
   /**
-   * Sürükleme hayaleti. `ref` verilirse yeni parça, mevcut parça için de aynı: hayalet `FlatPart` ile
-   * kurulur, konum/yaw düğümden gelir (her harekette yeniden kurulmaz). `socketAt` yakalanan soketin
-   * konumu (U): parlayan işaret.
+   * Drag ghost. If `ref` is given it is a new part; the same applies to an existing part: the ghost is built with `FlatPart`,
+   * and position/yaw come from the node (not rebuilt on every move). `socketAt` is the position (U) of the captured socket:
+   * the glowing marker.
    */
   setGhost(g: { ref: string; xf: PartXf; colors?: readonly number[]; handles?: Readonly<Record<string, number>> } | null, socketAt?: readonly [number, number, number] | null): void {
     if (!g) {
@@ -458,7 +458,7 @@ export class EditorStage {
     } else this.marker.setEnabled(false);
   }
 
-  /** Gerekli temizlik: tüm Babylon nesnelerini siler. */
+  /** Required cleanup: deletes all Babylon objects. */
   dispose(): void {
     this.hide();
     for (const p of this.parts.values()) p.mesh.dispose();

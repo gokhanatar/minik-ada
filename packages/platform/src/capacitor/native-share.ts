@@ -2,10 +2,10 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { Share, ShareImageInput, ShareOutcome, ShareResult, ShareTextFileInput } from "../share";
 
 /**
- * Yerel paylaşım sayfası (docs/30 §3.2): görsel geçici (önbellek) dizine yazılır, sistem paylaşım
- * sayfası açılır, dönüşte dosya silinir. Eklentiler stok `@capacitor/share` ve
- * `@capacitor/filesystem`ın yerel tarafıdır (JS köprüsü adla kaydedilir); yerel paketler
- * uygulamaya eklenmeden `canShare` false döner.
+ * Native share sheet (docs/30 §3.2): the image is written to a temporary (cache) directory, the
+ * system share sheet opens, and the file is deleted on return. The plugins are the native side of
+ * the stock `@capacitor/share` and `@capacitor/filesystem` (the JS bridge is registered by name);
+ * `canShare` returns false until the native packages are added to the app.
  */
 
 interface SharePlugin {
@@ -51,7 +51,7 @@ export class NativeShare implements Share {
       const { uri } = await fs.writeFile({ path, data: await data(), directory: "CACHE" });
       written = true;
       const r = await share.share({ files: [uri] });
-      // Seçilen hedef güvenilir bildirilmez ve tutulmaz (docs/30 §3.2 kural 3).
+      // The chosen target is not reliably reported and is not stored (docs/30 §3.2 rule 3).
       return { ok: true, value: r.activityType ? "completed" : "unknown" };
     } catch (e) {
       const msg = String((e as { message?: string })?.message ?? e).toLowerCase();

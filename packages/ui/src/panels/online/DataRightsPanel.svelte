@@ -6,10 +6,10 @@
   import type { PanelProps } from "../registry";
   import { isSource, type DataRightsSource, type DataRightsView, type OnlineResult } from "./model";
 
-  // Ebeveyn alanı: veri hakları (uyum C-04, C-05; docs/33 §3.12): veriyi incele (sunucudaki özet), dışa aktar (indir/paylaş),
-  // çevrim içini durdur (onay geri çekilir + bulut senkron durur; yerel oyun sürer), hesabı sil (4 haneli sayı + taze ebeveyn
-  // kapısı; 30 gün geri alma penceresi, kalıcı silme günü gösterilir, geri sayım yoktur: K15 güvenlik gecikmesi). Her hak
-  // onaydan bağımsız çalışır. Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Parent area: data rights (compliance C-04, C-05; docs/33 §3.12): review data (summary on the server), export (download/share),
+  // stop online (consent is withdrawn + cloud sync stops; local play continues), delete account (4-digit number + fresh parent
+  // gate; 30-day undo window, the permanent deletion day is shown, no countdown: K15 safety delay). Each right
+  // works independently of consent. With the flag off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<DataRightsView>(args["source"]) ? (args["source"] as DataRightsSource) : null));

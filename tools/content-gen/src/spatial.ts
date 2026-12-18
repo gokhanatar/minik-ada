@@ -1,7 +1,7 @@
 /**
- * Dekor uzay tanımının geometriden türetilen kısmı (gen-decor.ts ve gen-variants.ts ortak):
- * ayak izi, çarpışma, görsel sınır, soketler, etkileşim noktaları. Elle yazılan oyun alanları
- * (yerleşim kuralı, katman, çakışma sınıfı) burada yok.
+ * The part of a decor space definition derived from geometry (shared by gen-decor.ts and gen-variants.ts):
+ * footprint, collision, visual bounds, sockets, interaction points. Hand-written gameplay fields
+ * (placement rule, layer, overlap class) are not here.
  */
 import type { Derived, Recipe } from "@minik/geo";
 
@@ -14,7 +14,7 @@ export const aabb = (b: { min: readonly number[]; max: readonly number[] }) => (
   size: [Math.max(1, b.max[0]! - b.min[0]!), Math.max(1, b.max[1]! - b.min[1]!), Math.max(1, b.max[2]! - b.min[2]!)],
 });
 
-/** Reçetenin etkileşim işaretlerinden noktalar (docs/16 §3.10); oturma yüksekliği geometriden gelir. */
+/** Points from the recipe's interaction markers (docs/16 §3.10); sitting height comes from geometry. */
 export function pointsFromMarks(marks: Derived["marks"]) {
   return marks
     .filter((k) => k.kind === "interaction")
@@ -34,7 +34,7 @@ export function maskRows(fp: Derived["footprint"]): string[] {
   return rows;
 }
 
-/** Geometriden türeyen alanlar; yerleşim / katman / döndürme / çakışma sınıfı çağıranın. */
+/** Fields derived from geometry; placement / layer / rotation / overlap class belong to the caller. */
 export function derivedSpatial(recipe: Recipe, meta: Derived) {
   const fp = meta.footprint;
   const origin = (fp as unknown as { origin?: readonly [number, number] }).origin;
@@ -46,11 +46,11 @@ export function derivedSpatial(recipe: Recipe, meta: Derived) {
     sockets: meta.sockets
       .slice(0, 24)
       .map((s) => ({ id: s.id, type: SOCKET_TYPES.has(s.type) ? s.type : "flat", pos: [s.pos[0], s.pos[1], s.pos[2]], normal: NORMAL[s.normal] ?? [0, 1, 0] })),
-    // Detail Puanı (plan §4.8): boyut sınıfına göre; render maliyetiyle orantılı kaba ölçü.
+    // Detail Points (plan §4.8): by size class; a rough measure proportional to render cost.
     cost: recipe.sizeClass === "small" ? 1 : recipe.sizeClass === "medium" ? 2 : recipe.sizeClass === "large" ? 4 : 12,
   };
 }
 
-/** docs/24 §3.1: 1 hücre küçük, 2-4 orta, 5+ büyük; CP 15 / 20 / 30. */
+/** docs/24 §3.1: 1 cell small, 2-4 medium, 5+ large; CP 15 / 20 / 30. */
 export const SIZE_BY_CELLS = (cells: number) => (cells <= 1 ? (["small", 15] as const) : cells <= 4 ? (["medium", 20] as const) : (["large", 30] as const));
 export const cellsOf = (fp: Derived["footprint"]): number => (fp.full ? fp.w * fp.d : fp.mask.filter(Boolean).length);

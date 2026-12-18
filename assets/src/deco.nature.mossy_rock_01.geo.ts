@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yosunlu kaya: yuvarlak orman taşı, tepesine yayılmış yosun örtüsü, yanında küçük filiz.
+// Mossy rock: round forest stone with a moss cover spread over its top and a small sprout beside it.
 export default defineRecipe({
   id: "deco.nature.mossy_rock_01",
   kitVer: 1,

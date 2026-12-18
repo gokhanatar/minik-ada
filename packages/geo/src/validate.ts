@@ -7,7 +7,7 @@ import { buildRecipe, PROPORTIONS, runRecipe, TRI_BUDGET, type BuildResult, type
 export type IssueLevel = "error" | "warn";
 
 export interface StyleIssue {
-  /** docs/35 §3.7 kural kodu (S01..) ya da mesh sağlamlığı (G05). */
+  /** docs/35 §3.7 rule code (S01..) or mesh soundness (G05). */
   readonly rule: string;
   readonly level: IssueLevel;
   readonly message: string;
@@ -28,7 +28,7 @@ function issue(rule: string, level: IssueLevel, message: string, found?: string,
   return o;
 }
 
-/** Mesh sağlamlığı (V-G05 / S15 / S16): NaN, indeks sınırı, dejenere üçgen, normal boyu, sarım. */
+/** Mesh soundness (V-G05 / S15 / S16): NaN, index bounds, degenerate triangles, normal length, winding. */
 export function checkMesh(m: Mesh, label = "LOD0"): StyleIssue[] {
   const out: StyleIssue[] = [];
   const P = m.positions, N = m.normals, T = m.uvs, I = m.indices;
@@ -96,10 +96,10 @@ function paletteIssues(recipe: Recipe, m: Mesh): StyleIssue[] {
       issue("S18", "error", recipe.interactive ? "etkileşimli nesne B bandı dışında renk kullanıyor" : "etkileşimsiz nesne B bandı kullanıyor", String(wrongBand), "0"),
     );
   }
-  // docs/35 S03: bina 4 ton ailesine kadar
+  // docs/35 S03: a building may use up to 4 hue families
   const maxTones = recipe.sizeClass === "building" ? MAX_TONES + 1 : MAX_TONES;
   if (tones.size > maxTones) out.push(issue("S03", "error", "ton ailesi sayısı fazla", String(tones.size), `<= ${maxTones}`));
-  // ışıklı alan oranı
+  // lit area ratio
   let total = 0, emit = 0;
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t]!, b = I[t + 1]!, c = I[t + 2]!;
@@ -162,11 +162,11 @@ function spatialIssues(meta: Derived): StyleIssue[] {
 export interface ValidateInput {
   readonly lods: readonly [BuildResult, BuildResult, BuildResult];
   readonly meta: Derived;
-  /** Reçete kaynak metni (S02 ham HEX taraması); verilmezse atlanır. */
+  /** Recipe source text (S02 raw HEX scan); skipped if not given. */
   readonly source?: string;
 }
 
-/** Stil doğrulayıcı (docs/35 §3.7, docs/48 §3.7 G kuralları). Boş hata listesi = geçer. */
+/** Style validator (docs/35 §3.7, docs/48 §3.7 G rules). An empty error list = pass. */
 export function validateBuilt(recipe: Recipe, input: ValidateInput): StyleIssue[] {
   const [l0, l1, l2] = input.lods;
   const out: StyleIssue[] = [];
@@ -198,7 +198,7 @@ export interface Validation {
   readonly meta: Derived;
 }
 
-/** Reçeteyi üç ayrıntıda üretip doğrular. */
+/** Generates the recipe at three detail levels and validates it. */
 export function validateRecipe(recipe: Recipe, opts: { params?: Readonly<Record<string, number>>; source?: string } = {}): Validation {
   const out0 = buildRecipe(recipe, opts.params ?? {}, 0);
   const lods = [out0, runRecipe(recipe, opts.params ?? {}, 1), runRecipe(recipe, opts.params ?? {}, 2)] as const;

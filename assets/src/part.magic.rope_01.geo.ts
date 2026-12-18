@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// İp: üç büklümlü sarkık halat (burma), üstte askı halkası, altta düğüm. Uzunluk tutamaçlı;
-// iki ucunda askı soketi. Kendinden destekli değildir, bağlayıcıdır (ölçek FIXED).
+// Rope: three-ply sagging rope (twisted), hanging ring at the top, knot at the bottom. Length has a
+// handle; hang sockets at both ends. Not self-supporting; it is a connector (scale FIXED).
 export default defineRecipe({
   id: "part.magic.rope_01",
   kitVer: 1,

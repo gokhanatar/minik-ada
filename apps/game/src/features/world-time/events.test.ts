@@ -23,7 +23,7 @@ describe("takvim etkinlikleri ve gece fenerleri", () => {
     expect(runPendingEvents(store, content, { year: 2027, month: 10, day: 1 })).toContain("event.open");
     const objs = store.getRoot().islands[0]!.objects;
     expect(objs.length).toBe(before + 3);
-    // Aynı gün yeniden açılmaz.
+    // Not reopened on the same day.
     expect(runPendingEvents(store, content, { year: 2027, month: 10, day: 2 })).toEqual([]);
     expect(runPendingEvents(store, content, { year: 2027, month: 12, day: 15 })).toContain("event.close");
     expect(store.getRoot().islands[0]!.objects.length).toBe(before);

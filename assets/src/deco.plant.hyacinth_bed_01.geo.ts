@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sümbül öbeği: kalın kısa saplar üstünde yumrulu çiçek başakları, dik şerit yapraklar.
+// Hyacinth clump: lumpy flower spikes on thick short stems, upright strap leaves.
 export default defineRecipe({
   id: "deco.plant.hyacinth_bed_01",
   kitVer: 1,

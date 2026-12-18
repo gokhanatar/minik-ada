@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çiçekli kiraz: çatallı gövde, pembe çiçek bulutu topları, yere düşmüş taç yaprakları.
+// Flowering cherry: forked trunk, balls of pink blossom cloud, fallen petals on the ground.
 export default defineRecipe({
   id: "deco.plant.cherry_tree_01",
   kitVer: 1,

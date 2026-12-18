@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  // Panel düğmesi: 64 dp hedef (K18/docs/19 §3.9), ikon içerik olarak gelir. `sleep`: şartlar tamam
-  // değil (düğme uyur ama yine dokunulabilir, eksikleri göstermek için); `bounce`: şartlar tamam.
+  // Panel button: 64 dp target (K18/docs/19 §3.9), the icon comes as content. `sleep`: requirements not met
+  // (the button sleeps but stays tappable, to show what is missing); `bounce`: requirements met.
   interface Props {
     aria: string;
     size?: number;

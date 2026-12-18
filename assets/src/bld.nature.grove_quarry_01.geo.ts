@@ -20,16 +20,16 @@ import {
 
 const ID = "bld.nature.grove_quarry_01";
 
-/** Torna dilimi: LOD0'da n, uzakta %40'ı (açık dilimli tornalar ayrıntıyla kendiliğinden azalmaz). */
+/** Lathe segments: n at LOD0, 40% of that further away (open-segment lathes do not reduce automatically with detail). */
 const seg = (g: BuildCtx, n: number) => (g.detail === 0 ? n : Math.max(4, Math.round(n * 0.4)));
 
-/** Noktadan hedefe bakış açısı (yaw 0 = +z, 90 = +x). */
+/** Viewing angle from a point to a target (yaw 0 = +z, 90 = +x). */
 function yawTo(fx: number, fz: number, tx: number, tz: number): number {
   const a = (Math.atan2(tx - fx, tz - fz) * 180) / Math.PI;
   return Math.round((a + 360) % 360);
 }
 
-/** Yuvarlak ağaç: ince torna gövde + yumrulu torna taç (alt yüzü koyu); taban pos.y'de. */
+/** Round tree: thin lathe trunk + lumpy lathe crown (dark underside); base at pos.y. */
 function oak(g: BuildCtx, h: number, cr: number, top: C, under: C, bark: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const ch = cr * 1.65;
@@ -48,12 +48,12 @@ function oak(g: BuildCtx, h: number, cr: number, top: C, under: C, bark: C, pos:
   return g.merge(g.stand(trunk, pos), g.at(g.asym(g.lumpy(crown, cr * 0.1, 2.0 / cr)), [x, y + h - ch, z]));
 }
 
-/** Çam: gövde + üç konik kat; taban pos.y'de. */
+/** Pine: trunk + three conical tiers; base at pos.y. */
 function fir(g: BuildCtx, h: number, r: number, a: C, b: C, bark: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const n = seg(g, 9);
   const parts: Mesh[] = [g.stand(g.paint(g.lathe([[0, 0], [0.11, 0], [0.07, h * 0.3], [0, h * 0.3]], { segments: seg(g, 6) }), bark), pos)];
-  // uzakta iki kat yeter; boy aynı kalır
+  // two tiers are enough further away; the height stays the same
   const tiers = g.detail === 0 ? 3 : 2;
   const step = 0.75 / tiers;
   for (let i = 0; i < tiers; i++) {
@@ -64,7 +64,7 @@ function fir(g: BuildCtx, h: number, r: number, a: C, b: C, bark: C, pos: Vec3):
   return g.merge(...parts);
 }
 
-/** Yumrulu kaya (organik, asimetri serbest); küçük süperelipsoidden ölçeklenir ki dilim az kalsın. */
+/** Lumpy rock (organic, asymmetry allowed); scaled from a small superellipsoid to keep the segment count low. */
 function rock(g: BuildCtx, r: number, c: C, pos: Vec3, s: Vec3 = [1, 0.72, 0.86], yaw = 0): Mesh {
   const k = Math.max(1, r / 0.24);
   let m = g.superellipsoid([(r * s[0]) / k, (r * s[1]) / k, (r * s[2]) / k], 0.6, 0.8);
@@ -73,13 +73,13 @@ function rock(g: BuildCtx, r: number, c: C, pos: Vec3, s: Vec3 = [1, 0.72, 0.86]
   return g.stand(g.paint(m, c), pos, [0, yaw, 0]);
 }
 
-/** Altıgen kristal; taban pos'ta, tilt ile yatar. */
+/** Hexagonal crystal; base at pos, leans with tilt. */
 function crystal(g: BuildCtx, h: number, r: number, c: C, pos: Vec3, tilt: Vec3 = [0, 0, 0]): Mesh {
   const m = g.paint(g.lathe([[0, 0], [r, 0], [r, h * 0.66], [0, h]], { segments: g.detail === 0 ? 6 : 4 }), c);
   return g.at(m, pos, tilt);
 }
 
-/** Üçlü kristal kümesi; yaw yönüne (yaw 0 = +z) eğilir. */
+/** Cluster of three crystals; leans toward the yaw direction (yaw 0 = +z). */
 function crystals(g: BuildCtx, s: number, a: C, b: C, pos: Vec3, yaw = 0): Mesh {
   return g.at(
     g.merge(
@@ -92,7 +92,7 @@ function crystals(g: BuildCtx, s: number, a: C, b: C, pos: Vec3, yaw = 0): Mesh 
   );
 }
 
-/** Kütük: halkalı üst yüz; taban pos.y'de. */
+/** Stump: ringed top face; base at pos.y. */
 function stump(g: BuildCtx, r: number, h: number, bark: C, top: C, ring: C, pos: Vec3): Mesh {
   if (g.detail > 0) return g.stand(g.lathe([{ p: [0, 0], c: bark }, [r * 1.1, 0], { p: [r, h], c: top }, [0, h]], { segments: seg(g, 8) }), pos);
   const m = g.lathe(
@@ -110,7 +110,7 @@ function stump(g: BuildCtx, r: number, h: number, bark: C, top: C, ring: C, pos:
   return g.stand(m, pos);
 }
 
-/** Yatık kütük (x ya da z boyunca), açık renk uçlu; taban pos.y'de. */
+/** Fallen log (along x or z) with light-colored ends; base at pos.y. */
 function log(g: BuildCtx, r: number, len: number, side: C, end: C, pos: Vec3, axis: "x" | "z" = "x"): Mesh {
   const h = len / 2;
   const m = g.lathe(
@@ -127,19 +127,19 @@ function log(g: BuildCtx, r: number, len: number, side: C, end: C, pos: Vec3, ax
   return g.stand(m, pos, axis === "x" ? [0, 0, 90] : [90, 0, 0]);
 }
 
-/** Kütüğe saplı balta. */
+/** Axe stuck in a stump. */
 function axe(g: BuildCtx, handle: C, head: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(rod(g, [x, y + 0.02, z], [x + 0.22, y + 0.38, z + 0.08], 0.03, handle), box(g, [0.07, 0.14, 0.2], head, [x, y - 0.04, z], g.P1, [0, 20, -32]));
 }
 
-/** Teker / disk (x ekseninde); merkez pos. Küçük tekerde pah görünmez, düz kenar yeter. */
+/** Wheel / disc (on the x axis); centered at pos. A small wheel shows no chamfer, a flat edge is enough. */
 function wheel(g: BuildCtx, r: number, w: number, c: C, pos: Vec3, n = 8): Mesh {
   const m = g.lathe([[0, -w / 2], [r, -w / 2], [r, w / 2], [0, w / 2]], { segments: seg(g, n) });
   return g.at(g.paint(m, c), pos, [0, 0, 90]);
 }
 
-/** El arabası: tekne, tek teker, iki kol, üstünde taş; yaw ile döner. */
+/** Wheelbarrow: tray, single wheel, two handles, a stone on top; rotates with yaw. */
 function barrow(g: BuildCtx, body: C, wood: C, tire: C, load: C, pos: Vec3, yaw: number): Mesh {
   const m = g.merge(
     box(g, [0.5, 0.26, 0.58], body, [0, 0.16, 0], g.P1),
@@ -151,7 +151,7 @@ function barrow(g: BuildCtx, body: C, wood: C, tire: C, load: C, pos: Vec3, yaw:
   return g.at(m, pos, [0, yaw, 0]);
 }
 
-/** Kil çukuru: alçak toprak kenar, ıslak kil göbeği, saplı kürek. */
+/** Clay pit: low soil rim, wet clay center, shovel with a handle. */
 function clayPit(g: BuildCtx, r: number, rim: C, wet: C, handle: C, blade: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const pit = g.lathe(
@@ -171,7 +171,7 @@ function clayPit(g: BuildCtx, r: number, rim: C, wet: C, handle: C, blade: C, po
   );
 }
 
-/** Mantar: sap + yayvan şapka; taban pos.y'de. */
+/** Mushroom: stem + wide cap; base at pos.y. */
 function mushroom(g: BuildCtx, s: number, stem: C, cap: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const st = g.paint(g.lathe([[0, 0], [0.05 * s, 0], [0.04 * s, 0.16 * s], [0, 0.16 * s]], { segments: 6 }), stem);
@@ -179,7 +179,7 @@ function mushroom(g: BuildCtx, s: number, stem: C, cap: C, pos: Vec3): Mesh {
   return g.merge(g.stand(st, pos), g.stand(hat, [x, y + 0.13 * s, z]));
 }
 
-/** Çıkrık: iki dikme, makara, kol, sarkan halat ve kova. pos: dikmeler arası taban ortası; halat +z'de sarkar. */
+/** Windlass: two uprights, drum, crank, hanging rope and bucket. pos: base center between the uprights; the rope hangs at +z. */
 function windlass(g: BuildCtx, wood: C, dark: C, rope: C, pail: C, pos: Vec3, drop: number): Mesh {
   const [x, y, z] = pos;
   const H = 0.95;
@@ -193,7 +193,7 @@ function windlass(g: BuildCtx, wood: C, dark: C, rope: C, pail: C, pos: Vec3, dr
   );
 }
 
-/** Raylı maden vagonu: tekne, dört teker, üstü cevher ve kristal. pos: ray ortası, taban. */
+/** Rail mine cart: tray, four wheels, ore and crystals on top. pos: rail center, base. */
 function cart(g: BuildCtx, body: C, tire: C, ore: C, gem: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const wheels = g.lod(0) ? [-0.2, 0.2].flatMap((dz) => [-0.27, 0.27].map((dx) => wheel(g, 0.09, 0.07, tire, [x + dx, y + 0.09, z + dz], 6))) : [];
@@ -205,13 +205,13 @@ function cart(g: BuildCtx, body: C, tire: C, ore: C, gem: C, pos: Vec3): Mesh {
   );
 }
 
-/** Kürekli su çarkı (x ekseninde döner): torna tambur, dış çember kürek dişlerine bükülür. pos: merkez. */
+/** Paddle water wheel (turns on the x axis): lathe drum, outer ring bent into paddle teeth. pos: center. */
 function waterWheel(g: BuildCtx, R: number, w: number, wood: C, dark: C, pos: Vec3): Mesh {
-  // LOD0: kürek başına 3 dilim (düz uçlu kürek), uzakta 2 (sivri diş); kürek sayısı 8 kalır
+  // LOD0: 3 segments per paddle (flat-ended paddle), 2 further away (pointed tooth); the paddle count stays 8
   const n = g.detail === 0 ? 24 : 16;
   const per = n / 8;
   const drum = g.lathe([[0, -w / 2], { p: [R, -w / 2], r: g.P1 }, { p: [R, w / 2], r: g.P1 }, [0, w / 2]], { segments: n });
-  // her üç dilimden biri içe çekilir: 8 düz uçlu kürek, aralarında oluk
+  // every third segment is pulled inward: 8 flat-ended paddles with troughs between them
   const teeth = g.warp(drum, ([px, py, pz]) => {
     const rr = Math.hypot(px, pz);
     if (rr < R * 0.5) return [px, py, pz];
@@ -223,9 +223,10 @@ function waterWheel(g: BuildCtx, R: number, w: number, wood: C, dark: C, pos: Ve
   return g.at(g.merge(g.paint(teeth, wood), g.paint(hub, dark)), pos, [0, 0, 90]);
 }
 
-// Koru & Taş Ocağı (docs/11 §3.7): L1 üç ağaç, kaya kümesi, kütük -> L2 kütük tezgâhı, el arabası,
-// kil çukuru -> L3 basamaklı taş ocağı, çıkrık, kristal damarı -> L4 A sık ve uzun koru, mantarlı
-// kütükler / B tepe içinde tünel ağzı, raylı vagon, maden kulesi -> L5 su çarklı büyük koru-ocak.
+// Grove & Quarry (docs/11 §3.7): L1 three trees, rock cluster, stump -> L2 log
+// bench, wheelbarrow, clay pit -> L3 stepped quarry, windlass, crystal vein ->
+// L4 A dense, tall grove with mushroom-covered logs / B tunnel mouth in a
+// hill, rail cart, mine tower -> L5 large grove-quarry with a water wheel.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -259,7 +260,7 @@ export default defineRecipe({
     let ground: Part = null;
     const look = (id: string, role: "gather" | "work", x: number, z: number, tx: number, tz: number) => pts.push(pt(id, role, [x, Y0, z], yawTo(x, z, tx, tz)));
 
-    // --- koru (sol arka + sol ön): Orman Korusu'nda ağaçlar boy atar, çamlar katılır
+    // --- grove (back left + front left): in the Forest Grove the trees grow taller and pines are added
     const t1: Vec3 = [-1.72, Y0, -1.18];
     const t3: Vec3 = [-1.85, Y0, 0.3];
     if (forest) {
@@ -273,14 +274,14 @@ export default defineRecipe({
       parts.push(oak(g, big ? 3.6 : 2.65, 0.6, leaf, leafDk, bark, t1), oak(g, 2.3, 0.5, leafLt, leaf, bark, [-0.95, Y0, -1.38]), oak(g, big ? 2.8 : 2.2, 0.5, leaf, leafDk, bark, t3));
     }
     look("gather_1", "gather", -1.22, -0.48, t1[0], t1[2]);
-    // orta arka ağaç (L2+): Orman Korusu'nda uzun çam, L5'te ulu ağaç; Maden Ocağı'nda yerini tepe alır
+    // center back tree (L2+): tall pine in the Forest Grove, a towering tree at L5; in the Mine the hill takes its place
     if (L >= 2 && !mine) {
       if (forest && big) parts.push(oak(g, 6.6, 0.95, leaf, leafDk, bark, [0.05, Y0, -1.0]));
       else if (forest) parts.push(fir(g, 4.6, 0.6, leafLt, leaf, bark, [0.02, Y0, -1.32]));
       else parts.push(oak(g, 2.9, 0.58, leafLt, leaf, bark, [0.02, Y0, -1.3]));
     }
 
-    // --- kesim yeri (sol ön): L1 kütük + balta, L2+ kütük tezgâhı ve odun istifi
+    // --- cutting area (front left): L1 stump + axe, L2+ log bench and woodpile
     if (L === 1) {
       parts.push(stump(g, 0.26, 0.42, bark, wood, earth, [-0.75, Y0, 0.5]), axe(g, wood, stoneDk, [-0.72, Y0 + 0.42, 0.5]));
       look("work_1", "work", -0.75, 1.1, -0.75, 0.5);
@@ -291,7 +292,7 @@ export default defineRecipe({
         log(g, 0.2, 1.25, bark, wood, [-0.85, Y0 + 0.3, 0.5]),
         box(g, [0.5, 0.14, 0.06], stoneLt, [-0.98, Y0 + 0.66, 0.52], g.P1 / 2 + 0.02),
         axe(g, wood, stoneDk, [-0.6, Y0 + 0.68, 0.45]),
-        // odun istifi
+        // woodpile
         log(g, 0.13, 0.9, bark, wood, [-1.95, Y0, 1.32]),
         g.lod(0) && log(g, 0.13, 0.9, bark, wood, [-1.95, Y0, 1.6]),
         g.lod(0) && log(g, 0.13, 0.9, bark, wood, [-1.95, Y0 + 0.22, 1.46]),
@@ -299,7 +300,7 @@ export default defineRecipe({
       look("work_1", "work", -0.85, 1.1, -0.85, 0.5);
     }
 
-    // --- metal damarı: koyu kaya, cevher uçları (L5'te çarka yer açmak için içeri alınır)
+    // --- metal vein: dark rock, ore tips (pulled inward at L5 to make room for the wheel)
     const mx = big ? 1.25 : 2.05, mz = big ? 0.62 : 0.38;
     parts.push(
       rock(g, 0.4, stoneDk, [mx, Y0, mz], [1, 0.78, 0.9], 20),
@@ -311,7 +312,7 @@ export default defineRecipe({
     );
     look("gather_3", "gather", mx - 0.6, mz + 0.38, mx, mz);
 
-    // --- taş tarafı (sağ arka): L1-2 kaya kümesi, L3+ basamaklı ocak
+    // --- stone side (back right): rock cluster at L1-2, stepped quarry at L3+
     if (L <= 2) {
       parts.push(
         rock(g, 0.62, stone, [1.55, Y0, -1.0], [1, 0.8, 0.85], 15),
@@ -321,7 +322,7 @@ export default defineRecipe({
       );
       look("gather_2", "gather", 0.75, -0.5, 1.55, -1.0);
     } else {
-      // arka, orta, ön kat; kristal damarı; arka katın üstünde çıkrık ve (L3, A) çam / (B) maden kulesi / (L5) su deposu
+      // back, middle and front tiers; crystal vein; on top of the back tier a windlass and (L3, A) a pine / (B) mine tower / (L5) water tank
       const fx1 = big ? 1.85 : 2.45;
       parts.push(
         box(g, [1.65, 2.4, 0.76], stone, [1.625, Y0, -1.58], g.P3),
@@ -333,20 +334,20 @@ export default defineRecipe({
         windlass(g, wood, dark, earth, stoneDk, [1.22, Y0 + 2.4, -1.3], 0.5),
       );
       if (!big && !mine) parts.push(fir(g, 1.6, 0.42, leaf, leafDk, bark, [2.0, Y0 + 2.4, -1.52]));
-      // Maden Ocağı'nda arka katın önünü tepe kapatır; taş tepe yamacından kırılır
+      // in the Mine the hill covers the front of the back tier; stone is broken from the hillside
       if (mine) look("gather_2", "gather", -0.45, -0.3, -0.3, -1.0);
       else look("gather_2", "gather", 0.52, -1.05, 0.8, -1.05);
       look("gather_5", "gather", 0.55, -0.43, 1.12, -0.43);
     }
 
-    // --- L2+: el arabası, kil çukuru
+    // --- L2+: wheelbarrow, clay pit
     if (L >= 2) {
       const cx = big ? 1.35 : 1.5, cz = big ? 1.5 : 1.38;
       parts.push(barrow(g, stoneDk, wood, dark, stone, [0.72, Y0, 0.3], 200), clayPit(g, 0.46, earth, bark, wood, stoneDk, [cx, Y0, cz]));
       look("gather_4", "gather", cx - 0.72, cz, cx, cz);
     }
 
-    // --- Orman Korusu: mantarlı kütük, çalı
+    // --- Forest Grove: mushroom-covered log, bush
     if (forest) {
       parts.push(
         stump(g, 0.22, 0.34, bark, wood, earth, [-1.12, Y0, 1.45]),
@@ -358,7 +359,7 @@ export default defineRecipe({
       look("gather_6", "gather", -0.55, 1.45, -1.12, 1.45);
     }
 
-    // --- Maden Ocağı: tepe, tünel ağzı, raylar ve vagon, maden lambası, ocak üstünde kule
+    // --- Mine: hill, tunnel mouth, rails and cart, mine lamp, tower above the quarry
     if (mine) {
       const px = 0.42, pz = -0.78;
       const towerH = big ? 2.2 : 1.4;
@@ -371,14 +372,14 @@ export default defineRecipe({
         cart(g, bark, dark, stoneDk, gem, [px, Y0 + 0.06, 0.0]),
         g.markLight(g.merge(rod(g, [px - 0.62, Y0, -0.62], [px - 0.62, Y0 + 1.3, -0.62], 0.05, bark), box(g, [0.18, 0.22, 0.18], g.emit("warm"), [px - 0.62, Y0 + 1.3, -0.62], g.P1)), "lamp_mine", [px - 0.62, Y0 + 1.42, -0.62]),
         crystals(g, 1.2, gem, gem2, [px + 0.7, Y0 + 1.2, -0.95], 20),
-        // maden kulesi: kalaslı kule ve makara; L5'te tepesine su deposu oturur
+        // mine tower: plank tower and pulley; at L5 the water tank sits on top
         box(g, [0.78, towerH, 0.7], bark, [1.95, Y0 + 2.4, -1.5], g.P2),
         wheel(g, 0.3, 0.1, dark, [1.95, Y0 + 2.4 + towerH - 0.4, -1.12], 10),
         !big && hipRoof(g, 0.92, 0.84, 0.5, dark, [1.95, Y0 + 2.4 + towerH - 0.04, -1.5]),
       );
       if (big) parts.push(fir(g, 2.2, 0.5, leaf, leafDk, bark, [px - 0.1, Y0 + 2.55, -1.35]), fir(g, 4.2, 0.38, leaf, leafDk, bark, [-2.08, Y0, -0.42]));
       look("gather_6", "gather", px, 0.75, px, 0.0);
-      // raylar ve travers yatağı zemin süsüdür: üstünden yürünür
+      // the rails and the sleeper bed are ground decoration: walkable
       ground = g.merge(
         box(g, [0.72, 0.05, 1.2], wood, [px, Y0 - 0.02, -0.1], g.P1 / 2 + 0.02),
         box(g, [0.06, 0.06, 1.2], stoneDk, [px - 0.24, Y0 + 0.01, -0.1], g.P1 / 2 + 0.02),
@@ -386,7 +387,7 @@ export default defineRecipe({
       );
     }
 
-    // --- L5: su çarkı, çark altı su yatağı, oluk, su deposu
+    // --- L5: water wheel, water bed under the wheel, flume, water tank
     if (big) {
       const wx = 2.17, wz = 0.45, wy = Y0 + 1.0;
       const tankY = Y0 + 2.4 + (mine ? 2.2 : 1.5);
@@ -395,13 +396,13 @@ export default defineRecipe({
         box(g, [0.14, 1.0, 0.16], bark, [wx - 0.3, Y0, wz], g.P1),
         box(g, [0.58, 0.14, 1.9], bark, [wx, Y0, wz + 0.02], g.P1),
         box(g, [0.44, 0.06, 1.8], water, [wx, Y0 + 0.11, wz + 0.02], g.P1 / 2 + 0.02),
-        // oluk: depodan çarkın tepesine eğik tekne, üstünde su
+        // flume: sloped trough from the tank to the top of the wheel, with water on top
         box(g, [0.3, 0.16, 1.9], bark, [wx, Y0 + 2.45, -0.55], g.P1, [-24, 0, 0]),
         box(g, [0.18, 0.06, 1.86], water, [wx, Y0 + 2.58, -0.55], g.P1 / 2 + 0.02, [-24, 0, 0]),
         box(g, [0.12, 0.95, 0.12], bark, [wx, Y0 + 1.5, -0.75], g.P1),
       );
       if (!mine) {
-        // su deposu: taş kaide, fıçı, konik çatı (ocak arka katının üstünde)
+        // water tank: stone plinth, barrel, conical roof (on top of the quarry's back tier)
         parts.push(box(g, [0.8, 1.5, 0.7], stoneDk, [1.95, Y0 + 2.4, -1.5], g.P2));
       }
       parts.push(
@@ -414,7 +415,7 @@ export default defineRecipe({
       look("work_2", "work", 1.65, 0.05, wx, 0.05);
     }
 
-    // avlu: kapıdan açıklığa basamak taşları
+    // yard: stepping stones from the door to the clearing
     const path = pathStones(g, stoneLt, 0, 1.7, 1.0, 2);
     return finish(g, ID, p, g.merge(yardSlab(g, LOTS[ID], lawn), path, ground), parts, pts);
   },

@@ -1,7 +1,8 @@
 import { cellCenters, DEG, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Tek eğimli çatı: yüksek kenarı -x'te dik gövde ve tek kiremit levhası; saçak alçak kenarda.
-// Boy, genişlik, eğim ve saçak tutamaçlı; tepe 96 U'yu aşarsa eğim geri çekilir.
+// Single-pitch roof: vertical body with its high edge at -x and a single
+// tile slab; the eave is on the low edge. Length, width, slope and eave
+// have handles; if the peak exceeds 96 U, the slope is pulled back.
 export default defineRecipe({
   id: "part.roof.shed_01",
   kitVer: 1,

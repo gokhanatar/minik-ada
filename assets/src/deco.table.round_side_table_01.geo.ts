@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yuvarlak yan sehpa: ince yuvarlak tabla, orta ayak, geniş taban.
+// Round side table: thin round top, central leg, wide base.
 export default defineRecipe({
   id: "deco.table.round_side_table_01",
   kitVer: 1,

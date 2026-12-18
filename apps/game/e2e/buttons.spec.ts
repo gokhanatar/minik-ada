@@ -5,13 +5,13 @@ import { writeReport } from "./helpers/screenshot";
 import { buildAll, ev, resetUi, surfaces, type Surface } from "./helpers/surfaces";
 
 /**
- * Düğme tarayıcısı (docs/66 İP-24; "çalışmayan düğme yok"): her yüzeyde (panel, kaplama, mod) görünen
- * HER düğmeye gerçek fare tıklamasıyla basar. Her basış ya görünür bir değişiklik (kayıt, panel,
- * DOM) ya da uykudaki düğmede "olmadı" geri bildirimi (sallanma/ses) üretmelidir. Tepkisiz düğme,
- * başka bir öğenin kapattığı düğme ve konsol hatası testi KIRMIZI yapar.
- * Rapor: `e2e-results/buttons-report.json`.
+ * Button crawler (docs/66 İP-24; "no dead buttons"): on every surface (panel, overlay, mode) it presses
+ * EVERY visible button with a real mouse click. Each press must produce either a visible change (save, panel,
+ * DOM) or, for a dormant button, "didn't work" feedback (shake/sound). An unresponsive button,
+ * a button covered by another element, or a console error turns the test RED.
+ * Report: `e2e-results/buttons-report.json`.
  *
- * Yalnız bir yüzey için: `BUTTONS_ONLY=ben,defter-quests playwright test e2e/buttons.spec.ts`.
+ * For a single surface: `BUTTONS_ONLY=ben,defter-quests playwright test e2e/buttons.spec.ts`.
  */
 const only = (process.env["BUTTONS_ONLY"] ?? "").split(",").filter(Boolean);
 
@@ -27,17 +27,17 @@ test.describe("düğme tarayıcısı", () => {
     await openGame(page, { lang: "tr", params: { tier: "low" } });
     await grantPlenty(page);
     const uids = await buildAll(page);
-    // Yenilemeye yol açan yüzey en sona alınır: yenileme sonrası kurulan yeni oyunda uid'ler değişir, sonraki yüzeyler eski uid'lerle açılmasın.
+    // The surface that causes a reload goes last: after the reload the freshly set up game has new uids, so later surfaces must not open with stale uids.
     const RELOAD_OK = new Set(["duraklat"]);
     const list: Surface[] = surfaces(uids)
       .filter((x) => only.length === 0 || only.includes(x.id))
       .sort((a, b) => Number(RELOAD_OK.has(a.id)) - Number(RELOAD_OK.has(b.id)));
 
-    // Sayfayı yenileyen düğme çocuk oyununda hatadır, tek istisna: WebGL bağlamı kaybolunca çıkan "Duraklat" perdesinin
-    // "Yeniden dene" düğmesi (health.paused). Bağlam geri gelmediyse çocuğun çıkış yolu sayfayı yenilemektir
-    // (kayıt diskte güvende). Başka hiçbir yüzeyde yenileme olamaz: ayrıca hata sayılır.
+    // A button that reloads the page is a bug in a kids' game, with one exception: the "Retry" button on the "Pause" screen
+    // shown when the WebGL context is lost (health.paused). If the context did not come back, reloading the page is the child's way out
+    // (the save is safe on disk). A reload on any other surface is also counted as a failure.
     const unexpectedReloads: string[] = [];
-    // Basış sonrası ana çerçeve gezinirse kaydedilir, oyun yeniden kurulur.
+    // If the main frame navigates after a press, it is recorded and the game is set up again.
     let navigated = false;
     page.on("framenavigated", (f) => {
       if (f === page.mainFrame()) navigated = true;
@@ -97,7 +97,7 @@ test.describe("düğme tarayıcısı", () => {
           covered.push(`${who} -> üstünde ${cov}`);
           continue;
         }
-        // Kaydırma sonrası güncel merkez.
+        // Current center after scrolling.
         const now = (await listButtons(page)).find((b) => b.ix === t.ix) ?? t;
         await armProbe(page);
         await page.mouse.click(now.x, now.y);
@@ -116,7 +116,7 @@ test.describe("düğme tarayıcısı", () => {
           await openClean(surface).catch(() => undefined);
           continue;
         }
-        // Basış paneli kapattıysa/sayfayı değiştirdiyse ("değişiklik") readProbe zaten olayı saymıştır.
+        // If the press closed the panel or changed the page ("change"), readProbe has already counted the event.
         if (!reacted(r, t.disabled) && !t.active) dead.push(`${who} (${t.disabled ? "uykuda: olmadı geri bildirimi yok" : "tepki yok"})`);
       }
     }

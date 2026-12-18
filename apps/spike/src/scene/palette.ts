@@ -1,6 +1,6 @@
 import { Constants, RawTexture, type Scene } from "@babylonjs/core";
 
-/** 12 ton x 4 değer palet atlası (docs/35). Her nesne yalnızca UV ile renge bakar. */
+/** 12 hues x 4 values palette atlas (docs/35). Each object looks up color via UV only. */
 export const PALETTE_COLS = 12;
 export const PALETTE_ROWS = 4;
 const LIGHTNESS = [0.86, 0.76, 0.64, 0.5];

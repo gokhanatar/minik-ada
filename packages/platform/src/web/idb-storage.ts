@@ -1,9 +1,9 @@
 import { err, ok, type FileStat, type Storage, type StorageResult } from "@minik/core";
 
 /**
- * Tarayıcı geliştirme ortamı için `Storage` (web sahte, docs/46 §3.8). IndexedDB tek
- * nesne deposu: anahtar = yol, değer = bayt. Her işlem kendi işlemiyle (transaction) atomiktir;
- * `sync` ve `syncDir` anlamsızdır (işlem tamamlandığında kalıcıdır). Üretimde kullanılmaz.
+ * `Storage` for the browser development environment (web fake, docs/46 §3.8). A single IndexedDB
+ * object store: key = path, value = bytes. Each operation is atomic within its own transaction;
+ * `sync` and `syncDir` are no-ops (data is durable once the transaction completes). Not used in production.
  */
 export class IdbStorage implements Storage {
   private db: Promise<IDBDatabase>;

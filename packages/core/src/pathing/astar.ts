@@ -1,21 +1,21 @@
 import { cellIx, cellXZ, diagCost, DIAG_U, DIRS, heightStep, MIN_COST, STEP_U, type Cell, type NavGrid } from "./grid";
 
 /**
- * A* (docs/20 §3.4): 8 yön, çapraz adım x 1,414, köşe kesme yok, sezgisel oktil uzaklık x 12.
- * Tamsayı maliyet; eşitlikte sabit sıra (f, sonra h, sonra indeks) -> aynı girdi aynı yol.
- * Ara bellek ızgara başına bir kez ayrılır ve damga sayacıyla sıfırlanır (sorgu başına ayırma yok).
+ * A* (docs/20 §3.4): 8 directions, diagonal step x 1.414, no corner cutting, octile distance heuristic x 12.
+ * Integer cost; fixed tie order (f, then h, then index) -> same input, same path.
+ * Scratch buffers are allocated once per grid and reset with a stamp counter (no allocation per query).
  */
 
 export interface Path {
-  /** Başlangıç dahil, hedef dahil dünya hücreleri. */
+  /** World cells, start and goal included. */
   cells: Array<[number, number]>;
-  /** Izgara indeksleri (`cells` ile aynı sıra). */
+  /** Grid indices (same order as `cells`). */
   ix: number[];
   /** Toplam A* maliyeti. */
   cost: number;
-  /** Yürüme uzunluğu (U): düz adım 16, çapraz 23. */
+  /** Walk length (U): straight step 16, diagonal 23. */
   lengthU: number;
-  /** Görüş hattıyla düzleştirilmiş ara noktalar (başlangıç ve hedef dahil). */
+  /** Waypoints smoothed by line of sight (start and goal included). */
   waypoints: Array<[number, number]>;
 }
 
@@ -120,8 +120,8 @@ function heuristic(dx: number, dz: number): number {
 }
 
 /**
- * En kısa yol. Başlangıç hücresi yürünemez olabilir (NPC kapanmış hücrede kaldıysa çıkabilsin);
- * hedef yürünemez ya da ulaşılamazsa `null`.
+ * Shortest path. The start cell may be unwalkable (so an NPC stuck in a closed cell can get out);
+ * `null` if the goal is unwalkable or unreachable.
  */
 export function findPath(grid: NavGrid, from: Cell, to: Cell): Path | null {
   const start = cellIx(grid, from[0], from[1]);
@@ -167,7 +167,7 @@ export function findPath(grid: NavGrid, from: Cell, to: Cell): Path | null {
       if (c === 0 || s.closed[n] === run) continue;
       let step = c;
       if (d >= 4) {
-        // Köşe kesme yok: iki dik komşu da yürünebilir olmalı.
+        // No corner cutting: both orthogonal neighbors must be walkable.
         if (cost[cz * W + nx] === 0 || cost[nz * W + cx] === 0) continue;
         step = diagCost(c);
       }
@@ -203,8 +203,8 @@ function build(grid: NavGrid, ix: number[], cost: number): Path {
 }
 
 /**
- * Görüş hattı: iki hücre merkezi arasındaki doğrunun değdiği her hücre yürünebilir mi
- * (tamsayı süper-örtü yürüyüşü; köşeden geçerken iki yan hücre de denetlenir).
+ * Line of sight: is every cell touched by the line between two cell centers walkable
+ * (integer supercover walk; when passing through a corner both side cells are checked).
  */
 export function lineOfSight(grid: NavGrid, a: Cell, b: Cell): boolean {
   let x = a[0];
@@ -238,13 +238,13 @@ export function lineOfSight(grid: NavGrid, a: Cell, b: Cell): boolean {
       iz++;
     }
     if (!ok(x, z)) return false;
-    // Arazi: uçurumdan geçen doğru görüş hattı sayılmaz (yükseklik kancası).
+    // Terrain: a line crossing a cliff does not count as line of sight (height hook).
     if (!heightStep(grid, cellIx(grid, px, pz), cellIx(grid, x, z), x - px, z - pz)) return false;
   }
   return true;
 }
 
-/** İleri düzleştirme: görüş hattı kopana kadar ilerle, kopunca bir önceki hücre ara nokta olur (O(n x hat)). */
+/** Forward smoothing: advance until line of sight breaks, then the previous cell becomes a waypoint (O(n x line)). */
 function smooth(grid: NavGrid, cells: Array<[number, number]>): Array<[number, number]> {
   const last = cells.length - 1;
   if (last <= 1) return cells.map((c) => [c[0], c[1]]);

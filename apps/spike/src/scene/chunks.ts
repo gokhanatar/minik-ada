@@ -16,9 +16,9 @@ export interface IslandObject {
 }
 
 export interface ChunkOptions {
-  /** Bir bölgede bu kadar ve fazla kopya varsa örnekleme (thin instance), yoksa chunk'a birleştirme. */
+  /** If a region has this many copies or more, instancing (thin instance); otherwise merging into the chunk. */
   instanceThreshold: number;
-  /** Örnekleme bölgesinin kenarı, chunk cinsinden (1 = her chunk ayrı). */
+  /** Edge of the instancing region, in chunks (1 = each chunk separate). */
   regionChunks: number;
   shadowCasters?: (mesh: Mesh) => void;
 }
@@ -44,10 +44,10 @@ export function chunkIndexOf(x: number, z: number): number {
 }
 
 /**
- * Chunk yöneticisi (docs/37): az kopyalı türler chunk başına tek birleşik mesh'e,
- * çok kopyalı türler bölge başına thin-instance grubuna gider. Her birinin iki LOD'u
- * vardır; kamera uzaktayken kaba LOD etkinleşir. Düzenleme yalnızca ilgili chunk/grubu
- * kirletir; yeniden inşa kare başına bütçeyle yapılır.
+ * Chunk manager (docs/37): types with few copies go into a single merged mesh per chunk,
+ * types with many copies go into a thin-instance group per region. Each has two LODs;
+ * the coarse LOD activates when the camera is far. An edit dirties only the affected chunk/group;
+ * rebuilds are done with a per-frame budget.
  */
 export class ChunkManager {
   private readonly chunks: ChunkState[] = [];
@@ -106,15 +106,15 @@ export class ChunkManager {
   private markDirty(o: IslandObject, key: string, modeFlipped: boolean): void {
     this.dirtyGroups.add(key);
     if (modeFlipped) {
-      // Tür bu bölgede mod değiştirdi: bölgedeki tüm chunk'lar etkilenir.
+      // The type changed mode in this region: all chunks in the region are affected.
       for (const other of this.all) if (this.regionKey(other) === key) this.dirtyChunks.add(chunkIndexOf(other.x, other.z));
     }
     if (!this.isInstanced(key)) this.dirtyChunks.add(chunkIndexOf(o.x, o.z));
   }
 
   /**
-   * Chunk başına mesafe tabanlı LOD: kameraya `nearDist`'ten yakın chunk'lar ayrıntılı,
-   * uzaktakiler kaba. Gruplar (bölge çapında) genel kurala göre: kamera yarıçapı.
+   * Per-chunk distance-based LOD: chunks closer to the camera than `nearDist` are detailed,
+   * farther ones coarse. Groups (region-wide) follow the general rule: camera radius.
    */
   updateLod(camX: number, camY: number, camZ: number, nearDist: number): void {
     for (const c of this.chunks) {
@@ -141,7 +141,7 @@ export class ChunkManager {
     this.applyLodTo(meshes, lod);
   }
 
-  /** Kirli chunk/grupları yeniden kurar; `maxChunks` kare başına üst sınır. */
+  /** Rebuilds dirty chunks/groups; `maxChunks` is the per-frame upper limit. */
   flush(maxChunks = Number.POSITIVE_INFINITY): void {
     let done = 0;
     for (const ci of this.dirtyChunks) {
@@ -180,7 +180,7 @@ export class ChunkManager {
     mesh.receiveShadows = true;
     mesh.freezeWorldMatrix();
     mesh.doNotSyncBoundingInfo = true;
-    // Uzak (kaba) chunk'lar gölge düşürmez: gölge haritası yalnızca yakın ayrıntıyı çizer (docs/37 bütçe).
+    // Far (coarse) chunks do not cast shadows: the shadow map draws only near detail (docs/37 budget).
     if (lod === 0) this.opts.shadowCasters?.(mesh);
     return mesh;
   }
@@ -206,8 +206,8 @@ export class ChunkManager {
       return;
     }
     if (!group) {
-      // Her grup kendi geometrisine sahip olmalı: thin-instance tamponları geometriye bağlanır,
-      // paylaşılan geometri (clone) gruplar arasında tampon boyutu çakışması yaratır (WebGPU'da görüldü).
+      // Each group must have its own geometry: thin-instance buffers are bound to the geometry,
+      // shared geometry (clone) causes buffer size conflicts between groups (seen on WebGPU).
       const t = this.catalog[objs[0]!.type]!;
       const make = (vd: VertexData, lod: Lod) => {
         const mesh = new Mesh(`grp_${key}_l${lod}`, this.scene);

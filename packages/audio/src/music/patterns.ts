@@ -3,9 +3,9 @@ import type { InstrumentId } from "../synth/instruments";
 import { isPentatonic, pentaMidi } from "../theory";
 
 /**
- * Üretken müzik kalıpları (docs/34 §3.3). Kalıplar elle yazılmış dosya değil, tohumdan
- * deterministik üretilen nota verisidir: 4/4, 8 ölçü, yalnız Do majör pentatonik sesler.
- * Biçim docs/34 §4 ile aynıdır: nota = [başlangıç vuruşu, perde, süre (vuruş), hız].
+ * Generative music patterns (docs/34 §3.3). Patterns are not hand-written files but note data
+ * generated deterministically from a seed: 4/4, 8 bars, C major pentatonic notes only.
+ * The format matches docs/34 §4: note = [start beat, pitch, duration (beats), velocity].
  */
 
 export type MusicLayer = "base" | "zone" | "phase" | "event";
@@ -37,16 +37,16 @@ export interface Pattern {
 
 export const BARS = 8;
 export const BEATS = BARS * 4;
-/** Kalıp sayıları (docs/34 §8): temel 6, bölge türü başına 3, evre başına 3, etkinlik türü başına 2. */
+/** Pattern counts (docs/34 §8): 6 base, 3 per zone type, 3 per phase, 2 per event type. */
 export const PATTERN_COUNT: Readonly<Record<MusicLayer, number>> = { base: 6, zone: 3, phase: 3, event: 2 };
-/** Kalıp başına iz başına azami nota (yoğunluk sınırı: 8'lik nota ızgarası). */
+/** Max notes per track per pattern (density limit: eighth-note grid). */
 export const MAX_NOTES_PER_TRACK = 64;
 
 export function bpmFor(phase: DayPhase): number {
   return phase === "night" ? 72 : 84;
 }
 
-// Pentatonik akorlar: [bas, ses dizilişi]. Fa ve Si hiç yok.
+// Pentatonic chords: [bass, voicing]. No F and no B at all.
 const CHORDS = {
   I: { bass: 36, voicing: [60, 64, 67] },
   vi: { bass: 45, voicing: [57, 60, 64] },
@@ -86,7 +86,7 @@ function composeBase(ix: number): Track[] {
   prog.forEach((name, ci) => {
     const c = CHORDS[name];
     const t0 = ci * 8;
-    // Yumuşak arpejli akor + seyrek ezgi.
+    // Soft arpeggiated chord + sparse melody.
     c.voicing.forEach((m, k) => piano.push(n(t0 + k * 0.5, m, 4, 0.32 - k * 0.03)));
     const mel = melodyWalk(r, 7 + r.int(3), 1 + r.int(3), 5, 11);
     const beats = [2, 3, 4.5, 5, 6].filter(() => r.next() < 0.6).slice(0, mel.length);
@@ -158,7 +158,7 @@ function composePhase(phase: DayPhase, ix: number): Track[] {
   const r = seeded(hashParts("phase", phase, ix));
   const inst = PHASE_INSTR[phase];
   if (phase === "day") {
-    // Gündüz: 4 notalık marimba hücresi, ölçüden ölçüye küçük değişimle.
+    // Day: a 4-note marimba cell with small changes from bar to bar.
     const cell = melodyWalk(r, 5, 4, 3, 9);
     const notes: Note[] = [];
     for (let bar = 0; bar < BARS; bar++) {
@@ -201,7 +201,7 @@ function composeEvent(kind: ActivityKind, ix: number): Track[] {
 
 const cache = new Map<string, Pattern>();
 
-/** Katman + anahtar (bölge türü / evre / etkinlik türü) + kalıp sırası -> kalıp. */
+/** Layer + key (zone type / phase / event type) + pattern index -> pattern. */
 export function getPattern(layer: MusicLayer, key: string, ix: number): Pattern {
   const count = PATTERN_COUNT[layer];
   const i = ((ix % count) + count) % count;
@@ -219,8 +219,8 @@ export function getPattern(layer: MusicLayer, key: string, ix: number): Pattern 
 }
 
 /**
- * Süsleme varyantı (docs/34 §3.3 kural 3): 0 düz, 1 çift sıradaki notaları atla, 2 son notayı
- * oktav yukarı taşı. Saf: yeni nota dizisi döner.
+ * Ornament variant (docs/34 §3.3 rule 3): 0 plain, 1 skip the even-indexed notes, 2 move the
+ * last note up an octave. Pure: returns a new note array.
  */
 export function applyVariant(notes: readonly Note[], variant: number): Note[] {
   if (variant === 1) return notes.filter((_x, i) => i % 2 === 0 || notes.length < 4);
@@ -231,7 +231,7 @@ export function applyVariant(notes: readonly Note[], variant: number): Note[] {
   return [...notes];
 }
 
-/** İşaret ezgisi (docs/34 §3.3 kural 6): gün batımı ve gece başlangıcında 4 ölçü, bir kez. */
+/** Signal melody (docs/34 §3.3 rule 6): 4 bars at sunset and at nightfall, once. */
 export function cueMelody(phase: DayPhase): Track | null {
   if (phase === "sunset") return { instrument: "pizzicato", notes: [9, 8, 7, 5, 4].map((s, k) => n(k * 1.5, pentaMidi(s, 60), 1, 0.45)) };
   if (phase === "night") return { instrument: "glocken", notes: [10, 9, 8, 7].map((s, k) => n(k * 3, pentaMidi(s, 60), 2, 0.4)) };

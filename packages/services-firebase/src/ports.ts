@@ -1,12 +1,12 @@
 import type { Unsubscribe } from "@minik/services";
 
 /**
- * Firebase SDK'sından bağımsız dar portlar (docs/40 §3.1). Servis mantığı yalnızca bunlara bağlıdır;
- * `runtime.ts` bunları Firebase modüler SDK'sıyla (v10+) uygular, testler sahte sunucuyla uygular.
- * Böylece protokol mantığı SDK olmadan sınanır ve SDK tek dosyaya hapsolur.
+ * Narrow ports independent of the Firebase SDK (docs/40 §3.1). Service logic depends only on these;
+ * `runtime.ts` implements them with the Firebase modular SDK (v10+), tests implement them with a fake server.
+ * This way the protocol logic is tested without the SDK, and the SDK is confined to a single file.
  */
 
-/** Çağrılabilir Function adları (docs/40 §3.10, docs/29 §3.8, docs/43 §3.9). Sunucu işi ayrıdır. */
+/** Callable Function names (docs/40 §3.10, docs/29 §3.8, docs/43 §3.9). The server work is separate. */
 export type CallableName =
   | "accountLink"
   | "profileActivate"
@@ -53,12 +53,12 @@ export type CallableName =
   | "analyticsIngest";
 
 export interface CallPort {
-  /** Hata durumunda `PortError` fırlatır; zaman aşımını çağıran sarar. */
+  /** Throws `PortError` on error; the caller wraps the timeout. */
   call(name: CallableName, data: unknown): Promise<unknown>;
 }
 
 export interface FilePort {
-  /** `path`: sunucunun bilette verdiği yükleme yolu (`UploadTicket.uploadPath`, docs/40 §3.4 adım 2); Storage kuralları sahibi ve boyutu denetler. */
+  /** `path`: the upload path the server gives in the ticket (`UploadTicket.uploadPath`, docs/40 §3.4 step 2); Storage rules check the owner and size. */
   put(path: string, bytes: Uint8Array, meta?: { contentType?: string; customMetadata?: Readonly<Record<string, string>> }): Promise<void>;
   get(path: string, maxBytes: number): Promise<Uint8Array>;
 }
@@ -68,8 +68,8 @@ export type DocData = Readonly<Record<string, unknown>>;
 export interface DocPort {
   get(path: string): Promise<DocData | null>;
   /**
-   * Koleksiyonu listeler. `where` (tek `==` süzgeci) Güvenlik Kuralları'nın izin verdiği sorgular içindir
-   * (ör. `friendRequests` yalnızca kendi profilini içeren belgeleri okutur; süzgeçsiz liste reddedilir).
+   * Lists a collection. `where` (a single `==` filter) is for queries the Security Rules allow
+   * (e.g. `friendRequests` only lets you read documents that contain your own profile; an unfiltered list is rejected).
    */
   list(path: string, where?: { field: string; value: string | number | boolean }): Promise<{ id: string; data: DocData }[]>;
   watch(path: string, onData: (d: DocData | null) => void): Unsubscribe;
@@ -78,7 +78,7 @@ export interface DocPort {
 
 export interface ParentIdentity {
   provider: "apple" | "google" | "email_link";
-  /** Sağlayıcıdan gelen belirteçler; ham parola yoktur. */
+  /** Tokens from the provider; there is no raw password. */
   idToken?: string;
   accessToken?: string;
   rawNonce?: string;
@@ -86,23 +86,23 @@ export interface ParentIdentity {
   emailLink?: string;
 }
 
-/** Ebeveyn kimliğini toplayan yerel akış (Capacitor eklentisi / sistem sayfası); ebeveyn kapısı sonrası çağrılır. */
+/** Native flow that collects the parent identity (Capacitor plugin / system sheet); called after the parent gate. */
 export type ParentIdentitySource = (provider: ParentIdentity["provider"]) => Promise<ParentIdentity | null>;
 
 export interface AuthPort {
   uid(): string | null;
   isAnonymous(): boolean;
-  /** Anonim oturum açar (onaydan SONRA çağrılır, docs/40 §3.2 adım 1). */
+  /** Signs in anonymously (called AFTER consent, docs/40 §3.2 step 1). */
   ensureGuest(): Promise<string>;
-  /** Anonim hesabı ebeveyn kimliğine bağlar; kimlik başka hesapta kayıtlıysa o hesaba girer. */
+  /** Links the anonymous account to the parent identity; if the identity is registered to another account, signs in to that account. */
   linkParent(identity: ParentIdentity): Promise<{ uid: string; existing: boolean }>;
   signOut(): Promise<void>;
   onChange(fn: (uid: string | null) => void): Unsubscribe;
-  /** Kimlik belirtecini yeniler (sunucu özel talepleri yazdıktan sonra; ör. `profileActivate`). */
+  /** Refreshes the ID token (after the server writes custom claims; e.g. `profileActivate`). */
   refreshToken?(): Promise<void>;
 }
 
-/** CDN getirme (içerik teslimi); tarayıcı `fetch` imzası. */
+/** CDN fetch (content delivery); browser `fetch` signature. */
 export type FetchBytes = (url: string) => Promise<Uint8Array>;
 export type FetchJson = (url: string) => Promise<unknown>;
 
@@ -113,11 +113,11 @@ export interface Runtime {
   docs: DocPort;
   fetchBytes: FetchBytes;
   fetchJson: FetchJson;
-  /** Hesap ve çevrim içi yüzeyler için sürüm bilgisi/zaman; testte sabitlenir. */
+  /** Version info/time for account and online surfaces; fixed in tests. */
   nowMs(): number;
 }
 
-/** Port katmanının tek hata türü; `code` Firebase kodları (`functions/unavailable` vb.) veya kısa ad. */
+/** The single error type of the port layer; `code` is a Firebase code (`functions/unavailable` etc.) or a short name. */
 export class PortError extends Error {
   constructor(
     readonly code: string,

@@ -6,7 +6,7 @@ import type { AppealRow, AuditRow, DecideInput, QueueItem, ReportRow } from "./t
 
 export type Unsub = () => void;
 
-/** Oturum açık ve `moderator` talebi varsa kullanıcıyı verir; yoksa null. */
+/** Returns the user if signed in with the `moderator` claim; otherwise null. */
 export function watchModerator(cb: (user: User | null, reason?: "not_moderator") => void): Unsub {
   return onAuthStateChanged(auth, (user) => {
     if (!user) return cb(null);
@@ -40,7 +40,7 @@ export const watchAppeals = (cb: (r: AppealRow[]) => void, err: (e: Error) => vo
 export const watchAudit = (cb: (r: AuditRow[]) => void, err: (e: Error) => void): Unsub =>
   listen<AuditRow>("auditLog", "at", 500, (rows) => cb(rows.reverse()), err);
 
-// Yazımlar yalnızca sunucu işlevleriyle yapılır; istemci moderationQueue'ya yazamaz.
+// Writes happen only through server functions; the client cannot write to moderationQueue.
 const decideFn = httpsCallable<DecideInput, { ok: boolean }>(functions, "moderationDecide");
 const blockFn = httpsCallable<{ userId: string; reason: string }, { ok: boolean }>(functions, "moderationBlockUser");
 const appealFn = httpsCallable<{ appealId: string; outcome: "upheld" | "overturned" }, { ok: boolean }>(functions, "moderationResolveAppeal");
@@ -48,7 +48,7 @@ const appealFn = httpsCallable<{ appealId: string; outcome: "upheld" | "overturn
 const curateFn = httpsCallable<{ targetType: "plan" | "showcase"; targetId: string; curated: boolean; kidSafe?: boolean }, { curated: boolean; kidSafe: boolean }>(functions, "moderationCurate");
 
 export const decide = (input: DecideInput) => decideFn(input).then((r) => r.data);
-/** Küratörlü seçki (B5): yalnız onaylı ve herkese açık (yetişkin) plan/vitrin öğesi; `kidSafe` = çocuklara uygun (13 altı Keşfet'te yalnız bunlar). */
+/** Curated selection (B5): only approved, public (adult) blueprint/showcase items; `kidSafe` = suitable for children (only these appear in Discover for under-13s). */
 export const curate = (targetType: "plan" | "showcase", targetId: string, curated: boolean, kidSafe: boolean) => curateFn({ targetType, targetId, curated, kidSafe }).then((r) => r.data);
 export const blockUser = (userId: string, reason: string) => blockFn({ userId, reason }).then((r) => r.data);
 export const resolveAppeal = (appealId: string, outcome: "upheld" | "overturned") => appealFn({ appealId, outcome }).then((r) => r.data);

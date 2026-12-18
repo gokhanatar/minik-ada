@@ -3,18 +3,18 @@ import { boot, closePanels, expectClean, expectPanel, openParent, openSettings, 
 import type { Session } from "./helpers/game";
 
 /**
- * "Yakında" yer tutucuları (sunucu gerektiren özellikler görünür, basınca "Yakında" der; docs/64).
- * Her yer tutucu görünür, basınca balon açar, hiçbir ağ isteği üretmez, konsol temiz kalır.
- * Ayar kapatma (`VITE_SOON_FEATURES=0`) ve gerçek katman (`VITE_ONLINE=1`) saf mantık testindedir
- * (packages/ui/src/soon.test.ts): dev sunucusu derleme değişkeniyle ayrıca başlatılmaz.
+ * "Coming soon" placeholders (features that need a server are visible and say "Yakında" when pressed; docs/64).
+ * Every placeholder is visible, opens a bubble when pressed, makes no network requests, and the console stays clean.
+ * The setting toggle (`VITE_SOON_FEATURES=0`) and the real layer (`VITE_ONLINE=1`) are covered by the pure logic test
+ * (packages/ui/src/soon.test.ts): the dev server is not started again with a build variable.
  */
 
-/** Beklenen balon metni (tr); sahte dilde yalnızca boş olmaması denetlenir. */
+/** Expected bubble text (tr); in a pseudo-locale it is only checked to be non-empty. */
 let soonText: string | null = "Yakında";
 
 const WORLD_ONLINE = ["friends", "visits", "guestbook", "challenge", "discover"];
 
-/** Balon kutusu görünür alanda ve 8 px kenar payıyla tam içeride; kırpan bir atası yok. */
+/** The bubble box is in the visible area and fully inside with an 8 px margin; it has no clipping ancestor. */
 async function expectInView(page: Page, balloon: Locator, id: string): Promise<void> {
   const r = await balloon.evaluate((el) => {
     const b = el.getBoundingClientRect();
@@ -36,15 +36,15 @@ async function expectInView(page: Page, balloon: Locator, id: string): Promise<v
   void page;
 }
 
-/** Sıradaki yer tutucuya basar: balon çıkar, "Yakında" yazar, ağ isteği olmaz, panel yığını değişmez. */
+/** Presses the next placeholder: a bubble appears, says "Yakında", no network request, the panel stack does not change. */
 async function pressSoon(page: Page, s: Session, id: string, panels: () => Promise<string[]>): Promise<void> {
   const host = page.locator(`.minik-ui [data-soon="${id}"]`);
   await expect(host, id).toBeVisible();
-  // Yazıdan bağımsız olarak yeni ikon (filiz rozeti) var.
+  // Independent of text, the new icon (sprout badge) is present.
   await expect(host.locator('[data-icon="icon.world.soon"], .badge svg, .badge .mi-icon').first()).toBeAttached();
   const before = { requests: s.requests, urls: s.urls.length, panels: await panels() };
   await host.locator("button").first().click();
-  // Balon panelin dışında, kabuk kökünde çizilir (kırpan panel kesemez).
+  // The bubble is drawn outside the panel, at the shell root (a clipping panel cannot cut it).
   const balloon = page.locator(`.minik-ui > [data-soon-balloon]#soon-b-${id}`);
   await expect(balloon, id).toBeVisible();
   if (soonText) await expect(balloon).toContainText(soonText);
@@ -52,7 +52,7 @@ async function pressSoon(page: Page, s: Session, id: string, panels: () => Promi
   await expectInView(page, balloon, id);
   expect(s.requests, `${id}: ağ isteği (${s.urls.slice(before.urls).join(" ")})`).toBe(before.requests);
   expect(await panels(), `${id}: panel yığını`).toEqual(before.panels);
-  // Yeniden basış balonu kapatır.
+  // Pressing again closes the bubble.
   await host.locator("button").first().click();
   await expect(balloon).toHaveCount(0);
 }
@@ -77,10 +77,10 @@ test.describe(`yakında yer tutucuları ${c.name}`, () => {
     await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
     await expectPanel(page, "world");
     for (const id of WORLD_ONLINE) await pressSoon(page, s, id, panels);
-    // Varsayılan derlemede tarafsız yaş ekranı ASLA çıkmaz (ADR 0010: yalnız `VITE_ONLINE=1` gerçek akışında) ve cihazda yaş verisi yoktur.
+    // In the default build the neutral age screen NEVER appears (ADR 0010: only in the real `VITE_ONLINE=1` flow) and there is no age data on the device.
     await expect(page.locator('.minik-ui [data-online]')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("minik.online.agegate"))).toBeNull();
-    // Plan sekmesi: planı yayınla.
+    // Blueprint tab: publish the blueprint.
     await page.locator('.minik-ui .world .tabs button').nth(1).click();
     await pressSoon(page, s, "publish", panels);
     await closePanels(page);

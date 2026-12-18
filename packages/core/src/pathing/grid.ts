@@ -1,15 +1,15 @@
 /**
- * Yol bulma ızgarası (docs/20 §3.4). Saf veri: yalnızca tamsayılar ve tipli diziler; DOM,
- * durum ağacı ve içerik bilmez. Bu yüzden `path.worker`'a aktarılabilir (docs/46 §3.6).
+ * Pathfinding grid (docs/20 §3.4). Pure data: only integers and typed arrays; knows nothing about the DOM,
+ * the state tree or content. That is why it can be transferred to `path.worker` (docs/46 §3.6).
  *
- * Izgara türetilmiş bir indekstir (kaydedilmez). Hücre maliyeti 0 = yürünemez. Parsel başına
- * `parcelVer` tutulur: hücre değişince yalnızca o parselin sürümü artar; yol önbelleği bu
- * sürümlerle geçersizleşir (kirli bölge yenileme).
+ * The grid is a derived index (never saved). Cell cost 0 = unwalkable. A `parcelVer` is kept per
+ * parcel: when a cell changes only that parcel's version increments; the path cache is invalidated by
+ * these versions (dirty-region refresh).
  */
 
 export const PARCEL_CELLS = 8;
 
-/** Hücre maliyetleri (docs/20 §3.4, §8). */
+/** Cell costs (docs/20 §3.4, §8). */
 export const COST = {
   BLOCKED: 0,
   PATH: 12,
@@ -19,15 +19,15 @@ export const COST = {
   RAMP: 8,
 } as const;
 
-/** En ucuz yürünebilir hücre: sezgisel bununla ölçeklenir (kabul edilebilirlik). */
+/** Cheapest walkable cell: the heuristic is scaled by this (admissibility). */
 export const MIN_COST = COST.PATH;
 
-/** Adım uzunluğu (U): düz 16, çapraz ~16 x 1,414. */
+/** Step length (U): straight 16, diagonal ~16 x 1.414. */
 export const STEP_U = 16;
 export const DIAG_U = 23;
 
 export interface GridBounds {
-  /** Parsel aralığı (dahil). 1.0: -3..2 (48 x 48 hücre). */
+  /** Parcel range (inclusive). 1.0: -3..2 (48 x 48 cells). */
   px0: number;
   px1: number;
   pz0: number;
@@ -37,7 +37,7 @@ export interface GridBounds {
 export const BOUNDS_1_0: GridBounds = { px0: -3, px1: 2, pz0: -3, pz1: 2 };
 
 export interface NavGrid {
-  /** En küçük hücre koordinatı. */
+  /** Smallest cell coordinate. */
   readonly x0: number;
   readonly z0: number;
   readonly w: number;
@@ -48,10 +48,10 @@ export interface NavGrid {
   readonly pw: number;
   readonly ph: number;
   readonly parcelVer: Uint32Array;
-  /** Arazi seviyesi (-1..3) ve rampa kodu (0 yok, 1 K, 2 D, 3 G, 4 B; docs/17 §3.3, §3.7). */
+  /** Terrain level (-1..3) and ramp code (0 none, 1 north K, 2 east D, 3 south G, 4 west B; docs/17 §3.3, §3.7). */
   readonly level: Int8Array;
   readonly ramp: Uint8Array;
-  /** Herhangi bir hücre değişince artar (ulaşılamaz önbellek kayıtları için). */
+  /** Incremented when any cell changes (for unreachable cache entries). */
   version: number;
 }
 
@@ -79,7 +79,7 @@ export function createGrid(bounds: GridBounds = BOUNDS_1_0): NavGrid {
   };
 }
 
-/** Dünya hücresi -> ızgara indeksi; ızgara dışıysa -1. */
+/** World cell -> grid index; -1 if outside the grid. */
 export function cellIx(g: NavGrid, cx: number, cz: number): number {
   const x = cx - g.x0;
   const z = cz - g.z0;
@@ -99,14 +99,14 @@ export function walkableAt(g: NavGrid, cx: number, cz: number): boolean {
   return walkable(g, cellIx(g, cx, cz));
 }
 
-/** Indeksin bulunduğu parselin `parcelVer` indeksi. */
+/** `parcelVer` index of the parcel containing the index. */
 export function parcelSlot(g: NavGrid, ix: number): number {
   const x = ix % g.w;
   const z = Math.floor(ix / g.w);
   return Math.floor(z / PARCEL_CELLS) * g.pw + Math.floor(x / PARCEL_CELLS);
 }
 
-/** Maliyeti yazar; değiştiyse parsel ve ızgara sürümü artar. Değişip değişmediğini döndürür. */
+/** Writes the cost; if it changed, the parcel and grid versions increment. Returns whether it changed. */
 export function setCost(g: NavGrid, ix: number, cost: number): boolean {
   const c = Math.max(0, Math.min(255, cost | 0));
   if (g.cost[ix] === c) return false;
@@ -117,7 +117,7 @@ export function setCost(g: NavGrid, ix: number, cost: number): boolean {
   return true;
 }
 
-/** Arazi seviyesi/rampa yazar (arazi kancası); değiştiyse sürümler artar. */
+/** Writes terrain level/ramp (terrain hook); if changed, the versions increment. */
 export function setTerrainCell(g: NavGrid, ix: number, level: number, ramp: number): boolean {
   if (g.level[ix] === level && g.ramp[ix] === ramp) return false;
   g.level[ix] = level;
@@ -137,8 +137,8 @@ const RAMP_D: ReadonlyArray<readonly [number, number]> = [
 ];
 
 /**
- * Yükseklik geçişi (docs/17 §3.7): aynı seviye serbest; fark 1 yalnızca rampanın ekseni boyunca
- * (alt hücre o yöne çıkan rampa); rampaya yandan giriş yok; çapraz adımda dört hücre aynı seviye ve rampasız.
+ * Height transition (docs/17 §3.7): same level is free; a difference of 1 only along the ramp's axis
+ * (the lower cell is a ramp rising in that direction); no side entry onto a ramp; on a diagonal step all four cells are the same level and ramp-free.
  */
 export function heightStep(g: NavGrid, a: number, b: number, dx: number, dz: number): boolean {
   const la = g.level[a]!;
@@ -166,10 +166,10 @@ export function heightStep(g: NavGrid, a: number, b: number, dx: number, dz: num
   return false;
 }
 
-/** Çapraz adım maliyeti: x 1,414 (16 -> 23, 12 -> 17, 24 -> 34). */
+/** Diagonal step cost: x 1.414 (16 -> 23, 12 -> 17, 24 -> 34). */
 export const diagCost = (c: number) => (c * 181 + 64) >> 7;
 
-/** Oktil uzaklık x en ucuz hücre maliyeti (docs/20 §3.4 sezgisel). */
+/** Octile distance x cheapest cell cost (docs/20 §3.4 heuristic). */
 export function octile(ax: number, az: number, bx: number, bz: number): number {
   const dx = Math.abs(ax - bx);
   const dz = Math.abs(az - bz);
@@ -177,7 +177,7 @@ export function octile(ax: number, az: number, bx: number, bz: number): number {
   return MIN_COST * (Math.max(dx, dz) - lo) + diagCost(MIN_COST) * lo;
 }
 
-/** 8 komşu: önce düz, sonra çapraz (sıra sabit -> belirleyici sonuç). */
+/** 8 neighbors: straight first, then diagonal (fixed order -> deterministic result). */
 export const DIRS: ReadonlyArray<readonly [number, number]> = [
   [1, 0],
   [-1, 0],
@@ -189,7 +189,7 @@ export const DIRS: ReadonlyArray<readonly [number, number]> = [
   [-1, -1],
 ];
 
-/** `a` -> `a + d` adımına izin var mı: hedef yürünebilir, çaprazda iki dik komşu da (köşe kesme yok). */
+/** Whether the step `a` -> `a + d` is allowed: the target is walkable, and on a diagonal both orthogonal neighbors too (no corner cutting). */
 export function canStep(g: NavGrid, ax: number, az: number, dx: number, dz: number): boolean {
   if (!walkableAt(g, ax + dx, az + dz)) return false;
   if (dx !== 0 && dz !== 0 && !(walkableAt(g, ax + dx, az) && walkableAt(g, ax, az + dz))) return false;

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sahil odunu: denizde ağarmış, kavisli yatan dal ve kısa çatal kolu.
+// Driftwood: sea-bleached, curving branch lying on its side with a short forked arm.
 export default defineRecipe({
   id: "deco.nature.driftwood_01",
   kitVer: 1,

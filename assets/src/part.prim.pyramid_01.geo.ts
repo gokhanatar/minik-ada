@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, FREE_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Piramit: 16 U kare taban, boy 16 U. Pahlı kutunun daraltılmasıyla üretilir (yüzler düz,
-// pahlar korunur); daralma tutamacı 4'te tepe tombul küçük bir düzlükle biter.
+// Pyramid: 16 U square base, height 16 U. Made by tapering a chamfered box (flat faces,
+// chamfers kept); at taper handle 4 the top ends in a small chubby flat.
 export default defineRecipe({
   id: "part.prim.pyramid_01",
   kitVer: 1,

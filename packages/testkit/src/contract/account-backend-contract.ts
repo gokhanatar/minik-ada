@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { ALL_FEATURES, expectFail, linkRequest, NO_FEATURES, onboard, requestId, type Actor, type WireHarness } from "./wire-harness";
 
 /**
- * Hesap ve onay sözleşmesi (docs/40 §3.2, docs/33 §4, docs/29 §3.6): `accountLink`, `profileActivate`,
- * `consentGet`, `consentRequest`, `consentRevoke`. Her yanıt ortak şemadan geçer; hata (sınıf, neden) çifti sınanır.
- * `skip` doğruysa (ör. emülatör yok) takım atlanır.
+ * Account and consent contract (docs/40 §3.2, docs/33 §4, docs/29 §3.6): `accountLink`, `profileActivate`,
+ * `consentGet`, `consentRequest`, `consentRevoke`. Every response goes through the shared schema; the error (class, reason) pair is tested.
+ * If `skip` is true (e.g. no emulator), the suite is skipped.
  */
 export function accountBackendContract(name: string, make: () => Promise<WireHarness> | WireHarness, opts: { skip?: boolean } = {}): void {
   describe.skipIf(opts.skip === true)(`Hesap ve onay arka uç sözleşmesi: ${name}`, () => {
@@ -64,7 +64,7 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       const pa = randomUUID();
       await a.call("accountLink", linkRequest(pa));
       await b.call("accountLink", linkRequest(randomUUID()));
-      // Etkinleştirmeden önce profil gerektiren çağrılar `no_active_profile`.
+      // Calls that need a profile return `no_active_profile` before activation.
       await expectFail(a.call("consentGet", { playerId: pa }), "permission-denied", "no_active_profile");
       await expectFail(b.call("profileActivate", { playerId: pa }), "permission-denied", "not_owner");
       await expectFail(a.call("profileActivate", { playerId: pa, extra: true }), "invalid-argument", "bad_request");
@@ -78,13 +78,13 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       expect(none).toMatchObject({ state: "none", features: { cloudSave: false, friendsVisit: false, receiveStickers: false, publishPlans: false } });
       const pending = ConsentRequestResponse.parse(await a.call("consentRequest", { playerId: a.playerId, features: { cloudSave: true, friendsVisit: true } }));
       expect(pending).toMatchObject({ state: "pending_verification", session: { id: expect.any(String) } });
-      // İstemci kendi onayını yazamaz: istek yalnızca bekleme durumu açar, hiçbir özellik açılmaz.
+      // The client cannot write its own consent: a request only opens a pending state, no feature is unlocked.
       const asked = ConsentGetResponse.parse(await a.call("consentGet", { playerId: a.playerId }));
       expect(asked).toMatchObject({ state: "pending_verification", features: { cloudSave: false, friendsVisit: false } });
       await a.guest.grantConsent(a.playerId, ALL_FEATURES);
       const granted = ConsentGetResponse.parse(await a.call("consentGet", { playerId: a.playerId }));
       expect(granted).toMatchObject({ state: "granted", features: ALL_FEATURES });
-      // Verilmiş onay ezilmez.
+      // Granted consent is not overwritten.
       expect(ConsentRequestResponse.parse(await a.call("consentRequest", { playerId: a.playerId, features: {} }))).toEqual({ state: "granted" });
       expect(OkResponse.parse(await a.call("consentRevoke", { playerId: a.playerId }))).toEqual({ ok: true });
       const revoked = ConsentGetResponse.parse(await a.call("consentGet", { playerId: a.playerId }));
@@ -114,7 +114,7 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       await expectFail(g.call("accountLink", linkRequest(randomUUID(), { requestId: "x" })), "invalid-argument", "bad_request");
     });
 
-    // ---- Yaş bandı + onay modeli (ADR 0010, docs/29 §3.6): kimin onay vereceği SUNUCUDA belirlenir -----------------
+    // ---- Age band + consent model (ADR 0010, docs/29 §3.6): who grants consent is decided ON THE SERVER -----------------
 
     const consentOf = async (a: Actor) => ConsentGetResponse.parse(await a.call("consentGet", { playerId: a.playerId }))!;
     const sessionOf = (r: unknown): string => {
@@ -127,9 +127,9 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       const a = await onboard(await make(), { consent: null, profile: { ageBand: "adult" } });
       expect(ConsentRequestResponse.parse(await a.call("consentRequest", { playerId: a.playerId, features: { cloudSave: true, friendsVisit: true, receiveStickers: true } }))).toEqual({ state: "granted" });
       expect(await consentOf(a)).toMatchObject({ state: "granted", method: "self_adult", features: { cloudSave: true, friendsVisit: true, receiveStickers: true, publishPlans: false } });
-      // Onay sonrası sosyal çağrılar açılır.
+      // Social calls open after consent.
       expect(await a.call("pairingCreate", {})).toMatchObject({ pairingId: expect.any(String) });
-      // friendsVisit olmadan çıkartma/plan kapsamı seçilemez (docs/29 §3.6 adım 6).
+      // Sticker/Blueprint scopes cannot be chosen without friendsVisit (docs/29 §3.6 step 6).
       const b = await onboard(await make(), { consent: null, profile: { ageBand: "adult" } });
       await expectFail(b.call("consentRequest", { playerId: b.playerId, features: { publishPlans: true } }), "invalid-argument", "bad_scopes");
     });
@@ -137,10 +137,10 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
     it("ACC-W12: 13 altı: ebeveyn izni (VPC) şart; oturumla eşleşen onay granted, ret none, iptalden sonra eski olay işlemez", async () => {
       const a = await onboard(await make(), { consent: null });
       const sid = sessionOf(await a.call("consentRequest", { playerId: a.playerId, features: { cloudSave: true, friendsVisit: true } }));
-      // Yanlış oturum kimliği reddedilir; durum bekleme olarak kalır.
+      // A wrong session ID is rejected; the state stays pending.
       await expect(a.guest.grantConsent(a.playerId, { cloudSave: true }, { sessionId: "vpc_yok" })).rejects.toThrow();
       expect((await consentOf(a)).state).toBe("pending_verification");
-      // Ebeveyn reddeder -> none, hiçbir kapsam açılmaz; yeniden istek yeni oturum açar.
+      // Parent declines -> none, no scope opens; a new request opens a new session.
       await a.guest.grantConsent(a.playerId, {}, { sessionId: sid, outcome: "denied" });
       expect(await consentOf(a)).toMatchObject({ state: "none", features: NO_FEATURES });
       await expectFail(a.call("pairingCreate", {}), "permission-denied", "consent_required");
@@ -178,17 +178,17 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       await expectFail(kid.call("consentScopes", { playerId: kid.playerId, features: all({ cloudSave: true, friendsVisit: true, receiveStickers: true }) }), "permission-denied", "scope_not_verified");
       await expectFail(kid.call("consentScopes", { playerId: kid.playerId, features: all({ receiveStickers: true }) }), "invalid-argument", "bad_scopes");
       await expectFail(kid.call("consentScopes", { playerId: kid.playerId, features: { cloudSave: true } }), "invalid-argument", "bad_request");
-      // Yükseltme: yeni kapsam yeni oturum ister; mevcut kapsamlar kesilmez; onaylanınca açılır.
+      // Upgrade: a new scope needs a new session; existing scopes are not cut; it opens once approved.
       const up = ConsentRequestResponse.parse(await kid.call("consentRequest", { playerId: kid.playerId, features: { receiveStickers: true } }));
       expect(up).toMatchObject({ state: "granted", session: { id: expect.any(String) } });
       expect((await consentOf(kid)).features).toMatchObject({ friendsVisit: true, receiveStickers: false });
       await kid.guest.grantConsent(kid.playerId, { receiveStickers: true }, { sessionId: up.session!.id });
       expect((await consentOf(kid)).features).toMatchObject({ cloudSave: true, friendsVisit: true, receiveStickers: true });
-      // Başkasının profili ve onaysız profil.
+      // Someone else's profile and a profile without consent.
       const other = await onboard(await make(), { consent: null });
       await expectFail(other.call("consentScopes", { playerId: other.playerId, features: all({}) }), "permission-denied", "consent_required");
       await expectFail(kid.call("consentScopes", { playerId: other.playerId, features: all({}) }), "permission-denied", "not_owner");
-      // Yetişkin: kendi onayı, kapsam serbest.
+      // Adult: own consent, scopes unrestricted.
       const adult = await onboard(await make(), { consent: null, profile: { ageBand: "adult" } });
       await adult.call("consentRequest", { playerId: adult.playerId, features: { cloudSave: true } });
       expect(ConsentScopesResponse.parse(await adult.call("consentScopes", { playerId: adult.playerId, features: all({ cloudSave: true, friendsVisit: true, publishPlans: true }) })).features).toEqual(all({ cloudSave: true, friendsVisit: true, publishPlans: true }));
@@ -241,7 +241,7 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       await social(revoked);
       const adult = await onboard(h, { consent: null, profile: { ageBand: "adult" } });
       await social(adult);
-      // Şikâyet çocuk güvenliği için onaysız da açıktır (ACC-W09).
+      // Reporting is open even without consent, for child safety (ACC-W09).
       expect(await none.call("report", { targetType: "profile", targetId: randomUUID(), category: "other" })).toMatchObject({ id: expect.any(String) });
       expect(requestId("x")).toMatch(/^x-/);
     });
@@ -256,7 +256,7 @@ export function accountBackendContract(name: string, make: () => Promise<WireHar
       sessionOf(await no.call("consentRequest", { playerId: no.playerId, features: { cloudSave: true, friendsVisit: true }, parentContact: "deny@ornek.com" }));
       expect(await consentOf(no)).toMatchObject({ state: "none", features: NO_FEATURES });
       await expectFail(no.call("pairingCreate", {}), "permission-denied", "consent_required");
-      // Sıradan e-posta: sağlayıcı beklemede kalır (ebeveyn henüz doğrulamadı).
+      // Plain email: the provider stays pending (the parent has not verified yet).
       const wait = await onboard(h, { consent: null });
       sessionOf(await wait.call("consentRequest", { playerId: wait.playerId, features: { cloudSave: true }, parentContact: "anne@ornek.com" }));
       expect((await consentOf(wait)).state).toBe("pending_verification");

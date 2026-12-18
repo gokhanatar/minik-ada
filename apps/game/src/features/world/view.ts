@@ -4,8 +4,8 @@ import type { Building, Condition, Decoration, EventDef, SaveRoot } from "@minik
 import type { worldPanel as W } from "@minik/ui";
 
 /**
- * Dünya görünümü (docs/29 §3.1, docs/28, docs/30): kayıt + içerikten düz veri. Saf (Babylon,
- * Svelte, servis yok); servis verisi (örnek ada kartları) dışarıdan gelir.
+ * World view (docs/29 §3.1, docs/28, docs/30): plain data from save + content. Pure (no Babylon,
+ * Svelte or services); service data (sample island cards) is injected.
  */
 
 export type ContentLike = ContentLookup & { withPrefix(prefix: string): string[] };
@@ -24,7 +24,7 @@ export function planCards(root: SaveRoot): W.PlanCard[] {
   return root.blueprints.map((b) => ({ id: b.id, name: b.body[2], parts: b.body[5].length, draft: b.draft === true, imported: b.origin.kind === "import", from: b.origin.kind === "import" && b.origin.from ? b.origin.from : null }));
 }
 
-/** Etkinlik dükkânı (jetonlu, ETKİN etkinlikler) + Anı Dükkânı (Sikke). */
+/** Event shop (token-based, ACTIVE events) + Memory Shop (Coins). */
 export function buildShopView(root: SaveRoot, content: ContentLike): W.ShopView {
   const events: W.EventShopView[] = [];
   for (const id of content.withPrefix("evt")) {
@@ -46,11 +46,11 @@ export interface WorldInputs {
   samples: readonly W.SampleCard[];
   visiting: boolean;
   friends: number;
-  /** Bayrak adı -> açık mı; bilinmeyen = kapalı. */
+  /** Flag name -> on?; unknown = off. */
   flag(name: string): boolean;
 }
 
-/** Alt sekmeler: ilk dördü 1.0'da açık; kapalı bayraklılar listede hiç yoktur (docs/29 §6). */
+/** Sub-tabs: the first four are open in 1.0; those behind disabled flags are not listed at all (docs/29 §6). */
 export function visibleTabs(flag: (name: string) => boolean): W.WorldTab[] {
   const tabs: W.WorldTab[] = ["islands", "plans", "theme", "event"];
   if (flag("online.friends")) tabs.push("friends");
@@ -71,7 +71,7 @@ export function buildWorldView(i: WorldInputs): W.WorldView {
   };
 }
 
-/** Örnek ada kimliğinden ad anahtarı: `sample.island.castle_01` -> `world.sample.castle_01.name`. */
+/** Name key from a sample island ID: `sample.island.castle_01` -> `world.sample.castle_01.name`. */
 export function sampleNameKey(id: string): string {
   return `world.sample.${id.replace(/^sample\.island\./, "")}.name`;
 }
@@ -84,8 +84,8 @@ function asValue(c: Condition | undefined): number | null {
 }
 
 /**
- * AS atlamasında açılan şeyler (kutlama resimleri): düğmeler (Dünya AS 8, günlük öneri AS 6) ve
- * tam bu seviyede açılan bina/dekor. Satın alma ürünleri ve etkinlik varlıkları hariç.
+ * Things unlocked on AS level-up (celebration images): buttons (World AS 8, daily suggestion AS 6) and
+ * buildings/decor unlocked at exactly this level. Purchase products and event assets excluded.
  */
 export function unlocksAt(content: ContentLike, level: number): W.LevelUpUnlock[] {
   const out: W.LevelUpUnlock[] = [];

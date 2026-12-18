@@ -4,12 +4,12 @@ import type { CommandHandler } from "../../commands/types";
 import { internId } from "../../shared/id-table";
 
 /**
- * Tekil açılım ödülleri (docs/47 §3.5, docs/46 §3.7 `inventory`): tarif, eşya, karakter parçası,
- * amblem, kart. Envanterin mevcut sıralı defIx dizilerine yazar (amblem ve kart kendi dizileri
- * gelene kadar `items` içinde tekil açılım olarak durur). Görev ve NPC ödülleri bu komutları
- * türetilmiş olarak üretir; ters komut yalnızca bu işlemin eklediğini geri alır.
- * Hayvan ödülü (`pet`) envantere yazılmaz: hayvan sisteminin `pet.adopt` komutu türetilir
- * (dost olma tek yönlüdür, geri alınmaz; ikinci teslim etkisizdir).
+ * One-off unlock rewards (docs/47 §3.5, docs/46 §3.7 `inventory`): recipe, item, character part,
+ * emblem, card. Writes to the inventory's existing sorted defIx arrays (emblems and cards live as one-off
+ * unlocks inside `items` until they get their own arrays). Quest and NPC rewards produce these commands
+ * as derived commands; the inverse command undoes only what this transaction added.
+ * An animal reward (`pet`) is not written to inventory: the animal system's `pet.adopt` command is derived
+ * (befriending is one-way and not undoable; a second delivery has no effect).
  */
 
 export const UNIQUE_REWARD_KINDS = ["recipe", "item", "cpart", "emblem", "card"] as const;
@@ -43,14 +43,14 @@ export const rewardGrant: CommandHandler<Grant> = {
   validate: () => null,
   apply(root, p) {
     if (p.kind === "pet") return { root, events: [], inverse: [], derived: [{ type: "pet.adopt", payload: { pet: p.id, source: "reward" } }] };
-    // Zaten sahip olunan açılım: etkisiz (idempotent), ters komut da yok.
+    // An unlock already owned: no effect (idempotent), and no inverse command.
     const r = add(root, LIST[p.kind], p.id);
     if (!r) return { root, events: [], inverse: [] };
     return { root: r, events: [{ type: "reward.granted", data: { kind: p.kind, id: p.id } }], inverse: [{ type: "reward.revoke", payload: p }] };
   },
 };
 
-/** Yalnızca ters komut. */
+/** Inverse command only. */
 export const rewardRevoke: CommandHandler<Grant> = {
   type: "reward.revoke",
   schema: Grant,
@@ -65,7 +65,7 @@ export const rewardRevoke: CommandHandler<Grant> = {
   },
 };
 
-/** NPC tarif ödülü (docs/20 §3.5) ve diğer tarif açılımları. */
+/** NPC recipe reward (docs/20 §3.5) and other recipe unlocks. */
 export const inventoryGrantRecipe: CommandHandler<RecipeOnly> = {
   type: "inventory.grantRecipe",
   schema: RecipeOnly,
@@ -79,7 +79,7 @@ export const inventoryGrantRecipe: CommandHandler<RecipeOnly> = {
   },
 };
 
-/** Yalnızca ters komut. */
+/** Inverse command only. */
 export const inventoryRevokeRecipe: CommandHandler<RecipeOnly> = {
   type: "inventory.revokeRecipe",
   schema: RecipeOnly,

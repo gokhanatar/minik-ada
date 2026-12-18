@@ -22,37 +22,37 @@ import type { CreationLibrary } from "../creation/library";
 import { ObjectPrints } from "./object-prints";
 
 /**
- * Ada nesneleri görünümü (docs/37 §3.3, ADR 0001; docs/00 §7.7): durumdaki nesneler parsel
- * (8x8 hücre) = chunk başına birleşik mesh'e dönüşür. Üç temsil katmanı:
- *  - LOD0 (yakın) ve LOD1 (orta): chunk başına mesh, yalnızca görüş alanındaki chunk'lar kurulur;
- *  - uzak katman: chunk'ın pişmiş, köşe kümelemeyle sadeleştirilmiş parçası; `FarLayer` parçaları
- *    en çok 36 bölge mesh'inde toplar (ada ne kadar büyürse büyüsün genel bakış <= 36 çizim).
- * LOD eşikleri üçgen/çizim bütçesine göre dinamik daraltılır (`planLodScale`). Birleştirme işi
- * Web Worker'a (ya da eşzamanlı yedeğe) gider; toplama ve sonuç uygulama kare bütçesine yayılır.
- * Gölgeyi yalnızca görüş alanındaki LOD0 chunk'lar düşürür. Store olayları yalnızca etkilenen
- * chunk'ı kirletir; yeni mesh hazır olana kadar eski mesh ekranda kalır; kaldırılan/taşınan nesne
- * eski mesh'te indeks aralığı dejenere edilerek anında gizlenir.
+ * Island objects view (docs/37 §3.3, ADR 0001; docs/00 §7.7): objects in state become one merged mesh
+ * per parcel (8x8 cells) = chunk. Three representation layers:
+ *  - LOD0 (near) and LOD1 (mid): a mesh per chunk; only chunks in view are built;
+ *  - far layer: the chunk's baked piece simplified by vertex clustering; `FarLayer` gathers the pieces
+ *    into at most 36 region meshes (overview <= 36 draws however large the island grows).
+ * LOD thresholds are narrowed dynamically by the triangle/draw budget (`planLodScale`). Merge jobs go
+ * to a Web Worker (or the synchronous fallback); gathering and applying results are spread over the
+ * frame budget. Only LOD0 chunks in view cast shadows. Store events dirty only the affected chunk;
+ * the old mesh stays on screen until the new one is ready; a removed/moved object is hidden instantly
+ * in the old mesh by degenerating its index range.
  */
 
 export interface ObjectsViewOptions {
   recipes: RecipeSource;
   content: ContentLookup;
   casters?: ShadowCasters | null;
-  /** Kare başına en çok uygulanacak birleştirme sonucu (mesh kurulumu). */
+  /** Max merge results applied per frame (mesh builds). */
   rebuildPerFrame?: number;
-  /** Kare başına ana iş parçacığı bütçesi (ms): item toplama + sonuç uygulama. */
+  /** Main-thread budget per frame (ms): item gathering + result application. */
   frameBudgetMs?: number;
   lod?: LodOptions;
   islandIx?: number;
-  /** Birleştirme arka ucu (Worker); verilmezse eşzamanlı. */
+  /** Merge backend (Worker); synchronous if not provided. */
   merger?: MergeBackend;
-  /** Uzak katman (arazi ile paylaşılır); verilmezse görünüm kendisi kurar. */
+  /** Far layer (shared with terrain); the view builds its own if not provided. */
   far?: FarLayer;
-  /** Üçgen/çizim bütçesi (cihaz katmanı). */
+  /** Triangle/draw budget (device tier). */
   budget?: Budget;
 }
 
-/** Arazi eşi: parsel başına mesh; yakın/uzak seçimini nesne görünümü yönetir. */
+/** Terrain counterpart: a mesh per parcel; the objects view manages the near/far choice. */
 export interface TerrainLod {
   keys(): readonly number[];
   trisOf(key: number): number;
@@ -65,7 +65,7 @@ interface Variant {
   indices: Uint32Array;
   ranges: Map<number, [number, number]>;
   tris: number;
-  /** Olayla kaldırılan/taşınan, henüz yeniden birleştirilmemiş nesneler. */
+  /** Objects removed/moved by events and not yet re-merged. */
   masked: Set<number>;
   usedFrame: number;
 }
@@ -80,7 +80,7 @@ interface Chunk {
   version: number;
   want: Detail;
   shown: Detail | null;
-  /** Yalnızca LOD0/LOD1; LOD2 = uzak katman parçası (`far`). */
+  /** LOD0/LOD1 only; LOD2 = far layer piece (`far`). */
   variants: [Variant | null, Variant | null];
   far: FarPiece | null;
   maxY: number;
@@ -97,18 +97,18 @@ interface Collect {
   items: Array<{ uid: number; meshId: number; xf: ObjectXform }>;
 }
 
-/** Uzak parça sadeleştirme hücresi (m): LOD2 mesh'inin köşeleri bu ızgarada kümelenir. */
+/** Far piece simplification cell (m): the LOD2 mesh's vertices are clustered on this grid. */
 export const FAR_CELL_M = 0.45;
-/** Nesne başına varsayılan üçgen tahmini (ilk ölçümden önce): LOD0, LOD1, uzak. */
+/** Default per-object triangle estimate (before the first measurement): LOD0, LOD1, far. */
 const TRIS_PER_OBJECT_GUESS: [number, number, number] = [160, 60, 8];
-/** Görüş kutusu varsayılan yüksekliği (m) ve payı. */
+/** Default height (m) and margin of the view box. */
 const DEFAULT_MAX_Y = 12;
 const CULL_MARGIN = 3;
-/** LOD planı kaç karede bir yenilenir. */
+/** How many frames between LOD plan refreshes. */
 const PLAN_EVERY = 8;
-/** Boşta ön ısıtma: kaç karede bir bir mesh. */
+/** Idle prewarm: one mesh every N frames. */
 const WARM_EVERY = 4;
-/** Gösterilmeyen LOD0/LOD1 varyantı bu kadar kare kullanılmazsa bellekten atılır. */
+/** An LOD0/LOD1 variant not shown for this many frames is evicted from memory. */
 const EVICT_AFTER_FRAMES = 600;
 
 interface StoreLike {
@@ -117,8 +117,8 @@ interface StoreLike {
 }
 
 const OBJECT_EVENTS = new Set(["island.objectPlaced", "island.objectsRemoved", "island.objectsMoved"]);
-/** Bina seviyesi/uzmanlığı değişince silüet değişir: ilgili chunk yeniden çizilir. */
-/** Renk değişimi: yalnızca chunk yeniden çizilir (nesne gizlenmez, yer değişmez). */
+/** When a building's level/specialty changes, its silhouette changes: the affected chunk is redrawn. */
+/** Color change: only the chunk is redrawn (the object is not hidden and does not move). */
 const COLOR_EVENT = "island.colorSet";
 const LOOK_EVENTS = new Set(["building.upgraded", "building.specialized"]);
 
@@ -132,17 +132,17 @@ export interface ObjectsStats {
   maxRebuildMs: number;
   rebuilds: number;
   cache: number;
-  /** LOD ölçeği (bütçe denetleyicisi; 1 = tam). */
+  /** LOD scale (budget controller; 1 = full). */
   lodScale: number;
-  /** Uzak katman bölge sayısı ve üçgeni. */
+  /** Far layer region count and triangles. */
   farRegions: number;
   farTris: number;
-  /** Görüş alanındaki chunk sayısı. */
+  /** Number of chunks in view. */
   visibleChunks: number;
-  /** Uçuştaki + sıradaki birleştirme işi. */
+  /** In-flight + queued merge jobs. */
   inflight: number;
   offThread: boolean;
-  /** En uzun ana iş parçacığı dilimleri (ms): item toplama, sonuç uygulama, uzak katman güncelleme. */
+  /** Longest main-thread slices (ms): item gathering, result application, far layer update. */
   maxCollectMs: number;
   maxApplyMs: number;
   maxFarMs: number;
@@ -197,9 +197,9 @@ export class ObjectsView {
   private readonly channelsOf = new Map<string, readonly number[]>();
   private readonly linearOf = new Map<string, { family: string; halfM: number } | null>();
   private join: { objects: readonly IslandObjectTuple[]; grid: JoinGrid } | null = null;
-  /** Yaratımlar chunk birleşimine girmez: türü başına instanced katman (render/creation). */
+  /** Creations do not go into the chunk merge: an instanced layer per type (render/creation). */
   private creationLayer: CreationLayer | null = null;
-  /** Nesne düzeyi baskı levhaları (`island.setPrint`). */
+  /** Object-level print plates (`island.setPrint`). */
   private readonly prints: ObjectPrints;
   private hiddenRev = 0;
   private looks: { src: SaveRoot["buildings"]; byUid: Map<number, BuildingLook>; byRef: Map<string, BuildingLook> } | null = null;
@@ -225,7 +225,7 @@ export class ObjectsView {
     this.prints = new ObjectPrints(scene, opts.content, this.islandIx);
   }
 
-  /** Yaratım kaynağı: `-<id>` ref'leri pişmiş mesh'e çözülür, kopyalar instanced çizilir. null kapatır. */
+  /** Creation source: `-<id>` refs resolve to baked meshes, copies are drawn instanced. null disables it. */
   setCreations(lib: CreationLibrary | null): CreationLayer | null {
     this.creationLayer?.dispose();
     this.creationLayer = lib ? new CreationLayer(this.scene, this.material, lib, this.casters, this.lodOpts) : null;
@@ -237,12 +237,12 @@ export class ObjectsView {
     return this.creationLayer;
   }
 
-  /** Gösterilen kök (durum, ziyaret ya da kıyas). */
+  /** The root being shown (state, visit or comparison). */
   root(): SaveRoot | null {
     return this.source();
   }
 
-  /** Store'a bağlan: olaylar etkilenen chunk'ı kirletir; olaysız değişim (yükleme) karede yakalanır. */
+  /** Connect to the store: events dirty the affected chunk; changes without events (load) are caught per frame. */
   attach(store: StoreLike): () => void {
     this.detach();
     this.source = () => store.getRoot();
@@ -251,7 +251,7 @@ export class ObjectsView {
     return () => this.detach();
   }
 
-  /** Geliştirici kıyası: durumdan bağımsız bir kök göster (store'a yazmadan). */
+  /** Developer comparison: show a root independent of state (without writing to the store). */
   showRoot(getRoot: () => SaveRoot): void {
     this.source = getRoot;
     this.rebuildAll();
@@ -266,7 +266,7 @@ export class ObjectsView {
     return this.source()?.islands[this.islandIx]?.objects ?? [];
   }
 
-  /** Bina durumundan görünüm (seviye + uzmanlık); `buildings` dizisi kimliğiyle önbellekli. */
+  /** View derived from building state (level + specialty); cached by the identity of the `buildings` array. */
   private lookTable(root: SaveRoot): { byUid: Map<number, BuildingLook>; byRef: Map<string, BuildingLook> } {
     if (this.looks?.src !== root.buildings) {
       const byUid = new Map<number, BuildingLook>();
@@ -299,7 +299,7 @@ export class ObjectsView {
     this.lastObjects = this.objects();
   }
 
-  /** Mesh'in pişirildiği kanal tonları: `bakedColors` (renkli varyant) yoksa `defaultColors`; kanalsız tanım (bina, yer tutucu) boş. */
+  /** Channel hues the mesh was baked with: `bakedColors` (colored variant), else `defaultColors`; empty for a definition without channels (building, placeholder). */
   private defaultColors(ref: string): readonly number[] {
     let v = this.channelsOf.get(ref);
     if (v === undefined) {
@@ -311,7 +311,7 @@ export class ObjectsView {
     return v;
   }
 
-  /** Nesnenin oyuncu renkleri uygulanmış mesh'i (kanal tonu değişmediyse özgün mesh). */
+  /** The object's mesh with player colors applied (the original mesh if the channel hues did not change). */
   private tinted(ref: string, tuple: IslandObjectTuple, mesh: GeoMesh): GeoMesh {
     const dc = this.defaultColors(ref);
     if (dc.length === 0) return mesh;
@@ -327,7 +327,7 @@ export class ObjectsView {
     if ((d.island ?? 0) !== this.islandIx) return;
     const uids = d.uids ?? (d.uid !== undefined ? [d.uid] : []);
     const objects = this.objects();
-    // Eski chunk'larında hemen gizle (taşınan/kaldırılan), sonra farkı kirlet.
+    // Hide immediately in the old chunks (moved/removed), then dirty the difference.
     const joinTouched: IslandObjectTuple[] = [];
     for (const uid of uids) {
       const old = this.index.recs.get(uid);
@@ -341,12 +341,12 @@ export class ObjectsView {
       const rec = this.index.recs.get(uid);
       if (rec) joinTouched.push(rec.tuple);
     }
-    // Birleşen parça değişince komşu hücrelerin chunk'ı da yeniden çizilir (köşe/uç değişir).
+    // When a joined piece changes, the chunks of neighboring cells are redrawn too (corner/end changes).
     this.markDirty(this.joinNeighbourChunks(joinTouched, this.source()));
     this.lastObjects = objects;
   }
 
-  /** Tanımın birleşim ailesi (`linear.autoCorner`) ve yarım parça boyu (m); birleşmeyen null. */
+  /** The definition's join family (`linear.autoCorner`) and half-piece length (m); null for non-joining pieces. */
   private linear(ref: string): { family: string; halfM: number } | null {
     let v = this.linearOf.get(ref);
     if (v === undefined) {
@@ -389,7 +389,7 @@ export class ObjectsView {
     return [...out];
   }
 
-  /** Tam kurulum: yükleme sonrası, bağlam kaybı sonrası, kaynak değişince. */
+  /** Full rebuild: after a load, after a context loss, when the source changes. */
   rebuildAll(): void {
     for (const c of this.chunks.values()) for (const v of c.variants) v?.mesh?.dispose();
     this.chunks.clear();
@@ -433,7 +433,7 @@ export class ObjectsView {
     v.mesh.updateIndices(hide.length ? maskRanges(v.indices, v.ranges, hide) : v.indices);
   }
 
-  /** Canlı nesne: seçili/taşınan nesne birleşik mesh'te gizlenir, tekil mesh olarak çizilir. */
+  /** Live object: the selected/carried object is hidden in the merged mesh and drawn as a single mesh. */
   setHidden(uid: number, hidden: boolean): void {
     if (hidden === this.hidden.has(uid)) return;
     if (hidden) this.hidden.add(uid);
@@ -445,18 +445,18 @@ export class ObjectsView {
     for (const v of c.variants) if (v?.mesh && v.ranges.has(uid)) this.uploadMask(v);
   }
 
-  /** Seçili nesnenin chunk'ı her zaman yakın katmanda (docs/37 §3.3). */
+  /** The selected object's chunk is always in the near layer (docs/37 §3.3). */
   setPinned(uid: number | null): void {
     this.pinnedChunk = uid === null ? null : (this.index.recs.get(uid)?.chunk ?? null);
   }
 
-  /** Tekil mesh için LOD0 (ghost, seçim, çakışma vurgusu). */
+  /** LOD0 for a single mesh (ghost, selection, collision highlight). */
   meshFor(ref: string, detail: Detail = 0): GeoMesh {
     const root = this.source();
     return this.lib.mesh(ref, detail, undefined, root ? this.lookTable(root).byRef.get(ref) : undefined);
   }
 
-  /** Yerleşik nesnenin birleşim dahil tekil görünümü (seçim vurgusu köşe parçayı düzleştirmesin). */
+  /** Single-mesh view of a placed object, join included (so the selection highlight does not flatten a corner piece). */
   visualOf(tuple: IslandObjectTuple): { geo: GeoMesh; t: TransformU } {
     const root = this.source();
     const ref = root ? tupleRef(root, tuple) : undefined;
@@ -469,8 +469,8 @@ export class ObjectsView {
   }
 
   /**
-   * Dizi hayaletlerinin görünümü: birleşen ailede parçalar birbirine ve adadaki komşulara göre
-   * köşe/uç şeklini alır (kayıt yazılmadan önizleme).
+   * Look of the line ghosts: in a joining family, pieces take the corner/end shape according to each
+   * other and to neighbors on the island (preview before the save is written).
    */
   lineVisuals(ref: string, pieces: ReadonlyArray<TransformU>): Array<{ geo: GeoMesh; t: TransformU }> {
     const lin = this.linear(ref);
@@ -490,7 +490,7 @@ export class ObjectsView {
     });
   }
 
-  /** Arazi eşi: yakın/uzak parsel seçimi bu görünümün LOD planına bağlanır. */
+  /** Terrain counterpart: near/far parcel selection is tied to this view's LOD plan. */
   setTerrain(t: TerrainLod | null): void {
     this.terrain = t;
     this.terrainLod.clear();
@@ -498,17 +498,17 @@ export class ObjectsView {
     this.nearTerrain = new Set();
   }
 
-  /** Cihaz katmanı bütçesi (docs/00 §7.6). */
+  /** Device tier budget (docs/00 §7.6). */
   setBudget(b: Budget): void {
     this.budget = b;
   }
 
-  /** Uyarlamalı kalite tavanı (LOD ölçeği üst sınırı, 0..1). */
+  /** Adaptive quality ceiling (upper bound of the LOD scale, 0..1). */
   setQualityCap(cap: number): void {
     this.qualityCap = Math.min(1, Math.max(0.1, cap));
   }
 
-  /** Birleştirme arka ucunu değiştir (ör. Worker kurulunca); uçuştaki işler atılır, chunk'lar yeniden istenir. */
+  /** Swap the merge backend (e.g. once the Worker is set up); in-flight jobs are dropped and chunks re-requested. */
   setMerger(m: MergeBackend): void {
     if (m === this.merger) return;
     if (this.merger !== this.syncMerger) this.merger.dispose();
@@ -550,8 +550,8 @@ export class ObjectsView {
   }
 
   /**
-   * Kare güncellemesi: olaysız değişimi yakala, görüş/LOD seç, bütçeye göre LOD eşiklerini daralt,
-   * biten birleştirmeleri uygula, yeni işleri başlat. `planes`: görüş düzlemleri (yoksa hepsi görünür).
+   * Frame update: catch changes without events, pick view/LOD, narrow LOD thresholds by budget,
+   * apply finished merges, start new jobs. `planes`: view planes (if missing, everything is visible).
    */
   update(camX: number, camY: number, camZ: number, overview: boolean, planes?: Float64Array | null): void {
     if (!this.enabled) return;
@@ -587,7 +587,7 @@ export class ObjectsView {
 
     if (root) {
       this.startWork(root, deadline);
-      // Eşzamanlı arka uç işini bu karede çalıştırır; yeni gösterilen varyant aynı karede uzak parçayı gizler.
+      // Runs the synchronous backend's jobs in this frame; a newly shown variant hides the far piece in the same frame.
       this.drain(deadline);
       this.syncNear();
       if (this.frame % WARM_EVERY === 0 && !this.col && this.inflight.size === 0 && this.readyQueue.length === 0) this.warmOne(root);
@@ -600,7 +600,7 @@ export class ObjectsView {
     this.prints.update(root, objects, this.hidden, this.hiddenRev);
   }
 
-  /** Bütçe planı: aday listesi (görünür chunk + arazi parseli) -> LOD ölçeği. */
+  /** Budget plan: candidate list (visible chunks + terrain parcels) -> LOD scale. */
   private plan(): void {
     const cands = this.cands;
     let n = 0;
@@ -675,7 +675,7 @@ export class ObjectsView {
     }
   }
 
-  /** Uzak katmandan gizlenecek nesne parçaları: ayrıntılı gösterilen chunk'lar. */
+  /** Object pieces to hide from the far layer: chunks shown in detail. */
   private syncNear(): void {
     const next = this.nextNearObjs;
     let same = next.size === this.nearObjs.size;
@@ -701,7 +701,7 @@ export class ObjectsView {
     this.chunks.delete(c.key);
   }
 
-  /** İstenen varyant tazeyse onu, değilse elde olanı (eski de olsa) göster: boş kare yok. */
+  /** Show the requested variant if fresh, otherwise whatever is at hand (even if stale): no empty frames. */
   private show(c: Chunk): void {
     const fresh = (v: Variant | null): v is Variant => !!v && v.version === c.version;
     let pick: Detail | null = null;
@@ -717,7 +717,7 @@ export class ObjectsView {
       if (!v) continue;
       v.mesh?.setEnabled(l === pick);
       if (l === pick) v.usedFrame = this.frame;
-      // Bayat ve gösterilmeyen varyant bellekte tutulmaz.
+      // A stale variant that is not shown is not kept in memory.
       if (l !== pick && v.version !== c.version) {
         v.mesh?.dispose();
         c.variants[l] = null;
@@ -728,8 +728,9 @@ export class ObjectsView {
   }
 
   /**
-   * Boş karelerde tür başına LOD0/LOD1 mesh'ini önceden üretir (ilk reçete çalıştırma pahalıdır):
-   * kamera yeni bölgeye geçince ilk kez gereken ayrıntı karede takılma yapmasın. Karede en çok bir mesh.
+   * Pre-builds the LOD0/LOD1 mesh per type during idle frames (the first recipe run is expensive):
+   * so detail needed for the first time when the camera moves to a new area does not stutter the frame.
+   * At most one mesh per frame.
    */
   private warmOne(root: SaveRoot): void {
     if (this.warmRev !== this.verSeq || this.warmQueue === null) {
@@ -749,7 +750,7 @@ export class ObjectsView {
     if (next) this.lib.mesh(next[0], next[1]);
   }
 
-  /** Uzun süre gösterilmeyen LOD0/LOD1 varyantlarını bellekten at (bellek tavanı). */
+  /** Evict LOD0/LOD1 variants not shown for a long time from memory (memory ceiling). */
   private evict(): void {
     for (const c of this.chunks.values()) {
       for (let l = 0; l < 2; l++) {
@@ -762,7 +763,7 @@ export class ObjectsView {
     }
   }
 
-  /** Biten birleştirmeleri al ve kare bütçesi içinde uygula. */
+  /** Collect finished merges and apply them within the frame budget. */
   private drain(deadline: number): void {
     const fresh = this.merger.poll(Math.max(0.5, (deadline - performance.now()) * 0.5));
     if (fresh.length) this.readyQueue.push(...fresh);
@@ -774,7 +775,7 @@ export class ObjectsView {
     }
   }
 
-  /** Kare bütçesi yettiği sürece en öncelikli işleri seç, item'larını topla ve arka uca gönder. */
+  /** While the frame budget allows, pick the highest-priority jobs, gather their items and submit them to the backend. */
   private startWork(root: SaveRoot, deadline: number): void {
     const cap = this.merger.offThread ? 6 : 1;
     for (let guard = 0; guard < 64; guard++) {
@@ -797,7 +798,7 @@ export class ObjectsView {
     }
   }
 
-  /** Item toplamayı sürdürür; bitti mi (true) ya da bütçe bitti mi (false). */
+  /** Continues item gathering; returns whether it finished (true) or the budget ran out (false). */
   private collect(col: Collect, root: SaveRoot, deadline: number): boolean {
     const t0 = performance.now();
     const grid = this.joinGrid(root);
@@ -805,7 +806,7 @@ export class ObjectsView {
     while (col.i < col.uids.length) {
       const uid = col.uids[col.i++]!;
       const rec = this.index.recs.get(uid);
-      // Yaratım kopyaları (ref < 0) CreationLayer'da instanced çizilir.
+      // Creation copies (ref < 0) are drawn instanced in CreationLayer.
       const ref = rec && rec.tuple[1] >= 0 ? root.idTable[rec.tuple[1]] : undefined;
       if (!rec || !ref) continue;
       const t = tupleTransform(rec.tuple);
@@ -834,8 +835,8 @@ export class ObjectsView {
   }
 
   /**
-   * Sıradaki iş: önce görünür chunk'ın istenen ayrıntısı (yakın olan önce, seçili olan en önce),
-   * sonra uzak parçalar (görünür olan önce). Görünmeyen chunk'ın ayrıntılı varyantı kurulmaz.
+   * Next job: first the requested detail of visible chunks (nearest first, the selected one before all),
+   * then far pieces (visible ones first). A detailed variant of a chunk out of view is never built.
    */
   private pickTask(): { c: Chunk; lod: Detail } | null {
     let best: { c: Chunk; lod: Detail } | null = null;
@@ -853,7 +854,7 @@ export class ObjectsView {
         }
       }
       if ((!c.far || c.far.version !== c.version) && this.inflight.get(`${c.key}:2`) !== c.version) {
-        // Ayrıntılı iş yoksa uzak parça; görünmeyenler en sonda.
+        // If there is no detailed job, a far piece; out-of-view ones last.
         const score = 1e6 + (c.visible ? 0 : 1e6) + c.dist;
         if (score < bestScore) {
           bestScore = score;
@@ -911,7 +912,7 @@ export class ObjectsView {
     if (m > 0 && tris > 0) this.perObj[lod] = this.perObj[lod] * 0.7 + (tris / m) * 0.3;
   }
 
-  /** `ms`: ana iş parçacığı dilimi; `done`: biten bir birleştirme mi (sayaç yalnız bunları sayar). */
+  /** `ms`: main-thread slice; `done`: whether it was a finished merge (the counter counts only these). */
   private noteTiming(ms: number, done = false): void {
     this.timing.last = ms;
     this.timing.max = Math.max(this.timing.max, ms);
@@ -957,7 +958,7 @@ export class ObjectsView {
     };
   }
 
-  /** Bekleyen iş kalmayana kadar birleştir (kıyas ve açılış ölçümü için); eşzamanlı yoldan. */
+  /** Merge until no jobs remain (for comparisons and startup measurement); via the synchronous path. */
   flushAll(camX: number, camY: number, camZ: number, overview: boolean): void {
     const saved = this.merger;
     this.merger = this.syncMerger;

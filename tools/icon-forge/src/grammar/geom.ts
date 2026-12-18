@@ -1,4 +1,4 @@
-// Yol geometrisi: doğru + kübik Bezier konturları, afin dönüşüm, örnekleme, serileştirme.
+// Path geometry: line + cubic Bezier contours, affine transform, sampling, serialization.
 export type Pt = readonly [number, number];
 export type Seg = { k: "L"; p: Pt } | { k: "C"; c1: Pt; c2: Pt; p: Pt };
 export interface Contour {
@@ -7,7 +7,7 @@ export interface Contour {
   hole: boolean;
 }
 export type Path = Contour[];
-/** Afin matris [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f */
+/** Affine matrix [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f */
 export type Mat = readonly [number, number, number, number, number, number];
 
 const RAD = Math.PI / 180;
@@ -15,7 +15,7 @@ const RAD = Math.PI / 180;
 export const I: Mat = [1, 0, 0, 1, 0, 0];
 
 export function mul(m: Mat, n: Mat): Mat {
-  // m * n (önce n uygulanır)
+  // m * n (n is applied first)
   return [
     m[0] * n[0] + m[2] * n[1],
     m[1] * n[0] + m[3] * n[1],
@@ -53,7 +53,7 @@ export function polar(cx: number, cy: number, r: number, deg: number): Pt {
   return [cx + r * Math.cos(deg * RAD), cy + r * Math.sin(deg * RAD)];
 }
 
-/** Daire yayını kübik segmentlere çevirir (her parça <= 90 derece). Ekran koordinatı: pozitif açı saat yönü. */
+/** Converts a circular arc into cubic segments (each piece <= 90 degrees). Screen coordinates: positive angle is clockwise. */
 export function arcSegs(cx: number, cy: number, r: number, a0: number, a1: number): Seg[] {
   const sweep = a1 - a0;
   const n = Math.max(1, Math.ceil(Math.abs(sweep) / 90 - 1e-9));
@@ -88,8 +88,8 @@ function norm(a: Pt): Pt {
 }
 
 /**
- * Köşeleri yuvarlatılmış çokgen. Köşe başına yarıçap; 0 = keskin.
- * Kenar boyu yetmezse yarıçap kısaltılır.
+ * Polygon with rounded corners. Radius per corner; 0 = sharp.
+ * The radius is shortened if the edge length is not enough.
  */
 export function roundedPolygon(pts: readonly Pt[], radii: number | readonly number[], hole = false): Contour {
   const n = pts.length;
@@ -143,7 +143,7 @@ export function roundedPolygon(pts: readonly Pt[], radii: number | readonly numb
   return { start: c0.t1, segs, hole };
 }
 
-/** Catmull-Rom ile noktalardan yumuşak kapalı/açık kübik kontur parçaları. */
+/** Smooth closed/open cubic contour pieces from points via Catmull-Rom. */
 export function smoothThrough(pts: readonly Pt[], closed: boolean): Seg[] {
   const n = pts.length;
   const at = (i: number): Pt => {
@@ -176,7 +176,7 @@ function cubicAt(p0: Pt, c1: Pt, c2: Pt, p3: Pt, t: number): Pt {
   return [a * p0[0] + b * c1[0] + c * c2[0] + d * p3[0], a * p0[1] + b * c1[1] + c * c2[1] + d * p3[1]];
 }
 
-/** Konturları çokgene açar (her kübik 12 parça). */
+/** Flattens contours into polygons (12 pieces per cubic). */
 export function flatten(path: Path, steps = 12): Pt[][] {
   return path.map((c) => {
     const out: Pt[] = [c.start];
@@ -227,7 +227,7 @@ export function unionBox(a: BBox, b: BBox): BBox {
   return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
 }
 
-/** Yaklaşık alan: dış konturlar eksi delikler. */
+/** Approximate area: outer contours minus holes. */
 export function area(path: Path): number {
   let a = 0;
   for (const poly of flatten(orient(path))) a += signedArea(poly);
@@ -246,7 +246,7 @@ function reverseContour(c: Contour): Contour {
   return { start: pts[pts.length - 1] as Pt, segs, hole: c.hole };
 }
 
-/** Dış konturlar saat yönünde (pozitif alan), delikler ters yönde: nonzero birleşimi doğru çalışır. */
+/** Outer contours clockwise (positive area), holes the opposite way: the nonzero union works correctly. */
 export function orient(path: Path): Path {
   return path.map((c) => {
     const poly = flatten([c])[0] ?? [];
@@ -274,7 +274,7 @@ export function toD(path: Path): string {
   return parts.join("");
 }
 
-/** Açık çizgi (kontur değil) için: ilk konturu Z olmadan yazar. */
+/** For an open stroke (not a contour): writes the first contour without Z. */
 export function toOpenD(path: Path): string {
   const parts: string[] = [];
   for (const c of path) {

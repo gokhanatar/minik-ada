@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ahşap güverte karesi: koyu çerçeve tabanı, içinde üç açık tonlu güverte tahtası.
+// Wooden deck square: dark frame base with three lighter deck boards inside.
 export default defineRecipe({
   id: "deco.path.deck_tile_01",
   kitVer: 1,

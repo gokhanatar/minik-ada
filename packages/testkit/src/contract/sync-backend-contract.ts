@@ -6,9 +6,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, TEST_PLAYER } from "../content-fixture";
 
 /**
- * Arka uca bağımsız SyncService sözleşmesi (docs/40 §6, plan §7.10): AYNI testler sahte sunucuya,
- * Firebase uygulamasına (sahte sunucu bağdaştırıcısıyla) ve Firebase emülatörüne karşı koşar.
- * Yalnızca `SyncService` yüzeyi ve iki cihazın davranışı sınanır; sunucu içi durum okunmaz.
+ * Backend-agnostic SyncService contract (docs/40 §6, plan §7.10): the SAME tests run against the fake server,
+ * the Firebase implementation (with the fake server adapter) and the Firebase emulator.
+ * Only the `SyncService` surface and the behavior of two devices are tested; server-internal state is not read.
  */
 
 export const DEV_A = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -23,11 +23,11 @@ export interface DeviceHandle {
 export type ContractSync = SyncService & { readonly backups: Uint8Array[] };
 
 export interface BackendHarness {
-  /** Bu koşunun oyuncu kimliği (UUID v4); yoksa `TEST_PLAYER`. Paylaşılan arka uçlarda (emülatör) her test temiz sunucu durumu için yeni kimlik kullanır. */
+  /** Player ID for this run (UUID v4); `TEST_PLAYER` if absent. On shared backends (emulator) each test uses a new ID for clean server state. */
   readonly playerId?: string;
-  /** Bu cihazın senkron servisini, paylaşılan sunucuya bağlayarak üretir. */
+  /** Creates this device's sync service, connected to the shared server. */
   attach(deviceId: string, device: DeviceHandle, env: { content: ImportContent; contentVersion: string }): ContractSync;
-  /** Test sonu temizlik (emülatörde oyuncu verisini siler). */
+  /** End-of-test cleanup (deletes player data in the emulator). */
   dispose?(): Promise<void>;
 }
 
@@ -62,7 +62,7 @@ class Device {
 
 const island = (r: SaveRoot) => encodePayload(deriveSnapshot(r));
 
-/** `skip` doğruysa (ör. emülatör yok) takım atlanır. */
+/** If `skip` is true (e.g. no emulator), the suite is skipped. */
 export function syncBackendContract(name: string, make: () => Promise<BackendHarness> | BackendHarness, opts: { skip?: boolean } = {}): void {
   let content: ContentDb;
 

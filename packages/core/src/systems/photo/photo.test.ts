@@ -125,7 +125,7 @@ describe("foto yenilik çarpanı (docs/24 §3.2 kural 8, AS 21+)", () => {
     expect(shoot(s, ["bench"])).toBe(30);
     expect(shoot(s, ["bench"])).toBe(4);
     expect(shoot(s, ["tree", "tree", "bench"])).toBe(30);
-    // Kota dolu: CP yok.
+    // Quota full: no CP.
     expect(shoot(s, ["flower"])).toBe(0);
   });
 

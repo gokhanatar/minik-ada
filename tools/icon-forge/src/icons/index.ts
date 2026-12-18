@@ -1,4 +1,4 @@
-// İkon kayıt defteri (sözlük sırası).
+// Icon registry (dictionary order).
 import type { Recipe } from "../recipe.ts";
 import { recipe as build } from "./build.ts";
 import { recipe as me } from "./me.ts";

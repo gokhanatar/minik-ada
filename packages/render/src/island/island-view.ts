@@ -7,13 +7,13 @@ import { PARCEL_CELLS, type Island } from "@minik/schema";
 import type { Bounds } from "../camera/rig";
 
 /**
- * Ada gövdesi görünümü (docs/08, docs/17): açık parseller çim üst yüzey + kil yan duvar,
- * çevrede su. Durumdan tam kurulum; parsel açılınca yeniden kurulur (olay aboneliği).
- * Birim: metre (1 hücre = 1 m).
+ * Island body view (docs/08, docs/17): unlocked parcels get a grass top surface + clay side walls,
+ * with water around them. Fully built from state; rebuilt when a parcel unlocks (event subscription).
+ * Units: meters (1 cell = 1 m).
  */
 
 const ISLAND_DEPTH = 1.2;
-const LIP = 0.12; // üst kenar pahı: oyuncak hissi
+const LIP = 0.12; // top edge bevel: toy-like feel
 
 interface Builder {
   pos: number[];
@@ -67,9 +67,9 @@ export class IslandView {
       maxX = Math.max(maxX, x1);
       minZ = Math.min(minZ, z0);
       maxZ = Math.max(maxZ, z1);
-      // Üst yüzey.
+      // Top surface.
       quad(b, [[x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0]], [0, 1, 0], grass);
-      // Dış kenarlarda yan duvar + pah; komşu açık parselle paylaşılan kenarda duvar yok.
+      // Side wall + bevel on outer edges; no wall on an edge shared with a neighboring unlocked parcel.
       const sides: Array<[string, number[][], [number, number, number]]> = [
         [`${p.px},${p.pz - 1}`, [[x1, 0, z0], [x1, -ISLAND_DEPTH, z0], [x0, -ISLAND_DEPTH, z0], [x0, 0, z0]], [0, 0, -1]],
         [`${p.px},${p.pz + 1}`, [[x0, 0, z1], [x0, -ISLAND_DEPTH, z1], [x1, -ISLAND_DEPTH, z1], [x1, 0, z1]], [0, 0, 1]],

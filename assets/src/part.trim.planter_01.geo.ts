@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Saksı kasası: pencere önü / bahçe kasası; toprak yüzeyi ve tombul yeşillik topakları. Boy,
-// genişlik ve yükseklik tutamaçlı. Arka yüz duvara tutunur.
+// Planter box: window box / garden box; soil surface and chubby clumps of greenery. Length,
+// width and height have handles. The back face attaches to the wall.
 export default defineRecipe({
   id: "part.trim.planter_01",
   kitVer: 1,

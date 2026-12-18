@@ -6,9 +6,9 @@ import type { GameContext } from "../../app/context";
 import { recipeSource } from "../../scene/recipes";
 
 /**
- * Yükseltme önizlemesi (docs/11 §3.5 PREVIEW): sonraki seviyenin silüeti binanın üstünde hayalet
- * olarak durur ve mevcut binayla 1,5 sn aralıkla dönüşümlü gösterilir (azaltılmış hareketta sabit,
- * bina yerinde). Kare kancasıyla sürülür; zamanlayıcı yok. Kamera binayı çerçeveler.
+ * Upgrade preview (docs/11 §3.5 PREVIEW): the silhouette of the next level stands above the building as a ghost
+ * and alternates with the current building at 1.5 s intervals (static with reduced motion,
+ * building in place). Driven by the frame hook; no timers. The camera frames the building.
  */
 
 const PHASE_S = 1.5;
@@ -28,7 +28,7 @@ interface DefLike {
 
 const cache = new Map<string, GeoMesh>();
 
-/** Seviyenin (ve uzmanlığın) silüet mesh'i; reçete yoksa null. */
+/** Silhouette mesh of the level (and specialization); null if there is no recipe. */
 export function levelMesh(ctx: GameContext, id: string, level: number, spec: string | null): GeoMesh | null {
   const def = ctx.content.get<DefLike>(id);
   const geo = def?.levels?.[level - 1]?.geo;
@@ -68,7 +68,7 @@ export class UpgradePreview {
     return undefined;
   }
 
-  /** Binayı çerçeveler ve sonraki seviyenin hayaletini gösterir; hayalet kurulamazsa yalnızca çerçeve. */
+  /** Frames the building and shows the next level's ghost; if the ghost cannot be built, only the framing. */
   show(uid: number, id: string, nextLevel: number, spec: string | null): void {
     const root = this.ctx.store.getRoot();
     const o = this.tuple(root, uid);
@@ -86,7 +86,7 @@ export class UpgradePreview {
     this.hidden = false;
   }
 
-  /** Kare kancası: hayalet ve bina dönüşümlü görünür. */
+  /** Frame hook: the ghost and the building alternate. */
   tick(dt: number): void {
     if (this.uid === null) return;
     this.ghost.update(dt);

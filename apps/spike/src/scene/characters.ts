@@ -2,8 +2,8 @@ import { Bone, Matrix, Mesh, Skeleton, Space, Vector3, VertexBuffer, VertexData,
 import { partData, type Part } from "./geometry";
 
 /**
- * İskeletli karakter taklidi (docs/12, docs/36): 7 kemik, parçalar tek mesh'e
- * birleştirilmiş, her köşe tek kemiğe bağlı. Prosedürel yürüyüş döngüsü.
+ * Skinned character mock (docs/12, docs/36): 7 bones, parts merged into a single mesh,
+ * each vertex bound to a single bone. Procedural walk cycle.
  */
 const BONES = ["hips", "spine", "head", "armL", "armR", "legL", "legR"] as const;
 type BoneName = (typeof BONES)[number];
@@ -18,7 +18,7 @@ const PARENT: Record<BoneName, BoneName | null> = {
   legR: "hips",
 };
 
-/** Kemik pivotları (dünya/rest uzayı, m). Karakter 1.2 m (2.5 kafa). */
+/** Bone pivots (world/rest space, m). Character is 1.2 m (2.5 heads). */
 const PIVOT: Record<BoneName, [number, number, number]> = {
   hips: [0, 0.5, 0],
   spine: [0, 0.55, 0],

@@ -4,9 +4,10 @@ import type { Iap, IapError, IapResult, IapStore, OwnedTransaction, PurchaseOutc
 import { isGateTokenValid, redeemGateToken, type GateToken } from "../parent-gate";
 
 /**
- * Yerel `Iap` (K12, docs/42 §3.5): ince özel eklenti `MinikIap`. Kaynak: packages/platform/native/
+ * Native `Iap` (K12, docs/42 §3.5): the thin custom plugin `MinikIap`. Source: packages/platform/native/
  * {ios/MinikIapPlugin.swift (StoreKit 2), android/MinikIapPlugin.kt (Play Billing)}.
- * Doğrulama yerel kodda yapılır; köprüden yalnızca işlem özeti geçer. Tüketme ve abonelik yok.
+ * Verification happens in native code; only the transaction summary crosses the bridge. No consumables
+ * and no subscriptions.
  */
 
 interface NativeTx {
@@ -33,7 +34,7 @@ interface MinikIapPlugin {
 
 const plugin = registerPlugin<MinikIapPlugin>("MinikIap");
 
-/** Yerel hata kodları: eklentiler `call.reject(message, code)` ile bunları verir. */
+/** Native error codes: the plugins return these via `call.reject(message, code)`. */
 function mapError(e: unknown): IapError {
   const code = String((e as { code?: unknown })?.code ?? "");
   const detail = String((e as { message?: unknown })?.message ?? e).slice(0, 120);
@@ -96,9 +97,9 @@ export class NativeIap implements Iap {
   }
 
   async purchase(id: string, gate: GateToken): IapResult<PurchaseOutcome> {
-    // Belirteç yanma sırası (docs/25 §5): busy ve kullanılamaz denetimleri belirteci YAKMAZ; belirteç
-    // mağaza çağrısından hemen önce tüketilir. Mağazanın kendi NOT_FOUND yanıtı belirteci yakmış olur
-    // (ürün bilgisi yerel kodda; çağrıdan önce JS tarafında bilinemez).
+    // Token burn order (docs/25 §5): the busy and unavailable checks do NOT burn the token; the token
+    // is consumed right before the store call. The store's own NOT_FOUND response counts as burning it
+    // (product info lives in native code; JS cannot know it before the call).
     if (this.inFlight) return err({ code: "busy" });
     if (!Capacitor.isPluginAvailable("MinikIap")) return err({ code: "unsupported" });
     if (!isGateTokenValid(gate, "purchase")) return err({ code: "denied" });

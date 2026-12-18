@@ -5,8 +5,8 @@
   import type { PanelProps } from "../registry";
   import { portOf, type SkyDialView, type SkyPhaseChoice, type SkyPort, type SkyWeatherChoice } from "../terrain/port";
 
-  // Gök Kadranı (docs/08 §3.12, Gözlemevi): evre ve hava ön ayarı anında seçilir; "doğal akış"
-  // seçimi kaldırır. Kilitli seçenek uykuda ve kilit rozetli.
+  // Sky Dial (docs/08 §3.12, Observatory): the phase and weather preset are picked instantly; "doğal akış" ("natural flow")
+  // clears the selection. A locked option is asleep and has a lock badge.
   let { args }: PanelProps = $props();
   const m = useModel();
   const port = $derived(portOf<SkyPort>(args));

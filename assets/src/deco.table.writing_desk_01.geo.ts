@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yazı masası: geniş tabla, bir yanda çekmece bloğu, öbür yanda ayak.
+// Writing desk: wide top, a drawer block on one side, a leg on the other.
 export default defineRecipe({
   id: "deco.table.writing_desk_01",
   kitVer: 1,

@@ -5,8 +5,8 @@ import { reject } from "../../commands/types";
 import { idIndex, internId } from "../../shared/id-table";
 
 /**
- * Ekonomi sistemi (docs/24, docs/46 §3.7): Sikke/İlham ve malzeme hareketi.
- * İnci bu sistemden geçmez (`wallet.*`, K11). Stok yalnızca para birimi ve malzemede vardır.
+ * Economy system (docs/24, docs/46 §3.7): Coins (Sikke)/Inspiration and material movement.
+ * Pearls do not go through this system (`wallet.*`, K11). Stock exists only for currencies and materials.
  */
 
 const PREMIUM_PREFIX = "cur.premium.";

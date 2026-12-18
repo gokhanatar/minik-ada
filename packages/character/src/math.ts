@@ -1,7 +1,7 @@
 /**
- * Poz matematiği: dördey (x, y, z, w) ve afin dönüşüm (3x4, satır öncelikli: [r00 r01 r02 tx, ...]).
- * Euler yazım biçimi docs/36 §3.1: [burkulma (Y), öne eğim (X), yana eğim (Z)] derece;
- * matris R = Ry * Rx * Rz (önce Z, sonra X, en son Y).
+ * Pose math: quaternion (x, y, z, w) and affine transform (3x4, row-major: [r00 r01 r02 tx, ...]).
+ * Euler notation per docs/36 §3.1: [twist (Y), forward tilt (X), side tilt (Z)] in degrees;
+ * matrix R = Ry * Rx * Rz (Z first, then X, Y last).
  */
 
 export type V3 = [number, number, number];
@@ -33,10 +33,10 @@ export function smoothstep(e0: number, e1: number, x: number): number {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
 }
-/** İşaretli üs: sign(x) * |x|^e. */
+/** Signed power: sign(x) * |x|^e. */
 export const spow = (x: number, e: number): number => (x < 0 ? -Math.pow(-x, e) : Math.pow(x, e));
 
-// ---------------------------------------------------------------- dördey
+// ---------------------------------------------------------------- quaternion
 
 export const QID: Readonly<Quat> = [0, 0, 0, 1];
 
@@ -55,7 +55,7 @@ export function quatMul(a: Readonly<Quat>, b: Readonly<Quat>): Quat {
   ];
 }
 
-/** [y, x, z] derece -> dördey; R = Ry * Rx * Rz. */
+/** [y, x, z] degrees -> quaternion; R = Ry * Rx * Rz. */
 export function quatEuler(e: RV3): Quat {
   return quatMul(quatMul(quatAxis([0, 1, 0], e[0]), quatAxis([1, 0, 0], e[1])), quatAxis([0, 0, 1], e[2]));
 }
@@ -127,7 +127,7 @@ export function affCompose(q: Readonly<Quat>, t: RV3, s: RV3 = [1, 1, 1], out: A
   return out;
 }
 
-/** out = a * b (önce b uygulanır). */
+/** out = a * b (b is applied first). */
 export function affMul(a: Aff, b: Aff, out: Aff = new Float64Array(12)): Aff {
   const r = new Float64Array(12);
   for (let i = 0; i < 3; i++) {
@@ -153,7 +153,7 @@ export function affVector(m: Aff, v: RV3): V3 {
   return [m[0]! * v[0] + m[1]! * v[1] + m[2]! * v[2], m[4]! * v[0] + m[5]! * v[1] + m[6]! * v[2], m[8]! * v[0] + m[9]! * v[1] + m[10]! * v[2]];
 }
 
-/** Rijit (ölçeksiz) afin dönüşümün tersi. */
+/** Inverse of a rigid (unscaled) affine transform. */
 export function affInvertRigid(m: Aff, out: Aff = new Float64Array(12)): Aff {
   const r00 = m[0]!, r01 = m[1]!, r02 = m[2]!, r10 = m[4]!, r11 = m[5]!, r12 = m[6]!, r20 = m[8]!, r21 = m[9]!, r22 = m[10]!;
   const tx = m[3]!, ty = m[7]!, tz = m[11]!;
@@ -172,7 +172,7 @@ export function affInvertRigid(m: Aff, out: Aff = new Float64Array(12)): Aff {
   return out;
 }
 
-/** Genel 3x4 afin tersi (ölçekli kök için). */
+/** General 3x4 affine inverse (for a scaled root). */
 export function affInvert(m: Aff, out: Aff = new Float64Array(12)): Aff {
   const a = m[0]!, b = m[1]!, c = m[2]!, d = m[4]!, e = m[5]!, f = m[6]!, g = m[8]!, h = m[9]!, i = m[10]!;
   const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
@@ -196,9 +196,9 @@ export function affInvert(m: Aff, out: Aff = new Float64Array(12)): Aff {
   return out;
 }
 
-// ---------------------------------------------------------------- belirleyici özet
+// ---------------------------------------------------------------- deterministic hash
 
-/** FNV-1a (32 bit) bayt dizisi üzerinde. */
+/** FNV-1a (32-bit) over a byte array. */
 export function fnv1a(bytes: Uint8Array, seed = 0x811c9dc5): number {
   let h = seed >>> 0;
   for (let i = 0; i < bytes.length; i++) {

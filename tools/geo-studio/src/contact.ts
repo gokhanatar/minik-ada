@@ -2,13 +2,13 @@ import { ArcRotateCamera, CreateGround, Engine, type Mesh, StandardMaterial, Col
 import { bounds, type Mesh as GeoMesh } from "@minik/geo";
 import { createStudioScene, hex, toBabylon } from "./scene";
 
-/** docs/48 §8: küçük resim kamerası yaw 45, eğim 35, FOV 25; sınır küresine sığdır + %8 pay. */
+/** docs/48 §8: thumbnail camera yaw 45, pitch 35, FOV 25; fit to the bounding sphere + 8% margin. */
 const THUMB_YAW = 45;
 const THUMB_PITCH = 35;
 const THUMB_FOV = 25;
 const THUMB_PAD = 1.08;
 
-/** Tek başsız sahne; tüm nesneler aynı ışık ve kamera kuralıyla çizilir. */
+/** A single headless scene; all objects are drawn with the same lighting and camera rule. */
 export class ThumbRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly engine: Engine;
@@ -47,11 +47,11 @@ export class ThumbRenderer {
     const r = 0.5 * Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
     const cam = this.camera;
     cam.target = center;
-    // ArcRotate: alpha yatay açı, beta kutuptan açı
+    // ArcRotate: alpha is the horizontal angle, beta the angle from the pole
     cam.alpha = ((90 - THUMB_YAW) * Math.PI) / 180;
     cam.beta = ((90 - THUMB_PITCH) * Math.PI) / 180;
     cam.radius = (Math.max(0.15, r) / Math.sin(cam.fov / 2)) * THUMB_PAD;
-    // ilk karede gölgelendiriciler derlenmemiş olabilir; hazır olana kadar bekle
+    // shaders may not be compiled on the first frame; wait until they are ready
     await this.scene.whenReadyAsync();
     this.scene.render();
     this.scene.render();
@@ -74,7 +74,7 @@ export interface SheetTile {
   readonly issues: number;
 }
 
-/** Tüm sayfayı tek PNG'ye dizer (ürün sahibi onayı için). */
+/** Lays out the whole sheet into a single PNG (for product owner sign-off). */
 export async function composeSheet(tiles: readonly SheetTile[], cols = 5, cell = 256): Promise<string> {
   const capH = 44;
   const rows = Math.ceil(tiles.length / cols);

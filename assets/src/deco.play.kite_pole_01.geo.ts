@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Uçurtma direği: kaideli direk, tepeden ipe bağlı baklava uçurtma ve fiyonklu kuyruk.
+// Kite pole: pole on a base with a diamond kite tied by a string from the top and a tail with bows.
 export default defineRecipe({
   id: "deco.play.kite_pole_01",
   kitVer: 1,

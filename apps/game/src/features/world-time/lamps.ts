@@ -12,7 +12,7 @@ export interface LampSpot {
   ground: number;
 }
 
-/** Işık veren nesneler (gece fenerleri): `light` etiketi ya da `spatial.light`. Konum U -> m (16 U = 1 m). */
+/** Light-emitting objects (night lanterns): `light` tag or `spatial.light`. Position U -> m (16 U = 1 m). */
 export function lampPoints(root: SaveRoot, get: (id: string) => DefLite | undefined): LampSpot[] {
   const out: LampSpot[] = [];
   for (const o of root.islands[0]?.objects ?? []) {

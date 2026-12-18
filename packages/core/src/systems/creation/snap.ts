@@ -5,18 +5,18 @@ import { angleOf, boundsIssue, partGeom, polyContains, socketOffset, socketsMate
 import { graphFor } from "./model";
 
 /**
- * Snap motoru (docs/15 §3.10, plan §4.5): soket -> yüzey -> hizalama kılavuzu -> ızgara
- * (1, 1/2, 1/4 hücre) -> serbest (1 U). Açı: mıknatıs adımı (90/45/15/1), parçanın
- * `rotation.step`inden ince olamaz. Saf: ekran yarıçapları (dp) UI tarafında U'ya çevrilip
- * `radius` ile verilir. Sonuç doğrudan `creation.addPart` / `transformParts` yüküdür;
- * `socketPair` varsa komutun `link` alanına konur.
+ * Snap engine (docs/15 §3.10, plan §4.5): socket -> surface -> alignment guide -> grid
+ * (1, 1/2, 1/4 cell) -> free (1 U). Angle: magnet step (90/45/15/1), never finer than the part's
+ * `rotation.step`. Pure: screen radii (dp) are converted to U on the UI side and passed in
+ * `radius`. The result is directly a `creation.addPart` / `transformParts` payload;
+ * if there is a `socketPair` it goes into the command's `link` field.
  */
 
 export interface Magnet {
   socket: boolean;
   surface: boolean;
   guides: boolean;
-  /** Izgara adımı U: 16 (1 hücre), 8, 4; 0 = kapalı. */
+  /** Grid step in U: 16 (1 cell), 8, 4; 0 = off. */
   grid: 0 | 4 | 8 | 16;
   angle: 1 | 15 | 45 | 90;
 }
@@ -30,16 +30,16 @@ export interface SnapInput {
   root: SaveRoot;
   content: ContentLookup;
   creation: Creation;
-  /** Sürüklenen: yeni parça (ref), modül örneği (module) veya mevcut parça (pid). */
+  /** What is dragged: a new part (ref), a module instance (module) or an existing part (pid). */
   part: { ref: string } | { module: number } | { pid: number };
   raw: PartXf;
   handles?: Readonly<Record<string, number>>;
   magnet: Magnet;
-  /** U cinsinden yakalama yarıçapları (varsayılan soket 12, kılavuz 8). */
+  /** Capture radii in U (default socket 12, guide 8). */
   radius?: { socket?: number; guide?: number };
-  /** Taşınan seçim (kendi kendine snap yok). */
+  /** The selection being moved (no snapping to itself). */
   exclude?: readonly number[];
-  /** Histerezis: önceki karede yakalanan soket çifti 1.5 x yarıçapa kadar bırakılmaz. */
+  /** Hysteresis: a socket pair captured in the previous frame is not released until 1.5 x radius. */
   sticky?: { s: number; pid: number; t: number };
 }
 
@@ -138,7 +138,7 @@ export function snapPart(input: SnapInput): SnapResult {
 
   let kind: SnapKind = "free";
   const pos: V3 = [raw[0], raw[1], raw[2]];
-  // 2) Yüzey: pivotun altındaki en üst kutu tepesine oturt (yoksa zemin).
+  // 2) Surface: seat on top of the highest box under the pivot (otherwise the ground).
   let surfaced = false;
   if (magnet.surface) {
     let top = -1;
@@ -149,7 +149,7 @@ export function snapPart(input: SnapInput): SnapResult {
       kind = "surface";
     }
   }
-  // 3) Hizalama kılavuzu (X, Z): kenar/merkez hizası, en yakın 16 komşu.
+  // 3) Alignment guide (X, Z): edge/center alignment, nearest 16 neighbors.
   const caught = [false, false];
   if (magnet.guides && others.length > 0) {
     const g = partGeom(0, def, { pos, yaw: yaw0, tilt, scale }, handles);
@@ -179,7 +179,7 @@ export function snapPart(input: SnapInput): SnapResult {
       }
     }
   }
-  // 4) Izgara: kalan eksenlerde parçanın AABB alt kenarı ızgaraya oturur (parite kuralı kendiliğinden).
+  // 4) Grid: on the remaining axes the part's AABB lower edge snaps to the grid (the parity rule follows on its own).
   if (magnet.grid > 0) {
     const g = partGeom(0, def, { pos, yaw: yaw0, tilt, scale }, handles);
     let any = false;
@@ -201,7 +201,7 @@ export function snapPart(input: SnapInput): SnapResult {
   return { transform: { pos, yaw: yaw0, tilt, scale }, kind };
 }
 
-/** a - b, (-180, 180] aralığında. */
+/** a - b, in the range (-180, 180]. */
 function angDiffSigned(a: number, b: number): number {
   const d = mod360(a - b);
   return d > 180 ? d - 360 : d;

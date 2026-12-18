@@ -7,7 +7,7 @@ import type { DecorSpec } from "./types";
 
 export type { DecorSpec } from "./types";
 
-/** Kategori dosyalarının birleşimi; aynı kimlik iki dosyada olamaz. */
+/** The union of the category files; the same ID cannot appear in two files. */
 export const WAVE_DECOR: Readonly<Record<string, DecorSpec>> = (() => {
   const out: Record<string, DecorSpec> = {};
   for (const part of [GARDEN, LINES, FURNITURE, ORNAMENT, EXTRA]) {

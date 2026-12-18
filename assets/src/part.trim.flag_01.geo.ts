@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Bayrak: tepelik toplu direk ve rüzgârda hafifçe bükülmüş kumaş (bükme). Kumaş biçimi dikdörtgen /
-// kırlangıç kuyruğu / flama; boy ve en tutamaçlı. Kumaş Resim Tahtası baskısı alır.
+// Flag: pole with a finial ball and fabric slightly bent by the wind (bend). Fabric shape rectangle
+// / swallowtail / pennant; length and width have handles. The fabric takes a Drawing Board print.
 export default defineRecipe({
   id: "part.trim.flag_01",
   kitVer: 1,

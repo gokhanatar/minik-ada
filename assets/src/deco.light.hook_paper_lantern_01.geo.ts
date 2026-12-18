@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kancalı kağıt fener direği: ince metal çoban kancası, ucunda sarkan yuvarlak kağıt fener.
+// Paper lantern on a hook: thin metal shepherd's hook with a round paper lantern hanging from its tip.
 const PAPER = ["coral", "honey", "lilac"] as const;
 
 export default defineRecipe({

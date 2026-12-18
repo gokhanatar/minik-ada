@@ -5,8 +5,8 @@
   import type { PanelProps } from "../registry";
   import { portOf, type TerrainPort, type TerrainView } from "./port";
 
-  // Arazi araç modu (docs/17 §3.6, docs/19 araç modu kuralı): çerçevesiz kaplama. Tek parmak
-  // fırça, kamera iki parmak; mod göstergesi her zaman görünür, çıkış düğmesi sabittir.
+  // Terrain tool mode (docs/17 §3.6, docs/19 tool mode rule): a frameless overlay. One finger
+  // brushes, the camera uses two fingers; the mode indicator is always visible, the exit button is fixed.
   let { args }: PanelProps = $props();
   const m = useModel();
   const port = $derived(portOf<TerrainPort>(args));
@@ -110,7 +110,7 @@
     inset-inline: 8px;
     margin-inline: auto;
     max-inline-size: 560px;
-    /* Üstteki mod çipi ve çıkış düğmesine binmez: uzun etiketlerde çubuk kendi içinde kayar. */
+    /* Does not overlap the mode chip and exit button at the top: with long labels the bar scrolls within itself. */
     max-block-size: calc(100% - 200px);
     overflow-y: auto;
     display: grid;

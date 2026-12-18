@@ -1,11 +1,11 @@
 /**
- * Yaş bandı ve izin politikası (ADR 0010 karma kitle; docs/29 §3.6, docs/33 §3.9, docs/backend/ebeveyn-onayi-vpc.md).
- * SAF mantık: istemci (yaş ekranı, panel), sunucu (`apps/server`) ve sahte sunucu AYNI kuralları kullanır.
+ * Age band and permission policy (ADR 0010 mixed audience; docs/29 §3.6, docs/33 §3.9, docs/backend/parental-consent-vpc.md).
+ * PURE logic: the client (age screen, panel), the server (`apps/server`) and the fake server use the SAME rules.
  *
- * İlkeler:
- *  - Doğum tarihi hiçbir yerde tutulmaz; yaş ekranının sonucu yalnızca BANT'tır.
- *  - Belirsizlikte en korumalı seçim yapılır (yıl yalnızca bilindiğinde alt sınır yaş alınır; bilinmeyen ülke = 18).
- *  - `audienceMode = "kids"` (Kids Category) tüm kullanıcılara 13 altı kurallarını uygular; yaş ekranı atlanır.
+ * Principles:
+ *  - The date of birth is never stored anywhere; the result of the age screen is only a BAND.
+ *  - Under uncertainty the most protective choice is made (when only the year is known, the lower-bound age is taken; unknown country = 18).
+ *  - `audienceMode = "kids"` (Kids Category) applies the under-13 rules to all users; the age screen is skipped.
  */
 
 export const AGE_BANDS = ["under_13", "13_15", "16_17", "adult"] as const;
@@ -19,8 +19,8 @@ export const AUDIENCE_MODES = ["mixed", "kids"] as const;
 export type AudienceMode = (typeof AUDIENCE_MODES)[number];
 
 /**
- * TEK ayrıştırma noktası (`VITE_AUDIENCE_MODE` ve sunucu `MINIK_AUDIENCE_MODE`): boş/yok = `mixed`; `kids` = `kids`;
- * tanınmayan değer = `kids` (yanlış yazım kullanıcıyı daha az korumalı kipe düşürmez).
+ * The SINGLE parsing point (`VITE_AUDIENCE_MODE` and server `MINIK_AUDIENCE_MODE`): empty/missing = `mixed`; `kids` = `kids`;
+ * an unrecognized value = `kids` (a typo never drops the user into a less protective mode).
  */
 export function parseAudienceMode(v: unknown): AudienceMode {
   if (v === undefined || v === null) return "mixed";
@@ -29,14 +29,14 @@ export function parseAudienceMode(v: unknown): AudienceMode {
   return s === "" || s === "mixed" ? "mixed" : "kids";
 }
 
-/** `kids` kipinde herkes `under_13` kurallarına tabidir; beyan edilen bant yok sayılır. */
+/** In `kids` mode everyone is subject to the `under_13` rules; the declared band is ignored. */
 export function effectiveBand(mode: AudienceMode, declared: AgeBand): AgeBand {
   return mode === "kids" ? "under_13" : declared;
 }
 
-// ---- bant hesabı -----------------------------------------------------------------------------------------------------
+// ---- band calculation -----------------------------------------------------------------------------------------------------
 
-/** Yaş (tam sayı) -> bant. Geçersiz (NaN, negatif, > 120, tam sayı değil) -> null. */
+/** Age (integer) -> band. Invalid (NaN, negative, > 120, not an integer) -> null. */
 export function bandFromAge(age: number): AgeBand | null {
   if (!Number.isInteger(age) || age < 0 || age > 120) return null;
   if (age < 13) return "under_13";
@@ -46,28 +46,28 @@ export function bandFromAge(age: number): AgeBand | null {
 }
 
 /**
- * Doğum YILI -> bant. Yalnızca yıl bilindiği için kişi `nowYear - year` ya da bir eksik yaşındadır; muhafazakâr olarak
- * ALT sınır (bir eksik) alınır. Gelecek/çok eski yıl -> null. Yıl cihazda saklanmaz; yalnızca bant saklanır.
+ * Birth YEAR -> band. Since only the year is known, the person is `nowYear - year` or one less; conservatively the
+ * LOWER bound (one less) is taken. A future/very old year -> null. The year is not stored on the device; only the band is stored.
  */
 export function bandFromBirthYear(year: number, nowYear: number): AgeBand | null {
   if (!Number.isInteger(year) || !Number.isInteger(nowYear) || year > nowYear) return null;
   return bandFromAge(Math.max(0, nowYear - year - 1));
 }
 
-// ---- ülke bazlı ebeveyn izni yaşı ------------------------------------------------------------------------------------
+// ---- country-based parental consent age ------------------------------------------------------------------------------------
 
 /**
- * Çocuğun kendi başına çevrim içi veri işleme rızası verebileceği en düşük yaş (ISO 3166-1 alfa-2).
- * UYARI: DEĞERLER TASARIM GİRDİSİDİR, HUKUKİ GÖRÜŞ DEĞİLDİR; 1.5 öncesi hukuk incelemesi kesinleştirir
- * (`docs/33` §3.10, `docs/backend/uyum-listesi.md` U-08, C-01). Tabloda olmayan ülke `DEFAULT_CONSENT_AGE` alır.
+ * Lowest age at which a child may consent to online data processing on their own (ISO 3166-1 alpha-2).
+ * WARNING: THE VALUES ARE DESIGN INPUT, NOT LEGAL ADVICE; the pre-1.5 legal review finalises them
+ * (`docs/33` §3.10, `docs/backend/compliance-checklist.md` U-08, C-01). A country not in the table gets `DEFAULT_CONSENT_AGE`.
  */
 export const CONSENT_AGE_BY_COUNTRY: Readonly<Record<string, number>> = {
-  TR: 18, // KVKK: temkinli okuma, 18 yaş altı için veli rızası
+  TR: 18, // KVKK: cautious reading, parental consent for under 18
   US: 13, // COPPA
   GB: 13, // UK GDPR / Data Protection Act 2018
   CA: 13,
   AU: 13,
-  // AB (GDPR md. 8; üye devletin düşürdüğü eşikler)
+  // EU (GDPR Art. 8; thresholds lowered by member states)
   AT: 14,
   BE: 13,
   BG: 14,
@@ -97,7 +97,7 @@ export const CONSENT_AGE_BY_COUNTRY: Readonly<Record<string, number>> = {
   SE: 13,
 };
 
-/** Bilinmeyen ülke / ülke yok: en muhafazakâr (tüm reşit olmayanlar için ebeveyn izni). */
+/** Unknown country / no country: the most conservative (parental consent for all minors). */
 export const DEFAULT_CONSENT_AGE = 18;
 
 const COUNTRY_RE = /^[A-Z]{2}$/;
@@ -109,21 +109,21 @@ export function consentAgeFor(country: string | null | undefined): number {
   return CONSENT_AGE_BY_COUNTRY[c] ?? DEFAULT_CONSENT_AGE;
 }
 
-/** `tr-TR` -> `TR`; bölgesiz (`tr`) ya da geçersiz -> null (bölge uydurulmaz). */
+/** `tr-TR` -> `TR`; no region (`tr`) or invalid -> null (no region is invented). */
 export function countryFromLocale(locale: string | null | undefined): string | null {
   if (!locale) return null;
   const m = /^[A-Za-z]{2,3}[-_]([A-Za-z]{2})(?:[-_@.].*)?$/.exec(locale.trim());
   return m ? m[1]!.toUpperCase() : null;
 }
 
-// ---- bant kuralları --------------------------------------------------------------------------------------------------
+// ---- band rules --------------------------------------------------------------------------------------------------
 
-/** `parent`: doğrulanabilir ebeveyn izni (VPC) şart. `self`: kişinin kendi onayı (tek ekran, kapsamlar). */
+/** `parent`: verifiable parental consent (VPC) required. `self`: the person's own consent (single screen, scopes). */
 export type ConsentMode = "parent" | "self";
 
 /**
- * Bu bant + ülke için onayı kim verir. 13 altı HER ZAMAN ebeveyn (COPPA); yetişkin kendisi. 13-17: bandın EN GENÇ yaşı
- * ülke eşiğinin altındaysa ebeveyn (bantta herkes eşikte değilse güvenli taraf).
+ * Who gives consent for this band + country. Under 13 ALWAYS the parent (COPPA); an adult themselves. 13-17: parent if the
+ * band's YOUNGEST age is below the country threshold (safe side when not everyone in the band is at the threshold).
  */
 export function consentModeFor(band: AgeBand, country: string | null | undefined): ConsentMode {
   if (band === "under_13") return "parent";
@@ -132,18 +132,18 @@ export function consentModeFor(band: AgeBand, country: string | null | undefined
   return youngest >= consentAgeFor(country) ? "self" : "parent";
 }
 
-/** Takma ad: 13 altı ve 13-17 kapalı küme (kelime seçici); yetişkin serbest metin + süzgeç/moderasyon. */
+/** Nickname: under 13 and 13-17 closed set (word picker); adult free text + filter/moderation. */
 export type NickMode = "closed" | "free";
 export const nickModeFor = (band: AgeBand): NickMode => (band === "adult" ? "free" : "closed");
 
-/** Bantın tüm kuralları tek yerde (panel ve sunucu aynı tabloya bakar). */
+/** All rules of the band in one place (the panel and the server look at the same table). */
 export interface BandRules {
   band: AgeBand;
   consent: ConsentMode;
   nick: NickMode;
-  /** Serbest metin sohbet/yorum: hiçbir bantta yok (yalnızca hazır çıkartma). */
+  /** Free-text chat/comment: in no band (ready-made stickers only). */
   freeChat: false;
-  /** `visibility = public` yalnızca doğrulanmış yetişkin. */
+  /** `visibility = public` only for a verified adult. */
   publicAllowed: boolean;
 }
 
@@ -152,9 +152,9 @@ export function rulesFor(mode: AudienceMode, declared: AgeBand, country: string 
   return { band, consent: consentModeFor(band, country), nick: nickModeFor(band), freeChat: false, publicAllowed: band === "adult" };
 }
 
-// ---- yaş ekranı sonucu (cihazda tutulan TEK veri) --------------------------------------------------------------------
+// ---- age screen result (the ONLY data kept on the device) --------------------------------------------------------------------
 
-/** Cihazda saklanan sonuç: yalnızca bant (+ kaba ülke). Doğum tarihi/yaş/yıl YOK. */
+/** Result stored on the device: only the band (+ rough country). NO date of birth/age/year. */
 export interface AgeGateResult {
   v: 1;
   band: AgeBand;

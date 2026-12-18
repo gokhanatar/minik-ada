@@ -1,7 +1,7 @@
 import { cellCenters, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Kiriş: yatay kare kesitli ahşap. Boy ve kesit tutamaçlı. Uç altlarında direk deliği, ortada
-// askı noktası (fener, salıncak), üstte hücre ızgarası düz soketler.
+// Beam: horizontal timber with a square section. Length and section have handles. Post holes under
+// the ends, a hang point in the middle (lantern, swing), flat sockets on a cell grid on top.
 export default defineRecipe({
   id: "part.post.beam_01",
   kitVer: 1,

@@ -1,11 +1,11 @@
 /**
- * Öğretici ipucu sözleşmesi (docs/61 §3.1-3.2, docs/66 İP-14). Katman yalnızca bu görünümü
- * çizer: hedefin ekran noktası ve hangi basamağın gösterildiği oyun özelliğinden gelir.
- * Hiçbir yazı yoktur (K18): parmak hayaleti, halka ve piktogramlar şekildir.
+ * Tutorial hint contract (docs/61 §3.1-3.2, docs/66 İP-14). The layer only draws this view: the target's
+ * screen point and which stage is shown come from the game feature.
+ * There is no text (K18): the finger ghost, the ring and the pictograms are shapes.
  */
 
 export interface HintPoint {
-  /** CSS pikseli, görünüm penceresine göre. */
+  /** CSS pixels, relative to the viewport. */
   x: number;
   y: number;
 }
@@ -13,35 +13,35 @@ export interface HintPoint {
 export type HintFinger = "tap" | "drag" | "pinch";
 
 export interface HintView {
-  /** Hedefin ekran noktası; yoksa parmak ve halka çizilmez. */
+  /** Screen point of the target; without it, the finger and ring are not drawn. */
   at: HintPoint | null;
-  /** Sürükleme hedefi (`finger: "drag"`). */
+  /** Drag target (`finger: "drag"`). */
   to: HintPoint | null;
-  /** Basamak 1: parmak hayaleti jesti döngüyle gösterir. */
+  /** Stage 1: the finger ghost shows the gesture in a loop. */
   finger: HintFinger | null;
-  /** Basamak 0: hedefin tabanında yumuşak halka. */
+  /** Stage 0: a soft ring at the base of the target. */
   ring: boolean;
-  /** Basamak 4: "benim yerime yap" piktogramı (karakterin eli + nesne). */
+  /** Stage 4: the "do it for me" pictogram (the character's hand + the object). */
   doIt: boolean;
-  /** Basamak 3: atla ikonu bir kez zıplar. */
+  /** Stage 3: the skip icon bounces once. */
   skipBounce: boolean;
-  /** Atla düğmesi görünür mü (etkin adım var). */
+  /** Whether the skip button is visible (there is an active step). */
   skip: boolean;
-  /** Adım ya da basamak değişince artar; animasyonlar baştan başlar. */
+  /** Increments when the step or stage changes; animations restart. */
   key: number;
 }
 
 export const NO_HINT: HintView = { at: null, to: null, finger: null, ring: false, doIt: false, skipBounce: false, skip: false, key: 0 };
 
-/** Panel argümanı `source` (world/book özelliklerindeki kaynak deseni). */
+/** Panel argument `source` (the source pattern of the world/book features). */
 export interface HintSource {
   view(): HintView;
   subscribe(fn: () => void): () => void;
-  /** `all: false` etkin adımı atlar; `true` 1 sn basılı tutma: tüm öğretici ipuçları susar. */
+  /** `all: false` skips the active step; `true` is a 1 s press-and-hold: all tutorial hints go silent. */
   skip(all: boolean): void;
-  /** "Benim yerime yap" dokunuldu. */
+  /** "Do it for me" was tapped. */
   doIt(): void;
 }
 
-/** "Hepsini atla" basılı tutma süresi (`tut.skip_all.hold_ms`, docs/61 §8). */
+/** "Skip all" press-and-hold duration (`tut.skip_all.hold_ms`, docs/61 §8). */
 export const SKIP_ALL_HOLD_MS = 1000;

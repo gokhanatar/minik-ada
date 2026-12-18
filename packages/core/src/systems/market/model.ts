@@ -5,16 +5,16 @@ import { idIndex } from "../../shared/id-table";
 import { createRng, hash32 } from "../../shared/rng";
 
 /**
- * Pazar okuyucuları (docs/24 §3.5, §3.10, §3.11; docs/11 Pazar satırı). Saf; durum yazmaz.
+ * Market readers (docs/24 §3.5, §3.10, §3.11; docs/11 Market row). Pure; writes no state.
  *
- * - Malzeme -> Sikke: birim başına `ceil(v * g(AS) * 0,25)`; satışta miktar sınırı yok (valf: düşük kur).
- * - Sikke -> malzeme: birim başına `ceil(v * g(AS) * 2)`; raf stoğu döngü başına sınırlı.
- * - Dönen tüccar: döngü başına `shelf` kadar ürün, fiyat `r5(80 * g(AS) * 2,5)`; tamamen kozmetik.
- * - Döngü saatle değil Emek Puanıyla döner (K15): `floor(effort.total / 150)`.
- * - İnci hiçbir şeye çevrilmez; Pazar yalnızca `res.*` alır/satar.
+ * - Material -> Coins: per unit `ceil(v * g(AS) * 0.25)`; no quantity limit on selling (valve: low rate).
+ * - Coins -> material: per unit `ceil(v * g(AS) * 2)`; shelf stock limited per cycle.
+ * - Rotating merchant: `shelf` products per cycle, price `r5(80 * g(AS) * 2.5)`; purely cosmetic.
+ * - The cycle turns with Effort Points, not time (K15): `floor(effort.total / 150)`.
+ * - Pearls never convert into anything; the Market only buys/sells `res.*`.
  *
- * `g(AS) = 1,2^(AS-1) = 6^k / 5^k` tam sayılarla (BigInt) hesaplanır: kayan nokta durumda yok ve
- * yuvarlama platformdan bağımsız.
+ * `g(AS) = 1.2^(AS-1) = 6^k / 5^k` is computed with integers (BigInt): no floating point in state and
+ * rounding is platform-independent.
  */
 
 export const SIKKE = "cur.soft.sikke_01";
@@ -46,7 +46,7 @@ const ratio = (v: unknown, d: { num: number; den: number }) => {
 };
 const strs = (v: unknown, d: readonly string[]) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : d);
 
-/** İçerik kuralı `market` (eksik alan varsayılana düşer). */
+/** Content rule `market` (missing fields fall back to defaults). */
 export function marketRules(content: ContentLookup): MarketRules {
   const r = content.rule<Record<string, unknown>>("market");
   if (!r) return DEFAULT_MARKET;
@@ -69,7 +69,7 @@ export function marketRules(content: ContentLookup): MarketRules {
 const asOf = (root: SaveRoot) => Math.max(1, root.islands[0]?.level ?? 1);
 const big = BigInt;
 const ceilDiv = (n: bigint, d: bigint) => (n + d - 1n) / d;
-/** x * g(AS) * num / den, tavana yuvarlı. */
+/** x * g(AS) * num / den, rounded up. */
 function scaledCeil(x: number, as: number, num: number, den: number): number {
   const k = big(as - 1);
   return Number(ceilDiv(big(x) * 6n ** k * big(num), 5n ** k * big(den)));
@@ -85,7 +85,7 @@ export function buyUnit(content: ContentLookup, root: SaveRoot, resId: string, r
   return v > 0 ? scaledCeil(v, asOf(root), rules.buy.num, rules.buy.den) : 0;
 }
 
-/** `r5(base * num/den * g(AS))`: en yakın 5'in katı (yarım yukarı). */
+/** `r5(base * num/den * g(AS))`: nearest multiple of 5 (half up). */
 export function traderPrice(root: SaveRoot, rules: MarketRules): number {
   const k = big(asOf(root) - 1);
   const n = big(rules.trader.base * rules.trader.num) * 6n ** k;
@@ -93,7 +93,7 @@ export function traderPrice(root: SaveRoot, rules: MarketRules): number {
   return Number(((2n * n + d) / (2n * d)) * 5n);
 }
 
-// --- bina ve döngü ----------------------------------------------------------------------
+// --- building and cycle ----------------------------------------------------------------------
 
 interface LevelLike {
   unlocks?: { kind: string; key: string }[];
@@ -106,11 +106,11 @@ export interface MarketAccess {
   sellProcessed: boolean;
   trader: boolean;
   order: boolean;
-  /** Tüccar rafı ürün sayısı (docs/11: raf 3 / 6 / 8 / 9). */
+  /** Number of products on the merchant's shelf (docs/11: shelf 3 / 6 / 8 / 9). */
   shelf: number;
 }
 
-/** Pazar seviyesinden açılan eylemler (açılımlar seviyeler boyunca birikir). */
+/** Actions unlocked by the Market level (unlocks accumulate across levels). */
 export function marketAccess(root: SaveRoot, content: ContentLookup, rules = marketRules(content)): MarketAccess {
   const level = buildingLevel(root, rules.building).level;
   const levels = content.get<{ levels?: LevelLike[] }>(rules.building)?.levels ?? [];
@@ -126,12 +126,12 @@ export function marketAccess(root: SaveRoot, content: ContentLookup, rules = mar
   return { level, sellRaw: keys.has("sell_surplus"), sellProcessed: processed, trader: keys.has("buy_from_trader"), order: keys.has("place_order"), shelf };
 }
 
-/** Geçerli döngü: Emek Puanı ile döner (K15; takvim günü değil). */
+/** Current cycle: turns with Effort Points (K15; not calendar days). */
 export function marketCycleIx(root: SaveRoot, rules: MarketRules): number {
   return Math.floor((root.inventory.effort?.total ?? 0) / rules.cycleEp);
 }
 
-/** Bu döngüde alınan miktar; kayıtlı döngü eskiyse raf yenilenmiş sayılır (alınmayan stok birikmez). */
+/** Amount bought in this cycle; if the saved cycle is stale the shelf counts as refreshed (unbought stock does not accumulate). */
 export function boughtThisCycle(root: SaveRoot, rules: MarketRules, id: string): number {
   const mc = root.inventory.marketCycle;
   return mc.refreshIx === marketCycleIx(root, rules) ? (mc.bought[id] ?? 0) : 0;
@@ -147,7 +147,7 @@ export function resourceClass(content: ContentLookup, rules: MarketRules, id: st
   return null;
 }
 
-/** Raf miktarı (döngü başına); içerikteki `buyLimitPerCycle` varsa o geçerli. */
+/** Shelf amount (per cycle); `buyLimitPerCycle` from content wins if present. */
 export function shelfQty(content: ContentLookup, rules: MarketRules, id: string): number {
   const own = content.get<{ buyLimitPerCycle?: number }>(id)?.buyLimitPerCycle;
   if (own !== undefined) return own;
@@ -161,7 +161,7 @@ export function stock(root: SaveRoot, id: string): number {
   return (id.startsWith("cur.") ? root.wallet.currencies : root.inventory.materials)[String(ix)] ?? 0;
 }
 
-/** Depo tavanı (docs/24 §3.9; gather/crafting ile aynı kural, sistemler birbirini içe aktarmaz). */
+/** Storage cap (docs/24 §3.9; same rule as gather/crafting, systems do not import each other). */
 export function storageCap(root: SaveRoot, content: ContentLookup, resId: string): number {
   const caps = content.get<{ caps?: number[] }>(resId)?.caps;
   if (!caps || caps.length === 0) return Number.MAX_SAFE_INTEGER;
@@ -176,14 +176,14 @@ export function storageCap(root: SaveRoot, content: ContentLookup, resId: string
   return caps[Math.min(level, caps.length - 1)]! + bonus;
 }
 
-// --- dönen tüccar -----------------------------------------------------------------------
+// --- rotating merchant -----------------------------------------------------------------------
 
 const TRADER_SALT = 0x4d4b5452;
 
 export interface TraderItem {
   id: string;
   price: number;
-  /** Bu döngüde alındı ya da tarif zaten biliniyor. */
+  /** Bought in this cycle, or the recipe is already known. */
   sold: boolean;
 }
 
@@ -193,9 +193,9 @@ const owned = (root: SaveRoot, id: string) => {
 };
 
 /**
- * Döngünün tüccar rafı: havuzdan `shelf` farklı ürün, kayıt tohumu + döngü indeksinden belirleyici
- * üreteçle seçilir (aynı döngüde her okuma aynı rafı verir; işlem sayacı tüketilmez). Satın alma
- * rafı değiştirmez: alınan ürün yerinde "satıldı" görünür.
+ * The cycle's merchant shelf: `shelf` distinct products from the pool, picked with a deterministic generator
+ * from the save seed + cycle index (every read in the same cycle gives the same shelf; the transaction counter is not consumed).
+ * Buying does not change the shelf: a bought product shows as "sold" in place.
  */
 export function traderOffer(root: SaveRoot, content: ContentLookup, rules = marketRules(content)): TraderItem[] {
   const acc = marketAccess(root, content, rules);
@@ -218,13 +218,13 @@ export function traderOffer(root: SaveRoot, content: ContentLookup, rules = mark
 export interface ShelfRow {
   id: string;
   cls: ResourceClass;
-  /** Bu döngüde kalan. */
+  /** Remaining in this cycle. */
   left: number;
   buy: number;
   sell: number;
 }
 
-/** Arayüz için malzeme rafı (Pazar L3 "sipariş"; satış L1'den). */
+/** Material shelf for the UI (Market L3 "order"; selling from L1). */
 export function marketShelf(root: SaveRoot, content: ContentLookup, rules = marketRules(content)): ShelfRow[] {
   const ids = content.withPrefix?.("res") ?? [];
   const out: ShelfRow[] = [];

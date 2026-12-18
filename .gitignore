@@ -19,7 +19,7 @@ packages/content/dist/
 .claude/*
 !.claude/agents/
 
-# Playwright çıktıları
+# Playwright output
 test-results/
 playwright-report/
 blob-report/

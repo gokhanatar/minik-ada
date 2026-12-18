@@ -41,7 +41,7 @@ describe("silme istegi: hemen gizle, 30 gun geri alma, sonra kalici", () => {
     expect(await t.db.get<ProfileCard & { hidden?: boolean }>(`profiles/${PLAYER_A}`)).toMatchObject({ hidden: true });
     expect(await t.db.get(`islands/${PLAYER_A}`)).toMatchObject({ status: "hidden", visibility: "private" });
     expect((await t.db.get<AccountDoc>(`accounts/${UID}`))?.deletion).toEqual({ state: "requested", requestId: "d1" });
-    // Dosyalar pencere boyunca durur.
+    // The files stay during the window.
     expect(await t.blobs.get(storagePaths.current(PLAYER_A))).toBeDefined();
   });
   it("baskasinin profili / hesabi icin istek reddedilir ve silinir", async () => {
@@ -71,22 +71,22 @@ describe("silme istegi: hemen gizle, 30 gun geri alma, sonra kalici", () => {
     const t = await world();
     await request(t, "d1");
     await onDeletionRequested(t.env, "d1");
-    expect(await processDeletions(t.env)).toBe(0); // henuz erken
+    expect(await processDeletions(t.env)).toBe(0); // too early yet
     t.clock.advance(DELETION.graceMs + 1);
     expect(await processDeletions(t.env)).toBe(1);
     for (const p of [`players/${PLAYER_A}`, `profiles/${PLAYER_A}`, `entitlements/${PLAYER_A}`, `pearlLedger/${PLAYER_A}`, `accounts/${UID}/consents/${PLAYER_A}`, "reactions/r1", "visits/v1"]) expect(await t.db.get(p), p).toBeUndefined();
     expect(await t.db.query(`players/${PLAYER_A}/devices`)).toHaveLength(0);
     expect(await t.blobs.list(`saves/${PLAYER_A}/`)).toHaveLength(0);
     expect(await t.blobs.list(`snapshots/${PLAYER_A}/`)).toHaveLength(0);
-    // Yasal saklama: kayit durur ama kimlik alani bosaltilir.
+    // Legal retention: the entry stays but the identity field is cleared.
     expect(await t.db.get("purchases/p1")).toMatchObject({ playerId: "" });
     expect(await t.db.get("moderationQueue/q1")).toMatchObject({ ownerId: "" });
     expect(await t.db.get("reports/rep1")).toBeDefined();
     expect((await t.db.get<AccountDoc>(`accounts/${UID}`))).toMatchObject({ profiles: [], deletion: { state: "none" } });
     expect(await t.db.get<DeletionRequestDoc>("deletionRequests/d1")).toMatchObject({ state: "done" });
-    // Diger profil etkilenmez.
+    // The other profile is not affected.
     expect(await t.db.get(`players/${PLAYER_B}`)).toBeDefined();
-    // Tekrar calistirmak zararsiz.
+    // Running again is harmless.
     expect(await processDeletions(t.env)).toBe(0);
   });
   it("hesap silme: tum profiller + hesap agaci + Auth kaydi", async () => {
@@ -164,7 +164,7 @@ describe("zamanlanmis temizlik", () => {
   it("suresi dolan belgeleri ve dosyalari saklama surelerine gore siler; taze olana dokunmaz", async () => {
     const t = makeEnv();
     const now = t.clock.nowMs();
-    // Sahibi olan oyuncunun dosyalari yetim sayilmaz (yetim taramasi ayri testte).
+    // Files of a player who has an owner are not orphans (the orphan scan is in a separate test).
     await t.db.set("players/p", { ownerUid: "u", ageBand: "under_13", createdAt: 1, trust: "plausible", flags: {}, visibility: "private" });
     await t.db.set("visits/old", { createdAtMs: now - RETENTION.visitsMs - 1 });
     await t.db.set("reactions/old", { createdAtMs: now - RETENTION.reactionsMs - 1 });
@@ -180,7 +180,7 @@ describe("zamanlanmis temizlik", () => {
     await t.blobs.put("saves/p/current.minik", new Uint8Array([1]), "x");
     await t.blobs.put("exports/u/z.zip", new Uint8Array([1]), "x");
     t.clock.advance(RETENTION.conflictMs + 1);
-    // Taze kayitlar sonradan eklenir.
+    // Fresh records are added afterwards.
     const later = t.clock.nowMs();
     await t.blobs.put("saves/p/incoming/fresh.minik", new Uint8Array([1]), "x");
     await t.db.set("idempotency/new", { at: later });
@@ -287,11 +287,11 @@ describe("saklama kapsamı (U-03): zamanlanmış temizlik tablosu", () => {
     expect(await t.blobs.get(storagePaths.showcasePhoto("entAAAA1"))).toBeUndefined();
     expect(await t.db.get(paths.showcase("entAAAA1"))).toBeUndefined();
     expect(await t.db.get(`showcaseEntries/entAAAA1/stickers/${PLAYER_B}`)).toBeUndefined();
-    // Başkasının öğesindeki kendi çıkartması gitti, başkasınınki kaldı.
+    // Their own sticker on someone else's item is gone; someone else's remains.
     expect(await t.db.get(`showcaseEntries/entBBBB1/stickers/${PLAYER_A}`)).toBeUndefined();
     expect(await t.db.get(`showcaseEntries/entBBBB1/stickers/${PLAYER_B}`)).toBeDefined();
     expect(await t.blobs.get(storagePaths.current(PLAYER_A))).toBeUndefined();
-    // Takılı kalan silme: 60 günü aşınca raporda görünür (alarm).
+    // A stuck deletion: shows up in the report once it exceeds 60 days (alarm).
     await request(t, "dz2", { uid: "uid-b", playerId: PLAYER_B });
     await t.db.set("deletionRequests/dz2", { uid: "uid-b", scope: "profile", playerId: PLAYER_B, immediate: false, state: "requested", createdAt: 1, executeAfter: t.clock.nowMs() + MS.day });
     t.clock.advance(DELETION.backupPurgeMs);

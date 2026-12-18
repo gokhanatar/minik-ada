@@ -1,16 +1,16 @@
 rules_version = '2';
 
-// Minik - Firestore Guvenlik Kurallari (docs/40 s3.9, docs/33 s3.9, docs/29).
-// Ilkeler: varsayilan ret; sunucu-otoriter belgeler istemci yazimina kapali (Admin SDK kurallari asar);
-// istemcinin yazdigi her belgede alan beyaz listesi + tur + aralik; serbest metin yok.
-// Kimlik: Auth uid = ebeveyn hesabi. Aktif cocuk/yetiskin profili ozel talepte (`pid`, `ab`);
-// talepleri `profileActivate` Function'i yazar. `moderator` talebi yalnizca konsoldan verilir.
-// App Check Firestore'da urun duzeyinde ZORUNLU KIP ile uygulanir (kural dilinde `request.app` yoktur):
-// firebase.json README'deki "App Check" adimi.
+// Minik - Firestore Security Rules (docs/40 s3.9, docs/33 s3.9, docs/29).
+// Principles: default deny; server-authoritative documents are closed to client writes (the Admin SDK bypasses rules);
+// every client-written document has a field whitelist + type + range; no free text.
+// Identity: Auth uid = parent account. The active child/adult profile is in custom claims (`pid`, `ab`);
+// the claims are written by the `profileActivate` Function. The `moderator` claim is granted only from the console.
+// App Check is enforced on Firestore at the product level in ENFORCED MODE (the rules language has no `request.app`):
+// the "App Check" step in the firebase.json README.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- yardimcilar ---------------------------------------------------------------------------
+    // --- helpers ---------------------------------------------------------------------------
 
     function signedIn() {
       return request.auth != null;
@@ -30,7 +30,7 @@ service cloud.firestore {
     function playerDoc(p) {
       return get(/databases/$(database)/documents/players/$(p)).data;
     }
-    // Aktif profil p mi VE p'nin sahibi bu hesap mi (silinmis profil sayilmaz).
+    // Whether the active profile is p AND p's owner is this account (a deleted profile does not count).
     function isMe(p) {
       return signedIn() && p is string && activePid() == p
         && exists(/databases/$(database)/documents/players/$(p))
@@ -41,33 +41,33 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/accounts/$(request.auth.uid)/consents/$(p)).data;
       return c.state == 'granted' && c.features.get(feature, false) == true;
     }
-    // Herhangi bir kapsamda GRANTED onay (13 alti: dogrulanmis ebeveyn izni): Kesfet'te kuratorlu icerik okumasi icin asgari kosul.
+    // GRANTED consent in any scope (under 13: verified parental consent): the minimum condition for reading curated content in Discover.
     function grantedAny(p) {
       return get(/databases/$(database)/documents/accounts/$(request.auth.uid)/consents/$(p)).data.state == 'granted';
     }
-    // Kuratorlu seckiye acik ogeyi okuyabilir mi: yetiskin hepsini, 13 alti ve 13-17 yalniz "cocuklara uygun" isaretliyi (yalniz herkese acik ogeler kuratorlenir).
+    // Whether an item open to the curated selection can be read: adults all of them, under-13 and 13-17 only those marked "suitable for children" (only public items are curated).
     function curatedReadable(d) {
       return d.get('curated', false) == true && d.audience == 'public' && signedIn() && activePid() != null && grantedAny(activePid())
         && (ageBand() == 'adult' || d.get('kidSafe', false) == true);
     }
-    // owner'in arkadas listesinde other `active` mi.
+    // whether other is `active` in owner's friend list.
     function isActiveFriend(owner, other) {
       return exists(/databases/$(database)/documents/players/$(owner)/friends/$(other))
         && get(/databases/$(database)/documents/players/$(owner)/friends/$(other)).data.status == 'active';
     }
-    // Aktif profil, owner'in aktif arkadasi ve ziyaret onayi var.
+    // The active profile, an active friend of the owner, and visit consent.
     function isFriendViewer(owner) {
       return signedIn() && activePid() != null && isActiveFriend(owner, activePid()) && consent(activePid(), 'friendsVisit');
     }
 
-    // --- uzaktan yapilandirma ----------------------------------------------------------------------
+    // --- remote configuration ----------------------------------------------------------------------
 
     match /config/{doc} {
       allow read: if signedIn();
       allow write: if false;
     }
 
-    // --- hesap -----------------------------------------------------------------------------------
+    // --- account -----------------------------------------------------------------------------------
 
     match /accounts/{uid} {
       allow read: if ownsAccount(uid);
@@ -78,13 +78,13 @@ service cloud.firestore {
       }
     }
 
-    // --- oyuncu ----------------------------------------------------------------------------------
+    // --- player ----------------------------------------------------------------------------------
 
     match /players/{p} {
       allow read: if isMe(p);
       allow create, delete: if false;
-      // Istemcinin yazabildigi TEK alan: gorunurluk tercihi. `public` yalnizca dogrulanmis yetiskin
-      // profilinde; cocuk profilinde kuralda da arayuzde de yoktur (plan s7.10, docs/29 s3.11).
+      // The ONLY field the client can write: the visibility preference. `public` exists only for a verified adult
+      // profile; in a child profile it exists neither in the rules nor in the UI (plan s7.10, docs/29 s3.11).
       allow update: if isMe(p)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility'])
         && request.resource.data.visibility in ['private', 'friends', 'public']
@@ -104,7 +104,7 @@ service cloud.firestore {
           && request.resource.data.lastSeq is int
           && request.resource.data.lastSeq >= resource.data.lastSeq;
       }
-      // Gelen kutusu (istemci sozlesmesi): cikartma bildirimleri; yalniz sunucu yazar.
+      // Inbox (client contract): sticker notifications; only the server writes.
       match /inbox/{r} {
         allow read: if isMe(p);
         allow write: if false;
@@ -123,7 +123,7 @@ service cloud.firestore {
       }
     }
 
-    // Arkadasa gorunen kart ve yayin ustverisi: yalnizca sunucu yazar.
+    // The card visible to friends and publishing metadata: only the server writes.
     match /profiles/{p} {
       allow read: if isMe(p) || (resource.data.get('hidden', false) != true && isFriendViewer(p));
       allow write: if false;
@@ -133,11 +133,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // --- arkadaslik: yalnizca QR / ebeveyn kodu eslesmesi (Function), istemci istek YAZAMAZ ------------
+    // --- friendship: only via QR / parent code pairing (Function), the client CANNOT WRITE requests ------------
 
-    // Arkadaslik (istek ve `friends` belgeleri) YALNIZCA sunucuyla kurulur: `friendResolve` her arkadaslik icin onaylayan tarafin
-    // `friendsVisit` onayini (13 alti: dogrulanmis ebeveyn izni) denetler. Istemci istegi yazamaz/onaylayamaz; onaysiz profil
-    // bekleyen istegi bile okuyamaz.
+    // Friendship (request and `friends` documents) is established ONLY by the server: `friendResolve` checks, for each friendship, the approving
+    // side's `friendsVisit` consent (under 13: verified parental consent). The client cannot write/approve requests; a profile without consent
+    // cannot even read a pending request.
     match /friendRequests/{id} {
       allow read: if (isMe(resource.data.fromPlayerId) && consent(resource.data.fromPlayerId, 'friendsVisit'))
         || (isMe(resource.data.toPlayerId) && consent(resource.data.toPlayerId, 'friendsVisit'));
@@ -150,22 +150,22 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // --- ziyaret ve cikartma ---------------------------------------------------------------------
+    // --- visits and stickers ---------------------------------------------------------------------
 
-    // Ziyaret kaydi yalnizca `visitRecord` Function'iyla yazilir (aktif arkadas + onay denetimi sunucuda).
-    // Ziyaretci kendi kaydini okur; ev sahibi ziyaretciyi GOREMEZ (docs/29 s3.9).
+    // The visit record is written only by the `visitRecord` Function (active friend + consent check on the server).
+    // A visitor reads their own record; the host CANNOT SEE the visitor (docs/29 s3.9).
     match /visits/{id} {
       allow read: if isMe(resource.data.visitorId);
       allow write: if false;
     }
 
-    // Tepki = hazir cikartma kimligi + hucre. Istemci `reactions` belgesi OLUSTURAMAZ: tek yol `stickerLeave` cagrilabilir
-    // islemi (arkadaslik, engel, onay, kota ve `requestId` idempotency sunucuda; docs/29 s3.10, docs/33 s3.9 sart 4).
-    // Boylece kota iki kez harcanmaz ve tetikleyici gerekmez.
+    // Reaction = preset sticker ID + cell. The client CANNOT CREATE a `reactions` document: the only path is the `stickerLeave` callable
+    // (friendship, block, consent, quota and `requestId` idempotency on the server; docs/29 s3.10, docs/33 s3.9 condition 4).
+    // This way the quota is never spent twice and no trigger is needed.
     match /reactions/{id} {
       allow read: if isMe(resource.data.toPlayerId) || isMe(resource.data.fromPlayerId);
       allow create: if false;
-      // Ev sahibi yalnizca toplar (`state: collected`) veya birakir.
+      // The host only collects (`state: collected`) or leaves it.
       allow update: if isMe(resource.data.toPlayerId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
         && resource.data.state == 'new'
@@ -173,9 +173,9 @@ service cloud.firestore {
       allow delete: if isMe(resource.data.toPlayerId);
     }
 
-    // --- planlar -----------------------------------------------------------------------------------
+    // --- blueprints -----------------------------------------------------------------------------------
 
-    // Yazar: sunucu (Storage tetikleyicisi). Okur: sahip; onayli ise arkadas kitlesi; `public` yalnizca yetiskin gorur.
+    // Writer: server (Storage trigger). Readers: owner; if approved, the friend audience; `public` is visible to adults only.
     match /publishedBlueprints/{id} {
       allow read: if isMe(resource.data.ownerId)
         || (resource.data.status == 'approved'
@@ -185,10 +185,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // --- haftalik tema vitrini (B5, ADR 0010) ------------------------------------------------------------
-    // Yazar: yalniz sunucu. Okur: sahip (her durum); onayli oge arkadas kitlesine; `public` yalniz yetiskin izleyiciye ve yetiskin sahibin
-    // ogesi; kuratorlu secki (13 alti yalniz "cocuklara uygun"). Plan turu oge, baglandigi plan yayinda degilse gorunmez. 13 alti `public`
-    // GOREMEZ; onaysiz oge sahibinden baskasina gorunmez. Siralama/puan/oy alani YOKTUR; tepkiler (`stickers`) istemciye tamamen kapali.
+    // --- weekly theme showcase (B5, ADR 0010) ------------------------------------------------------------
+    // Writer: server only. Readers: owner (any state); approved item to the friend audience; `public` only to adult viewers and an adult owner's
+    // item; curated selection (under 13 only "suitable for children"). A blueprint-type item is invisible if its linked blueprint is not live. Under 13 `public`
+    // CANNOT SEE it; an unapproved item is invisible to anyone but its owner. There are NO ranking/score/vote fields; reactions (`stickers`) are fully closed to the client.
     match /showcaseEntries/{id} {
       allow read: if isMe(resource.data.ownerId)
         || (resource.data.status == 'approved'
@@ -202,10 +202,10 @@ service cloud.firestore {
       }
     }
 
-    // --- sikayet ve moderasyon -----------------------------------------------------------------------
+    // --- reports and moderation -----------------------------------------------------------------------
 
-    // Sikayet yalnizca `report` Function'iyla yazilir (kategori/not dogrulamasi, hiz siniri, cocukta serbest not yok).
-    // Cocuk profilinde ebeveyn kapisi gerekmez (docs/33 s3.5). Yalnizca moderator okur.
+    // Reports are written only through the `report` Function (category/note validation, rate limit, no free-text note for children).
+    // No parent gate is needed on a child profile (docs/33 s3.5). Only moderators read.
     match /reports/{id} {
       allow read: if moderatorClaim();
       allow write: if false;
@@ -214,7 +214,7 @@ service cloud.firestore {
       allow read: if moderatorClaim();
       allow write: if false;
     }
-    // Moderasyon araci (apps/admin): itirazlar ve denetim gunlugu; yalniz moderator okur, yalniz sunucu yazar.
+    // Moderation tool (apps/admin): appeals and audit log; only moderators read, only the server writes.
     match /appeals/{id} {
       allow read: if moderatorClaim();
       allow write: if false;
@@ -228,7 +228,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // --- yetki ve Inci: yalnizca sunucu yazar ------------------------------------------------------------
+    // --- entitlements and Pearls: only the server writes ----------------------------------------------------------
 
     match /entitlements/{p} {
       allow read: if isMe(p);
@@ -246,10 +246,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // --- silme istegi (tek dokunusla; ebeveyn kapisi istemcide) --------------------------------------------
+    // --- deletion request (single tap; parent gate on the client) --------------------------------------------
 
-    // Istemci yalnizca `requested` + `immediate:false` yazar; 30 gun penceresini ve gizlemeyi Function kurar.
-    // Hemen/kalici silme yalnizca e-posta onayi baglantisiyla (Function) hizlanir.
+    // The client writes only `requested` + `immediate:false`; the Function sets up the 30-day window and hiding.
+    // Immediate/permanent deletion is only expedited via the email confirmation link (Function).
     match /deletionRequests/{id} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow update, delete: if false;
@@ -268,7 +268,7 @@ service cloud.firestore {
                && playerDoc(request.resource.data.playerId).ownerUid == request.auth.uid));
     }
 
-    // idempotency, rateLimits ve eslesmeyen her yol: varsayilan ret.
+    // idempotency, rateLimits and every unmatched path: default deny.
     match /{document=**} {
       allow read, write: if false;
     }

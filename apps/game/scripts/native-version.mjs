@@ -1,8 +1,8 @@
-// Sürüm kuralı (docs/adr/0005-native-projeler.md): tek kaynak apps/game/package.json.
-//   pazarlama sürümü = "version" (MAJOR.MINOR.PATCH)
-//   derleme numarası = MAJOR*1000000 + MINOR*10000 + PATCH*100 + buildSeq (0..99)
-// Android build.gradle bu hesabı derleme anında kendisi yapar; iOS proje dosyasına bu betik yazar.
-// `--print` yalnızca değerleri yazdırır.
+// Version rule (docs/adr/0005-native-projects.md): single source apps/game/package.json.
+//   marketing version = "version" (MAJOR.MINOR.PATCH)
+//   build number = MAJOR*1000000 + MINOR*10000 + PATCH*100 + buildSeq (0..99)
+// Android build.gradle computes this itself at build time; for iOS this script writes it into the project file.
+// `--print` only prints the values.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

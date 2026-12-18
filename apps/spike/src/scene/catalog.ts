@@ -7,11 +7,11 @@ export interface ObjectType {
   id: number;
   name: string;
   data: VertexData;
-  /** Aynı reçetenin kaba hali (uzak görünüm). */
+  /** Coarse version of the same recipe (far view). */
   lod1: VertexData;
   tris: number;
   trisLod1: number;
-  /** Ayak izi yarı genişliği (m), yerleşimde çakışmayı kabaca önlemek için. */
+  /** Footprint half-width (m), to roughly avoid overlap when placing. */
   radius: number;
 }
 
@@ -142,7 +142,7 @@ const ARCHETYPES: Archetype[] = [
 
 export const LOD1_DETAIL = 0.4;
 
-/** 60 nesne türü: 10 arketip x 6 varyant. */
+/** 60 object types: 10 archetypes x 6 variants. */
 export function buildCatalog(seed = 7): ObjectType[] {
   const rng = mulberry32(seed);
   const types: ObjectType[] = [];

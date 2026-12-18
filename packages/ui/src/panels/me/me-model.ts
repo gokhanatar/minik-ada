@@ -1,28 +1,28 @@
 import type { UiCommand } from "../../types";
 
 /**
- * Ben paneli sözleşmesi (docs/66 İP-05, plan §5.3). UI içerik kimliği bilmez: oyun özelliği
- * (`apps/game/src/features/me`) durumu ve içeriği bu görünüme çevirip panel argümanı `source`
- * olarak verir. Kimlikler UI için opaktır; panel onları yalnızca komut yüküne geri koyar.
- * Küçük resimler anahtarla istenir (parça render'ı ekran dışında pişer, hazır olunca bildirilir).
+ * Me panel contract (docs/66 İP-05, plan §5.3). The UI knows no content IDs: the game feature
+ * (`apps/game/src/features/me`) turns state and content into this view and passes it as the panel
+ * argument `source`. IDs are opaque to the UI; the panel only puts them back into command payloads.
+ * Thumbnails are requested by key (part renders bake offscreen and are announced when ready).
  */
 
 export interface Swatch {
-  /** Karakter renk dizini (ColorIx 0..63). */
+  /** Character color index (ColorIx 0..63). */
   ix: number;
-  /** CSS rengi. */
+  /** CSS color. */
   css: string;
 }
 
 export interface ChannelView {
-  /** Kanalın geçerli rengi. */
+  /** Current color of the channel. */
   ix: number;
   options: readonly Swatch[];
 }
 
 export interface PartView {
   id: string;
-  /** Küçük resim anahtarı. */
+  /** Thumbnail key. */
   thumb: string;
   nameKey: string;
   owned: boolean;
@@ -30,21 +30,21 @@ export interface PartView {
 
 export interface SlotView {
   slot: string;
-  /** Zorunlu yuva: "boş" karosu yok (docs/13 §3.6). */
+  /** Required slot: no "empty" tile (docs/13 §3.6). */
   required: boolean;
   equipped: string | null;
-  /** Şerit karosunun resmi: giyili parça ya da yuvanın ilk parçası. */
+  /** Picture of the strip tile: the worn part or the slot's first part. */
   thumb: string;
   parts: readonly PartView[];
-  /** Giyili parçanın renk kanalları (1..3); boşsa renk düğmesi yok. */
+  /** Color channels of the worn part (1..3); no color button if empty. */
   channels: readonly ChannelView[];
 }
 
 export interface OutfitSlotView {
   index: number;
-  /** Kayıtlı yuvanın küçük resmi; null = boş yuva. */
+  /** Thumbnail of the saved slot; null = empty slot. */
   thumb: string | null;
-  /** Yuva şu an giyilen kıyafetle aynı. */
+  /** The slot matches the outfit currently worn. */
   current: boolean;
 }
 
@@ -52,10 +52,10 @@ export interface AffinityView {
   id: string;
   /** 1..10. */
   level: number;
-  /** Sonraki seviyeye doluluk, binde (0..1000); 10. seviyede 1000. */
+  /** Progress to the next level, per mille (0..1000); 1000 at level 10. */
   fill: number;
   labelKey: string;
-  /** CSS rengi. */
+  /** CSS color. */
   tint: string;
 }
 
@@ -69,39 +69,39 @@ export interface CosmeticSlotView {
 }
 
 export interface PetView {
-  /** Sahiplenilmiş hayvanın uid'si; dost olunmamışsa 0. */
+  /** uid of the adopted pet; 0 if not befriended. */
   uid: number;
   nameKey: string;
   species: string;
-  /** CSS renkleri (gövde, ikincil, vurgu). */
+  /** CSS colors (body, secondary, accent). */
   colors: readonly string[];
   owned: boolean;
   mode: PetMode;
-  /** Dostluk yolu: tamamlanan / toplam aşama (dost olunmamış hayvanda nokta dizisi). */
+  /** Friendship path: completed / total stages (a dot row for a pet not yet befriended). */
   step: number;
   steps: number;
-  /** Bağ düzeyi 1..5. */
+  /** Bond level 1..5. */
   bond: number;
   cosmetics: readonly CosmeticSlotView[];
 }
 
 export interface MeView {
-  /** Aynadaki karakterin küçük resim anahtarı (giyim değişince değişir). */
+  /** Thumbnail key of the character in the mirror (changes when the outfit changes). */
   mirror: string;
   slots: readonly SlotView[];
   skin: ChannelView;
   outfits: readonly OutfitSlotView[];
   affinities: readonly AffinityView[];
   pets: readonly PetView[];
-  /** Aynı anda adada en çok aktif hayvan. */
+  /** Max active pets on the island at once. */
   activeMax: number;
 }
 
 export interface MeSource {
   view(): MeView;
-  /** Görünüm değişince çağrılır (abone olunca bir kez hemen). */
+  /** Called when the view changes (once immediately on subscribe). */
   subscribe(fn: (v: MeView) => void): () => void;
-  /** Hazırsa resim URL'si; değilse null (resim pişirme kuyruğuna girer). */
+  /** Picture URL if ready; null otherwise (the picture enters the bake queue). */
   thumb(key: string): string | null;
   onThumb(fn: () => void): () => void;
 }
@@ -112,7 +112,7 @@ export function isMeSource(v: unknown): v is MeSource {
   return typeof s["view"] === "function" && typeof s["subscribe"] === "function" && typeof s["thumb"] === "function" && typeof s["onThumb"] === "function";
 }
 
-// --- Komutlar (yük biçimi core sistemlerine aittir: character.*, pet.*) ---
+// --- Commands (the payload format belongs to the core systems: character.*, pet.*) ---
 
 export const equipCmd = (slot: string, part: string | null): UiCommand => ({ type: "character.equip", payload: { slot, part } });
 export const colorCmd = (slot: string, colors: readonly number[]): UiCommand => ({ type: "character.setColor", payload: { slot, colors: [...colors] } });
@@ -120,19 +120,19 @@ export const saveOutfitCmd = (index: number, maxSlots: number): UiCommand => ({ 
 export const applyOutfitCmd = (index: number): UiCommand => ({ type: "character.applyOutfit", payload: { index } });
 export const cosmeticCmd = (uid: number, slot: string, id: string | null): UiCommand => ({ type: "pet.setCosmetic", payload: { uid, slot, id } });
 
-/** Kip seçici: "dinlen" aktiften çıkarır; diğerleri adaya çıkarıp kipi yazar (docs/21 §3.5). */
+/** Mode picker: "rest" removes it from active; the others bring it out onto the island and write the mode (docs/21 §3.5). */
 export function petModeCmd(uid: number, mode: PetMode): UiCommand {
   return mode === "rest" ? { type: "pet.setActive", payload: { uid, active: false } } : { type: "pet.setActive", payload: { uid, active: true, mode } };
 }
 
-/** Bir kanala yeni renk: diğer kanallar korunur. */
+/** A new color for one channel: the other channels are kept. */
 export function withChannel(channels: readonly ChannelView[], k: number, ix: number): number[] {
   return channels.map((c, i) => (i === k ? ix : c.ix));
 }
 
 /**
- * Kayıt düğmesinin hedefi: önce ilk boş yuva (yuvalar boşluksuz dolar), hepsi doluysa null
- * (oyuncu üzerine yazmak için doluyu basılı tutar). Geçerli kıyafet zaten kayıtlıysa da null.
+ * Target of the save button: the first empty slot (slots fill without gaps); null if all are full
+ * (the player holds a full one to overwrite it). Also null if the current outfit is already saved.
  */
 export function nextSaveIndex(outfits: readonly OutfitSlotView[]): number | null {
   if (outfits.some((o) => o.current)) return null;
@@ -140,8 +140,8 @@ export function nextSaveIndex(outfits: readonly OutfitSlotView[]): number | null
   return free ? free.index : null;
 }
 
-/** Eğilim seviyesi pipleri (10): dolu sayısı. */
+/** Affinity level pips (10): the filled count. */
 export const levelPips = (level: number): boolean[] => Array.from({ length: 10 }, (_, i) => i < level);
 
-/** Hayvanın etkin kozmetik yuvası var mı (en az biri açık ve seçeneği olan). */
+/** Whether the pet has an active cosmetic slot (at least one unlocked and with options). */
 export const hasCosmetics = (p: PetView): boolean => p.cosmetics.length > 0;

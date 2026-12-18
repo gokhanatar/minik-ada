@@ -5,17 +5,17 @@ import { reject } from "../../commands/types";
 import { applyEffort, charge, gatherNodes, stock, storageCap, type EffortDelta } from "./read";
 
 /**
- * Toplama ve oynadıkça yenilenme (docs/23 §3.3–3.4, docs/24 §3.8). Kaynak noktası `gather` alanı
- * taşıyan dekor veya bina seviyesidir; şarjlar `Inventory.nodes`, Emek Puanı `Inventory.effort`.
- * Hiçbir sayaç saatle ilerlemez (K15): şarjı yalnızca başka eylemlerin Emek Puanı doldurur.
- * Malzeme economy'nin dalıdır: türetilmiş `economy.grant`. Tavandayken toplama başlamaz.
+ * Gathering and replenishment through play (docs/23 §3.3–3.4, docs/24 §3.8). A resource node is a decor item
+ * or building level carrying a `gather` field; charges live in `Inventory.nodes`, Effort Points in `Inventory.effort`.
+ * No counter advances with time (K15): charges are refilled only by the Effort Points of other actions.
+ * Materials belong to economy's branch: derived `economy.grant`. Gathering does not start while at the cap.
  */
 
 const EP_CATS = ["harvest", "place", "craft", "activity", "request", "discover", "research", "create", "build", "expand", "photo"] as const;
 
 const Collect = z.object({
   uid: Uid,
-  /** Bina noktaları için tür ve yuva; dekor noktasında boş. */
+  /** Type and slot for building nodes; empty for decor nodes. */
   res: ContentId.optional(),
   k: int().min(0).max(15).default(0),
   island: int().min(0).max(7).default(0),
@@ -25,7 +25,7 @@ type Collect = z.infer<typeof Collect>;
 const Effort = z.object({ n: count().max(1000), cat: z.enum(EP_CATS), island: int().min(0).max(7).default(0) });
 type Effort = z.infer<typeof Effort>;
 
-/** Yalnızca ters komut: sayaçlara işaretli fark uygular (0'ın altına inmez). */
+/** Inverse command only: applies a signed delta to the counters (never below 0). */
 const Adjust = z.object({
   total: int(),
   work: int(),
@@ -64,13 +64,13 @@ export const gatherCollect: CommandHandler<Collect> = {
     const c = charge(root, n);
     const was = root.inventory.nodes[n.key] ?? 0;
     const left = { ...root.inventory.nodes, [n.key]: c - 1 };
-    if (c - 1 === 0) delete left[n.key]; // yok = 0 şarj; sıfırlar saklanmaz
+    if (c - 1 === 0) delete left[n.key]; // missing = 0 charges; zeros are not stored
     const taken: SaveRoot = { ...root, inventory: { ...root.inventory, nodes: left } };
     const { root: r, delta } = applyEffort(taken, ctx.content, p.island, 1, "harvest", n.res);
     const self = c - 1 - was;
     const nodes = delta.nodes.some(([k]) => k === n.key) ? delta.nodes : [...delta.nodes, [n.key, 0] as [string, number]];
     const full: EffortDelta = { ...delta, nodes: nodes.map(([k, v]) => [k, k === n.key ? v + self : v]) };
-    // Tavana kırpılır; tavan doluysa toplama zaten başlamaz (validate).
+    // Clipped to the cap; if the cap is full, gathering does not start anyway (validate).
     const give = Math.min(n.yield, storageCap(root, ctx.content, n.res) - stock(root, n.res));
     return {
       root: r,
@@ -81,7 +81,7 @@ export const gatherCollect: CommandHandler<Collect> = {
   },
 };
 
-/** Başka sistemlerin türettiği Emek Puanı (kurma, zanaat, araştırma, etkinlik...). */
+/** Effort Points derived by other systems (building, crafting, research, events...). */
 export const gatherEffort: CommandHandler<Effort> = {
   type: "gather.effort",
   schema: Effort,

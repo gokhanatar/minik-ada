@@ -7,9 +7,9 @@ import { FakeIap, fakeCatalog } from "../../platform/src/web/fake-iap";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
 /**
- * Sunucu doğrulaması kancası (`StoreEntitlements.setVerifier`, docs/42 §3.5.4; yalnızca VITE_ONLINE): karar adları
- * `confirmed | retry | denied`. Yerel doğrulama sonucu korunur; `retry` işlemi bitirmeden bırakır ve sonra yeniden sunar;
- * `denied` yetkiyi geri alır. Kanıt yalnızca doğrulayıcıya bellekte geçer, kayda yazılmaz.
+ * Server verification hook (`StoreEntitlements.setVerifier`, docs/42 §3.5.4; VITE_ONLINE only): decision names are
+ * `confirmed | retry | denied`. The local verification result is kept; `retry` leaves the transaction unfinished and re-offers it later;
+ * `denied` revokes the entitlement. The proof goes to the verifier only in memory and is never written to the save.
  */
 
 let content: ContentDb;
@@ -23,7 +23,7 @@ const T0 = 1_790_000_000_000;
 function rig(store: "appstore" | "play" | "fake" = "appstore") {
   const s = newGameStore(content);
   const iap = new FakeIap(fakeCatalog([{ id: FOUNDER, tier: "K6" }]), { now: () => T0 });
-  // Gerçek mağaza gibi davran (sahte mağaza sunucuya gitmez): `store` kimliği yerel eklentide sabittir.
+  // Behave like the real store (the fake store does not go to the server): the `store` ID is fixed in the local plugin.
   Object.defineProperty(iap, "store", { value: store });
   let n = 0;
   const gate = new ParentGate({ now: () => T0, random: () => ((n = (n * 1103515245 + 12345) >>> 0) % 1000) / 1000 });
@@ -66,7 +66,7 @@ describe("StoreEntitlements + sunucu doğrulayıcısı", () => {
     expect(r.ent.has(FOUNDER)).toBe(true);
     expect(r.iap.finished).toHaveLength(0);
     expect(r.iap.storeSide(FOUNDER)?.needsFinish).toBe(true);
-    // Açılış / ön plana dönüş: bitmemiş işlem yeniden sunulur.
+    // Launch / return to foreground: an unfinished transaction is re-offered.
     await r.ent.refresh();
     expect(calls).toBe(2);
     expect(r.iap.finished).toHaveLength(0);
@@ -74,7 +74,7 @@ describe("StoreEntitlements + sunucu doğrulayıcısı", () => {
     await r.ent.refresh();
     expect(r.iap.finished).toHaveLength(1);
     expect(r.ent.has(FOUNDER)).toBe(true);
-    // Bitmiş işlem yeniden sunulmaz (sunucuya her açılışta gidilmez).
+    // A finished transaction is not re-offered (the server is not called on every launch).
     await r.ent.refresh();
     expect(calls).toBe(3);
   });

@@ -4,12 +4,12 @@ import { SNAPSHOT_FORMAT, type IslandSnapshot } from "../save/snapshot-island";
 import { encodeMinik } from "../save/snapshot-minik";
 
 /**
- * Gömülü örnek ada kaynağı (`packages/content/islands/<id>.json`, docs/29 §3.2). Elle yazılır,
- * içerik derleyicisinde doğrulanır; çalışma zamanında `IslandSnapshot`'a ve `.minik` kabına
- * çevrilip oyuncu dosyalarıyla AYNI doğrulayıcıdan (`importIsland`) geçer.
+ * Embedded sample island source (`packages/content/islands/<id>.json`, docs/29 §3.2). Written by hand,
+ * validated in the content compiler; at runtime it is converted to an `IslandSnapshot` and a `.minik` container
+ * and passes through the SAME validator (`importIsland`) as player files.
  */
 
-/** Ada başına en çok 200 KB (docs/29 §3.2). */
+/** At most 200 KB per island (docs/29 §3.2). */
 export const SAMPLE_ISLAND_MAX_BYTES = 200 * 1024;
 
 export const SampleObject = z.strictObject({
@@ -33,7 +33,7 @@ export const SampleIsland = z.strictObject({
 });
 export type SampleIsland = z.infer<typeof SampleIsland>;
 
-/** Belirleyici: kimlik tablosu alfabetik, uid kaynak sırasıyla 1..n. */
+/** Deterministic: the ID table is alphabetical, uids are 1..n in source order. */
 export function sampleToSnapshot(src: SampleIsland, o: { contentVersion: string; saveVersion: number }): IslandSnapshot {
   const ids = [...new Set(src.objects.map((x) => x.ref))].sort();
   const ix = new Map(ids.map((id, i) => [id, i]));
@@ -71,7 +71,7 @@ export function sampleToSnapshot(src: SampleIsland, o: { contentVersion: string;
   };
 }
 
-/** Örnek adanın `.minik` (`island_snapshot`) baytları; başlık zaman damgası 0 (belirleyici). */
+/** `.minik` (`island_snapshot`) bytes of the sample island; header timestamp 0 (deterministic). */
 export function sampleToMinik(raw: unknown, o: { contentVersion: string; saveVersion: number }): { ok: true; bytes: Uint8Array; id: string } | { ok: false; detail: string } {
   const parsed = SampleIsland.safeParse(raw);
   if (!parsed.success) return { ok: false, detail: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };

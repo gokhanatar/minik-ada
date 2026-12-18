@@ -1,6 +1,6 @@
 /**
- * Para uçuşu (kazanç anı): saf geometri ve zamanlama. Süre `dt` ile birikir (kare kancası);
- * zamanlayıcı yok. Rastgelelik yok: dağılım sıra numarasından türer.
+ * Money flight (moment of gain): pure geometry and timing. Time accumulates with `dt` (frame hook);
+ * no timers. No randomness: the spread derives from the index.
  */
 
 export interface Pt {
@@ -9,9 +9,9 @@ export interface Pt {
 }
 
 export interface Flight {
-  /** Başlamadan önceki bekleme (sn); geçmişse uçuş sürer. */
+  /** Wait before starting (s); once elapsed, the flight runs. */
   delay: number;
-  /** Uçuş süresi (sn). */
+  /** Flight duration (s). */
   dur: number;
   from: Pt;
   ctrl: Pt;
@@ -26,7 +26,7 @@ export interface FlightState {
   alpha: number;
 }
 
-/** Miktara göre sprite sayısı: 1..8 (büyük miktar daha çok parça, ama sınırlı). */
+/** Sprite count by amount: 1..8 (larger amounts get more pieces, but capped). */
 export function coinCount(amount: number): number {
   if (!(amount > 0)) return 0;
   return Math.max(1, Math.min(8, Math.ceil(Math.log2(amount + 1))));
@@ -35,11 +35,11 @@ export function coinCount(amount: number): number {
 const STAGGER = 0.07;
 const DURATION = 0.75;
 
-/** `n` parçalık uçuş: başlangıçta küçük bir yelpaze, hedefe yayla. */
+/** Flight of `n` pieces: a small fan at the start, then an arc to the target. */
 export function makeFlights(n: number, from: Pt, to: Pt): Flight[] {
   const out: Flight[] = [];
   for (let i = 0; i < n; i++) {
-    // Sıra numarasından yan sapma: -1..1 arası dönüşümlü.
+    // Lateral offset from the index: alternating between -1..1.
     const side = i % 2 === 0 ? 1 : -1;
     const spread = ((i + 1) >> 1) / Math.max(1, n >> 1);
     const start: Pt = { x: from.x + side * spread * 36, y: from.y + (i % 3) * 8 };
@@ -54,7 +54,7 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export function flightAt(f: Flight, age: number): FlightState {
   const t = clamp01((age - f.delay) / f.dur);
   const started = age >= f.delay;
-  // Yumuşak başla-yavaşla (smoothstep).
+  // Smooth ease-in-out (smoothstep).
   const e = t * t * (3 - 2 * t);
   const u = 1 - e;
   const pos: Pt = {

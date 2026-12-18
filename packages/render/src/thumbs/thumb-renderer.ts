@@ -15,9 +15,9 @@ import { frameBounds, THUMB_PX } from "./framing";
 import type { ThumbRendererLike } from "./thumbnail-service";
 
 /**
- * Ekran dışı küçük resim üretici (docs/35 §3.8 aile 1, docs/14 §3.17.2 adım 13): ayrı küçük WebGL
- * bağlamı (256 px, şeffaf zemin), sabit gündüz ışığı ve açısı. Mesh hazır olana kadar (gölgelendirici
- * derlemesi) `capture` null döner; hazır olunca tek kare çizilir ve PNG veri URL'i alınır.
+ * Offscreen thumbnail generator (docs/35 §3.8 family 1, docs/14 §3.17.2 step 13): a separate small WebGL
+ * context (256 px, transparent background), fixed daylight and angle. Until the mesh is ready (shader
+ * compilation) `capture` returns null; once ready, a single frame is drawn and a PNG data URL is taken.
  */
 export class ThumbRenderer implements ThumbRendererLike {
   private readonly engine: Engine;
@@ -27,7 +27,7 @@ export class ThumbRenderer implements ThumbRendererLike {
   private current: { key: string; mesh: Mesh } | null = null;
   private readonly material: StandardMaterial;
 
-  /** WebGL yoksa null. */
+  /** null if there is no WebGL. */
   static tryCreate(px = THUMB_PX): ThumbRenderer | null {
     try {
       return new ThumbRenderer(px);

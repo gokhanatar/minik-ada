@@ -9,8 +9,8 @@
   import IconButton from "./IconButton.svelte";
 
   /**
-   * Kur alt sayfası (plan §5.3, docs/35 §3.15): yarım / tam / kapalı; tutamağa dokunmak
-   * sırayla döndürür (sürükleme de çalışır, docs/44 §3.5). Arkası karartılmaz.
+   * Build bottom sheet (plan §5.3, docs/35 §3.15): half / full / closed; tapping the handle cycles through
+   * them in order (dragging works too, docs/44 §3.5). The background is not dimmed.
    */
   const m = useModel();
   const cat = m.deps.catalog;
@@ -21,7 +21,7 @@
   let moved = false;
   let sheetEl: HTMLElement | undefined = $state();
 
-  /** Yaratımlar ve planlar katalogda değil kayıttadır: raf, oyuncunun yaptığı bir şey olunca belirir. */
+  /** Creations and Blueprints live in the save, not the catalog: the shelf appears once the player has made something. */
   const CREATIONS: CatalogCategory = { id: "creations", icon: "cat.creations", labelKey: "ui.icon.cat.creations" };
   const PLANS: CatalogCategory = { id: "plans", icon: "cat.plans", labelKey: "ui.icon.cat.plans" };
 
@@ -32,7 +32,7 @@
   ]);
   const shelf = $derived(m.category === "creations" || m.category === "plans" ? m.category : null);
   const active = $derived(filtersActive(m.filters));
-  // Seçenekler (`variantOf`) ana ızgarada değil, ailenin karosuna dokununca açılan şeritte görünür.
+  // Variants (`variantOf`) do not appear in the main grid but in a strip that opens when the family's tile is tapped.
   const families = $derived(affordableFamiliesFirst(sortFamilies(filterFamilies(groupVariants(cat.items.filter((i) => i.category === m.category)), m.filters, m.flags))));
   let openHead = $state<string | null>(null);
   const strip = $derived(families.find((f) => f.head.ref === openHead) ?? null);
@@ -40,7 +40,7 @@
     void m.category;
     openHead = null;
   });
-  // Şerit kapanınca (başka aile, kapat düğmesi, kategori, sayfa) açılmış ve görülmüş seçeneklerin "yeni" noktası söner.
+  // When the strip closes (another family, close button, category, page), the "new" dot of opened and seen variants goes out.
   $effect(() => {
     const opts = strip?.options ?? [];
     return () => {
@@ -57,7 +57,7 @@
     return m.deps.i18n.sort(list, (f) => m.deps.i18n.t(f.head.nameKey));
   }
 
-  /** Eli yetenler önde (sıra bozulmaz): yeni oyuncunun ilk dokunduğu karo kurulabilir olsun. */
+  /** Affordable ones first (stable order): the first tile a new player taps should be buildable. */
   function affordableFirst(list: CatalogItem[]): CatalogItem[] {
     const ok = (i: CatalogItem) => (m.flags.statuses[i.ref]?.phase === "locked" ? 2 : costView(i, m.balances, cat).affordable ? 0 : 1);
     return list.map((i, ix) => ({ i, ix, k: ok(i) })).sort((a, b) => a.k - b.k || a.ix - b.ix).map((x) => x.i);
@@ -132,7 +132,7 @@
         {/each}
       </div>
     </div>
-    <!-- Süzgeçler yalnızca tam sayfada (ya da süzgeç açıkken): yarım sayfa oyun alanını kapamasın. -->
+    <!-- Filters only on the full sheet (or while the filter is open): the half sheet must not cover the play area. -->
     {#if shelf === null && (m.sheet === "full" || active)}<CatalogFilters />{/if}
     <div class="body">
       {#if shelf === "creations"}

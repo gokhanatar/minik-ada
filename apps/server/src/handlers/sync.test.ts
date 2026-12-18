@@ -54,7 +54,7 @@ describe("syncBegin", () => {
     expect(first).toMatchObject({ ok: true, value: { decision: "first", ticket: { uploadPath: storagePaths.incoming(PLAYER_A, DEVICE_1, 1), checksum: toHex(sha256(saveBytes(t, { deviceId: DEVICE_1, seq: 1 }))), maxBytes: LIMITS.saveMaxBytes }, downloadPath: null, server: null } });
     await onSaveUploaded(t.env, await upload(t, { deviceId: DEVICE_1, seq: 1 }));
     let n = 0;
-    // Her yanit tel sozlesmesini (istemci ve sahte sunucuyla ortak sema) saglamali.
+    // Every response must satisfy the wire contract (a schema shared with the client and the fake server).
     const d = async (vv: Record<string, number>, seq = 1, extra: { appContentVersion?: string } = {}) => {
       const r = await syncBegin(t.env, caller(UID, PLAYER_A), beginReq({ requestId: `r000b${++n}xx`, deviceId: DEVICE_2, platform: "android", seq, vv, ...extra }));
       if (!r.ok) throw new Error(r.code);
@@ -185,7 +185,7 @@ describe("anlik goruntu yayini", () => {
     t.clock.advance(11 * MS.min);
     await onSaveUploaded(t.env, await upload(t, { deviceId: DEVICE_1, seq: 3 }));
     expect((await t.db.get<IslandMetaDoc>(`islands/${PLAYER_A}`))?.snapshotVer).toBe(2);
-    // Son onayli + 1 onceki saklanir.
+    // The last approved + 1 previous are kept.
     t.clock.advance(11 * MS.min);
     await onSaveUploaded(t.env, await upload(t, { deviceId: DEVICE_1, seq: 4 }));
     const kept = (await t.blobs.list(`snapshots/${PLAYER_A}/`)).map((f) => f.path);

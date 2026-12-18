@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kemerli metal bahçe kapısı (1 kenar): ferforje çitle aynı iğ çubuklar, üstte yarım kemer, tepede yaldız top.
+// Arched metal garden gate (1 edge): the same spindle bars as the
+// wrought-iron fence, a half arch on top, a gilded ball at the peak.
 export default defineRecipe({
   id: "deco.fence.iron_gate_01",
   kitVer: 1,

@@ -2,36 +2,36 @@ import type { Achievement, Collection, SaveRoot } from "@minik/schema";
 import type { ContentLookup } from "../../ports";
 
 /**
- * Ada Defteri okuma yardımcıları ve seçiciler (docs/26 §3.1-3.6). Saf; RNG ve saat kullanmaz
- * (docs/26 §6.5 kumar denetimi). UI yalnızca bu seçicileri okur.
+ * Island Notebook read helpers and selectors (docs/26 §3.1-3.6). Pure; uses no RNG or clock
+ * (docs/26 §6.5 gambling check). The UI reads only these selectors.
  */
 
 export type CollectionDef = Pick<Collection, "id" | "kind" | "entries" | "rewards" | "frozen"> & { dynamic?: "player_creations"; deprecated?: boolean };
 export type AchievementDef = Pick<Achievement, "id" | "counter" | "tiers">;
 type CollectionState = SaveRoot["collections"];
 
-/** Liste verebilen içerik (ContentDb yapısal olarak uyar). */
+/** Content that can list (ContentDb fits structurally). */
 export interface ContentCatalog extends ContentLookup {
   withPrefix(prefix: string): string[];
 }
 
-/** Hedef türü -> "farklı" sayımda bakılan girdi öneki (docs/26 §3.6). */
+/** Target type -> entry prefix checked for "distinct" counts (docs/26 §3.6). */
 export const DISTINCT_PREFIX: Readonly<Record<string, string>> = { place: "deco", craft: "rcp", build: "bld", discovery_find: "item.disc" };
 /**
- * "Farklı" sayılan ama içerik kimliği olmayan anahtarlar (fotoğraf konusu, kıyafet yuvası, davranış,
- * parça türü, çizim): `collections.seen[tür]` kümesinde tutulur. `creation_finish` + farklı = bitirilen
- * yaratımlarda kullanılan farklı parça türü sayısı (Parça Ustası).
+ * Keys counted as "distinct" that are not content IDs (photo subject, outfit slot, behavior,
+ * part type, drawing): kept in the `collections.seen[type]` set. `creation_finish` + distinct = number of distinct
+ * part types used in finished creations (Part Master).
  */
 export const SEEN_SETS = ["creation_finish", "photo_take", "outfit_change", "behavior_attach", "drawing_make"] as const;
-/** Olayla artan ("kaç kez") sayaçlar; tepki kuralı bunları sayar. `creation_finish` portfolyodan, `unlock_parcel` adadan okunur. */
+/** Event-driven ("how many times") counters; the reaction rule counts these. `creation_finish` is read from the portfolio, `unlock_parcel` from the island. */
 export const EVENT_COUNTERS = ["npc_request_done", "creation_finish", "blueprint_save", "unlock_parcel"] as const;
-/** Bugün sayacı üretilebilen (tür, farklı) çiftleri; doğrulayıcı ve seçici aynı tabloyu kullanır. */
+/** (type, distinct) pairs whose counter can be produced today; the validator and the selector use the same table. */
 export const SUPPORTED_COUNTERS: ReadonlySet<string> = new Set([
   ...Object.keys(DISTINCT_PREFIX).map((t) => `${t}:true`),
   ...SEEN_SETS.map((t) => `${t}:true`),
   ...EVENT_COUNTERS.map((t) => `${t}:false`),
 ]);
-/** Portfolyo kilometre damgaları (docs/26 §3.5; ödülsüz). */
+/** Portfolio milestone stamps (docs/26 §3.5; no reward). */
 export const PORTFOLIO_STAMPS = [1, 5, 10, 25, 50] as const;
 
 export interface CollectionView {
@@ -43,7 +43,7 @@ export interface CollectionView {
   portfolio: CollectionState["portfolio"];
 }
 
-/** Dal varsayılanlarla (boş `{}` yeni oyundur). */
+/** Branch with defaults (an empty `{}` is a new game). */
 export function stateOf(root: SaveRoot): CollectionView {
   const c = root.collections;
   return { found: c.found ?? [], pagesClaimed: c.pagesClaimed ?? [], achievements: c.achievements ?? {}, counters: c.counters ?? {}, seen: c.seen ?? {}, portfolio: c.portfolio };
@@ -68,7 +68,7 @@ export function foundIds(root: SaveRoot): Set<string> {
   return out;
 }
 
-/** Yuvaya bağlı kimlikler: kaldırılmış girdinin yuvası `remapTo` zincirine bağlanır (docs/26 §3.8). */
+/** Slot-bound IDs: a removed entry's slot is bound to its `remapTo` chain (docs/26 §3.8). */
 function slotIds(content: ContentLookup, id: string): string[] | undefined {
   const out: string[] = [];
   let cur: string | undefined = id;
@@ -82,15 +82,15 @@ function slotIds(content: ContentLookup, id: string): string[] | undefined {
 }
 
 export interface PageProgress {
-  /** İşlenmiş yuva sayısı. */
+  /** Number of marked slots. */
   found: number;
-  /** Sayılan yuva sayısı (içerikte olmayan yuva gizlenir ve sayılmaz, docs/26 §5). */
+  /** Number of counted slots (a slot not in content is hidden and not counted, docs/26 §5). */
   total: number;
   complete: boolean;
   claimed: boolean;
-  /** Ödül şeridi canlı mı: tamam, alınmamış, taslak değil. */
+  /** Whether the reward ribbon is live: complete, unclaimed, not a draft. */
   claimable: boolean;
-  /** Yuva başına işlenmiş mi (çıkartma renkli / silüet). */
+  /** Whether each slot is marked (sticker in color / silhouette). */
   slots: { ref: string; found: boolean }[];
 }
 
@@ -114,7 +114,7 @@ export function pageProgress(root: SaveRoot, content: ContentLookup, pageId: str
   return { found: n, total: slots.length, complete, claimed, claimable: complete && !claimed && def.frozen, slots };
 }
 
-/** Alınmış sayfaların girdileri: bu girdilerin işareti geri alda silinmez (tamamlanan sayfa tamamlanmış kalır). */
+/** Entries of claimed pages: their marks are not removed on undo (a completed page stays completed). */
 export function lockedEntries(root: SaveRoot, content: ContentLookup): Set<string> {
   const out = new Set<string>();
   for (const ix of stateOf(root).pagesClaimed) {
@@ -126,11 +126,11 @@ export function lockedEntries(root: SaveRoot, content: ContentLookup): Set<strin
 
 export interface AchievementProgress {
   count: number;
-  /** Alınmış kademe (0..3). */
+  /** Claimed tier (0..3). */
   claimed: number;
-  /** Eşiğine ulaşılmış kademe (0..3). */
+  /** Tier whose threshold was reached (0..3). */
   reached: number;
-  /** Sonraki eşik; hepsi tamamsa undefined. */
+  /** Next threshold; undefined if all are complete. */
   next: number | undefined;
 }
 
@@ -147,7 +147,7 @@ export function achievementCount(root: SaveRoot, content: ContentLookup, def: Ac
     return n;
   }
   if (distinct) return (SEEN_SETS as readonly string[]).includes(type) ? stateOf(root).seen[type]?.length ?? 0 : 0;
-  // Yaratım sayacı portfolyodadır; silinen yaratım sayacı düşürmez (docs/26 §3.5). Parsel sayısı adanın kendisidir (geriye dönük adil).
+  // The creation counter lives in the portfolio; a deleted creation does not decrement it (docs/26 §3.5). The parcel count is the island itself (retroactively fair).
   if (type === "creation_finish") return stateOf(root).portfolio?.finished ?? 0;
   if (type === "unlock_parcel") return root.islands[0]?.parcels.length ?? 0;
   return stateOf(root).counters[type] ?? 0;
@@ -164,15 +164,15 @@ export function achievementProgress(root: SaveRoot, content: ContentLookup, achI
 }
 
 export interface LedgerBadge {
-  /** Defter düğmesindeki tek nokta (docs/26 §3.1: nokta enflasyonu yok). */
+  /** The single dot on the Notebook button (docs/26 §3.1: no dot inflation). */
   dot: boolean;
-  /** Alınmayı bekleyen sayfa ödülü sayısı. */
+  /** Number of page rewards waiting to be claimed. */
   pages: number;
-  /** Alınmayı bekleyen başarım kademesi sayısı. */
+  /** Number of achievement tiers waiting to be claimed. */
   achievements: number;
 }
 
-/** Defter rozetinin tek kaynağı: alınabilir sayfa + alınabilir başarım kademesi. */
+/** Single source for the Notebook badge: claimable pages + claimable achievement tiers. */
 export function ledgerBadge(root: SaveRoot, content: ContentCatalog): LedgerBadge {
   const found = foundIds(root);
   let pages = 0;
@@ -185,7 +185,7 @@ export function ledgerBadge(root: SaveRoot, content: ContentCatalog): LedgerBadg
   return { dot: pages + achievements > 0, pages, achievements };
 }
 
-/** Kapak sayfası halkası: kategori başına işlenmiş / toplam yuva (taslaklar dahil). */
+/** Cover page ring: marked / total slots per category (drafts included). */
 export function categoryRings(root: SaveRoot, content: ContentCatalog): Record<string, { found: number; total: number }> {
   const found = foundIds(root);
   const out: Record<string, { found: number; total: number }> = {};
@@ -200,7 +200,7 @@ export function categoryRings(root: SaveRoot, content: ContentCatalog): Record<s
   return out;
 }
 
-/** Yaratımlar portfolyosu (docs/26 §3.5): başvurular, toplam tamamlanan ve ulaşılan damgalar. */
+/** Creations portfolio (docs/26 §3.5): references, total completed and stamps reached. */
 export function portfolio(root: SaveRoot): { uids: number[]; finished: number; stamps: number[] } {
   const p = stateOf(root).portfolio;
   const finished = p?.finished ?? 0;

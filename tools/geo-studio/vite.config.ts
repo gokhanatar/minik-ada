@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 
 const OUT_DIR = fileURLToPath(new URL("./out", import.meta.url));
 
-// Geliştirme sunucusunda temas sayfası PNG'sini diske yazan uç (tools/geo-studio/out/).
+// Dev server endpoint that writes the contact sheet PNG to disk (tools/geo-studio/out/).
 function saveEndpoint(): Plugin {
   return {
     name: "geo-studio-save",

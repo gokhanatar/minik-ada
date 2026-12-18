@@ -1,11 +1,11 @@
-// Malzeme rozeti (docs/35 §3.14 #182 Malzemeler)
+// Materials badge (docs/35 §3.14 #182 Materials)
 import { clay, part, shiftRecipe } from "../grammar/motifs.ts";
 import { capsule, disc, leaf, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
 const hop = (d: number) => [{ t: 0 }, { t: d, e: "out" as const }, { t: d + 0.18, y: -4, e: "in" as const }, { t: d + 0.36 }, { t: 1 }];
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.cat.materials",

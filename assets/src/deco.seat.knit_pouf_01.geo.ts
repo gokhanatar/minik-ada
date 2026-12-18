@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Örgü puf: yüksekçe tombul silindir, dilim dilim örgü çizgileri, tepede düğme.
+// Knit pouf: fairly tall chubby cylinder with segmented knit lines and a button on top.
 export default defineRecipe({
   id: "deco.seat.knit_pouf_01",
   kitVer: 1,

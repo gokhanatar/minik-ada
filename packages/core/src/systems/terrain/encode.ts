@@ -13,11 +13,11 @@ import {
 } from "../../shared/terrain";
 
 /**
- * Arazi kodlama/çözme (docs/47 §4.2.6). Biçimin kendisi `shared/terrain.ts` içindedir
- * (yerleştirme doğrulayıcı da okur); burada komutların kullandığı yazma kopyası durur.
+ * Terrain encoding/decoding (docs/47 §4.2.6). The format itself lives in `shared/terrain.ts`
+ * (the placement validator reads it too); this holds the write-side copy used by commands.
  *
- * Gidiş-dönüş bayt-eşittir: dokunulmayan chunk nesnesi aynen kalır, dokunulan chunk
- * belirleyici olarak yeniden kodlanır, varsayılana dönen chunk kayıttan düşer.
+ * The round trip is byte-identical: an untouched chunk object stays as is, a touched chunk
+ * is re-encoded deterministically, a chunk that returns to the default drops out of the save.
  */
 
 export {
@@ -41,14 +41,14 @@ interface Work {
   ramp: Uint8Array;
 }
 
-/** Önceki chunk değeri (null = chunk yoktu); ters komut bunu aynen geri yazar. */
+/** Previous chunk value (null = there was no chunk); the inverse command writes it back as is. */
 export interface ChunkBefore {
   px: number;
   pz: number;
   chunk: TerrainChunk | null;
 }
 
-/** Yazma sırasında kopyalanan (copy-on-write) arazi görünümü. */
+/** Terrain view copied during writes (copy-on-write). */
 export class TerrainEdit implements TerrainRead {
   private readonly base: TerrainRead;
   private readonly existing = new Map<string, TerrainChunk>();
@@ -114,7 +114,7 @@ export class TerrainEdit implements TerrainRead {
     w.ramp[i] = r;
   }
 
-  /** Yeni `terrain` dizisi + değişen chunk'ların önceki değerleri. */
+  /** New `terrain` array + previous values of the changed chunks. */
   commit(): { terrain: TerrainChunk[]; before: ChunkBefore[] } {
     const writes: Array<{ px: number; pz: number; chunk: TerrainChunk | null }> = [];
     const before: ChunkBefore[] = [];
@@ -144,8 +144,8 @@ function cmpKey(a: string, b: string): number {
 }
 
 /**
- * Chunk'ları yerinde değiştirir/çıkarır; yeni chunk (px, pz) sırasındaki yerine girer.
- * Ters komut aynı fonksiyonla önceki değerleri geri yazar.
+ * Replaces/removes chunks in place; a new chunk goes into its place in (px, pz) order.
+ * The inverse command writes the previous values back with the same function.
  */
 export function writeChunks(terrain: readonly TerrainChunk[], writes: readonly { px: number; pz: number; chunk: TerrainChunk | null }[]): TerrainChunk[] {
   let out = [...terrain];

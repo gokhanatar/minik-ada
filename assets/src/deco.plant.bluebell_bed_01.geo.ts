@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çan çiçeği öbeği: kavisli saplardan sarkan küçük mavi çanlar, şerit yapraklar.
+// Bluebell clump: small blue bells hanging from curved stems, strap leaves.
 export default defineRecipe({
   id: "deco.plant.bluebell_bed_01",
   kitVer: 1,

@@ -7,7 +7,7 @@ import type { Mesh as GeoMesh } from "@minik/geo";
 import { M_PER_U, type TransformU } from "./coords";
 import { flippedIndices } from "./merge";
 
-/** Tekil geo mesh -> Babylon mesh (sol el sarımı; bkz. merge.ts). Dönüşüm düğümde tutulur. */
+/** Single geo mesh -> Babylon mesh (left-handed winding; see merge.ts). The transform is kept on the node. */
 export function geoToBabylon(name: string, geo: GeoMesh, scene: Scene, material: Material | null): Mesh {
   const m = new Mesh(name, scene);
   setGeo(m, geo);
@@ -23,11 +23,11 @@ export function setGeo(m: Mesh, geo: GeoMesh): void {
   m.setIndices(flippedIndices(geo), null, false);
 }
 
-/** Core dönüşümü (U, derece, çeyrek ölçek) -> düğüm. Babylon sol el `rotation.y` core yaw ile aynı yönde. */
+/** Core transform (U, degrees, quarter-unit scale) -> node. Babylon's left-handed `rotation.y` turns the same way as core yaw. */
 export function applyNodeTransform(node: TransformNode, t: TransformU, extra?: { dx?: number; dy?: number; sy?: number; s?: number }): void {
   const yaw = (t.yaw * Math.PI) / 180;
   const dx = extra?.dx ?? 0;
-  // Ek öteleme yerel x boyunca (yan sarsıntı), dünyaya yaw ile döner.
+  // The extra offset is along local x (side shake) and is rotated into the world by yaw.
   node.position.set(t.pos[0] * M_PER_U + dx * Math.cos(yaw), t.pos[1] * M_PER_U + (extra?.dy ?? 0), t.pos[2] * M_PER_U - dx * Math.sin(yaw));
   node.rotation.set(0, yaw, 0);
   const s = extra?.s ?? 1;

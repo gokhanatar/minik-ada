@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Balina heykeli: dalga kaidesinden sıçrayan tombul balina, kalkık kuyruk, tepede su fıskiyesi.
+// Whale statue: chubby whale leaping from a wave plinth, raised tail, water spout on top.
 export default defineRecipe({
   id: "deco.statue.whale_statue_01",
   kitVer: 1,

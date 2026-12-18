@@ -6,27 +6,27 @@ import { genericJoin } from "./join-generic";
 import { meshCacheKey, MeshCache } from "./mesh-cache";
 
 /**
- * Tanım -> görünür mesh. Render varlık yolunu bilmez: reçeteler `RecipeSource` ile enjekte
- * edilir (oyunda `assets/src/*.geo.ts` derleme zamanında toplanır). Reçetesi olmayan tanım
- * yumuşak kutu yer tutucusuyla çizilir (docs/00 §7.7 "yer tutucu = kutu silüeti").
+ * Definition -> visible mesh. Render does not know the asset path: recipes are injected via
+ * `RecipeSource` (in the game, `assets/src/*.geo.ts` are collected at build time). A definition
+ * without a recipe is drawn with a soft box placeholder (docs/00 §7.7 "placeholder = box silhouette").
  */
 
 export interface RecipeSource {
   recipe(id: string): Recipe | undefined;
-  /** Uzantı: yaratım ref'leri (`-<id>`) pişmiş mesh'e çözülür (render/creation). */
+  /** Extension: creation refs (`-<id>`) resolve to baked meshes (render/creation). */
   creations?: CreationSource | null;
 }
 
-/** Yaratım ref'i: ada nesne kaydında `ref = -creationId`, dizgede `-<id>`. */
+/** Creation ref: `ref = -creationId` in the island object record, `-<id>` as a string. */
 export const CREATION_REF_RE = /^-\d+$/;
 export const isCreationRef = (ref: string): boolean => CREATION_REF_RE.test(ref);
 
-/** Pişmiş yaratım kaynağı (yaratım pivotuna göre, m). Pişirme bitmemişse undefined. */
+/** Baked creation source (relative to the creation pivot, m). undefined if baking has not finished. */
 export interface CreationSource {
   creationMesh(ref: string, detail: Detail): GeoMesh | undefined;
 }
 
-/** Ada nesne kaydının ref dizgesi: içerik kimliği ya da `-<id>` (yaratım). */
+/** Ref string of an island object record: a content ID or `-<id>` (creation). */
 export function tupleRef(root: { idTable: readonly string[] }, t: readonly number[]): string | undefined {
   const ix = t[1]!;
   return ix < 0 ? String(ix) : root.idTable[ix];
@@ -43,7 +43,7 @@ interface VisualDef {
   specializations?: { key: string; geoParams?: Record<string, number> }[];
 }
 
-/** Binanın gerçek görünümü: seviye (1..) ve uzmanlık anahtarı; kayıttaki `BuildingState`ten gelir. */
+/** The building's actual look: level (1..) and specialty key; comes from `BuildingState` in the save. */
 export interface BuildingLook {
   level: number;
   spec?: string | undefined;
@@ -52,7 +52,7 @@ export interface BuildingLook {
 export interface Visual {
   recipeId: string | null;
   params: Record<string, number>;
-  /** Yer tutucu kutu (U): reçete yoksa. */
+  /** Placeholder box (U): when there is no recipe. */
   bounds: { min: number[]; size: number[] } | null;
 }
 
@@ -60,7 +60,7 @@ export function resolveVisual(content: ContentLookup, ref: string, look?: Buildi
   const def = content.get<VisualDef>(ref);
   if (!def) return null;
   const levels = def.levels;
-  // Bina: kurulu seviyenin geo'su (+ uzmanlığın geo parametreleri); seviyede geo yoksa 1. seviyeninki.
+  // Building: the geo of the built level (+ the specialty's geo parameters); if the level has no geo, level 1's.
   const lv = levels && levels.length > 0 ? levels[Math.min(Math.max(look?.level ?? 1, 1), levels.length) - 1] : undefined;
   const geo = def.geo ?? lv?.geo ?? levels?.[0]?.geo;
   const vb = def.spatial?.visualBounds ?? lv?.spatial?.visualBounds ?? levels?.[0]?.spatial?.visualBounds ?? null;
@@ -77,7 +77,7 @@ export function placeholderMesh(bounds: { min: number[]; size: number[] } | null
   return stand(paint(roundedBox([w, h, d], Math.min(w, h, d) * 0.2, { detail: 2 }), toneColor("pebble", 2)), [cx, 0, cz]);
 }
 
-/** Tanım + ayrıntı -> önbellekli mesh. Parametreler reçete varsayılanlarına çözülür (anahtar kararlı). */
+/** Definition + detail -> cached mesh. Parameters resolve to the recipe defaults (stable key). */
 export class VisualLibrary {
   readonly cache = new MeshCache<GeoMesh>(1024);
   private readonly visuals = new Map<string, Visual | null>();
@@ -104,14 +104,14 @@ export class VisualLibrary {
     return v;
   }
 
-  /** Reçete bu parametreyi tanıyor mu (ör. otomatik köşe birleşimi `join`). */
+  /** Whether the recipe knows this parameter (e.g. `join` for automatic corner joining). */
   hasParam(ref: string, name: string): boolean {
     const v = this.visual(ref);
     const recipe = v?.recipeId ? this.recipes.recipe(v.recipeId) : undefined;
     return !!recipe && name in recipe.params;
   }
 
-  /** `extra`: türetilmiş görünüm parametreleri (birleşim şekli); reçetede olmayan anahtar yok sayılır. */
+  /** `extra`: derived view parameters (join shape); keys unknown to the recipe are ignored. */
   mesh(ref: string, detail: Detail, extra?: Readonly<Record<string, number>>, look?: BuildingLook): GeoMesh {
     if (isCreationRef(ref)) return this.creations?.creationMesh(ref, detail) ?? this.cache.get(meshCacheKey("placeholder:creation", undefined, 2), () => placeholderMesh(null));
     const v = this.visual(ref, look);
@@ -132,11 +132,11 @@ export class VisualLibrary {
     });
   }
 
-  /** Otomatik birleşim şekli (docs/16 §3.6): reçetenin `join` parametresi, kollar hücre merkezine oturtulmuş. */
+  /** Automatic join shape (docs/16 §3.6): the recipe's `join` parameter, with arms set at the cell center. */
   joinMesh(ref: string, detail: Detail, shape: JoinShape, halfLenM: number): GeoMesh {
     if (shape === JOIN_SINGLE) return this.mesh(ref, detail);
     if (!this.hasParam(ref, JOIN_PARAM)) {
-      // Reçetesi `join` bilmeyen aile: şekil düz parçadan türetilir.
+      // Family whose recipe does not know `join`: the shape is derived from the straight piece.
       return this.cache.get(meshCacheKey(`gjoin:${ref}`, { shape, half: Math.round(halfLenM * 1000) }, detail), () => {
         const m = genericJoin(this.mesh(ref, detail), shape);
         const [dx, dz] = joinOffset(shape, bounds(m), halfLenM);

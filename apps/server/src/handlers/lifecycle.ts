@@ -9,15 +9,15 @@ import { bandOf, idempotent, isRequestId, paths, rateLimit, requireProfile, stor
 const reqPath = (id: string) => `deletionRequests/${id}`;
 
 /**
- * `deletionRequests/{id}` olusturma tetikleyicisi. Istemci yalnizca `requested` + `immediate:false` yazabilir
- * (kural); burada sahiplik dogrulanir, 30 gunluk geri alma penceresi hesaplanir ve icerik HEMEN gizlenir.
+ * Creation trigger for `deletionRequests/{id}`. The client may write only `requested` + `immediate:false`
+ * (rule); here ownership is verified, the 30-day undo window is computed and the content is hidden IMMEDIATELY.
  */
 export async function onDeletionRequested(env: Env, requestId: string): Promise<Res<{ executeAfter: number }>> {
   const { db, clock } = env.deps;
   const r = await db.get<DeletionRequestDoc>(reqPath(requestId));
   if (!r || r.state !== "requested") return fail("invalid");
-  // Cagrilabilir islem (`accountDelete`) belgeyi olusturup kendisi isler; Firestore tetikleyicisi ayni belgeyi ikinci kez
-  // isleyip pencereyi/hiz sinirini yeniden harcamaz.
+  // The callable (`accountDelete`) creates the document and processes it itself; the Firestore trigger does not process the same document a second time
+  // and does not spend the window/rate limit again.
   if (r.executeAfter !== undefined) return ok({ executeAfter: r.executeAfter });
   const reject = async (code: string): Promise<Res<{ executeAfter: number }>> => {
     await db.delete(reqPath(requestId));
@@ -35,7 +35,7 @@ export async function onDeletionRequested(env: Env, requestId: string): Promise<
   return ok({ executeAfter });
 }
 
-/** E-posta onayi baglantisindan: 30 gun penceresinden feragat, en gec 72 saat (docs/33 s3.12). */
+/** From the email confirmation link: waiver of the 30-day window, within 72 hours at the latest (docs/33 s3.12). */
 export async function deletionExpedite(env: Env, input: { requestId: string; uid: string }): Promise<Res<{ executeAfter: number }>> {
   const { db, clock } = env.deps;
   const r = await db.get<DeletionRequestDoc>(reqPath(input.requestId));
@@ -46,7 +46,7 @@ export async function deletionExpedite(env: Env, input: { requestId: string; uid
   return ok({ executeAfter });
 }
 
-/** Geri alma penceresi icinde iptal: profil yeniden gorunur olur (ada, sonraki yayinla yeniden onaylanir). */
+/** Cancellation within the undo window: the profile becomes visible again (the island is re-approved with the next publish). */
 export async function deletionCancel(env: Env, caller: Caller, requestId: string): Promise<Res<void>> {
   const { db, clock } = env.deps;
   if (!caller.appCheck) return fail("app_check_required");
@@ -69,7 +69,7 @@ async function resolveTargets(env: Env, uid: string, scope: DeletionScope, playe
   return [playerId];
 }
 
-/** Silme beklerken profil baskalarina gorunmez (cocuk korumasi: gorunurluk hemen kapanir). */
+/** While deletion is pending, the profile is invisible to others (child protection: visibility is turned off immediately). */
 async function hide(env: Env, pid: string, hidden: boolean): Promise<void> {
   const { db } = env.deps;
   const p = await db.get<PlayerDoc>(paths.player(pid));
@@ -79,21 +79,21 @@ async function hide(env: Env, pid: string, hidden: boolean): Promise<void> {
   if (hidden && (await db.get(paths.island(pid)))) await db.update(paths.island(pid), { status: "hidden", visibility: "private" });
 }
 
-/** Tek bir profilin tum verisini `COLLECTION_POLICY` bildirimine gore siler. */
+/** Deletes all data of a single profile according to the `COLLECTION_POLICY` manifest. */
 export async function purgePlayer(env: Env, pid: string, uid: string): Promise<{ docs: number; blobs: number }> {
   const { db, blobs } = env.deps;
   let docs = 0;
   let nBlobs = 0;
-  // Dosya onekleri belge silinmeden ONCE toplanir (belgeler silinince plan/vitrin kimlikleri kaybolur; dosyalar yetim kalirdi).
+  // File prefixes are collected BEFORE the documents are deleted (once documents are deleted the blueprint/showcase IDs are lost and the files would be orphaned).
   const plans = await db.query<PublishedPlanDoc>("publishedBlueprints", [{ field: "ownerId", op: "==", value: pid }]);
   const entries = await db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "ownerId", op: "==", value: pid }]);
   const prefixes = [...plans.map((pl) => `plans/${pl.id}/`), ...entries.map((e) => `showcase/${e.id}/`), ...playerBlobPrefixes(pid)];
-  // Baskalarinin vitrin ogelerine biraktigi cikartmalar (alt koleksiyon `stickers`): oyuncuyla birlikte gider.
+  // Stickers left on others' showcase items (subcollection `stickers`): they go with the player.
   for (const st of await db.queryGroup("stickers", [{ field: "fromPlayerId", op: "==", value: pid }])) {
     await db.delete(st.path);
     docs++;
   }
-  // Karsi taraftaki arkadaslik ve engel girisleri: arkadaslik bitince aninda (docs/33 s4).
+  // Friendship and block entries on the other side: immediately when the friendship ends (docs/33 s4).
   for (const f of await db.query(`players/${pid}/friends`)) {
     await db.delete(paths.friend(f.id, pid));
     await db.delete(paths.block(f.id, pid));
@@ -105,9 +105,9 @@ export async function purgePlayer(env: Env, pid: string, uid: string): Promise<{
       for (const f of pol.fields) for (const d of await db.query(col, [{ field: f, op: "==", value: pid }])) docs += await db.deleteTree(`${col}/${d.id}`);
     }
   }
-  // Satin alma kayitlari yasal olarak saklanir; kimlik alani bosaltilir.
+  // Purchase records are retained for legal reasons; the identity field is cleared.
   for (const d of await db.query("purchases", [{ field: "playerId", op: "==", value: pid }])) await db.update(`purchases/${d.id}`, { playerId: "" });
-  // Moderasyon kuyrugunda sahibin kimligi anonimlesir.
+  // In the moderation queue the owner's identity is anonymized.
   for (const d of await db.query("moderationQueue", [{ field: "ownerId", op: "==", value: pid }])) await db.update(`moderationQueue/${d.id}`, { ownerId: "" });
   for (const d of await db.query("appeals", [{ field: "ownerId", op: "==", value: pid }])) await db.update(`appeals/${d.id}`, { ownerId: "" });
   for (const prefix of prefixes) {
@@ -116,12 +116,12 @@ export async function purgePlayer(env: Env, pid: string, uid: string): Promise<{
       nBlobs++;
     }
   }
-  // Onay kaydi hesap altindadir.
+  // The consent record is under the account.
   docs += await db.deleteTree(paths.consent(uid, pid));
   return { docs, blobs: nBlobs };
 }
 
-/** Zamanlanmis `processDeletions`: suresi dolan silme istekleri. Tekrar calistirilabilir (idempotent). */
+/** Scheduled `processDeletions`: deletion requests whose window has expired. Re-runnable (idempotent). */
 export async function processDeletions(env: Env): Promise<number> {
   const { db, blobs, clock, log } = env.deps;
   const due = await db.query<DeletionRequestDoc>("deletionRequests", [
@@ -147,7 +147,7 @@ export async function processDeletions(env: Env): Promise<number> {
   return done;
 }
 
-/** Profilin sunucudaki verisinin sayilari (inceleme ozeti ve indirme dokumu ortak kullanir). Baskasinin verisi icermez. */
+/** Counts of the profile's data on the server (shared by the review summary and the download dump). Contains no one else's data. */
 async function countsOf(env: Env, pid: string): Promise<DataSummaryResponse["counts"]> {
   const { db, blobs } = env.deps;
   const n = async (col: string, field: string, extra: Array<{ field: string; op: "=="; value: unknown }> = []): Promise<number> => (await db.query(col, [{ field, op: "==", value: pid }, ...extra], 1000)).length;
@@ -168,8 +168,8 @@ async function countsOf(env: Env, pid: string): Promise<DataSummaryResponse["cou
 }
 
 /**
- * Ebeveyn alani "veriyi incele" (docs/33 s3.12, uyum C-04): sunucudaki profilin ozeti. Onay geri cekilmis olsa bile calisir
- * (inceleme hakki onaya bagli degildir); yalnizca sahip. Baskalarinin verisi (arkadas kartlari, ziyaretci kimlikleri) yok.
+ * Parent area "review data" (docs/33 s3.12, compliance C-04): a summary of the profile on the server. Works even if consent was withdrawn
+ * (the right to review does not depend on consent); owner only. No one else's data (friend cards, visitor IDs).
  */
 export async function dataSummary(env: Env, caller: Caller, raw?: unknown): Promise<Res<DataSummaryResponse>> {
   const { db } = env.deps;
@@ -189,8 +189,8 @@ export async function dataSummary(env: Env, caller: Caller, raw?: unknown): Prom
 }
 
 /**
- * `exportData`: kullanici verisi indirme paketi (zip). Baskalarinin verisi icermez. Onay geri cekilmis olsa bile calisir
- * (erisim/tasinabilirlik hakki). Hiz siniri ayni `requestId` yeniden denemesinde harcanmaz.
+ * `exportData`: user data download package (zip). Contains no one else's data. Works even if consent was withdrawn
+ * (right of access/portability). The rate limit is not spent on a retry with the same `requestId`.
  */
 export async function exportData(env: Env, caller: Caller, raw: unknown): Promise<Res<ExportDataResponse>> {
   const { db, blobs, clock } = env.deps;
@@ -237,19 +237,19 @@ export interface CleanupReport {
 }
 
 /**
- * Zamanlanmis `cleanupDaily` (docs/40 s3.10, docs/33 s3.11 saklama tablosu, uyum U-03). Tablo ve sureler `RETENTION` / `DELETION`
- * sabitlerindedir; bu is BIRINCIL temizliktir, Firestore TTL alanlari (`expireAt`, `pure/retention.ts`) ve Storage yasam dongusu kurali
- * (`apps/server/storage-lifecycle.json`) yalnizca isin aksamasina karsi YEDEK aglardir (sure + `ttlGraceMs`). Tekrar calistirilabilir.
+ * Scheduled `cleanupDaily` (docs/40 s3.10, docs/33 s3.11 retention table, compliance U-03). The table and periods live in the `RETENTION` / `DELETION`
+ * constants; this job is the PRIMARY cleanup, while the Firestore TTL fields (`expireAt`, `pure/retention.ts`) and the Storage lifecycle rule
+ * (`apps/server/storage-lifecycle.json`) are only BACKUP nets in case the job fails (period + `ttlGraceMs`). Re-runnable.
  *
- * | Veri | Sure | Anahtar |
+ * | Data | Period | Key |
  * |---|---|---|
- * | ziyaret kayitlari | 30 gun | `visits.createdAtMs` |
- * | cikartmalar (+ gelen kutusu) | en cok 180 gun | `reactions.createdAtMs` |
- * | sikayetler | 1 yil | `reports.createdAtMs` |
- * | karar kayitlari (kuyruk, karar, itiraz, denetim gunlugu) | 1 yil | `decidedAt` / `at` / `createdAt` |
- * | vitrin ogesi + fotografi + tepkileri | hafta sonu + 52 hafta | `showcaseEntries.expireAt` |
- * | catisma yedekleri | 30 gun | blob yazilma zamani |
- * | silinen hesap/profil verisi | 30 gun geri alma + en gec 60 gun | `processDeletions` + yetim tarama |
+ * | visit records | 30 days | `visits.createdAtMs` |
+ * | stickers (+ inbox) | at most 180 days | `reactions.createdAtMs` |
+ * | reports | 1 year | `reports.createdAtMs` |
+ * | decision records (queue, decision, appeal, audit log) | 1 year | `decidedAt` / `at` / `createdAt` |
+ * | showcase item + photo + reactions | end of week + 52 weeks | `showcaseEntries.expireAt` |
+ * | conflict backups | 30 days | blob write time |
+ * | deleted account/profile data | 30-day undo + at most 60 days | `processDeletions` + orphan scan |
  */
 export async function runCleanup(env: Env): Promise<CleanupReport> {
   const { db, blobs, clock, log } = env.deps;
@@ -267,7 +267,7 @@ export async function runCleanup(env: Env): Promise<CleanupReport> {
     count(col, old.length);
   };
   await sweep("visits", "createdAtMs", now - RETENTION.visitsMs);
-  // Cikartma: gelen kutusu satiri (`players/{p}/inbox/{id}`) tepkiyle AYNI omurdedir; yetim kalmasin.
+  // Sticker: the inbox row (`players/{p}/inbox/{id}`) has the SAME lifetime as the reaction; it must not be orphaned.
   await sweep("reactions", "createdAtMs", now - RETENTION.reactionsMs, [], async (id, data) => {
     if (typeof data["toPlayerId"] === "string") await db.delete(`players/${data["toPlayerId"]}/inbox/${id}`);
   });
@@ -277,7 +277,7 @@ export async function runCleanup(env: Env): Promise<CleanupReport> {
   await sweep("rateLimits", "windowStart", now - MS.day);
   await sweep("reports", "createdAtMs", now - RETENTION.reportsMs);
   await sweep("deletionRequests", "doneAt", now - 90 * MS.day);
-  // Karar kayitlari 1 yil (docs/33 s3.11 "Sikayetler ve kararlar"): kuyruk (yalniz karara baglanmis), karar, itiraz (yalniz kapanmis), denetim gunlugu.
+  // Decision records 1 year (docs/33 s3.11 "Reports and decisions"): queue (only decided), decision, appeal (only closed), audit log.
   const recCut = now - RETENTION.moderationRecordsMs;
   await sweep("moderationQueue", "enqueuedAt", recCut, [{ field: "state", op: "==", value: "decided" }]);
   await sweep("moderationDecisions", "at", recCut);
@@ -285,21 +285,21 @@ export async function runCleanup(env: Env): Promise<CleanupReport> {
   for (const a of oldAppeals) if (a.data.status !== "open") await db.deleteTree(`appeals/${a.id}`);
   count("appeals", oldAppeals.filter((a) => a.data.status !== "open").length);
   await sweep("auditLog", "at", recCut);
-  // Vitrin: yayin haftasi + arsiv suresi dolan ogeler (belge + tepkiler + fotograf).
+  // Showcase: items whose publishing week + archive period has expired (document + reactions + photo).
   await sweep("showcaseEntries", "expireAt", now, [], async (id) => {
     await blobs.delete(storagePaths.showcasePhoto(id));
   });
-  // Bekleyen ebeveyn onayi suresi dolan istekler once `expired`, sonra silinir.
+  // Requests whose pending parental consent expired are first `expired`, then deleted.
   const pending = await db.query<{ expiresAt: number }>("friendRequests", [{ field: "expiresAt", op: "<", value: now }, { field: "state", op: "==", value: "pending_parent" }], 500);
   for (const d of pending) await db.update(`friendRequests/${d.id}`, { state: "expired" });
   rep.docs["friendRequests"] = pending.length;
   const gone = await db.query("friendRequests", [{ field: "expiresAt", op: "<", value: now - RETENTION.pendingMs }], 500);
   for (const d of gone) await db.delete(`friendRequests/${d.id}`);
-  // Uzun suredir kullanilmayan cihaz girisleri (180 gun).
+  // Device entries unused for a long time (180 days).
   const idle = await db.queryGroup("devices", [{ field: "lastSyncAt", op: "<", value: now - RETENTION.deviceIdleMs }], 500);
   for (const d of idle) await db.delete(d.path);
   rep.docs["devices"] = idle.length;
-  // Silme isi aksadiysa gorunur olsun: 60 gunu (yedekler dahil en gec silme, docs/33 s3.12) asan bekleyen istek.
+  // Make it visible if the deletion job stalls: a pending request older than 60 days (the latest deletion including backups, docs/33 s3.12).
   const stuck = await db.query("deletionRequests", [{ field: "state", op: "==", value: "requested" }, { field: "executeAfter", op: "<", value: now - (DELETION.backupPurgeMs - DELETION.graceMs) }], 100);
   rep.docs["stuckDeletions"] = stuck.length;
   if (stuck.length > 0) log.error("deletion_overdue", { n: stuck.length });
@@ -322,8 +322,8 @@ export async function runCleanup(env: Env): Promise<CleanupReport> {
   await sweepBlobs("exports", "exports/", /.*/, RETENTION.exportMs);
   await sweepBlobs("review", "review/", /.*/, RETENTION.reviewImagesMs);
 
-  // Yetim dosyalar (silinen hesap/profil, geri cekilen yayin): sahibi/belgesi olmayan dosya 1 gunden sonra silinir. Silme `purgePlayer`
-  // ile zaten yapilir; bu tarama kismi basarisizliklara ve eski surum verisine karsi guvencedir ("yedekler dahil en gec 60 gun").
+  // Orphan files (deleted account/profile, withdrawn publication): a file with no owner/document is deleted after 1 day. Deletion is
+  // already done by `purgePlayer`; this scan guards against partial failures and old-version data ("at most 60 days including backups").
   const orphan = async (key: string, prefix: string, owned: (path: string) => string | null): Promise<void> => {
     let n = 0;
     for (const f of await blobs.list(prefix)) {

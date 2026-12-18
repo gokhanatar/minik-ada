@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-/** Doğrulayıcının Ada Defteri kuralları (docs/26 §5, §6.1): gerçek tanımlar üzerinde tek değişiklik. */
+/** Validator rules for the Island Notebook (docs/26 §5, §6.1): a single change on the real definitions. */
 
 const defsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "content", "defs");
 const base = loadSources(defsDir);

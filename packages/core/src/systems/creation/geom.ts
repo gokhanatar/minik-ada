@@ -2,13 +2,13 @@ import { cosQ14, Q14, rotY, sinQ14 } from "../../shared/fixed";
 import { compatible, type PartDef, type V3 } from "./defs";
 
 /**
- * Editör geometrisi (docs/15 §3.2, §3.8.2, §3.11–3.12). Saklanan her şey tamsayıdır; dünya
- * kutuları XZ'de çift çözünürlüklü (D2) Q14 köşelerle, Y'de U ile türetilir. Kutular dikey
- * ekseni Y ile hizalı, yalnızca yaw ile dönmüş dikdörtgenlerdir (tilt eksen permütasyonudur).
+ * Editor geometry (docs/15 §3.2, §3.8.2, §3.11–3.12). Everything stored is an integer; world
+ * boxes are derived with double-resolution (D2) Q14 corners in XZ and with U in Y. Boxes are rectangles with
+ * the vertical axis aligned to Y, rotated only by yaw (tilt is an axis permutation).
  *
- * Temas (bağlantı) kenarı: T1 yüz teması (boşluk <= tolerans ve örtüşme alanı >= küçük yüzün
- * %10'u) veya T2 iç içe geçme (derinlik >= 1 U). Köşe/kenar teması bağ değildir.
- * Tolerans: iki kutunun yaw'ı da 90'ın katıysa köşeler kesindir -> 0 U; değilse 1 U.
+ * Contact (connection) edge: T1 face contact (gap <= tolerance and overlap area >= 10% of the smaller
+ * face) or T2 interpenetration (depth >= 1 U). Corner/edge contact is not a bond.
+ * Tolerance: if both boxes' yaw is a multiple of 90 the corners are exact -> 0 U; otherwise 1 U.
  */
 
 export type P2 = [number, number];
@@ -21,7 +21,7 @@ export interface PartXf {
 }
 
 export interface WBox {
-  /** D2, saat yönünün tersine 4 köşe. */
+  /** D2, 4 corners counterclockwise. */
   poly: P2[];
   y0: number;
   y1: number;
@@ -42,7 +42,7 @@ export interface WSocket {
   capacity: number;
   rollStep: number;
   pos: V3;
-  /** Dünya normalinin Y bileşeni (-1, 0, 1); 0 ise yatay açı `ang` (derece, +Z = 0, +X = 90). */
+  /** Y component of the world normal (-1, 0, 1); if 0, the horizontal angle `ang` (degrees, +Z = 0, +X = 90). */
   ny: number;
   ang: number;
   exact: boolean;
@@ -80,7 +80,7 @@ export const tiltV = (t: number, v: V3): V3 => {
 
 const AXIS_OF_KIND: Readonly<Record<string, number>> = { length: 0, height: 1, width: 2 };
 
-/** Şekil tutamacının eksen uzatması (uzunluk/yükseklik/genişlik): değer / varsayılan. */
+/** Axis extension of a shape handle (length/height/width): value / default. */
 function stretch(def: PartDef, handles: Readonly<Record<string, number>> | undefined): Array<[number, number]> {
   const f: Array<[number, number]> = [
     [1, 1],
@@ -115,7 +115,7 @@ function frameOf(def: PartDef, xf: PartXf, handles: Readonly<Record<string, numb
   const f = stretch(def, handles);
   const fr: LocalFrame = { f, scale: xf.scale, tilt: xf.tilt, dy: 0 };
   if (xf.tilt === 0) return fr;
-  // Tilt sonrası taban yeniden pivot düzlemine oturtulur (baş aşağı parça pivotun altına sarkmaz).
+  // After tilt the base is re-seated on the pivot plane (an upside-down part does not hang below the pivot).
   let y0 = Infinity;
   let yt = Infinity;
   for (const b of def.boxes) {
@@ -197,7 +197,7 @@ function worldBox(min: V3, max: V3, boxYaw: number, xf: PartXf): WBox {
 
 export const angleOf = (x: number, z: number) => (z > 0 ? 0 : x > 0 ? 90 : z < 0 ? 180 : 270);
 
-/** Parça tanımı + dönüşüm (+ tutamaçlar) -> dünya kutuları, soketler, AABB. */
+/** Part definition + transform (+ handles) -> world boxes, sockets, AABB. */
 export function partGeom(pid: number, def: PartDef, xf: PartXf, handles?: Readonly<Record<string, number>>): PartGeom {
   const fr = frameOf(def, xf, handles);
   const boxes: WBox[] = [];
@@ -254,12 +254,12 @@ export function partGeom(pid: number, def: PartDef, xf: PartXf, handles?: Readon
   };
 }
 
-/** Soket ofseti (parça pivotu (0,0,0) iken dünya konumu). Snap motoru kullanır. */
+/** Socket offset (world position with the part pivot at (0,0,0)). Used by the snap engine. */
 export function socketOffset(def: PartDef, xf: PartXf, ix: number, handles?: Readonly<Record<string, number>>): WSocket | undefined {
   return partGeom(0, def, { ...xf, pos: [0, 0, 0] }, handles).sockets[ix];
 }
 
-// --- Çokgen yardımcıları (türetilmiş; kayan nokta yalnızca karşılaştırma için) ---
+// --- Polygon helpers (derived; floating point only for comparisons) ---
 
 function project(poly: readonly P2[], ax: number, az: number): [number, number] {
   let lo = Infinity;
@@ -289,13 +289,13 @@ function clipHalf(poly: readonly P2[], ax: number, az: number, c: number, ge: bo
   return out;
 }
 
-/** İki dışbükey (CCW) çokgenin kesişimi (Sutherland-Hodgman). */
+/** Intersection of two convex (CCW) polygons (Sutherland-Hodgman). */
 export function intersectPoly(a: readonly P2[], b: readonly P2[]): P2[] {
   let out: P2[] = [...a];
   for (let i = 0; i < b.length && out.length > 0; i++) {
     const p = b[i]!;
     const q = b[(i + 1) % b.length]!;
-    // Sol taraf (CCW iç): normal = (-(qz-pz), qx-px)
+    // Left side (CCW interior): normal = (-(qz-pz), qx-px)
     const ax = -(q[1] - p[1]);
     const az = q[0] - p[0];
     out = clipHalf(out, ax, az, p[0] * ax + p[1] * az, true);
@@ -312,7 +312,7 @@ const axesOf = (yaw: number): Array<[number, number]> => [
   [sinQ14(yaw), cosQ14(yaw)],
 ];
 
-/** İki dünya kutusu arasında temas kenarı var mı (docs/15 §3.8.2 T1/T2). Çağıran düşük pid'i önce verir. */
+/** Whether there is a contact edge between two world boxes (docs/15 §3.8.2 T1/T2). The caller passes the lower pid first. */
 export function boxContact(a: WBox, b: WBox): boolean {
   const tol2 = a.exact && b.exact ? 0 : 2;
   const oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
@@ -332,15 +332,15 @@ export function boxContact(a: WBox, b: WBox): boolean {
     }
   }
   if (best > tol2 * Q14) return false;
-  // T2: XZ ve Y'de en az 1 U iç içe.
+  // T2: at least 1 U of interpenetration in XZ and Y.
   if (oy >= 1 && best <= -2 * Q14) return true;
   if (oy === 0) {
-    // Üst üste: Y yüzleri tam değiyor; XZ örtüşme alanı küçük yüzün >= %10'u.
+    // Stacked: the Y faces touch exactly; XZ overlap area >= 10% of the smaller face.
     if (best >= 0) return false;
     const inter = polyArea(intersectPoly(a.poly, b.poly));
     return inter > 0 && inter * 10 >= Math.min(a.area, b.area);
   }
-  // Yan yana: en ayırıcı eksendeki yüz düzleminin çevresindeki şeritte ortak uzunluk.
+  // Side by side: shared length in the strip around the face plane on the most separating axis.
   const [ax, az] = axes[bk]!;
   const X = bk < 2 ? a : b;
   const Y = bk < 2 ? b : a;
@@ -365,7 +365,7 @@ export function boxContact(a: WBox, b: WBox): boolean {
   return len * oy * 10 >= Math.min(faceX, faceY);
 }
 
-/** Parça-parça temas: herhangi bir kutu çifti. `a.pid < b.pid` sırasıyla çağrılır (simetri). */
+/** Part-part contact: any box pair. Called in `a.pid < b.pid` order (symmetry). */
 export function partContact(a: PartGeom, b: PartGeom): boolean {
   const [ax0, ay0, az0, ax1, ay1, az1] = a.aabb;
   const [bx0, by0, bz0, bx1, by1, bz1] = b.aabb;
@@ -374,7 +374,7 @@ export function partContact(a: PartGeom, b: PartGeom): boolean {
   return false;
 }
 
-/** İki soket birleşik mi (docs/15 §3.7.3 şart 1–3; kapasite çağıranda). */
+/** Whether two sockets are joined (docs/15 §3.7.3 conditions 1–3; capacity is the caller's job). */
 export function socketsMate(table: Readonly<Record<string, readonly string[]>>, a: WSocket | undefined, b: WSocket | undefined): boolean {
   if (!a || !b || a.disabled || b.disabled) return false;
   if (!compatible(table, a.type, b.type)) return false;
@@ -385,7 +385,7 @@ export function socketsMate(table: Readonly<Record<string, readonly string[]>>, 
   return Math.abs(a.pos[0] - b.pos[0]) <= tol && Math.abs(a.pos[1] - b.pos[1]) <= tol && Math.abs(a.pos[2] - b.pos[2]) <= tol;
 }
 
-/** Geniş faz: 16 U hücreli 3B ızgara anahtarları (AABB 1 U genişletilmiş). */
+/** Broad phase: 3D grid keys with 16 U cells (AABB expanded by 1 U). */
 export function cellsOf(g: PartGeom): number[] {
   const [x0, y0, z0, x1, y1, z1] = g.aabb;
   const out: number[] = [];
@@ -397,7 +397,7 @@ export function cellsOf(g: PartGeom): number[] {
   return out;
 }
 
-/** D2 nokta dışbükey çokgenin içinde mi (kenar dahil). */
+/** Whether a D2 point is inside a convex polygon (edges included). */
 export function polyContains(poly: readonly P2[], x: number, z: number): boolean {
   for (let i = 0; i < poly.length; i++) {
     const p = poly[i]!;
@@ -407,7 +407,7 @@ export function polyContains(poly: readonly P2[], x: number, z: number): boolean
   return true;
 }
 
-/** Kutu boyut kutusu içinde mi; değilse neden kodu. */
+/** Whether the box is within the size box; otherwise a reason code. */
 export function boundsIssue(g: PartGeom, box: readonly [number, number, number]): string | null {
   const [x0, y0, z0, x1, y1, z1] = g.aabb;
   if (y0 < 0) return "IN_TERRAIN";

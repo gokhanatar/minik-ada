@@ -5,8 +5,8 @@ import { hasReachableNewGoal, step } from "./policy";
 import { charges, createState, OWNER_GARDEN, OWNER_ISKELE, OWNER_KORU, type SimState } from "./state";
 
 /**
- * Tek koşu: profilin oturum düzeniyle takvim günleri boyunca politikayı çalıştırır ve
- * günlük/kontrol noktası örneklerini toplar. Saat okunmaz; zaman yalnızca eylem süreleridir.
+ * A single run: executes the policy over calendar days with the profile's session pattern and
+ * collects daily/checkpoint samples. The clock is never read; time is only action durations.
  */
 
 export interface RunOptions {
@@ -14,10 +14,10 @@ export interface RunOptions {
   policy: Policy;
   days: number;
   seed: number;
-  /** Sürüm takvimini 1.0'da dondur (A8: 1.0 içeriğiyle AS 25). */
+  /** Freeze the release calendar at 1.0 (A8: AS 25 with 1.0 content). */
   frozen?: boolean;
   minuteSamples?: boolean;
-  /** Tanılama: koşu bitince son durum. */
+  /** Diagnostics: the final state when the run ends. */
   onState?: (s: SimState) => void;
 }
 
@@ -45,7 +45,7 @@ export interface RunResult {
   pagesAtHours: number[];
   minuteAs: number[];
   minuteSikkeBlocked: number;
-  /** Açılım aralıkları (sn), aralığın başladığı AS ve o gün tükenmiş mi. */
+  /** Unlock intervals (s), the AS at which each interval started, and whether that day was exhausted. */
   intervalSec: Float64Array;
   intervalAs: Uint8Array;
   intervalExhausted: Uint8Array;
@@ -86,8 +86,8 @@ function l1Count(s: SimState, minLevel: number): number {
 }
 
 /**
- * Yeni tür kalmadı mı: 1 = sürüm tavanında ve tükenmiş (docs/24 §3.12: A2/A3 sayılmaz, A15),
- * 2 = tavanın altında ama sürüm içeriği tükenmiş ("içerik kuraklığı"; A15'te raporlanır), 0 = değil.
+ * Whether no new types are left: 1 = at the release cap and exhausted (docs/24 §3.12: not counted for A2/A3, A15),
+ * 2 = below the cap but the release content is exhausted ("content drought"; reported in A15), 0 = no.
  */
 function exhausted(s: SimState): number {
   if (hasReachableNewGoal(s)) return 0;
@@ -165,7 +165,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
       if (v > s.vIx) setVersion(s, v);
     }
     updateEvent(s);
-    if (!opt.frozen && s.vIx > 0) refreshUnlocks(s); // sürüm içeriği damlaları (günlük)
+    if (!opt.frozen && s.vIx > 0) refreshUnlocks(s); // release content drips (daily)
     if (opt.profile.pays && day % cfg.paid.everyDays === 0) grantPaidPack(s, day === 0 ? cfg.paid.founderDecor : cfg.paid.monthlyDecor);
     const sessions = sessionsFor(s, day);
     s.dailyLeft = sessions.length > 0 ? cfg.income.dailyCount : 0;
@@ -183,7 +183,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
         }
       }
     }
-    // Gün sonu örnekleri.
+    // End-of-day samples.
     r.asByDay[day] = s.as;
     r.cpByDay[day] = s.cp;
     r.epByDay[day] = s.ep;
@@ -200,7 +200,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     r.unlocksByDay[day] = s.log.length - logCursor;
     logCursor = s.log.length;
     r.exhaustedByDay[day] = sessions.length > 0 ? exhausted(s) : day > 0 ? r.exhaustedByDay[day - 1]! : 0;
-    // Başarım eşikleri (docs/26 §3.6): gün çözünürlüğü yeterli.
+    // Achievement thresholds (docs/26 §3.6): day resolution is enough.
     const counters: Record<string, number> = { uniqueDecor: s.uniqueDecorTotal, creations: s.creations, partTypes: s.partTypesUsed, discoveries: s.discoveries, recipes: s.recipesDistinct, requests: s.stats.requests, photos: s.stats.photos, parcels: s.parcels };
     cfg.achievements.forEach((a, ai) => {
       a.tiers.forEach((tier, k) => {
@@ -212,7 +212,7 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
     if (s.as >= vc.asCap) r.capDays[s.vIx]!++;
     if (s.as >= cfg.as.max && r.as40Day === -1) r.as40Day = day;
   }
-  // Açılım aralıkları (aynı karedeki olaylar tek açılım sayılır).
+  // Unlock intervals (events in the same frame count as a single unlock).
   const times: number[] = [];
   const ases: number[] = [];
   const days: number[] = [];
@@ -271,8 +271,8 @@ export function runOnce(cfg: SimConfig, cat: Catalog, opt: RunOptions): RunResul
 }
 
 /**
- * docs/24 §3.13 son satırı, §6 madde 3: yalnızca toplayan oyuncu tam stoktan en çok
- * `1 / (1 - max_r sum 1/T)` kat şarj çıkarır. Geç oyun noktalarıyla (Bahçe/Koru/İskele L5) ölçülür.
+ * docs/24 §3.13 last row, §6 item 3: a player who only gathers extracts at most
+ * `1 / (1 - max_r sum 1/T)` times the full stock in charges. Measured with late-game nodes (Garden/Grove/Pier L5).
  */
 export function harvestOnlyCheck(cfg: SimConfig, cat: Catalog, policy: Policy, profile: Profile): { initial: number; harvested: number; factor: number } {
   const s = createState(cfg, cat, policy, profile, 1);
@@ -304,7 +304,7 @@ export function harvestOnlyCheck(cfg: SimConfig, cat: Catalog, policy: Policy, p
     let any = false;
     for (let m = 0; m < 6; m++) {
       if (charges(s, m) === 0) continue;
-      s.mats[m] = 0; // tavan engeli olmasın: yalnızca yenilenme ölçülür
+      s.mats[m] = 0; // keep the cap out of the way: only regeneration is measured
       const before = charges(s, m);
       harvest(s, m, 1);
       if (charges(s, m) < before) {

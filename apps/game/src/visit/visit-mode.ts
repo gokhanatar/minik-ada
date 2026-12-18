@@ -2,21 +2,21 @@ import { readMinikHeader, sampleToMinik, VisitSession, type ImportContent, type 
 import { SAVE_VERSION, type SaveRoot } from "@minik/schema";
 
 /**
- * Ziyaret modu bağlantısı (docs/29 §3.3–3.4): gömülü örnek adalar ve içe aktarılan `.minik`
- * dosyaları salt-okunur gezilir. Oyuncu durumuna yazılmaz; görüntülemek için store'a girmeyen
- * bir gösterim kökü kurulur (kimlik tablosu anlık görüntününki). Render tarafı mevcut ada ve
- * nesne görünümlerinin girdisini aynen kullanır; bağlantı `present` kancasıyla bileşim kökündedir.
+ * Visit mode wiring (docs/29 §3.3-3.4): bundled sample islands and imported `.minik`
+ * files are toured read-only. Nothing is written to player state; for display, a presentation root
+ * that does not enter the store is built (the ID table is the snapshot's). The render side uses the existing island and
+ * object views' input as is; the wiring sits in the composition root via the `present` hook.
  */
 
-/** Örnek ada kaynakları içerik paketinden (derleyicide doğrulanmış). */
+/** Sample island sources from the content pack (validated in the compiler). */
 const SAMPLE_SOURCES = import.meta.glob("../../../../packages/content/islands/*.json", { eager: true, import: "default" });
 
 export interface VisitModeOptions {
   content: ImportContent;
   contentVersion: string;
-  /** Gösterim kökünün oyuncuya ait olmayan alanları için taban (yalnızca okunur). */
+  /** Base for the presentation root's fields that do not belong to the player (read-only). */
   base: () => SaveRoot;
-  /** `root` null ise oyuncunun kendi adasına dönülür. */
+  /** If `root` is null, returns to the player's own island. */
   present: (root: SaveRoot | null, view: VisitView | null) => void;
 }
 
@@ -29,7 +29,7 @@ export interface VisitMode {
   toggle(): void;
 }
 
-/** Anlık görüntüden store'a yazılmayan gösterim kökü. */
+/** Presentation root from a snapshot that is not written to the store. */
 export function displayRoot(base: SaveRoot, snap: IslandSnapshot, view: VisitView): SaveRoot {
   return { ...base, idTable: [...snap.ids], islands: [view.island] };
 }

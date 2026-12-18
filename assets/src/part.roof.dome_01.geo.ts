@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Kubbe çatı: yarım küre, soğan ya da basık kubbe; tabanda saçak bandı, tepede tepelik.
-// Yarıçap tutamaçlı, biçim değişken parametre.
+// Dome roof: hemisphere, onion or flattened dome; eave band at the base, finial on top.
+// Radius has a handle, shape is a variant parameter.
 export default defineRecipe({
   id: "part.roof.dome_01",
   kitVer: 1,
@@ -19,7 +19,7 @@ export default defineRecipe({
     const nodes: PNode[] = [[0, 0], { p: [R - um(1), 0], r: g.P1 }];
     let H: number;
     if (p.kind === 1) {
-      // soğan: tabandan şişip sivri tepeye daralan düzgün eğri
+      // onion: a smooth curve that swells from the base and narrows to a pointed top
       H = 1.5 * R;
       const pts: [number, number][] = [
         [R, 0.3],

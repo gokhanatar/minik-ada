@@ -1,9 +1,9 @@
-// Mıknatıs / snap (docs/35 §3.14 #65)
+// Magnet / snap (docs/35 §3.14 #65)
 import { clay, kblok, part, shiftRecipe } from "../grammar/motifs.ts";
 import { arc, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.edit.magnet",

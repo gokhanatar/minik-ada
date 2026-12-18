@@ -1,7 +1,7 @@
 /**
- * QR kamerayla okuma (docs/29 §3.8). Yalnızca `online.scan` bayrağı açıkken ve tarayıcıda
- * `BarcodeDetector` + kamera varsa sunulur; yoksa düğme hiç çizilmez. Görüntü cihazdan çıkmaz,
- * kaydedilmez; yalnızca "mnk:" ile başlayan eşleşme yükü döner. Zamanlayıcı yok: kare döngüsü.
+ * QR reading with the camera (docs/29 §3.8). Offered only when the `online.scan` flag is on and the browser has
+ * `BarcodeDetector` + a camera; otherwise the button is never drawn. The image never leaves the device and is not
+ * saved; only a pairing payload starting with "mnk:" is returned. No timers: frame loop.
  */
 
 interface Detector {
@@ -15,10 +15,10 @@ export function canScanQr(): boolean {
   return ctor() !== null && typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
 }
 
-/** Geçerli eşleşme yükü mü (başka QR'lar yok sayılır). */
+/** Whether it is a valid pairing payload (other QR codes are ignored). */
 export const isPairingPayload = (s: string): boolean => s.startsWith("mnk:") && s.length <= 512;
 
-/** Kamerayı açar; yük bulununca ya da kullanıcı kapatınca kapanır. İptalde null. */
+/** Opens the camera; closes when a payload is found or the user closes it. null on cancel. */
 export async function scanQr(host: HTMLElement, cancelLabel: string, cancelIcon: string): Promise<string | null> {
   const Detector = ctor();
   if (!Detector || !canScanQr()) return null;
@@ -66,7 +66,7 @@ export async function scanQr(host: HTMLElement, cancelLabel: string, cancelIcon:
           if (hit) return finish(hit.rawValue);
         }
       } catch {
-        // Tek kare hatası taramayı bitirmez.
+        // A single-frame error does not end the scan.
       }
       requestAnimationFrame(() => void tick());
     };

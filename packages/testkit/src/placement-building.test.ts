@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
 /**
- * Bina ada nesnesi olarak (docs/10 §3): silinemez, "sakla"ya gider (STORED = durum var, nesne
- * adada yok); seviye/uzmanlık korunur; aynı uid ile bedelsiz geri konur. Yerleştirme indeksi
- * binanın gerçek seviyesinin uzayını kullanır. Hazır kopyalar (docs/22 §3.1) önce tüketilir.
+ * A building as an island object (docs/10 §3): cannot be deleted, goes to "store" (STORED = state exists, the object
+ * is not on the island); level/specialization are kept; put back for free with the same uid. The placement index
+ * uses the space of the building's actual level. Ready copies (docs/22 §3.1) are consumed first.
  */
 
 let content: ContentDb;
@@ -28,7 +28,7 @@ const undo = (s: Store) => s.dispatch({ type: "history.undo", payload: { stack: 
 const redo = (s: Store) => s.dispatch({ type: "history.redo", payload: { stack: "island" } });
 const place = (s: Store, ref: string, x: number, z: number) => s.dispatch({ type: "island.placeObject", payload: { ref, pos: [x, 0, z], yaw: 0 } });
 
-/** L2 çarpışması L1'in iki katı genişlikte olan Ev görünümü. */
+/** House view where the L2 collision is twice as wide as L1. */
 function wideStore(): Store {
   const def = content.get<{ levels: { spatial: { collision: { min: number[]; size: number[] }[] } }[] }>(HOUSE)!;
   const wide = structuredClone(def);
@@ -54,12 +54,12 @@ describe("bina saklama (STORED)", () => {
     expect(s.getRoot().islands[0]!.objects).toHaveLength(0);
     expect(houseState(s)).toMatchObject({ objectUid: uid, level: 1 });
     expect(economyBalance(s.getRoot(), SIKKE)).toBe(coin);
-    // Saklıyken: yükseltme yok, ikinci kurulum yok.
+    // While stored: no upgrade, no second build.
     const up = s.dispatch({ type: "building.upgrade", payload: { id: HOUSE, expectedLevel: 1 } });
     expect(up.ok === false && up.code).toBe("not_placed");
     const again = s.dispatch({ type: "building.build", payload: { id: HOUSE, pos: [80, 0, 0], yaw: 0 } });
     expect(again.ok === false && again.code).toBe("already_built");
-    // Bedelsiz geri koyma, aynı uid.
+    // Free put-back, same uid.
     const next = s.getRoot().meta.nextUid;
     must(place(s, HOUSE, -64, 0));
     expect(s.getRoot().islands[0]!.objects.map((o) => o[0])).toEqual([uid]);
@@ -84,7 +84,7 @@ describe("bina saklama (STORED)", () => {
   it("yerleştirme indeksi binanın gerçek seviyesinin uzayını kullanır", () => {
     const s = wideStore();
     must(s.dispatch({ type: "building.build", payload: { id: HOUSE, pos: [0, 0, 0], yaw: 0 } }));
-    // L1 çarpışması 46 U genişlikte: x = 48'deki sandık serbest.
+    // The L1 collision is 46 U wide: the chest at x = 48 is free.
     const crateAt = { ref: CRATE, transform: { pos: [48, 0, 0] as [number, number, number], yaw: 0, scale: [4, 4, 4] as [number, number, number] } };
     expect(["VALID", "WARNING"]).toContain(validatePlacement(s.getRoot(), content, crateAt).status);
     const need = AS_THRESHOLDS[2]! - s.getRoot().islands[0]!.cp;
@@ -93,7 +93,7 @@ describe("bina saklama (STORED)", () => {
     expect(houseState(s)!.level).toBe(2);
     const r = place(s, CRATE, 48, 0);
     expect(r.ok === false && r.code).toBe("INTERSECTING");
-    // Saklayıp geri koyunca L2 uzayıyla doğrulanır.
+    // After storing and putting back, it is validated against the L2 space.
     const uid = houseState(s)!.objectUid;
     must(s.dispatch({ type: "island.removeObjects", payload: { uids: [uid] } }));
     must(place(s, CRATE, 48, 0));
@@ -115,7 +115,7 @@ describe("hazır kopyalar", () => {
     expect(o[13] & 32).toBe(32);
     expect(copies(s, BENCH)).toBe(0);
     expect(economyBalance(s.getRoot(), WOOD)).toBe(wood);
-    // İkinci tezgâh: kopya kalmadı, tarif uygulanır.
+    // Second workbench: no copies left, the recipe applies.
     must(place(s, BENCH, 64, 0));
     expect(economyBalance(s.getRoot(), WOOD)).toBe(wood - 4);
     expect(s.getRoot().islands[0]!.objects[1]![13]).toBe(0);

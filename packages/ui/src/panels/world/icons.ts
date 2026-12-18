@@ -1,8 +1,8 @@
 import { blk, icon, land, sparkle, type IconDef } from "../book/icons";
 
 /**
- * Dünya sekmeleri, ziyaret ve etkinlik dükkânı ikon yedekleri (docs/35 §3.9 grameri, docs/29,
- * docs/28, docs/30). Etiketler `locales/tr/ui/world.json`'dadır: girdi etiketi boş.
+ * Icon fallbacks for World tabs, visits and the event shop (docs/35 §3.9 grammar, docs/29,
+ * docs/28, docs/30). Labels are in `locales/tr/ui/world.json`: the entry label is empty.
  */
 export const WORLD_ICONS: readonly IconDef[] = [
   icon("icon.world.sample", "bob", [
@@ -81,7 +81,7 @@ export const WORLD_ICONS: readonly IconDef[] = [
     { k: "dome", x: 24, y: 22, d: 24, cut: 0.3, tone: "coral", v: 3 },
     { k: "disc", x: 24, y: 31, d: 8, tone: "paper", flat: true },
   ]),
-  // "Yakında" yer tutucuları (docs/66): filiz = daha çıkmadı; rozet ve balon ikonu.
+  // "Yakında" ("Coming soon") placeholders (docs/66): sprout = not out yet; badge and balloon icon.
   icon("icon.world.soon", "bob", [
     { k: "rbox", x: 12, y: 36, w: 24, h: 6, r: 3, tone: "clay" },
     { k: "capsule", x1: 24, y1: 36, x2: 24, y2: 22, t: 4, tone: "grass", v: 3 },

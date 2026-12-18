@@ -1,7 +1,7 @@
 import { cellCenters, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Köşe duvar: L biçimli tek parça (x kolu arkada, z kolu solda). Kol boyları, yükseklik ve
-// kalınlık tutamaçlı. İç köşe pahı dış köşenin yarısı kadardır (çevre yuvarlaması).
+// Corner wall: single L-shaped piece (x arm at the back, z arm on the left). Arm lengths, height
+// and thickness have handles. The inner corner chamfer is half the outer one (outline rounding).
 export default defineRecipe({
   id: "part.wall.corner_01",
   kitVer: 1,
@@ -16,7 +16,7 @@ export default defineRecipe({
   handles: { len: "length", wid: "width", hgt: "height", thick: "width" },
   build(g, p) {
     const L = um(p.len), W = um(p.wid), H = um(p.hgt), T = Math.min(um(p.thick), L / 2, W / 2);
-    // çevre XY'de çizilir; -90 derece x dönüşüyle y -> -z (y = W/2 arka kol dış yüzü olur)
+    // the outline is drawn in XY; a -90 degree x rotation maps y -> -z (y = W/2 becomes the outer face of the back arm)
     const outline: [number, number][] = [
       [-L / 2, -W / 2],
       [-L / 2 + T, -W / 2],

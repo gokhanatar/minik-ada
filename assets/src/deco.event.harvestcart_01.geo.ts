@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Hasat arabası: tahta kasa, iki tekerlek, öne uzanan çeki kolu, kasada balkabağı yığını.
+// Harvest cart: wooden bed, two wheels, drawbar reaching forward, a pile of pumpkins in the bed.
 export default defineRecipe({
   id: "deco.event.harvestcart_01",
   kitVer: 1,

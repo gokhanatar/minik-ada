@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Saksı: dudaklı pişmiş toprak gövde, koyu toprak yüzeyi, içinde yumrulu küçük bitki.
+// Flowerpot: lipped terracotta body, dark soil surface, a small lumpy plant inside.
 export default defineRecipe({
   id: "deco.plant.pot_01",
   kitVer: 1,

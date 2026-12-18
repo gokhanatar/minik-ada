@@ -8,12 +8,12 @@ import { B, blend, JOINTS, rigid, type Weight2 } from "./skeleton";
 import { channelsOf, num, type Channels, type PartDef } from "./types";
 
 /**
- * Kabuk giysiler (docs/13 §3.4 "kesim = profil eğrisi"): üst, alt, ayakkabı, iç giysi ve ceket
- * bedenin ofset kabuğu olarak üretilir. Kesim, bölüt yüzeyinde tanımlı kapsama alanıdır
- * (yaka, kol boyu, etek ucu, kol oyuğu...). Etek ve elbise eteği iki bacağı saran birleşik kabuktur.
+ * Shell garments (docs/13 §3.4 "cut = profile curve"): top, bottom, shoes, underwear and jacket
+ * are generated as offset shells of the body. The cut is a coverage field defined on the segment surface
+ * (collar, sleeve length, hem, armhole...). Skirts and dress skirts are a merged shell wrapping both legs.
  */
 
-/** Yığma sırası (aynı L2 katmanında alt -> üst -> ayakkabı; docs/13 §3.6 US x AL "Y"). */
+/** Stacking order (within the same L2 layer bottom -> top -> shoes; docs/13 §3.6 US x AL "Y"). */
 export const ORDER = { underwear: 1, bottom: 2, top: 3, shoes: 4, jacket: 5 } as const;
 
 export const NECK = { crew: 0, v: 1, boat: 2, turtle: 3, collar: 4, scoop: 5 } as const;
@@ -26,13 +26,13 @@ interface Region {
 export interface Garment {
   readonly part: string;
   readonly layer: ShellLayer;
-  /** Bölüt üzerindeki renk bölgeleri (ilk eşleşen kazanır; son bölge `field: null` = geri kalan). */
+  /** Color regions on the segment (first match wins; the last region `field: null` = the rest). */
   regions(s: SegDef): Region[];
-  /** Kabuk dışı geometri (etek, taban, yaka, düğme...). */
+  /** Non-shell geometry (skirt, sole, collar, button...). */
   extras?(ctx: ExtraCtx, acc: MeshAcc): void;
-  /** Kesim kenarında dudak üretilsin mi. */
+  /** Whether to generate a lip on the cut edge. */
   readonly lip: boolean;
-  /** Kol bitişi (bilek aksesuarı geri çekmesi için okunur). */
+  /** Sleeve end (read for wrist accessory pull-back). */
   readonly sleeveEnd?: number;
 }
 
@@ -51,7 +51,7 @@ const isFore = (s: SegDef) => s.id.startsWith("foreArm");
 const isThigh = (s: SegDef) => s.id.startsWith("thigh");
 const isShin = (s: SegDef) => s.id.startsWith("shin");
 
-/** Kolun omuzdan itibaren eksen uzunluğu (üst kol + ön kol). */
+/** Axis length of the arm from the shoulder (upper arm + forearm). */
 function armA(s: SegDef, u: number): number {
   return isUpper(s) ? s.axial(u) : BODY.arm.upperLen + s.axial(u);
 }
@@ -60,7 +60,7 @@ function legA(s: SegDef, u: number): number {
   return isThigh(s) ? s.axial(u) : BODY.leg.thighLen + s.axial(u);
 }
 
-/** Kol oyuğu: omuz eklemi çevresinde açık kalan gövde bölgesi. */
+/** Armhole: torso region left open around the shoulder joint. */
 function armholeField(p: RV3, extra = 5.5): number {
   return Math.min(vec.dist(p, J_S), vec.dist(p, J_D)) - (BODY.arm.upperR0 + extra);
 }
@@ -85,7 +85,7 @@ function neckField(shape: number, depth: number, p: RV3, v: number): number {
 }
 
 const TURTLE_TOP = 182;
-/** Bilek aksesuarı varken uzun kolun bittiği yer (bilek çerçevesinin 6 ab gerisi). */
+/** Where a long sleeve ends when a wrist accessory is present (6 ab behind the wrist frame). */
 export const WRIST_FRAME_A = BODY.arm.foreLen - 5;
 export const SLEEVE_RETRACT_MAX = BODY.arm.upperLen + WRIST_FRAME_A - 6 - 3;
 
@@ -94,7 +94,7 @@ function bandField(x: number, period: number, width: number, phase = 0): number 
   return width / 2 - Math.abs(m - period / 2);
 }
 
-// ---------------------------------------------------------------- iç giysi (L1, her zaman)
+// ---------------------------------------------------------------- underwear (L1, always)
 
 export function underwear(): Garment {
   const tank: FieldFn = (s, _u, v, p) => (s.kind === "torso" ? Math.min(p[1] - 112, neckField(NECK.scoop, 12, p, v), armholeField(p, 6.5)) : -1e9);
@@ -118,7 +118,7 @@ export function underwear(): Garment {
   };
 }
 
-// ---------------------------------------------------------------- üst (ve elbise)
+// ---------------------------------------------------------------- top (and dress)
 
 export function topGarment(part: PartDef, colors: readonly number[] | undefined, opts: { retract?: boolean } = {}): Garment {
   const c = part.fit.kind === "shell" ? part.fit.cut : {};
@@ -227,7 +227,7 @@ export function bottomGarment(part: PartDef, colors: readonly number[] | undefin
     const a = legA(s, u);
     let e = legEase + hemEase * smoothstep(legLen - 26, legLen, a);
     if (cuff) e += 1.4 * smoothstep(legLen - 7, legLen - 4, a);
-    // ayakkabı konçunun içinde paça sıkışır (docs/13 §3.6 AL x AY "V")
+    // the trouser leg is compressed inside the boot shaft (docs/13 §3.6 AL x AY "V")
     if (shoesShaft !== null && isShin(s)) {
       const y = s.point(u, 0)[1];
       if (y < shoesShaft + 3) e = Math.min(e, 0.4);
@@ -252,7 +252,7 @@ export function bottomGarment(part: PartDef, colors: readonly number[] | undefin
   };
 }
 
-// ---------------------------------------------------------------- ayakkabı
+// ---------------------------------------------------------------- shoes
 
 export function shoeGarment(part: PartDef, colors: readonly number[] | undefined): Garment & { readonly soleT: number; readonly shaft: number } {
   const c = part.fit.kind === "shell" ? part.fit.cut : {};
@@ -313,9 +313,9 @@ export function jacketGarment(part: PartDef, colors: readonly number[] | undefin
   const hemY = clamp(num(c, "hemY", 88), 84, 120);
   const ease = clamp(num(c, "ease", 2), 0, 8);
   const open = num(c, "open", 1) === 1;
-  // önlük: yalnız ön panel (göğüs + karın), boyun askısı ve bel bağı; kolsuz
+  // apron: front panel only (chest + belly), neck strap and waist tie; sleeveless
   const apron = num(c, "apron", 0) === 1;
-  // kapüşon (aşağıda): ense arkasında yuvarlak yaka rulosu
+  // hood (down): round collar roll behind the nape
   const hood = num(c, "hood", 0) === 1;
   const pocket = num(c, "pocket", 0) === 1;
   if (apron) sleeve = 0;
@@ -353,7 +353,7 @@ export function jacketGarment(part: PartDef, colors: readonly number[] | undefin
   };
 }
 
-/** Kapüşon rulosu: boyun tabanında arkada kalın, öne doğru incelen yarım halka (etkin yüzeyde). */
+/** Hood roll: half ring at the neck base, thick at the back and tapering toward the front (on the effective surface). */
 function buildHoodRoll(ctx: ExtraCtx, acc: MeshAcc, color: number, tag: string): void {
   const f = ctx.field;
   const s = seg("torso");
@@ -375,7 +375,7 @@ function buildHoodRoll(ctx: ExtraCtx, acc: MeshAcc, color: number, tag: string):
   tube(acc, pts, (i) => 2.2 + 3.3 * Math.max(0, Math.cos(2 * Math.PI * ((0.62 + (0.76 * i) / N) % 1))), () => color, (i) => ws[i]!, { segs: ctx.detail ? 5 : 8, caps: true });
 }
 
-/** Önlük askısı (boyun arkasından iki üst köşeye) ve bel bağı. */
+/** Apron strap (from behind the neck to the two upper corners) and waist tie. */
 function buildApronTies(ctx: ExtraCtx, acc: MeshAcc, color: number, hemY: number, tag: string): void {
   const f = ctx.field;
   const s = seg("torso");
@@ -404,7 +404,7 @@ function buildApronTies(ctx: ExtraCtx, acc: MeshAcc, color: number, hemY: number
   }
 }
 
-// ---------------------------------------------------------------- yamaları üret
+// ---------------------------------------------------------------- generate patches
 
 export function buildGarment(g: Garment, f: OffsetField, acc: MeshAcc): void {
   const ord = g.layer.order;
@@ -450,7 +450,7 @@ function segsOf(g: Garment): SegDef[] {
   return out;
 }
 
-// ---------------------------------------------------------------- etek (birleşik kabuk)
+// ---------------------------------------------------------------- skirt (merged shell)
 
 interface SkirtOpts {
   readonly len: number;
@@ -464,7 +464,7 @@ interface SkirtOpts {
 
 export const SKIRT_TOP_Y = 86;
 
-/** Etek halkası: kalça kesitinden başlayıp aşağı doğru açılan süperelips (iki uyluğu tek kabuk sarar). */
+/** Skirt ring: superellipse starting at the hip cross-section and widening downward (one shell wraps both thighs). */
 export function skirtRing(f: OffsetField, order: number, y: number, len: number, flare: number): { a: number; b: number } {
   const yHem = BODY.y.hip - len;
   const yy = Math.max(y, BODY.y.hip);
@@ -473,13 +473,13 @@ export function skirtRing(f: OffsetField, order: number, y: number, len: number,
   const g = Math.max(f.at("torso", order, uHip, 0.25), f.at("torso", order, uHip, 0.5), f.at("torso", order, uHip, 0));
   const s = clamp((SKIRT_TOP_Y - y) / (SKIRT_TOP_Y - yHem), 0, 1);
   const fl = flare * Math.pow(s, 1.3);
-  // uyluk dış yüzü + iç giysi + pay
+  // outer thigh surface + underwear + allowance
   const legA = BODY.hip.jointX + BODY.leg.thighR0 + 1 + 1.2;
   const legB = BODY.leg.thighR0 + 1 + 4;
   return { a: Math.max(r.a + g + 0.5, legA) + fl, b: Math.max(r.b + g + 0.5, legB) + fl * 0.85 };
 }
 
-/** Etek köşesi ağırlığı: orta hatta kalça, yanlara doğru o yanın uyluğu; alt kısım `hem` kemiğine. */
+/** Skirt vertex weight: hip at the midline, the thigh on that side toward the sides; the lower part goes to the `hem` bone. */
 export function skirtWeight(p: RV3): Weight2 {
   const s = smoothstep(-12, 12, p[0]);
   if (p[1] <= 79.5) return blend(B.thigh_D, B.thigh_S, s);
@@ -517,10 +517,10 @@ function buildSkirt(ctx: ExtraCtx, acc: MeshAcc, o: SkirtOpts): void {
     const pts = ringPts(y, 0);
     const color = o.cuff && y <= bandY + 1e-6 && i > 0 ? o.color : o.body;
     rows.push(pts.map((p) => acc.add(p, vec.norm([p[0], 0, p[2]]), color, skirtWeight(p))));
-    // aynı y'de renk değişiyorsa ikinci halka (renk sınırı keskin kalsın)
+    // a second ring if the color changes at the same y (keeps the color boundary sharp)
     if (o.cuff && Math.abs(y - bandY) < 1e-6) rows.push(pts.map((p) => acc.add(p, vec.norm([p[0], 0, p[2]]), o.color, skirtWeight(p))));
   });
-  // etek ucu dudağı (içe kıvrım)
+  // hem lip (inward fold)
   const lipPts = ringPts(yHem + 0.6, 1.8);
   rows.push(lipPts.map((p) => acc.add(p, vec.norm([p[0], 0, p[2]]), o.cuff ? o.color : o.body, skirtWeight(p))));
   for (let i = 0; i < rows.length - 1; i++) {
@@ -530,22 +530,22 @@ function buildSkirt(ctx: ExtraCtx, acc: MeshAcc, o: SkirtOpts): void {
     }
   }
   acc.smoothNormals(start);
-  // uyum örnekleri: etek halkası gövde etkin yüzeyinin dışında mı (üst halka)
+  // fit samples: is the skirt ring outside the torso's effective surface (top ring)
   void o.tag;
 }
 
-// ---------------------------------------------------------------- taban, bağcık, yaka, düğme
+// ---------------------------------------------------------------- sole, laces, collar, button
 
 function buildSole(ctx: ExtraCtx, acc: MeshAcc, side: 1 | -1, soleT: number, color: number, tag: string): void {
   const s = seg(side === 1 ? "foot_S" : "foot_D");
   const f = ctx.field;
   const N = ctx.detail ? 10 : 12;
-  // ayak dış hattı: kabuğun alt kenarının (y ~ 1) dışı
+  // foot outline: outside the lower edge of the shell (y ~ 1)
   const outline: V3[] = [];
   for (let k = 0; k < N; k++) {
     const t = k / N;
     const ang = TAU * t;
-    // z boyunca topuk -> burun elipsi üzerinde örnek, gerçek yüzeye izdüşür
+    // sample on the heel -> toe ellipse along z, project onto the real surface
     const zc = (BODY.foot.toe - BODY.foot.heel) / 2;
     const z = zc + (BODY.foot.len / 2 + 0.6) * Math.cos(ang);
     const u = footUAtZ(z);
@@ -572,7 +572,7 @@ function buildSole(ctx: ExtraCtx, acc: MeshAcc, side: 1 | -1, soleT: number, col
   for (let i = 0; i < rings.length - 1; i++) {
     for (let k = 0; k < N; k++) acc.quad(rings[i]![k]!, rings[i]![(k + 1) % N]!, rings[i + 1]![(k + 1) % N]!, rings[i + 1]![k]!);
   }
-  // alt yüz
+  // bottom face
   const bc = acc.add([side * BODY.hip.jointX, -soleT, (BODY.foot.toe - BODY.foot.heel) / 2], [0, -1, 0], color, w);
   const last = rings[rings.length - 1]!;
   for (let k = 0; k < N; k++) acc.tri(bc, last[(k + 1) % N]!, last[k]!);
@@ -605,7 +605,7 @@ function buildLaces(ctx: ExtraCtx, acc: MeshAcc, side: 1 | -1, color: number, _t
   }
 }
 
-/** Gömlek yakası: yaka çizgisi boyunca omuza yatan, önde sivri uçlu şerit. */
+/** Shirt collar: strip lying on the shoulders along the neckline, pointed at the front. */
 function buildCollar(ctx: ExtraCtx, acc: MeshAcc, ch: Channels, depth: number, _tag: string): void {
   const s = seg("torso");
   const f = ctx.field;
@@ -618,10 +618,10 @@ function buildCollar(ctx: ExtraCtx, acc: MeshAcc, ch: Channels, depth: number, _
   ] as const) {
     const row: number[] = [];
     for (let k = 0; k <= N; k++) {
-      // ön ortada açıklık: v 0.5 +- 0.035
+      // opening at front center: v 0.5 +- 0.035
       const v = 0.535 + (0.93 * k) / N;
       const vv = v % 1;
-      // halka yarıçapına karşılık gelen gövde u'su (üst kubbe)
+      // torso u corresponding to the ring radius (upper dome)
       const u = torsoUAtRho(vv, ring + (ring > 20 ? 4 * front2(vv) + depth * 0.3 * front2(vv) : 0));
       const { p, n } = surface(s, u, vv);
       const q = vec.madd(p, n, f.top("torso", u, vv) + lift);
@@ -630,11 +630,11 @@ function buildCollar(ctx: ExtraCtx, acc: MeshAcc, ch: Channels, depth: number, _
     rows.push(row);
   }
   for (let k = 0; k < N; k++) acc.quad(rows[0]![k]!, rows[0]![k + 1]!, rows[1]![k + 1]!, rows[1]![k]!);
-  // kalınlık: dış kenar kıvrımı
+  // thickness: outer edge fold
   acc.smoothNormals(start);
 }
 
-/** Gövde üst kubbesinde, verilen v için yatay uzaklığı `rho` olan u. */
+/** u on the upper torso dome at which the horizontal distance is `rho` for the given v. */
 function torsoUAtRho(v: number, rho: number): number {
   const s = seg("torso");
   let lo = torsoUAtY(BODY.y.shoulder), hi = 1;

@@ -1,7 +1,7 @@
 /**
- * Cihaz içi tanılama günlüğü (plan §7.9): dışarı hiçbir şey gönderilmez. Bellekte halka tampon;
- * önemli olaylar (hata, bağlam kaybı, bellek) localStorage'a da iner ki çökme sonrası açılışta
- * kalsın. Depolama yoksa/yazılamıyorsa sessizce bellekte kalır (çocuk hata görmez).
+ * On-device diagnostics log (plan §7.9): nothing is sent out. An in-memory ring buffer;
+ * important events (errors, context loss, memory) are also persisted to localStorage so they
+ * survive to the next launch after a crash. If storage is missing/unwritable, it silently stays in memory (the child sees no error).
  */
 
 export interface DiagEntry {
@@ -36,11 +36,11 @@ function load(): void {
     if (Array.isArray(prev)) ring = prev.slice(-DIAG_MAX);
     seq = ring.reduce((m, e) => Math.max(m, e.n), 0);
   } catch {
-    // Bozuk günlük yok sayılır.
+    // A corrupt log is ignored.
   }
 }
 
-/** Olayı halkaya yazar; `persist` doluysa depolamaya da indirir. */
+/** Writes the event to the ring; if `persist` is set, also persists it to storage. */
 export function diagAdd(sys: string, ev: string, data?: Record<string, string | number | boolean>, persist = false): void {
   load();
   const e: DiagEntry = { n: ++seq, sys, ev, ...(data ? { data } : {}) };
@@ -50,7 +50,7 @@ export function diagAdd(sys: string, ev: string, data?: Record<string, string | 
   try {
     store()?.setItem(DIAG_KEY, JSON.stringify(ring));
   } catch {
-    // Kota dolu ya da depolama kapalı: bellekte kalır.
+    // Quota full or storage disabled: stays in memory.
   }
 }
 
@@ -59,14 +59,14 @@ export function diagRead(): readonly DiagEntry[] {
   return ring;
 }
 
-/** Destek için düz metin dökümü (ebeveyn alanından elle dışa aktarma). */
+/** Plain-text dump for support (manual export from the parent area). */
 export function diagText(): string {
   return diagRead()
     .map((e) => `${e.n} ${e.sys}/${e.ev}${e.data ? ` ${JSON.stringify(e.data)}` : ""}`)
     .join("\n");
 }
 
-/** Test yardımcısı. */
+/** Test helper. */
 export function diagReset(): void {
   ring = [];
   seq = 0;
@@ -74,6 +74,6 @@ export function diagReset(): void {
   try {
     store()?.removeItem(DIAG_KEY);
   } catch {
-    // yok say
+    // ignore
   }
 }

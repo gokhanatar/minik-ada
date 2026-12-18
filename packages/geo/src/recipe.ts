@@ -39,7 +39,7 @@ export const PROPORTIONS = {
 } as const;
 export type ProportionKey = keyof typeof PROPORTIONS;
 
-/** Tamsayı adımlı parametre (docs/48 §3.3). */
+/** Integer-stepped parameter (docs/48 §3.3). */
 export interface ParamSpec {
   readonly min: number;
   readonly max: number;
@@ -52,14 +52,14 @@ export type ParamValues<P> = { readonly [K in keyof P]: number };
 export interface SocketDef {
   readonly id: string;
   readonly type: string;
-  /** Normalleştirilmiş pivota göre konum (m). */
+  /** Position relative to the normalized pivot (m). */
   readonly pos: Vec3;
   readonly normal: AxisDir;
 }
 
 export type Placed = Mesh | null | undefined | false;
 
-/** Reçetenin gördüğü bağlam: kit oluşturucuları (`detail` bağlı) + palet + tohumlu rastgele. */
+/** Context seen by the recipe: kit builders (bound to `detail`) + palette + seeded random. */
 export interface BuildCtx {
   readonly detail: Detail;
   readonly seed: number;
@@ -67,7 +67,7 @@ export interface BuildCtx {
   rng(): number;
   /** Tohumlu [a, b). */
   rand(a: number, b: number): number;
-  /** Bu parça verilen ayrıntı düzeyine kadar üretilsin mi (ör. lod(0) yalnız LOD0). */
+  /** Whether this piece should be generated up to the given detail level (e.g. lod(0) for LOD0 only). */
   lod(maxDetail: Detail): boolean;
 
   color(tone: ToneId, value: ToneValue): PaletteColor;
@@ -94,7 +94,7 @@ export interface BuildCtx {
   arch(span: number, rise: number, thickness: number, depth: number, opts?: Omit<Pr.ArchOpts, "detail">): Mesh;
   profile(nodes: readonly PNode[], opts?: { closed?: boolean; round?: number }): Profile;
   arc(center: Vec2, radius: number, a0Deg: number, a1Deg: number, c?: PaletteColor): PNode[];
-  /** Ekstrüzyon çevresine yay: iç noktalar düzgün, uçlar pahlanan köşe. */
+  /** Arc for an extrusion perimeter: smooth interior points, ends as beveled corners. */
   arcPath(center: Vec2, radius: number, a0Deg: number, a1Deg: number, opts?: { ends?: "corner" | "none" }): PNode[];
   readonly path: typeof path;
   rect(w: number, h: number): Vec2[];
@@ -109,7 +109,7 @@ export interface BuildCtx {
   merge(...parts: Placed[]): Mesh;
   radial(m: Mesh, n: number, startDeg?: number): Mesh;
   array(m: Mesh, n: number, step: Vec3): Mesh;
-  /** Hafif tohumlu asimetri (varsayılan %3; tavan %4 / 3 derece). */
+  /** Slight seeded asymmetry (default 3%; cap 4% / 3 degrees). */
   asym(m: Mesh, amount?: number): Mesh;
   lumpy(m: Mesh, amp: number, freq?: number): Mesh;
   warp(m: Mesh, fn: (p: Vec3) => Vec3): Mesh;
@@ -131,21 +131,21 @@ export interface RecipeDef<P extends Record<string, ParamSpec>> {
   readonly id: string;
   readonly kitVer: number;
   readonly sizeClass: SizeClass;
-  /** Etkileşim noktalı nesne: renkler B (doygun) bandından. */
+  /** Object with an interaction point: colors from the B (saturated) band. */
   readonly interactive?: boolean;
-  /** Doğa varlığı: renkler D (tema) bandından. */
+  /** Nature asset: colors from the D (theme) band. */
   readonly themed?: boolean;
-  /** docs/35 oran tablosundan bu nesneye uygulanan ölçüler. */
+  /** Measurements from the docs/35 proportion table applied to this object. */
   readonly proportions?: readonly ProportionKey[];
   readonly tags?: readonly string[];
   readonly params: P;
-  /** Oyuncuya şekil tutamacı olarak açılan parametreler ve tutamaç türü (docs/48 §3.3 `handles`). */
+  /** Parameters exposed to the player as shape handles, and the handle kind (docs/48 §3.3 `handles`). */
   readonly handles?: { readonly [K in keyof P]?: HandleKind };
   readonly sockets?: readonly SocketDef[] | ((p: ParamValues<P>) => readonly SocketDef[]);
   build(ctx: BuildCtx, p: ParamValues<P>): Mesh;
 }
 
-/** Tip silinmiş reçete (liste, stüdyo, doğrulayıcı için). */
+/** Type-erased recipe (for listings, the studio, the validator). */
 export interface Recipe {
   readonly id: string;
   readonly kitVer: number;
@@ -196,7 +196,7 @@ export function defineRecipe<P extends Record<string, ParamSpec>>(def: RecipeDef
   return r;
 }
 
-/** Eksik parametre varsayılana, aralık dışı kıstırılır, adıma oturtulur. */
+/** A missing parameter falls back to the default, an out-of-range one is clamped and snapped to the step. */
 export function resolveParams(recipe: Recipe, given: Readonly<Record<string, number>> = {}): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, s] of Object.entries(recipe.params)) {
@@ -273,7 +273,7 @@ export function createCtx(recipe: Pick<Recipe, "id" | "interactive" | "themed">,
   };
 }
 
-/** Pivot taban merkezinde: y min = 0, x/z sınır kutusu merkezi = 0 (docs/48 kit kuralı). */
+/** Pivot at the base center: y min = 0, x/z bounding box center = 0 (docs/48 kit rule). */
 export function normalizePivot(m: Mesh): Mesh {
   if (m.positions.length === 0) return m;
   const b = M.bounds(m);
@@ -308,7 +308,7 @@ export interface BuildResult {
   readonly hash: string;
 }
 
-/** Reçeteyi verilen ayrıntıda çalıştırır; pivotu zorlar. */
+/** Runs the recipe at the given detail; enforces the pivot. */
 export function runRecipe(recipe: Recipe, params: Readonly<Record<string, number>> = {}, detail: Detail = 0): BuildResult {
   const p = resolveParams(recipe, params);
   const ctx = createCtx(recipe, detail);
@@ -321,7 +321,7 @@ const roundU = (m: number) => {
   return v === 0 ? 0 : v;
 };
 
-/** LOD0 mesh'inden uzay meta verisi (tamsayı U). */
+/** Spatial metadata from the LOD0 mesh (integer U). */
 export function deriveMeta(recipe: Recipe, lod0: BuildResult): Derived {
   const mesh = lod0.mesh;
   const vb = visualBoundsU(mesh);
@@ -364,7 +364,7 @@ export interface RecipeOutput extends BuildResult {
   readonly meta: Derived;
 }
 
-/** Reçete + parametre + ayrıntı -> mesh + türetilmiş meta (meta her zaman LOD0'dan). */
+/** Recipe + parameters + detail -> mesh + derived metadata (metadata always from LOD0). */
 export function buildRecipe(recipe: Recipe, params: Readonly<Record<string, number>> = {}, detail: Detail = 0): RecipeOutput {
   const lod0 = runRecipe(recipe, params, 0);
   const result = detail === 0 ? lod0 : runRecipe(recipe, params, detail);

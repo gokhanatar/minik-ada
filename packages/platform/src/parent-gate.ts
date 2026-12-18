@@ -1,14 +1,15 @@
 /**
- * Ebeveyn kapısı (tek tanım docs/42 §3.3; akış docs/25 §3.5). Saf ve belirleyici: saat ve rastgelelik
- * dışarıdan verilir. Soru yazıyla verilen bir çarpmadır (ilk çarpan 11-19, ikinci 3-9); sayı
- * sözcükleri dil paketinden gelir (K17), bu yüzden burada yalnızca sayılar ve ICU anahtarı üretilir.
- * Okuma ve çarpım bilmeyen 4 yaşındaki çocuk soruyu anlayamaz; rakam tuş takımında hazır seçenek
- * olmadığından rastgele tuşlamayla geçme olasılığı denemede binde birin altındadır, 3 yanlıştan
- * sonra kapı 30 sn kapanır (güvenlik gecikmesi; oyun zamanlayıcısı değildir, K15 dışı).
+ * Parent gate (single definition docs/42 §3.3; flow docs/25 §3.5). Pure and deterministic: clock and
+ * randomness are passed in. The question is a multiplication given in words (first factor 11-19,
+ * second 3-9); the number words come from the locale pack (K17), so only numbers and an ICU key are
+ * produced here. A 4-year-old who cannot read or multiply cannot understand the question; since the
+ * digit keypad has no ready-made options, the chance of passing by random tapping is below one in a
+ * thousand per attempt, and after 3 wrong answers the gate closes for 30 s (a safety delay; not a
+ * game timer, outside K15).
  *
- * Kapı belirteci (`GateToken`) yalnızca bellekte yaşar; kayda/günlüğe yazılmaz. `purchase` kapsamı
- * tek kullanımlıktır (her satın alma yeni kapı ister); diğer kapsamlar ömrü boyunca geçerlidir.
- * Kapı kapanınca (ebeveyn alanından çıkış, arka plana geçiş) bütün belirteçler düşer.
+ * The gate token (`GateToken`) lives only in memory; it is never written to the save/log. The
+ * `purchase` scope is single-use (every purchase needs a new gate); other scopes stay valid for their
+ * lifetime. When the gate closes (leaving the parent area, going to background), all tokens are dropped.
  */
 
 export type GateScope = "purchase" | "share" | "import_export" | "settings" | "external_link" | "camera_permission" | "delete_data";
@@ -22,7 +23,7 @@ export const GATE_RULES = {
   maxDigits: 3,
 } as const;
 
-/** UI soruyu `messageKey` ile, sayıları dil paketindeki sözcüklerle yazar (rakam gösterilmez). */
+/** The UI writes the question via `messageKey`, with numbers as words from the locale pack (no digits shown). */
 export interface GateQuestion {
   messageKey: "parent_gate.question.multiply";
   a: number;
@@ -42,16 +43,16 @@ export type GateAnswer =
   | { kind: "not_asking" };
 
 declare const GATE_BRAND: unique symbol;
-/** Opak belirteç: yalnızca `ParentGate.answer` doğru yanıtta üretir (tip düzeyinde zorunlu). */
+/** Opaque token: only `ParentGate.answer` creates it on a correct answer (enforced at the type level). */
 export interface GateToken {
   readonly scope: GateScope;
   readonly [GATE_BRAND]: true;
 }
 
 export interface GateDeps {
-  /** Duvar saati (ms). */
+  /** Wall clock (ms). */
   now(): number;
-  /** [0, 1) aralığında sayı; testte tohumlu. */
+  /** Number in [0, 1); seeded in tests. */
   random(): number;
 }
 
@@ -75,7 +76,7 @@ export class ParentGate {
   private st: GateState = { kind: "closed" };
   private generation = 0;
   private last: GateQuestion | null = null;
-  /** Yalnızca yerel tanılama sayacı (docs/25 §3.5-4); yanıt hiçbir yere kaydedilmez. */
+  /** Local diagnostics counter only (docs/25 §3.5-4); the answer is never recorded anywhere. */
   attempts = 0;
 
   constructor(private readonly deps: GateDeps) {}
@@ -86,7 +87,7 @@ export class ParentGate {
     return this.st;
   }
 
-  /** Kapıya dokunuldu: yeni soru (bekleme sürerken null). */
+  /** The gate was tapped: a new question (null while the cooldown runs). */
   ask(scope: GateScope): GateQuestion | null {
     if (this.state().kind === "cooldown") return null;
     const question = this.newQuestion();
@@ -94,7 +95,7 @@ export class ParentGate {
     return question;
   }
 
-  /** Rakam tuş takımından gelen yanıt. */
+  /** Answer from the digit keypad. */
   answer(input: string): GateAnswer {
     const st = this.state();
     if (st.kind === "cooldown") return { kind: "cooldown", until: st.until };
@@ -120,19 +121,19 @@ export class ParentGate {
     return { kind: "retry", question, wrong };
   }
 
-  /** Ebeveyn alanından çıkış, arka plana geçiş: kapı kapanır, bütün belirteçler düşer. Bekleme sürer. */
+  /** Leaving the parent area, going to background: the gate closes and all tokens are dropped. The cooldown continues. */
   close(): void {
     this.generation++;
     if (this.state().kind !== "cooldown") this.st = { kind: "closed" };
   }
 
-  /** @internal belirteç denetimi için. */
+  /** @internal for token checks. */
   isLive(info: TokenInfo): boolean {
     return info.generation === this.generation && this.deps.now() < info.until;
   }
 
   private newQuestion(): GateQuestion {
-    // Aynı soru art arda gelmez (docs/42 §3.3 "aynı soru yeniden denenemez").
+    // The same question never comes twice in a row (docs/42 §3.3 "the same question cannot be retried").
     for (let i = 0; i < 8; i++) {
       const a = pick(this.deps.random, GATE_RULES.factorA);
       const b = pick(this.deps.random, GATE_RULES.factorB);
@@ -143,14 +144,14 @@ export class ParentGate {
   }
 }
 
-/** Belirteç hâlâ geçerli mi (tüketmeden). `scopes` verilirse kapsamı bunlardan biri olmalı. */
+/** Whether the token is still valid (without consuming it). If `scopes` is given, its scope must be one of them. */
 export function isGateTokenValid(token: GateToken, ...scopes: GateScope[]): boolean {
   const info = TOKENS.get(token);
   if (!info || info.used || !info.gate.isLive(info)) return false;
   return scopes.length === 0 || scopes.includes(info.scope);
 }
 
-/** Belirteci kullan: `purchase` kapsamı tek kullanımlıktır, ikinci çağrı false döner. */
+/** Use the token: the `purchase` scope is single-use, so a second call returns false. */
 export function redeemGateToken(token: GateToken, scope: GateScope): boolean {
   const info = TOKENS.get(token);
   if (!info || !isGateTokenValid(token, scope)) return false;

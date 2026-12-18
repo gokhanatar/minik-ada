@@ -1,9 +1,9 @@
 import type { MeViewData } from "./view";
 
 /**
- * Ben paneline verilen görünüm kaynağı (panel sözleşmesi `MeSource`, packages/ui/.../me-model.ts).
- * Depo her değiştiğinde görünüm yeniden hesaplanır, yalnızca gerçekten değiştiyse abonelere gider.
- * Saf: depo ve resim fırını dışarıdan verilir (testte taslak).
+ * View source handed to the Me panel (panel contract `MeSource`, packages/ui/.../me-model.ts).
+ * The view is recomputed whenever the store changes and sent to subscribers only if it actually changed.
+ * Pure: the store and the image baker are injected (a stub in tests).
  */
 
 export interface MeSourceDeps {
@@ -35,7 +35,7 @@ export function createMeSource(d: MeSourceDeps): MeSourceImpl {
     }
     return cur;
   };
-  // Depoya yalnızca abone varken bağlı kalınır (panel kapalıyken her işlemde hesaplanmaz).
+  // Stays connected to the store only while there are subscribers (no recomputation on every transaction while the panel is closed).
   let off: (() => void) | null = null;
   return {
     view: () => (off && cur ? cur : refresh()),

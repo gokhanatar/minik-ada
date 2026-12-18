@@ -133,7 +133,7 @@ describe("tam kayit yukleme dogrulamasi ve makulluk", () => {
     const tampered = bytes.slice();
     tampered[tampered.length - 1] = tampered[tampered.length - 1]! ^ 0xff;
     const imp = importIsland(tampered, { content: repoContent(), contentVersion: CV, expectKind: "island_full" });
-    if (!imp.ok) return; // MAC bozulunca kap reddederse de gecerli: ret yolu
+    if (!imp.ok) return; // Also valid if the container rejects when the MAC is corrupted: rejection path
     const r = validateFullSaveUpload(tampered, ctx(), NOW);
     expect(r.ok && r.value.plausibility.trust).toBe("unverified");
   });

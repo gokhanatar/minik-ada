@@ -2,19 +2,19 @@ import type { IconSprite } from "../types";
 import { ICONS, resolveIconId } from "./lexicon";
 import { renderShapes, type Shape } from "./shapes";
 
-/** Sözlükte olmayan kimlik: nötr Blok (tanılamada görünür, metin yok). */
+/** ID not in the lexicon: a neutral Block (visible in diagnostics, no text). */
 const UNKNOWN: Shape[] = [{ k: "rbox", x: 14, y: 14, w: 20, h: 20, r: 4, tone: "pebble", dash: true }];
 
 export interface IconRender {
   markup: string;
-  /** Sprite çizimi mi (animasyon sınıfları sprite stilinden gelir). */
+  /** Whether it is a sprite drawing (animation classes come from the sprite style). */
   sprite: boolean;
   mirror: boolean;
 }
 
 /**
- * İkonun SVG işaretlemesi: sprite'ta varsa prosedürel ikon, yoksa geometrik yedek.
- * Durum piktogramları döngü sınıfını taşır (CSS animasyonu; kare başına JS yok).
+ * SVG markup of the icon: the procedural icon if it is in the sprite, otherwise the geometric fallback.
+ * Status pictograms carry the cycle class (CSS animation; no per-frame JS).
  */
 export function renderIcon(id: string, sprite: IconSprite | null | undefined, instance = 0): IconRender {
   const full = resolveIconId(id);
@@ -34,8 +34,8 @@ export function hasIcon(id: string): boolean {
 }
 
 /**
- * Sprite metninden `IconSprite` (uygulama ve araçlar kullanır). Sembol içindeki kimlikler
- * her örnekte sonek alır: aynı ikon ekranda birden çok kez çizilse de kimlik çakışmaz.
+ * `IconSprite` from sprite text (used by the app and tools). IDs inside a symbol get a suffix per
+ * instance: even if the same icon is drawn several times on screen, the IDs never collide.
  */
 export function parseSprite(spriteText: string, mirror: ReadonlyMap<string, boolean> = new Map()): IconSprite | null {
   const symbols = new Map<string, { cls: string; viewBox: string; inner: string; ids: string[] }>();

@@ -1,7 +1,7 @@
 import { defineRecipe, LIMITED_Q, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Mıknatıs taşı (sihirli destek): tombul yuvarlak küp, altı yüzünde parlak düğme; her düğüm her
-// parçayı tutar (docs/15 "magic" evrensel soketi). Kendinden destekli.
+// Magnet stone (magic support): chubby rounded cube with a shiny button on each of its six faces;
+// every node holds any part (the docs/15 "magic" universal socket). Self-supporting.
 export default defineRecipe({
   id: "part.magic.magnet_01",
   kitVer: 1,

@@ -1,10 +1,10 @@
-// Kur / yapı modu (docs/35 §3.14 #1)
+// Build / build mode (docs/35 §3.14 #1)
 import { ada, blok, clay, kblok, shiftRecipe } from "../grammar/motifs.ts";
 import type { Recipe } from "../recipe.ts";
 
 const [soil, grass] = ada("", 24, 29.5, 34);
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.nav.build",

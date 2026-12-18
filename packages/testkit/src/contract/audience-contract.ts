@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { expectFail, linkRequest, onboard, type WireHarness } from "./wire-harness";
 
 /**
- * Kitle kipi `kids` sözleşmesi (ADR 0010 madde 6; Kids Category listelemesi): sunucu `audienceMode = "kids"` iken herkes
- * 13 altı kurallarına tabidir — beyan edilen bant yok sayılır. `make` sunucusu `kids` kipinde kurulmuş olmalıdır
- * (sahte sunucu `audienceMode`, Firebase `MINIK_AUDIENCE_MODE`). Emülatör varsayılan `mixed` çalışır; `kids` orada
- * `apps/server` işleyici testleriyle sınanır.
+ * Contract for audience mode `kids` (ADR 0010 item 6; Kids Category listing): while the server has `audienceMode = "kids"`,
+ * everyone is subject to the under-13 rules; the declared band is ignored. The `make` server must be set up in `kids` mode
+ * (fake server `audienceMode`, Firebase `MINIK_AUDIENCE_MODE`). The emulator runs with the default `mixed`; there `kids`
+ * is tested by the `apps/server` handler tests.
  */
 export function audienceKidsContract(name: string, make: () => Promise<WireHarness> | WireHarness, opts: { skip?: boolean } = {}): void {
   describe.skipIf(opts.skip === true)(`Kitle kipi kids arka uç sözleşmesi: ${name}`, () => {

@@ -6,23 +6,23 @@ import { B, rigid } from "./skeleton";
 import { channelsOf, num, paramsOf, type PartDef } from "./types";
 
 /**
- * Küpe (docs/13 §3.5): kulak memesi noktası (kulak kökeninin 8 ab altı) çerçevesine takılır;
- * gövde kafaya rijittir. `kind`: 0 halka, 1 top, 2 sarkan (zincir + damla), 3 yıldız.
- * Temas örneği: takılma noktası ile kulak memesinin dış yüzeyi (M2).
+ * Earring (docs/13 §3.5): attached to the earlobe point frame (8 ab below the ear origin);
+ * the body is rigid to the head. `kind`: 0 hoop, 1 stud ball, 2 drop (chain + teardrop), 3 star.
+ * Contact sample: attachment point and the outer surface of the earlobe (M2).
  */
 
 const H = BODY.head;
 
 export interface EarFrame {
-  /** Kulak memesi dış yüzey noktası. */
+  /** Outer surface point of the earlobe. */
   readonly lobe: V3;
-  /** Dışa normal, yukarı, ileri (kulak teğeti). */
+  /** Outward normal, up, forward (ear tangent). */
   readonly n: V3;
   readonly up: V3;
   readonly fwd: V3;
 }
 
-/** Kulak çerçevesi: body.ts buildEars ile aynı kurulum (kulak elipsoidinin alt ucu). */
+/** Ear frame: same setup as buildEars in body.ts (lower end of the ear ellipsoid). */
 export function earFrame(side: 1 | -1): EarFrame {
   const target: V3 = [side * H.ax, H.earY, H.earZ];
   const [u, v] = headUV(target);
@@ -58,7 +58,7 @@ export function buildEarrings(part: PartDef, colors: readonly number[] | undefin
       }
       tube(acc, ring, () => 0.65, () => ch.A, () => w, { segs, caps: false });
     } else if (kind === 1) {
-      // basık top: yana çok taşmaz (el yanağa gelince çarpmasın)
+      // flattened ball: does not stick out much sideways (so it does not collide when the hand reaches the cheek)
       ellipsoid(acc, vec.madd(at, f.n, 0.5 * size), [f.n, f.up, f.fwd], [0.9 * size, 1.8 * size, 1.8 * size], ch.A, w, 4, detail ? 6 : 8);
     } else if (kind === 2) {
       const drop = 5 * size;
@@ -73,7 +73,7 @@ export function buildEarrings(part: PartDef, colors: readonly number[] | undefin
         const r = (k % 2 === 0 ? 3 : 1.3) * size;
         pts.push(vec.add(c, vec.add(vec.scale(f.up, Math.sin(a) * r), vec.scale(f.fwd, Math.cos(a) * r))));
       }
-      // yıldız içbükey: merkezden yelpaze olarak beş üçgen levha
+      // the star is concave: five triangle plates fanned out from the center
       for (let k = 0; k < 10; k += 2) slab(acc, [c, pts[(k + 9) % 10]!, pts[k]!, pts[(k + 1) % 10]!], f.n, 0.9, ch.A, w);
     }
     out.push({ p: at, surface: f.lobe, bone: B.head });

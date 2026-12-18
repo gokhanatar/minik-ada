@@ -3,7 +3,7 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * Kaynak noktaları ve depo tavanı okumaları (docs/23 §3.3, docs/24 §3.8–3.9). Saf; durum yazmaz.
+ * Resource node and storage cap reads (docs/23 §3.3, docs/24 §3.8–3.9). Pure; writes no state.
  */
 
 interface LevelLike {
@@ -16,10 +16,10 @@ interface DefLike {
 }
 
 export interface NodeRef {
-  /** `Inventory.nodes` anahtarı: dekor `uid`, bina `uid#kaynak#k`. */
+  /** `Inventory.nodes` key: decor `uid`, building `uid#kaynak#k` (uid#resource#k). */
   key: string;
   uid: number;
-  /** Aynı nesnedeki sıra (eşitlik bozmada uid'den sonra). */
+  /** Order within the same object (tiebreaker after uid). */
   ord: number;
   res: string;
   yield: number;
@@ -29,15 +29,15 @@ export interface NodeRef {
 
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
-/** Malzeme stoğu (economy sisteminin dalı; burada yalnızca okunur). */
+/** Material stock (the economy system's branch; only read here). */
 export function stock(root: SaveRoot, id: string): number {
   const ix = idIndex(root, id);
   return ix < 0 ? 0 : root.inventory.materials[String(ix)] ?? 0;
 }
 
 /**
- * Depo tavanı: `Resource.caps[depoSeviyesi]` + uzmanlık grubu eki. Depo seviyesi ve ek, bina
- * seviyelerinin `capacity` alanından okunur (`storage.level`, `capBonus.<uzmanlık>.<kaynak>`).
+ * Storage cap: `Resource.caps[depoSeviyesi]` (storehouse level) + specialization group bonus. The storehouse level and bonus are read
+ * from the `capacity` field of building levels (`storage.level`, `capBonus.<specialization>.<resource>`).
  */
 export function storageCap(root: SaveRoot, content: ContentLookup, resId: string): number {
   const caps = content.get<{ caps?: number[] }>(resId)?.caps;
@@ -55,7 +55,7 @@ export function storageCap(root: SaveRoot, content: ContentLookup, resId: string
 
 const nodeCache = new WeakMap<ContentLookup, WeakMap<readonly unknown[], WeakMap<readonly unknown[], NodeRef[]>>>();
 
-/** Adadaki kaynak noktaları (uid, sonra nesne içi sıra). Envanterdeki/saklı nokta listede yoktur. */
+/** Resource nodes on the island (by uid, then order within the object). Nodes in inventory/storage are not listed. */
 export function gatherNodes(root: SaveRoot, content: ContentLookup, islandIx = 0): NodeRef[] {
   const island = root.islands[islandIx];
   if (!island) return [];
@@ -89,7 +89,7 @@ export function gatherNodes(root: SaveRoot, content: ContentLookup, islandIx = 0
   return out;
 }
 
-/** Noktanın şarjı; içerik güncellemesiyle azami düşmüşse kıstırılır (docs/23 §5). Yeni nokta boş başlar. */
+/** The node's charge; clamped if a content update lowered the max (docs/23 §5). A new node starts empty. */
 export function charge(root: SaveRoot, n: NodeRef): number {
   return Math.min(root.inventory.nodes[n.key] ?? 0, n.max);
 }
@@ -102,9 +102,9 @@ export interface EffortDelta {
 }
 
 /**
- * Emek Puanı ve havuz modeli (docs/24 §3.8): her tür için `acc[r] += e`; `acc >= T` oldukça o türün
- * en boş noktasına (eşitlikte en küçük uid) 1 şarj. Dolacak nokta yoksa en çok 1 şarj bekletilir.
- * Toplama kendi türünü yenilemez. Adada noktası olmayan tür birikim almaz (T içerikte noktadan okunur).
+ * Effort Points and pool model (docs/24 §3.8): for each type `acc[r] += e`; while `acc >= T`, 1 charge goes to
+ * the emptiest node of that type (smallest uid on ties). If there is no node to fill, at most 1 charge is held.
+ * Gathering does not replenish its own type. A type with no node on the island accumulates nothing (T is read from the node in content).
  */
 export function applyEffort(root: SaveRoot, content: ContentLookup, islandIx: number, e: number, cat: string, harvested?: string): { root: SaveRoot; delta: EffortDelta } {
   const inv = root.inventory;

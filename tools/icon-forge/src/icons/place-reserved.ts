@@ -1,11 +1,11 @@
-// Yerleştirme: RESERVED / ayrılmış alan (docs/35 §3.12)
+// Placement: RESERVED / reserved area (docs/35 §3.12)
 import { clay, line, part, shiftRecipe } from "../grammar/motifs.ts";
 import { capsule, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
 const sway = [{ t: 0, e: "inout" as const }, { t: 0.25, x: -1, e: "inout" as const }, { t: 0.75, x: 1, e: "inout" as const }, { t: 1 }];
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.place.reserved",

@@ -5,12 +5,12 @@ import { encodePayload } from "../../save/codec";
 import { crc32c } from "../../save/hash";
 
 /**
- * Çevrimdışı plan kodu (docs/14 §3.18.3, docs/30 §3.4). Zarf:
- *   envVer (1) | bayraklar (1) | açılmış boyut (LEB128) | raw deflate(MessagePack(gövde)) | CRC-32C (4, LE)
- * Metin kodu: `MNK1-` + Crockford base32(zarf). Crockford alfabesi (0-9, A-Z; I, L, O, U yok)
- * QR alfasayısal kipine girer, harf karışıklığına dayanıklıdır, büyük/küçük harf duyarsızdır.
- * Dosya (`.minikplan`): `MNKP` + zarf. Çözme hattı ilk hatada durur, kısmi yükleme yoktur;
- * açılmış boyut zarfta yazılı olduğundan çıkış tamponu önceden sınırlıdır (sıkıştırma bombası).
+ * Offline blueprint code (docs/14 §3.18.3, docs/30 §3.4). Envelope:
+ *   envVer (1) | flags (1) | inflated size (LEB128) | raw deflate(MessagePack(body)) | CRC-32C (4, LE)
+ * Text code: `MNK1-` + Crockford base32(envelope). The Crockford alphabet (0-9, A-Z; no I, L, O, U)
+ * fits the QR alphanumeric mode, resists letter confusion and is case-insensitive.
+ * File (`.minikplan`): `MNKP` + envelope. The decode pipeline stops at the first error; no partial loads;
+ * since the inflated size is written in the envelope, the output buffer is bounded in advance (compression bomb).
  */
 
 export const ENVELOPE_VERSION = 1;
@@ -19,9 +19,9 @@ export const PLAN_FILE_MAGIC = "MNKP";
 export const PLAN_TEXT_MAX = 24_000;
 export const PLAN_FILE_MAX = 64 * 1024;
 export const PLAN_RAW_MAX = 512 * 1024;
-/** QR sürüm 40, hata düzeltme M, alfasayısal kip kapasitesi (karakter). */
+/** QR version 40, error correction M, alphanumeric mode capacity (characters). */
 export const PLAN_QR_TEXT_MAX = 3391;
-/** Plan sıkıştırma düzeyi (docs/14 §3.18.2); sabit: aynı gövde -> aynı bayt. */
+/** Blueprint compression level (docs/14 §3.18.2); fixed: same body -> same bytes. */
 export const PLAN_DEFLATE_LEVEL = 9;
 
 export type PlanDecodeCode = "too_large" | "not_a_plan" | "newer_envelope" | "corrupt" | "schema";
@@ -53,7 +53,7 @@ export function base32Encode(bytes: Uint8Array): string {
   return out.join("");
 }
 
-/** Geçersiz karakter veya sıfır olmayan dolgu bitinde null. Tire yok sayılır. */
+/** null on an invalid character or nonzero padding bits. Hyphens are ignored. */
 export function base32Decode(s: string): Uint8Array | null {
   const out: number[] = [];
   let buf = 0;
@@ -193,7 +193,7 @@ export function decodePlanFile(bytes: Uint8Array): PlanDecode {
   return decodeEnvelope(bytes.subarray(4));
 }
 
-/** Dosya -> metin kodu (içe aktarma komutu metin kodu alır). */
+/** File -> text code (the import command takes a text code). */
 export function planFileToCode(bytes: Uint8Array): string | null {
   if (bytes.length < 4) return null;
   for (let i = 0; i < 4; i++) if (bytes[i] !== PLAN_FILE_MAGIC.charCodeAt(i)) return null;

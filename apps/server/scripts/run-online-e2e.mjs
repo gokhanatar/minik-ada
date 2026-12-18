@@ -1,7 +1,7 @@
-// Cevrim ici katman e2e (B3), yerel emulatorle: `pnpm --filter @minik/server test:e2e-online`.
-// Tarayici (Playwright) -> oyun (VITE_ONLINE=1, VITE_FIREBASE_EMULATOR=1) -> Auth+Functions+Firestore+Storage emulatoru.
-// "Obur taraf" hesaplari yerel aktor sunucusundan (packages/services-firebase/src/testing/e2e-actors.ts) kurulur.
-// GERCEK PROJEYE BAGLANMAZ (proje `demo-minik`, deploy yok). Java 21+ gerekir.
+// Online layer e2e (B3), with the local emulator: `pnpm --filter @minik/server test:e2e-online`.
+// Browser (Playwright) -> game (VITE_ONLINE=1, VITE_FIREBASE_EMULATOR=1) -> Auth+Functions+Firestore+Storage emulator.
+// "Other side" accounts are set up from the local actor server (packages/services-firebase/src/testing/e2e-actors.ts).
+// NEVER CONNECTS TO A REAL PROJECT (project `demo-minik`, no deploy). Requires Java 21+.
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -37,7 +37,7 @@ if (chosen !== "java") {
   env.PATH = `${join(home, "bin")}${process.platform === "win32" ? ";" : ":"}${env.PATH}`;
 }
 
-// Emulatorun istedigi parametre/gizli degerler: yalniz sahte test degerleri (gitignore'da; depoya girmez). `run-contract-tests.mjs` ile ayni.
+// Parameter/secret values the emulator asks for: fake test values only (gitignored; never committed). Same as `run-contract-tests.mjs`.
 writeFileSync(
   join(root, "functions", ".env.demo-minik"),
   ["MINIK_BUNDLE_ID=app.minik.test", "MINIK_ANDROID_PACKAGE=app.minik.test", "MINIK_APPLE_ISSUER_ID=test-issuer", "MINIK_APPLE_KEY_ID=test-key", `MINIK_APPLE_ROOT_SHA256=${"00".repeat(32)}`, "MINIK_APPLE_ENV=sandbox", "MINIK_EMULATOR_FAKE_STORE=1", ""].join(String.fromCharCode(10)),
@@ -49,8 +49,8 @@ const build = spawnSync("node scripts/build-functions.mjs", { cwd: root, env, st
 if (build.status !== 0) process.exit(build.status ?? 1);
 
 const bin = join(root, "node_modules", ".bin", process.platform === "win32" ? "firebase.cmd" : "firebase");
-// Emulator icinde: Playwright (cevrim ici yapilandirmasi) `MINIK_FIREBASE_EMULATOR=1` ile aktor sunucusunu da baslatir.
-// Gelistirme: MINIK_E2E_GREP="yedek" yalniz eslesen senaryolari kosar (bosluk/tirnak sorunu olmasin diye ortam degiskeniyle).
+// Inside the emulator: Playwright (online config) also starts the actor server with `MINIK_FIREBASE_EMULATOR=1`.
+// Development: MINIK_E2E_GREP="yedek" runs only matching scenarios (via an env variable to avoid space/quoting issues).
 const inner = "pnpm --filter @minik/game exec playwright test -c playwright.online.config.ts";
 const full = [q(bin), "emulators:exec", "--only", "auth,functions,firestore,storage", "--project", "demo-minik", "--config", "firebase.json", q(inner)].join(" ");
 const emuEnv = emulatorEnv(env, { bin, cwd: root, only: ["firestore", "storage"] });

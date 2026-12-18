@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Balkabağı: yassı, dilimli turuncu gövde; kısa yeşil sap (Hasat Şenliği).
+// Pumpkin: flattened, ribbed orange body; short green stem (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.pumpkin_01",
   kitVer: 1,

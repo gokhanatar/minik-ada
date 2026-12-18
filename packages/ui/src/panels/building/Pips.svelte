@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pips } from "./model";
 
-  // Sayı yerine nokta (K18): dolu noktalar eldeki, soluk konturlar eksik.
+  // Dots instead of numbers (K18): filled dots are what you have, faded outlines what is missing.
   interface Props {
     have: number;
     need: number;

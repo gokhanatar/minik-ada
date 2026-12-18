@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-/** Temel tamsayı tipleri (docs/47 §3.1, K8). Durumda ve komutlarda kayan nokta yoktur. */
+/** Basic integer types (docs/47 §3.1, K8). There is no floating point in state and commands. */
 
-export const CELL_U = 16; // 1 hücre = 16 alt-birim = 1 m
-export const PARCEL_CELLS = 8; // 1 parsel = 8x8 hücre
+export const CELL_U = 16; // 1 cell = 16 sub-units = 1 m
+export const PARCEL_CELLS = 8; // 1 parcel = 8x8 cells
 export const PARCEL_U = CELL_U * PARCEL_CELLS;
 
 export const int = () => z.number().int();
@@ -31,5 +31,5 @@ export const UuidText = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-
 export const NameStatus = z.enum(["local_ok", "local_blocked", "pending", "approved", "rejected", "hidden", "picker_ok"]);
 export type NameStatus = z.infer<typeof NameStatus>;
 
-/** Amblem: üç `emb.*` piktogramının idTable indeksi (adın yerine geçebilir, docs/14). */
+/** Emblem: idTable index of three `emb.*` pictograms (can stand in for the name, docs/14). */
 export const Emblem = z.tuple([int().min(0), int().min(0), int().min(0)]);

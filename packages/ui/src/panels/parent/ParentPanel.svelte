@@ -7,9 +7,9 @@
   import { groupCode, PARENT_ENTRIES, portOf, RELAXATIONS, selectSettingsData, SPEND_OPTIONS, toggleRelaxation, type GateQuestionView, type Relaxation } from "../settings/model";
 
   /**
-   * Ebeveyn alanı (plan §5.4, K14, docs/42 §3.3): önce yazılı çarpma kapısı (sayılar sözcükle,
-   * rakam tuş takımı; yanlışta yeni soru), geçince gevşetmeler, harcama sınırı, tek dokunuşla
-   * sıfırlama, destek kodu ve başka iş paketlerinin girişleri. Bekleme süresi gösterilmez.
+   * Parent area (plan §5.4, K14, docs/42 §3.3): first a written multiplication gate (numbers in words,
+   * a digit keypad; a new question on a wrong answer); once passed, relaxations, spending limit, one-tap
+   * reset, support code and entries of other work packages. No waiting time is shown.
    */
   let { args }: PanelProps = $props();
   const m = useModel();
@@ -38,7 +38,7 @@
     if (!untrack(() => open)) untrack(ask);
   });
 
-  // Mağazadan "sınırı değiştir" ile gelindiyse kapı geçince harcama sınırı bölümüne gidilir.
+  // If arriving from the store via "sınırı değiştir" ("change the limit"), after the gate the spending limit section is opened.
   $effect(() => {
     if (open && args["focus"] === "spend_limit") document.getElementById("p-spend")?.scrollIntoView({ block: "center" });
   });
@@ -65,7 +65,7 @@
     }
   }
 
-  /** Belirteç düşmüşse (süre / arka plan) kapıya geri dönülür. */
+  /** If the token has dropped (timeout / background), return to the gate. */
   function gated(patch: Record<string, unknown>) {
     if (!port) return;
     const r = port.setGated(patch);
@@ -87,7 +87,7 @@
     if (hasPanel(id)) m.deps.controller.open(id, id === "trash" ? { ...args, parent: true } : args);
     else soon = id;
   }
-  // Çevrim içi girişler (B3): katman kurulu değilse (varsayılan derleme) hiç çizilmez.
+  // Online entries (B3): if the layer is not installed (default build), they are not drawn at all.
   const online = $derived(open ? (port?.online ?? null) : null);
   const onlineEntries = $derived(online ? online.entries() : []);
   const support = $derived.by(() => {

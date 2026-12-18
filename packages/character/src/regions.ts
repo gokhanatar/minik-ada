@@ -3,8 +3,8 @@ import { vec, type RV3 } from "./math";
 import { seg, SEGMENTS, segGrid, type SegDef, type SegId } from "./segments";
 
 /**
- * Kapsama bit maskesi (docs/13 §3.6): 24 bölge biti, slot varsayılanları ve slot x slot
- * çakışma çözüm matrisi. Bölge biti bir yüzey noktasının dinlenme konumundan hesaplanır.
+ * Coverage bit mask (docs/13 §3.6): 24 region bits, slot defaults and the slot x slot
+ * conflict resolution matrix. A region bit is computed from a surface point's rest position.
  */
 
 export const REGION_BITS = [
@@ -50,7 +50,7 @@ const H = BODY.head;
 const EAR_S: RV3 = [H.ax, H.earY, H.earZ];
 const EAR_D: RV3 = [-H.ax, H.earY, H.earZ];
 
-/** Bölüt yüzey noktasının bölge biti (tek bit). */
+/** Region bit (single bit) of a segment surface point. */
 export function regionAt(s: SegDef, u: number, v: number, p: RV3): number {
   const front = p[2] > 0;
   switch (s.kind) {
@@ -94,7 +94,7 @@ export function regionAt(s: SegDef, u: number, v: number, p: RV3): number {
   }
 }
 
-/** Bölge örnekleri (ızgara düğümleri); kapsama maskesi türetmede kullanılır. */
+/** Region samples (grid nodes); used to derive coverage masks. */
 export interface RegionSample {
   readonly seg: SegId;
   readonly u: number;
@@ -119,8 +119,8 @@ export const REGION_SAMPLES: readonly RegionSample[] = (() => {
 })();
 
 /**
- * Bir kapsama yüklemi verilen örneklerin bölge başına oranından maske: bölgenin en az `frac`
- * kadarı kapsanıyorsa bit açılır.
+ * Mask from the per-region ratio of the given samples satisfying a coverage predicate: the bit
+ * is set if at least `frac` of the region is covered.
  */
 export function maskFromCoverage(covers: (s: SegDef, u: number, v: number, p: RV3) => boolean, frac = 0.3): number {
   const tot = new Map<number, number>();
@@ -159,7 +159,7 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** docs/13 §3.6 slot kodları (matris satır/sütunları). */
+/** Slot codes from docs/13 §3.6 (matrix rows/columns). */
 export const SLOT_CODE: Readonly<Record<Slot, string>> = {
   skin: "TE",
   eyes: "GO",
@@ -182,13 +182,13 @@ export const SLOT_CODE: Readonly<Record<Slot, string>> = {
   effect: "EF",
 };
 
-/** Katman: 0 ten, 1 iç, 2 giysi, 4 dış giysi, 6 aksesuar (docs/47 §4.1.4). */
+/** Layer: 0 skin, 1 underwear, 2 clothing, 4 outerwear, 6 accessory (docs/47 §4.1.4). */
 export type LayerCode = 0 | 1 | 2 | 4 | 6;
 
 export interface SlotInfo {
   readonly layer: LayerCode;
   readonly required: boolean;
-  /** Çakışmada düşük öncelikli parça uyum sağlar. */
+  /** On conflict, the lower-priority part adapts. */
   readonly priority: number;
   readonly fit: "shell" | "anchor" | "volume" | "texture" | "none";
 }
@@ -215,11 +215,11 @@ export const SLOT_INFO: Readonly<Record<Slot, SlotInfo>> = {
   effect: { layer: 6, required: false, priority: 0, fit: "anchor" },
 };
 
-/** Çözüm eylemleri (docs/13 §3.6). */
+/** Resolution actions (docs/13 §3.6). */
 export type Action = "." | "M" | "K" | "I" | "G" | "Y" | "V" | "R" | "Y/K" | "K/I";
 
 const ORDER = ["TE", "GO", "KA", "YD", "SK", "SA", "US", "AL", "CE", "AY", "SP", "GZ", "MA", "KU", "KO", "BI", "CA", "SI", "EF"] as const;
-/** Üst üçgen; satır i, sütun j > i. docs/13 §3.6 tablosunun birebir aktarımı. */
+/** Upper triangle; row i, column j > i. Verbatim transcription of the docs/13 §3.6 table. */
 const MATRIX_ROWS: Readonly<Record<string, string>> = {
   TE: ". . . M M M M M M M . M . . . . . .",
   GO: ". . . . . . . . . Y G . . . . . .",

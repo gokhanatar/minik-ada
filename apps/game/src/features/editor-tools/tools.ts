@@ -6,10 +6,10 @@ import * as T from "@minik/ui/editor-tools";
 import { kolayShelf, type EditorSession, type ShelfEntry } from "../editor/session";
 
 /**
- * Serbest ve Usta araçlarının saf mantığı (docs/14 §3.3-3.10, docs/66 İP-11): Babylon yok.
- * Her araç çekirdek komuttur (editör geri al yığını); burada yalnızca niyetten komuta çeviri,
- * etkin hedef (çoklu seçim / grup / tek parça), simetri ikizi ve görünüm üretimi vardır.
- * "Yanlış" yapılamaz: reddedilen eylem sessizce eski hale döner, `session.nudge` artar.
+ * Pure logic of the Free and Master tools (docs/14 §3.3-3.10, docs/66 İP-11): no Babylon.
+ * Every tool is a core command (editor undo stack); here there is only translation from intent to command,
+ * the active target (multi-select / group / single part), the symmetry twin and view generation.
+ * Nothing can be done "wrong": a rejected action silently reverts and `session.nudge` increments.
  */
 
 type Cmd = { type: string; payload: unknown };
@@ -35,9 +35,9 @@ interface PartLike {
   free?: boolean;
 }
 
-// --- Saf yardımcılar (testlenir) -------------------------------------------------------
+// --- Pure helpers (tested) -------------------------------------------------------------
 
-/** Kutu merkez düzlemine göre ayna (docs/14 §3.4 Simetri): konum ve yaw aynalanır. */
+/** Mirror across the box center plane (docs/14 §3.4 Symmetry): position and yaw are mirrored. */
 export function mirrorTuple(t: CreationPartTuple, axis: "x" | "z", box: readonly [number, number, number]): CreationPartTuple {
   const n: CreationPartTuple = [...t];
   if (axis === "x") {
@@ -50,11 +50,11 @@ export function mirrorTuple(t: CreationPartTuple, axis: "x" | "z", box: readonly
   return n;
 }
 
-/** Düzlemin üstündeki (ikizi kendisi olan) parça mı. */
+/** Whether the part lies on the plane (its twin is itself). */
 export const onPlane = (t: CreationPartTuple, axis: "x" | "z", box: readonly [number, number, number]): boolean =>
   axis === "x" ? Math.abs(t[2] * 2 - box[0]) < CELL / 2 : Math.abs(t[4] * 2 - box[2]) < CELL / 2;
 
-/** Konumu (cx, cz) çevresinde `deg` derece döndürür (tamsayıya yuvarlar). */
+/** Rotates the position by `deg` degrees around (cx, cz) (rounds to integers). */
 export function rotateAround(x: number, z: number, cx: number, cz: number, deg: number): [number, number] {
   const a = (deg * Math.PI) / 180;
   const c = Math.cos(a);
@@ -66,7 +66,7 @@ export function rotateAround(x: number, z: number, cx: number, cz: number, deg: 
 
 const norm360 = (a: number): number => ((a % 360) + 360) % 360;
 
-/** Ölçek adımı: FREE eksen eksen 1..12, LIMITED tekdüze 3..6, FIXED değişmez. */
+/** Scale step: FREE per axis 1..12, LIMITED uniform 3..6, FIXED unchanged. */
 export function scaleStep(cls: string | null, s: readonly [number, number, number], axis: T.ScaleAxis, dir: 1 | -1): [number, number, number] | null {
   if (cls === "FIXED" || cls === null) return null;
   if (cls === "LIMITED") {
@@ -84,13 +84,13 @@ export function scaleStep(cls: string | null, s: readonly [number, number, numbe
   return changed ? out : null;
 }
 
-/** Kademeye göre rafta görünen parçalar: Kolay 16 hazır boy, Serbest/Usta açılmış tüm parçalar (aileye göre sıralı). */
+/** Parts shown on the shelf per tier: Easy 16 preset sizes, Free/Master all unlocked parts (sorted by family). */
 export function fullShelf(content: Pick<ContentDb, "get" | "withPrefix">, root?: SaveRoot): ShelfEntry[] {
   const out: ShelfEntry[] = [];
   for (const ref of content.withPrefix("part")) {
     const def = content.get<PartLike & { nameKey?: string; recipe?: string }>(ref);
     if (!def) continue;
-    // Açılmış parça: bedelsiz olanlar ya da tarifi öğrenilmiş özel parçalar (editörde kurmak bedelsizdir, bedel adaya konurken).
+    // Unlocked part: free ones or special parts whose recipe is learned (building in the editor is free; the cost applies when placed on the island).
     if (def.free !== true) {
       const ix = root && def.recipe ? root.idTable.indexOf(def.recipe) : -1;
       if (ix < 0 || !root!.inventory.recipes.includes(ix)) continue;
@@ -104,15 +104,15 @@ export function magnetOf(tier: T.Tier) {
   return tier === "easy" ? MAGNET_EASY : tier === "free" ? MAGNET_DEFAULT : { ...MAGNET_DEFAULT, angle: 15 as const };
 }
 
-// --- Oturum --------------------------------------------------------------------------
+// --- Session --------------------------------------------------------------------------
 
 export interface ToolsDeps {
   store: Store;
   content: ContentDb;
   session: EditorSession;
-  /** Başka yaratımı editörde aç (şu anki kapanır). */
+  /** Open another creation in the editor (the current one closes). */
   reopen: (creation: number) => void;
-  /** Resim Tahtasını aç (seçili parça). */
+  /** Open the Drawing Board (selected part). */
   openBoard: (pid: number) => void;
   log?: (ev: string, data: Record<string, string | number | boolean>) => void;
 }
@@ -165,9 +165,9 @@ export class EditorTools {
     return ref ? this.d.content.get<PartLike>(ref) : undefined;
   }
 
-  // --- Kademe ---------------------------------------------------------------------
+  // --- Tier ---------------------------------------------------------------------
 
-  /** Kademeyi oturuma uygular: mıknatıs, yere indirme, raf. Kolay'a dönüş hiçbir parçayı değiştirmez (docs/14 §3.3). */
+  /** Applies the tier to the session: magnet, drop-to-ground, shelf. Switching back to Easy changes no parts (docs/14 §3.3). */
   applyTier(tier: T.Tier): void {
     this.tier = tier;
     this.s.magnet = magnetOf(tier);
@@ -189,9 +189,9 @@ export class EditorTools {
     this.known = new Set(this.creation().parts.map((t) => t[0]));
   }
 
-  // --- Hedef ----------------------------------------------------------------------
+  // --- Target ----------------------------------------------------------------------
 
-  /** Etkin hedef: çoklu seçim, yoksa seçili parçanın grubu, yoksa seçili parça. */
+  /** Active target: the multi-selection, otherwise the selected part's group, otherwise the selected part. */
   targets(): number[] {
     const c = this.creation();
     if (this.multi.size > 0) return c.parts.filter((t) => this.multi.has(t[0])).map((t) => t[0]);
@@ -202,7 +202,7 @@ export class EditorTools {
     return [t[0]];
   }
 
-  /** Editör görünümü her değiştiğinde: çoklu seçim kipinde dokunulan parça kümeye girer/çıkar. */
+  /** Whenever the editor view changes: in multi-select mode the tapped part enters/leaves the set. */
   observe(): void {
     const ids = new Set(this.creation().parts.map((t) => t[0]));
     for (const p of [...this.multi]) if (!ids.has(p)) this.multi.delete(p);
@@ -215,7 +215,7 @@ export class EditorTools {
     this.lastSel = sel;
   }
 
-  // --- Komut yolu -----------------------------------------------------------------
+  // --- Command path -----------------------------------------------------------------
 
   private run(cmds: Cmd[], editorStack = true): boolean {
     if (cmds.length === 0) return false;
@@ -234,14 +234,14 @@ export class EditorTools {
     return [t[0], t[2], t[3], t[4], t[5], t[6], t[7], t[8], t[9]];
   }
 
-  /** Simetri açıkken parçanın ikizi (düzlemin öbür yanında aynı ref, aynalı konum/yaw). */
+  /** The part's twin when symmetry is on (same ref on the other side of the plane, mirrored position/yaw). */
   twinOf(t: CreationPartTuple): CreationPartTuple | undefined {
     if (this.sym === "off" || onPlane(t, this.sym, this.box())) return undefined;
     const m = mirrorTuple(t, this.sym, this.box());
     return this.creation().parts.find((q) => q[0] !== t[0] && q[1] === t[1] && q[2] === m[2] && q[3] === t[3] && q[4] === m[4] && q[5] === m[5]);
   }
 
-  /** Hedeflere (ve simetri ikizlerine) dönüşüm uygular: tek `transformParts`. */
+  /** Applies a transform to the targets (and their symmetry twins): a single `transformParts`. */
   private edit(fn: (t: CreationPartTuple) => CreationPartTuple | null): boolean {
     const ids = this.targets();
     if (ids.length === 0) return false;
@@ -266,7 +266,7 @@ export class EditorTools {
     return this.run([{ type: "creation.transformParts", payload: { creation: this.s.id, moves } }]);
   }
 
-  // --- Konum, döndürme, ölçek -------------------------------------------------------
+  // --- Position, rotation, scale -----------------------------------------------------
 
   setStep(n: number): void {
     if (T.STEPS[this.tier].includes(n)) this.step = n;
@@ -312,7 +312,7 @@ export class EditorTools {
     this.scaleAxis = a;
   }
 
-  /** Seçili tek parçanın ölçek sınıfı (çoklu hedefte ilk parça). */
+  /** Scale class of the single selected part (first part for multiple targets). */
   scaleClass(): "FREE" | "LIMITED" | "FIXED" | null {
     const id = this.targets()[0];
     const t = id !== undefined ? this.tuple(id) : undefined;
@@ -333,7 +333,7 @@ export class EditorTools {
     });
   }
 
-  // --- Çoğalt, aynala, grupla --------------------------------------------------------
+  // --- Duplicate, mirror, group ------------------------------------------------------
 
   duplicate(): boolean {
     const ids = this.targets();
@@ -360,7 +360,7 @@ export class EditorTools {
     return false;
   }
 
-  /** Aynala: yerinde (yaw çevrilir, çoklu seçimde konumlar da) ya da kutu düzlemine göre aynalı kopya. */
+  /** Mirror: in place (yaw flipped, positions too in multi-select) or a mirrored copy across the box plane. */
   mirror(axis: "x" | "z", copy: boolean): boolean {
     const ids = this.targets();
     if (ids.length === 0) return false;
@@ -418,7 +418,7 @@ export class EditorTools {
     return this.run([{ type: "creation.ungroup", payload: { creation: this.s.id, group: g } }]);
   }
 
-  // --- Renk ----------------------------------------------------------------------------
+  // --- Color ----------------------------------------------------------------------------
 
   channelsOfSelected(): number {
     const id = this.targets()[0];
@@ -452,7 +452,7 @@ export class EditorTools {
     this.dropper = on;
     this.lastSel = this.s.selected;
   }
-  /** Damlalık: dokunulan parçanın rengi çalışma rengi olur ve çalışma paletine girer. */
+  /** Eyedropper: the tapped part's color becomes the working color and enters the working palette. */
   pickColor(pid: number): void {
     const t = this.tuple(pid);
     if (!t) return;
@@ -480,9 +480,9 @@ export class EditorTools {
     return this.run([{ type: "palette.delete", payload: { index: i } }]);
   }
 
-  // --- Şekil tutamaçları ---------------------------------------------------------------
+  // --- Shape handles -------------------------------------------------------------------
 
-  /** Tek seçili parçanın tutamaçları ve güncel değerleri. */
+  /** Handles and current values of the single selected part. */
   handleViews(): T.HandleView[] {
     const sel = this.s.selected;
     const t = sel !== null ? this.tuple(sel) : undefined;
@@ -512,7 +512,7 @@ export class EditorTools {
     return this.run(cmds);
   }
 
-  // --- Canlandır -----------------------------------------------------------------------
+  // --- Animate -------------------------------------------------------------------------
 
   motionsOf(pid: number): T.MotionKind[] {
     const extra = this.creation().partExtra[String(pid)];
@@ -524,7 +524,7 @@ export class EditorTools {
     return this.creation().parts.filter((t) => (t[14] & PART_FLAG.moving) !== 0).length;
   }
 
-  /** Parçanın takılı hareketleri (hız ve genlik çözülmüş); önizleme ve görünüm bundan türer. */
+  /** Motions attached to the part (speed and amplitude resolved); the preview and the view derive from this. */
   motionsFull(pid: number): FlatMotion[] {
     const extra = this.creation().partExtra[String(pid)];
     const idt = this.root.idTable;
@@ -534,13 +534,13 @@ export class EditorTools {
     });
   }
 
-  /** Seçili parçanın hız ve genliği (1..3); hareket yoksa null. */
+  /** Speed and amplitude of the selected part (1..3); null if there is no motion. */
   motionParams(pid: number): { speed: number; amp: number } | null {
     const m = this.motionsFull(pid)[0];
     return m ? { speed: m.speed, amp: m.amp } : null;
   }
 
-  /** Davranışı takar; zaten takılıysa çıkarır. Bir parçada tek hareket: yenisi eskisinin yerine geçer (hız/genlik korunur). */
+  /** Attaches the behavior; if already attached, removes it. One motion per part: a new one replaces the old (speed/amplitude kept). */
   toggleMotion(kind: T.MotionKind): boolean {
     const ids = this.targets().filter((p) => (this.tuple(p)?.[1] ?? -1) >= 0);
     if (ids.length === 0) return false;
@@ -558,7 +558,7 @@ export class EditorTools {
     return this.run(cmds);
   }
 
-  /** Hız ya da genliği bir adım değiştirir (1..3); takılı hareketi aynı türle yeniden takar. */
+  /** Changes speed or amplitude by one step (1..3); reattaches the attached motion with the same kind. */
   setMotionParam(which: "speed" | "amp", dir: 1 | -1): boolean {
     const ids = this.targets().filter((p) => this.motionsFull(p).length > 0);
     if (ids.length === 0) return false;
@@ -577,7 +577,7 @@ export class EditorTools {
     return this.run(cmds);
   }
 
-  // --- Desen -----------------------------------------------------------------------------
+  // --- Pattern -----------------------------------------------------------------------------
 
   patternOf(pid: number): T.PatternView | null {
     const p = this.creation().partExtra[String(pid)]?.pattern;
@@ -588,7 +588,7 @@ export class EditorTools {
     return this.targets().some((p) => (this.tuple(p)?.[1] ?? -1) >= 0);
   }
 
-  /** Deseni ayarlar (null: kaldırır). İlk seçimde ikinci renk, kanal renginden ayrışan bir ton olur. */
+  /** Sets the pattern (null: removes it). On first choice, the second color becomes a tone distinct from the channel color. */
   setPattern(patch: Partial<T.PatternView> | null): boolean {
     const ids = this.targets().filter((p) => (this.tuple(p)?.[1] ?? -1) >= 0);
     if (ids.length === 0) return false;
@@ -617,7 +617,7 @@ export class EditorTools {
     return this.run(cmds);
   }
 
-  /** Seçili parçanın deseninde bir sayıyı bir adım oynatır. */
+  /** Nudges one number in the selected part's pattern by one step. */
   patternStep(which: "size" | "angle" | "ch", dir: 1 | -1): boolean {
     const sel = this.s.selected;
     const cur = sel !== null ? this.patternOf(sel) : null;
@@ -634,7 +634,7 @@ export class EditorTools {
     return this.setPattern({ [which]: v });
   }
 
-  // --- Resim -----------------------------------------------------------------------------
+  // --- Picture -----------------------------------------------------------------------------
 
   printOf(pid: number): number | null {
     return this.creation().partExtra[String(pid)]?.drawingId ?? null;
@@ -659,7 +659,7 @@ export class EditorTools {
     return this.run([{ type: "drawing.attach", payload: { drawing: null, target: { kind: "part", creation: this.s.id, pid: sel } } }]);
   }
 
-  // --- Usta -------------------------------------------------------------------------------
+  // --- Master -------------------------------------------------------------------------------
 
   setSym(m: "off" | "x" | "z"): void {
     this.sym = this.tier === "master" ? m : "off";
@@ -670,7 +670,7 @@ export class EditorTools {
     this.cut = Math.max(0, Math.min(100, Math.round(pct)));
   }
 
-  /** Simetri açıkken editörden eklenen yeni parçaların ikizini ekler (ikiz = ayrı geri al adımı). */
+  /** When symmetry is on, adds the twin of new parts added from the editor (twin = separate undo step). */
   onStore(): void {
     if (this.busy) return;
     const c = this.creation();
@@ -698,7 +698,7 @@ export class EditorTools {
     }
   }
 
-  // --- Raflar ------------------------------------------------------------------------------
+  // --- Shelves ------------------------------------------------------------------------------
 
   planSlots(): number {
     return this.root.blueprints.length;
@@ -712,7 +712,7 @@ export class EditorTools {
     return this.run([{ type: "blueprint.delete", payload: { blueprint: id } }], false);
   }
 
-  /** Planı yeni taslak olarak kurar ve editörde açar; şu anki taslak olduğu gibi kalır. */
+  /** Builds the blueprint as a new draft and opens it in the editor; the current draft stays as is. */
   buildPlan(id: number): boolean {
     const before = new Set(this.root.creations.map((c) => c.id));
     const r = this.d.store.dispatch({ type: "blueprint.build", payload: { blueprint: id, maxParts: this.creation().maxParts, tier: this.tier, target: "editor" } });
@@ -731,7 +731,7 @@ export class EditorTools {
     this.d.reopen(id);
   }
 
-  /** Bitmiş yaratımı modül olarak ekler: sahnede ilk uygun boş hücreye. */
+  /** Adds a finished creation as a module: at the first suitable free cell in the scene. */
   addModule(id: number): boolean {
     const c = this.creation();
     const geoms = this.s.geoms();
@@ -754,7 +754,7 @@ export class EditorTools {
     return false;
   }
 
-  // --- Görünüm -----------------------------------------------------------------------------
+  // --- View --------------------------------------------------------------------------------
 
   private listItem(c: Creation): T.ListItem {
     const idt = this.root.idTable;

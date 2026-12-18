@@ -1,17 +1,17 @@
-// Q1 okunabilirlik + silüet testi: 24 px kütle, doluluk, kenar netliği, ince çizgi, optik merkez.
+// Q1 legibility + silhouette test: 24 px mass, fill, edge sharpness, thin strokes, optical center.
 import type { Recipe } from "../recipe.ts";
 import { silhouette } from "./raster.ts";
 
 export const Q1 = {
-  /** 24 px'te ana kütle (dışbükey zarf) alanı / tuval */
+  /** At 24 px: main mass (convex hull) area / canvas */
   minHull: 0.3,
-  /** 24 px'te gerçek mürekkep doluluğu / tuval */
+  /** At 24 px: actual ink fill / canvas */
   minCoverage: 0.12,
-  /** 24 px'te yarı saydam (kenar yumuşatma) piksel oranı üst sınırı */
+  /** At 24 px: upper limit on the ratio of semi-transparent (anti-aliased) pixels */
   maxAa: 0.62,
-  /** ~3 birim çaplı diskle açma (opening) sonrası kaybolan ince ayrıntı oranı: 24 px'te 1.5 px altı çizgi */
+  /** Ratio of fine detail lost after an opening with a disc of ~3 units diameter: strokes under 1.5 px at 24 px */
   maxThinLoss: 0.03,
-  /** kütle ağırlık merkezinin tuval merkezinden sapması (birim). docs/35: 1.5; zemin çizgili sahnelerde 2.5 */
+  /** deviation of the mass centroid from the canvas center (units). docs/35: 1.5; 2.5 for scenes with a ground line */
   maxCentroidOff: 2.5,
 };
 
@@ -59,8 +59,8 @@ function binary(a: Float32Array, t = 0.5): Uint8Array {
   return b;
 }
 
-// Yapı öğeleri (96 px): aşındırma yarıçapı ~2.8 px (2.9 birim çaplı çizgi silinir),
-// geri büyütme yarıçapı 3.5 px (kenar yumuşatma pürüzleri ince ayrıntı sayılmasın)
+// Structural elements (96 px): erosion radius ~2.8 px (a stroke 2.9 units wide is erased),
+// regrowth radius 3.5 px (so anti-aliasing jaggies do not count as fine detail)
 function disk(r2: number): [number, number][] {
   const out: [number, number][] = [];
   const R = Math.ceil(Math.sqrt(r2));
@@ -104,7 +104,7 @@ export function legibility(r: Recipe): Legibility {
   const coverage24 = cov / s24.length;
   const aa24 = on ? aa / on : 1;
 
-  // 24 px ayrıntı kuralıyla çizilmiş siluet: zarf (48 px) ve ince çizgi (96 px)
+  // Silhouette drawn with the 24 px detail rule: hull (48 px) and thin strokes (96 px)
   const s48d = binary(silhouette(r, 48, 24));
   const s96d = binary(silhouette(r, 96, 24));
   const corners: [number, number][] = [];

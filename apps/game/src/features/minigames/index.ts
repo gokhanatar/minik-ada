@@ -5,11 +5,11 @@ import { registerFeature, type GameContext } from "../../app/context";
 import { deviceDate } from "../world-time/events";
 
 /**
- * Mini oyunlar (docs/66 İP-19): İskele'de balık/kabuk, Müzik Stüdyosu'nda ritim/davul ve plak
- * seçimi. Bina eylem şeridi `minigame.open` olayını yollar; burada panel portu kurulur. Oyunlar
- * süresizdir ve cezasızdır (K15): her dokunuş ilerletir, kaçırma yoktur. Sonucu core belirler
- * (`minigame.reel` / `minigame.rhythm`); ses ve görünüm yalnız bu özelliğin işidir.
- * Ada müziği tercihi (`Island.audio`) her kayıt değişiminde müzik çalıcıya iletilir.
+ * Minigames (docs/66 İP-19): fish/shells at the Pier, rhythm/drum and record
+ * choice at the Music Studio. The building action strip sends the `minigame.open` event; the panel port is set up here. Games
+ * have no time limit and no penalty (K15): every tap advances, there are no misses. core decides the outcome
+ * (`minigame.reel` / `minigame.rhythm`); sound and visuals are this feature's job only.
+ * The island music preference (`Island.audio`) is passed to the music player on every save change.
  */
 
 const PANEL = "minigame";
@@ -39,7 +39,7 @@ function mount(ctx: GameContext): void {
   const nameOf = (id: string): string => ctx.i18n.t(`item.${id}.name`);
   const cue = (id: Parameters<typeof ctx.audio.director.cue>[0], params: Parameters<typeof ctx.audio.director.cue>[1] = {}) => ctx.audio.director.cue(id, params);
 
-  // --- Ada müziği tercihi -> müzik çalıcı ---
+  // --- Island music preference -> music player ---
   let lastPrefs = "";
   const syncPrefs = () => {
     const a = minigame.islandAudio(store.getRoot(), 0);
@@ -51,7 +51,7 @@ function mount(ctx: GameContext): void {
   syncPrefs();
   offs.push(store.subscribe(syncPrefs));
 
-  // --- Port kurucuları ---
+  // --- Port builders ---
   function fishingPort(kind: "fish" | "shell", uid: number): P.MinigamePort {
     let stage: 0 | 1 | 2 = 0;
     let result: P.FoundView | null = null;
@@ -149,7 +149,7 @@ function mount(ctx: GameContext): void {
         cue("game.pad", { pad: i });
         lastPad = i;
         taps++;
-        // Yanlış ped yalnız kendi sesini çalar: sıra, geri sayım ya da ceza yok.
+        // A wrong pad only plays its own sound: no order, countdown or penalty.
         if (!free && steps[step] === i) step++;
         if (!free && step >= steps.length) {
           const r = store.dispatch({ type: "minigame.rhythm", payload: { pattern, uid, island: 0 } }, "player");
@@ -214,7 +214,7 @@ function mount(ctx: GameContext): void {
       void ctx.services.save.flush();
       return true;
     };
-    // Plağı bulunmamış seçenek: ritim oyununa götürür (plak orada bulunur), ölü düğme olmaz.
+    // Option whose record has not been found: leads to the rhythm game (where the record is found), so there is no dead button.
     const toRhythm = () => ctx.ui.open(PANEL, { game: "rhythm", uid, port: rhythmPort(false, uid) });
     return {
       subscribe(fn) {

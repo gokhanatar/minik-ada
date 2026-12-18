@@ -1,10 +1,10 @@
 rules_version = '2';
 
-// Minik - Cloud Storage Guvenlik Kurallari (docs/40 s3.8-3.9).
-// Buyuk ikili dosyalar (kayit, anlik goruntu, plan) burada; ada durumu Firestore belgesine sigdirilmaz.
-// Istemci YALNIZCA `saves/{p}/incoming/`, `plans-incoming/{p}/` ve `showcase-incoming/{p}/` altina yazar; terfi eden her sey Function yazar.
-// Saklama: yasam dongusu yedek agi `storage-lifecycle.json` (birincil temizlik zamanlanmis `cleanupDaily`).
-// App Check Storage'da urun duzeyinde zorunlu kipte uygulanir (README).
+// Minik - Cloud Storage Security Rules (docs/40 s3.8-3.9).
+// Large binary files (save, snapshot, blueprint) live here; island state does not fit in a Firestore document.
+// The client writes ONLY under `saves/{p}/incoming/`, `plans-incoming/{p}/` and `showcase-incoming/{p}/`; everything promoted is written by a Function.
+// Retention: the lifecycle backup net is `storage-lifecycle.json` (primary cleanup is the scheduled `cleanupDaily`).
+// App Check is enforced on Storage at the product level in enforced mode (README).
 service firebase.storage {
   match /b/{bucket}/o {
 
@@ -45,9 +45,9 @@ service firebase.storage {
       return signedIn() && activePid() != null && isActiveFriend(owner, activePid()) && consent(activePid(), 'friendsVisit');
     }
 
-    // --- tam kayit ---------------------------------------------------------------------------------
+    // --- full save ---------------------------------------------------------------------------------
 
-    // Yukleme kutusu: yazar yalnizca sahip + bulut kaydi onayi; 6 MB; dosya adi `{deviceId}-{seq}.minik`. Okunamaz.
+    // Upload bucket: writer is only the owner + cloud save consent; 6 MB; file name `{deviceId}-{seq}.minik`. Not readable.
     match /saves/{p}/incoming/{file} {
       allow read: if false;
       allow write: if isMe(p) && consent(p, 'cloudSave')
@@ -60,8 +60,8 @@ service firebase.storage {
       allow read: if isMe(p);
       allow write: if false;
     }
-    // Yedek geri yukleme (history/ ve conflict/): yalniz sahibi VE bulut kaydi onayi varken. Onay geri cekilince (cevrim ici
-    // durduruldu) yedekler okunamaz; veri 30 gun sonra silinir, sahibi yine de `exports/` paketini indirebilir.
+    // Backup restore (history/ and conflict/): only by the owner AND while there is cloud save consent. When consent is withdrawn (online
+    // stopped) backups cannot be read; the data is deleted after 30 days, the owner can still download the `exports/` package.
     match /saves/{p}/history/{file} {
       allow read: if isMe(p) && consent(p, 'cloudSave');
       allow write: if false;
@@ -71,9 +71,9 @@ service firebase.storage {
       allow write: if false;
     }
 
-    // --- ada anlik goruntusu -------------------------------------------------------------------------
+    // --- island snapshot -------------------------------------------------------------------------
 
-    // Yalnizca ONAYLI surum okunur (on denetim, docs/33 s3.4). Sahip her zaman okur.
+    // Only the APPROVED version is read (pre-review, docs/33 s3.4). The owner always reads.
     match /snapshots/{p}/{file} {
       allow write: if false;
       allow read: if isMe(p)
@@ -83,13 +83,13 @@ service firebase.storage {
                 || file == 'thumb-' + string(firestore.get(/databases/(default)/documents/islands/$(p)).data.snapshotVer) + '.webp'));
     }
 
-    // Denetim gorselleri: yalnizca moderator.
+    // Review images: moderator only.
     match /review/{p}/{ver}/{file} {
       allow read: if moderatorClaim();
       allow write: if false;
     }
 
-    // --- planlar -------------------------------------------------------------------------------------
+    // --- blueprints -------------------------------------------------------------------------------------
 
     match /plans-incoming/{p}/{file} {
       allow read: if false;
@@ -113,10 +113,10 @@ service firebase.storage {
                     || curatedReadable(firestore.get(/databases/(default)/documents/publishedBlueprints/$(planId)).data))));
     }
 
-    // --- haftalik tema vitrini fotografi (B5) -----------------------------------------------------------------
+    // --- weekly theme showcase photo (B5) -----------------------------------------------------------------
 
-    // Yukleme kutusu: yalniz sahip + yayin onayi (`publishPlans`; 13 alti: dogrulanmis ebeveyn izni), 192 KB, JPEG; `public` yalniz yetiskin. Okunamaz.
-    // Sunucu (`showcasePhotoPublish`) bicim/EXIF/boyut denetler ve HER ZAMAN insan incelemesine alir.
+    // Upload bucket: only owner + publish consent (`publishPlans`; under 13: verified parental consent), 192 KB, JPEG; `public` adults only. Not readable.
+    // The server (`showcasePhotoPublish`) checks format/EXIF/size and ALWAYS sends it to human review.
     match /showcase-incoming/{p}/{file} {
       allow read: if false;
       allow write: if isMe(p) && consent(p, 'publishPlans')
@@ -127,7 +127,7 @@ service firebase.storage {
         && request.resource.metadata.get('audience', 'friends') in ['friends', 'public']
         && (request.resource.metadata.get('audience', 'friends') != 'public' || ageBand() == 'adult');
     }
-    // Yayinlanan foto: moderator (inceleme) + sahip (her durum); baskasina yalniz ONAYLI ve kitleye uygunsa.
+    // Published photo: moderator (review) + owner (any state); others only if APPROVED and suitable for the audience.
     match /showcase/{entryId}/photo.jpg {
       allow write: if false;
       allow read: if signedIn() && firestore.exists(/databases/(default)/documents/showcaseEntries/$(entryId))
@@ -141,7 +141,7 @@ service firebase.storage {
                     || curatedReadable(firestore.get(/databases/(default)/documents/showcaseEntries/$(entryId)).data))));
     }
 
-    // --- veri indirme paketi -----------------------------------------------------------------------------
+    // --- data download package -----------------------------------------------------------------------------
 
     match /exports/{uid}/{file} {
       allow read: if signedIn() && request.auth.uid == uid;

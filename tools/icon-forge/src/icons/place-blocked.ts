@@ -1,4 +1,4 @@
-// Yerleştirme: BLOCKED / kapı engellendi (docs/35 §3.12)
+// Placement: BLOCKED / gate blocked (docs/35 §3.12)
 import { clay, ev, figur, kblok, shiftRecipe, sig } from "../grammar/motifs.ts";
 import type { Recipe } from "../recipe.ts";
 
@@ -6,7 +6,7 @@ const [wall, roof, door] = ev("", 31.5, 31, 0.85);
 const [body, head] = figur("", 10.5, 40, 0.72, clay("clay", 3));
 const walk = [{ t: 0, e: "inout" as const }, { t: 0.35, x: 2.5, e: "in" as const }, { t: 0.45, x: 3, sx: 0.9 }, { t: 0.6, x: 0, e: "out" as const }, { t: 1 }];
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.place.blocked",

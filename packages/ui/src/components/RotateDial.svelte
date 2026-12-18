@@ -4,10 +4,10 @@
   import Icon from "./Icon.svelte";
 
   /**
-   * Döndürme tutamacı (plan §4.5, docs/19 §3.3 HANDLE_DRAG): seçili nesnenin / hayaletin etrafında
-   * halka ve üstünde tek tutamaç. Tutamacı halka boyunca çevirmek nesneyi döndürür; açı
-   * denetleyicide tanımın adımına yumuşak oturur, 15 derecede titreşim tıkı. Bırakınca tek komut
-   * (tek geri al). Yazısız: halka + dönen ok ikonu.
+   * Rotation handle (plan §4.5, docs/19 §3.3 HANDLE_DRAG): a ring around the selected object / ghost with a
+   * single handle on it. Turning the handle along the ring rotates the object; the angle softly snaps to the
+   * definition's step in the controller, with a haptic tick every 15 degrees. Releasing issues a single command
+   * (a single undo). Text-free: ring + rotating arrow icon.
    */
   const m = useModel();
   const c = m.deps.controller;
@@ -75,7 +75,7 @@
 {/if}
 
 <style>
-  /* 3B izdüşümüne bağlı katman: konum fiziksel ekran pikselidir (docs/45 §3.9 istisnası). */
+  /* Layer tied to the 3D projection: positions are physical screen pixels (exception to docs/45 §3.9). */
   .dial {
     position: fixed;
     inset: 0 auto auto 0;

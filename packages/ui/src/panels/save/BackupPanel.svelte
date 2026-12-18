@@ -10,9 +10,9 @@
   import { getSaveBridge, type SaveCard, type SaveProblem } from "./bridge";
 
   /**
-   * Ada yedeği (`parent.backup`, docs/41 §3.4–3.6): ebeveyn kapısı -> dışa aktar (.minik) /
-   * içe aktar (dosya seç -> doğrula -> resimli önizleme + onay -> otomatik yedek -> değiştir).
-   * `args.gated === true`: çağıran (ebeveyn alanı) kapıyı zaten geçirdi.
+   * Island backup (`parent.backup`, docs/41 §3.4–3.6): parent gate -> export (.minik) /
+   * import (pick file -> validate -> pictured preview + confirm -> automatic backup -> replace).
+   * `args.gated === true`: the caller (parent area) already passed the gate.
    */
   let { args, close }: PanelProps = $props();
   const m = useModel();
@@ -26,7 +26,7 @@
     | { k: "preview"; incoming: SaveCard; current: SaveCard }
     | { k: "problem"; problem: SaveProblem };
 
-  // Panel her açılışta yeniden kurulur ({#key}); argüman yalnızca başlangıç görünümünü seçer.
+  // The panel is rebuilt on every open ({#key}); the argument only picks the initial view.
   let view = $state<View>(untrack(() => args["gated"]) === true ? { k: "home" } : { k: "locked" });
   let current = $state<SaveCard | null>(null);
 
@@ -56,7 +56,7 @@
 
   async function doImport() {
     if (!bridge) return;
-    // Dosya seçici dokunuşun içinde açılmalı: köprü çağrısı beklemeden önce yapılır.
+    // The file picker must open inside the tap: the bridge call is made before any await.
     const pick = bridge.pickImport();
     view = { k: "busy" };
     const r = await pick;
@@ -69,7 +69,7 @@
     if (!bridge) return;
     view = { k: "busy" };
     const r = await bridge.confirmImport();
-    // Başarıda oyun yeniden açılır; bekleme resmi kalır.
+    // On success the game reopens; the waiting picture stays.
     if (!r.ok) view = { k: "problem", problem: r.problem };
   }
 

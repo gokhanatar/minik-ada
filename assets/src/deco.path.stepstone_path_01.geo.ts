@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Basamak taşı (hücre çizimi): hücre içinde yere gömülü üç yassı yuvarlak taş; zemin araya görünür.
+// Stepping stones (cell-drawn): three flat round stones sunk into
+// the ground within the cell; the ground shows between them.
 export default defineRecipe({
   id: "deco.path.stepstone_path_01",
   kitVer: 1,

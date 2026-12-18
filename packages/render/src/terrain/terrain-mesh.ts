@@ -3,12 +3,12 @@ import { paletteUv, toneColor, type ToneId, type ToneValue } from "@minik/geo";
 import { CELL_U, PARCEL_CELLS } from "@minik/schema";
 
 /**
- * Arazi mesh üretimi (docs/17 §3.2–3.4): saf, Babylon bilmez (test edilir, worker'a taşınabilir).
- * Her hücrenin üst yüzeyi 4x4 kafes noktasında yükseklik taşır (kenar şeridi 4 U); alçak
- * komşuya ya da denize değen kafes noktası pah kadar iner. İki hücrenin ortak kenarında iki
- * yüzey çizgisi arasındaki boşluk dik duvarla kapanır; böylece her seviye/rampa/su birleşimi
- * deliksiz bir yüzey verir. Uçurum yüzünü kenarın sahibi (K/B kenarı) çizer, çift çizim yok.
- * Birim: metre (1 hücre = 1 m).
+ * Terrain mesh generation (docs/17 §3.2–3.4): pure, knows nothing of Babylon (testable, can move to a
+ * worker). Each cell's top surface carries heights on a 4x4 lattice (edge strip 4 U); lattice points
+ * touching a lower neighbor or the sea drop by the bevel. On the shared edge of two cells, the gap
+ * between the two surface lines is closed with a vertical wall, so every level/ramp/water combination
+ * yields a hole-free surface. The cliff face is drawn by the edge's owner (N/W edge); no double draws.
+ * Units: meters (1 cell = 1 m).
  */
 
 export type V3 = [number, number, number];
@@ -18,9 +18,9 @@ export const STEP_M = TERRAIN_STEP_U / CELL_U; // 0.5 m
 export const WATER_Y = WATER_SURFACE_U / CELL_U;
 const STEP = STEP_M;
 const FLOOR_Y = WATER_FLOOR_U / CELL_U;
-/** Açılmamış alan ve deniz şeridi tabanı. */
+/** Floor of the locked area and the sea strip. */
 export const SEA_BOTTOM = -1.2;
-/** Kenar şeridi: boya taşması ve uçurum pahı genişliği (4 U, docs/17 §8). */
+/** Edge strip: paint bleed and cliff bevel width (4 U, docs/17 §8). */
 const BORDER = 4 / CELL_U;
 const CHAMFER = 0.12;
 const OFF = [0, BORDER, 1 - BORDER, 1] as const;
@@ -29,7 +29,7 @@ const S = PARCEL_CELLS;
 const tone = (t: ToneId, v: ToneValue): UV => paletteUv(toneColor(t, v));
 const deeper = (v: ToneValue): ToneValue => (v < 4 ? ((v + 1) as ToneValue) : 4);
 
-/** Taban boyaları (PAINT_BASE_IDS sırası): çim, kuru çim, kum, toprak, kaya, çakıl, yosun, kar. */
+/** Base paints (PAINT_BASE_IDS order): grass, dry grass, sand, soil, rock, gravel, moss, snow. */
 const BASE_TONES: ReadonlyArray<readonly [ToneId, ToneValue]> = [
   ["grass", 2],
   ["sprout", 2],
@@ -40,7 +40,7 @@ const BASE_TONES: ReadonlyArray<readonly [ToneId, ToneValue]> = [
   ["grass", 3],
   ["sky", 1],
 ];
-/** Üst boyalar (PAINT_OVER_IDS sırası): yok, patika, çiçekli örtü, yaprak örtüsü, taş serpinti. */
+/** Overlay paints (PAINT_OVER_IDS order): none, path, flower cover, leaf cover, stone scatter. */
 const OVER_TONES: ReadonlyArray<readonly [ToneId, ToneValue] | null> = [null, ["clay", 2], ["lilac", 2], ["apricot", 3], ["pebble", 1]];
 
 const BASE_UV = BASE_TONES.map(([t, v]) => tone(t, v));
@@ -57,7 +57,7 @@ export interface Buf {
   uv: number[];
 }
 
-/** Babylon (sol el) ön yüzü: cross(e1, e2) . n < 0. Yön `want` ile zorlanır; normal geometriden. */
+/** Babylon (left-handed) front face: cross(e1, e2) . n < 0. Direction is forced via `want`; the normal comes from the geometry. */
 function tri(b: Buf, p0: V3, p1: V3, p2: V3, want: V3, uv: UV): void {
   const e1x = p1[0] - p0[0];
   const e1y = p1[1] - p0[1];
@@ -107,8 +107,8 @@ const MARGIN = 2;
 const GRID = S + 2 * MARGIN;
 
 /**
- * Chunk + 2 hücre kenar payı için hücre bilgisi ve kafes yükseklikleri önbelleği: kurulum
- * boyunca arazi okuyucusuna hücre başına bir kez gidilir (docs/17 §6: chunk <= 12 ms).
+ * Cache of cell info and lattice heights for the chunk + a 2-cell margin: the terrain reader is hit once
+ * per cell during a build (docs/17 §6: chunk <= 12 ms).
  */
 class Sampler {
   private readonly x0: number;
@@ -142,7 +142,7 @@ class Sampler {
     return this.cells[gz * GRID + gx]!;
   }
 
-  /** Kafes noktası (i, j in 0..3) yüzey yüksekliği. */
+  /** Surface height of lattice point (i, j in 0..3). */
   surf(cx: number, cz: number, i: number, j: number): number {
     const key = (cx - this.x0 + 64) * 4096 + (cz - this.z0 + 64);
     let l = this.lattice.get(key);
@@ -169,7 +169,7 @@ class Sampler {
     return h * STEP - (this.dropped(cx, cz, h, i, j) ? CHAMFER : 0);
   }
 
-  /** Noktaya değen komşulardan biri alçak kara/su ya da deniz ise pah iner (rampa alçak sayılmaz). */
+  /** If any neighbor touching the point is lower land/water or the sea, the bevel drops (a ramp does not count as lower). */
   private dropped(cx: number, cz: number, h: number, i: number, j: number): boolean {
     const x1 = i === 0 ? -1 : i === 3 ? 1 : 0;
     const z1 = j === 0 ? -1 : j === 3 ? 1 : 0;
@@ -184,7 +184,7 @@ class Sampler {
   }
 }
 
-/** Boya bölgesi rengi: 3x3 bölge (orta, kenar şeritleri, köşeler); taşma ve patika birleşimi. */
+/** Paint zone color: 3x3 zones (center, edge strips, corners); bleed and path joining. */
 function regionUv(sm: Sampler, cx: number, cz: number, me: CellInfo, ri: number, rj: number): UV {
   if (me.h < 0) return FLOOR_UV[me.base]!;
   const dx = ri === 0 ? -1 : ri === 2 ? 1 : 0;
@@ -192,7 +192,7 @@ function regionUv(sm: Sampler, cx: number, cz: number, me: CellInfo, ri: number,
   if (!dx && !dz) return me.over ? OVER_UV[me.over]! : BASE_UV[me.base]!;
   const offs: Array<[number, number]> = dx && dz ? [[dx, 0], [0, dz], [dx, dz]] : [[dx, dz]];
   const ns = offs.map(([ox, oz]) => sm.cell(cx + ox, cz + oz));
-  // Farklı yükseklik ve rampa boyayı keser (docs/17 §3.4).
+  // A different height or a ramp cuts the paint (docs/17 §3.4).
   const same = (n: CellInfo) => n.open && !n.ramp && !me.ramp && n.h === me.h;
   if (me.over && ns.every((n) => same(n) && n.over === me.over)) return OVER_UV[me.over]!;
   let best = me.base;
@@ -201,8 +201,9 @@ function regionUv(sm: Sampler, cx: number, cz: number, me: CellInfo, ri: number,
 }
 
 /**
- * Ortak kenar dikişi: kenar boyunca iki yüzey çizgisi (a: bu hücre, b: komşu) arasını kapatır.
- * `toB` a yüksekken yüzün baktığı yön. Çizgiler kesişirse parça kesişim noktasında bölünür.
+ * Shared edge seam: closes the gap between two surface lines along the edge (a: this cell, b: neighbor).
+ * `toB` is the direction the face points when a is higher. If the lines cross, the segment is split at
+ * the intersection.
  */
 function seam(buf: Buf, pts: Array<[number, number]>, a: number[], b: number[], toB: V3): void {
   const toA: V3 = [-toB[0], -toB[1], -toB[2]];
@@ -232,7 +233,7 @@ function seam(buf: Buf, pts: Array<[number, number]>, a: number[], b: number[], 
   }
 }
 
-/** Tek chunk'ın mesh verisi (saf; test ve worker'a taşınabilir). */
+/** Mesh data of a single chunk (pure; testable and movable to a worker). */
 export function buildChunkGeometry(t: TerrainRead, px: number, pz: number): Buf {
   const sm = new Sampler(t, px, pz);
   const buf: Buf = { pos: [], nrm: [], uv: [] };
@@ -243,7 +244,7 @@ export function buildChunkGeometry(t: TerrainRead, px: number, pz: number): Buf 
       const cz = pz * S + lz;
       const me = sm.cell(cx, cz);
       if (!me.open) continue;
-      // Üst yüzey kafesi ve bölge renkleri.
+      // Top surface lattice and zone colors.
       const hgt: number[][] = [];
       let flat = true;
       for (let i = 0; i < 4; i++) {
@@ -276,7 +277,7 @@ export function buildChunkGeometry(t: TerrainRead, px: number, pz: number): Buf 
           }
         }
       }
-      // Kenar dikişleri: K ve B kenarı her zaman bu hücrenin; D ve G yalnızca komşu açık değilse.
+      // Edge seams: the N and W edges always belong to this cell; E and S only if the neighbor is not unlocked.
       const north = [0, 1, 2, 3].map((i) => hgt[i]![0]!);
       const nN = [0, 1, 2, 3].map((i) => sm.surf(cx, cz - 1, i, 3));
       seam(buf, OFF.map((o) => [cx + o, cz] as [number, number]), north, nN, [0, 0, -1]);

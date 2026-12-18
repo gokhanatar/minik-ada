@@ -5,15 +5,15 @@ import { reject } from "../../commands/types";
 import { idIndex, internId } from "../../shared/id-table";
 
 /**
- * Karakter görünümü (docs/12 §3.3, docs/13 §3.11): parça giy/çıkar, renk, kıyafet yuvasına kaydet
- * ve yuvadan giy. Hepsi geri alınabilir; ters komut önceki değeri taşır (`mode: "undo"` ham yol).
- * Geometri bu sistemin işi değildir; durum yalnızca parça kimliği (defIx) ve palet dizinidir.
- * Kıyafet yuvası sayısı Ev seviyesine bağlıdır; Ev sistemi bağlanana kadar azami yuva yükte gelir.
+ * Character appearance (docs/12 §3.3, docs/13 §3.11): wear/remove parts, color, save to an outfit slot
+ * and wear from a slot. All undoable; the inverse command carries the previous value (`mode: "undo"` raw path).
+ * Geometry is not this system's job; the state is only the part ID (defIx) and palette index.
+ * The number of outfit slots depends on the House level; until the House system is wired in, the max slot count comes in the payload.
  */
 
-/** Zorunlu yuvalar: boşaltılamaz (docs/13 §3.6). */
+/** Required slots: cannot be emptied (docs/13 §3.6). */
 export const REQUIRED_SLOTS: readonly Slot[] = ["top", "bottom"];
-/** Geometri parçası giyilebilen yuvalar (göz/kaş/yüz dokusu ve ten renk kanalıdır). */
+/** Slots that can wear a geometry part (eyes/brows/face are textures and skin is a color channel). */
 const EQUIPPABLE = new Set<Slot>(["hair", "beard", "top", "jacket", "bottom", "shoes", "hat", "glasses", "earring", "necklace", "wrist", "bag", "mask", "back", "effect"]);
 
 const CharColor = int().min(0).max(63);
@@ -27,7 +27,7 @@ const SaveOutfit = z.object({
   index: int().min(0).max(OUTFIT_SLOTS_MAX - 1),
   maxSlots: int().min(1).max(OUTFIT_SLOTS_MAX),
   emblem: Emblem.optional(),
-  /** Yalnız geri al yolu: yuvanın önceki hali (null = yuvayı kaldır). */
+  /** Undo path only: the slot's previous state (null = remove the slot). */
   restore: Outfit.nullable().optional(),
 });
 type SaveOutfit = z.infer<typeof SaveOutfit>;
@@ -198,7 +198,7 @@ export const characterApplyOutfit: CommandHandler<ApplyOutfit> = {
     let next: Outfit;
     if (p.restore) next = cloneOutfit(p.restore);
     else {
-      // artık sahip olunmayan ya da içerikte olmayan parça yuvadan düşer (varsayılan giyilir)
+      // a part no longer owned or missing from content drops from the slot (the default is worn)
       next = cloneOutfit(root.character.outfits![p.index!]!);
       for (const [slot, ix] of Object.entries(next.parts) as [Slot, number][]) {
         const id = root.idTable[ix];

@@ -4,9 +4,9 @@ import type { ContentLookup } from "../../ports";
 import { actionCounter, anchorIndex, defIdOf, evalCondition, instanceKey, islandLevel, lastOfferSeq, NPC_RULES, npcDef, openRequestCount } from "./model";
 import { coinReward, isMet, storyGateOpen, unmet } from "./objectives";
 
-/** Saf seçiciler (docs/46 §3.6): UI ve kabuk bunları okur, ham NPC dalında gezinmez. */
+/** Pure selectors (docs/46 §3.6): the UI and shell read these instead of walking the raw NPC branch. */
 
-/** Koşulu sağlanmış ama henüz açılmamış NPC'ler (kabuk/ilerleme `npc.unlock` türetir). */
+/** NPCs whose condition is met but that are not unlocked yet (the shell/progression derives `npc.unlock`). */
 export function npcUnlockable(root: SaveRoot, content: ContentLookup, candidates: readonly string[]): string[] {
   return candidates.filter((id) => {
     const def = npcDef(content, id);
@@ -15,12 +15,12 @@ export function npcUnlockable(root: SaveRoot, content: ContentLookup, candidates
   });
 }
 
-/** Yeni istek denemesi zamanı geldi mi (eylem sayacı, açık istek sınırı; saat yok). */
+/** Whether it is time for a new request attempt (action counter, open request limit; no clock). */
 export function npcOfferDue(root: SaveRoot): boolean {
   return openRequestCount(root) < NPC_RULES.maxOpen && actionCounter(root) - lastOfferSeq(root) >= NPC_RULES.offerEvery;
 }
 
-/** Resimli istek balonu (docs/20 §3.5 anatomi): istenen şeyin resmi, koşul piktogramı, adet noktaları, ödül resmi. */
+/** Illustrated request bubble (docs/20 §3.5 anatomy): image of the requested thing, condition pictogram, count dots, reward image. */
 export interface NpcBubble {
   npc: string;
   def: string;
@@ -28,9 +28,9 @@ export interface NpcBubble {
   id: string;
   picture: string;
   pictogram?: z.infer<typeof NpcPictogram>;
-  /** Adet: 1-5 nokta, fazlası dolan çubuk. */
+  /** Count: 1-5 dots, a filling bar beyond that. */
   count: number;
-  /** Şu anki ilerleme (adet cinsinden). */
+  /** Current progress (in units of the count). */
   have: number;
   ready: boolean;
   reward: { coin: number };
@@ -66,7 +66,7 @@ export function npcOpenRequests(root: SaveRoot, content: ContentLookup, islandIx
   return out.sort((a, b) => a.rid - b.rid);
 }
 
-/** Sakinin sıradaki öykü adımı şimdi ilerletilebilir mi. */
+/** Whether the resident's next story step can be advanced now. */
 export function npcStoryReady(root: SaveRoot, content: ContentLookup, defId: string, islandIx = 0): boolean {
   const ix = anchorIndex(root, defId);
   const def = npcDef(content, defId);

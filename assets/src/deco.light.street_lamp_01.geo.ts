@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sokak lambası: kaide, ince direk, tepede çatılı fener başlığı (cam ışıklı hücreden).
+// Street lamp: plinth, thin post, roofed lantern head at the top (lit from the glass cell).
 export default defineRecipe({
   id: "deco.light.street_lamp_01",
   kitVer: 1,

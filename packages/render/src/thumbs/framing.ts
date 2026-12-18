@@ -1,6 +1,6 @@
 /**
- * Küçük resim çerçevesi (docs/35 §3.8 aile 1): ortografik kamera, eğim 35°, yaw 35° (nesnenin
- * ön-sol üstü), nesne kareye %82 sığar. Saf: Babylon'dan bağımsız test edilir.
+ * Thumbnail framing (docs/35 §3.8 family 1): orthographic camera, pitch 35°, yaw 35° (above the object's
+ * front-left), the object fills 82% of the square. Pure: tested independently of Babylon.
  */
 
 export const THUMB_PX = 256;
@@ -11,15 +11,15 @@ export const THUMB_FILL = 0.82;
 type V3 = [number, number, number];
 
 export interface ThumbFrame {
-  /** Kameranın baktığı nokta (m). */
+  /** The point the camera looks at (m). */
   target: V3;
-  /** Kamera konumu (m). */
+  /** Camera position (m). */
   position: V3;
-  /** Kameradan hedefe birim yön. */
+  /** Unit direction from the camera to the target. */
   forward: V3;
   right: V3;
   up: V3;
-  /** Ortografik yarım genişlik = yarım yükseklik (kare). */
+  /** Orthographic half width = half height (square). */
   half: number;
 }
 
@@ -30,14 +30,14 @@ const norm = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/** Sınır kutusu (m) -> kamera çerçevesi (sol el sahne: +Z kuzey; kamera güney-batı üstünde). */
+/** Bounding box (m) -> camera framing (left-handed scene: +Z north; the camera is above the southwest). */
 export function frameBounds(min: readonly number[], max: readonly number[], fill = THUMB_FILL): ThumbFrame {
   const p = (THUMB_PITCH_DEG * Math.PI) / 180;
   const y = (THUMB_YAW_DEG * Math.PI) / 180;
-  // Hedeften kameraya: batı (-x) ve güney (-z) yönünde, yukarıda.
+  // From the target to the camera: toward west (-x) and south (-z), and up.
   const back: V3 = [-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
   const forward = norm([-back[0], -back[1], -back[2]]);
-  // Sol el sahnede sağ = up x forward.
+  // In the left-handed scene, right = up x forward.
   const right = norm(cross([0, 1, 0], forward));
   const up = norm(cross(forward, right));
   const c: V3 = [((min[0] ?? 0) + (max[0] ?? 0)) / 2, ((min[1] ?? 0) + (max[1] ?? 0)) / 2, ((min[2] ?? 0) + (max[2] ?? 0)) / 2];
@@ -57,7 +57,7 @@ export function frameBounds(min: readonly number[], max: readonly number[], fill
     u1 = Math.max(u1, uy);
     depth = Math.max(depth, Math.hypot(d[0], d[1], d[2]));
   }
-  // Ekranda ortalamak için hedef izdüşüm merkezine kaydırılır.
+  // The target is shifted to the projection center to center it on screen.
   const cr = (r0 + r1) / 2;
   const cu = (u0 + u1) / 2;
   const target: V3 = [c[0] + right[0] * cr + up[0] * cu, c[1] + right[1] * cr + up[1] * cu, c[2] + right[2] * cr + up[2] * cu];

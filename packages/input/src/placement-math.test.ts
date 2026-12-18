@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { angleDelta, directionYaw, LineBuilder, snapDirection, snapToGrid, snapYaw, wrapDeg, yawTicks } from "./placement-math";
 
 const S = 16;
-/** Core `rotY` formülü (docs/15 §3.2.1; render coords.ts ile aynı): x' = x cos + z sin, z' = z cos - x sin. */
+/** Core `rotY` formula (docs/15 §3.2.1; same as render coords.ts): x' = x cos + z sin, z' = z cos - x sin. */
 const rotY = (x: number, z: number, deg: number): [number, number] => {
   const r = (deg * Math.PI) / 180;
   return [x * Math.cos(r) + z * Math.sin(r), z * Math.cos(r) - x * Math.sin(r)];
@@ -25,7 +25,7 @@ describe("dizi kipi: çizgi örnekleme ve eksen kilidi (docs/16 §3.5)", () => {
     expect(new Set(out.map((p) => p.yaw))).toEqual(new Set([0]));
     const n = new LineBuilder({ x: 8, z: 8 }, { spacing: S, diagonal: false, max: 64 }).update({ x: 10, z: 8 + 2 * S });
     expect(at(n)).toEqual([[8, 8], [8, 24], [8, 40]]);
-    expect(n[1]!.yaw).toBe(270); // kuzey
+    expect(n[1]!.yaw).toBe(270); // north
   });
 
   it("45 derece kilidi yalnızca çapraza izinli tanımda; çapraz adım her eksende bir aralık", () => {
@@ -43,11 +43,11 @@ describe("dizi kipi: çizgi örnekleme ve eksen kilidi (docs/16 §3.5)", () => {
     expect(at(l)).toEqual([[8, 8], [24, 8], [40, 8], [56, 8], [56, 24], [56, 40]]);
     expect(b.legCount).toBe(2);
     expect(l[5]!.yaw).toBe(270);
-    // Köşeye geri dön: ikinci bacak kalkar.
+    // Back to the corner: the second leg is removed.
     const back = b.update({ x: 8 + 3 * S, z: 8 + 2 });
     expect(at(back)).toEqual([[8, 8], [24, 8], [40, 8], [56, 8]]);
     expect(b.legCount).toBe(1);
-    // Geri sarma: aynı eksende geri gelince parçalar çıkar (silgi gerekmez).
+    // Rewind: coming back along the same axis removes pieces (no eraser needed).
     expect(at(b.update({ x: 8 + S, z: 8 }))).toEqual([[8, 8], [24, 8]]);
   });
 

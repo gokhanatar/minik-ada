@@ -2,10 +2,10 @@ import { CONFIRMABLE, event, groundYU, terrainOf, validatePlacement, type Comman
 import { PARCEL_CELLS, type EventDef, type SaveRoot } from "@minik/schema";
 
 /**
- * Takvim etkinlikleri (docs/28 §3.3): açılışta ve ön plana dönüşte cihazın yerel tarihine göre
- * `event.pendingCommands` (önce kapanış, sonra açılış). Açılış komutuna jeton noktası ve geçici
- * süs yerleri (`place`) burada seçilir: adanın merkezine yakın, doğrulayıcının kabul ettiği boş
- * hücreler (belirleyici tarama; rastgelelik yok).
+ * Calendar events (docs/28 §3.3): at startup and on return to foreground, by the device's local date,
+ * `event.pendingCommands` (closing first, then opening). Token points and temporary
+ * decoration spots (`place`) for the open command are chosen here: free cells near the island center
+ * that the validator accepts (deterministic scan; no randomness).
  */
 
 export interface DateParts {
@@ -14,7 +14,7 @@ export interface DateParts {
   day: number;
 }
 
-/** Cihaz tarihi; geliştirmede `?date=YYYY-MM-DD` ile değiştirilebilir. */
+/** Device date; in development it can be changed with `?date=YYYY-MM-DD`. */
 export function deviceDate(now: Date, override: string | null): DateParts {
   const m = override ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(override) : null;
   if (m) return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
@@ -23,7 +23,7 @@ export function deviceDate(now: Date, override: string | null): DateParts {
 
 type Place = { ref: string; pos: [number, number, number]; yaw: number };
 
-/** Adanın açık hücrelerini merkezden dışa doğru sıralar. */
+/** Sorts the island's open cells outward from the center. */
 function cellsByDistance(root: SaveRoot): Array<[number, number]> {
   const island = root.islands[0];
   if (!island) return [];
@@ -33,14 +33,14 @@ function cellsByDistance(root: SaveRoot): Array<[number, number]> {
   }
   const cx = island.parcels.reduce((a, p) => a + (p.px + 0.5) * PARCEL_CELLS, 0) / Math.max(1, island.parcels.length);
   const cz = island.parcels.reduce((a, p) => a + (p.pz + 0.5) * PARCEL_CELLS, 0) / Math.max(1, island.parcels.length);
-  // Merkezden 3 hücre öteden başlayan halka: ev/başlangıç nesnelerinin dibine konmasın.
+  // Ring starting 3 cells from the center: so nothing lands right next to the house/starter objects.
   const d = (c: [number, number]) => Math.abs(Math.hypot(c[0] + 0.5 - cx, c[1] + 0.5 - cz) - 4);
   return cells.sort((a, b) => d(a) - d(b) || a[1] - b[1] || a[0] - b[0]);
 }
 
 /**
- * Tanımın jeton noktaları + geçici süsleri için yerler. Her yer, önceki seçilenlerle birlikte
- * doğrulanır (aynı hücreye iki nesne konmaz); yer bulunamayan kalem atlanır.
+ * Spots for the definition's token points + temporary decorations. Each spot is validated together with
+ * the previously chosen ones (no two objects on the same cell); an item with no spot found is skipped.
  */
 export function choosePlaces(root: SaveRoot, content: ContentLookup, def: EventDef): Place[] {
   const wants: string[] = [];
@@ -54,7 +54,7 @@ export function choosePlaces(root: SaveRoot, content: ContentLookup, def: EventD
   const cells = cellsByDistance(root);
   for (const ref of wants) {
     for (const [x, z] of cells) {
-      // Seçilen yerlerin çevresi boş kalsın (iki hücre ara).
+      // Keep the surroundings of chosen spots free (two cells apart).
       if ([...used].some((k) => {
         const [ux, uz] = k.split(",").map(Number) as [number, number];
         return Math.abs(ux - x) < 3 && Math.abs(uz - z) < 3;
@@ -73,8 +73,8 @@ export function choosePlaces(root: SaveRoot, content: ContentLookup, def: EventD
 }
 
 /**
- * Bekleyen etkinlik komutlarını uygular. Açılışta yer seçimi reddedilirse ada değişmeden
- * (`place: []`) yeniden denenir. Dönen: uygulanan komut türleri.
+ * Applies the pending event commands. If spot selection is rejected on open, it is retried without changing the island
+ * (`place: []`). Returns: the kinds of commands applied.
  */
 export function runPendingEvents(
   store: { getRoot(): SaveRoot; dispatch(c: Command, origin: "system"): { ok: boolean; code?: string } },

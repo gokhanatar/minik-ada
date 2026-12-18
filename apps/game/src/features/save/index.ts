@@ -12,11 +12,11 @@ import { applyImport, buildExport, cardOf, inspectImport, runWipeOps, wipeBackup
 import { captureThumb } from "./thumb";
 
 /**
- * Kayıt yaşam döngüsü (docs/66 İP-01; docs/39, docs/41, plan §7.4–7.5):
- * - Her eylemden sonraki karede günlük diske iner; sekme kapat-aç son eylemi kaybetmez.
- * - pagehide / görünmez / Capacitor App pause: oyun saati kayda (`world.sync`) + flush + anlık görüntü.
- * - Oynama süresinin her dakikasında anlık görüntü (plan §7.4 "60 sn").
- * - `parent.backup` (.minik dışa/içe aktarma) ve `parent.wipe` (Verilerimi sil) panellerinin köprüsü.
+ * Save lifecycle (docs/66 İP-01; docs/39, docs/41, plan §7.4-7.5):
+ * - The log is flushed to disk on the frame after every action; closing and reopening the tab does not lose the last action.
+ * - pagehide / hidden / Capacitor App pause: game clock into the save (`world.sync`) + flush + snapshot.
+ * - A snapshot every minute of play time (plan §7.4 "60 s").
+ * - Bridge for the `parent.backup` (.minik export/import) and `parent.wipe` (Delete my data) panels.
  */
 
 const SNAPSHOT_EVERY_TICKS = 60 * SIM_HZ;
@@ -31,10 +31,10 @@ function mountSave(ctx: GameContext): void {
   const { store, log } = ctx;
   const save = ctx.services.save;
   const storage = ctx.services.storage;
-  // Yeniden yükleme öncesi: eski durum artık diske yazılmaz.
+  // Before a reload: the old state is no longer written to disk.
   let halted = false;
 
-  // 1) Eylem -> bir sonraki karede flush (önemli komutları SaveManager zaten hemen yazar).
+  // 1) Action -> flush on the next frame (SaveManager already writes important commands immediately).
   let dirty = false;
   off.push(store.onCommit(() => (dirty = true)));
   off.push(
@@ -46,7 +46,7 @@ function mountSave(ctx: GameContext): void {
   );
   off.push(ctx.loop.onSimTick((tick) => tick % SNAPSHOT_EVERY_TICKS === 0 && !halted && void save.snapshot()));
 
-  // 2) Arka plana geçiş: oyun saatini kayda yaz, günlüğü indir, anlık görüntü al.
+  // 2) Going to background: write the game clock to the save, flush the log, take a snapshot.
   const recordPlay = () => {
     const d = new Date();
     const look = world.season(store.getRoot(), { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }).look;
@@ -71,7 +71,7 @@ function mountSave(ctx: GameContext): void {
     off.push(() => handles.forEach((h) => void h.then((x) => x.remove())));
   }
 
-  // 3) Panel köprüsü.
+  // 3) Panel bridge.
   const gate = new ParentGate({ now: () => Date.now(), random: Math.random });
   const appBuild = () => store.getRoot().meta.appBuild;
   const platform = (): "ios" | "android" | "web" => {
@@ -90,7 +90,7 @@ function mountSave(ctx: GameContext): void {
   };
   const card = (c: CardData, thumb: Uint8Array | null): SaveCard => ({ ...c, thumb: toUrl(thumb) });
 
-  /** Diskteki durumu dondurur: son anlık görüntü, sonra yönetici durur. */
+  /** Freezes the on-disk state: a final snapshot, then the manager stops. */
   const halt = async () => {
     await save.flush();
     await save.snapshot();
@@ -103,7 +103,7 @@ function mountSave(ctx: GameContext): void {
   };
   const reload = () => location.reload();
 
-  // Tanılama dökümü: foto modundan bağımsız kapı; yalnızca dosya paylaşımı mümkünse (Web Share / yerel) sunulur.
+  // Diagnostics dump: a gate independent of photo mode; offered only if file sharing is possible (Web Share / native).
   const nativeShare = new NativeShare();
   const webShare = new WebShare();
   const diagTarget = nativeShare.canShare("file") ? nativeShare : webShare.canShare("file") ? webShare : null;
@@ -157,7 +157,7 @@ function mountSave(ctx: GameContext): void {
     },
     async pickImport() {
       pending = null;
-      // Seçici eşzamanlı açılır (dokunuşun içinde); doğrulama dosya gelince.
+      // The picker opens synchronously (inside the tap); validation happens when the file arrives.
       const picked = await pickMinikFile();
       if (!picked.ok) {
         if (picked.reason === "cancelled") return null;
@@ -212,7 +212,7 @@ function mountSave(ctx: GameContext): void {
         if (wipe.step === "confirm") return "wrong";
       }
       if (wipe.step === "backup") {
-        // Otomatik yedek: silmeden önce son durum (yazılamazsa silme yapılmaz).
+        // Automatic backup: the latest state before deletion (if it cannot be written, no deletion happens).
         recordPlay();
         await save.flush();
         const root = store.getRoot();
@@ -226,7 +226,7 @@ function mountSave(ctx: GameContext): void {
       await runWipeOps(storage, W.ops(wipe), () => new Uint8Array());
       wipe = W.step(wipe, { kind: "erase_done" }, seq);
       log.event("save", "wipe_done", {});
-      // Boş dizinlerle açılış `fresh` dalına düşer: yeni kimlik, ilk açılış akışı.
+      // Startup with empty directories falls into the `fresh` branch: new identity, first-launch flow.
       reload();
       return "done";
     },

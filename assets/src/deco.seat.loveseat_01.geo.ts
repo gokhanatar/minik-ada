@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// İki kişilik kanepe: geniş minderli oturak, yastıklı sırt, iki kolçak ve kısa ayaklar.
+// Loveseat: wide cushioned seat, padded back, two armrests and short legs.
 export default defineRecipe({
   id: "deco.seat.loveseat_01",
   kitVer: 1,

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bahçe rafı: iki yan dikme, iki ahşap raf, raflarda yeşillikli toprak saksılar.
+// Garden shelf: two side uprights, two wooden shelves, clay pots with greenery on the shelves.
 export default defineRecipe({
   id: "deco.table.garden_shelf_01",
   kitVer: 1,

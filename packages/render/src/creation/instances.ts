@@ -1,15 +1,15 @@
 import type { IslandObjectTuple } from "@minik/schema";
 
 /**
- * Yaratım örnekleme (saf): adadaki yaratım kopyaları yaratım kimliğine göre gruplanır; her grup
- * tek pişmiş mesh'in örnekleridir (thin instance). Çizim çağrısı = grup başına 1 (statik küme)
- * + hareketli düğüm başına 1; kopya sayısı çizim çağrısını artırmaz (plan §4.9).
+ * Creation instancing (pure): copies of creations on the island are grouped by creation ID; each
+ * group is instances (thin instances) of a single baked mesh. Draw calls = 1 per group (static cluster)
+ * + 1 per moving node; the copy count does not increase draw calls (plan §4.9).
  */
 
 const M_PER_U = 1 / 16;
 const DEG = Math.PI / 180;
 
-/** Görünür yaratım kopyaları: kimlik -> kayıtlar (gizli/seçili olanlar hariç), kimlik sırasıyla. */
+/** Visible creation copies: ID -> records (excluding hidden/selected ones), in ID order. */
 export function groupCreations(objects: readonly IslandObjectTuple[], hidden: ReadonlySet<number> = new Set()): Map<number, IslandObjectTuple[]> {
   const out = new Map<number, IslandObjectTuple[]>();
   for (const t of objects) {
@@ -26,8 +26,8 @@ export function groupCreations(objects: readonly IslandObjectTuple[], hidden: Re
 }
 
 /**
- * Babylon satır vektörü düzeninde 4x4 (m[12..14] öteleme): ölçek -> yaw -> öteleme.
- * Babylon sol el `RotationY` core yaw formülüyle aynıdır (x' = x cos + z sin).
+ * 4x4 in Babylon row-vector layout (m[12..14] translation): scale -> yaw -> translation.
+ * Babylon's left-handed `RotationY` matches the core yaw formula (x' = x cos + z sin).
  */
 export function trsMatrix(out: Float32Array, o: number, pos: readonly number[], yawDeg: number, scale: readonly number[] = [1, 1, 1]): void {
   const c = Math.cos(yawDeg * DEG);
@@ -51,12 +51,12 @@ export function trsMatrix(out: Float32Array, o: number, pos: readonly number[], 
   out[o + 15] = 1;
 }
 
-/** Ada kaydı -> örnek matrisi (U -> m, çeyrek ölçek). */
+/** Island record -> instance matrix (U -> m, quarter-unit scale). */
 export function tupleMatrix(out: Float32Array, o: number, t: IslandObjectTuple): void {
   trsMatrix(out, o, [t[2] * M_PER_U, t[3] * M_PER_U, t[4] * M_PER_U], t[5], [t[7] / 4, t[8] / 4, t[9] / 4]);
 }
 
-/** out = a * b (satır vektörü: önce a, sonra b uygulanır). */
+/** out = a * b (row vector: a is applied first, then b). */
 export function mulMatrix(out: Float32Array, o: number, a: ArrayLike<number>, ao: number, b: ArrayLike<number>, bo: number): void {
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
@@ -67,24 +67,24 @@ export function mulMatrix(out: Float32Array, o: number, a: ArrayLike<number>, ao
   }
 }
 
-/** Satır vektörüyle nokta dönüşümü (test ve sınır hesabı). */
+/** Point transform with a row vector (tests and bounds computation). */
 export function applyMatrix(m: ArrayLike<number>, o: number, p: readonly number[]): [number, number, number] {
   const [x, y, z] = [p[0]!, p[1]!, p[2]!];
   return [x * m[o]! + y * m[o + 4]! + z * m[o + 8]! + m[o + 12]!, x * m[o + 1]! + y * m[o + 5]! + z * m[o + 9]! + m[o + 13]!, x * m[o + 2]! + y * m[o + 6]! + z * m[o + 10]! + m[o + 14]!];
 }
 
 export interface DrawPlan {
-  /** Görünür yaratım türü (grup) sayısı. */
+  /** Number of visible creation types (groups). */
   groups: number;
   instances: number;
-  /** Statik küme çizimleri (grup başına 1). */
+  /** Static cluster draws (1 per group). */
   staticDraws: number;
-  /** Hareketli düğüm çizimleri (grup başına düğüm sayısı kadar). */
+  /** Moving node draws (as many per group as there are nodes). */
   movingDraws: number;
   drawCalls: number;
 }
 
-/** Ana geçiş çizim çağrısı planı (LOD0). Pişmemiş grup çizilmez. */
+/** Main pass draw call plan (LOD0). Unbaked groups are not drawn. */
 export function drawPlan(groups: ReadonlyMap<number, readonly IslandObjectTuple[]>, movingOf: (id: number) => number | undefined): DrawPlan {
   let g = 0;
   let inst = 0;

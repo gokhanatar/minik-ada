@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Küçük futbol kalesi: beyaz direkler ve üst direk, arkaya eğik dikmeler, açık renk file panosu.
+// Small soccer goal: white posts and crossbar, uprights slanting back, light-colored net panel.
 export default defineRecipe({
   id: "deco.play.soccer_goal_01",
   kitVer: 1,

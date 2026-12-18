@@ -2,8 +2,8 @@ import type { PhotoRatio, Rect, Size } from "../photo/ratio";
 import type { CardTemplate, NameSource, TitleSpec } from "./templates";
 
 /**
- * Kart düzeni (docs/30 §3.3 şablon kuralları, docs/31 §3.8-3.9): saf geometri. Çizim `draw.ts`
- * içinde 2B tuvalde yapılır; bu dosya yalnızca katman dikdörtgenlerini ve yazı/amblem kararını üretir.
+ * Card layout (docs/30 §3.3 template rules, docs/31 §3.8-3.9): pure geometry. Drawing happens on a 2D
+ * canvas in `draw.ts`; this file only produces the layer rectangles and the text/emblem decision.
  */
 
 export type NameStatus = "local_ok" | "local_blocked" | "pending" | "approved" | "rejected" | "hidden" | "picker_ok";
@@ -11,20 +11,20 @@ export type NameStatus = "local_ok" | "local_blocked" | "pending" | "approved" |
 export interface NameInfo {
   text?: string;
   status: NameStatus;
-  /** Üç piktogramın indeksleri (docs/14 amblem). */
+  /** Indices of the three pictograms (docs/14 emblem). */
   emblem: readonly [number, number, number];
 }
 
 export interface FrameDef {
   id: string;
-  /** Kenar payları, kısa kenarın yüzdesi. */
+  /** Margins, as a percentage of the short edge. */
   inset: { top: number; right: number; bottom: number; left: number };
   paletteIndex: number;
-  /** Çerçeve deseni: düz kâğıt, pul dişi, kartpostal çizgisi. */
+  /** Frame pattern: plain paper, stamp perforation, postcard line. */
   style: "plain" | "stamp" | "postcard";
 }
 
-/** Başlangıç çerçeveleri (docs/31 §3.8: 3 adet). */
+/** Starter frames (docs/31 §3.8: 3 of them). */
 export const PHOTO_FRAMES: readonly FrameDef[] = [
   { id: "photo.frame.instant_01", inset: { top: 6, right: 6, bottom: 20, left: 6 }, paletteIndex: 0, style: "plain" },
   { id: "photo.frame.stamp_01", inset: { top: 7, right: 7, bottom: 7, left: 7 }, paletteIndex: 0, style: "stamp" },
@@ -52,20 +52,20 @@ export interface CardLayout {
 }
 
 export interface CardInput {
-  /** null = yalın foto çıktısı (albüm): fotoğraf + çerçeve + filigran. */
+  /** null = plain photo output (album): photo + frame + watermark. */
   template: CardTemplate | null;
   ratio: PhotoRatio;
   size: Size;
   names: Partial<Record<NameSource, NameInfo>>;
-  /** Çocuk Modu: ad yazısı yerine amblem (docs/30 §3.3 kural 3). */
+  /** Child Mode: emblem instead of the name text (docs/30 §3.3 rule 3). */
   childMode: boolean;
   watermark: boolean;
   frame: FrameDef | null;
-  /** Ada amblemi (yazısız kart ve ad yedeği). */
+  /** Island emblem (text-free card and name fallback). */
   emblem: NameInfo["emblem"];
 }
 
-/** Ad yazısı basılabilir mi: uygun durum, Çocuk Modu değil, 24 grafemi aşmıyor. */
+/** Whether the name text can be printed: suitable state, not Child Mode, no more than 24 graphemes. */
 export function nameVisible(info: NameInfo | undefined, childMode: boolean): info is NameInfo & { text: string } {
   if (!info?.text || childMode) return false;
   if (info.status !== "local_ok" && info.status !== "approved") return false;
@@ -78,7 +78,7 @@ function graphemes(s: string): number {
   return [...s].length;
 }
 
-/** Güvenli alan (docs/30 §3.3 kural 4): kenarlardan %6; 9:16'da üst %12, alt %18. */
+/** Safe area (docs/30 §3.3 rule 4): 6% from the edges; at 9:16, 12% top and 18% bottom. */
 export function safeArea(size: Size, ratio: PhotoRatio): Rect {
   const m = Math.round(0.06 * Math.min(size.w, size.h));
   const top = ratio === "9:16" ? Math.max(m, Math.round(0.12 * size.h)) : m;
@@ -86,7 +86,7 @@ export function safeArea(size: Size, ratio: PhotoRatio): Rect {
   return { x: m, y: top, w: size.w - 2 * m, h: size.h - top - bottom };
 }
 
-/** Filigran: kısa kenarın %9'u genişliğinde, sağ alt, %85 opaklık (docs/31 §3.9). */
+/** Watermark: 9% of the short edge wide, bottom right, 85% opacity (docs/31 §3.9). */
 export function watermarkRect(size: Size, safe: Rect): Rect {
   const w = Math.round(0.09 * Math.min(size.w, size.h));
   const h = Math.round(w * 0.62);
@@ -100,7 +100,7 @@ function specLayer(spec: TitleSpec, input: CardInput, rect: Rect, style: TextSty
   if (spec.kind === "text") return { type: "text", key: spec.key, rect, maxLines: 2, style, fontPx, minPx };
   const info = input.names[spec.source];
   if (nameVisible(info, input.childMode)) {
-    // Değişken kendi satırında yalın: ICU kalıbı "{name}" (cümleye eklenmez).
+    // The variable stands alone on its own line: ICU pattern "{name}" (not embedded in a sentence).
     return { type: "text", key: "share.card.name", vars: { name: info.text }, rect, maxLines: 1, style, fontPx, minPx, fallbackEmblem: info.emblem };
   }
   const side = Math.min(rect.h, Math.round(fontPx * 1.6));
@@ -132,7 +132,7 @@ export function cardLayout(input: CardInput): CardLayout {
   const gap = Math.round(0.02 * short);
   const t = input.template;
   if (t?.band) {
-    // Yükseklik kısa kenara oranlı: dikey kartta bant ince, yatayda okunur kalır.
+    // Height is proportional to the short edge: the band is thin on a portrait card and stays readable on a landscape one.
     const bh = Math.min(Math.round((t.band.heightPct / 100) * short * 1.1), Math.round(safe.h * 0.45));
     const band: Rect = { x: safe.x, y: safe.y + safe.h - bh, w: safe.w - (wm ? wm.w + gap : 0), h: bh };
     layers.push({ type: "band", rect: band, radius: Math.round((t.band.cornerPct / 100) * short), paletteIndex: t.band.paletteIndex });
@@ -158,13 +158,13 @@ export function cardLayout(input: CardInput): CardLayout {
 export interface TextFit {
   lines: string[];
   px: number;
-  /** En küçük boyutta da sığmadı. */
+  /** Did not fit even at the smallest size. */
   overflow: boolean;
 }
 
 /**
- * Yazı sığdırma (docs/30 §3.3 kural 5): sözcük kaydırma, en çok `maxLines` satır; sığmazsa
- * yazı %8 adımlarla `minPx`'e kadar küçültülür. `measure(text, px)` piksel genişliği döndürür.
+ * Text fitting (docs/30 §3.3 rule 5): word wrap, at most `maxLines` lines; if it does not fit, the text
+ * shrinks in 8% steps down to `minPx`. `measure(text, px)` returns the pixel width.
  */
 export function fitText(measure: (text: string, px: number) => number, text: string, maxW: number, maxH: number, maxLines: number, fontPx: number, minPx: number): TextFit {
   const words = text.split(/\s+/).filter(Boolean);
@@ -191,7 +191,7 @@ export function fitText(measure: (text: string, px: number) => number, text: str
   }
 }
 
-/** Dikdörtgen güvenli alanın içinde mi (yerleşim taraması). */
+/** Whether the rectangle is inside the safe area (layout sweep). */
 export function insideRect(inner: Rect, outer: Rect): boolean {
   return inner.x >= outer.x - 0.5 && inner.y >= outer.y - 0.5 && inner.x + inner.w <= outer.x + outer.w + 0.5 && inner.y + inner.h <= outer.y + outer.h + 0.5;
 }

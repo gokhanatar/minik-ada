@@ -68,7 +68,7 @@ describe("yaş ekranı: sonuç yalnızca bant", () => {
     };
     const b = ageGateStore(broken);
     expect(() => b.write({ v: 1, band: "adult", country: null })).not.toThrow();
-    expect(b.read()).toEqual({ v: 1, band: "adult", country: null }); // oturum boyunca bellekte
+    expect(b.read()).toEqual({ v: 1, band: "adult", country: null }); // in memory for the session
     expect(() => b.clear()).not.toThrow();
     expect(ageGateStore(null).read()).toBeNull();
   });

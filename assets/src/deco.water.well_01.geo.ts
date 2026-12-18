@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kuyu: dilimli taş bilezik, içinde su, iki direk üstünde ahşap beşik çatı, makara ve kova.
+// Well: segmented stone ring with water inside, wooden gable roof on two posts, pulley and bucket.
 export default defineRecipe({
   id: "deco.water.well_01",
   kitVer: 1,

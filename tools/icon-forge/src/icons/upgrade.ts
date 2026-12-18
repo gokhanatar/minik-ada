@@ -1,11 +1,11 @@
-// Yükselt (bina) (docs/35 §3.14 #195)
+// Upgrade (building) (docs/35 §3.14 #195)
 import { accent, clay, ev, part, shiftRecipe } from "../grammar/motifs.ts";
 import { arrow, rbox, wedge } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
 const [wall, roof, door] = ev("", 18, 34, 0.6);
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.prog.upgrade",

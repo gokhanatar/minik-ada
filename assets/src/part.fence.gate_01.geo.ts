@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Bahçe kapısı: iki dikme, üst ve alt kuşak, çapraz destek ve ara kazıklar. Boy ve yükseklik
-// tutamaçlı; sol dikmede menteşe, sağda mandal (ray) soketi.
+// Garden gate: two uprights, top and bottom rails, a diagonal brace and intermediate pickets.
+// Length and height have handles; hinge on the left upright, latch (rail) socket on the right.
 export default defineRecipe({
   id: "part.fence.gate_01",
   kitVer: 1,

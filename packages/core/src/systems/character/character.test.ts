@@ -6,7 +6,7 @@ import { createProfile } from "../../state/profile";
 import { Store } from "../../state/store";
 import { createRegistry } from "..";
 
-/** Karakter komutları: giy, renk, kıyafet yuvası; her biri geri alınınca durum birebir döner. */
+/** Character commands: wear, color, outfit slot; each restores state exactly when undone. */
 
 const DEFS: Record<string, Record<string, unknown>> = {
   "cpart.top.tee_01": { slot: "top", origin: "base" },

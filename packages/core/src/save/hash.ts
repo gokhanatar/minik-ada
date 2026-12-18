@@ -1,6 +1,6 @@
 /**
- * Kayıt bütünlüğü için saf TypeScript özet fonksiyonları (docs/39 §3.2.2).
- * core ortam API'lerine (WebCrypto) dokunmaz; belirleyici ve eşzamanlıdır.
+ * Pure TypeScript hash functions for save integrity (docs/39 §3.2.2).
+ * core does not touch environment APIs (WebCrypto); deterministic and synchronous.
  */
 
 const CRC32C_TABLE = (() => {
@@ -98,7 +98,7 @@ export function hmacSha256(key: Uint8Array, message: Uint8Array): Uint8Array {
   return sha256(opad);
 }
 
-/** HKDF-SHA256, 32 bayt çıktı (RFC 5869). */
+/** HKDF-SHA256, 32-byte output (RFC 5869). */
 export function hkdf32(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array): Uint8Array {
   const prk = hmacSha256(salt, ikm);
   const t = new Uint8Array(info.length + 1);

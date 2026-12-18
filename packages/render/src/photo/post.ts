@@ -1,27 +1,27 @@
 /**
- * Foto post işlemleri (docs/31 §3.6, §3.7): renk eğrisi filtresi, vinyet, ucuz tilt-shift.
- * Saf: aynı formüller önizleme gölgelendiricisinde (post-process.ts) ve çıktının CPU yolunda
- * kullanılır (önizleme = çıktı). Tilt-shift ekran-uzayı, dikey konuma bağlı, iki geçişli
- * ayrılabilir bulanıklıktır; derinlik tamponu kullanılmaz (gerçek DoF yok).
+ * Photo post-processing (docs/31 §3.6, §3.7): color curve filters, vignette, cheap tilt-shift.
+ * Pure: the same formulas are used in the preview shader (post-process.ts) and in the output's CPU
+ * path (preview = output). Tilt-shift is a screen-space, vertical-position-dependent, two-pass
+ * separable blur; no depth buffer is used (no real DoF).
  */
 
 export type FilterId = "photo.filter.none_01" | "photo.filter.warm_01" | "photo.filter.cool_01" | "photo.filter.pastel_01" | "photo.filter.night_glow_01";
 
 export interface FilterDef {
   id: FilterId;
-  /** Doygunluk çarpanı (1 = değişmez). */
+  /** Saturation multiplier (1 = unchanged). */
   sat: number;
-  /** Sıcaklık: + turuncu, - mavi (kanal kayması, 0..1 ölçeğinde). */
+  /** Temperature: + orange, - blue (channel shift, on a 0..1 scale). */
   temp: number;
-  /** Kontrast çarpanı (0.5 pivot). */
+  /** Contrast multiplier (0.5 pivot). */
   contrast: number;
-  /** Siyah noktası kaldırma (pastel/soluk görünüm). */
+  /** Black point lift (pastel/faded look). */
   lift: number;
-  /** Varsayılan vinyet (0..100). */
+  /** Default vignette (0..100). */
   vignette: number;
 }
 
-/** 1.0 filtreleri: 4 başlangıç + Gözlemevi (docs/31 §3.6). */
+/** 1.0 filters: 4 starters + Observatory (docs/31 §3.6). */
 export const PHOTO_FILTERS: readonly FilterDef[] = [
   { id: "photo.filter.none_01", sat: 1, temp: 0, contrast: 1, lift: 0, vignette: 20 },
   { id: "photo.filter.warm_01", sat: 1.08, temp: 0.06, contrast: 1.03, lift: 0.01, vignette: 20 },
@@ -35,8 +35,8 @@ export function filterDef(id: string): FilterDef {
 }
 
 /**
- * Renk matrisi (3x4, satır düzeni): `out = M * rgb + o`. Şiddet 0..100 (10'luk adım) özgün kareyle
- * doğrusal karıştırır (docs/31 §3.6 kural).
+ * Color matrix (3x4, row-major): `out = M * rgb + o`. Strength 0..100 (steps of 10) blends linearly
+ * with the original frame (docs/31 §3.6 rule).
  */
 export function filterMatrix(def: FilterDef, strength = 100): Float32Array {
   const k = Math.min(100, Math.max(0, Math.round(strength / 10) * 10)) / 100;
@@ -44,7 +44,7 @@ export function filterMatrix(def: FilterDef, strength = 100): Float32Array {
   const con = 1 + (def.contrast - 1) * k;
   const temp = def.temp * k;
   const lift = def.lift * k;
-  // Doygunluk: Rec.709 parlaklığı etrafında karıştırma.
+  // Saturation: blend around Rec.709 luminance.
   const lr = 0.2126;
   const lg = 0.7152;
   const lb = 0.0722;
@@ -53,7 +53,7 @@ export function filterMatrix(def: FilterDef, strength = 100): Float32Array {
     lr * (1 - sat), lg * (1 - sat) + sat, lb * (1 - sat),
     lr * (1 - sat), lg * (1 - sat), lb * (1 - sat) + sat,
   ];
-  // Kontrast ve kaldırma: x' = (x - 0.5) * con + 0.5, sonra lift + x' * (1 - lift).
+  // Contrast and lift: x' = (x - 0.5) * con + 0.5, then lift + x' * (1 - lift).
   const scale = con * (1 - lift);
   const off = (0.5 - 0.5 * con) * (1 - lift) + lift;
   const m = new Float32Array(12);
@@ -69,11 +69,11 @@ export function filterMatrix(def: FilterDef, strength = 100): Float32Array {
 
 export interface TiltShift {
   on: boolean;
-  /** Odak bandı merkezi, kadraj yüksekliğinin %10..%90'ı. */
+  /** Focus band center, 10%..90% of the framing height. */
   center: number;
-  /** Bant genişliği %15..%60. */
+  /** Band width 15%..60%. */
   width: number;
-  /** 0..100; 50 = kısa kenarın %1,2'si yarıçap. */
+  /** 0..100; 50 = a radius of 1.2% of the short edge. */
   strength: number;
 }
 
@@ -88,7 +88,7 @@ export function clampTilt(t: TiltShift): TiltShift {
   };
 }
 
-/** Azami bulanıklık yarıçapı (piksel): çıktı çözünürlüğüne oranlı; dolgu `pad` içinde kalır. */
+/** Max blur radius (pixels): proportional to output resolution; stays within the `pad` padding. */
 export function tiltMaxRadius(t: TiltShift, w: number, h: number, pad = 32): number {
   if (!t.on) return 0;
   return Math.min(pad, (t.strength / 50) * 0.012 * Math.min(w, h));
@@ -99,7 +99,7 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Satırın (0..1 dikey konum, üst = 0) bulanıklık ağırlığı: bant içinde 0, bant kenarından uzaklaştıkça 1. */
+/** Blur weight of a row (0..1 vertical position, top = 0): 0 inside the band, rising to 1 away from the band edge. */
 export function tiltWeight(t: TiltShift, v: number): number {
   if (!t.on) return 0;
   const half = t.width / 200;
@@ -107,7 +107,7 @@ export function tiltWeight(t: TiltShift, v: number): number {
   return smoothstep(0, Math.max(0.05, half), d);
 }
 
-/** Vinyet çarpanı: kenarda en çok %60 kararma (şiddet 100). Tam kare koordinatı (u,v 0..1). */
+/** Vignette multiplier: at most 60% darkening at the edge (strength 100). Full-frame coordinates (u,v 0..1). */
 export function vignetteFactor(strength: number, u: number, v: number, aspect: number): number {
   const s = Math.min(100, Math.max(0, strength)) / 100;
   const dx = (u - 0.5) * Math.max(1, aspect);
@@ -121,11 +121,11 @@ export interface PostSettings {
   filterStrength: number;
   vignette: number;
   tilt: TiltShift;
-  /** Azaltılmış efekt ayarı: tilt-shift kapanır (vinyet ve renk kalır). */
+  /** Reduced effects setting: tilt-shift is off (vignette and color stay). */
   reducedEffects: boolean;
 }
 
-/** Tek satır/sütun için değişken yarıçaplı kutu bulanıklığı (önek toplamı; O(n)). */
+/** Variable-radius box blur for a single row/column (prefix sums; O(n)). */
 function blurLine(src: Float32Array, dst: Float32Array, n: number, radiusAt: (i: number) => number, prefix: Float32Array): void {
   prefix[0] = 0;
   for (let i = 0; i < n; i++) prefix[i + 1] = prefix[i]! + src[i]!;
@@ -142,8 +142,8 @@ function blurLine(src: Float32Array, dst: Float32Array, n: number, radiusAt: (i:
 }
 
 /**
- * Tilt-shift (yerinde, RGBA8): önce yatay, sonra dikey geçiş; yarıçap satırın dikey konumuna
- * bağlıdır. `fullH`/`offsetY` karo render'ında tam kare koordinatı içindir (dikiş olmasın).
+ * Tilt-shift (in place, RGBA8): horizontal pass first, then vertical; the radius depends on the row's
+ * vertical position. `fullH`/`offsetY` are full-frame coordinates for tiled rendering (so there are no seams).
  */
 export function applyTiltShift(px: Uint8ClampedArray, w: number, h: number, t: TiltShift, fullH = h, offsetY = 0, fullW = w): void {
   const rMax = tiltMaxRadius(t, fullW, fullH);
@@ -170,7 +170,7 @@ export function applyTiltShift(px: Uint8ClampedArray, w: number, h: number, t: T
   }
 }
 
-/** Renk matrisi + vinyet (yerinde). */
+/** Color matrix + vignette (in place). */
 export function applyColorAndVignette(px: Uint8ClampedArray, w: number, h: number, m: Float32Array, vignette: number, fullW = w, fullH = h, offsetX = 0, offsetY = 0): void {
   const aspect = fullW / fullH;
   const identity = m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 0 && m[4] === 0 && m[5] === 1 && m[6] === 0 && m[7] === 0 && m[8] === 0 && m[9] === 0 && m[10] === 1 && m[11] === 0;
@@ -190,7 +190,7 @@ export function applyColorAndVignette(px: Uint8ClampedArray, w: number, h: numbe
   }
 }
 
-/** Çıktı hattı: tilt-shift -> renk -> vinyet (gölgelendiriciyle aynı sıra). */
+/** Output pipeline: tilt-shift -> color -> vignette (same order as the shader). */
 export function applyPost(px: Uint8ClampedArray, w: number, h: number, s: PostSettings): void {
   if (!s.reducedEffects) applyTiltShift(px, w, h, s.tilt);
   applyColorAndVignette(px, w, h, filterMatrix(s.filter, s.filterStrength), s.vignette);

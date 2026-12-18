@@ -128,7 +128,7 @@ export class Viewer {
     window.addEventListener("resize", () => this.engine.resize());
   }
 
-  /** Karakter silüeti (1.2 m, 2.5 kafa) ve kapı yüksekliği çizgisi (1.6 m). */
+  /** Character silhouette (1.2 m, 2.5 heads) and the door height line (1.6 m). */
   private buildReference(): TransformNode {
     const root = new TransformNode("reference", this.scene);
     const body = CreateCapsule("refBody", { radius: 0.2, height: 0.78, tessellation: 12, subdivisions: 1 }, this.scene);

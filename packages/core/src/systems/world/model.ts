@@ -3,12 +3,12 @@ import type { ContentLookup } from "../../ports";
 import { hash32 } from "../../shared/rng";
 
 /**
- * Dünya zamanı (docs/08 §3.12, K16): 40 dakikalık döngü yalnızca oynanan sürede (oyun saati, ms) ilerler;
- * gerçek saate bağlı değildir. Hava her oyun günü (tohum, gün sayısı) çiftinden belirleyici seçilir.
- * Mevsim cihaz tarihinden gelir; tarih parçaları dışarıdan verilir (core `Date` kullanmaz, docs/28 §3.3).
+ * World time (docs/08 §3.12, K16): the 40-minute cycle advances only during play time (game clock, ms);
+ * it is not tied to wall-clock time. Weather is picked deterministically from each game day's (seed, day count) pair.
+ * The season comes from the device date; date parts are passed in (core does not use `Date`, docs/28 §3.3).
  *
- * Evre adları koşul dilindeki adlardır (`day_phase`: sunrise/day/sunset/night, docs/47 §3.4);
- * docs/08 ve docs/35 aynı evreleri dawn/dusk diye anar, ışık anahtarları o adları kullanır.
+ * Phase names are the ones in the condition language (`day_phase`: sunrise/day/sunset/night, docs/47 §3.4);
+ * docs/08 and docs/35 call the same phases dawn/dusk, and the light keys use those names.
  */
 
 export type Phase = "sunrise" | "day" | "sunset" | "night";
@@ -16,26 +16,26 @@ export type Weather = "clear" | "rain" | "snow" | "fog";
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
 export const PHASES: readonly Phase[] = ["sunrise", "day", "sunset", "night"];
-/** Ön ayar sırası: Gözlemevi `weather.presets` kapasitesi baştan bu kadarını açar (kar en sonda). */
+/** Preset order: the Observatory `weather.presets` capacity unlocks this many from the start (snow last). */
 export const WEATHERS: readonly Weather[] = ["clear", "rain", "fog", "snow"];
 export const SEASONS: readonly Season[] = ["spring", "summer", "autumn", "winter"];
 
 const MIN = 60_000;
 export const CYCLE_MS = 40 * MIN;
-/** Evre başlangıçları (dk): gün doğumu 5, gündüz 18, gün batımı 5, gece 12 (docs/08 §3.12). */
+/** Phase starts (min): sunrise 5, day 18, sunset 5, night 12 (docs/08 §3.12). */
 const PHASE_START_MS = [0, 5 * MIN, 23 * MIN, 28 * MIN, CYCLE_MS] as const;
-/** docs/35 §4.2 `lut` anahtarları. */
+/** docs/35 §4.2 `lut` keys. */
 const LIGHT_KEYS: Record<Phase, string> = { sunrise: "lut.dawn_01", day: "lut.day_01", sunset: "lut.dusk_01", night: "lut.night_01" };
-/** Doğal hava ağırlıkları; kar yalnızca kış görünümünde (docs/08 §3.12). */
+/** Natural weather weights; snow only with the winter look (docs/08 §3.12). */
 const WEATHER_WEIGHT: Record<Weather, number> = { clear: 12, rain: 4, fog: 2, snow: 4 };
 const WEATHER_SALT = 0x5ea7_4e12;
-/** Gök Kadranı ile seçilen evrede ışık konumu: evrenin ortası (geçiş render'da 2 sn, docs/35 §3.4). */
+/** Light position in the phase picked with the Sky Dial: the middle of the phase (the transition takes 2 s in render, docs/35 §3.4). */
 const OVERRIDE_T = 512;
 
 export interface ClockPos {
-  /** Oyun günü sırası (0'dan). */
+  /** Game day ordinal (from 0). */
   day: number;
-  /** Gün içi konum, 0..CYCLE_MS-1. */
+  /** Position within the day, 0..CYCLE_MS-1. */
   cycleMs: number;
 }
 
@@ -44,8 +44,8 @@ interface WorldBranch {
 }
 
 /**
- * Saat konumu: `meta.clock` son eşitlemedeki (`world.anchorMs`) anlık görüntüdür; üstüne o andan bu yana
- * geçen oyun süresi eklenir. Eşitleme hiç yapılmadıysa çapa 0'dır ve konum doğrudan oyun saatidir.
+ * Clock position: `meta.clock` is the snapshot at the last sync (`world.anchorMs`); the game time elapsed
+ * since then is added on top. If no sync has ever happened the anchor is 0 and the position is the game clock itself.
  */
 export function clockAt(root: SaveRoot, gameMs: number): ClockPos {
   const anchor = (root.world as WorldBranch).anchorMs ?? 0;
@@ -62,7 +62,7 @@ export function phaseAtMs(cycleMs: number): Phase {
 const isPhase = (s: string | undefined): s is Phase => !!s && (PHASES as readonly string[]).includes(s);
 const isWeather = (s: string | undefined): s is Weather => !!s && (WEATHERS as readonly string[]).includes(s);
 
-/** Doğal hava: (tohum, gün) -> ağırlıklı seçim. `look` kış değilse kar çıkmaz. */
+/** Natural weather: (seed, day) -> weighted pick. No snow unless `look` is winter. */
 export function naturalWeather(seed: number, day: number, look: Season | null = null): Weather {
   const pool = WEATHERS.filter((w) => w !== "snow" || look === "winter");
   const sum = pool.reduce((a, w) => a + WEATHER_WEIGHT[w], 0);
@@ -74,7 +74,7 @@ export function naturalWeather(seed: number, day: number, look: Season | null = 
   return "clear";
 }
 
-/** Gün evresi (Gök Kadranı seçimi doğal akışın önüne geçer). */
+/** Time-of-day phase (a Sky Dial selection overrides the natural flow). */
 export function dayPhase(root: SaveRoot, gameMs: number): Phase {
   const o = root.meta.clock.phaseOverride;
   return isPhase(o) ? o : phaseAtMs(clockAt(root, gameMs).cycleMs);
@@ -83,9 +83,9 @@ export function dayPhase(root: SaveRoot, gameMs: number): Phase {
 export interface SkyState {
   phase: Phase;
   weather: Weather;
-  /** Evre ışık/LUT anahtarı (docs/35 §4.2). */
+  /** Phase light/LUT key (docs/35 §4.2). */
   lightKey: string;
-  /** Evre içindeki konum, 0..1023 (ışık yönü ve LUT karışımı için). */
+  /** Position within the phase, 0..1023 (for light direction and LUT blending). */
   t: number;
   day: number;
   cycleMs: number;
@@ -116,19 +116,19 @@ export interface DateParts {
   month: number;
   /** 1..31 */
   day: number;
-  /** Platformun bildiği yarımküre (bölge ayarı); `auto` kipinde kullanılır, yoksa kuzey. */
+  /** Hemisphere known to the platform (region setting); used in `auto` mode, otherwise north. */
   hemisphere?: "north" | "south";
 }
 
 export interface SeasonInfo {
-  /** Takvim mevsimi (koşul dili `season`). */
+  /** Calendar season (condition language `season`). */
   season: Season;
-  /** Ada mevsim görünümü; `fixed` kipinde kapalı (docs/28 §3.3 "Mevsim görünümü: Kapalı"). */
+  /** Island season look; off in `fixed` mode (docs/28 §3.3 "Mevsim görünümü: Kapalı" ("Season look: Off")). */
   look: Season | null;
   hemisphere: "north" | "south";
 }
 
-/** Meteorolojik mevsim: kuzeyde Mart-Mayıs ilkbahar ... Aralık-Şubat kış; güneyde yarım yıl kaydırılır. */
+/** Meteorological season: in the north March-May is spring ... December-February winter; in the south shifted by half a year. */
 export function season(root: SaveRoot, date: DateParts): SeasonInfo {
   const mode = root.player.settings.seasonMode;
   const hemisphere = mode === "south" ? "south" : mode === "north" ? "north" : (date.hemisphere ?? "north");
@@ -145,8 +145,8 @@ interface LevelLike {
 }
 
 /**
- * Kurulu binaların açtıkları (bina sistemine bağımlı olmadan gevşek okuma). Binanın bir uzmanlığıyla
- * önekli anahtar (`uzmanlık.eylem`) yalnızca bina o uzmanlıktaysa sayılır (Gözlemevi L4, docs/11).
+ * What built buildings unlock (loose read without depending on the building system). A key prefixed with one
+ * of the building's specializations (`uzmanlık.eylem`, specialization.action) counts only if the building has that specialization (Observatory L4, docs/11).
  */
 function builtLevels(root: SaveRoot, content: ContentLookup): LevelLike[] {
   const out: LevelLike[] = [];
@@ -168,15 +168,15 @@ function builtLevels(root: SaveRoot, content: ContentLookup): LevelLike[] {
 
 export interface SkyDialAccess {
   phase: boolean;
-  /** Seçilebilir hava ön ayarları (WEATHERS sırasıyla). */
+  /** Selectable weather presets (in WEATHERS order). */
   weathers: Weather[];
 }
 
 /**
- * Gök Kadranı erişimi (docs/08 §3.12): Gözlemevi L1 evre seçimini (`sky_dial_phase`), L2 hava ön
- * ayarlarını (`sky_dial_weather`, `weather.presets` adet) açar; L4 Hava İstasyonu "hava olayı"
- * (`weather_station.weather_event`, docs/11: kar dahil) bütün havaları açar (docs/63: her koşul erişilebilir).
- * İçerikten okunur; bina kimliği gömülü değil.
+ * Sky Dial access (docs/08 §3.12): Observatory L1 unlocks phase selection (`sky_dial_phase`), L2 weather
+ * presets (`sky_dial_weather`, `weather.presets` count); L4 Weather Station "weather event"
+ * (`weather_station.weather_event`, docs/11: snow included) unlocks all weather (docs/63: every condition is reachable).
+ * Read from content; the building ID is not hard-coded.
  */
 export function skyDialAccess(root: SaveRoot, content: ContentLookup): SkyDialAccess {
   let phase = false;

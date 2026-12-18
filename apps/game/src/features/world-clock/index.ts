@@ -3,9 +3,9 @@ import { registerFeature } from "../../app/context";
 import { SIM_HZ } from "../../app/loop";
 
 /**
- * Saat eşitlemesi (docs/08 §3.12): `world.sync` açılışta, ön plana dönüşte ve her oyun
- * dakikasında bir (sim tiki üzerinden; her tikte günlüğe yazmamak için seyrek). Mevsim görünümü
- * cihaz tarihinden (`world.season`).
+ * Clock synchronization (docs/08 §3.12): `world.sync` at startup, on return to foreground and once every
+ * game minute (via the sim tick; sparse, so the log is not written on every tick). The season view
+ * comes from the device date (`world.season`).
  */
 const EVERY_TICKS = 60 * SIM_HZ;
 

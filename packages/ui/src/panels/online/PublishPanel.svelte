@@ -7,10 +7,10 @@
   import type { PanelProps } from "../registry";
   import { isSource, PLAN_CATEGORY_ICON, PLAN_CATEGORY_VIEWS, type OnlineResult, type PlanCategoryView, type PublishCandidate, type PublishSource, type PublishStatusView, type PublishView } from "./model";
 
-  // Plan yayını (docs/30 §3.9, docs/32, docs/33 §3.4; Dünya > Planlar > Yayınla). Plan seç -> YEREL küçük resimle önizle -> yayınla.
-  // Ad: 13 altı ve 13-17 kapalı küme (yalnız amblem); yetişkin serbest ad ekleyebilir (sunucu süzgeci + insan incelemesi). 13 altında
-  // ebeveyn kapısı kaynaktadır. Durum Dünya'da görünür: bekliyor / yayında / reddedildi (kategori piktogramı; bildirim yok). Kaldır = anında.
-  // Sunucu otoriterdir: bu panel yalnızca ister. Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Blueprint publishing (docs/30 §3.9, docs/32, docs/33 §3.4; World > Blueprints > Publish). Pick a blueprint -> preview with the LOCAL thumbnail -> publish.
+  // Name: under 13 and 13-17 a closed set (emblem only); an adult can add a free name (server filter + human review). Under 13 the
+  // parent gate is in the source. The status shows in World: pending / published / rejected (category pictogram; no notification). Remove = instant.
+  // The server is authoritative: this panel only requests. With the flag off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<PublishView>(args["source"]) ? (args["source"] as PublishSource) : null));
@@ -23,20 +23,20 @@
   let note = $state<string | null>(null);
   let picked = $state<number | null>(null);
   let withName = $state(true);
-  // Keşfet kategorisi (kapalı küme; resimli seçim). Varsayılan "decor".
+  // Discover category (closed set; pictured choice). Default "decor".
   let category = $state<PlanCategoryView>("decor");
 
   const chosen = $derived<PublishCandidate | null>(view && picked !== null ? (view.candidates.find((c) => c.id === picked) ?? null) : null);
   const waiting = $derived(!!view?.published.some((p) => p.status === "pending" || p.status === "reviewing"));
 
-  // Bekleyen ve inceleniyor durumundaki plan varken durum arada yoklanır (moderatör kararı Dünya'da görünsün; bildirim yok).
+  // While a blueprint is pending or under review, the status is polled now and then (so the moderator's decision shows in World; no notification).
   $effect(() => {
     if (!source || !waiting) return;
     const t = setInterval(() => void source.refresh(), POLL_MS);
     return () => clearInterval(t);
   });
 
-  // `reviewing` (şikâyetle gizlenen plan) bekleyen DEĞİL: moderatör bakıyor (büyüteç simgesi).
+  // `reviewing` (a blueprint hidden after a complaint) is NOT pending: a moderator is looking at it (magnifier icon).
   const STATUS_ICON: Record<PublishStatusView, string> = { pending: "icon.act.recent", approved: "icon.book.done", rejected: "icon.place.blocked", reviewing: "icon.world.discover" };
 
   async function run(fn: () => Promise<OnlineResult>, after?: () => void) {
@@ -55,7 +55,7 @@
   {#if !source || !view}
     <div class="empty" role="status"><Icon id="icon.place.blocked" size={72} /><span class="sr-only">{m.t("ui.online.unavailable")}</span></div>
   {:else if !view.enabled}
-    <!-- İzin kapalı: yayın için büyüğün izni gerekir (13 altında doğrulanmış ebeveyn izni). İzin paneli kapı arkasındadır. -->
+    <!-- Consent off: publishing needs a grown-up's consent (verified parental consent under 13). The consent panel is behind the gate. -->
     <div class="empty" role="status" data-disabled>
       <Icon id="icon.st.locked" size={72} />
       <span class="mi-label" class:hidden={!m.settings.labels}>{m.t("ui.online.publish.disabled")}</span>
@@ -63,7 +63,7 @@
     </div>
   {:else}
     {#if chosen}
-      <!-- Önizleme: YEREL küçük resim (sunucuya gitmez); ad yalnızca yetişkinde ve açıkça seçilirse çıkar. -->
+      <!-- Preview: LOCAL thumbnail (not sent to the server); the name appears only for adults and only if explicitly chosen. -->
       <article class="preview" data-preview={chosen.id}>
         <span class="thumb big">
           {#if chosen.thumbRef && m.thumbnail(chosen.thumbRef, 192)}
@@ -81,7 +81,7 @@
         {:else}
           <span class="mi-label" class:hidden={!m.settings.labels} data-emblem-only>{m.t("ui.online.publish.emblem_only")}</span>
         {/if}
-        <!-- Kategori: kapalı küme, resimli (serbest metin/etiket yok); Keşfet'te göz atma içindir. -->
+        <!-- Category: closed set, pictured (no free text/tags); used for browsing in Discover. -->
         <div class="cats" role="group" aria-label={m.t("ui.online.category.title")} data-categories>
           {#each PLAN_CATEGORY_VIEWS as c (c)}
             <IconButton icon={PLAN_CATEGORY_ICON[c]} size={48} label={m.t(`ui.online.category.${c}`)} pressed={category === c} onpress={() => (category = c)} />

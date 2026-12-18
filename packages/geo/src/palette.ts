@@ -1,6 +1,6 @@
 /**
- * Palet atlası (docs/35 §3.2): 256x256 doku, 16x16 hücre, hücre 16 px.
- * Reçeteler renk yazmaz; ton kimliği + değer (1..4) yazar, kit UV'ye çevirir.
+ * Palette atlas (docs/35 §3.2): 256x256 texture, 16x16 cells, 16 px per cell.
+ * Recipes do not write colors; they write a hue ID + value (1..4), and the kit converts it to UV.
  */
 export const ATLAS_PX = 256;
 export const ATLAS_CELLS = 16;
@@ -23,7 +23,7 @@ export const TONES = [
 export type ToneId = (typeof TONES)[number];
 export type ToneValue = 1 | 2 | 3 | 4;
 
-/** D1 ışık, D2 ana, D3 gölge, D4 derin. */
+/** D1 light, D2 main, D3 shadow, D4 deep. */
 export const TONE_HEX: Readonly<Record<ToneId, readonly [string, string, string, string]>> = {
   coral: ["#FFD9D0", "#FF9E8A", "#E2705F", "#A84A42"],
   apricot: ["#FFE3C7", "#FFBE85", "#E8975A", "#A66A40"],
@@ -50,11 +50,11 @@ export const EMIT_HEX: Readonly<Record<EmitId, string>> = { warm: "#FFE9A8", coo
 export const INTERACTIVE_SAT_BOOST = 0.08;
 export const MAX_SAT_INTERACTIVE = 0.73;
 
-/** Atlas bandı: A düz, B etkileşimli (doygun), D tema geçersiz kılma. */
+/** Atlas band: A flat, B interactive (saturated), D theme override. */
 export type Band = "A" | "B" | "D";
 const BAND_ROW: Readonly<Record<Band, number>> = { A: 0, B: 4, D: 12 };
 
-/** Atlas hücresi. Mesh'e yalnızca UV olarak yazılır. */
+/** Atlas cell. Written to the mesh only as UV. */
 export interface PaletteColor {
   readonly cx: number;
   readonly cy: number;
@@ -77,7 +77,7 @@ export function paletteUv(c: PaletteColor): readonly [number, number] {
   return [(c.cx + 0.5) / ATLAS_CELLS, (c.cy + 0.5) / ATLAS_CELLS];
 }
 
-/** Boyanmamış köşelerin UV değeri; doğrulayıcı palet dışı sayar. */
+/** UV value of unpainted vertices; the validator counts it as off-palette. */
 export const UNPAINTED_UV = -1;
 
 export type CellRegion = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
@@ -92,7 +92,7 @@ export function cellRegion(cx: number, cy: number): CellRegion | null {
   return "I";
 }
 
-/** UV'yi hücreye çevirir; hücre merkezinde değilse null (taşma payı ihlali). */
+/** Converts a UV to a cell; null if it is not at the cell center (bleed margin violation). */
 export function uvToCell(u: number, v: number, tol = 1e-4): { cx: number; cy: number } | null {
   const x = u * ATLAS_CELLS - 0.5;
   const y = v * ATLAS_CELLS - 0.5;
@@ -132,7 +132,7 @@ function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
   return [r + m, g + m, b + m];
 }
 
-/** Etkileşimli bant rengi: doygunluk +0.08 (tavan 0.73), parlaklık aynı. */
+/** Interactive band color: saturation +0.08 (capped at 0.73), same lightness. */
 export function interactiveRgb(hex: string): [number, number, number] {
   const [r, g, b] = hexToRgb(hex);
   const [h, s, v] = rgbToHsv(r / 255, g / 255, b / 255);
@@ -140,7 +140,7 @@ export function interactiveRgb(hex: string): [number, number, number] {
   return [Math.round(r2 * 255), Math.round(g2 * 255), Math.round(b2 * 255)];
 }
 
-/** Hücrenin temsil rengi (önizleme ve ortalama renk için). */
+/** Representative color of the cell (for previews and average color). */
 export function cellRgb(cx: number, cy: number): [number, number, number] {
   const region = cellRegion(cx, cy);
   const tone = TONES[cx];
@@ -170,8 +170,8 @@ export function cellRgb(cx: number, cy: number): [number, number, number] {
 }
 
 /**
- * Atlas pikselleri (RGBA, satır 0 = üst; UV v aşağı doğru artar, glTF düzeni).
- * C bölgesi her ton için D1 -> D4 dikey sürekli rampa.
+ * Atlas pixels (RGBA, row 0 = top; UV v grows downward, glTF layout).
+ * Zone C is a continuous vertical D1 -> D4 ramp for each hue.
  */
 export function buildPaletteAtlas(): Uint8Array {
   const out = new Uint8Array(ATLAS_PX * ATLAS_PX * 4);
@@ -212,7 +212,7 @@ export function buildPaletteAtlas(): Uint8Array {
   return out;
 }
 
-/** Yalnızca ışıklı (H) satırı dolu, geri kalanı siyah: kendinden ışıma dokusu. */
+/** Only the lit (H) row is filled, the rest black: the emissive texture. */
 export function buildEmissiveAtlas(): Uint8Array {
   const out = new Uint8Array(ATLAS_PX * ATLAS_PX * 4);
   for (let y = 0; y < ATLAS_PX; y++) {

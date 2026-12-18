@@ -1,7 +1,8 @@
 import { defineRecipe, faceCenterSockets, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Direk: tombul yuvarlak dikme (çap 4 U = 0.25 m), başlık yok / top / kare. Yükseklik ve çap
-// tutamaçlı. Alt ucu pim (deliğe takılır), başlıksızken üst ucu da pim.
+// Post: chubby round upright (diameter 4 U = 0.25 m), cap none /
+// ball / square. Height and diameter have handles. The bottom end is
+// a pin (plugs into a hole); without a cap the top end is a pin too.
 export default defineRecipe({
   id: "part.post.round_01",
   kitVer: 1,

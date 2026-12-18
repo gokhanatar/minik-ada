@@ -3,16 +3,16 @@ import { bp, env, lp, noise, tone } from "../synth/dsl";
 import type { Layer, Recipe } from "../synth/recipe";
 
 /**
- * Mırıltı dili (docs/34 §3.8): karakterler sözcük değil hece dizisiyle "konuşur". Heceler
- * biçimlendirici (formant) süzgeçli kısa sentez seslerdir; insan kaydı yok, çeviri gerekmez.
- * Ses kimliği `voiceSeed`den türer: aynı karakter her zaman aynı sesle konuşur.
+ * Murmur language (docs/34 §3.8): characters "speak" in syllable sequences, not words. Syllables
+ * are short synthesized sounds shaped by formant filters; no human recordings, no translation
+ * needed. Voice identity derives from `voiceSeed`: the same character always speaks in the same voice.
  */
 
 export const CONSONANTS = ["b", "d", "m", "n", "l", "p", "t", "y"] as const;
 export const VOWELS = ["a", "e", "i", "o", "u"] as const;
 type Vowel = (typeof VOWELS)[number];
 
-/** 40 hecelik banka: 8 ünsüz x 5 ünlü. */
+/** 40-syllable bank: 8 consonants x 5 vowels. */
 export const SYLLABLES: readonly string[] = CONSONANTS.flatMap((c) => VOWELS.map((v) => c + v));
 
 export const EMOTIONS = ["greet", "question", "joy", "thanks", "surprise", "think", "bye"] as const;
@@ -21,13 +21,13 @@ export type Emotion = (typeof EMOTIONS)[number];
 export type VoiceKind = "child" | "adult" | "elder" | "player";
 
 export interface VoiceIdentity {
-  /** Taban perde (Hz). */
+  /** Base pitch (Hz). */
   base: number;
-  /** Biçimlendirici kayması (çarpan). */
+  /** Formant shift (multiplier). */
   formant: number;
-  /** Konuşma hızı x0.9-1.2. */
+  /** Speech rate x0.9-1.2. */
   speed: number;
-  /** Nefeslilik 0..1. */
+  /** Breathiness 0..1. */
   breath: number;
 }
 
@@ -45,9 +45,9 @@ export function voiceFromSeed(seed: number, kind: VoiceKind = "adult"): VoiceIde
 }
 
 /**
- * Yasaklı diziler: yayınlanan dillerde anlamlı veya uygunsuz olabilecek parçalar (ortak veri;
- * yeni dil eklenince genişler). Ayrıca aynı hecenin art arda gelmesi yasak ("baba", "mama"...
- * birçok dilde gerçek sözcüktür).
+ * Banned sequences: fragments that could be meaningful or inappropriate in shipped languages
+ * (shared data; grows as languages are added). Repeating the same syllable back to back is also
+ * banned ("baba", "mama"... are real words in many languages).
  */
 export const FORBIDDEN_SEQUENCES: readonly string[] = [
   "bok", "sik", "got", "pic", "kak", "amk", "ami", "pip", "meme", "popo", "dede", "nine", "pis", "piss", "titi",
@@ -68,7 +68,7 @@ export interface MurmurSyllable {
   gain: number;
 }
 
-/** Duyguya göre tümce ezgisi: p 0..1 konum -> perde çarpanı. */
+/** Sentence melody by emotion: position p 0..1 -> pitch multiplier. */
 function contour(e: Emotion, p: number, i: number): number {
   switch (e) {
     case "greet":
@@ -88,7 +88,7 @@ function contour(e: Emotion, p: number, i: number): number {
   }
 }
 
-/** Duyguya göre hece sayısı (docs/34 §3.8: 3-9; şaşkınlık tek, vedalaşma iki hece). */
+/** Syllable count by emotion (docs/34 §3.8: 3-9; surprise one, farewell two syllables). */
 export function syllableCount(e: Emotion, wanted: number): number {
   if (e === "surprise") return 1;
   if (e === "bye") return 2;
@@ -101,7 +101,7 @@ function pickSyllables(r: Rand, n: number): string[] {
   for (let i = 0; i < n; i++) {
     let s = r.pick(SYLLABLES);
     for (let tries = 0; tries < 24 && !ok(s); tries++) s = r.pick(SYLLABLES);
-    // Şans tükenirse bankada sırayla uygun ilk hece (deterministik).
+    // If chances run out, the first suitable syllable in the bank, in order (deterministic).
     if (!ok(s)) s = SYLLABLES.find(ok) ?? s;
     out.push(s);
   }

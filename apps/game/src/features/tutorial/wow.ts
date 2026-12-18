@@ -1,7 +1,7 @@
 /**
- * Öğretici görselleri (docs/61 §3.4, §3.8): ilk karede sis ("sisli, soluk ada") ve "Vay!" kartları.
- * Yalnızca şekil: metin, emoji, ok karakteri yok. Zamanlayıcı yok: süre kare dt'siyle ilerler;
- * hiçbir katman dokunuşu tutmaz (`pointer-events: none`), hiçbiri 3 sn'den uzun kalmaz.
+ * Tutorial visuals (docs/61 §3.4, §3.8): fog on the first frame ("foggy, faded island") and "Wow!" cards.
+ * Shapes only: no text, emoji or arrow characters. No timers: time advances with the frame dt;
+ * no layer captures taps (`pointer-events: none`), and none stays longer than 3 s.
  */
 
 const NS = "http://www.w3.org/2000/svg";
@@ -23,20 +23,20 @@ export class Wow {
     host.prepend(this.haze);
   }
 
-  /** Sis: "açık" iken ada soluk görünür; `clear` ile dağılır. */
+  /** Fog: while "on", the island looks faded; dispersed with `clear`. */
   setHaze(on: boolean): void {
     this.hazeTarget = on ? 1 : 0;
     if (on) this.hazeLevel = 1;
     this.haze.style.opacity = String(this.hazeLevel);
   }
 
-  /** Sisi 2 sn'de dağıtır (azaltılmış harekette hemen). */
+  /** Disperses the fog over 2 s (immediately with reduced motion). */
   clearHaze(): void {
     this.hazeTarget = 0;
     if (this.reducedMotion) this.hazeLevel = 0;
   }
 
-  /** "Vay!" kartı: `letter` (şişeden mektup) ya da `sparkle` (genel parıltı). Yenisi eskisini siler. */
+  /** "Wow!" card: `letter` (letter from the bottle) or `sparkle` (general sparkle). A new one replaces the old. */
   show(kind: "letter" | "sparkle"): void {
     this.card?.el.remove();
     const el = document.createElement("div");
@@ -61,7 +61,7 @@ export class Wow {
       this.card = null;
       return;
     }
-    // Giriş yumuşak büyür, çıkış söner.
+    // Entry grows softly, exit fades out.
     const inK = Math.min(1, c.t / 0.35);
     const scale = this.reducedMotion ? 1 : 0.6 + 0.4 * (1 - Math.pow(1 - inK, 3)) + Math.sin(k * Math.PI) * 0.06;
     c.el.style.opacity = String(Math.min(1, inK) * (k > 0.75 ? (1 - k) / 0.25 : 1));
@@ -81,7 +81,7 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return e;
 }
 
-/** Yazısız mektup: kâğıt, güneş, ada, el sallayan figür. */
+/** Textless letter: paper, sun, island, waving figure. */
 function letterSvg(): SVGElement {
   const s = el("svg", { viewBox: "0 0 150 150", width: 150, height: 150 });
   s.append(

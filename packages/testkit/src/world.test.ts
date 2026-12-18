@@ -4,7 +4,7 @@ import type { SaveRoot } from "@minik/schema";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Dünya zamanı (docs/08 §3.12, K16): gün evresi, Gök Kadranı, hava, mevsim. Gerçek saat yok. */
+/** World time (docs/08 §3.12, K16): day phase, Sky Dial, weather, season. No real clock. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -146,7 +146,7 @@ describe("saat eşitlemesi ve yeniden oynatma", () => {
       expect(world.dayPhase(after, ms)).toBe(world.dayPhase(before, ms));
       expect(world.skyState(after, ms)).toEqual(world.skyState(before, ms));
     }
-    // Oyun saati geri giderse (eski kayıt) konum geri sarılmaz.
+    // If the game clock goes backwards (old save) the position is not rewound.
     t = 10 * MIN;
     expect(s.dispatch({ type: "world.sync", payload: {} }, "system").ok).toBe(true);
     expect(world.clockAt(s.getRoot(), 10 * MIN)).toEqual({ day: 1, cycleMs: MIN });
@@ -168,7 +168,7 @@ describe("saat eşitlemesi ve yeniden oynatma", () => {
       t = ms;
       expect(s.dispatch(cmd, "system").ok).toBe(true);
     }
-    t = 999 * MIN; // yeniden oynatma gerçek oyun saatini değil kaydı kullanır
+    t = 999 * MIN; // replay uses the save, not the real game clock
     const r = new Store(createRegistry(), start, { dev: true, content, gameClock: () => t });
     for (const rec of records) expect(r.replay(rec).ok).toBe(true);
     expect(r.getRoot()).toEqual(s.getRoot());

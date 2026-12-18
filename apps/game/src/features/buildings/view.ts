@@ -4,9 +4,9 @@ import type { Condition, SaveRoot } from "@minik/schema";
 import type { buildingPanel as P } from "@minik/ui";
 
 /**
- * Bina paneli görünümü (docs/66 İP-07): kayıt + içerik -> panelin `BuildingView`'i. Saf (Babylon
- * yok, durum yazmaz). Panel yalnızca bunu görür; kurallar komutlarda (`building.*`, `craft.make`,
- * `research.unlock`, `market.*`) kalır, burada yalnızca "şimdi ne yapılabilir ve neyi eksik" hesaplanır.
+ * Building panel view (docs/66 İP-07): save + content -> the panel's `BuildingView`. Pure (no Babylon,
+ * writes no state). The panel sees only this; rules stay in commands (`building.*`, `craft.make`,
+ * `research.unlock`, `market.*`); here we only compute "what can be done now and what is missing".
  */
 
 export type ContentLike = ContentLookup & { withPrefix(prefix: string): string[] };
@@ -72,7 +72,7 @@ function levelCost(root: SaveRoot, lv: LevelDef | undefined): P.NeedLine[] {
 
 const asOf = (root: SaveRoot, island = 0) => root.islands[island]?.level ?? 1;
 
-/** Karşılanmayan şartlar (docs/11 §3.5 MISSING). Birleştirici `any` hep araştırma ise tek araştırma kapısıdır. */
+/** Unmet requirements (docs/11 §3.5 MISSING). If the `any` combinator is all research, it is a single research gate. */
 export function unmetGates(root: SaveRoot, content: ContentLike, cond: Condition | undefined, island = 0): P.Gate[] {
   if (!cond || conditions.evalCondition(root, cond, content, { island })) return [];
   switch (cond.type) {
@@ -101,7 +101,7 @@ export function unmetGates(root: SaveRoot, content: ContentLike, cond: Condition
 }
 
 const libs = new WeakMap<object, string | null>();
-/** Araştırma eylemini açan bina (Kütüphane); araştırma kapısına dokununca onun paneli açılır. */
+/** The building that unlocks the research action (Library); tapping the research gate opens its panel. */
 export function libraryId(content: ContentLike): string | null {
   let v = libs.get(content);
   if (v === undefined) {
@@ -136,7 +136,7 @@ function upgradeView(root: SaveRoot, content: ContentLike, def: BuildingDefLike,
   const prev = def.levels[level - 1];
   const cost = levelCost(root, lv);
   const gates = unmetGates(root, content, lv.requires, island);
-  // Eylemler: önek taşıyanlar (uzmanlığa özgü) seçim kartlarında gösterilir.
+  // Actions: prefixed ones (specialization-specific) are shown on the choice cards.
   const newActions = actionKeys(lv).filter((k) => !k.includes("."));
   const capacity: P.CapacityChange[] = [];
   for (const [key, to] of Object.entries(lv.capacity ?? {})) {
@@ -147,7 +147,7 @@ function upgradeView(root: SaveRoot, content: ContentLike, def: BuildingDefLike,
   return { to: level + 1, ready: gates.length === 0 && cost.every((c) => c.have >= c.need), cost, gates, newActions, capacity, needsSpec, specs: needsSpec ? specOptions(root, def, undefined) : [] };
 }
 
-/** Skin_apply eylemini açmış bir bina var mı (Usta Kulübesi L2; docs/10 §3.8). */
+/** Whether any building has unlocked the skin_apply action (Master Hut L2; docs/10 §3.8). */
 function skinUnlocked(root: SaveRoot, content: ContentLookup): boolean {
   for (const b of root.buildings) {
     const d = content.get<BuildingDefLike>(root.idTable[b.defIx] ?? "");
@@ -156,7 +156,7 @@ function skinUnlocked(root: SaveRoot, content: ContentLookup): boolean {
   return false;
 }
 
-// --- zanaat ----------------------------------------------------------------------------
+// --- crafting ----------------------------------------------------------------------------
 
 function recipeOf(content: ContentLookup, id: string): RecipeLike | undefined {
   const r = content.get<RecipeLike>(id);
@@ -204,13 +204,13 @@ export function craftView(root: SaveRoot, content: ContentLike, stationId: strin
     });
   }
   if (recipes.length === 0) return null;
-  // Sıra: yapılabilirler, eksiği olanlar, kilitliler (docs/22 §3.4).
+  // Order: makeable, those missing something, locked (docs/22 §3.4).
   const rank = { ok: 0, poor: 1, locked: 2 } as const;
   recipes.sort((a, b) => rank[a.state] - rank[b.state]);
   return { stationLevel: st.level, recipes };
 }
 
-// --- araştırma -------------------------------------------------------------------------
+// --- research ----------------------------------------------------------------------------
 
 export function researchView(root: SaveRoot, content: ContentLike): P.ResearchView {
   const done = new Set(root.research.done);
@@ -261,7 +261,7 @@ export function researchView(root: SaveRoot, content: ContentLike): P.ResearchVi
   };
 }
 
-// --- pazar -----------------------------------------------------------------------------
+// --- market -----------------------------------------------------------------------------
 
 export function marketView(root: SaveRoot, content: ContentLike): P.MarketView | null {
   const rules = market.marketRules(content);
@@ -284,9 +284,9 @@ export function marketView(root: SaveRoot, content: ContentLike): P.MarketView |
   return { coin, sell, order, trader };
 }
 
-// --- bina ------------------------------------------------------------------------------
+// --- building ------------------------------------------------------------------------------
 
-/** Nesne uid'inin bina kaydı; yoksa null (bina olmayan nesne ya da kayıt dışı). */
+/** The building entry for an object uid; null otherwise (a non-building object or not in the save). */
 export function buildingOfUid(root: SaveRoot, uid: number): { id: string; level: number; spec?: string | undefined } | null {
   const b = root.buildings.find((x) => x.objectUid === uid);
   const id = b ? root.idTable[b.defIx] : undefined;
@@ -307,9 +307,9 @@ export function buildingView(root: SaveRoot, content: ContentLike, uid: number):
   def.levels.forEach((l, i) => {
     for (const key of actionKeys(l)) {
       const dot = key.indexOf(".");
-      // Uzmanlığa özgü eylem yalnızca seçili uzmanlıkta görünür.
+      // A specialization-specific action appears only for the selected specialization.
       if (dot >= 0 && key.slice(0, dot) !== b.spec) continue;
-      // 1.1'e ertelenmiş eylem hiç çizilmez (docs/adr/0007).
+      // An action deferred to 1.1 is never drawn (docs/adr/0007).
       if (isDeferredAction(key)) continue;
       actions.push({ key, level: i + 1, open: i + 1 <= b.level });
     }

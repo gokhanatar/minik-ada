@@ -149,7 +149,7 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
     expect(await pairingRedeem(t.env, A(t), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token })).toMatchObject({ code: "self_pairing" });
     const red = await pairingRedeem(t.env, B(t), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token });
     if (!red.ok) throw new Error(red.code);
-    // Tek kullanimlik: ikinci tarama basarisiz.
+    // Single use: the second scan fails.
     await seedPlayer(t, { uid: "u-c", pid: PLAYER_C, features: ["friendsVisit"] });
     expect(await pairingRedeem(t.env, caller("u-c", PLAYER_C), { requestId: rid(), pairingId: p.value.pairingId, token: p.value.token })).toMatchObject({ code: "pairing_invalid" });
     const wrong = red.value.mark.map((m) => (m + 1) % 12) as [number, number, number];
@@ -178,7 +178,7 @@ describe("arkadaslik: yalnizca QR / ebeveyn kodu", () => {
     for (let i = 0; i < 4; i++) expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: "ZZZZZZZZ" })).toMatchObject({ code: "code_invalid" });
     const ok1 = await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code.toLowerCase() });
     expect(ok1.ok).toBe(true);
-    // 5 deneme doldu.
+    // 5 attempts used up.
     expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code })).toMatchObject({ code: "rate_limited" });
     t.clock.advance(MS.hour + 1);
     expect(await parentCodeRedeem(t.env, B(t), { requestId: rid(), code: c.value.code })).toMatchObject({ code: "code_invalid" });

@@ -4,8 +4,8 @@ import { DEFAULT_PLAUSIBILITY, type PlausibilityLimits } from "../config";
 import type { Trust } from "../types";
 
 /**
- * Makulluk denetimi (docs/40 s3.6). Saf: ayni girdi -> ayni sonuc. Hile suclamasi yapilmaz;
- * sonuc yalnizca `trust` ve bayrak olarak saklanir. Mutlak tavan asimi ret, Inci asimi kirpma.
+ * Plausibility check (docs/40 s3.6). Pure: same input -> same result. No cheating accusation is made;
+ * the result is stored only as `trust` and a flag. Exceeding an absolute cap is a rejection, exceeding Pearls is clipping.
  */
 
 export type PlausibilityFlag =
@@ -26,9 +26,9 @@ export type PlausibilityFlag =
 export interface PlausibilityInput {
   header: MinikHeader;
   snapshot: IslandSnapshot;
-  /** `island_full` ise gercek kayit; yoksa yalnizca anlik goruntu denetimleri calisir. */
+  /** If `island_full`, the real save; otherwise only snapshot checks run. */
   profile: SaveRoot | null;
-  /** MAC eslesmedi mi (core `ImportReport.unverified`). */
+  /** Whether the MAC did not match (core `ImportReport.unverified`). */
   macMismatch: boolean;
   nowMs: number;
 }
@@ -40,7 +40,7 @@ export interface PlausibilityResult {
   trust: Trust;
   flags: PlausibilityFlag[];
   rejectReason: string | null;
-  /** Kirpilan Inci bakiyesi (sunucu cuzdan doguslarinda kullanilir). */
+  /** Clipped Pearls balance (used at server wallet birth). */
   clippedPearls: number | null;
 }
 
@@ -49,7 +49,7 @@ export function checkPlausibility(input: PlausibilityInput, limits: Plausibility
   const flags = new Set<PlausibilityFlag>();
   const reject = (reason: string): PlausibilityResult => ({ outcome: "rejected_corrupt", trust: "unverified", flags: [...flags], rejectReason: reason, clippedPearls: null });
 
-  // Mutlak tavanlar: ihlal = ret (dosya zaten istemcide de yuklenemez).
+  // Absolute caps: violation = rejection (the file cannot be loaded on the client either).
   if (snap.island.objects.length > limits.maxObjects) return reject("objects_over_absolute");
   if (snap.island.detail.used > snap.island.detail.cap * 2 && snap.island.detail.cap > 0) return reject("detail_over_absolute");
 
@@ -63,7 +63,7 @@ export function checkPlausibility(input: PlausibilityInput, limits: Plausibility
   let clippedPearls: number | null = null;
   if (profile) {
     const isl = profile.islands[0];
-    // Yalnizca "AS, CP'nin izin verdiginden yuksek" yonu supheli; tersi (CP birikmis, AS gec guncel) normaldir.
+    // Only the "AS higher than CP allows" direction is suspicious; the reverse (CP accumulated, AS updated late) is normal.
     if (isl && isl.level > 1 && isl.cp < (AS_THRESHOLDS[Math.min(isl.level, limits.maxAs)] ?? 0)) flags.add("cp_level_mismatch");
 
     const meta = profile.meta;

@@ -2,7 +2,7 @@ import { CHANNELS, type SimConfig } from "./config";
 import type { RunResult } from "./runner";
 import { BLOCK_UNITS } from "./state";
 
-/** Monte Carlo özetleri: medyan, p10/p90 ve birleştirilmiş dağılımlar. */
+/** Monte Carlo summaries: median, p10/p90 and merged distributions. */
 
 export function pct(values: ArrayLike<number>, p: number): number {
   const a = Array.from(values).filter((x) => Number.isFinite(x));
@@ -34,7 +34,7 @@ export interface Agg {
   policy: string;
   runs: number;
   days: number;
-  /** Gün sonu AS bandı (her gün). */
+  /** End-of-day AS band (every day). */
   asDay: Band[];
   hoursDay: number[];
   sikkeDay: number[];
@@ -48,10 +48,10 @@ export interface Agg {
   parcelsAtHours: number[];
   pagesAtHours: number[];
   minuteAs: Band[];
-  /** AS bandına göre açılım aralığı p50/p90 (dk) ve örnek sayısı; tükenmiş günler hariç. */
+  /** Unlock interval p50/p90 (min) by AS band and sample count; exhausted days excluded. */
   intervals: { band: string; n: number; p50: number; p90: number }[];
   a2: { runsWithViolation: number; windows: number; firstDay: number };
-  /** Tavanın altında içerik tükenmiş gün sayısı (medyan) ve sürüm başına dağılımı. */
+  /** Number of days with content exhausted below the cap (median) and its distribution per release. */
   droughtDays: number;
   droughtByVersion: number[];
   blockedShare: number;
@@ -94,7 +94,7 @@ export function aggregate(cfg: SimConfig, key: string, runs: RunResult[]): Agg {
   const r0 = runs[0]!;
   const D = r0.days;
   const n = runs.length;
-  // Açılım aralıkları (docs/24 §3.12 A3 bantları: AS < 10, 10-19, 20+).
+  // Unlock intervals (docs/24 §3.12 A3 bands: AS < 10, 10-19, 20+).
   const bands = cfg.alarms.a3.map(([upTo], i) => ({ upTo, lo: i === 0 ? 0 : cfg.alarms.a3[i - 1]![0], vals: [] as number[] }));
   for (const r of runs) {
     for (let i = 0; i < r.intervalSec.length; i++) {
@@ -104,7 +104,7 @@ export function aggregate(cfg: SimConfig, key: string, runs: RunResult[]): Agg {
       if (b) b.vals.push(r.intervalSec[i]! / 60);
     }
   }
-  // 48 saat penceresi (A2): en az 2 oturumlu ardışık 2 günde 0 açılım; tükenmiş günler hariç.
+  // 48-hour window (A2): 0 unlocks over 2 consecutive days with at least 2 sessions; exhausted days excluded.
   let runsWithViolation = 0;
   let windows = 0;
   const firstDays: number[] = [];

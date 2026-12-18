@@ -20,21 +20,21 @@ import { bandOf, hasConsent, idempotent, paths, rateLimit, requireProfile, stora
 import { blocked, cardFor } from "./social";
 
 /**
- * Haftalık tema vitrini (B5; ADR 0010, docs/28 §3.7, docs/32 §3.7, docs/33). SUNUCU OTORİTERDİR; istemci yalnızca ister.
+ * Weekly theme showcase (B5; ADR 0010, docs/28 §3.7, docs/32 §3.7, docs/33). THE SERVER IS AUTHORITATIVE; the client only asks.
  *
- * - Gönderim: kendi YAYINDAKİ planı (`showcaseSubmit`) ya da oyun içi fotoğraf (Storage yüklemesi -> `showcasePhotoPublish`). 13 altı: ebeveyn
- *   izni kapsamı (`publishPlans`, doğrulanmış ebeveyn izni) şarttır; fotoğraf HER ZAMAN insan incelemesinden geçer; `public` kitle yalnız
- *   doğrulanmış yetişkin ve her zaman insan incelemesi. Hız sınırı + hafta başına üst sınır. Puan/sıralama/oy YOKTUR.
- * - Görünürlük (`canSee`): onaylı + engel yok + (arkadaş | `public` ve izleyici yetişkin | küratörlü ve izleyici yetişkin ya da öğe "çocuklara
- *   uygun"). 13 altı ve 13-17 `public` göremez; onaysız öğe sahibinden başkasına asla görünmez.
- * - Hafta değişince eski vitrin ARŞİVE geçer (okunur; yeni tepki yok); arşiv ve TTL süresi `RETENTION.showcaseArchiveMs`.
- * - Tepki yalnızca hazır çıkartma (`stickerLeave` deseni); öğe başına izleyici başına tek; hiçbir yerde sayı olarak gösterilmez
- *   (sahibine yalnızca alınan çıkartma TÜRLERİ gider).
+ * - Submission: one's own LIVE blueprint (`showcaseSubmit`) or an in-game photo (Storage upload -> `showcasePhotoPublish`). Under 13: the parental
+ *   consent scope (`publishPlans`, verified parental consent) is required; photos ALWAYS go through human review; a `public` audience is only for
+ *   verified adults and always with human review. Rate limit + per-week cap. There are NO scores/rankings/votes.
+ * - Visibility (`canSee`): approved + no block + (friend | `public` and an adult viewer | curated and an adult viewer or the item "suitable for
+ *   children"). Under-13 and 13-17 cannot see `public`; an unapproved item is never visible to anyone but its owner.
+ * - When the week changes, the old showcase moves to the ARCHIVE (readable; no new reactions); archive and TTL period is `RETENTION.showcaseArchiveMs`.
+ * - Reactions are preset stickers only (`stickerLeave` pattern); one per item per viewer; never shown as a number anywhere
+ *   (the owner only receives the KINDS of stickers received).
  */
 
 const SHOWCASE_INCOMING = /^showcase-incoming\/([0-9a-f-]{36})\/([A-Za-z0-9_-]{8,40})\.jpg$/;
 const queueId = (entryId: string): string => `showcase_${entryId}`;
-/** Arşivde taranan hafta sayısı (herkese açık/küratörlü sorguları hafta eşitliğiyle çalışır). */
+/** Number of weeks scanned in the archive (public/curated queries work by week equality). */
 const ARCHIVE_WEEKS = 8;
 
 const expireAtFor = (week: number): number => weekEndMs(week) + RETENTION.showcaseArchiveMs + RETENTION.ttlGraceMs;
@@ -42,8 +42,8 @@ const expireAtFor = (week: number): number => weekEndMs(week) + RETENTION.showca
 export type ShowcasePhotoResult = { entryId: string; status: ShowcaseEntryDoc["status"] };
 
 /**
- * Storage tetikleyicisi `showcasePhotoPublish`. `audience` nesne üst verisinden gelir. Karar: HER ZAMAN `pending` (insan); ret nedenleri
- * kategoriye çevrilir (`planRejectKind`): bozuk/EXIF'li/boyut -> `plan`, hız/hafta sınırı/hesap yaşı -> `limit`, onay yok -> `consent`.
+ * Storage trigger `showcasePhotoPublish`. `audience` comes from the object metadata. Decision: ALWAYS `pending` (human); rejection reasons
+ * are mapped to categories (`planRejectKind`): corrupt/EXIF/size -> `plan`, rate/week limit/account age -> `limit`, no consent -> `consent`.
  */
 export async function showcasePhotoPublish(env: Env, path: string, audience: "friends" | "public"): Promise<Res<ShowcasePhotoResult>> {
   const { db, blobs, clock } = env.deps;
@@ -91,13 +91,13 @@ export async function showcasePhotoPublish(env: Env, path: string, audience: "fr
   return ok({ entryId, status: "pending" });
 }
 
-/** Sahibin bu haftaki (reddedilmemiş) öğe sayısı. */
+/** The owner's (non-rejected) item count this week. */
 async function weekCount(deps: Deps, pid: string, week: number): Promise<number> {
   const rows = await deps.db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "ownerId", op: "==", value: pid }], 200);
   return rows.filter((r) => r.data.week === week && r.data.status !== "rejected").length;
 }
 
-/** `showcaseSubmit`: kendi yayındaki planını bu haftanın vitrinine gönderir. */
+/** `showcaseSubmit`: submits one's own live blueprint to this week's showcase. */
 export async function showcaseSubmit(env: Env, caller: Caller, raw: unknown): Promise<Res<ShowcaseSubmitResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -113,7 +113,7 @@ export async function showcaseSubmit(env: Env, caller: Caller, raw: unknown): Pr
     const plan = await db.get<PublishedPlanDoc>(paths.plan(input.planId));
     if (!plan || plan.ownerId !== me.value.id) return fail("not_found");
     if (plan.status !== "approved") return fail("plan_not_approved");
-    // Herkese açık vitrin yalnız herkese açık (insan onaylı) plana dayanır; arkadaş planı yabancıya taşınmaz.
+    // A public showcase is based only on a public (human-approved) blueprint; a friends' blueprint is not carried to strangers.
     if (audience === "public" && plan.audience !== "public") return fail("plan_not_public");
     const now = clock.nowMs();
     const week = weekOfMs(now);
@@ -123,7 +123,7 @@ export async function showcaseSubmit(env: Env, caller: Caller, raw: unknown): Pr
     if (live.length >= SHOWCASE_PER_WEEK) return fail("week_limit");
     const rl = await rateLimit(env.deps, "showcaseSubmit", me.value.id);
     if (!rl.ok) return rl;
-    // Plan zaten onaylı: arkadaş kitlesi hemen yayında; `public` yeniden insan incelemesi (vitrin yüzeyi başka bir kitledir).
+    // The blueprint is already approved: the friend audience goes live immediately; `public` gets human review again (the showcase surface is a different audience).
     const status: ShowcaseEntryDoc["status"] = audience === "public" ? "pending" : "approved";
     const entryId = ids.random(10);
     const doc: ShowcaseEntryDoc = { ownerId: me.value.id, week, kind: "plan", planId: input.planId, status, audience, publishedAt: now, ownerBand: band, expireAt: expireAtFor(week) };
@@ -135,7 +135,7 @@ export async function showcaseSubmit(env: Env, caller: Caller, raw: unknown): Pr
   });
 }
 
-/** Kitle kararı: bu izleyici bu öğeyi görebilir mi (sahibi hariç; sahibi her zaman görür). Sunucu otoriterdir. */
+/** Audience decision: whether this viewer can see this item (excluding the owner; the owner always sees it). The server is authoritative. */
 async function canSee(deps: Deps, viewer: { id: string; band: AgeBand }, e: ShowcaseEntryDoc, cache: Map<string, boolean>): Promise<boolean> {
   if (e.ownerId === viewer.id) return true;
   if (e.status !== "approved") return false;
@@ -151,7 +151,7 @@ async function canSee(deps: Deps, viewer: { id: string; band: AgeBand }, e: Show
   if (friend) return !(await blocked(deps, viewer.id, e.ownerId));
   if (await blocked(deps, viewer.id, e.ownerId)) return false;
   if (e.audience === "public" && e.ownerBand === "adult" && viewer.band === "adult") return true;
-  // Küratörlü seçki (yalnız herkese açık, insan onaylı öğe): yetişkin hepsini, 13 altı ve 13-17 yalnız "çocuklara uygun" işaretliyi görür.
+  // Curated selection (only public, human-approved items): adults see all of them, under-13 and 13-17 only those marked "suitable for children".
   if (e.curated === true && e.audience === "public" && (viewer.band === "adult" || e.kidSafe === true)) return true;
   return false;
 }
@@ -175,19 +175,19 @@ export async function showcaseList(env: Env, caller: Caller, raw: unknown): Prom
   if (scope !== "mine" && !(await hasConsent(env.deps, caller.uid, pid, "friendsVisit"))) return fail("consent_required");
 
   const now = clock.nowMs();
-  // Süresi (hafta sonu + 52 hafta) dolan öğe, temizlik işi henüz silmemiş olsa da görünmez (zaman doğruluğu temizlik saatine bağlı değildir).
+  // An item whose lifetime (end of week + 52 weeks) has expired is invisible even if the cleanup job has not deleted it yet (time correctness does not depend on the cleanup schedule).
   const inScope = (e: ShowcaseEntryDoc): boolean => (e.expireAt === undefined || e.expireAt > now) && (scope === "week" ? e.week === week : scope === "archive" ? e.week < week : true);
   const found = new Map<string, ShowcaseEntryDoc>();
   const add = (id: string, e: ShowcaseEntryDoc): void => {
     if (inScope(e)) found.set(id, e);
   };
-  // Kendi öğelerim (her durum; `archive` kapsamında yalnız onaylılar gösterilir, aşağıda).
+  // My own items (any state; in the `archive` scope only approved ones are shown, below).
   for (const r of await db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "ownerId", op: "==", value: pid }], 200)) add(r.id, r.data);
   if (scope !== "mine") {
-    // Arkadaşlarımın onaylı öğeleri.
+    // My friends' approved items.
     const friends = await db.query<FriendDoc>(`players/${pid}/friends`, [{ field: "status", op: "==", value: "active" }], 200);
     for (const f of friends) for (const r of await db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "ownerId", op: "==", value: f.id }, { field: "status", op: "==", value: "approved" }], 200)) add(r.id, r.data);
-    // Herkese açık (yetişkin izleyici) ve küratörlü: hafta eşitliğiyle (arşivde son `ARCHIVE_WEEKS` hafta).
+    // Public (adult viewer) and curated: by week equality (in the archive, the last `ARCHIVE_WEEKS` weeks).
     const weeks = scope === "week" ? [week] : Array.from({ length: ARCHIVE_WEEKS }, (_, i) => week - 1 - i);
     for (const w of weeks) {
       if (viewer.band === "adult") for (const r of await db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "audience", op: "==", value: "public" }, { field: "status", op: "==", value: "approved" }, { field: "week", op: "==", value: w }], 200)) add(r.id, r.data);
@@ -199,7 +199,7 @@ export async function showcaseList(env: Env, caller: Caller, raw: unknown): Prom
   const items: ShowcaseItemWire[] = [];
   for (const [entryId, e] of found) {
     const own = e.ownerId === pid;
-    // Arşiv: yalnız onaylı (kendi reddedilen/bekleyen eski öğelerim de listelenmez; `mine` kapsamında her şey görünür).
+    // Archive: approved only (my own rejected/pending old items are not listed either; in the `mine` scope everything is visible).
     if (scope === "archive" && e.status !== "approved") continue;
     if (!(await canSee(env.deps, viewer, e, cache))) continue;
     let status: ShowcaseItemWire["status"] = e.status;
@@ -207,7 +207,7 @@ export async function showcaseList(env: Env, caller: Caller, raw: unknown): Prom
     if (e.kind === "plan") {
       const plan = await db.get<PublishedPlanDoc>(paths.plan(e.planId ?? ""));
       parts = plan?.budget?.parts;
-      // Bağlı plan artık yayında değilse (şikâyetle gizlendi / geri çekildi): sahibine "gizli", başkasına görünmez (canSee zaten eledi).
+      // If the linked blueprint is no longer live (hidden due to reports / withdrawn): "hidden" to the owner, invisible to others (canSee already filtered it out).
       if (own && e.status === "approved" && (!plan || plan.status !== "approved")) status = "hidden";
     }
     const owner = own ? undefined : e.curated === true && !(await isFriend(env.deps, pid, e.ownerId)) ? null : await cardFor(env.deps, e.ownerId, viewer.band);
@@ -235,8 +235,8 @@ export async function showcaseList(env: Env, caller: Caller, raw: unknown): Prom
 const isFriend = async (deps: Deps, a: string, b: string): Promise<boolean> => (await deps.db.get<FriendDoc>(paths.friend(a, b)))?.status === "active";
 
 /**
- * `showcaseReact`: hazır çıkartma. Yalnız bu haftanın, görebildiğin, başkasının öğesine; öğe başına tek (değişir). Arşivlenmiş öğe `archived`.
- * Sahibi çıkartma almıyorsa (`receiveStickers` kapalı) sessizce `rejected` (gönderen nedenini öğrenmez).
+ * `showcaseReact`: preset sticker. Only on this week's items that you can see and that belong to someone else; one per item (it can change). An archived item gives `archived`.
+ * If the owner does not accept stickers (`receiveStickers` off), it is silently `rejected` (the sender does not learn why).
  */
 export async function showcaseReact(env: Env, caller: Caller, raw: unknown): Promise<Res<Record<string, never>>> {
   const me = await requireProfile(env.deps, caller);
@@ -247,7 +247,7 @@ export async function showcaseReact(env: Env, caller: Caller, raw: unknown): Pro
   if (STICKER_IDS[input.sticker] === undefined) return fail("bad_sticker");
   const { db, clock } = env.deps;
   if (!(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
-  // Önbelleğe alınan sonuç Firestore belgesidir: `undefined` değer yazılamaz, bu yüzden boş nesne döner (tel sözleşmesi `{}`).
+  // The cached result is a Firestore document: an `undefined` value cannot be written, so an empty object is returned (wire contract `{}`).
   return idempotent<Record<string, never>>(env.deps, caller.uid, input.requestId, async () => {
     const e = await db.get<ShowcaseEntryDoc>(paths.showcase(input.entryId));
     if (!e) return fail("not_found");
@@ -266,7 +266,7 @@ export async function showcaseReact(env: Env, caller: Caller, raw: unknown): Pro
   });
 }
 
-/** `showcaseRemove`: sahibi öğeyi anında geri çeker (belge + tepkiler + dosya + açık inceleme kaydı). */
+/** `showcaseRemove`: the owner withdraws the item immediately (document + reactions + file + open review entry). */
 export async function showcaseRemove(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -278,7 +278,7 @@ export async function showcaseRemove(env: Env, caller: Caller, raw: unknown): Pr
   return ok(undefined);
 }
 
-/** Öğeyi tümüyle kaldırır (sahibin geri çekmesi, plan geri çekilmesi, silme). Tekrarlanabilir. */
+/** Removes the item entirely (owner withdrawal, blueprint withdrawal, deletion). Repeatable. */
 export async function removeEntry(deps: Deps, entryId: string): Promise<void> {
   const { db, blobs } = deps;
   await blobs.delete(storagePaths.showcasePhoto(entryId));
@@ -289,7 +289,7 @@ export async function removeEntry(deps: Deps, entryId: string): Promise<void> {
   }
 }
 
-/** Bir plana bağlı tüm vitrin öğelerini kaldırır (plan geri çekildiğinde). */
+/** Removes all showcase items linked to a blueprint (when the blueprint is withdrawn). */
 export async function removeEntriesOfPlan(deps: Deps, ownerId: string, planId: string): Promise<number> {
   const rows = await deps.db.query<ShowcaseEntryDoc>("showcaseEntries", [{ field: "ownerId", op: "==", value: ownerId }], 200);
   let n = 0;

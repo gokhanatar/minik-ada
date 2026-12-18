@@ -63,7 +63,7 @@ describe("ikon sözlüğü ve geometrik yedek", () => {
     try {
       lex = JSON.parse(readFileSync(lexPath, "utf8")) as typeof lex;
     } catch {
-      return; // sprite henüz üretilmemiş: geometrik yedek yeterli
+      return; // sprite not generated yet: the geometric fallback is enough
     }
     const ids = new Set(lex.icons.map((i) => i.id));
     for (const s of STATUSES) expect(ids.has(resolveIconId(s)), s).toBe(true);

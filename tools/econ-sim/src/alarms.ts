@@ -4,9 +4,9 @@ import type { Agg } from "./metrics";
 import type { StaticReport } from "./statics";
 
 /**
- * docs/24 §3.12 alarm tablosu (A1-A17). Her alarm ölçümü, eşiği ve kırmızıysa
- * hangi parametrenin neden değişmesi gerektiğini söyleyen bir öneri taşır.
- * Öneriler dokümana yazılmaz; ürün kararıyla docs/24 güncellenir.
+ * The docs/24 §3.12 alarm table (A1-A17). Each alarm carries its measurement, its threshold and, when red,
+ * a suggestion saying which parameter should change and why.
+ * Suggestions are not written into the doc; docs/24 is updated by product decision.
  */
 
 export type Status = "yesil" | "kirmizi" | "olculemedi";
@@ -35,7 +35,7 @@ const pc = (x: number): string => (Number.isFinite(x) ? `%${(x * 100).toFixed(0)
 const int = (x: number): string => (Number.isFinite(x) ? Math.round(x).toLocaleString("tr-TR") : "-");
 const MONTH = 30.44;
 
-/** Sikke kaynak/yutak hedef payları (docs/24 §3.5). */
+/** Target shares for Coin sources/sinks (docs/24 §3.5). */
 export const SIKKE_IN_TARGET: Record<string, number> = { istek: 0.55, gorev: 0.18, kesif: 0.07, pazar: 0.1, oneri: 0.04, jeton: 0.03, minioyun: 0.03 };
 export const SIKKE_OUT_TARGET: Record<string, number> = { parsel: 0.5, bina: 0.12, yukseltme: 0.1, tarif: 0.13, pazar: 0.08 };
 
@@ -46,7 +46,7 @@ export function shares(rec: Record<string, number>): Record<string, number> {
   return out;
 }
 
-/** A1 satırları: kontrol noktasının ölçüldüğü koşu (30 gün sonrası uzun ufuk). */
+/** A1 rows: the run in which the checkpoint is measured (long horizon after 30 days). */
 export function curveRows(cfg: SimConfig, aggs: Record<string, Agg>): { label: string; hours: number; target: number; band: number; p10: number; p50: number; p90: number; dev: number; ok: boolean | null; source: string }[] {
   return cfg.targets.map((t, i) => {
     const longA = aggs["uzun:aktif"];
@@ -70,7 +70,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     out.push({ code, ad, durum, olcum, esik, oneri: durum === "kirmizi" ? oneri : [] });
   };
 
-  // A1 eğri sapması.
+  // A1 curve deviation.
   {
     const rows = curveRows(cfg, aggs);
     const bad = rows.filter((r) => r.ok === false);
@@ -91,7 +91,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A1", "Eğri sapması", bad.length > 0 ? "kirmizi" : unknown.length === rows.length ? "olculemedi" : "yesil", `${rows.length - bad.length - unknown.length}/${rows.length} satır bantta${unknown.length ? `; ${unknown.length} satır ölçülemedi` : ""}; dışarıda: ${bad.map((r) => `${r.label} ${f1(r.p50)} vs ${r.target}`).join(", ") || "-"}`, "medyan AS hedefin +-%15 (notlu satırlar +-%20) içinde", oneri);
   }
 
-  // A2 48 saat ilerleme yok.
+  // A2 no progress for 48 hours.
   {
     const keys = ["gundelik", "aktif", "odeyen", "odemeyen", "uzun:aktif", "uzun:gundelik"].filter((k) => aggs[k]);
     const lines = keys.map((k) => ({ k, share: aggs[k]!.a2.runsWithViolation / aggs[k]!.runs, w: aggs[k]!.a2.windows / aggs[k]!.runs, first: aggs[k]!.a2.firstDay }));
@@ -99,7 +99,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A2", "48 saat ilerleme yok", keys.length === 0 ? "olculemedi" : bad.length > 0 ? "kirmizi" : "yesil", lines.map((l) => `${l.k}: koşuların ${pc(l.share)}'unda, koşu başına ${f1(l.w)} pencere`).join("; "), "en az 2 oturumlu 48 saatte 0 açılım; koşuların %10'undan azında (simülatör toleransı)", bad.map((l) => `${l.k}: ilk ihlal medyan ${f1(l.first)}. gün. O AS bandına tarif/keşif/sayfa yoğunluğu eklenmeli ya da bir sonraki açılımın maliyeti düşürülmeli (docs/24 §3.13).`));
   }
 
-  // A3 öğütme duvarı.
+  // A3 grind wall.
   {
     const src = [aktif, aggs["gundelik"]].filter((a): a is Agg => !!a);
     const rows: string[] = [];
@@ -118,7 +118,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A3", "Öğütme duvarı", src.length === 0 ? "olculemedi" : red ? "kirmizi" : "yesil", rows.join("; "), "p90: AS<10 <= 10 dk, 10-19 <= 20 dk, 20+ <= 45 dk", oneri);
   }
 
-  // A4 tek oturumda tüketme.
+  // A4 consumed in a single session.
   {
     const m = aggs["maraton"];
     if (!m) push("A4", "Tek oturumda tüketme", "olculemedi", "maraton koşusu yok", "-");
@@ -137,7 +137,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     }
   }
 
-  // A5 enflasyon.
+  // A5 inflation.
   if (!aktif) push("A5", "Enflasyon", "olculemedi", "-", "-");
   else {
     const g = cfg.sikke.gBase;
@@ -167,7 +167,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A5", "Enflasyon", red ? "kirmizi" : "yesil", `oran > 3 süresi ${pc(aktif.inflatedShare)}; cüzdanın g(AS)'den hızlı büyüdüğü ardışık AS: ${best}${at > 0 ? ` (AS ${at - best + 1}-${at})` : ""}`, `süre payı <= ${pc(A.a5.share)} ve ardışık < ${A.a5.consecutive} AS`, oneri);
   }
 
-  // A6 darboğaz.
+  // A6 bottleneck.
   if (!aktif) push("A6", "Darboğaz", "olculemedi", "-", "-");
   else {
     const top = Object.entries(aktif.blockedByUnit).sort((a, b) => b[1] - a[1]);
@@ -177,11 +177,11 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     ]);
   }
 
-  // A7 depo israfı.
+  // A7 storage waste.
   if (!aktif) push("A7", "Depo israfı", "olculemedi", "-", "-");
   else push("A7", "Depo israfı", aktif.harvestCapShare > A.a7 ? "kirmizi" : "yesil", `toplama denemelerinin ${pc(aktif.harvestCapShare)}'i tavana çarptı`, `<= ${pc(A.a7)}`, ["Depo tavanları (docs/24 §3.9) toplama hızına göre dar: bir seviye erken açılmalı veya yaygın ham tavanı artırılmalı."]);
 
-  // A8 kanal bağımlılığı.
+  // A8 channel dependence.
   {
     const lines: string[] = [];
     const oneri: string[] = [];
@@ -222,7 +222,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A8", "Kanal bağımlılığı", lines.length === 0 ? "olculemedi" : red ? "kirmizi" : "yesil", lines.join("; "), "tek kanal <= %55; dekorator/minimal 30 günde AS 13; dengeli/insaatci 1.0 ile AS 25", oneri);
   }
 
-  // A9 ödeme avantajı.
+  // A9 pay-to-win advantage.
   {
     const p = aggs["odeyen"];
     const q = aggs["odemeyen"];
@@ -245,7 +245,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     }
   }
 
-  // A10 İlham birikmesi.
+  // A10 Inspiration buildup.
   if (!aktif) push("A10", "İlham birikmesi", "olculemedi", "-", "-");
   else {
     const doneDay = aktif.researchDay.findIndex((v) => v >= inp.cat.research.filter((r) => r.vIx === 0).length);
@@ -254,7 +254,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     ]);
   }
 
-  // A11 başarım öğütmesi.
+  // A11 achievement grind.
   {
     const g = aggs["gundelik"];
     if (!g) push("A11", "Başarım öğütmesi", "olculemedi", "-", "-");
@@ -273,7 +273,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     }
   }
 
-  // A12 ölü uç (statik + dinamik).
+  // A12 dead end (static + dynamic).
   {
     const bad = statics.findings.filter((x) => !x.ok && /(%60|D7|Yakınsama|İlham tavanı)/.test(x.rule));
     const ng = aktif?.noGoalShare ?? 0;
@@ -285,7 +285,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     ]);
   }
 
-  // A13 ilk saat.
+  // A13 first hour.
   {
     const y = aggs["yeni"];
     if (!y || y.minuteAs.length === 0) push("A13", "İlk saat", "olculemedi", "-", "-");
@@ -303,7 +303,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     }
   }
 
-  // A14 etkinlik erişimi.
+  // A14 event access.
   {
     const g = aggs["gundelik"];
     const m = aggs["maraton:etkinlik"];
@@ -317,7 +317,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     ]);
   }
 
-  // A15 sürüm tavanı dengesi.
+  // A15 release cap balance.
   {
     const lines: string[] = [];
     const oneri: string[] = [];
@@ -336,7 +336,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
         }
       }
     }
-    // İçerik kuraklığı: tavanın altında yeni tür kalmamış günler (A2 dışında tutulur, burada sayılır).
+    // Content drought: days with no new kind left under the cap (kept out of A2, counted here).
     const dsrc = longA ?? aktif;
     if (dsrc) {
       dsrc.droughtByVersion.forEach((d, v) => {
@@ -359,7 +359,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A15", "Sürüm tavanı dengesi", lines.length ? (red ? "kirmizi" : "yesil") : "olculemedi", lines.join("; "), "tavana < 30 günde varıp > 120 gün kalmamak; sürüm arzı >= hedefin %85'i", oneri);
   }
 
-  // A16 ömürlük hedef.
+  // A16 lifetime goal.
   {
     const lines: string[] = [];
     const oneri: string[] = [];
@@ -387,7 +387,7 @@ export function evaluate(inp: AlarmInput): Alarm[] {
     push("A16", "Ömürlük hedef", lines.length ? (red ? "kirmizi" : "yesil") : "olculemedi", lines.join("; "), `aktif ${A.a16.aktif[0]}-${A.a16.aktif[1]}. ay; gündelik ${A.a16.gundelik[0]}-${A.a16.gundelik[1]}. ay`, oneri);
   }
 
-  // A17 öğütmeyle seviye.
+  // A17 leveling by grinding.
   {
     const e = aggs["pol:eniyileyici"];
     if (!e) push("A17", "Öğütmeyle seviye", "olculemedi", "-", "-");

@@ -9,8 +9,8 @@ import { FirebaseSyncService } from "./sync";
 import { FakeServerRuntime } from "./testing/fake-server-runtime";
 
 /**
- * Tel sözleşmesi uyumu (docs/40 §3.2–3.4; `@minik/schema` sync-wire): istemci, sahte sunucuyla AYNI şemaları
- * kullanır. İki taraftan biri eski/başka bir yük biçimine kayarsa bu testler (ve normal sözleşme takımı) kırılır.
+ * Wire contract conformance (docs/40 §3.2–3.4; `@minik/schema` sync-wire): the client uses the SAME schemas as the fake
+ * server. If either side drifts to an old/different payload format, these tests (and the regular contract suite) break.
  */
 
 const PLAYER = "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70";
@@ -49,7 +49,7 @@ describe("hesap bağlama yükü (accountLink)", () => {
     expect(r.ok && r.value.rekeyed).toBe(true);
     expect(r.ok && r.value.playerId).not.toBe(PLAYER);
     expect(b.getLocalIdentity().playerId).toBe(r.ok ? r.value.playerId : "");
-    // Aynı uid ikinci cihaz: aynı profil.
+    // Same uid on a second device: same profile.
     const a2 = svc(new FakeServerRuntime(server, { uid: "uid-a" }));
     expect(await a2.linkWithParent("google")).toEqual({ ok: true, value: { playerId: PLAYER, rekeyed: false, hadCloudSave: false } });
   });
@@ -104,7 +104,7 @@ describe("senkron yükü (syncBegin / syncResolve / yedekler)", () => {
     expect(await s.syncNow("manual")).toEqual({ ok: true, value: { status: "pushed" } });
     expect(await s.listCloudBackups()).toEqual({ ok: true, value: [] });
     expect(seen.map((x) => x.name)).toEqual(["syncBegin", "backupList"]);
-    // Bayt-eşit ham dosya sunucuda var: çok kısa istekler şema dışı.
+    // A byte-identical raw file exists on the server: very short requests are outside the schema.
     expect(await server.backupRestore(PLAYER, {})).toMatchObject({ ok: false, error: { code: "invalid" } });
     expect(await server.syncResolve(PLAYER, { requestId: "req-res-0001", deviceId: DEVICE, seq: 1, choice: "remote" })).toMatchObject({ ok: false, error: { code: "invalid" } });
   });

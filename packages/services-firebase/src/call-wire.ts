@@ -3,11 +3,11 @@ import { guarded } from "./errors";
 import type { CallableName, Runtime } from "./ports";
 
 /**
- * Çağrılabilir Function çağrısı + ORTAK tel sözleşmesi (`@minik/schema`): istek tür denetimli kurulur, yanıt aynı
- * şemayla ayrıştırılır. Yanıt şemaya uymazsa `internal` döner (sessiz uyumsuzluk olmaz). Asla fırlatmaz, asla
- * askıda kalmaz (`guarded`).
+ * Callable Function call + the SHARED wire contract (`@minik/schema`): the request is built type-checked and the
+ * response is parsed with the same schema. If the response does not match the schema, `internal` is returned (no
+ * silent mismatch). Never throws, never hangs (`guarded`).
  */
-/** `@minik/schema` Zod şemalarının dar görünümü (bu paket Zod'a doğrudan bağlı değildir). */
+/** Narrow view of the `@minik/schema` Zod schemas (this package does not depend on Zod directly). */
 export interface WireSchema<T> {
   safeParse(x: unknown): { success: true; data: T } | { success: false };
 }

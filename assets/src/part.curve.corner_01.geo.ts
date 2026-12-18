@@ -1,7 +1,7 @@
 import { defineRecipe, FREE_Q, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Yuvarlak köşe (çeyrek silindir): iki düz yüz ve bir yuvarlak yüz; yarıçap tutamaçlı,
-// yükseklik eksen ölçeğiyle. Tek pahlı ekstrüzyon.
+// Rounded corner (quarter cylinder): two flat faces and one rounded face; radius has a handle,
+// height follows the axis scale. Single chamfered extrusion.
 export default defineRecipe({
   id: "part.curve.corner_01",
   kitVer: 1,

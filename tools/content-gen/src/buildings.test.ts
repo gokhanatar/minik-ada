@@ -24,12 +24,12 @@ import {
 const recipes = await loadBuildingRecipes();
 const T = 120_000;
 
-/** docs/35 §3.5: L1 tavanı 3.0 m, L5 tavanı 7.0 m. */
+/** docs/35 §3.5: L1 cap 3.0 m, L5 cap 7.0 m. */
 const L1_MAX_U = 48;
 const LMAX_U = 112;
-/** docs/10 §6: bina LOD1 <= 1.200 üçgen. */
+/** docs/10 §6: building LOD1 <= 1,200 triangles. */
 const LOD1_MAX = 1200;
-/** docs/35 S20 ön görünüş IoU tavanı; docs/48 V-B03 4 yönlü asgari fark (%12). */
+/** docs/35 S20 front view IoU cap; docs/48 V-B03 minimum 4-direction difference (12%). */
 const FRONT_IOU_MAX = 0.8;
 const MIN_DIFF = 0.12;
 
@@ -90,7 +90,7 @@ describe("bina reçeteleri", () => {
             expect(vb.max[2]).toBeLessThanOrEqual(lot.d * 8);
             expect([meta.footprint.w, meta.footprint.d]).toEqual([lot.w, lot.d]);
             expect(meta.footprint.full).toBe(true);
-            // binanın kendi (döşemesiz) izi arsada kalır ve seviyeyle küçülmez (V-B06)
+            // the building's own (unpaved) footprint stays on the lot and does not shrink with level (V-B06)
             if (s.spec !== 2) {
               const cells = groundCells(recipe, { stage: s.stage, spec: s.spec });
               expect(cells).toBeGreaterThanOrEqual(prevCells);
@@ -111,7 +111,7 @@ describe("bina reçeteleri", () => {
             expect(doors.length).toBe(1);
             expect([...doors[0]!.pos]).toEqual(expected);
             expect(Number(doors[0]!.data?.["yaw"])).toBe(0);
-            // kapı önü hücresine (arsa dışı) hiçbir parça taşmaz
+            // no part spills into the cell in front of the door (outside the lot)
             expect(meta.visualBounds.max[2]).toBeLessThanOrEqual(lot.d * 8);
           }
         },
@@ -128,8 +128,8 @@ describe("bina reçeteleri", () => {
             expect(pts.length).toBeGreaterThanOrEqual(1);
             expect(pts.length).toBeLessThanOrEqual(MAX_INTERACTION_POINTS);
             expect(new Set(pts.map((k) => k.id)).size).toBe(pts.length);
-            // yaklaşma: noktanın 0.5 m önü, arkası ya da bir yanı boş (nokta yüksekliğinden 0.5 m yukarı);
-            // oturma dışındaki türlerde karakterin durduğu yer de boş.
+            // approach: 0.5 m in front of, behind or beside the point is free (0.5 m above the point height);
+            // for types other than sitting, the spot where the character stands is free too.
             const grid = voxelize(bareMesh(recipe, { stage: s.stage, spec: s.spec }));
             const column = (x: number, y0: number, z: number) => {
               let n = 0;
@@ -173,7 +173,7 @@ describe("bina reçeteleri", () => {
             expect(built.get(a)!.tris).not.toBe(built.get(b)!.tris);
             expect(vol.get(b)!, `${a} -> ${b} hacim`).toBeGreaterThan(vol.get(a)!);
           }
-          // L4 ve L5'te iki uzmanlık birbirinden ayırt edilir
+          // at L4 and L5 the two specializations are distinguishable
           for (const [a, b] of [["L4-A", "L4-B"], ["L5-A", "L5-B"]] as const) {
             const ma = built.get(a)!.mesh, mb = built.get(b)!.mesh;
             expect(hashMesh(ma)).not.toBe(hashMesh(mb));

@@ -2,8 +2,8 @@ import { BODY } from "./body-table";
 import { affCompose, affIdentity, affMul, affPoint, affVector, QID, type Aff, type Quat, type RV3, type V3 } from "./math";
 
 /**
- * Ortak iskelet (docs/12 §3.1, `rigVersion: 1`): 24 kemik. Baş konumları ölçü tablosundan
- * türetilir; dinlenme yönelimleri dünya eksenleriyle hizalıdır (kemik yerel dönüşü = kimlik).
+ * Shared skeleton (docs/12 §3.1, `rigVersion: 1`): 24 bones. Head positions are derived from the
+ * measurement table; rest orientations are aligned with the world axes (bone local rotation = identity).
  */
 
 export const BONES = [
@@ -69,13 +69,13 @@ export const PARENT: readonly number[] = BONES.map((n) => {
   return p === null ? -1 : B[p];
 });
 
-/** Yaylı ikincil kemikler (anahtarlanmaz; docs/36 §3.6). */
+/** Springy secondary bones (not keyed; docs/36 §3.6). */
 export const SECONDARY: readonly BoneName[] = ["hair_a", "hair_b", "hem", "dangle"];
 
 const ARM_C = Math.cos((BODY.restArmDeg * Math.PI) / 180);
 const ARM_S = Math.sin((BODY.restArmDeg * Math.PI) / 180);
 
-/** Sol kol (S) A-poz yönü; sağ kol x aynası. */
+/** Left arm (S) A-pose direction; the right arm is the x mirror. */
 export const ARM_DIR_S: RV3 = [ARM_C, -ARM_S, 0];
 
 function armJoints(side: 1 | -1): { shoulder: V3; elbow: V3; wrist: V3 } {
@@ -92,7 +92,7 @@ export const JOINTS = {
   arm_D: armJoints(-1),
 };
 
-/** Kemik baş konumları (ab, dinlenme). */
+/** Bone head positions (ab, rest). */
 export const BONE_HEAD: readonly RV3[] = (() => {
   const h: Record<BoneName, RV3> = {
     root: [0, 0, 0],
@@ -123,7 +123,7 @@ export const BONE_HEAD: readonly RV3[] = (() => {
   return BONES.map((n) => h[n]);
 })();
 
-/** Ebeveynine göre dinlenme ötelemesi (ab). */
+/** Rest translation relative to the parent (ab). */
 export const BONE_OFFSET: readonly RV3[] = BONES.map((_, i) => {
   const p = PARENT[i]!;
   const h = BONE_HEAD[i]!;
@@ -132,13 +132,13 @@ export const BONE_OFFSET: readonly RV3[] = BONES.map((_, i) => {
   return [h[0] - q[0], h[1] - q[1], h[2] - q[2]] as const;
 });
 
-/** Poz: yerel dönüşler (dinlenmeye göre fark) + kök ötelemesi/yaw/ölçek. Render tarafı durumudur. */
+/** Pose: local rotations (delta from rest) + root translation/yaw/scale. Render-side state. */
 export interface Pose {
   /** BONE_COUNT x 4 (x, y, z, w). */
   readonly rot: Float64Array;
-  /** Kök konumu (ab). */
+  /** Root position (ab). */
   readonly rootPos: V3;
-  /** Kök ölçeği (squash-stretch; 1 = değişmez). */
+  /** Root scale (squash-stretch; 1 = unchanged). */
   readonly rootScale: V3;
 }
 
@@ -159,7 +159,7 @@ export function setPoseRot(p: Pose, i: number, q: Readonly<Quat>): void {
   p.rot[i * 4 + 3] = q[3];
 }
 
-/** İleri kinematik: kemik başına küresel dönüşüm ve deri matrisi (küresel * bağ tersi). */
+/** Forward kinematics: global transform and skin matrix per bone (global * inverse bind). */
 export interface Skinning {
   readonly global: Aff[];
   readonly skin: Aff[];
@@ -186,7 +186,7 @@ export function forwardKinematics(pose: Pose): Skinning {
 
 export const REST_SKINNING: Skinning = forwardKinematics(restPose());
 
-/** Köşe başına en çok 2 kemik etkisi (docs/12, docs/13 §3.8). */
+/** At most 2 bone influences per vertex (docs/12, docs/13 §3.8). */
 export interface Weight2 {
   readonly b0: number;
   readonly w0: number;
@@ -196,14 +196,14 @@ export interface Weight2 {
 
 export const rigid = (bone: number): Weight2 => ({ b0: bone, w0: 1, b1: bone, w1: 0 });
 
-/** İki kemik arası karışım; t = ikinci kemiğin payı. Pay 0 ya da 1 ise tek etki kalır. */
+/** Blend between two bones; t = share of the second bone. If the share is 0 or 1, a single influence remains. */
 export function blend(a: number, b: number, t: number): Weight2 {
   if (t <= 1e-6 || a === b) return rigid(a);
   if (t >= 1 - 1e-6) return rigid(b);
   return { b0: a, w0: 1 - t, b1: b, w1: t };
 }
 
-/** Doğrusal karışımlı deri (LBS): nokta. */
+/** Linear blend skinning (LBS): point. */
 export function skinPoint(sk: Skinning, w: Weight2, p: RV3): V3 {
   const a = affPoint(sk.skin[w.b0]!, p);
   if (w.w1 === 0) return a;
@@ -211,7 +211,7 @@ export function skinPoint(sk: Skinning, w: Weight2, p: RV3): V3 {
   return [a[0] * w.w0 + b[0] * w.w1, a[1] * w.w0 + b[1] * w.w1, a[2] * w.w0 + b[2] * w.w1];
 }
 
-/** LBS yön (normal) dönüşümü; birimlenmemiş. */
+/** LBS direction (normal) transform; not normalized. */
 export function skinVector(sk: Skinning, w: Weight2, v: RV3): V3 {
   const a = affVector(sk.skin[w.b0]!, v);
   if (w.w1 === 0) return a;

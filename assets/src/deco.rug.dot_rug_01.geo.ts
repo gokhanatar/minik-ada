@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Benekli halı: açık dikdörtgen zemin, üstünde yuvarlak renkli benekler.
+// Spotted rug: light rectangular base with round colored spots on top.
 export default defineRecipe({
   id: "deco.rug.dot_rug_01",
   kitVer: 1,

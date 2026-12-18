@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, FREE_Q, roundRadius, um, withSockets } from "../../packages/geo/src/index";
 
-// Blok: pahlı küp (1 hücre = 16 U). Köşe yuvarlaklığı tutamacı; eksen ölçeği reçete
-// parametresidir (çeyrek adım), pah gerilmez, yeniden üretilir.
+// Block: chamfered cube (1 cell = 16 U). Corner rounding handle; the axis scale is a recipe
+// parameter (quarter step), the chamfer is not stretched but regenerated.
 export default defineRecipe({
   id: "part.prim.block_01",
   kitVer: 1,

@@ -1,32 +1,34 @@
 import type { BuildCtx, Mesh, PaletteColor, PNode, Vec2, Vec3 } from "../../packages/geo/src/index";
 
 /**
- * Bina reçetelerinin ortak parçaları (docs/10, docs/11, docs/35). Reçete değildir (`*.geo.ts`
- * değil); 16 bina reçetesi buradan çatı, pencere, kapı, avlu ve işaret yardımcılarını alır.
+ * Shared parts for the building recipes (docs/10, docs/11, docs/35). This is not a recipe (not a
+ * `*.geo.ts` file); the 16 building recipes take their roof, window, door, yard and marker helpers
+ * from here.
  *
- * Arsa çerçevesi: x doğu-batı, z ön-arka; ön (kapı kenarı) +z (docs/47 §2: z = güney; varsayılan
- * kamera ve küçük resim kamerası +x+z çeyreğinden bakar). Arsa merkezi orijindedir; avlu döşemesi
- * tüm arsayı kapladığı için pivot her seviyede arsa merkezinde kalır.
+ * Lot frame: x is east-west, z is front-back; the front (door edge) is +z (docs/47 §2: z = south;
+ * the default camera and the thumbnail camera look from the +x+z quadrant). The lot center is at
+ * the origin; because the yard paving covers the whole lot, the pivot stays at the lot center at
+ * every level.
  */
 
 export type C = PaletteColor;
 export type Part = Mesh | null | undefined | false;
 
-/** Avlu döşemesinin üstü (m); bina parçaları buraya oturur. */
+/** Top of the yard paving (m); building parts sit here. */
 export const Y0 = 0.1;
 
 export interface LotInfo {
-  /** Hücre (x). */
+  /** Cells (x). */
   readonly w: number;
-  /** Hücre (z). */
+  /** Cells (z). */
   readonly d: number;
-  /** Kapı hücresi: ön kenarda batıdan hücre sırası (docs/10 §4 `door.offset`). */
+  /** Door cell: cell index along the front edge, counted from the west (docs/10 §4 `door.offset`). */
   readonly door: number;
-  /** Kıyı binası (kara + su hücreleri). */
+  /** Shore building (land + water cells). */
   readonly shore?: boolean;
 }
 
-/** docs/10 §3.10 arsa ölçüleri; kapı ön (+z) kenarda. */
+/** Lot dimensions from docs/10 §3.10; the door is on the front (+z) edge. */
 export const LOTS = {
   "bld.home.house_01": { w: 4, d: 4, door: 1 },
   "bld.home.workshop_01": { w: 4, d: 3, door: 1 },
@@ -48,34 +50,34 @@ export const LOTS = {
 
 export type BuildingId = keyof typeof LOTS;
 
-/** Kapı hücresinin merkezi (m, arsa çerçevesi). */
+/** Center of the door cell (m, lot frame). */
 export function doorX(l: LotInfo): number {
   return -l.w / 2 + l.door + 0.5;
 }
 
-/** Bütün bina reçetelerinin parametreleri (docs/48 §3.3: `stage`, `spec`). */
+/** Parameters shared by all building recipes (docs/48 §3.3: `stage`, `spec`). */
 export const BLD_PARAMS = {
-  /** Seviye 1..5. */
+  /** Level 1..5. */
   stage: { min: 1, max: 5, step: 1, default: 1 },
-  /** 0 = seçilmemiş, 1 / 2 = L4 çifti (docs/11 §3.7). L1..L3'te yok sayılır; L4+ 0 iken A gösterilir. */
+  /** 0 = not chosen, 1 / 2 = the L4 pair (docs/11 §3.7). Ignored at L1..L3; at L4+ with 0, A is shown. */
   spec: { min: 0, max: 2, step: 1, default: 0 },
-  /** Avlu döşemesi; 0 yalnızca içerik üreteci içindir (çarpışma döşemesiz türetilir). */
+  /** Yard paving; 0 is only for the content generator (collision is derived without paving). */
   yard: { min: 0, max: 1, step: 1, default: 1 },
 };
 
 export interface Lv {
-  /** Seviye 1..5. */
+  /** Level 1..5. */
   readonly L: number;
-  /** Etkin uzmanlık: L4 ve L5'te 1/2 (seçilmemişse 1 = A), altında 0. */
+  /** Active specialization: 1/2 at L4 and L5 (1 = A if not chosen), 0 below that. */
   readonly S: number;
 }
 
 export function lv(p: { readonly stage: number; readonly spec: number }): Lv {
-  // L4'e uzmanlık seçmeden çıkılmaz (docs/11 §3.6); seçilmemiş tanım A silüetini gösterir
+  // L4 cannot be left without choosing a specialization (docs/11 §3.6); an unchosen spec shows the A silhouette
   return { L: p.stage, S: p.stage >= 4 ? p.spec || 1 : 0 };
 }
 
-/** Etkileşim noktası türleri (docs/10 §3.5); içerik üreteci şema türlerine eşler. */
+/** Interaction point types (docs/10 §3.5); the content generator maps them to schema types. */
 export type Role = "work" | "sit" | "look" | "gather" | "queue" | "resident" | "pet";
 
 export interface Pt {
@@ -88,16 +90,18 @@ export interface Pt {
 export const pt = (id: string, role: Role, pos: Vec3, yaw = 0): Pt => ({ id, role, pos, yaw });
 
 /**
- * Arsayı kaplayan avlu döşemesi (docs/10 §3.4 "binanın kendi avlu döşemesi"). Arsadan 2 cm
- * içeride; diğer parçalar bu sınırı aşmamalı ki pivot (sınır kutusu merkezi) arsa merkezi kalsın.
+ * Yard paving that covers the lot (docs/10 §3.4 "the building's own yard paving"). Inset 2 cm from
+ * the lot edge; other parts must stay within this boundary so the pivot (bounding box center) stays
+ * at the lot center.
  */
 export function yardSlab(g: BuildCtx, l: LotInfo, c: C): Mesh {
   return g.stand(g.paint(g.roundedBox([l.w - 0.04, Y0, l.d - 0.04], g.P1), c), [0, 0, 0]);
 }
 
 /**
- * Parçaları birleştirir, avluyu (p.yard) ekler, kapı ve etkileşim noktası işaretlerini koyar.
- * Kapı işareti ön kenarda kapı hücresinin ortasında, dışa (+z, yaw 0) bakar; L1..L5 aynıdır.
+ * Merges the parts, adds the yard (p.yard), and places the door and interaction point markers.
+ * The door marker sits on the front edge at the middle of the door cell, facing outward (+z, yaw 0);
+ * it is the same for L1..L5.
  */
 export function finish(g: BuildCtx, id: BuildingId, p: { readonly yard: number }, yard: Part, parts: readonly Part[], pts: readonly Pt[]): Mesh {
   const l: LotInfo = LOTS[id];
@@ -107,26 +111,26 @@ export function finish(g: BuildCtx, id: BuildingId, p: { readonly yard: number }
   return m;
 }
 
-// --- temel boyalı ilkel şekiller -------------------------------------------------------------
+// --- basic painted primitives -----------------------------------------------------------------
 
-/** Boyalı pahlı kutu; tabanı pos.y'ye, x/z merkezi pos'a oturur. */
+/** Painted chamfered box; its base sits at pos.y, its x/z center at pos. */
 export function box(g: BuildCtx, size: Vec3, c: C, pos: Vec3, r?: number, rot?: Vec3): Mesh {
   const m = g.paint(g.roundedBox(size, r ?? g.familyBevel(Math.min(size[0], size[1], size[2]))), c);
   return rot ? g.stand(m, pos, rot) : g.stand(m, pos);
 }
 
-/** Boyalı silindir / kesik koni; tabanı pos.y'de. */
+/** Painted cylinder / truncated cone; base at pos.y. */
 export function cyl(g: BuildCtx, rTop: number, rBot: number, h: number, c: C, pos: Vec3, rot?: Vec3, bevel?: number): Mesh {
   const m = g.paint(g.cylinder(rTop, rBot, h, bevel), c);
   return rot ? g.stand(m, pos, rot) : g.stand(m, pos);
 }
 
-/** Merkezi pos'ta boyalı küre. */
+/** Painted sphere centered at pos. */
 export function ball(g: BuildCtx, r: number, c: C, pos: Vec3, squash: Vec3 = [1, 1, 1]): Mesh {
   return g.at(g.paint(g.scale(g.sphere(r), squash), c), pos);
 }
 
-/** İki uç arasında boyalı kapsül çubuk (direk, kol, halat). */
+/** Painted capsule rod between two endpoints (post, arm, rope). */
 export function rod(g: BuildCtx, a: Vec3, b: Vec3, r: number, c: C): Mesh {
   const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const len = Math.hypot(d[0], d[1], d[2]);
@@ -136,11 +140,12 @@ export function rod(g: BuildCtx, a: Vec3, b: Vec3, r: number, c: C): Mesh {
   return g.at(m, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [pitch, yaw, 0]);
 }
 
-// --- çatılar ---------------------------------------------------------------------------------
+// --- roofs -------------------------------------------------------------------------------------
 
 /**
- * Beşik çatı: dolu üçgen prizma (oyuncak blok çatı), saçak kalınlığı `eave`. `len` mahya boyu,
- * `span` saçaklar arası. axis "x": mahya x boyunca (saçak öne bakar); "z": üçgen alın öne bakar.
+ * Gable roof: solid triangular prism (toy-block roof), eave thickness `eave`. `len` is the ridge
+ * length, `span` the distance between eaves. axis "x": ridge runs along x (eave faces front); "z":
+ * the triangular gable end faces front.
  */
 export function gableRoof(g: BuildCtx, len: number, span: number, rise: number, c: C, pos: Vec3, axis: "x" | "z" = "x", eave = 0.12): Mesh {
   const h = span / 2;
@@ -150,7 +155,7 @@ export function gableRoof(g: BuildCtx, len: number, span: number, rise: number, 
   return g.stand(m, pos);
 }
 
-/** Tek eğimli (sundurma) çatı: arka (-z) yüksek, ön alçak. `len` x boyu, `span` z boyu. */
+/** Single-pitch (lean-to) roof: high at the back (-z), low at the front. `len` is the x size, `span` the z size. */
 export function shedRoof(g: BuildCtx, len: number, span: number, rise: number, c: C, pos: Vec3, eave = 0.12): Mesh {
   const h = span / 2;
   const outline: Vec2[] = [[-h, 0], [h, 0], [h, eave], [-h, eave + rise]];
@@ -158,7 +163,7 @@ export function shedRoof(g: BuildCtx, len: number, span: number, rise: number, c
   return g.stand(m, pos);
 }
 
-/** Ambar (mansart) çatı: iki kırıklı beşik. */
+/** Barn (mansard) roof: a gable with two breaks. */
 export function gambrelRoof(g: BuildCtx, len: number, span: number, rise: number, c: C, pos: Vec3, axis: "x" | "z" = "z", eave = 0.12): Mesh {
   const h = span / 2;
   const outline: Vec2[] = [
@@ -175,7 +180,7 @@ export function gambrelRoof(g: BuildCtx, len: number, span: number, rise: number
   return g.stand(m, pos);
 }
 
-/** Beşik tonoz (yarım silindir) çatı; axis "x": tonoz ekseni x boyunca. */
+/** Barrel-vault (half-cylinder) roof; axis "x": vault axis runs along x. */
 export function barrelRoof(g: BuildCtx, len: number, span: number, c: C, pos: Vec3, axis: "x" | "z" = "x", eave = 0.1): Mesh {
   const h = span / 2;
   const outline: PNode[] = [{ p: [-h, 0], r: 0.06 }, { p: [h, 0], r: 0.06 }, ...g.arc([0, eave], h, 0, 180)];
@@ -184,7 +189,7 @@ export function barrelRoof(g: BuildCtx, len: number, span: number, c: C, pos: Ve
   return g.stand(m, pos);
 }
 
-/** Yumuşak piramit (4 dilimli torna) çatı, w x d tabanlı; tepede top. */
+/** Soft pyramid roof (4-segment lathe) on a w x d base; ball on top. */
 export function hipRoof(g: BuildCtx, w: number, d: number, h: number, c: C, pos: Vec3, finial?: C): Mesh {
   const s = Math.max(w, d);
   const R = (s / 2) * Math.SQRT2;
@@ -201,25 +206,25 @@ export function hipRoof(g: BuildCtx, w: number, d: number, h: number, c: C, pos:
   return g.merge(roof, finial && ball(g, 0.09, finial, [pos[0], pos[1] + h - 0.02, pos[2]]));
 }
 
-/** Koni çatı (kule, çadır); tepede top. */
+/** Cone roof (tower, tent); ball on top. */
 export function coneRoof(g: BuildCtx, r: number, h: number, c: C, pos: Vec3, finial?: C, segments?: number): Mesh {
   const nodes: PNode[] = [[0, 0], { p: [r, 0], r: g.P1 }, { p: [r, 0.08], r: g.P1 }, [0, h]];
   const m = g.paint(segments ? g.lathe(nodes, { segments }) : g.lathe(nodes), c);
   return g.merge(g.stand(m, pos), finial && ball(g, Math.min(0.1, r * 0.2), finial, [pos[0], pos[1] + h - 0.02, pos[2]]));
 }
 
-/** Kubbe (yarım küre, `squash` ile basık); taban pos.y'de. */
+/** Dome (hemisphere, flattened with `squash`); base at pos.y. */
 export function dome(g: BuildCtx, r: number, c: C, pos: Vec3, squash = 1): Mesh {
   const m = g.paint(g.lathe([[0, 0], ...g.arc([0, 0], r, 0, 90)]), c);
   return g.stand(squash === 1 ? m : g.scale(m, [1, squash, 1]), pos);
 }
 
-// --- cephe -----------------------------------------------------------------------------------
+// --- facade ------------------------------------------------------------------------------------
 
-/** Yön: ön cephe +z (yaw 0), sağ +x (90), arka -z (180), sol -x (270). */
+/** Direction: front facade +z (yaw 0), right +x (90), back -z (180), left -x (270). */
 export type Face = 0 | 90 | 180 | 270;
 
-/** Cephe yüzeyine oturan pencere camı (+ isteğe bağlı denizlik). pos: cephe düzleminde alt orta. */
+/** Window pane set on the facade surface (+ optional sill). pos: bottom center, in the facade plane. */
 export function windowPane(g: BuildCtx, w: number, h: number, pane: C, pos: Vec3, face: Face = 0, sill?: C): Mesh {
   const glass = g.stand(g.paint(g.roundedBox([w, h, 0.1], g.P1), pane), pos, [0, face, 0]);
   if (!sill || !g.lod(0)) return glass;
@@ -230,30 +235,30 @@ export function windowPane(g: BuildCtx, w: number, h: number, pane: C, pos: Vec3
   return g.merge(glass, s);
 }
 
-/** Kemerli pencere / kapı levhası (dikdörtgen + yarım daire tepe). pos: alt orta, cephe düzleminde. */
+/** Arched window / door panel (rectangle + semicircular top). pos: bottom center, in the facade plane. */
 export function arched(g: BuildCtx, w: number, h: number, c: C, pos: Vec3, face: Face = 0, depth = 0.1): Mesh {
   const r = w / 2;
   const outline: PNode[] = [{ p: [-r, 0], r: 0.05 }, { p: [r, 0], r: 0.05 }, ...g.arc([0, h - r], r, 0, 180)];
   return g.stand(g.paint(g.extrude(outline, depth, { bevel: g.P1 }), c), pos, [0, face, 0]);
 }
 
-/** Yuvarlak pencere (göz); merkez pos, cepheye dik. */
+/** Round window (oculus); centered at pos, perpendicular to the facade. */
 export function roundWindow(g: BuildCtx, r: number, pane: C, pos: Vec3, face: Face = 0, frame?: C): Mesh {
   const glass = g.at(g.paint(g.cylinder(r, r, 0.1, g.P1), pane), pos, [90, face, 0]);
   if (!frame || !g.lod(0)) return glass;
   return g.merge(glass, g.at(g.paint(g.torus(r + 0.02, 0.04), frame), pos, [90, face, 0]));
 }
 
-/** Tuğla / taş baca. */
+/** Brick / stone chimney. */
 export function chimney(g: BuildCtx, w: number, h: number, c: C, cap: C, pos: Vec3): Mesh {
   return g.merge(box(g, [w, h, w], c, pos, g.P1), box(g, [w + 0.1, 0.1, w + 0.1], cap, [pos[0], pos[1] + h - 0.04, pos[2]], g.P1));
 }
 
-// --- avlu ve süs -----------------------------------------------------------------------------
+// --- yard and decoration -----------------------------------------------------------------------
 
-/** Yumrulu çalı (organik asimetri serbest); taban pos.y'de. */
+/** Lumpy bush (organic asymmetry allowed); base at pos.y. */
 export function bush(g: BuildCtx, r: number, c: C, pos: Vec3, stretch: Vec3 = [1, 0.8, 1]): Mesh {
-  // 0.25 m altı küre 10 dilim (16 yerine): çalı başına ~80 üçgen; büyüğü ölçekle elde edilir
+  // Spheres under 0.25 m use 10 segments (instead of 16): ~80 triangles per bush; larger ones come from scaling
   const r0 = Math.min(r, 0.24);
   const k = r / r0;
   const s: Vec3 = [stretch[0] * k, stretch[1] * k, stretch[2] * k];
@@ -261,7 +266,7 @@ export function bush(g: BuildCtx, r: number, c: C, pos: Vec3, stretch: Vec3 = [1
   return g.stand(m, pos);
 }
 
-/** Yuvarlak ağaç: gövde + yumrulu taç. Taban pos.y'de. */
+/** Round tree: trunk + lumpy crown. Base at pos.y. */
 export function tree(g: BuildCtx, h: number, crown: number, leaf: C, bark: C, pos: Vec3): Mesh {
   const trunkH = h - crown * 1.4;
   const trunk = cyl(g, 0.07, 0.11, trunkH + 0.1, bark, pos, undefined, g.P1);
@@ -269,7 +274,7 @@ export function tree(g: BuildCtx, h: number, crown: number, leaf: C, bark: C, po
   return g.merge(trunk, top);
 }
 
-/** Çam: iki koni kat + tepe. Taban pos.y'de. */
+/** Pine: two cone tiers + top. Base at pos.y. */
 export function pine(g: BuildCtx, h: number, r: number, leaf: C, leaf2: C, bark: C, pos: Vec3): Mesh {
   const trunk = cyl(g, 0.06, 0.08, h * 0.25, bark, pos, undefined, g.P1);
   const tier = (rr: number, hh: number, y: number, c: C, yaw: number) =>
@@ -277,7 +282,7 @@ export function pine(g: BuildCtx, h: number, r: number, leaf: C, leaf2: C, bark:
   return g.merge(trunk, tier(r, h * 0.5, h * 0.2, leaf, 0), tier(r * 0.72, h * 0.45, h * 0.52, leaf2, 20));
 }
 
-/** Direkli fener; ışık işareti ekler. Taban pos.y'de. */
+/** Lantern on a post; adds a light marker. Base at pos.y. */
 export function lampPost(g: BuildCtx, h: number, post: C, glow: C, pos: Vec3, id: string): Mesh {
   const [x, y, z] = pos;
   const stem = g.stand(g.paint(g.capsule(0.05, h + 0.05), post), pos);
@@ -286,7 +291,7 @@ export function lampPost(g: BuildCtx, h: number, post: C, glow: C, pos: Vec3, id
   return g.markLight(g.merge(stem, head, cap), id, [x, y + h + 0.08, z]);
 }
 
-/** Pahlı tahta bank (oturak + iki ayak); yaw ile döner, taban pos.y'de. */
+/** Chamfered wooden bench (seat + two legs); rotates with yaw, base at pos.y. */
 export function bench(g: BuildCtx, len: number, seat: C, leg: C, pos: Vec3, yaw = 0): Mesh {
   const parts = g.merge(
     g.stand(g.paint(g.roundedBox([len, 0.08, 0.38], g.P1), seat), [0, 0.27, 0]),
@@ -296,24 +301,24 @@ export function bench(g: BuildCtx, len: number, seat: C, leg: C, pos: Vec3, yaw 
   return g.at(parts, pos, [0, yaw, 0]);
 }
 
-/** Yuvarlak masa (tabla + ayak); taban pos.y'de. */
+/** Round table (top + leg); base at pos.y. */
 export function roundTable(g: BuildCtx, r: number, top: C, leg: C, pos: Vec3): Mesh {
   return g.merge(cyl(g, r, r, 0.07, top, [pos[0], pos[1] + 0.48, pos[2]], undefined, g.P1), cyl(g, 0.05, 0.12, 0.5, leg, pos, undefined, g.P1));
 }
 
-/** Tabure; taban pos.y'de. */
+/** Stool; base at pos.y. */
 export function stool(g: BuildCtx, c: C, pos: Vec3): Mesh {
   return cyl(g, 0.15, 0.13, 0.34, c, pos, undefined, g.P1);
 }
 
-/** Sandık. */
+/** Crate. */
 export function crate(g: BuildCtx, s: number, c: C, band: C | null, pos: Vec3, yaw = 0): Mesh {
   const body = g.stand(g.paint(g.roundedBox([s, s, s], g.P1), c), pos, [0, yaw, 0]);
   if (!band || !g.lod(0)) return body;
   return g.merge(body, g.stand(g.paint(g.roundedBox([s + 0.03, s * 0.2, s + 0.03], g.P1), band), [pos[0], pos[1] + s * 0.4, pos[2]], [0, yaw, 0]));
 }
 
-/** Göbekli fıçı. */
+/** Bellied barrel. */
 export function barrel(g: BuildCtx, r: number, h: number, c: C, hoop: C, pos: Vec3): Mesh {
   const m = g.lathe([
     { p: [0, 0], c },
@@ -328,7 +333,7 @@ export function barrel(g: BuildCtx, r: number, h: number, c: C, hoop: C, pos: Ve
   return g.stand(m, pos);
 }
 
-/** Dilimli iki renkli şemsiye (direk + kubbe + tepe topu). Taban pos.y'de. */
+/** Segmented two-color umbrella (pole + dome + top ball). Base at pos.y. */
 export function umbrella(g: BuildCtx, R: number, h: number, a: C, b: C, pole: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const stem = cyl(g, 0.035, 0.035, h, pole, pos, undefined, g.P1);
@@ -338,8 +343,8 @@ export function umbrella(g: BuildCtx, R: number, h: number, a: C, b: C, pole: C,
 }
 
 /**
- * Çizgili tente: `n` şerit, arka kenar pos.y'de duvara dayanır, öne `drop` kadar eğilir.
- * Genişlik x boyunca, derinlik +z'ye doğru. pos: arka kenarın ortası.
+ * Striped awning: `n` stripes; the back edge rests against the wall at pos.y and slopes forward by
+ * `drop`. Width along x, depth toward +z. pos: middle of the back edge.
  */
 export function stripedAwning(g: BuildCtx, w: number, depth: number, drop: number, a: C, b: C, n: number, pos: Vec3): Mesh {
   const tilt = (Math.atan2(drop, depth) * 180) / Math.PI;
@@ -350,12 +355,12 @@ export function stripedAwning(g: BuildCtx, w: number, depth: number, drop: numbe
     const strip = g.paint(g.roundedBox([sw + 0.01, 0.06, len], g.P1), i % 2 ? b : a);
     parts.push(g.at(strip, [pos[0] - w / 2 + sw * (i + 0.5), pos[1] - drop / 2, pos[2] + depth / 2], [tilt, 0, 0]));
   }
-  // ön saçak: yuvarlak uçlu kısa perde
+  // front valance: short curtain with rounded ends
   const valance = g.lod(1) && g.at(g.paint(g.roundedBox([w + 0.02, 0.14, 0.06], g.P1), a), [pos[0], pos[1] - drop - 0.05, pos[2] + depth + 0.01]);
   return g.merge(...parts, valance);
 }
 
-/** Direkte üçgen flama. Taban pos.y'de. */
+/** Triangular pennant on a pole. Base at pos.y. */
 export function flag(g: BuildCtx, h: number, pole: C, cloth: C, pos: Vec3, yaw = 0): Mesh {
   const [x, y, z] = pos;
   const stem = cyl(g, 0.035, 0.04, h, pole, pos, undefined, g.P1);
@@ -364,7 +369,7 @@ export function flag(g: BuildCtx, h: number, pole: C, cloth: C, pos: Vec3, yaw =
   return g.merge(stem, g.at(cl, [x + 0.03, y + h - 0.4, z], [0, yaw, 0]), ball(g, 0.055, pole, [x, y + h + 0.03, z]));
 }
 
-/** Basamak taşları: kapı hücresinden binaya giden yol. */
+/** Stepping stones: path from the door cell to the building. */
 export function pathStones(g: BuildCtx, c: C, x: number, z0: number, z1: number, n: number): Mesh {
   const parts: Mesh[] = [];
   for (let i = 0; i < n; i++) {
@@ -376,7 +381,7 @@ export function pathStones(g: BuildCtx, c: C, x: number, z0: number, z1: number,
 }
 
 /**
- * Işık zinciri: iki direk arasında sarkan kablo ve ışıklı ampuller (yalnız LOD0'da ampul).
+ * String lights: a cable sagging between two poles with glowing bulbs (bulbs only at LOD0).
  */
 export function stringLights(g: BuildCtx, a: Vec3, b: Vec3, sag: number, wire: C, bulb: C, n: number): Mesh {
   const pts: Vec3[] = [];
@@ -395,7 +400,7 @@ export function stringLights(g: BuildCtx, a: Vec3, b: Vec3, sag: number, wire: C
   return g.merge(cable, ...bulbs);
 }
 
-/** Aynı parçayı x boyunca dizer (pencere sırası vb.). */
+/** Repeats the same part along x (a row of windows, etc.). */
 export function rowX(g: BuildCtx, make: (x: number) => Part, xs: readonly number[]): Mesh {
   return g.merge(...xs.map(make));
 }

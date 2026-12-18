@@ -6,10 +6,10 @@ import { defsDir } from "./content";
 
 /**
  * `pnpm --filter @minik/econ-sim exec tsx src/gen-unlock-steps.ts`
- * Ara açılım verisi (docs/24 §3.12): 1.0 sürümünün ara açılım adımları (`granular`, sürüm kapısı <= 1.0 AS tavanı) dekor
- * varyantlarına dağıtılır. Her ailenin ilk varyantı baştan açık; kalanlar `progress_gte` eşiğiyle kilitli.
- * Sıra: önce varyant numarası, sonra aile kimliği (her adımda birkaç ailede yeni renk/desen). Çıktı deterministiktir; yeniden
- * çalıştırmak aynı dosyaları üretir.
+ * Intermediate unlock data (docs/24 §3.12): the intermediate unlock steps of release 1.0 (`granular`, release gate <= the 1.0 AS cap) are
+ * distributed over decor variants. The first variant of each family is open from the start; the rest are locked by a `progress_gte` threshold.
+ * Order: variant number first, then family ID (each step brings a new color/pattern in a few families). The output is deterministic; running it
+ * again produces the same files.
  */
 
 const dir = join(defsDir(), "deco");

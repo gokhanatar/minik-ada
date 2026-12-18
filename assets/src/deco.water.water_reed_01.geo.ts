@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Saz öbeği: sudan yükselen hafif eğik ince saz gövdeleri, ikisinin ucunda kahverengi topuz.
+// Reed clump: thin, slightly tilted reed stems rising from the water, two of them topped with brown heads.
 export default defineRecipe({
   id: "deco.water.water_reed_01",
   kitVer: 1,

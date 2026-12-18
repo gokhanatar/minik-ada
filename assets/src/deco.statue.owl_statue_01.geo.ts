@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Baykuş heykeli: kütük kaide üstünde yumurta gövdeli baykuş, iri bal rengi gözler, kulak tüyleri.
+// Owl statue: egg-bodied owl on a stump plinth, large honey-colored eyes, ear tufts.
 export default defineRecipe({
   id: "deco.statue.owl_statue_01",
   kitVer: 1,

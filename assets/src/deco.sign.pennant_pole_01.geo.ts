@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Flama direği: uzun direkten yere kazığa inen ip, üstünde sırayla renkli üçgen flamalar.
+// Pennant pole: a line from a tall pole down to a ground stake with colored triangular pennants in sequence.
 export default defineRecipe({
   id: "deco.sign.pennant_pole_01",
   kitVer: 1,

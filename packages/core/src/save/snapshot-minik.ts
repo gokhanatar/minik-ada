@@ -5,14 +5,14 @@ import { deflate, encodePayload, inflate, utf8 } from "./codec";
 import { bytesEqual, hkdf32, hmacSha256, sha256 } from "./hash";
 
 /**
- * `.minik` kabı (docs/41 §4.1): dışa aktarma dosyası, gömülü örnek ada ve ziyaret yükü.
+ * `.minik` container (docs/41 §4.1): export file, embedded sample island and visit payload.
  *
- *   0  "MNKA" | 4 containerVer u8 | 5 kind u8 | 6 flags u16 | 8 headerLen u32 | 12 header (MessagePack, sıkıştırmasız)
- *   12+H sectionCount u8 | bölüm: tag(4) compLen u32 rawLen u32 sha256(32, sıkışmış veri üzerinde) veri
- *   son 32: HMAC-SHA256(K_kap, baştan buraya kadar)
+ *   0  "MNKA" | 4 containerVer u8 | 5 kind u8 | 6 flags u16 | 8 headerLen u32 | 12 header (MessagePack, uncompressed)
+ *   12+H sectionCount u8 | section: tag(4) compLen u32 rawLen u32 sha256(32, over the compressed data) data
+ *   last 32: HMAC-SHA256(K_kap, from the start up to here)
  *
- * Sayılar little-endian. MAC uygulamaya bağlıdır (cihaza değil): iOS'ta yazılan Android'de doğrulanır.
- * Kurcalama işaretidir, güvence değildir (docs/42 §3.6).
+ * Numbers are little-endian. The MAC is bound to the app (not the device): what is written on iOS verifies on Android.
+ * It is a tamper indicator, not a guarantee (docs/42 §3.6).
  */
 
 export const MINIK_MAGIC = 0x414b4e4d; // "MNKA" little-endian
@@ -27,7 +27,7 @@ export const MINIK_FLAG_PRIV = 1;
 export const MINIK_FLAG_JRNL = 2;
 export const MINIK_FLAG_DRAWINGS = 4;
 
-/** Docs/41 §3.6 ve §8 sabitleri. */
+/** Constants from docs/41 §3.6 and §8. */
 export const MINIK_LIMITS = {
   fileMax: 24 * 1024 * 1024,
   headerMax: 64 * 1024,
@@ -42,10 +42,10 @@ export const MINIK_LIMITS = {
 const SECTION_HEAD = 4 + 4 + 4 + 32;
 const MAC_LEN = 32;
 
-/** K_kap = HKDF(K_gömülü, "container-v1") (docs/42 §3.6). Sabittir; tüm kurulumlarda aynı. */
+/** K_kap = HKDF(K_gömülü, "container-v1") (docs/42 §3.6). Constant; identical on every install. */
 const K_KAP = hkdf32(utf8.encode("minik-ada/app-key/v1"), utf8.encode("minik"), utf8.encode("container-v1"));
 
-/** Sıkıştırmasız başlık: dosyayı açmadan önizleme kartı çizilebilsin (docs/41 §4.2). */
+/** Uncompressed header: so a preview card can be drawn without unpacking the file (docs/41 §4.2). */
 export const MinikHeader = z.looseObject({
   kind: z.enum(["island_full", "island_snapshot"]),
   saveVersion: int().min(1),
@@ -113,8 +113,8 @@ export type MinikRead =
 const fail = (reason: MinikFailure, detail: string): MinikRead => ({ ok: false, reason, detail });
 
 /**
- * Sınırlı MessagePack çözümü (adım 6): koleksiyon tavanı çözücüde, derinlik ve toplam düğüm
- * yinelemeli yürüyüşte (yığın taşması yok). Bozuk girdi istisna yerine null döner.
+ * Bounded MessagePack decoding (step 6): the collection cap is enforced in the decoder, depth and total node count
+ * in an iterative walk (no stack overflow). Corrupt input returns null instead of throwing.
  */
 export function decodeBounded(bytes: Uint8Array): { ok: true; value: unknown } | { ok: false; detail: string } {
   let value: unknown;
@@ -143,7 +143,7 @@ export function decodeBounded(bytes: Uint8Array): { ok: true; value: unknown } |
   return { ok: true, value };
 }
 
-/** İçe aktarma doğrulama hattının kap adımları 1–6 (docs/41 §3.6). Saf; asla fırlatmaz. */
+/** Container steps 1–6 of the import validation pipeline (docs/41 §3.6). Pure; never throws. */
 export function readMinik(bytes: Uint8Array): MinikRead {
   if (bytes.length > MINIK_LIMITS.fileMax) return fail("too_large", String(bytes.length));
   if (bytes.length < 12 + 1 + MAC_LEN) return fail("not_a_minik", "short");
@@ -158,7 +158,7 @@ export function readMinik(bytes: Uint8Array): MinikRead {
   const headerLen = dv.getUint32(8, true);
   if (headerLen > MINIK_LIMITS.headerMax || 12 + headerLen + 1 + MAC_LEN > bytes.length) return fail("corrupt", "header_len");
 
-  // Bölüm tablosu sınırlar içinde mi; özetler tutuyor mu (adım 3).
+  // Whether the section table is within bounds; whether the hashes match (step 3).
   let o = 12 + headerLen;
   const count = dv.getUint8(o++);
   const end = bytes.length - MAC_LEN;
@@ -181,16 +181,16 @@ export function readMinik(bytes: Uint8Array): MinikRead {
   const hasPriv = raw.some((s) => s.tag === "PRIV");
   if (hasPriv !== (kind === "island_full") || hasPriv !== ((flags & MINIK_FLAG_PRIV) !== 0)) return fail("corrupt", "priv_kind");
 
-  // Adım 4: MAC uyuşmazlığı ret değildir, işarettir.
+  // Step 4: a MAC mismatch is not a rejection, it is a flag.
   const unverified = !bytesEqual(hmacSha256(K_KAP, bytes.subarray(0, end)), bytes.subarray(end));
 
   const head = decodeBounded(bytes.subarray(12, 12 + headerLen));
   if (!head.ok) return fail("corrupt", `header_${head.detail}`);
 
-  // Adım 5–6: tavanlı açma, sınırlı çözme.
+  // Steps 5–6: capped inflation, bounded decoding.
   const sections: Partial<Record<Tag, unknown>> = {};
   for (const s of raw) {
-    if (s.tag === "JRNL") continue; // Ada Günlüğü görselleri 1.1 (docs/63); 1.0 okumaz.
+    if (s.tag === "JRNL") continue; // Island Diary images are 1.1 (docs/63); 1.0 does not read them.
     const cap = s.tag === "PRIV" ? MINIK_LIMITS.privRawMax : MINIK_LIMITS.snapRawMax;
     if (s.rawLen > cap) return fail("too_large", `${s.tag}_raw`);
     let data: Uint8Array;
@@ -206,7 +206,7 @@ export function readMinik(bytes: Uint8Array): MinikRead {
   return { ok: true, kind, flags, header: head.value, sections, unverified };
 }
 
-/** Önizleme kartı için yalnızca başlık (bölümleri açmadan). Bozuksa null. */
+/** Header only, for the preview card (without unpacking sections). null if corrupt. */
 export function readMinikHeader(bytes: Uint8Array): MinikHeader | null {
   if (bytes.length < 12 + 1 + MAC_LEN || bytes.length > MINIK_LIMITS.fileMax) return null;
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

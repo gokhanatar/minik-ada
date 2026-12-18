@@ -2,29 +2,29 @@ import { z } from "zod";
 import type { Command, CommandHandler } from "../../commands/types";
 
 /**
- * Foto modu ve paylaşım kartı kayıtları (docs/31 §3.13, docs/30 §3.3). Görsel dosyanın kendisi
- * kayda girmez (albüm dizini, docs/31 §3.11); bu komutlar yalnızca "bir kare çekildi / kart
- * üretildi" bilgisini olay olarak yayar. Görev ilerlemesi (OBJECTIVE_EVENT_MAP `photo.taken`,
- * `sharecard.created`) ve Ada Defteri sayaçları bu olaylardan beslenir; sayaç başka sistemin dalı
- * olduğundan türetilmiş `collection.count` ile artar.
+ * Photo mode and share card records (docs/31 §3.13, docs/30 §3.3). The image file itself never enters
+ * the save (album directory, docs/31 §3.11); these commands only emit "a shot was taken / a card was
+ * produced" as an event. Quest progress (OBJECTIVE_EVENT_MAP `photo.taken`,
+ * `sharecard.created`) and Island Notebook counters feed on these events; since the counter belongs to another
+ * system's branch, it increments through a derived `collection.count`.
  *
- * Paylaşım ödüle bağlanmaz (docs/30 §1.6): `sharecard.record` kartın üretildiğini sayar, dışarı
- * gönderilip gönderilmediğini değil. Foto modu oyun kuralı değiştirmez (docs/31 §1.4): sayaç dışında
- * dal yazılmaz. Geri alınmaz (çekilen kare albümdedir; geri al onu silmez).
+ * Sharing is never tied to a reward (docs/30 §1.6): `sharecard.record` counts that the card was produced, not
+ * whether it was sent out. Photo mode does not change game rules (docs/31 §1.4): no branch other than the
+ * counter is written. Not undoable (the shot is in the album; undo does not delete it).
  */
 
 export const PHOTO_RATIOS = ["9:16", "1:1", "4:5", "16:9"] as const;
 export type PhotoRatioKey = (typeof PHOTO_RATIOS)[number];
 export const PHOTO_SOURCES = ["island", "visit", "atelier"] as const;
 
-/** Karede sayılan konu etiketleri (ör. "bench", "character"); doğrulayıcı biçimi sınırlar. */
+/** Subject tags counted in the shot (e.g. "bench", "character"); the validator bounds the format. */
 const Tag = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
 
 const PhotoRecord = z.object({
   kind: z.enum(PHOTO_SOURCES),
   ratio: z.enum(PHOTO_RATIOS),
   subjects: z.array(Tag).max(32).default([]),
-  /** Haftalık tema / görev kimliğinin içerik indeksi (docs/24 §3.2 kural 8); yoksa baskın konu etiketi anahtar olur. */
+  /** Content index of the weekly theme / quest ID (docs/24 §3.2 rule 8); if absent, the dominant subject tag becomes the key. */
   taskKey: z.number().int().min(0).optional(),
 });
 type PhotoRecord = z.infer<typeof PhotoRecord>;
@@ -35,16 +35,16 @@ const CardRecord = z.object({
 });
 type CardRecord = z.infer<typeof CardRecord>;
 
-/** `cp.photo` (docs/24 §3.1, §3.2 kural 5): her AS'de kaydedilen ilk 3 kare 30 CP verir. */
+/** `cp.photo` (docs/24 §3.1, §3.2 rule 5): the first 3 shots saved at each AS give 30 CP. */
 export const PHOTO_CP = 30;
 export const PHOTO_QUOTA = 3;
-/** AS başına kota yuvası anahtarı (`uniqueSeen`, progression.markUnique): AS değişince yeni anahtarlar, sayaç sıfırlanmış olur. */
+/** Quota slot key per AS (`uniqueSeen`, progression.markUnique): when AS changes there are new keys, so the counter is effectively reset. */
 const KEY_PHOTO = 3_000_000;
 
-/** Yenilik çarpanı (docs/24 §3.2 kural 8): AS 21 ve sonrası; daha önce CP almış anahtar taban CP'nin %15'ini verir. */
+/** Novelty multiplier (docs/24 §3.2 rule 8): AS 21 and above; a key that already earned CP gives 15% of the base CP. */
 export const PHOTO_NOVELTY_FROM_AS = 21;
 const NOVELTY_REPEAT_PCT = 15;
-/** Yenilik anahtarı aralığı: [2^28, 2^28 + 2^21); diğer `uniqueSeen` aralıklarıyla (1e6..3e6, 2^29, 2^30) çakışmaz. */
+/** Novelty key range: [2^28, 2^28 + 2^21); does not collide with the other `uniqueSeen` ranges (1e6..3e6, 2^29, 2^30). */
 const KEY_NOVELTY = 2 ** 28;
 
 function fnv(s: string): number {
@@ -56,7 +56,7 @@ function fnv(s: string): number {
   return h;
 }
 
-/** Baskın konu etiketi: en sık geçen; eşitlikte sözlük sırasında ilki (belirleyici). Konu yoksa null. */
+/** Dominant subject tag: the most frequent; on ties the first in lexicographic order (deterministic). null if there is no subject. */
 export function dominantSubject(subjects: readonly string[]): string | null {
   const n = new Map<string, number>();
   for (const s of subjects) n.set(s, (n.get(s) ?? 0) + 1);
@@ -71,16 +71,16 @@ export function dominantSubject(subjects: readonly string[]): string | null {
   return best;
 }
 
-/** Yenilik anahtarı: `taskKey` varsa o, yoksa baskın konu; ikisi de yoksa null (her kare yeni sayılır). */
+/** Novelty key: `taskKey` if present, otherwise the dominant subject; null if neither (every shot counts as new). */
 export function photoNoveltyKey(p: Pick<PhotoRecord, "subjects" | "taskKey">): number | null {
   if (p.taskKey !== undefined) return KEY_NOVELTY + (p.taskKey % 0x100000) * 2;
   const d = dominantSubject(p.subjects);
   return d === null ? null : KEY_NOVELTY + (fnv(d) & 0xfffff) * 2 + 1;
 }
 
-/** Bu AS'nin ilk boş foto yuvası için CP komutları; kota doluysa ya da kare CP'ye sayılmıyorsa boş. */
+/** CP commands for this AS's first empty photo slot; empty if the quota is full or the shot does not count toward CP. */
 function photoCp(root: Parameters<CommandHandler<PhotoRecord>["apply"]>[0], p: PhotoRecord): Command[] {
-  // Serbest Atölye karesi hiçbir şey üretmez (docs/24 §3.2 kural 7).
+  // A Free Workshop shot produces nothing (docs/24 §3.2 rule 7).
   if (p.kind === "atelier") return [];
   const isl = root.islands[0];
   if (!isl) return [];
@@ -92,7 +92,7 @@ function photoCp(root: Parameters<CommandHandler<PhotoRecord>["apply"]>[0], p: P
     const repeat = nk !== null && seen.has(nk);
     const cp = repeat ? Math.max(1, Math.floor((PHOTO_CP * NOVELTY_REPEAT_PCT) / 100)) : PHOTO_CP;
     const out: Command[] = [{ type: "progression.markUnique", payload: { defIx: key, cp, island: 0 } }];
-    // Anahtar CP alınca "görüldü" olur (kota doluyken CP verilmeyen kare anahtarı yakmaz).
+    // A key becomes "seen" when it earns CP (a shot that earns no CP while the quota is full does not burn the key).
     if (nk !== null && !repeat) out.push({ type: "progression.markUnique", payload: { defIx: nk, cp: 0, island: 0 } });
     return out;
   }

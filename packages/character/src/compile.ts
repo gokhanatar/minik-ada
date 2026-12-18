@@ -23,9 +23,9 @@ import { B } from "./skeleton";
 import type { PartDef } from "./types";
 
 /**
- * Giydirme derleyicisi (docs/13 §3.10): çöz -> ofset alanı -> kabuklar -> saç/şapka -> aksesuar ->
- * ten maskesi -> birleştir. Çıktı tek skinned mesh (konum, normal, uv, 2 kemik etkisi) + tek
- * materyal (palet atlası). Aynı girdi bayt düzeyinde aynı çıktıyı verir (belirleyici).
+ * Dressing compiler (docs/13 §3.10): resolve -> offset field -> shells -> hair/hat -> accessories ->
+ * skin mask -> merge. Output is a single skinned mesh (position, normal, uv, 2 bone influences) + a single
+ * material (palette atlas). The same input yields byte-identical output (deterministic).
  */
 
 export interface OutfitInput {
@@ -46,32 +46,32 @@ export interface Piece {
   readonly end: number;
   readonly triStart: number;
   readonly triEnd: number;
-  /** Rijit parçanın kemiği. */
+  /** Bone of the rigid part. */
   readonly bone?: number;
 }
 
 export interface Contact {
   readonly tag: string;
-  /** Aksesuar temas noktası ve hedef (etkin yüzey) noktası, dinlenme. */
+  /** Accessory contact point and target (effective surface) point, at rest. */
   readonly p: V3;
   readonly surface: V3;
-  /** Her iki noktanın kemiği (rijit aksesuar için). */
+  /** Bone of each point (for rigid accessories). */
   readonly bone: number;
 }
 
 export interface CharacterMesh {
-  /** ab cinsinden (render 1/256 ile metreye iner). */
+  /** In ab (render converts to meters with 1/256). */
   readonly positions: Float32Array;
   readonly normals: Float32Array;
   readonly uvs: Float32Array;
-  /** Köşe başına ColorIx. */
+  /** ColorIx per vertex. */
   readonly colors: Uint8Array;
-  /** Köşe başına 2 kemik indeksi. */
+  /** 2 bone indices per vertex. */
   readonly boneIndices: Uint8Array;
-  /** Köşe başına 2 ağırlık (toplam 1). */
+  /** 2 weights per vertex (sum 1). */
   readonly boneWeights: Float32Array;
   readonly indices: Uint32Array;
-  /** Ayakkabı tabanı kalınlığı: kök bu kadar yükselir. */
+  /** Shoe sole thickness: the root rises by this much. */
   readonly rootLift: number;
   readonly pieces: readonly Piece[];
   readonly samples: readonly FitSample[];
@@ -83,19 +83,19 @@ export interface CharacterMesh {
   readonly verts: number;
 }
 
-/** Birleşik karakter üçgen tavanı (docs/13 §3.12, LOD0). */
+/** Merged character triangle cap (docs/13 §3.12, LOD0). */
 export const TRI_CAP = 6000;
 
 /**
- * Tavanı aşan kombinasyonda saç, sonra şapka/gözlük/çanta bir ayrıntı kademesi düşürülerek
- * yeniden üretilir (görünüm korunur, üçgen azalır; docs/13 §3.12).
+ * For a combination over the cap, hair, then hat/glasses/bag are regenerated one detail level
+ * lower (appearance is preserved, triangles drop; docs/13 §3.12).
  */
 export function compileOutfit(input: OutfitInput): CharacterMesh {
   const detail = input.detail ?? 0;
   let m = compileOnce(input, { hair: detail, acc: detail });
   if (m.tris > TRI_CAP && detail === 0) m = compileOnce(input, { hair: 1, acc: 0 });
   if (m.tris > TRI_CAP && detail === 0) m = compileOnce(input, { hair: 1, acc: 1 });
-  // son kademe: bütün kabuklar LOD1 çözünürlüğünde (en kalabalık 18 yuvalı kombinasyonlar)
+  // last level: all shells at LOD1 resolution (the busiest 18-slot combinations)
   if (m.tris > TRI_CAP && detail === 0) m = compileOnce({ ...input, detail: 1 }, { hair: 1, acc: 1 });
   return m;
 }
@@ -108,7 +108,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
   const skin = input.skin ?? DEFAULT_SKIN;
   const retract = !!P.wrist;
 
-  // 1) kabuk katmanları
+  // 1) shell layers
   const shoes = P.shoes ? shoeGarment(P.shoes, col("shoes")) : null;
   const garments: { g: Garment; slot: Slot | "underwear" }[] = [{ g: underwear(), slot: "underwear" }];
   if (P.bottom) garments.push({ g: bottomGarment(P.bottom, col("bottom"), shoes ? shoes.shaft : null), slot: "bottom" });
@@ -120,7 +120,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
     detail,
   );
 
-  // 2) şapka/gözlük planı -> saç modeli (kırpma + koridor)
+  // 2) hat/glasses plan -> hair model (clipping + corridor)
   const seat = P.hat ? seatOf(P.hat) : null;
   const gplan = P.glasses ? planGlasses(P.glasses, maskLensPush(P.mask)) : null;
   const hair = makeHairModel(P.hair ?? null, seat, gplan ? glassesCorridors(gplan) : []);
@@ -136,7 +136,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
     pieces.push({ tag, slot, kind, start: s0, end: acc.count, triStart: t0, triEnd: acc.tris, ...(bone !== undefined ? { bone } : {}) });
   };
 
-  // 3) ten (örtülü hücreler maskelenir)
+  // 3) skin (covered cells are masked)
   const head = seg("head");
   const hg = hairGrid(detail);
   void hg;
@@ -174,9 +174,9 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
     if (g.extras) piece(`${g.part}:extra`, slot, "free", () => g.extras!({ field, detail }, acc));
   }
 
-  // 5) yüz yuvaları, sakal, saç, şapka, gözlük
+  // 5) face slots, beard, hair, hat, glasses
   const hairColor = col("hair")?.[0] ?? P.hair?.defaultColors[0] ?? DEFAULT_HAIR;
-  // kaş ve sakal varsayılan olarak saç rengini izler ("bağlı renk", docs/13 §3.9)
+  // brows and beard follow the hair color by default ("linked color", docs/13 §3.9)
   if (P.brow) piece(P.brow.id, "brow", "free", () => buildBrows(P.brow!, col("brow")?.[0] ?? (P.hair ? hairColor : (P.brow!.defaultColors[0] ?? DEFAULT_HAIR)), dl.acc, acc));
   if (P.face) piece(P.face.id, "face", "free", () => buildFaceDetail(P.face!, col("face"), detail, acc));
   if (P.beard) piece(P.beard.id, "beard", "shell", () => buildBeard(P.beard!, col("beard")?.[0] ?? (P.hair ? hairColor : (P.beard!.defaultColors[0] ?? DEFAULT_HAIR)), dl.hair, acc));
@@ -194,7 +194,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
     for (const c of gplan.contacts) contacts.push({ tag: P.glasses.id, p: c.p, surface: c.surface, bone: B.head });
   }
 
-  // 6) aksesuarlar (etkin yüzeye)
+  // 6) accessories (on the effective surface)
   if (P.necklace) piece(P.necklace.id, "necklace", "free", () => buildNecklace(P.necklace!, col("necklace"), field, dl.acc, acc));
   if (P.wrist) {
     piece(P.wrist.id, "wrist", "rigid", () => {
@@ -217,7 +217,7 @@ function compileOnce(input: OutfitInput, dl: { hair: 0 | 1; acc: 0 | 1 }): Chara
   }
   if (P.effect) piece(P.effect.id, "effect", "free", () => buildEffect(P.effect!, col("effect"), dl.acc, acc, hatTop));
 
-  // 7) birleştir
+  // 7) merge
   const n = acc.count;
   const positions = new Float32Array(acc.pos);
   const normals = new Float32Array(acc.nrm);

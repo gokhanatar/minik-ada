@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Taş kemer köprü parçası (1 hücre, x boyunca): altında yuvarlak kemer gövde, üstte döşeme ve alçak korkuluk duvarları.
+// Stone arch bridge section (1 cell, along x): round arch body below, deck and low parapet walls on top.
 export default defineRecipe({
   id: "deco.bridge.stone_bridge_01",
   kitVer: 1,

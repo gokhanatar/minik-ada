@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 import { buildChunkGeometry, type Buf } from "./terrain-mesh";
 
 /**
- * Kapalılık denetimi (diverjans teoremi): deniz tabanında açık olan yüzeyin alan-ağırlıklı
- * normal toplamı (0, açık hücre sayısı, 0) olmalıdır. Eksik/çift duvar, delik veya ters yüz
- * x/z bileşenini bozar; eksik üst yüzey y'yi bozar.
+ * Watertightness check (divergence theorem): the area-weighted normal sum of the surface open at the
+ * seabed must be (0, number of unlocked cells, 0). A missing/duplicate wall, a hole or a flipped face
+ * breaks the x/z component; a missing top surface breaks y.
  */
 
 const baseIsland = (): Island => {
   const r = createProfile({ playerId: "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70", deviceId: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", createdAt: 1, seed: 1, contentVersion: "1", appBuild: 1, manifestHash: "t" });
-  // L biçimli ada: iç köşe ve açılmamış komşu kenarları da sınanır.
+  // L-shaped island: the inner corner and edges next to locked neighbors are tested too.
   return { ...r.islands[0]!, parcels: [...r.islands[0]!.parcels, { px: 1, pz: 0, order: 4 }] };
 };
 
@@ -25,12 +25,12 @@ function vectorArea(island: Island): { x: number; y: number; z: number; tris: nu
       const [ax, ay, az, bx, by, bz, cx, cy, cz] = b.pos.slice(i, i + 9) as [number, number, number, number, number, number, number, number, number];
       const e1 = [bx - ax, by - ay, bz - az];
       const e2 = [cx - ax, cy - ay, cz - az];
-      // Ön yüz kuralı (sol el): dışa bakan alan vektörü = -cross / 2.
+      // Front-face rule (left-handed): outward area vector = -cross / 2.
       const nx = -(e1[1]! * e2[2]! - e1[2]! * e2[1]!) / 2;
       const ny = -(e1[2]! * e2[0]! - e1[0]! * e2[2]!) / 2;
       const nz = -(e1[0]! * e2[1]! - e1[1]! * e2[0]!) / 2;
       if (Math.hypot(nx, ny, nz) < 1e-9) acc.degenerate++;
-      // Saklanan normal geometriyle aynı yönde olmalı.
+      // The stored normal must point the same way as the geometry.
       const sn = b.nrm.slice(i, i + 3);
       if (sn[0]! * nx + sn[1]! * ny + sn[2]! * nz <= 0) acc.degenerate++;
       acc.x += nx;
@@ -68,7 +68,7 @@ describe("arazi mesh'i", () => {
           for (const d of levels) {
             const island = baseIsland();
             const e = new TerrainEdit(island);
-            // Parsel köşesinde: chunk sınırı da sınanır.
+            // At a parcel corner: the chunk boundary is tested too.
             e.setLevel(-1, -1, a);
             e.setLevel(0, -1, b);
             e.setLevel(-1, 0, c);
@@ -93,7 +93,7 @@ describe("arazi mesh'i", () => {
           for (const [[x, z], h] of lv) if (e.open(x, z)) e.setLevel(x, z, h);
           for (const [[x, z], b, o] of paints) if (e.open(x, z)) e.setPaint(x, z, b | ((e.level(x, z) < 0 ? 0 : o) << 4));
           for (const [[x, z], r] of ramps) if (e.open(x, z) && rampValid(e, x, z, r)) e.setRamp(x, z, r);
-          // Sonradan konan rampa öncekini geçersiz kılabilir; geçersizleri ayıkla (komutların yaptığı gibi).
+          // A ramp placed later can invalidate an earlier one; filter out invalid ones (as the commands do).
           for (const [[x, z]] of ramps) if (e.open(x, z) && e.ramp(x, z) && !rampValid(e, x, z, e.ramp(x, z))) e.setRamp(x, z, 0);
           expectClosed({ ...island, terrain: e.commit().terrain }, "rastgele");
         },

@@ -1,7 +1,8 @@
 import { archLegMin, defineRecipe, um, withHullSockets, type ArchKind, type PartSocket } from "../../packages/geo/src/index";
 
-// Kemer: ayaklarıyla tek parça kemer (halka kalınlığı 4 U). Açıklık, toplam yükseklik ve derinlik
-// tutamaçlı; biçim yarım daire / sivri / basık. Ok yüksekliği toplam yüksekliğe sığmazsa basılır.
+// Arch: single-piece arch with its piers (ring thickness 4 U). Span, total
+// height and depth have handles; shape semicircular / pointed / segmental.
+// If the rise does not fit in the total height, it is flattened.
 export default defineRecipe({
   id: "part.post.arch_01",
   kitVer: 1,

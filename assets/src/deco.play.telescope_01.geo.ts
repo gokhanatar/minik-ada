@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Teleskop: üç ayaklı sehpa, yuvarlak başlık, göğe eğik tombul tüp, ön mercek halkası ve göz merceği.
+// Telescope: tripod stand, round head, chubby tube tilted toward the sky, front lens ring and eyepiece.
 export default defineRecipe({
   id: "deco.play.telescope_01",
   kitVer: 1,

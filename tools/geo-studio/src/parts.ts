@@ -3,9 +3,9 @@ import type { ThumbRenderer } from "./contact";
 import { findRecipe, RECIPES } from "./recipes";
 
 /**
- * Yapı parçaları temas sayfası (docs/14 §3.22): 60 parça aile aile, aynı ışık ve kamera kuralıyla;
- * altında parçalardan elle dizilmiş birleşik yapılar (pişirme benzeri: birleştir + iç yüz ayıkla).
- * Ürün sahibinin stil onayı içindir.
+ * Build parts contact sheet (docs/14 §3.22): the 60 parts family by family, with the same lighting and camera rule;
+ * below them, structures assembled by hand from the parts (bake-like: merge + cull inner faces).
+ * For the product owner's style sign-off.
  */
 
 const FAMILIES: [string, string][] = [
@@ -23,14 +23,14 @@ const FAMILIES: [string, string][] = [
 
 const U = 1 / 16;
 
-/** Parçayı varsayılan ya da verilen parametrelerle LOD0 üretir. */
+/** Builds the part at LOD0 with default or given parameters. */
 function part(id: string, params: Record<string, number> = {}): Mesh {
   const e = findRecipe(id);
   if (!e) throw new Error(`parça yok: ${id}`);
   return runRecipe(e.recipe, params, 0).mesh;
 }
 
-/** U cinsinden konum, derece cinsinden yaw ile yerleştirir; isteğe bağlı tek renge boyar. */
+/** Places it with a position in U and a yaw in degrees; optionally paints it a single color. */
 function put(m: Mesh, x: number, y: number, z: number, yaw = 0, color?: PaletteColor): Mesh {
   const r = yaw ? rotate(m, [0, yaw, 0]) : m;
   return translate(color ? paint(r, color) : r, [x * U, y * U, z * U]);
@@ -38,7 +38,7 @@ function put(m: Mesh, x: number, y: number, z: number, yaw = 0, color?: PaletteC
 
 const topU = (m: Mesh) => bounds(m).max[1] / U;
 
-/** Deniz feneri: kaide, çizgili kademeli kule, galeri, fener odası, konik çatı, kapı. */
+/** Lighthouse: base, striped stepped tower, gallery, lantern room, conical roof, door. */
 function lighthouse(): Mesh {
   const parts: Mesh[] = [put(part("part.post.base_01", { len: 48, wid: 48, hgt: 8 }), 0, 0, 0)];
   const qs = [8, 7, 6, 5];
@@ -57,7 +57,7 @@ function lighthouse(): Mesh {
   return cullInterior(merge(...parts));
 }
 
-/** Çardak: platform, dört direk, üç yanda korkuluk, kırma çatı, önde basamak taşları. */
+/** Gazebo: platform, four posts, railing on three sides, hip roof, stepping stones in front. */
 function gazebo(): Mesh {
   const parts: Mesh[] = [put(part("part.floor.platform_01", { len: 48, wid: 48, thick: 4 }), 0, 0, 0)];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(put(part("part.post.round_01", { hgt: 36, thick: 3, cap: 1 }), sx * 20, 4, sz * 20));
@@ -69,7 +69,7 @@ function gazebo(): Mesh {
   return cullInterior(merge(...parts));
 }
 
-/** Kule: dört duvar (kapı + kemerli pencereler), kapı, kırma çatı, tepede bayrak. */
+/** Tower: four walls (door + arched windows), door, hip roof, a flag on top. */
 function tower(): Mesh {
   const win = part("part.wall.window_01", { len: 32, hgt: 48, kind: 1, span: 12, pos: 10 });
   const parts: Mesh[] = [
@@ -106,7 +106,7 @@ const load = (src: string) =>
     im.src = src;
   });
 
-/** Tüm parça sayfasını tek PNG olarak üretir (data URL). */
+/** Renders the whole parts sheet as a single PNG (data URL). */
 export async function buildPartsSheet(small: ThumbRenderer, large: ThumbRenderer, onProgress?: (done: number, total: number) => void): Promise<string> {
   const cols = 10, cell = 180, pad = 10, cap = 34, head = 28;
   const groups = FAMILIES.map(([fam, label]) => ({ label, items: RECIPES.filter((e) => e.recipe.id.startsWith(`part.${fam}.`)) }));

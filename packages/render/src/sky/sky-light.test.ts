@@ -19,7 +19,7 @@ describe("gök ışığı (docs/35 §3.4)", () => {
     expect(day.lamps).toBe(0);
     const lum = (c: readonly number[]) => c[0]! + c[1]! + c[2]!;
     expect(lum(night.clearColor)).toBeLessThan(lum(day.clearColor));
-    // Gece kuralı: yarımküre ışığı oyunu oynanır tutar.
+    // Night rule: the hemisphere light keeps the game playable.
     expect(night.hemiIntensity).toBeGreaterThanOrEqual(0.5);
   });
 

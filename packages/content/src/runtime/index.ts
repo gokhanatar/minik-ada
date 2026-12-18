@@ -1,6 +1,6 @@
 /**
- * Çalışma zamanı içerik veritabanı (docs/46 §3.1 `ContentDb`). Derlenmiş paketleri yükler;
- * IO yapmaz (paket baytlarını çağıran verir). Remap tablosu yüklemede uygulanır.
+ * Runtime content database (docs/46 §3.1 `ContentDb`). Loads compiled bundles;
+ * does no IO (the caller provides the bundle bytes). The remap table is applied at load time.
  */
 
 export interface ContentPack {
@@ -38,7 +38,7 @@ export class ContentDb {
     return this.byId.get(id) as T | undefined;
   }
 
-  /** Kaldırılmış kimliği canlı karşılığına çözer (en çok 4 adım); bulunamazsa undefined. */
+  /** Resolves a removed ID to its live counterpart (at most 4 steps); undefined if not found. */
   resolve(id: string): string | undefined {
     let cur = id;
     for (let i = 0; i < 5; i++) {

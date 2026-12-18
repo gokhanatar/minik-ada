@@ -1,8 +1,8 @@
 import { iconSvg } from "@minik/ui";
 
 /**
- * Kazanç uçuşu (docs/23 §3.4, docs/12 §3.5): malzeme / İlham ikonu dünyadaki noktadan yay
- * çizerek HUD'a uçar. Kare kancasıyla ilerler (zamanlayıcı yok); dokunuşu engellemez.
+ * Gain flight (docs/23 §3.4, docs/12 §3.5): the material / Inspiration icon flies in an arc from the world point
+ * to the HUD. Advances with the frame hook (no timers); does not block taps.
  */
 
 interface Flight {
@@ -29,7 +29,7 @@ export class FlyLayer {
     host.append(this.root);
   }
 
-  /** HUD hedefi: üst şeridin başı (yoksa sol üst köşe). */
+  /** HUD target: the start of the top strip (otherwise the top-left corner). */
   private target(): { x: number; y: number } {
     const hostRect = this.host.getBoundingClientRect();
     const hud = this.host.querySelector(".hud-top");
@@ -38,7 +38,7 @@ export class FlyLayer {
     return { x: 44, y: 44 };
   }
 
-  /** `from`: kanvas pikseli. */
+  /** `from`: canvas pixels. */
   launch(iconId: string, from: { x: number; y: number }, count = 1): void {
     const to = this.target();
     for (let i = 0; i < Math.min(count, 5); i++) {
@@ -66,7 +66,7 @@ export class FlyLayer {
       }
       const k = Math.max(0, f.t / f.dur);
       const e = k * k * (3 - 2 * k);
-      // İkinci dereceden yay: kontrol noktası yolun ortasının üstünde.
+      // Quadratic arc: the control point is above the middle of the path.
       const cx = (f.x0 + f.x1) / 2;
       const cy = Math.min(f.y0, f.y1) - 120;
       const x = (1 - e) * (1 - e) * f.x0 + 2 * (1 - e) * e * cx + e * e * f.x1;

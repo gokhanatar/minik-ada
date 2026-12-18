@@ -1,9 +1,9 @@
 import type { Shape, Tone } from "../../icons/shapes";
 
 /**
- * Defter, görev balonu ve kutlama ikonlarının geometrik yedekleri (docs/35 §3.9 grameri,
- * docs/26, docs/27). Sözlüğe (`lexicon.ts`) eklenir; sprite geldiğinde aynı kimlikler sprite'tan
- * çizilir. Etiketler bölüm dosyalarındadır (`locales/tr/ui/{book,world}.json`): girdi etiketi boş.
+ * Geometric fallbacks for the Notebook, quest bubble and celebration icons (docs/35 §3.9 grammar,
+ * docs/26, docs/27). Added to the lexicon (`lexicon.ts`); once the sprite arrives, the same IDs are
+ * drawn from the sprite. Labels live in the section files (`locales/tr/ui/{book,world}.json`): the entry label is empty.
  */
 
 export interface IconDef {
@@ -25,7 +25,7 @@ export const land = (y = 31, tone: Tone = "grass"): Shape[] => [
 ];
 
 export const BOOK_ICONS: readonly IconDef[] = [
-  // Eylem resimleri (görev hedefi türü)
+  // Action pictures (quest goal type)
   icon("icon.obj.place", "drop", [...land(32), blk(24, 20, 14, "coral", { cls: "p-a" })]),
   icon("icon.obj.craft", "nod", [
     { k: "rbox", x: 6, y: 28, w: 36, h: 12, r: 4, tone: "clay", v: 3 },
@@ -104,7 +104,7 @@ export const BOOK_ICONS: readonly IconDef[] = [
     { k: "disc", x: 29, y: 26, d: 4, tone: "ink", flat: true },
   ]),
 
-  // Defter ve görev kartı
+  // Notebook and quest card
   icon("icon.book.pin", "drop", [
     { k: "capsule", x1: 24, y1: 20, x2: 24, y2: 42, t: 4, tone: "inkSoft" },
     { k: "disc", x: 24, y: 14, d: 22, tone: "coral", cls: "p-a" },
@@ -166,7 +166,7 @@ export const BOOK_ICONS: readonly IconDef[] = [
   icon("icon.book.empty", "none", [{ k: "disc", x: 24, y: 24, d: 34, tone: "line", dash: true }, sparkle(24, 24, 14, "pebble")]),
 ];
 
-/** Hedef türü -> eylem ikonu (görev satırında `ref` çizilemezse). */
+/** Goal type -> action icon (when `ref` cannot be drawn in the quest row). */
 const ACTION_ICON: Readonly<Record<string, string>> = {
   place: "icon.obj.place",
   remove_to_storage: "icon.obj.place",
@@ -201,7 +201,7 @@ export function actionIcon(type: string): string {
   return ACTION_ICON[type] ?? "icon.obj.thing";
 }
 
-/** Kimlik önekine göre yedek ikon (küçük resmi olmayan içerik). */
+/** Fallback icon by ID prefix (content without a thumbnail). */
 export function refIcon(ref: string): string {
   const p = ref.split(".")[0] ?? "";
   if (p === "npc") return "icon.obj.npc";

@@ -1,4 +1,4 @@
-// Destek ekle (docs/35 §3.14 #82)
+// Add support (docs/35 §3.14 #82)
 import { accent, clay, part } from "../grammar/motifs.ts";
 import { arrow, capsule, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

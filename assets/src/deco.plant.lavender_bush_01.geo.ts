@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Lavanta çalısı: alçak gri-yeşil tümsek, üstünden yükselen mor başaklar.
+// Lavender bush: low gray-green mound with purple spikes rising from it.
 export default defineRecipe({
   id: "deco.plant.lavender_bush_01",
   kitVer: 1,

@@ -2,9 +2,9 @@ import { decodePayload, encodePayload, type Storage } from "@minik/core";
 import { now, sErr, sOk, UNAVAILABLE, type ServiceResult } from "./result";
 
 /**
- * Analitik (docs/43 §3.6–3.7, plan §7.9). 1.0: cihazdan dışarı hiçbir veri çıkmaz; olaylar
- * `LocalRingAnalytics` ile yerel halka tampona yazılır (5 parça x 1.000 olay). Serbest metin yok:
- * alan değerleri yalnızca tamsayı, mantıksal veya kısa enum/kimlik/kova dizgisidir.
+ * Analytics (docs/43 §3.6–3.7, plan §7.9). 1.0: no data leaves the device; events are written to a local ring
+ * buffer via `LocalRingAnalytics` (5 shards x 1,000 events). No free text: field values are only integers,
+ * booleans, or short enum/ID/bucket strings.
  */
 
 export type FieldValue = number | boolean | string;
@@ -29,7 +29,7 @@ export interface ContextFields {
 export interface AnalyticsEvent {
   seq: number;
   e: string;
-  /** Oturum içi sıra. */
+  /** Order within the session. */
   n: number;
   f: EventFields;
 }
@@ -42,18 +42,18 @@ export interface LocalSummary {
 
 export interface Analytics {
   capabilities(): { local: boolean; upload: boolean; eventStream: boolean };
-  /** Eşzamanlı, O(1), asla fırlatmaz. */
+  /** Synchronous, O(1), never throws. */
   track(name: string, fields?: EventFields): void;
   setContext(ctx: Partial<ContextFields>): void;
   flush(): Promise<void>;
   readLocal(q?: { names?: string[]; sinceSeq?: number; limit?: number }): Promise<ServiceResult<AnalyticsEvent[]>>;
   localSummary(): Promise<ServiceResult<LocalSummary>>;
-  /** Ebeveyn kapısı belirteci zorunlu (docs/43 §3.8). */
+  /** A parent gate token is required (docs/43 §3.8). */
   exportLocal(gate: string): Promise<ServiceResult<{ path: string }>>;
   clearLocal(): Promise<ServiceResult<void>>;
 }
 
-/** `alan_nesne_eylem` (snake_case, en az üç parça). */
+/** `area_object_action` (snake_case, at least three parts). */
 export const EVENT_NAME_RE = /^[a-z][a-z0-9]*(_[a-z0-9]+){2,}$/;
 const FIELD_KEY_RE = /^[a-z][a-z0-9_]{0,31}$/;
 const FIELD_STR_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
@@ -98,8 +98,8 @@ export class NullAnalytics implements Analytics {
 const partPath = (ix: number) => `${RING.dir}/part-${ix}.mpk`;
 
 /**
- * Halka tampon: bellekte en çok 5.000 olay; `flush` değişen parçaları `diag/analytics/` altına
- * yazar (OS yedeğine ve `.minik` dosyasına girmez). Zamanlama (30 sn, arka plan) uygulamadadır.
+ * Ring buffer: at most 5,000 events in memory; `flush` writes changed shards under `diag/analytics/`
+ * (excluded from the OS backup and the `.minik` file). Scheduling (30 s, background) lives in the app.
  */
 export class LocalRingAnalytics implements Analytics {
   private events: AnalyticsEvent[] = [];
@@ -141,7 +141,7 @@ export class LocalRingAnalytics implements Analytics {
     this.context = { ...this.context, ...ctx };
   }
 
-  /** Kalıcı parçaları belleğe alır (açılışta bir kez). */
+  /** Loads the persisted shards into memory (once at launch). */
   async restore(): Promise<void> {
     if (!this.storage) return;
     const all: AnalyticsEvent[] = [];
@@ -152,7 +152,7 @@ export class LocalRingAnalytics implements Analytics {
         const list = decodePayload(r.value);
         if (Array.isArray(list)) all.push(...(list as AnalyticsEvent[]));
       } catch {
-        // Bozuk parça yok sayılır; tanılama verisi oyunu etkilemez.
+        // A corrupt shard is ignored; diagnostics data never affects the game.
       }
     }
     all.sort((a, b) => a.seq - b.seq);

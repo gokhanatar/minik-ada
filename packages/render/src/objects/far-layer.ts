@@ -7,15 +7,15 @@ import { maskRanges } from "./merge";
 import { pickRegionSize, regionOfChunk, MAX_REGIONS } from "./regions";
 
 /**
- * Uzak katman (docs/00 §7.7 "uzak/genel bakış = pişmiş düşük detay, tüm ada <= 36 çizim"):
- * ada nesneleri ve arazi parselleri sadeleştirilmiş parçalar (`setPiece`) olarak bölgelere
- * birleştirilir; bölge sayısı ada büyüklüğünden bağımsız `maxRegions` ile sınırlıdır. Yakında
- * ayrıntılı çizilen parçalar (`setNear`) bölge mesh'inde indeks aralığı dejenere edilerek
- * gizlenir (bölge yeniden kurulmaz, yalnızca indeks tamponu güncellenir).
- * Bölge kurma kare bütçesine yayılır (`update(budgetMs)`).
+ * Far layer (docs/00 §7.7 "far/overview = baked low detail, whole island <= 36 draws"):
+ * island objects and terrain parcels are merged into regions as simplified pieces (`setPiece`); the
+ * region count is capped by `maxRegions`, independent of island size. Pieces drawn in detail nearby
+ * (`setNear`) are hidden by degenerating their index range in the region mesh (the region is not
+ * rebuilt; only the index buffer is updated).
+ * Region building is spread over the frame budget (`update(budgetMs)`).
  */
 
-/** Bir güncellemede en çok kaç bölgenin indeks maskesi yenilenir. */
+/** Max regions whose index mask is refreshed in one update. */
 const MASKS_PER_UPDATE = 6;
 
 interface Piece {
@@ -56,7 +56,7 @@ export class FarLayer {
     private readonly maxRegions = MAX_REGIONS,
   ) {}
 
-  /** Parça ekle/değiştir (`null` siler). `id`: çağıranın benzersiz kimliği; `chunk`: chunk anahtarı. */
+  /** Add/replace a piece (`null` deletes). `id`: the caller's unique ID; `chunk`: chunk key. */
   setPiece(id: number, chunk: number, buf: Buffers | null): void {
     const old = this.pieces.get(id);
     if (!buf || buf.indices.length === 0) {
@@ -70,8 +70,8 @@ export class FarLayer {
   }
 
   /**
-   * Ayrıntılı çizilen (gizlenecek) parçalar. `kind` = kimliğin düşük biti (0 nesne, 1 arazi):
-   * her sahip yalnızca kendi türünün kimliklerini yönetir.
+   * Pieces drawn in detail (to be hidden). `kind` = the low bit of the ID (0 object, 1 terrain):
+   * each owner manages only the IDs of its own kind.
    */
   setNear(next: ReadonlySet<number>, kind: number): void {
     for (const id of next) {
@@ -91,7 +91,7 @@ export class FarLayer {
     for (const r of this.regions.values()) this.refreshEnabled(r);
   }
 
-  /** `kind` verilirse yalnızca o türün parçalarını siler; yoksa hepsini. */
+  /** If `kind` is given, removes only pieces of that kind; otherwise all of them. */
   clear(kind?: number): void {
     if (kind === undefined) {
       for (const r of this.regions.values()) r.mesh?.dispose();
@@ -105,11 +105,11 @@ export class FarLayer {
     for (const id of [...this.near]) if ((id & 1) === kind) this.near.delete(id);
   }
 
-  /** Bölge kurulumunu ve maske güncellemelerini bütçeye yayarak yürütür. */
+  /** Runs region building and mask updates, spread over the budget. */
   update(budgetMs: number): void {
     if (this.chunkSetRev !== this.sizeRev) this.resize();
     const t0 = performance.now();
-    // Maskeler önce: yakın chunk'ın üst üste çizilmesi (çift çizim) en kötü görsel hata.
+    // Masks first: a nearby chunk drawn twice (double draw) is the worst visual bug.
     let masks = 0;
     for (const r of this.regions.values()) {
       if (!r.maskDirty || r.dirty) continue;
@@ -125,7 +125,7 @@ export class FarLayer {
     }
   }
 
-  /** Bekleyen (kurulmamış) bölge sayısı. */
+  /** Number of pending (unbuilt) regions. */
   get dirtyCount(): number {
     let n = 0;
     for (const r of this.regions.values()) if (r.dirty) n++;
@@ -150,7 +150,7 @@ export class FarLayer {
     this.clear();
   }
 
-  // ---- iç ----
+  // ---- internals ----
 
   private touch(chunk: number, id: number, chunkSetChanged: boolean): void {
     if (chunkSetChanged) this.chunkSetRev++;
@@ -168,14 +168,14 @@ export class FarLayer {
     if (r) r.maskDirty = true;
   }
 
-  /** Dolu chunk kümesine göre bölge boyutunu yeniden seç; boyut değiştiyse tüm bölgeleri baştan kur. */
+  /** Re-picks the region size from the occupied chunk set; if the size changed, rebuilds all regions from scratch. */
   private resize(): void {
     this.sizeRev = this.chunkSetRev;
     const size = pickRegionSize(new Set([...this.pieces.values()].map((p) => p.chunk)), this.maxRegions);
     const same = size === this.size && this.regions.size > 0;
     this.size = size;
     if (same) {
-      // Boyut aynı: yalnızca yeni/eksik bölgeler.
+      // Same size: only new/missing regions.
       for (const [id, p] of this.pieces) {
         const r = this.ensureRegion(regionOfChunk(p.chunk, size));
         if (!r.members.has(id)) {
@@ -242,7 +242,7 @@ export class FarLayer {
     this.refreshEnabled(r);
   }
 
-  /** Bölgenin tüm parçaları ayrıntılı çiziliyorsa bölge hiç çizilmez (boş çizim çağrısı yok). */
+  /** If all pieces of a region are drawn in detail, the region is not drawn at all (no empty draw call). */
   private refreshEnabled(r: Region): void {
     if (!r.mesh) return;
     let all = r.members.size > 0;

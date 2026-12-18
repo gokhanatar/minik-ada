@@ -6,12 +6,12 @@ import { allRows, bodyHash, FORMAT_VER } from "./body";
 import { decodePlanCode } from "./codec";
 
 /**
- * Plan içe aktarma doğrulaması (docs/14 §3.18.3, docs/30 §3.6). Sıra sabittir, ilk hatada durur,
- * kısmi yazma yoktur: taşıyıcı sınırı -> önek/sürüm -> CRC -> açma tavanı -> MessagePack
- * sınırları -> şema -> sürümler -> aralık -> varlık çözümü (aynı sürüm -> remap -> miras mesh ->
- * yer tutucu; hiçbir varlık "bilinmiyor" diye planı düşürmez) -> mutlak tavanlar -> yapı ->
- * ad süzgeci (geçmezse ad düşer, amblem kalır) -> özet -> "bu sende var" -> yuva.
- * Destek grafı kurulumda (creation.fromPlan) yeniden hesaplanır; yetimli plan taslak olarak açılır.
+ * Blueprint import validation (docs/14 §3.18.3, docs/30 §3.6). The order is fixed, it stops at the first error,
+ * no partial writes: carrier limit -> prefix/version -> CRC -> inflate cap -> MessagePack
+ * limits -> schema -> versions -> range -> asset resolution (same version -> remap -> legacy mesh ->
+ * placeholder; no asset drops the blueprint for being "unknown") -> absolute caps -> structure ->
+ * name filter (if it fails the name is dropped, the emblem stays) -> hash -> "you already have this" -> slot.
+ * The support graph is recomputed on build (creation.fromPlan); a blueprint with orphans opens as a draft.
  */
 
 export const PLAN_SLOTS = 200;
@@ -40,7 +40,7 @@ function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Yapı: indeksler, modül sırası, derinlik, açılmış ve hareketli sayısı. */
+/** Structure: indices, module order, depth, inflated and moving counts. */
 export function bodyStructure(body: PlanBody): Reject | { flat: number; moving: number; depth: number } {
   const [, , , , assets, parts, modules, edges, drawings] = body;
   const stats: Array<{ flat: number; moving: number; depth: number }> = [];
@@ -93,7 +93,7 @@ interface RemapDef {
   remapTo?: { id: string; transform?: { offset?: number[]; yawAdd?: number; scaleQ?: number[] } };
 }
 
-/** Varlık çözümü (plan §4.9, docs/14 §3.19): remap zinciri en çok 4 adım. */
+/** Asset resolution (plan §4.9, docs/14 §3.19): remap chain of at most 4 steps. */
 export function resolveAsset(content: ContentLookup, id: string, ver: number): Resolved {
   const out: Resolved = { id, ver, status: "ok", offset: [0, 0, 0], yawAdd: 0 };
   let def = content.get<RemapDef>(id);
@@ -142,7 +142,7 @@ function remapRows(rows: readonly PlanPartRow[], resolved: readonly Resolved[]):
   return { rows: out, legacy };
 }
 
-/** Metin kodu -> doğrulanmış, varlıkları çözülmüş gövde. */
+/** Text code -> validated body with resolved assets. */
 export function importPlan(root: SaveRoot, content: ContentLookup, code: string, filterName: (name: string) => string | null): ImportResult | Reject {
   const dec = decodePlanCode(code);
   if (!dec.ok) return reject(dec.code, ...(dec.detail ? [dec.detail] : []));
@@ -182,7 +182,7 @@ export function importPlan(root: SaveRoot, content: ContentLookup, code: string,
   return { body, hash: bodyHash(body), legacy, nameDropped };
 }
 
-/** Kurmak için eksik tarifler (docs/14 §3.18.3): bedelsiz temel parçalar her zaman açıktır. */
+/** Recipes missing for building (docs/14 §3.18.3): free basic parts are always unlocked. */
 export function missingRecipes(root: SaveRoot, content: ContentLookup, body: PlanBody): string[] {
   const missing = new Set<string>();
   const owned = new Set(root.inventory.recipes);

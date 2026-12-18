@@ -78,7 +78,7 @@ describe("arazi komutları", () => {
     expect(none.ok === false && none.code).toBe("TERRAIN_NO_CHANGE");
     expect(none.ok === false && none.reasons).toContain("TERRAIN_OUTSIDE");
     expect(s.getState()).toBe(st);
-    expect(run(s, "terrain.paint", { cells: [[7, 7]], layer: "base", paint: 3 }).ok).toBe(false); // değişiklik yok
+    expect(run(s, "terrain.paint", { cells: [[7, 7]], layer: "base", paint: 3 }).ok).toBe(false); // no change
     expect(run(s, "terrain.paint", { cells: [[0, 0]], layer: "base", paint: 8 }).ok).toBe(false); // bilinmeyen boya
   });
 
@@ -91,13 +91,13 @@ describe("arazi komutları", () => {
     expect(top.ok === false && top.reasons).toContain("TERRAIN_RANGE");
     run(s, "terrain.setLevel", { cells: [[0, 0]], delta: -1 });
     expect(lvl(s, 0, 0)).toBe(2);
-    // Aynı hücre darbede iki kez geçse de bir kez değişir.
+    // Even if the same cell appears twice in a stroke, it changes once.
     run(s, "terrain.setLevel", { cells: [[5, 5], [5, 5], [5, 5]], delta: 1 });
     expect(lvl(s, 5, 5)).toBe(1);
-    // Yükseklik aracı 0'ın altına inmez.
+    // The height tool does not go below 0.
     const low = run(s, "terrain.setLevel", { cells: [[-3, -3]], delta: -1 });
     expect(low.ok === false && low.reasons).toContain("TERRAIN_RANGE");
-    // Su yalnızca seviye 0 hücreden.
+    // Water only from a level 0 cell.
     expect(run(s, "terrain.setLevel", { cells: [[-3, -3], [1, 1]], level: -1 }).ok).toBe(true);
     expect(lvl(s, -3, -3)).toBe(-1);
     expect(lvl(s, 1, 1)).toBe(3);
@@ -147,7 +147,7 @@ describe("arazi komutları", () => {
 describe("nesne altındaki hücre korunur", () => {
   it("ayak izi hücreleri değişmez (T3), kalan hücreler uygulanır", () => {
     const s = newStore();
-    expect(place(s, "deco.test.box_01", 8, 8).ok).toBe(true); // hücre (0,0)
+    expect(place(s, "deco.test.box_01", 8, 8).ok).toBe(true); // cell (0,0)
     const r = run(s, "terrain.setLevel", { cells: rect(0, 0, 1, 0), delta: 1 });
     expect(r.ok).toBe(true);
     expect(lvl(s, 0, 0)).toBe(0);
@@ -156,7 +156,7 @@ describe("nesne altındaki hücre korunur", () => {
     expect(only.ok === false && only.reasons).toEqual(["TERRAIN_SPLITS_OBJECT"]);
     const water = run(s, "terrain.setLevel", { cells: [[0, 0]], level: -1 });
     expect(water.ok === false && water.reasons).toEqual(["TERRAIN_WATER_UNDER_OBJECT"]);
-    // Boya nesne altında serbesttir.
+    // Paint is free under objects.
     expect(run(s, "terrain.paint", { cells: [[0, 0]], layer: "base", paint: 4 }).ok).toBe(true);
   });
 
@@ -170,7 +170,7 @@ describe("nesne altındaki hücre korunur", () => {
   it("su kurallı nesne su hücresinde durur ve hücreyi korur", () => {
     const s = newStore();
     run(s, "terrain.setLevel", { cells: [[3, 3]], level: -1 });
-    expect(place(s, "deco.test.raft_01", 3 * 16 + 8, 3 * 16 + 8, 0).ok).toBe(false); // su yüzeyi -4
+    expect(place(s, "deco.test.raft_01", 3 * 16 + 8, 3 * 16 + 8, 0).ok).toBe(false); // water surface -4
     expect(place(s, "deco.test.raft_01", 3 * 16 + 8, 3 * 16 + 8, -4).ok).toBe(true);
     expect(run(s, "terrain.setLevel", { cells: [[3, 3]], level: 0 }).ok).toBe(false);
   });
@@ -219,13 +219,13 @@ describe("rampa ve komşu fark kuralı", () => {
     run(s, "terrain.setRamp", { cell: [0, 0], dir: RAMP_E });
     const p = place(s, "deco.test.box_01", 8, 8);
     expect(p.ok === false && p.reasons).toContain("TERRAIN_SLOPE");
-    expect(place(s, "deco.test.box_01", 8, 24).ok).toBe(true); // hücre (0,1)
+    expect(place(s, "deco.test.box_01", 8, 24).ok).toBe(true); // cell (0,1)
     const r = run(s, "terrain.setRamp", { cell: [0, 1], dir: RAMP_E });
     expect(r.ok === false && r.reasons).toEqual(["TERRAIN_SLOPE"]);
   });
 });
 
-/** Değişmezler: imkânsız geometri yok, nesneler düz zeminde, kayıt kanonik. */
+/** Invariants: no impossible geometry, objects on flat ground, canonical save. */
 function checkInvariants(root: SaveRoot): string[] {
   const bad: string[] = [];
   const island = root.islands[0]!;
@@ -331,12 +331,12 @@ describe("yol bulma kancası (docs/17 §3.7)", () => {
     const s = newStore();
     const nav = buildIslandNav(s.getRoot(), content);
     expect(findPath(nav.grid, [-4, 0], [3, 0])).not.toBeNull();
-    // x = 0 sütununu yükselt: duvar.
+    // Raise the x = 0 column: a wall.
     run(s, "terrain.setLevel", { cells: rect(0, -8, 0, 7), level: 1 });
     refreshIslandNav(nav, s.getRoot(), content);
     expect(findPath(nav.grid, [-4, 0], [3, 0])).toBeNull();
     expect(reachable(nav.grid, [-4, 0], [0, 0])).toBe(false);
-    // Batıdan çıkan rampa (-1,0) -> (0,0); doğu inişinde (1,0) batıya çıkan rampa.
+    // Ramp rising toward the west (-1,0) -> (0,0); on the east descent, (1,0) is a ramp rising to the west.
     run(s, "terrain.setRamp", { cell: [-1, 0], dir: RAMP_E });
     run(s, "terrain.setRamp", { cell: [1, 0], dir: RAMP_W });
     refreshIslandNav(nav, s.getRoot(), content);

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Saçaklı kilim: düz zemin, ortada boyuna şerit, iki ucunda dalgalı açık renk saçak.
+// Fringed kilim: plain base, lengthwise stripe in the middle, wavy light-colored fringe at both ends.
 export default defineRecipe({
   id: "deco.rug.fringe_kilim_01",
   kitVer: 1,

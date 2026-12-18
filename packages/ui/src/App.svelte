@@ -15,13 +15,13 @@
     model: UiModel;
   }
   let { model }: Props = $props();
-  // Model kabuk ömrü boyunca sabittir (mountUi bir kez kurar).
+  // The model is fixed for the lifetime of the shell (mountUi sets it up once).
   // svelte-ignore state_referenced_locally
   const m = model;
   provideModel(m);
 
-  // Her düğme dokunuşu ses verir; uykudaki (aria-disabled) düğme "olmadı" sesi ve kısa sallanma ile yanıtlar
-  // (dokununca hiçbir şey olmayan düğme kalmasın).
+  // Every button tap makes a sound; a sleeping (aria-disabled) button answers with the "nope" sound and a short shake
+  // (so no button does nothing when tapped).
   function tapFeedback(e: MouseEvent) {
     const b = (e.target as Element | null)?.closest?.("button");
     if (!b) return;
@@ -38,7 +38,7 @@
   );
 </script>
 
-<!-- Kanvas üstü kabuk (docs/46 §3.1): yalnız düğmeler dokunma alır, gerisi dünyaya geçer. -->
+<!-- Shell over the canvas (docs/46 §3.1): only buttons take touches; everything else passes through to the world. -->
 <div
   class="minik-ui"
   class:rm={m.reducedMotion}
@@ -64,7 +64,7 @@
       <PlaceDock />
     {/if}
   </div>
-  <!-- Panel + kaplama katmanları (docs/66 İP-00): panels/registry'deki bileşenler. -->
+  <!-- Panel + overlay layers (docs/66 İP-00): the components in panels/registry. -->
   <PanelHost />
   <EconomyBubble />
 </div>
@@ -90,7 +90,7 @@
     flex-direction: column;
     justify-content: space-between;
     box-sizing: border-box;
-    /* Güvenli alan fiziksel kenarlardır (çentik, ana ekran çubuğu); içerik mantıksal özelliklerle akar. */
+    /* The safe area uses physical edges (notch, home indicator); content flows with logical properties. */
     padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     pointer-events: none;
     color: var(--ink);
@@ -129,7 +129,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    /* 12 dp: sikke çipi sıçrarken/yazı tipi yüklenirken birkaç dp büyüse de komşu hedefle aralık >= 8 dp kalır. */
+    /* 12 dp: even if the coin chip grows a few dp while bouncing/while the font loads, the gap to the neighboring target stays >= 8 dp. */
     gap: 12px;
     min-block-size: 0;
   }
@@ -140,10 +140,10 @@
     min-block-size: 0;
   }
 
-  /* --- Ortak düğme ve ikon stilleri (docs/35 §3.15) --- */
+  /* --- Shared button and icon styles (docs/35 §3.15) --- */
   .minik-ui :global(.mi-btn) {
-    /* Tek sütunlu ızgara: genişlik = fit-content(taban + 24 dp x metin ölçeği). Etiket bu genişliğe sığınca satır kırar; en uzun SÖZCÜK
-       sığmazsa düğme o sözcüğe kadar genişler (min-content), sözcük ortadan bölünmez ("yönlendirm|e" hatası). */
+    /* Single-column grid: width = fit-content(base + 24 dp x text scale). The label wraps once it fits this width; if the longest
+       WORD does not fit, the button widens up to that word (min-content), and the word is never split ("yönlendirm|e" bug). */
     display: inline-grid;
     grid-template-columns: fit-content(calc(var(--btn) + 24px * var(--ts, 1)));
     justify-items: center;
@@ -169,13 +169,13 @@
     box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     transition: transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
   }
-  /* Yuvarlak düğme etiketi: `break-word` (anywhere DEĞİL) -> min-content en uzun sözcüktür; düğme sözcüğe kadar genişler, sözcük bölünmez.
-     Üst sınır 45vw: absürt uzun sözcük (pseudo-long) ekranı doldurmasın; yalnız o zaman sözcük içinden kırılır. */
+  /* Round button label: `break-word` (NOT anywhere) -> min-content is the longest word; the button widens up to the word and the
+     word is not split. Upper bound 45vw: an absurdly long word (pseudo-long) must not fill the screen; only then does it break inside a word. */
   .minik-ui :global(.mi-btn:not(.tile) .mi-label) {
     max-inline-size: min(100%, 45vw);
     overflow-wrap: break-word;
   }
-  /* Karo (alt çubuk): taban + ikon + etiket tek 64 dp kutuda; ikon altı etiket kutuyu uzatmaz (HUD alan bütçesi, docs/66 İP-24). */
+  /* Tile (bottom bar): base + icon + label in a single 64 dp box; the label under the icon does not stretch the box (HUD area budget, docs/66 İP-24). */
   .minik-ui :global(.mi-btn.tile) {
     display: inline-flex;
     flex-direction: column;
@@ -248,7 +248,7 @@
     transform: rotate(4deg);
   }
   .minik-ui :global(.mi-label) {
-    /* Satır sınırı yok: uzun/büyük metin kesilmez, kap büyür (taşma kapısı: kesilen etiket bulgudur). */
+    /* No line limit: long/large text is not truncated, the container grows (overflow gate: a truncated label is a finding). */
     display: block;
     max-inline-size: 100%;
     font-family: var(--font-body, system-ui, sans-serif);
@@ -259,7 +259,7 @@
     color: var(--ink);
     text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper);
   }
-  /* "Etiketleri göster" kapalı: yer korunur, ikon yerinden oynamaz (docs/44 §3.1). Boş paket: satır çöker. */
+  /* "Show labels" off: the space is preserved and the icon does not shift (docs/44 §3.1). Empty pack: the row collapses. */
   .minik-ui :global(.mi-label.hidden) {
     visibility: hidden;
   }
@@ -290,7 +290,7 @@
     transform-box: fill-box;
     transform-origin: center;
   }
-  /* Yön bildiren ikonlar RTL'de aynalanır (docs/45 §3.9). */
+  /* Directional icons are mirrored in RTL (docs/45 §3.9). */
   .minik-ui[dir="rtl"] :global(.mi-mirror > .mi-svg) {
     transform: scaleX(-1);
   }
@@ -305,7 +305,7 @@
     animation: none;
   }
 
-  /* --- act animasyonları (docs/35 §3.11): <= 600 ms, girdi bloke edilmez --- */
+  /* --- act animations (docs/35 §3.11): <= 600 ms, input is not blocked --- */
   .minik-ui :global(.mi-act.mi-anim-pop > .mi-svg),
   .minik-ui :global(.mi-act.mi-anim-none > .mi-svg) {
     animation: mi-a-pop 360ms cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -358,7 +358,7 @@
   .minik-ui :global(.mi-act.mi-anim-bob .p-c) {
     animation-delay: 160ms;
   }
-  /* Azaltılmış hareket: hareket yerine iki kare arası çapraz geçiş. */
+  /* Reduced motion: a cross-fade between two frames instead of motion. */
   .minik-ui.rm :global(.mi-act > .mi-svg),
   .minik-ui.rm :global(.mi-act .p-a),
   .minik-ui.rm :global(.mi-act .p-b),
@@ -366,7 +366,7 @@
     animation: mi-a-fade 300ms ease-out !important;
   }
 
-  /* --- Durum piktogramı döngüleri (docs/35 §3.12; 1.2-2.0 sn) --- */
+  /* --- Status pictogram cycles (docs/35 §3.12; 1.2-2.0 s) --- */
   .minik-ui :global(.mi-loop-valid .p-a) {
     animation: mi-l-settle 1.4s ease-in-out infinite;
   }
@@ -421,7 +421,7 @@
   .minik-ui :global(.mi-loop-unsupported .p-b) {
     animation: mi-l-tremble 0.8s ease-in-out infinite;
   }
-  /* Azaltılmış hareket: 2 kare, 1 sn aralıkla (docs/44 §3.7). */
+  /* Reduced motion: 2 frames, 1 s apart (docs/44 §3.7). */
   .minik-ui.rm :global(.mi-loop *) {
     animation-timing-function: steps(2, jump-none) !important;
     animation-duration: 2s !important;

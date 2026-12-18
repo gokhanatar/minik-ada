@@ -1,10 +1,10 @@
 import type { HelpWay } from "@minik/ui";
 
 /**
- * "Nereden bulunur" (kaynak -> yol listesi): saf mantık, içerik tanımlarından türer (docs/23, docs/24).
- * Ham malzeme -> toplama noktası olan dekor/bina; işlenmiş malzeme -> tarifi yapan istasyon;
- * Sikke ve İlham -> NPC isteği, Pazar, görev/koleksiyon ödülü, etkinlik, aktivite. UI paketi
- * içerik kimliği bilmez: yalnızca bu çıktı (`HelpWay[]`) ona gider.
+ * "Where to find it" (resource -> list of ways): pure logic, derived from content definitions (docs/23, docs/24).
+ * Raw material -> decor/building with a gather point; processed material -> station that makes the recipe;
+ * Coins and Inspiration -> NPC request, Market, quest/collection reward, event, activity. The UI package
+ * knows no content IDs: only this output (`HelpWay[]`) reaches it.
  */
 
 export interface ContentLike {
@@ -12,7 +12,7 @@ export interface ContentLike {
   withPrefix(prefix: string): string[];
 }
 
-/** `has(defId)`: tanım adada (nesne ya da kurulu bina) var mı. */
+/** `has(defId)`: whether the definition is on the island (an object or a built building). */
 export interface WaysEnv {
   content: ContentLike;
   has(defId: string): boolean;
@@ -81,7 +81,7 @@ function craftSources(env: WaysEnv, res: string): HelpWay[] {
   return sortHere(out).slice(0, MAX_PER_KIND);
 }
 
-/** Bir para biriminin ödül olarak geldiği görev türleri (günlük / keşif / etkinlik / diğer). */
+/** Quest types where a currency comes as a reward (daily / discovery / event / other). */
 function questWays(env: WaysEnv, cur: string): HelpWay[] {
   const groups = new Map<string, HelpWay>();
   for (const id of env.content.withPrefix("qst")) {
@@ -101,7 +101,7 @@ function npcWay(env: WaysEnv, cur: string): HelpWay | null {
   for (const id of env.content.withPrefix("npc")) {
     const n = env.content.get<Def>(id);
     if (!n) continue;
-    // Sikke isteklerin standart ödülüdür; diğer paralar yalnızca öykü ödülünde geçerse sayılır.
+    // Coins are the standard reward for requests; other currencies count only if they appear in a story reward.
     if (n.requests?.length && cur.startsWith("cur.soft.")) paying = true;
     if (n.story?.some((s) => grantsCurrency(s.rewards, cur))) paying = true;
   }
@@ -126,7 +126,7 @@ function eventWay(env: WaysEnv): HelpWay | null {
   return env.content.withPrefix("evt").length ? { kind: "event" } : null;
 }
 
-/** Oyuncuya açık etkinlik noktası (gather dışı) olan bina/dekorlar: İlham verir. */
+/** Buildings/decor with an activity point open to the player (other than gather): they give Inspiration. */
 function activityWays(env: WaysEnv): HelpWay[] {
   const out: HelpWay[] = [];
   for (const id of env.content.withPrefix("bld")) {
@@ -158,7 +158,7 @@ function anyCraft(env: WaysEnv): HelpWay | null {
   return sortHere(all)[0] ?? null;
 }
 
-/** Para birimi mi (kaynak değil). */
+/** Whether it is a currency (not a resource). */
 export const isCurrency = (id: string): boolean => id.startsWith("cur.");
 
 export function waysFor(env: WaysEnv, id: string): HelpWay[] {
@@ -170,7 +170,7 @@ export function waysFor(env: WaysEnv, id: string): HelpWay[] {
   const out: HelpWay[] = [];
   const add = (w: HelpWay | null | undefined) => w && out.push(w);
   if (def?.role === "unlock") {
-    // İlham: etkinlik noktalarında etkinlik yapmak, günlük görevler, öykü/etkinlik ödülleri.
+    // Inspiration: doing activities at activity points, daily quests, story/event rewards.
     out.push(...activityWays(env));
     out.push(...quests.filter((w) => w.kind === "daily"));
     add(npcWay(env, id));
@@ -187,7 +187,7 @@ export function waysFor(env: WaysEnv, id: string): HelpWay[] {
     out.push(...quests.filter((w) => w.kind === "explore"));
     out.push(...quests.filter((w) => w.kind === "event"));
     add(eventWay(env));
-    // Toplayıp işleyerek de Sikke: toplama noktası ve zanaat (ürünler Pazar'da satılır).
+    // Coins also by gathering and processing: gather point and crafting (products sell at the Market).
     add(anyGather(env));
     add(anyCraft(env));
     return dedupe(out);

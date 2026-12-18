@@ -1,9 +1,9 @@
 import { STROKE_MAX, TERRAIN_UNLOCK, type Command } from "@minik/core";
 
 /**
- * Arazi fırçası (docs/17 §3.6): saf yardımcılar. Fırça boyutu 1, 3x3, 5x5 (köşeleri
- * yuvarlatılmış); darbe hücreleri tekilleşir ve en çok 256 hücreyle sınırlıdır. Darbe bitince
- * araç türüne göre TEK `terrain.*` komutu üretilir (tek geri al adımı).
+ * Terrain brush (docs/17 §3.6): pure helpers. Brush sizes 1, 3x3, 5x5 (with rounded
+ * corners); stroke cells are deduplicated and capped at 256 cells. When the stroke ends,
+ * a SINGLE `terrain.*` command is produced per tool kind (a single undo step).
  */
 
 export type ToolId = "paint" | "path" | "erase" | "raise" | "lower" | "flatten" | "water" | "land";
@@ -22,14 +22,14 @@ export const TOOL_ICON: Readonly<Record<ToolId, string>> = {
   land: "icon.terrain.land",
 };
 
-/** Araç kapıları (AS): boya 9, yükseklik 14, su 16 (core `TERRAIN_UNLOCK` ile aynı). */
+/** Tool gates (AS): paint 9, height 14, water 16 (same as core `TERRAIN_UNLOCK`). */
 export function toolNeed(t: ToolId): number {
   if (t === "paint" || t === "path" || t === "erase") return TERRAIN_UNLOCK.paint;
   if (t === "water" || t === "land") return TERRAIN_UNLOCK.water;
   return TERRAIN_UNLOCK.height;
 }
 
-/** Su fırçası en çok 3x3; düzle en az 3x3 (docs/17 §3.6 tablosu). */
+/** Water brush at most 3x3; flatten at least 3x3 (docs/17 §3.6 table). */
 export function sizesFor(t: ToolId): readonly number[] {
   if (t === "water" || t === "land") return [1, 3];
   if (t === "flatten") return [3, 5];
@@ -41,7 +41,7 @@ export function clampSize(t: ToolId, size: number): number {
   return s.includes(size) ? size : s.reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
 }
 
-/** Merkez hücre etrafındaki fırça hücreleri; 5x5'te dört köşe çıkar. */
+/** Brush cells around the center cell; at 5x5 the four corners are dropped. */
 export function brushCells(cx: number, cz: number, size: number): Array<[number, number]> {
   const r = Math.floor(size / 2);
   const out: Array<[number, number]> = [];
@@ -54,7 +54,7 @@ export function brushCells(cx: number, cz: number, size: number): Array<[number,
   return out;
 }
 
-/** İki merkez arasını hücre hücre doldurur (hızlı sürüklemede boşluk kalmasın). */
+/** Fills in cell by cell between two centers (so fast drags leave no gaps). */
 export function lineCells(ax: number, az: number, bx: number, bz: number): Array<[number, number]> {
   const n = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
   const out: Array<[number, number]> = [];
@@ -65,7 +65,7 @@ export function lineCells(ax: number, az: number, bx: number, bz: number): Array
   return out;
 }
 
-/** Darbe: tekil hücreler, sınır aşılınca `full`. */
+/** Stroke: unique cells, `full` once the limit is exceeded. */
 export class Stroke {
   private readonly map = new Map<string, [number, number]>();
   full = false;
@@ -100,8 +100,8 @@ export class Stroke {
 }
 
 /**
- * Darbenin komutu. `firstLevel`: düzle aracı darbenin ilk hücresinin seviyesine eşitler.
- * Hücre yoksa null.
+ * The stroke's command. `firstLevel`: the flatten tool levels to the height of the stroke's first cell.
+ * null if there are no cells.
  */
 export function strokeCommand(tool: ToolId, cells: Array<[number, number]>, opts: { paint: number; firstLevel: number; island?: number }): Command | null {
   if (cells.length === 0) return null;
@@ -127,7 +127,7 @@ export function strokeCommand(tool: ToolId, cells: Array<[number, number]>, opts
   }
 }
 
-/** Atlanan hücre listelerinden baskın neden (en çok hücre). */
+/** Dominant reason among the skipped cell lists (most cells). */
 export function dominantSkip(skipped: unknown): string | null {
   if (!Array.isArray(skipped)) return null;
   let best: string | null = null;
@@ -144,13 +144,13 @@ export function dominantSkip(skipped: unknown): string | null {
   return best;
 }
 
-/** Reddin nedeni: `TERRAIN_NO_CHANGE` ise atlanan kodlardan ilki, değilse kodun kendisi. */
+/** Rejection reason: if `TERRAIN_NO_CHANGE`, the first of the skipped codes, otherwise the code itself. */
 export function rejectSkip(code: string, reasons: readonly string[]): string {
   if (code === "TERRAIN_NO_CHANGE") return reasons[0] ?? "TERRAIN_RANGE";
   return code;
 }
 
-/** Ekran ışınını araziyle kesiştirir (adımlı yürüyüş; `height` hücre üst yüzeyi, m). */
+/** Intersects the screen ray with the terrain (stepped march; `height` is the cell top surface, m). */
 export function rayGround(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, height: (x: number, z: number) => number, maxY = 3, minY = -0.6): { x: number; z: number } | null {
   if (d.y > -1e-4) return null;
   let t = Math.max(0, (maxY - o.y) / d.y);

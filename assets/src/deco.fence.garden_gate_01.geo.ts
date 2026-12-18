@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ahşap bahçe kapısı (1 kenar): tahta çitle aynı beyaz kazıklar, iki kuşak, çapraz destek ve mandal.
+// Wooden garden gate (1 edge): the same white pickets as the wooden fence, two rails, a diagonal brace and a latch.
 export default defineRecipe({
   id: "deco.fence.garden_gate_01",
   kitVer: 1,

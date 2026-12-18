@@ -25,13 +25,13 @@ import {
 
 const ID = "bld.knowledge.observatory_01";
 
-/** Az dilimli yuvarlak gövde (kasnak, kule, kaide); taban pos.y'de. */
+/** Low-segment round body (drum, tower, plinth); base at pos.y. */
 function drum(g: BuildCtx, r: number, h: number, c: C, pos: Vec3, segs = 10): Mesh {
   const m = g.lathe([[0, 0], { p: [r, 0], r: g.P1 }, { p: [r, h], r: g.P1 }, [0, h]], { segments: g.detail === 0 ? segs : Math.max(5, Math.round(segs / 2)) });
   return g.stand(g.paint(m, c), pos);
 }
 
-/** Sabit dilimli yay düğümleri. */
+/** Fixed-segment arc nodes. */
 function arcN(g: BuildCtx, c: Vec2, r: number, a0: number, a1: number, segs: number): PNode[] {
   const n = g.detail === 0 ? segs : Math.max(2, Math.ceil(segs / 2));
   const out: PNode[] = [];
@@ -43,7 +43,7 @@ function arcN(g: BuildCtx, c: Vec2, r: number, a0: number, a1: number, segs: num
   return out;
 }
 
-/** a -> b boyunca kesik koni boru (dürbün gövdesi, ışık huzmesi). */
+/** Truncated-cone tube along a -> b (telescope body, light beam). */
 function tube(g: BuildCtx, a: Vec3, b: Vec3, rA: number, rB: number, c: C, bevel?: number): Mesh {
   const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const len = Math.hypot(d[0], d[1], d[2]);
@@ -53,16 +53,16 @@ function tube(g: BuildCtx, a: Vec3, b: Vec3, rA: number, rB: number, c: C, bevel
   return g.at(m, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [pitch, yaw, 0]);
 }
 
-/** Kubbe yarığı: kubbe yüzeyinde önden tepeye uzanan koyu şerit. center: kubbe taban merkezi. */
+/** Dome slit: dark strip on the dome surface running from the front to the top. center: dome base center. */
 function slit(g: BuildCtx, R: number, w: number, c: C, center: Vec3, a0 = 18, a1 = 96): Mesh {
-  // uç düğümler köşe (normalsiz) kalır; yan yüzler keskin
+  // end nodes stay as corners (no normals); the side faces are sharp
   const sharp = (q: PNode[]): PNode[] => q.map((n, i) => (i === 0 || i === q.length - 1) && typeof n === "object" && "p" in n ? n.p : n);
   const outline: PNode[] = [...sharp(arcN(g, [0, 0], R + 0.035, a0, a1, 6)), ...sharp(arcN(g, [0, 0], R - 0.12, a1, a0, 6))];
   const m = g.rotate(g.paint(g.extrude(outline, w, { bevel: g.P1 }), c), [0, -90, 0]);
   return g.at(m, center);
 }
 
-/** Bahçe dürbünü: üç ayak, göbek, eğik pirinç gövde. pos: ayak tabanı; dürbün -z yönüne, yukarı bakar. */
+/** Garden telescope: tripod, hub, tilted brass tube. pos: tripod base; the telescope points toward -z and upward. */
 function telescope(g: BuildCtx, brass: C, leg: C, dark: C, pos: Vec3, s = 1, yaw = 0): Mesh {
   const hub = 1.0 * s;
   const legs = g.lod(1)
@@ -80,7 +80,7 @@ function telescope(g: BuildCtx, brass: C, leg: C, dark: C, pos: Vec3, s = 1, yaw
   return g.at(m, pos, [0, yaw, 0]);
 }
 
-/** Yıldız haritası masası: eğik tabla, üstünde lavanta harita ve pirinç pergel. */
+/** Star chart table: tilted top with a lavender chart and brass compasses on it. */
 function chartDesk(g: BuildCtx, wood: C, chart: C, brass: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -91,7 +91,7 @@ function chartDesk(g: BuildCtx, wood: C, chart: C, brass: C, pos: Vec3): Mesh {
   );
 }
 
-/** Rüzgâr gülü direği: ince direk, dört kollu yön haçı, ok kanat, fincanlı rüzgârölçer. pos: taban. */
+/** Weathervane post: thin post, four-armed direction cross, arrow vane, cup anemometer. pos: base. */
 function windMast(g: BuildCtx, h: number, iron: C, vane: C, cup: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const t = y + h;
@@ -107,9 +107,10 @@ function windMast(g: BuildCtx, h: number, iron: C, vane: C, cup: C, pos: Vec3): 
   );
 }
 
-// Gözlemevi (docs/11 §3.7): L1 taş platform üstünde teleskop -> L2 küçük kubbe -> L3 döner kubbe,
-// yarık açıklık, yarıktan çıkan dürbün -> L4 A yarım küre planetaryum / B rüzgâr güllü, balonlu hava
-// istasyonu -> L5 çift kubbe, gece ışık huzmesi. Ana yapı sol arkada; sağ yan kanatlara kalır.
+// Observatory (docs/11 §3.7): L1 telescope on a stone platform -> L2 small dome -> L3 rotating dome
+// with a slit opening and a telescope poking out -> L4 A hemispherical planetarium / B weather
+// station with a weathervane and balloon -> L5 twin domes, night light beam. The main structure is
+// at back left; the right side is left for the wings.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -139,12 +140,12 @@ export default defineRecipe({
     const fine = g.lod(1);
     const parts: Part[] = [];
     const pts: Pt[] = [];
-    // ana yapı merkezi (sol arka)
+    // main structure center (back left)
     const mx = -0.5, mz = -0.55;
     let path: Part;
 
     if (L === 1) {
-      // taş platform, ön basamak, ortada taş ayaklı büyük teleskop; yanda harita sehpası
+      // stone platform, front step, large telescope on a stone base in the middle; chart stand beside it
       const ph = 0.34;
       parts.push(
         drum(g, 0.9, ph, stone2, [mx, Y0, mz], 12),
@@ -154,7 +155,7 @@ export default defineRecipe({
         tube(g, [mx, Y0 + ph + 0.85, mz + 0.35], [mx + 0.15, Y0 + ph + 1.85, mz - 0.55], 0.12, 0.2, brass, g.P1),
         ball(g, 0.12, iron, [mx, Y0 + ph + 0.78, mz + 0.05]),
         tube(g, [mx, Y0 + ph + 0.74, mz + 0.34], [mx, Y0 + ph + 0.62, mz + 0.48], 0.05, 0.05, iron, g.P1 / 2 + 0.02),
-        // halka korkuluk: dört kısa taş babası, üstlerinde pirinç top
+        // ring railing: four short stone bollards with brass balls on top
         ...[45, 135, 225, 315].map((a) => {
           const t = (a * Math.PI) / 180;
           return box(g, [0.14, 0.42, 0.14], stone, [mx + Math.sin(t) * 0.76, Y0 + ph, mz + Math.cos(t) * 0.76], g.P1);
@@ -167,7 +168,7 @@ export default defineRecipe({
       path = pathStones(g, stone2, -0.25, 1.22, 0.7, 2);
       pts.push(pt("look_1", "look", [mx, Y0 + ph, mz + 0.55], 180));
     } else {
-      // L2+: taş kaide, yuvarlak gövde, pirinç halka, gök mavisi kubbe
+      // L2+: stone plinth, round body, brass ring, sky-blue dome
       const tall = L >= 3;
       const r = tall ? 0.82 : 0.7;
       const h = L >= 5 ? 2.8 : tall ? 2.2 : 1.5;
@@ -188,7 +189,7 @@ export default defineRecipe({
         ball(g, 0.08, gold, [mx, top + 0.08 + R + 0.04, mz]),
       );
       if (tall) {
-        // döner kubbe: yarık şerit, yarıktan çıkan dürbün; gövdede ikinci pencere sırası
+        // rotating dome: slit strip, telescope poking out of the slit; second row of windows on the body
         parts.push(
           slit(g, R, 0.3, lavDk, [mx, top + 0.08, mz]),
           tube(g, [mx, top + 0.08 + R * 0.55, mz + R * 0.5], [mx, top + 0.08 + R * 1.05, mz + R * 1.0], 0.1, 0.15, brass, g.P1),
@@ -197,14 +198,14 @@ export default defineRecipe({
         );
       }
       if (L >= 5) {
-        // üst balkon kuşağı, ışıklı pencereler, yarıktan göğe ışık huzmesi
+        // upper balcony band, lit windows, light beam from the slit to the sky
         parts.push(
           drum(g, r + 0.1, 0.12, stoneDk, [mx, base + 2.0, mz], 12),
           roundWindow(g, 0.14, pane, [mx - 0.2, base + 2.4, mz + 0.79], 0),
           tube(g, [mx, top + 0.08 + R * 1.0, mz + R * 0.4], [mx + 0.25, top + 3.0, mz + 0.55], 0.12, 0.42, g.emit("cool"), g.P1),
         );
       }
-      // önde sol bahçe dürbünü, sağ önde bank, kapıya basamak taşları
+      // garden telescope at front left, bench at front right, stepping stones to the door
       parts.push(telescope(g, brass, wood, iron, [-1.05, Y0, 0.85], 1, 0), bench(g, 0.9, lav2, wood, [0.75, Y0, 1.24]));
       pts.push(pt("look_1", "look", [-1.05, Y0, 1.36], 180), pt("sit_1", "sit", [0.75, Y0 + 0.35, 1.27], 0));
       path = pathStones(g, stone2, -0.1, 1.22, 0.72, 2);
@@ -213,13 +214,13 @@ export default defineRecipe({
       if (L === 3) pts.push(pt("work_1", "work", [0.95, Y0, 0.25], 180));
       if (L >= 4) pts.push(pt("resident_1", "resident", [mx + 0.05, Y0, 0.78], 0));
       if (S === 1) {
-        // yarım küre planetaryum: alçak gövde, lavanta kubbe, yıldız benekleri, kemerli giriş
+        // hemispherical planetarium: low body, lavender dome, star speckles, arched entrance
         const px = 0.88, pz = -0.3, pr = 0.56, phh = 1.5;
         parts.push(
           drum(g, pr, phh, lav, [px, Y0, pz], 12),
           drum(g, pr + 0.04, 0.12, gold, [px, Y0 + phh - 0.04, pz], 12),
           dome(g, pr + 0.02, lav2, [px, Y0 + phh + 0.06, pz]),
-          // giriş sundurması: öne taşan küçük kütle, pirinç başlık
+          // entrance porch: small mass projecting forward, brass cap
           box(g, [0.5, 1.2, 0.5], lav, [px - 0.05, Y0, pz + pr + 0.1], g.P1),
           box(g, [0.58, 0.12, 0.58], gold, [px - 0.05, Y0 + 1.16, pz + pr + 0.1], g.P1),
           arched(g, 0.34, 0.8, lavDk, [px - 0.05, Y0 + 0.02, pz + pr + 0.35]),
@@ -228,14 +229,14 @@ export default defineRecipe({
         );
         pts.push(pt("work_1", "work", [px - 0.05, Y0, 0.86], 180));
       } else if (S === 2) {
-        // hava istasyonu: taş ölçüm kulübesi (L5'te kubbeli kule), çatıda rüzgâr gülü, bağlı balon
+        // weather station: stone measurement hut (domed tower at L5), weathervane on the roof, tethered balloon
         const hx = 0.95, hz = -0.6, hh = L >= 5 ? 2.4 : 2.0;
         parts.push(
           box(g, [0.86, hh, 0.86], stone, [hx, Y0, hz], g.P2),
           box(g, [0.94, 0.14, 0.94], stoneDk, [hx, Y0 + hh - 0.04, hz], g.P1),
           windowPane(g, 0.36, 0.42, pane, [hx, Y0 + 0.8, hz + 0.43], 0, cream),
           windMast(g, 1.5, iron, lav3, brass, [hx + 0.24, Y0 + hh + 0.1, hz - 0.26]),
-          // ölçüm kafesi (beyaz panjurlu kutu, ayaklı) ve ona bağlı balon
+          // instrument shelter (white louvered box on legs) and the balloon tethered to it
           box(g, [0.36, 0.36, 0.3], cream, [1.12, Y0 + 0.5, 0.45], g.P1),
           box(g, [0.3, 0.5, 0.24], wood, [1.12, Y0, 0.45], g.P1),
           rod(g, [1.12, Y0 + 0.86, 0.45], [1.1, Y0 + 3.0, 0.5], 0.012, iron),
@@ -245,7 +246,7 @@ export default defineRecipe({
         pts.push(pt("work_1", "work", [1.12, Y0, 0.9], 180));
       }
       if (L >= 5) {
-        // ikinci kubbe: A planetaryumun arkasında ince kule; B ölçüm kulübesinin tepesinde
+        // second dome: for A a slim tower behind the planetarium; for B on top of the measurement hut
         if (S === 1) {
           const tx = 0.55, tz = -1.1, tr = 0.32, th = 3.3;
           parts.push(

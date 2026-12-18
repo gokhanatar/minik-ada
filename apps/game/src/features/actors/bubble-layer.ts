@@ -1,10 +1,10 @@
 import { classifyPress, HOLD_MS } from "./logic";
 
 /**
- * Dünya uzayı balonlarının dokunma katmanı: balon 3B sahnede çizilir; burada her balonun ekran
- * izdüşümüne saydam, yazısız bir düğme oturur (dokun -> ver, basılı tut -> "şimdi değil").
- * Basılı tutma ilerlemesi halka olarak dolar. Zamanlayıcı yok: süre kare kancasında ölçülür.
- * Ödül uçuşu (Sikke, tarif kartı) da burada, kare kancasıyla canlandırılır.
+ * Touch layer for world-space bubbles: the bubble is drawn in the 3D scene; here a transparent, textless button
+ * sits on each bubble's screen projection (tap -> give, long press -> "not now").
+ * Long-press progress fills as a ring. No timers: duration is measured in the frame hook.
+ * The reward flight (Coins, recipe card) is also animated here via the frame hook.
  */
 
 export interface BubbleSpot {
@@ -16,7 +16,7 @@ export interface BubbleSpot {
 
 export interface BubbleLayerDeps {
   label(key: string): string;
-  /** "Etiketleri göster" açıksa ikincil metin; değilse null. */
+  /** Secondary text if "Show labels" is on; otherwise null. */
   caption(key: string): string | null;
   press(key: string, kind: "tap" | "hold"): void;
   hold(key: string, k: number): void;
@@ -39,7 +39,7 @@ const FLY_MS = 800;
 
 export class BubbleLayer {
   private readonly root: HTMLDivElement;
-  /** Ödül uçuşu: HUD'un üstünde, dokunmaya kapalı. */
+  /** Reward flight: above the HUD, not touchable. */
   private readonly fx: HTMLDivElement;
   private readonly btns = new Map<string, Btn>();
   private press: { key: string; t: number; x: number; y: number; done: boolean; id: number } | null = null;
@@ -53,8 +53,8 @@ export class BubbleLayer {
     this.root = document.createElement("div");
     this.root.className = "minik-actors-layer";
     Object.assign(this.root.style, { position: "absolute", inset: "0", pointerEvents: "none", overflow: "hidden" });
-    // Balon düğmeleri HUD'un ALTINDA: dünyada yürüyen karakter ekrandaki düğmeyi (Araçlar, görev, alt çubuk) örtüp
-    // dokunuşu çalamaz; panel/perde de balonun üstündedir. Yalnız ödül uçuşu üstte çizilir.
+    // Bubble buttons are BELOW the HUD: a character walking in the world cannot cover an on-screen button (Tools, quest, bottom bar)
+    // and steal the tap; panels/scrims are above the bubble too. Only the reward flight is drawn on top.
     host.insertBefore(this.root, host.firstChild);
     this.fx = document.createElement("div");
     this.fx.className = "minik-actors-fx";
@@ -99,7 +99,7 @@ export class BubbleLayer {
       try {
         el.setPointerCapture(e.pointerId);
       } catch {
-        // Yakalama desteklenmiyorsa basış yine izlenir.
+        // If capture is not supported, the press is still tracked.
       }
       this.press = { key, t: performance.now(), x: e.clientX, y: e.clientY, done: false, id: e.pointerId };
     });
@@ -125,7 +125,7 @@ export class BubbleLayer {
     return { el, cap };
   }
 
-  /** Kare başı: düğmeleri balonların ekran yerine taşır, basılı tutmayı ölçer, ödülleri uçurur. */
+  /** Per frame: moves the buttons to the bubbles' screen positions, measures long presses, flies the rewards. */
   layout(spots: readonly BubbleSpot[], nowMs: number, hidden: boolean): void {
     const dt = this.lastNow ? Math.min(100, nowMs - this.lastNow) : 16;
     this.lastNow = nowMs;
@@ -147,7 +147,7 @@ export class BubbleLayer {
         const cap = this.d.caption(s.key);
         b.cap.style.display = cap ? "block" : "none";
         if (cap && b.cap.textContent !== cap) b.cap.textContent = cap;
-        // Yazılı alt başlık ekran dışına taşmaz: balon kenara/dışına yaklaşınca başlık gizlenir (balonun kendisi dokunulabilir kalır).
+        // The text subtitle never goes off screen: when the bubble nears or passes the edge the subtitle is hidden (the bubble itself stays tappable).
         if (cap) {
           const half = b.cap.offsetWidth / 2;
           const inside = s.x - half >= 0 && s.x + half <= this.root.clientWidth && s.y + size / 2 + 4 + b.cap.offsetHeight <= this.root.clientHeight && s.y - size / 2 >= 0;
@@ -190,7 +190,7 @@ export class BubbleLayer {
     }
   }
 
-  /** Ödül balondan oyuncuya uçar: Sikke (+ tarif kartı). Yazı yok, yalnızca şekil. */
+  /** The reward flies from the bubble to the player: Coins (+ recipe card). No text, shapes only. */
   reward(from: { x: number; y: number } | null, recipe: boolean): void {
     if (!from) return;
     const w = this.root.clientWidth || 360;

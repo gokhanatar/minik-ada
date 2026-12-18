@@ -8,8 +8,8 @@
   import { buyCmd, sellCmd, type BuildingSource, type BuildingView, type SubView } from "./model";
   import type { UiCommand } from "../../types";
 
-  // Pazar (docs/24 §3.10-3.11, docs/11 Pazar): satış (ham -> L1, işlenmiş -> L3), sipariş rafı (L3),
-  // dönen tüccar (L2). Sayılar yerine nokta; fiyat ikincil küçük yazı. Her işlem anında ve geri alınır.
+  // Market (docs/24 §3.10-3.11, docs/11 Market): selling (raw -> L1, processed -> L3), order shelf (L3),
+  // traveling merchant (L2). Dots instead of numbers; the price is secondary small text. Every transaction is instant and undoable.
   interface Props {
     view: BuildingView;
     source: BuildingSource;
@@ -168,7 +168,7 @@
     margin-inline-start: auto;
     flex: none;
   }
-  /* Fiyat tek satır kalır (büyük metinde rakamlar bölünmez); sığmayan düğmeler alt satıra iner. */
+  /* The price stays on one line (digits never wrap with large text); buttons that do not fit move to the next line. */
   .price :global(.mi-label) {
     display: inline;
     max-inline-size: none;

@@ -3,18 +3,18 @@ import { fail, ok, type Res } from "../ports";
 import type { AppStoreVerifier, VerifiedPurchase } from "../pure/purchase";
 
 /**
- * App Store islem dogrulamasi (docs/42 s3.5.4): imzali islem (JWS) -> x5c sertifika zinciri Apple Kok CA'ya
- * kadar -> ES256 imza -> App Store Server API ile teyit. Hicbir ag/anahtar bilgisi kodda yoktur; bunlar
- * `AppleConfig` ile Secret Manager'dan gelir. Bu dosya testte kullanilmaz (sahte `AppStoreVerifier` kullanilir).
+ * App Store transaction verification (docs/42 s3.5.4): signed transaction (JWS) -> x5c certificate chain up to the Apple Root CA
+ * -> ES256 signature -> confirmation via the App Store Server API. No network/key information lives in code; it
+ * comes from Secret Manager via `AppleConfig`. This file is not used in tests (a fake `AppStoreVerifier` is used).
  */
 
 export interface AppleConfig {
   bundleId: string;
-  /** App Store Connect API anahtari (Server API icin). */
+  /** App Store Connect API key (for the Server API). */
   issuerId: string;
   keyId: string;
   privateKeyPem: string;
-  /** Apple Root CA - G3 sertifikasinin SHA-256 parmak izi (hex, iki nokta ustuste olabilir). Yapilandirmadan gelir. */
+  /** SHA-256 fingerprint of the Apple Root CA - G3 certificate (hex, may contain colons). Comes from configuration. */
   rootFingerprintSha256: string;
   environment: "production" | "sandbox";
   fetch?: typeof fetch;
@@ -46,7 +46,7 @@ export function decodeJws(jws: string): DecodedJws | null {
   }
 }
 
-/** Zincir: yaprak -> ara -> kok; her halka bir ustunden imzali, kok parmak izi sabit, sureler gecerli. */
+/** Chain: leaf -> intermediate -> root; each link signed by the one above, root fingerprint fixed, validity periods valid. */
 export function verifyChain(x5c: readonly string[], rootFingerprint: string, nowMs: number): X509Certificate | null {
   if (x5c.length < 2 || x5c.length > 4) return null;
   let certs: X509Certificate[];
@@ -68,7 +68,7 @@ export function verifyJwsSignature(d: DecodedJws, leaf: X509Certificate): boolea
   return cryptoVerify("sha256", Buffer.from(d.signingInput), { key: leaf.publicKey, dsaEncoding: "ieee-p1363" }, d.signature);
 }
 
-/** App Store Server API istemci kimligi: ES256 JWT, 20 dk. */
+/** App Store Server API client identity: ES256 JWT, 20 min. */
 export function signApiJwt(cfg: Pick<AppleConfig, "issuerId" | "keyId" | "privateKeyPem" | "bundleId">, nowSec: number): string {
   const header = b64u(JSON.stringify({ alg: "ES256", kid: cfg.keyId, typ: "JWT" }));
   const payload = b64u(JSON.stringify({ iss: cfg.issuerId, iat: nowSec, exp: nowSec + 1200, aud: "appstoreconnect-v1", bid: cfg.bundleId }));
@@ -88,7 +88,7 @@ export class AppleVerifier implements AppStoreVerifier {
     return (this.cfg.nowMs ?? Date.now)();
   }
 
-  /** JWS'i yerelde dogrular ve yukunu doner (ag yok). */
+  /** Verifies the JWS locally and returns its payload (no network). */
   verifyLocal(jws: string): Res<Record<string, unknown>> {
     const d = decodeJws(jws);
     if (!d || !Array.isArray(d.header.x5c)) return fail("bad_jws");
@@ -99,7 +99,7 @@ export class AppleVerifier implements AppStoreVerifier {
     return ok(d.payload);
   }
 
-  /** Sunucudan sunucuya bildirim (v2 `signedPayload`): iade/iptal bildirimlerini ayiklar. */
+  /** Server-to-server notification (v2 `signedPayload`): extracts refund/revocation notifications. */
   verifyNotification(signedPayload: string): Res<{ type: string; subtype: string | null; transaction: Record<string, unknown> | null }> {
     const d = decodeJws(signedPayload);
     if (!d || !Array.isArray(d.header.x5c)) return fail("bad_jws");
@@ -117,7 +117,7 @@ export class AppleVerifier implements AppStoreVerifier {
     const tx = local.value;
     const transactionId = String(tx["transactionId"] ?? "");
     if (!transactionId) return fail("bad_payload");
-    // Sunucu teyidi: islemi Apple'dan yeniden cek; imzali yanit ayni kurallarla dogrulanir.
+    // Server confirmation: re-fetch the transaction from Apple; the signed response is verified by the same rules.
     const base = this.cfg.environment === "production" ? "https://api.storekit.itunes.apple.com" : "https://api.storekit-sandbox.itunes.apple.com";
     const f = this.cfg.fetch ?? fetch;
     const res = await f(`${base}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, { headers: { authorization: `Bearer ${signApiJwt(this.cfg, Math.floor(this.now() / 1000))}` } });

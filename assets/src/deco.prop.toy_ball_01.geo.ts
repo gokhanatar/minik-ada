@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Renkli top: dilimleri üç renk sıralı tombul oyun topu.
+// Colorful ball: chubby play ball with segments in a repeating three-color order.
 export default defineRecipe({
   id: "deco.prop.toy_ball_01",
   kitVer: 1,

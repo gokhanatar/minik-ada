@@ -1,4 +1,4 @@
-// Defter / Ada Defteri (docs/35 §3.14 #3)
+// Notebook / Island Notebook (docs/35 §3.14 #3)
 import { accent, clay, paper, parilti, part } from "../grammar/motifs.ts";
 import { capsule, leaf, rbox } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

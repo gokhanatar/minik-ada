@@ -11,11 +11,11 @@ import { diagAdd } from "./diag";
 import { fatalKind, webgl2Supported } from "./rules";
 
 /**
- * Önyükleme hata ekranları (docs/56; plan §7.8; K18 yazısız): `main().catch` çağırır.
- * Çocuk asla yığın izi görmez: ayrıntı yalnızca cihaz içi tanılama günlüğüne yazılır.
- * - `oops`: bulutlu ada + "yeniden dene" + "yedekten dön" (ebeveyn kapılı .minik akışı).
- * - `device`: WebGL2 yok -> telefon + çarpı (yapılacak bir şey yok).
- * Kabuk UI kurulu olmayabilir: düz DOM, dil paketi yalnızca ekran okuyucu etiketleri için.
+ * Boot error screens (docs/56; plan §7.8; K18 textless): called by `main().catch`.
+ * A child never sees a stack trace: details are written only to the on-device diagnostics log.
+ * - `oops`: cloudy island + "retry" + "restore from backup" (the .minik flow behind the parent gate).
+ * - `device`: no WebGL2 -> phone + cross (nothing to do).
+ * The shell UI may not be set up: plain DOM; the locale pack is only for screen reader labels.
  */
 
 const APP_BUILD = 1;
@@ -41,13 +41,13 @@ function errText(e: unknown): string {
   return String(err?.stack ?? err?.message ?? e).slice(0, 2000);
 }
 
-/** Önyükleme hatasını günlüğe yazar ve uygun resimli ekranı gösterir. Asla atmaz. */
+/** Logs the boot error and shows the matching illustrated screen. Never throws. */
 export function reportFatal(e: unknown): void {
   try {
     diagAdd("app", "boot_fatal", { err: errText(e) }, true);
     console.error(e);
   } catch {
-    // Günlük de yazılamıyorsa ekran yine de açılır.
+    // Even if the log cannot be written, the screen still opens.
   }
   if (shown) return;
   try {
@@ -56,7 +56,7 @@ export function reportFatal(e: unknown): void {
     diagAdd("app", "boot_fatal_screen", { kind }, true);
     mount(kind);
   } catch {
-    // DOM bile kurulamazsa yapacak bir şey yok; yığın izi yine de gösterilmez.
+    // If even the DOM cannot be built there is nothing to do; a stack trace is still never shown.
   }
 }
 
@@ -100,18 +100,18 @@ function mount(kind: "device" | "oops"): void {
   void applyLabels(labels);
 }
 
-/** Ekran okuyucu etiketleri dil paketi gelince eklenir (paket gelmezse ekran yine çalışır). */
+/** Screen reader labels are added once the locale pack arrives (the screen still works if it never does). */
 async function applyLabels(labels: Array<[HTMLElement, string]>): Promise<void> {
   try {
     const log: Log = { event: (sys, ev, data) => diagAdd(sys, ev, data) };
     const i18n = await createI18n({ saved: "auto", dev: import.meta.env.DEV, override: new URLSearchParams(location.search).get("lang"), log });
     for (const [el, key] of labels) if (i18n.has(key)) el.setAttribute("aria-label", i18n.t(key));
   } catch {
-    // Etiketsiz kalır.
+    // Stays unlabeled.
   }
 }
 
-/** "Yedekten dön": kayıt-kurtarma ekranının aynısı (ebeveyn kapısı, önizleme, onay). */
+/** "Restore from backup": same as the save recovery screen (parent gate, preview, confirmation). */
 async function restore(fatalRoot: HTMLElement): Promise<void> {
   try {
     const extra = Object.entries(import.meta.glob("../../../../../packages/content/dist/*.pack.json", { eager: true, import: "default" }))

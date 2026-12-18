@@ -1,4 +1,4 @@
-// Reçete -> SVG derleyici: iki ton dolgu, kenar ışığı, boşluk açma, kırpma, animasyon stili.
+// Recipe -> SVG compiler: two-tone fill, rim light, gap cutting, clipping, animation style.
 import { simulate, hexToRgb, rgbToHex, type Vision } from "../grammar/color.ts";
 import { bbox, flatten, fmt, toD, unionBox, type BBox, type Path } from "../grammar/geom.ts";
 import { GRID, RIM_WIDTH, SHADE_RATIO, SHADE_TILT_DEG, STROKE } from "../grammar/grid.ts";
@@ -7,19 +7,19 @@ import { slugOf, type Part, type Recipe } from "../recipe.ts";
 import { animCss } from "./anim.ts";
 
 export interface RenderOpts {
-  /** Hedef piksel boyu: minSize ve kenar ışığı gizleme buna göre. */
+  /** Target pixel size: minSize and rim light hiding follow it. */
   size?: number;
   mode?: "color" | "silhouette";
-  /** Animasyon stilini göm. */
+  /** Embed the animation style. */
   anim?: boolean;
   vision?: Vision;
-  /** Kimlik öneki (aynı sayfada çoklu kopya için). */
+  /** ID prefix (for multiple copies on the same page). */
   prefix?: string;
-  /** Kök svg öğesine ek sınıf. */
+  /** Extra class on the root svg element. */
   className?: string;
-  /** width/height özniteliği yazılmaz (sprite/symbol için). */
+  /** No width/height attribute is written (for sprite/symbol). */
   bare?: boolean;
-  /** Düğme zemini parçalarını çizme (ayırt edilebilirlik siluetleri için). */
+  /** Do not draw the button background parts (for distinguishability silhouettes). */
   noPlate?: boolean;
 }
 
@@ -103,7 +103,7 @@ export function renderSvg(r: Recipe, o: RenderOpts = {}): string {
         const unit = p.paint.dash[0] + p.paint.dash[1];
         const n = Math.max(1, Math.round(L / unit));
         const k = L / (n * unit);
-        // Görünen kesik boyu: yuvarlak uçlar her iki yana yarım çizgi kalınlığı ekler
+        // Visible dash length: round caps add half a stroke width on each side
         const vis = Math.max(0.01, p.paint.dash[0] * k - STROKE);
         dash = ` stroke-dasharray="${fmt(vis)} ${fmt(unit * k - vis)}"`;
       }

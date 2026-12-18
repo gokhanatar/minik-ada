@@ -6,8 +6,8 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { ATLAS_PX, buildPaletteAtlas } from "@minik/geo";
 
 /**
- * Palet atlası tek materyal (docs/35 §3.2, K13): bütün nesneler yalnızca UV ile renge bakar,
- * yeniden renklendirme bedavadır ve çizim çağrıları birleştirilebilir.
+ * Palette atlas as a single material (docs/35 §3.2, K13): every object looks up its color via UV only,
+ * so recoloring is free and draw calls can be merged.
  */
 export function createPaletteMaterial(scene: Scene): StandardMaterial {
   const tex = RawTexture.CreateRGBATexture(buildPaletteAtlas(), ATLAS_PX, ATLAS_PX, scene, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE);

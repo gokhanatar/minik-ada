@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kristal kaya: yumrulu taş taban, içinden fışkıran altıgen, ucu yuvarlatılmış kristaller.
+// Crystal rock: lumpy stone base with hexagonal, round-tipped crystals bursting out of it.
 export default defineRecipe({
   id: "deco.nature.crystal_rock_01",
   kitVer: 1,

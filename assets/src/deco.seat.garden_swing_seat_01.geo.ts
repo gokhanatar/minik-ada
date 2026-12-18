@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Bahçe salıncağı: iki yanda A biçimli çerçeve, üst kiriş, iplerle asılı sırtlıklı oturak.
+// Garden swing: A-shaped frames on both sides, top beam, a seat with a backrest hanging from ropes.
 export default defineRecipe({
   id: "deco.seat.garden_swing_seat_01",
   kitVer: 1,

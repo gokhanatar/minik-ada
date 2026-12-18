@@ -1,11 +1,11 @@
 import { RIG_VERSION, type Clip } from "@minik/character";
 
 /**
- * Oyuncu karakterinin dünya eylem klipleri (docs/36, docs/23 §3.4). Üst beden bindirmesidir:
- * yürüyüş/boşta tabanının üstüne karışır, bacaklar yerinde kalır.
+ * World action clips of the player character (docs/36, docs/23 §3.4). An upper-body overlay:
+ * blends over the walk/idle base while the legs stay in place.
  */
 
-/** Toplama vuruşu: iki kol başın üstünden öne iner (tek vuruş; döngüyle 3 kez oynatılır). */
+/** Gather strike: both arms come down forward from above the head (a single strike; played 3 times in a loop). */
 export const CLIP_CHOP: Clip = {
   id: "anim.activity.chop_01",
   rigVersion: RIG_VERSION,
@@ -21,5 +21,5 @@ export const CLIP_CHOP: Clip = {
   ],
 };
 
-/** Vuruşun yere değdiği an (klip içi ms): malzeme bu anda kopar. */
+/** The moment the strike hits the ground (ms within the clip): the material breaks off at this moment. */
 export const CHOP_HIT_MS = 110;

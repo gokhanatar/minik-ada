@@ -3,12 +3,12 @@ import { configDefaults, defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["packages/*/src/**/*.test.ts", "tools/*/src/**/*.test.ts", "apps/*/src/**/*.test.ts"],
-    // apps/server/emulator-tests (Firebase emulatoru gerektirir) bilerek disarida: `pnpm --filter @minik/server test:emulator`.
+    // apps/server/emulator-tests (requires the Firebase emulator) is deliberately excluded: `pnpm --filter @minik/server test:emulator`.
     exclude: [...configDefaults.exclude, "apps/server/emulator-tests/**"],
     environment: "node",
-    // Paralel ajanlar CPU paylaşırken gerçek içerikli doğrulama testleri 5 sn sınırını aşabiliyor.
+    // When parallel agents share the CPU, validation tests with real content can exceed the 5 s limit.
     testTimeout: 30_000,
-    // Gerçek içerik (1800+ tanım) derlemesi yüklü makinede 10 sn kanca sınırını aşabiliyor.
+    // Building real content (1800+ definitions) can exceed the 10 s hook limit on a loaded machine.
     hookTimeout: 90_000,
     coverage: { provider: "v8", include: ["packages/core/src/**"] },
   },

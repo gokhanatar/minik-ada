@@ -5,11 +5,11 @@ import type { HudSlots } from "./hud-slots";
 import type { PanelArgs } from "./panels/registry";
 
 /**
- * UI sözleşmeleri (docs/46 §3.1–3.2): ui yalnızca seçici okur, eylemi `AppController`'a verir.
- * Durum yazmaz, içerik kimliği bilmez (katalog uygulamadan veri olarak gelir), ham metin taşımaz.
+ * UI contracts (docs/46 §3.1–3.2): the UI only reads selectors and passes actions to `AppController`.
+ * It writes no state, knows no content IDs (the catalog comes from the app as data), carries no raw text.
  */
 
-/** Depo okuma yüzü (core `Store` yapısal olarak uyar). */
+/** Store read face (core `Store` fits structurally). */
 export interface StoreLike {
   getState(): State;
   subscribe(fn: (s: State) => void): () => void;
@@ -18,26 +18,26 @@ export interface StoreLike {
 export type FixKind = "nudgeToValid" | "dropToGround" | "rotate90";
 export type PlacementMode = "none" | "ghost" | "selected";
 
-/** Yerleştirme denetleyicisinin UI'ya yansıyan hali (render'daki hayaletin özeti). */
+/** The placement controller's state as reflected in the UI (summary of the ghost in render). */
 export interface PlacementView {
   mode: PlacementMode;
   status: PlacementStatus | null;
   fixes: readonly FixKind[];
   ref: string | null;
   uid: number | null;
-  /** Seçili nesnenin ekran izdüşümü (CSS px); yoksa halka alt şeride yaslanır. */
+  /** Screen projection of the selected object (CSS px); if missing, the ring aligns to the bottom strip. */
   anchor: { x: number; y: number } | null;
-  /** Hızlı kurma araçları (docs/16 §3.5–3.7); yoksa kapalı sayılır. */
+  /** Quick build tools (docs/16 §3.5–3.7); treated as off if missing. */
   tools?: PlaceTools;
 }
 
 export interface PlaceTools {
-  /** Elde dizilebilir yeni nesne (dizi kipi düğmesi görünür). */
+  /** A new object in hand that can be arrayed (the array mode button is visible). */
   lineable: boolean;
   lineMode: boolean;
   repeat: boolean;
   faceDir: boolean;
-  /** Çizilen dizi: konacak ve toplam parça (bedel toplamı = birim bedel x count). */
+  /** The drawn array: parts to place and total parts (total cost = unit cost x count). */
   line: { count: number; total: number } | null;
 }
 
@@ -45,19 +45,19 @@ export const NO_TOOLS: PlaceTools = { lineable: false, lineMode: false, repeat: 
 
 export const NO_PLACEMENT: PlacementView = { mode: "none", status: null, fixes: [], ref: null, uid: null, anchor: null };
 
-/** Döndürme halkasının çapası: nesnenin ekran izdüşümü ve halka yarıçapı (CSS px). */
+/** Anchor of the rotation ring: the object's screen projection and the ring radius (CSS px). */
 export interface RotateAnchor {
   x: number;
   y: number;
   r: number;
 }
 
-/** Kamera düğme karşılıkları (jestlerin yedeği): çevir, yakınlaş, eğ, seçiliyi odakla. */
+/** Camera button equivalents (fallback for gestures): rotate, zoom, tilt, focus on selection. */
 export type CameraOp = "orbit_l" | "orbit_r" | "zoom_in" | "zoom_out" | "tilt" | "focus";
 
 export type NavTarget = "me" | "book" | "world";
 
-/** Genel oyun komutu (core `Command` yapısal olarak uyar); panel eylemleri bununla gider. */
+/** Generic game command (core `Command` fits structurally); panel actions go through this. */
 export interface UiCommand {
   type: string;
   payload: unknown;
@@ -66,8 +66,8 @@ export interface UiCommand {
 export type DispatchResult = { ok: true } | { ok: false; code: string };
 
 /**
- * Denetleyici olayları (`onEvent`). Panel olayları kabuğun yığın aynasını sürer; `command`
- * her `dispatch` sonucudur; `custom` oyun özelliklerinin serbest bildirimidir.
+ * Controller events (`onEvent`). Panel events drive the shell's stack mirror; `command`
+ * is the result of every `dispatch`; `custom` is a free-form notification from game features.
  */
 export type AppEvent =
   | { type: "panel.opened"; id: string; args: PanelArgs }
@@ -75,16 +75,16 @@ export type AppEvent =
   | { type: "command"; cmd: string; ok: boolean; code: string | null }
   | { type: "custom"; name: string; data: Readonly<Record<string, unknown>> };
 
-/** UI'nın tek eylem kapısı; uygulama (apps/game) yerleştirme denetleyicisi ve depo üzerinden kurar. */
+/** The UI's single action gate; the app (apps/game) builds it on top of the placement controller and the store. */
 export interface AppController {
-  /** Genel komut kapısı: depoya gönderir, sonucu `command` olayı olarak yayar. */
+  /** Generic command gate: sends to the store and emits the result as a `command` event. */
   dispatch(cmd: UiCommand): DispatchResult;
-  /** Kayıtlı paneli açar (`panels/registry`); kayıtsız kimlik tanılamaya yazılır. */
+  /** Opens a registered panel (`panels/registry`); an unregistered ID is written to diagnostics. */
   open(panelId: string, args?: PanelArgs): void;
-  /** Kimliksiz: en üstteki panel. */
+  /** Without an ID: the top panel. */
   close(panelId?: string): void;
   onEvent(fn: (e: AppEvent) => void): () => void;
-  /** Özelliklerin eklediği HUD düğmeleri. */
+  /** HUD buttons added by features. */
   readonly hudSlots: HudSlots;
   beginPlace(ref: string): void;
   confirm(): void;
@@ -92,38 +92,38 @@ export interface AppController {
   applyFix(index: number): void;
   rotate(dir: 1 | -1): void;
   duplicate(): void;
-  /** `dy`: yükseklik adımı (+1 yukarı, -1 aşağı); adım boyunu denetleyici belirler. */
+  /** `dy`: height step (+1 up, -1 down); the controller decides the step size. */
   raise(dy: number): void;
-  /** Palet tonu (0..11) seçili nesneye. */
+  /** Palette hue (0..11) for the selected object. */
   recolor(tone: number): void;
   remove(mode: "store" | "trash"): void;
   select(uid: number | null): void;
   undo(): void;
   redo(): void;
   onPlacement(cb: (v: PlacementView) => void): () => void;
-  /** Döndürme halkası: oturum aç, başlangıçtan bu yana açı (derece, saat yönü +), bitir (tek geri al). */
+  /** Rotation ring: start a session, angle since the start (degrees, clockwise +), end (a single undo). */
   rotateBegin?(): void;
   rotateBy?(deltaDeg: number): void;
   rotateEnd?(): void;
-  /** Döndür düğmesi basılı tutuldu / bırakıldı: sürekli döner, bırakınca tek komut. */
+  /** Rotate button held / released: rotates continuously, a single command on release. */
   rotateHold?(dir: 1 | -1, active: boolean): void;
   setLineMode?(on: boolean): void;
   setRepeat?(on: boolean): void;
   setFaceDir?(on: boolean): void;
   onAnchor?(cb: (a: RotateAnchor | null) => void): () => void;
-  /** Kamera düğmeleri (tek/iki parmak jestlerinin yedeği). */
+  /** Camera buttons (fallback for one/two-finger gestures). */
   camera?(op: CameraOp): void;
-  /** Arayüz sesi (`ui.tap` vb.); ses motoru bağlanınca çalışır, yoksa sessiz. */
+  /** UI sound (`ui.tap` etc.); plays once the sound engine is connected, otherwise silent. */
   sfx?(cue: string): void;
-  /** Kayıtlı planı yaratıma çevirip adaya hayalet olarak getirir (Kur planlar rafı). */
+  /** Turns a saved blueprint into a creation and brings it to the island as a ghost (Build blueprints shelf). */
   placePlan?(blueprintId: number): void;
-  /** Katalog nesnesinin kaynak planını yaratım taslağı olarak editörde açar (aç ve değiştir). */
+  /** Opens the source blueprint of a catalog object in the editor as a creation draft (open and modify). */
   editDef?(ref: string): void;
 }
 
 export interface CatalogCategory {
   id: string;
-  /** İkon kavram kimliği (ör. `cat.plants`). */
+  /** Icon concept ID (e.g. `cat.plants`). */
   icon: string;
   labelKey: string;
 }
@@ -135,17 +135,17 @@ export interface CostLine {
 
 export type ItemSize = "small" | "medium" | "large";
 
-/** Kilitli bina kutusunun ipucu: Ada Seviyesi (sayı) ya da başka koşul (resimli, yazısız). */
+/** Hint for a locked building box: Island Level (number) or another condition (pictured, text-free). */
 export type ItemGate = { kind: "as"; n: number } | { kind: "progress"; have: number; need: number } | { kind: "other" };
 
 /**
- * Bina kutusunun aşaması: kilitli silüet -> açık kutu (`ready`) -> adada (`built`) / saklıda (`stored`).
- * Saklı bina bedelsiz yeniden konur; adadaki bina tekrar kurulamaz.
+ * Stage of a building box: locked silhouette -> open box (`ready`) -> on the island (`built`) / stored (`stored`).
+ * A stored building is placed again for free; a building on the island cannot be built again.
  */
 export interface ItemStatus {
   phase: "ready" | "locked" | "built" | "stored";
   gate: ItemGate | null;
-  /** Kilidi yeni açılmış varyant: oyuncu henüz görmedi ("yeni" noktası). */
+  /** A newly unlocked variant: the player has not seen it yet ("new" dot). */
   isNew?: boolean;
 }
 
@@ -153,20 +153,20 @@ export interface CatalogItem {
   ref: string;
   nameKey: string;
   category: string;
-  /** Küçük resim yokken yuvarlak karonun palet rengi (CSS rengi). */
+  /** Palette color of the round tile when there is no thumbnail (CSS color). */
   tint: string;
   cost: readonly CostLine[];
-  /** Bina kutusu mu (varsayılan dekor). */
+  /** Whether it is a building box (default decor). */
   kind?: "deco" | "building";
-  /** Boyut filtresi için silüet sınıfı. */
+  /** Silhouette class for the size filter. */
   size?: ItemSize;
-  /** Renk filtresi için paletteki ana ton (0..11). */
+  /** Main palette hue for the color filter (0..11). */
   tone?: number;
-  /** Aile kökünün ref'i: bu öğe o kökün seçeneğidir (katalogda kökün karosu altında, dokununca şerit açılır). */
+  /** Ref of the family root: this item is an option of that root (in the catalog under the root's tile; tapping opens the strip). */
   variantOf?: string;
-  /** Bina kutusu aşaması; uygulama içerikten ve kayıttan hesaplar (UI koşul dilini bilmez). */
+  /** Building box stage; the app computes it from content and the save (the UI does not know the condition language). */
   status?: (root: SaveRoot) => ItemStatus;
-  /** Yapı parçalarından kurulu hazır nesne: karoda "editörde aç" düğmesi çıkar (docs/14 §3.11). */
+  /** A ready-made object built from building parts: the tile shows an "open in editor" button (docs/14 §3.11). */
   editable?: boolean;
 }
 
@@ -175,7 +175,7 @@ export interface CurrencyEntry {
   role: "soft" | "unlock" | "premium";
   icon: string;
   labelKey: string;
-  /** `a11y.hud.<x>` biçiminde, `{amount}` alan ekran okuyucu etiketi. */
+  /** Screen reader label in the form `a11y.hud.<x>`, taking `{amount}`. */
   a11yKey: string;
 }
 
@@ -186,7 +186,7 @@ export interface MaterialEntry {
   tint: string;
 }
 
-/** Uygulamanın içerikten derlediği katalog (UI içerik kimliği bilmez, yalnızca taşır). */
+/** The catalog the app compiles from content (the UI knows no content IDs, it only carries them). */
 export interface UiCatalog {
   categories: readonly CatalogCategory[];
   items: readonly CatalogItem[];
@@ -194,23 +194,23 @@ export interface UiCatalog {
   materials: readonly MaterialEntry[];
 }
 
-/** Nesne küçük resimleri (docs/35 §3.8 aile 1; thumb-baker). Yoksa palet renginde yuvarlak karo. */
+/** Object thumbnails (docs/35 §3.8 family 1; thumb-baker). If missing, a round tile in the palette color. */
 export interface ThumbnailProvider {
   url(ref: string, sizePx: number): string | null;
   onChange?(cb: () => void): () => void;
 }
 
 /**
- * Prosedürel ikon sprite'ı (`assets/icons/sprite.svg` + `lexicon.json`, icon-forge çıktısı).
- * İkon yerinde çizilir (animasyon sınıfları `is-act` / `is-hold` / `is-still` kökte değişebilsin);
- * sprite'ta olmayan kimlik için geometrik yedek çizilir.
+ * Procedural icon sprite (`assets/icons/sprite.svg` + `lexicon.json`, icon-forge output).
+ * The icon is drawn in place (so the animation classes `is-act` / `is-hold` / `is-still` can change on the root);
+ * a geometric fallback is drawn for an ID not in the sprite.
  */
 export interface IconSprite {
-  /** Tam `<svg>` işaretlemesi; iç kimlikler `instance` ile benzersizleştirilir. Yoksa null. */
+  /** Full `<svg>` markup; inner IDs are made unique with `instance`. null if missing. */
   svg(iconId: string, instance: number): string | null;
-  /** Sözlükteki RTL aynalama bayrağı; kimlik yoksa null. */
+  /** RTL mirroring flag in the lexicon; null if the ID is missing. */
   mirrorInRtl(iconId: string): boolean | null;
-  /** Sprite animasyon stili; belgeye bir kez eklenir. */
+  /** Sprite animation style; added to the document once. */
   css: string;
 }
 
@@ -224,6 +224,6 @@ export interface UiDeps {
   thumbnails?: ThumbnailProvider | null;
   icons?: IconSprite | null;
   log?: UiLog;
-  /** "Yakında" yer tutucuları görünsün mü (derleme ayarı; yoksa görünür). Her açılışta okunur. */
+  /** Whether the "Yakında" ("Coming soon") placeholders are shown (build setting; visible if missing). Read on every open. */
   soon?: () => boolean;
 }

@@ -1,4 +1,4 @@
-// İptal (docs/35 §3.14 #19, §3.10)
+// Cancel (docs/35 §3.14 #19, §3.10)
 import { clay, part, sig } from "../grammar/motifs.ts";
 import { rbox, seg } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

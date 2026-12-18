@@ -1,4 +1,4 @@
-/** Sunucu belge şekilleri (docs/33 §4). Yazımları yalnızca Cloud Functions yapar. */
+/** Server document shapes (docs/33 §4). Only Cloud Functions perform writes. */
 import type {
   QueueAudience,
   QueueItem as SharedQueueItem,
@@ -15,7 +15,7 @@ export type ReportCategory = QueueReportCategory;
 export type Audience = QueueAudience;
 export type RejectCategory = "offensive" | "sexual" | "hate_symbol" | "child_safety" | "personal_data" | "impersonation" | "other";
 
-/** moderationQueue belgesi: sunucuyla paylasilan tek sozlesme. */
+/** moderationQueue document: the single contract shared with the server. */
 export type QueueItem = SharedQueueItem;
 
 export interface ReportRow {
@@ -31,7 +31,7 @@ export interface AppealRow {
   itemId: string;
   ownerId: string;
   createdAt: number;
-  /** İkinci inceleme farklı kişiye gider; soğuma süresi bitene kadar karar verilemez. */
+  /** The second review goes to a different person; no decision can be made until the cooldown ends. */
   cooldownUntil: number;
   firstReviewerUid: string;
   status: "open" | "upheld" | "overturned";

@@ -1,9 +1,9 @@
 import { renderShapes, type Shape, type Tone } from "../../icons/shapes";
 
 /**
- * Kayıt ekranlarının resimleri (docs/66 İP-01, K18): yazısız anlaşılır motifler, 48 birimlik
- * ızgarada ikon şekilleriyle (docs/35 §3.9). Ekranlar motifleri yan yana dizerek cümle kurar:
- * ada -> ok -> dosya (dışa aktar), dosya -> ok -> ada (içe aktar), çatlak dosya (bozuk) ...
+ * Pictures for the save screens (docs/66 İP-01, K18): text-free, understandable motifs, with icon shapes on a
+ * 48-unit grid (docs/35 §3.9). The screens form sentences by placing motifs side by side:
+ * island -> arrow -> file (export), file -> arrow -> island (import), cracked file (corrupt) ...
  */
 
 export type SaveArtId =
@@ -36,7 +36,7 @@ const hut = (cx: number, bottom: number): Shape[] => [
   { k: "rbox", x: cx - 7, y: bottom - 10, w: 14, h: 10, r: 2, tone: "clay", v: 1 },
   { k: "wedge", x: cx, y: bottom - 14, w: 18, h: 8, tone: "coral" },
 ];
-/** Kıvrık köşeli kart (dosya). */
+/** Card with a folded corner (file). */
 const card = (tone: Tone = "paper", extra: Partial<Shape> = {}): Shape[] => [
   { k: "rbox", x: 11, y: 5, w: 26, h: 38, r: 5, tone, v: tone === "paper" ? 3 : 2, ...extra } as Shape,
   { k: "rbox", x: 13, y: 7, w: 22, h: 34, r: 4, tone: "paper", v: 1, flat: true, ...extra } as Shape,
@@ -128,7 +128,7 @@ const MOTIFS: Record<SaveArtId, Shape[]> = {
   ],
 };
 
-/** Motifin SVG işaretlemesi (`aria-hidden`; anlamı çevreleyen düğme/bölge etiketi verir). */
+/** SVG markup of the motif (`aria-hidden`; the meaning comes from the label of the surrounding button/region). */
 export function saveArt(id: SaveArtId): string {
   return renderShapes(MOTIFS[id]);
 }

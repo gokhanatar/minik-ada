@@ -1,9 +1,9 @@
-// Sil (docs/35 §3.14 #22)
+// Delete (docs/35 §3.14 #22)
 import { clay, kblokShape, part, shiftRecipe } from "../grammar/motifs.ts";
 import { wave } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.act.delete",

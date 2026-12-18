@@ -1,7 +1,7 @@
 import { defineRecipe, doorLeaves, um, withHullSockets } from "../../packages/geo/src/index";
 
-// Çift kapı: 32 U boşluğa iki kanat, iki menteşe, ortada iki tokmak. Kanat biçimi değişken
-// parametre (tahta / tablalı / lomboz).
+// Double door: two leaves for a 32 U opening, two hinges, two knockers in the middle. Leaf style is
+// a variant parameter (plank / paneled / porthole).
 export default defineRecipe({
   id: "part.open.door_double_01",
   kitVer: 1,

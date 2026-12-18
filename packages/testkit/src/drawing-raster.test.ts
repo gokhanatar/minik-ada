@@ -1,7 +1,7 @@
 import { drawing } from "@minik/core";
 import { describe, expect, it } from "vitest";
 
-/** Resim Tahtası saf rasterleştirme (docs/14 §3.8): fırça, simetri, damga, kova, sıkıştırma. */
+/** Pure rasterization for the Drawing Board (docs/14 §3.8): brush, symmetry, stamp, bucket, compression. */
 
 const { blankPixels, decodeDrawing, encodeDrawing, floodFill, rasterStroke, mirrorPoints, colorsOf, DRAWING_SIZE: N } = drawing;
 const at = (px: Int16Array, x: number, y: number) => px[y * N + x]!;
@@ -59,7 +59,7 @@ describe("rasterleştirme", () => {
 
   it("kova 4 komşuludur: çapraz boşluktan sızmaz", () => {
     let px = blankPixels();
-    // Kapalı kare çerçeve.
+    // Closed square frame.
     px = rasterStroke(px, { color: 1, size: 3, points: [[10, 10], [30, 10], [30, 30], [10, 30], [10, 10]], sym: 0 });
     const inside = floodFill(px, 20, 20, 5);
     expect(at(inside, 20, 20)).toBe(5);
@@ -67,7 +67,7 @@ describe("rasterleştirme", () => {
     const outside = floodFill(px, 2, 2, 6);
     expect(at(outside, 20, 20)).toBe(-1);
     expect(at(outside, 63, 63)).toBe(6);
-    // Yalnızca köşeden değen iki piksel ayrı bölgedir.
+    // Two pixels touching only at a corner are separate regions.
     const d = blankPixels();
     d[0] = 3;
     d[N + 1] = 3;

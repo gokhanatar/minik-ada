@@ -5,8 +5,8 @@ import { reject } from "../../commands/types";
 import { levelForCp } from "../../shared/progression";
 
 /**
- * İlerleme (docs/24, plan §3.2): CP ve Ada Seviyesi. Komutlar yalnızca türetilmiş olarak gelir
- * (yerleştirme, kurma, keşif...). AS geri düşmez; CP ters komutla düşer (docs/46 §3.4).
+ * Progression (docs/24, plan §3.2): CP and Island Level. Commands only arrive as derived commands
+ * (placement, building, discovery...). AS never drops; CP drops through inverse commands (docs/46 §3.4).
  */
 
 const Mark = z.object({ defIx: int().min(0), cp: count(), island: int().min(0).max(7).default(0) });
@@ -57,7 +57,7 @@ export const progressionUnmarkUnique: CommandHandler<Mark> = {
 const Grant = z.object({ n: count().min(1), island: int().min(0).max(7).default(0), reason: z.string().min(1).max(64) });
 type Grant = z.infer<typeof Grant>;
 
-/** Benzersizlikten bağımsız CP (görev, koleksiyon sayfası, keşif ödülü). Yalnızca türetilmiş gelir. */
+/** CP independent of uniqueness (quest, collection page, discovery reward). Only arrives derived. */
 export const progressionGrantCp: CommandHandler<Grant> = {
   type: "progression.grantCp",
   schema: Grant,
@@ -78,7 +78,7 @@ export const progressionGrantCp: CommandHandler<Grant> = {
   },
 };
 
-/** AS geri düşmez (docs/46 §3.4); yalnızca CP azalır. */
+/** AS never drops (docs/46 §3.4); only CP decreases. */
 export const progressionRevokeCp: CommandHandler<Grant> = {
   type: "progression.revokeCp",
   schema: Grant,

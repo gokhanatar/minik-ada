@@ -1,6 +1,6 @@
-// Q2 silüet IoU + Q3 ayırt edilebilirlik matrisi (docs/35 §3.13).
-// Siluet: tek renk dolgu ikili maske (düğme zemini hariç), kütle merkezleri hizalı, 32 x 32.
-// Q3 benzerlik = 0.6 x ton katmanlı siluet IoU + 0.4 x (1 - yönelim histogramı mesafesi).
+// Q2 silhouette IoU + Q3 distinguishability matrix (docs/35 §3.13).
+// Silhouette: single-color fill binary mask (excluding the button background), centers of mass aligned, 32 x 32.
+// Q3 similarity = 0.6 x tone-layered silhouette IoU + 0.4 x (1 - orientation histogram distance).
 import { rgbToLab, simulate, toLinear, type Vision } from "../grammar/color.ts";
 import type { Recipe } from "../recipe.ts";
 import { rasterIcon } from "./raster.ts";
@@ -8,7 +8,7 @@ import { rasterIcon } from "./raster.ts";
 export const Q2_MAX_IOU = 0.7;
 export const Q3_MAX = 0.62;
 export const Q3_MAX_COOCCUR = 0.5;
-/** Ton katmanı eşikleri (CIELAB L*): koyu < 68 <= orta < 86 <= açık */
+/** Tone layer thresholds (CIELAB L*): dark < 68 <= medium < 86 <= light */
 export const TONE_BANDS = [68, 86] as const;
 const N = 32;
 const BINS = 8;
@@ -112,7 +112,7 @@ function iou(a: Uint8Array, b: Uint8Array): number {
   return u ? i / u : 0;
 }
 
-/** Ton katmanlı IoU: iki ikonun aynı pikselde aynı ton katmanında olduğu alan / birleşim. */
+/** Tone-layered IoU: the area where two icons are in the same tone layer at the same pixel / union. */
 function toneIou(a: Uint8Array, b: Uint8Array): number {
   let i = 0;
   let u = 0;
@@ -134,9 +134,9 @@ function histDist(a: readonly number[], b: readonly number[]): number {
 export interface PairScore {
   a: string;
   b: string;
-  /** Q2: düz siluet IoU */
+  /** Q2: plain silhouette IoU */
   iou: number;
-  /** Q3 benzerlik */
+  /** Q3 similarity */
   sim: number;
   mirrored: boolean;
 }
@@ -145,7 +145,7 @@ function score(a: Signature, sil: Uint8Array, tone: Uint8Array, h: number[]): { 
   return { iou: iou(a.sil, sil), sim: 0.6 * toneIou(a.tone, tone) + 0.4 * (1 - histDist(a.hog, h)) };
 }
 
-/** Aynalanmış sürüm de ölçülür (ayna çiftleri hariç); en kötü değer alınır. */
+/** The mirrored version is measured too (except mirror pairs); the worst value is taken. */
 export function compare(a: Signature, b: Signature, allowMirror: boolean): PairScore {
   const s0 = score(a, b.sil, b.tone, b.hog);
   if (!allowMirror) return { a: a.id, b: b.id, iou: s0.iou, sim: s0.sim, mirrored: false };

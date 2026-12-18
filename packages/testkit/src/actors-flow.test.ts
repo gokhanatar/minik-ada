@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
 /**
- * İP-06 kabul akışı (apps/game features/actors sim tikinin core adımları): Kafe kurulu adada
- * ziyaretçi açılır, eylem sayacı dolunca istek sunulur, istek karşılanınca tamamlanır ve Sikke gelir;
- * peşteki hayvan karakteri izler.
+ * İP-06 acceptance flow (core steps of the apps/game features/actors sim tick): on an island with a Café,
+ * a visitor appears, a request is offered once the action counter fills, the request completes when it is
+ * fulfilled and Coins arrive; the follower animal character follows along.
  */
 
 let content: ContentDb;
@@ -28,7 +28,7 @@ const coins = (s: Store) => {
   return r.wallet.currencies[String(r.idTable.indexOf(SIKKE))] ?? 0;
 };
 
-/** Özelliğin sim tikindeki açma + sunma adımı. */
+/** The open + offer step of the feature in the sim tick. */
 function tick(s: Store): void {
   for (const id of npc.npcUnlockable(s.getRoot(), content, content.withPrefix("npc"))) run(s, "npc.unlock", { npc: id }, "system");
   if (npc.npcOfferDue(s.getRoot())) s.dispatch({ type: "npc.offerRequest", payload: { island: 0 } }, "system");
@@ -48,7 +48,7 @@ describe("Kafe ziyaretçisi (İP-06 kabul)", () => {
     tick(s);
     expect(s.getRoot().npcs.some((e) => s.getRoot().idTable[e.defIx] === TRAVELER)).toBe(true);
     for (let i = 0; i < 12; i++) run(s, "economy.grant", { id: SIKKE, n: 1, reason: "test" }, "system");
-    // Karşılanabilir bir "ver" isteği gelene kadar: sun, değilse "şimdi değil".
+    // Until a fulfillable "give" request arrives: offer it, otherwise "not now".
     let bubble: npc.NpcBubble | undefined;
     for (let attempt = 0; attempt < 30 && !bubble; attempt++) {
       tick(s);
@@ -69,7 +69,7 @@ describe("Kafe ziyaretçisi (İP-06 kabul)", () => {
     const r = run(s, "npc.completeRequest", { rid: b.rid, island: 0 });
     expect(r.events.some((e) => e.type === "npc.requestCompleted")).toBe(true);
     expect(coins(s)).toBe(before + b.reward.coin);
-    // Ziyaretçi isteğini bitirince ayrılır.
+    // The visitor leaves once its request is done.
     expect(s.getRoot().npcs.some((e) => e.visit && e.request?.rid === b.rid)).toBe(false);
   });
 

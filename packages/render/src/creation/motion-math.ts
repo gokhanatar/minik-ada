@@ -2,16 +2,16 @@ import type { FlatMotion } from "@minik/core";
 import { mulMatrix, trsMatrix } from "./instances";
 
 /**
- * Canlandır animasyon matematiği (docs/14 §3.9; saf, Babylon yok). Her davranış düğüm yerelinde
- * bir matris üretir: `anim` düğümün kendi koordinatında uygulanır, sonra düğüm (konum + yaw), sonra
- * örnek matrisi. Zaman oyun saatinden türer (kayda girmez). Satır vektörü düzeni (`instances.ts`).
+ * Animate animation math (docs/14 §3.9; pure, no Babylon). Each behavior produces a matrix in node-local
+ * space: `anim` is applied in the node's own coordinates, then the node (position + yaw), then the
+ * instance matrix. Time derives from the game clock (never enters the save). Row-vector layout (`instances.ts`).
  */
 
 const DEG = Math.PI / 180;
 const M_PER_U = 1 / 16;
 const TAU = Math.PI * 2;
 
-/** speed / amp 1..3 -> tablo değeri (docs/14 §3.9). */
+/** speed / amp 1..3 -> table value (docs/14 §3.9). */
 const SPIN_DPS = [20, 60, 180] as const;
 const SWAY_DEG = [5, 15, 30] as const;
 const SWAY_HZ = [0.25, 0.5, 1] as const;
@@ -19,20 +19,20 @@ const BOUNCE_U = [2, 4, 8] as const;
 const BOUNCE_HZ = [0.5, 1, 2] as const;
 const BLINK_HZ = [0.5, 0.75, 1] as const;
 const TOGGLE_DEG = [60, 90, 120] as const;
-/** Azaltılmış hareket: dön ve sallan hızı 1/4 (docs/14 §3.9). */
+/** Reduced motion: spin and sway speed at 1/4 (docs/14 §3.9). */
 export const REDUCED_SLOW = 0.25;
-/** Aç/kapa geçişi 0.3 sn. */
+/** Open/close transition 0.3 s. */
 export const TOGGLE_SECONDS = 0.3;
 
 const at = <T>(table: readonly T[], v: number): T => table[Math.min(table.length, Math.max(1, Math.trunc(v))) - 1]!;
 
 export interface NodeFrame {
-  /** Düğüm pivotu (m, yaratım pivotuna göre) ve yaw (derece). */
+  /** Node pivot (m, relative to the creation pivot) and yaw (degrees). */
   pos: readonly [number, number, number];
   yaw: number;
-  /** Düğüm yerel kutusu: [merkez x, taban y, merkez z, orta y] (m). */
+  /** Node local box: [center x, base y, center z, mid y] (m). */
   pivot: readonly [number, number, number, number];
-  /** Menteşe: [x, z] (m). */
+  /** Hinge: [x, z] (m). */
   hinge: readonly [number, number];
 }
 
@@ -77,7 +77,7 @@ const T_A = new Float32Array(16);
 const T_B = new Float32Array(16);
 const T_C = new Float32Array(16);
 
-/** Davranış matrisi (düğüm yerelinde). `open` 0..1 aç/kapa durumu. Hareketsiz kalırsa false. */
+/** Behavior matrix (node-local). `open` is the 0..1 open/close state. Returns false if it stays still. */
 export function motionMatrix(out: Float32Array, o: number, motion: FlatMotion, f: NodeFrame, t: number, open: number, reduced: boolean): boolean {
   const [cx, base, cz, mid] = f.pivot;
   switch (motion.kind) {
@@ -101,7 +101,7 @@ export function motionMatrix(out: Float32Array, o: number, motion: FlatMotion, f
     }
     case "blink": {
       if (reduced) return false;
-      // Nabız: 0.5 Hz ile 1 Hz arası; ışığa duyarlılık için üst sınır 1 Hz.
+      // Pulse: between 0.5 Hz and 1 Hz; upper limit 1 Hz for photosensitivity.
       const k = 0.5 + 0.5 * Math.sin(t * at(BLINK_HZ, motion.speed) * TAU);
       scaleAbout(out, o, Math.max(0.001, k * k * (3 - 2 * k)), cx, mid, cz);
       return true;
@@ -115,8 +115,8 @@ export function motionMatrix(out: Float32Array, o: number, motion: FlatMotion, f
 }
 
 /**
- * Düğüm matrisi: davranışlar (en çok 2) çarpılır, sonra düğüm konumu/yaw'ı. `openOf` dokunmalı davranışın
- * 0..1 durumu. Hiç davranış etkin değilse yalnızca düğüm matrisi yazılır.
+ * Node matrix: behaviors (at most 2) are multiplied, then the node position/yaw. `openOf` is the
+ * 0..1 state of the tap behavior. If no behavior is active, only the node matrix is written.
  */
 export function nodeMatrix(out: Float32Array, o: number, motions: readonly FlatMotion[], f: NodeFrame, t: number, open: number, reduced: boolean): boolean {
   trsMatrix(T_C, 0, f.pos, f.yaw);
@@ -132,17 +132,17 @@ export function nodeMatrix(out: Float32Array, o: number, motions: readonly FlatM
   return any;
 }
 
-/** Dokunuş durumu yumuşatması: hedefe 0.3 sn'de ulaşır; azaltılmış harekette anında. */
+/** Tap state smoothing: reaches the target in 0.3 s; instantly under reduced motion. */
 export function easeOpen(cur: number, target: number, dt: number, reduced: boolean): number {
   if (reduced) return target;
   const step = dt / TOGGLE_SECONDS;
   return cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step);
 }
 
-/** Örnek başına faz kayması (s): aynı yaratımın kopyaları eşzamanlı dönmesin. */
+/** Per-instance phase offset (s): so copies of the same creation do not spin in sync. */
 export const phaseOf = (uid: number): number => ((uid * 37) % 97) / 31;
 
-/** Katı dönüşümün (dönme + öteleme, satır vektörü) tersi; ölçek yok. */
+/** Inverse of a rigid transform (rotation + translation, row vector); no scale. */
 export function invRigid(out: Float32Array, o: number, n: ArrayLike<number>, no = 0): void {
   out.fill(0, o, o + 16);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out[o + r * 4 + c] = n[no + c * 4 + r]!;
@@ -154,8 +154,8 @@ export function invRigid(out: Float32Array, o: number, n: ArrayLike<number>, no 
 }
 
 /**
- * Editör ön izlemesi: köşeleri zaten dünya (editör kökü) koordinatına pişmiş parça için ön
- * dönüşüm matrisi N^-1 * (A * N): davranış, adadaki düğümle aynı yerel eksenlerde oynar.
+ * Editor preview: for a part whose vertices are already baked into world (editor root) coordinates,
+ * the pre-transform matrix N^-1 * (A * N): the behavior plays on the same local axes as the node on the island.
  */
 export function previewMatrix(out: Float32Array, o: number, motions: readonly FlatMotion[], f: NodeFrame, t: number, open: number, reduced: boolean): boolean {
   const nm = new Float32Array(16);

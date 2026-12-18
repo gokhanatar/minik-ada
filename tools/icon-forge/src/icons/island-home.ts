@@ -1,4 +1,4 @@
-// Adaya dön / ev (docs/35 §3.14 #16)
+// Back to island / home (docs/35 §3.14 #16)
 import { ada, clay, ev, part, shiftRecipe } from "../grammar/motifs.ts";
 import { capsule, disc } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";
@@ -9,7 +9,7 @@ const trunk = part("trunk", capsule({ len: 10, angle: 90 }).at(36, 24), clay("cl
 const crown = part("crown", disc({ d: 12 }).at(36, 16.5), clay("sprout", 3), { gap: 1.5 });
 const hop = [{ t: 0, e: "out" as const }, { t: 0.35, y: -4 }, { t: 0.6, sy: 0.92, e: "back" as const }, { t: 0.8 }, { t: 1 }];
 
-// Optik merkezleme: tüm reçete ötelenir (docs/35 §3.9).
+// Optical centering: the whole recipe is translated (docs/35 §3.9).
 export const recipe: Recipe = shiftRecipe(
   {
     id: "icon.nav.island_home",

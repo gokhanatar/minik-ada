@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Budanmış top çalı: kısa gövde üstünde düzgün yaprak topu, istenirse ikinci küçük top.
+// Clipped topiary ball: a neat ball of leaves on a short trunk, optionally a second smaller ball.
 export default defineRecipe({
   id: "deco.plant.topiary_bush_01",
   kitVer: 1,

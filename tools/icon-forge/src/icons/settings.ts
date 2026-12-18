@@ -1,4 +1,4 @@
-// Ayarlar (ebeveyn kapısı arkasında) (docs/35 §3.14 #12)
+// Settings (behind the parent gate) (docs/35 §3.14 #12)
 import { clay, part } from "../grammar/motifs.ts";
 import { burst, disc } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

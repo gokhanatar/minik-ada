@@ -6,9 +6,9 @@
   import type { PanelProps } from "../registry";
   import { isMinigamePort, type MinigamePort, type MinigameView } from "./port";
 
-  // Mini oyunlar (docs/66 İP-19): süresiz, cezasız dokunma etkinlikleri. Balık/kabuk: üç sakin
-  // dokunuş (at, çek, kaldır); ritim: hedef pedler sırayla, yanlış ped yalnız ses çıkarır; stüdyo:
-  // plakla açılan katman seçimi. Süre, geri sayım, puan ve kaçırma yoktur; yazısız oynanır.
+  // Minigames (docs/66 İP-19): untimed, penalty-free tap activities. Fishing/shell: three calm taps
+  // (cast, reel, lift); rhythm: target pads in order, a wrong pad only makes a sound; studio: a layer
+  // choice unlocked by records. No time limits, countdowns, scores or misses; playable without text.
   let { args }: PanelProps = $props();
   const m = useModel();
   const maybe = untrack(() => args["port"]);

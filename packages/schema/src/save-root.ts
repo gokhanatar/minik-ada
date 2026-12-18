@@ -4,15 +4,15 @@ import { ContentId } from "./ids";
 import { ColorIx, count, Deg, Emblem, GameMs, int, NameStatus, ScaleQ, Tilt, U, Uid, UuidText, WallMs } from "./units";
 
 /**
- * Kayıt yükü kökü (docs/47 §4.2.1). Alan sırası sabittir: MessagePack harita anahtarları
- * bu sırayla yazılır (bayt-eşit yeniden yazım, docs/39 §3.2.1).
+ * Save payload root (docs/47 §4.2.1). Field order is fixed: MessagePack map keys
+ * are written in this order (byte-identical rewrite, docs/39 §3.2.1).
  *
- * Bilinmeyen alanlar `looseObject` ile korunur: daha yeni bir küçük sürümün eklediği
- * isteğe bağlı alan, eski uygulama yeniden yazınca kaybolmaz.
+ * Unknown fields are kept with `looseObject`: an optional field added by a newer minor
+ * version is not lost when an older app rewrites it.
  *
- * Faz 2 kapsamı: çekirdek, kayıt ve ekonomi için gereken dallar tam; henüz sistemi
- * yazılmamış dallar (yaratım, görev, hayvan...) gevşek nesne dizisi olarak durur ve
- * ilgili fazda sıkılaştırılır (isteğe bağlı alan eklemek sürüm artırmaz, docs/39 §3.7).
+ * Phase 2 scope: the branches needed for core, save and economy are complete; branches whose system
+ * is not written yet (creation, quest, pet...) stay as loose object arrays and are
+ * tightened in their phase (adding an optional field does not bump the version, docs/39 §3.7).
  */
 
 export const SAVE_VERSION = 1;
@@ -33,7 +33,7 @@ export const Meta = z.looseObject({
   nextUid: int().min(1),
   createdAt: WallMs,
   writtenAt: WallMs,
-  /** Cihaz saatinin son görüldüğü an (en büyük değer); saat geri alındı mı anlamak için. */
+  /** Last seen moment of the device clock (largest value); to tell whether the clock was turned back. */
   lastSeenAt: WallMs.optional(),
   playTimeMs: GameMs,
   sync: z.looseObject({ vector: IntMap, lastUploadedSeq: int().min(0).nullable() }),
@@ -108,15 +108,15 @@ export const Inventory = z.looseObject({
   grants: z.array(z.string()),
   nodes: CountMap,
   marketCycle: z.looseObject({ refreshIx: count(), bought: CountMap }),
-  /** Zanaatta üretilmiş hazır kopyalar: çıktı idTable indeksi -> adet (docs/22 §3.1 `item`). */
+  /** Ready copies produced by crafting: output idTable index -> count (docs/22 §3.1 `item`). */
   copies: CountMap.optional(),
-  /** Emek Puanı (docs/24 §3.8): toplam, etkinlik dışı toplam ve tür başına yenilenme birikimi (anahtar = Resource kimliği). */
+  /** Effort Points (docs/24 §3.8): total, non-event total and per-type refill accumulation (key = Resource ID). */
   effort: z.looseObject({ total: count(), work: count(), acc: CountMap }).optional(),
-  /** İlham tazeliği (docs/24 §3.6): şarj, son eşitleme anındaki `effort.work`, son kullanılan nokta. */
+  /** Inspiration freshness (docs/24 §3.6): charge, `effort.work` at the last sync, last used node. */
   inspire: z.looseObject({ charges: int().min(0).max(6), at: count(), last: z.string() }).optional(),
 });
 
-/** Bina durumu (docs/47 §4.2.7): konum ada nesnesinde (`objectUid`), seviye ve uzmanlık burada. Zamanlayıcı yok (K15). */
+/** Building state (docs/47 §4.2.7): position in the island object (`objectUid`), level and specialisation here. No timer (K15). */
 export const BuildingState = z.looseObject({
   objectUid: Uid,
   defIx: int().min(0),
@@ -127,7 +127,7 @@ export const BuildingState = z.looseObject({
 });
 export type BuildingState = z.infer<typeof BuildingState>;
 
-/** Eğilim izi (docs/12 §3.7): seviye 1..10, toplam XP. */
+/** Affinity trace (docs/12 §3.7): level 1..10, total XP. */
 export const AffinityState = z.looseObject({ level: int().min(1).max(10), xp: count() });
 
 export const LedgerEntry = z.looseObject({
@@ -148,8 +148,8 @@ export const Wallet = z.looseObject({
 });
 
 /**
- * Satın alma kaydı (docs/47 §4.2.15): ürün başına tek kayıt. Ham işlem kimliği tutulmaz, özeti
- * tutulur. `price` mağaza fiyatının kuruş (alt birim) cinsinden tamsayısı; aylık sınır defteri için.
+ * Purchase record (docs/47 §4.2.15): one record per product. The raw transaction ID is not kept, its hash
+ * is. `price` is the store price as an integer in cents (sub-unit); for the monthly limit ledger.
  */
 export const PurchaseRecord = z.looseObject({
   defIx: int().min(0),
@@ -164,7 +164,7 @@ export const PurchaseRecord = z.looseObject({
 });
 export type PurchaseRecord = z.infer<typeof PurchaseRecord>;
 
-/** Sıkı nesne kaydı (docs/47 §4.2.6): [uid, ref, x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, flags]. */
+/** Compact object record (docs/47 §4.2.6): [uid, ref, x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, flags]. */
 export const IslandObjectTuple = z.tuple([Uid, int(), U, U, U, Deg, Tilt, ScaleQ, ScaleQ, ScaleQ, ColorIx, ColorIx, ColorIx, int().min(0).max(255)]);
 export type IslandObjectTuple = z.infer<typeof IslandObjectTuple>;
 
@@ -177,20 +177,20 @@ export const Parcel = z.looseObject({
 });
 
 /**
- * Arazi chunk'ı (docs/47 §4.2.6, docs/17 §4): parsel başına 64 hücre, `i = lz * 8 + lx`.
- * Değer düzeyindeki bozukluk (aralık dışı seviye, bilinmeyen boya) çözücüde varsayılana çekilir.
+ * Terrain chunk (docs/47 §4.2.6, docs/17 §4): 64 cells per parcel, `i = lz * 8 + lx`.
+ * Value-level corruption (out-of-range level, unknown paint) is pulled to the default in the decoder.
  */
 export const TerrainChunk = z.looseObject({
   px: int().min(-6).max(5),
   pz: int().min(-6).max(5),
-  /** Hücre başına 3 bit (seviye + 1), LSB önce paketli: 24 bayt = 32 base64 karakteri. */
+  /** 3 bits per cell (level + 1), packed LSB first: 24 bytes = 32 base64 characters. */
   height: z.string().regex(/^[A-Za-z0-9+/]{32}$/),
-  /** Hücre başına 1 bayt (taban | üst << 4), (sayı, değer) çiftleriyle RLE + base64. */
+  /** 1 byte per cell (base | top << 4), RLE with (count, value) pairs + base64. */
   paint: z
     .string()
     .max(172)
     .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
-  /** Rampalar: (hücre << 2) | yön (0 K, 1 D, 2 G, 3 B), artan sıralı; yoksa alan yazılmaz. */
+  /** Ramps: (cell << 2) | direction (0 north K, 1 east D, 2 south G, 3 west B), sorted ascending; if none the field is not written. */
   ramps: z.array(int().min(0).max(255)).max(64).optional(),
 });
 export type TerrainChunk = z.infer<typeof TerrainChunk>;
@@ -210,13 +210,13 @@ export const Island = z.looseObject({
   activePets: z.array(Uid).max(3),
   detail: z.looseObject({ used: count(), cap: count() }),
   uniqueSeen: z.array(int().min(0)),
-  /** Ada müziği tercihi (docs/34 §3.3 Müzik Stüdyosu): -1 = doğal seçim. base = temel kalıp 0..5, zone = bölge tınısı 0..7, phase/event = katman açık (1) ya da kapalı (0). */
+  /** Island music preference (docs/34 §3.3 Music Studio): -1 = natural choice. base = base pattern 0..5, zone = zone timbre 0..7, phase/event = layer on (1) or off (0). */
   audio: z.object({ base: int().min(-1).max(5), zone: int().min(-1).max(7), phase: int().min(0).max(1), event: int().min(0).max(1) }).optional(),
-  /** Kilometre taşı projeleri (docs/09 §3.7): tamamlanan adım sayısı ve teslim edilenler (anahtar = içerik kimliği). */
+  /** Milestone projects (docs/09 §3.7): number of completed steps and delivered items (key = content ID). */
   milestones: z.array(z.looseObject({ key: z.string().min(1).max(16), step: int().min(0).max(8), delivered: CountMap })).max(16).optional(),
 });
 
-/** Ters komut: [tip, yük] (yük yalnızca tamsayı/metin/kimlik). */
+/** Inverse command: [type, payload] (payload only integer/text/ID). */
 export const CommandTuple = z.tuple([z.string(), z.unknown()]);
 
 export const UndoEntry = z.looseObject({
@@ -227,12 +227,12 @@ export const UndoEntry = z.looseObject({
 });
 export type UndoEntry = z.infer<typeof UndoEntry>;
 
-/** `wall`: kutuya girişin cihaz saati (ms); 7 gün temizliği bununla ölçülür. */
+/** `wall`: device time (ms) of entry into the bin; the 7-day cleanup is measured with it. */
 export const TrashEntry = z.looseObject({ uid: Uid, at: GameMs, kind: z.string(), data: z.unknown(), wall: WallMs.optional() });
 
-// --- Yaratım, plan, çizim (docs/47 §4.2.8–4.2.10, docs/14 §3.18, docs/15 §3.8) ---
+// --- Creation, plan, drawing (docs/47 §4.2.8–4.2.10, docs/14 §3.18, docs/15 §3.8) ---
 
-/** Parça içi kalıcı kimlik (pid): yaratım başına artan, yeniden kullanılmaz; ters komutlar buna bakar. */
+/** Persistent in-part ID (pid): increments per creation, never reused; inverse commands refer to it. */
 const Pid = int().min(1).max(65535);
 const ParamKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,15}$/);
 const ParamMap = z.record(ParamKey, int());
@@ -240,18 +240,18 @@ const Visibility = z.enum(["private", "friends", "public"]);
 const Publish = z.looseObject({ pubId: z.string(), at: WallMs }).nullable();
 
 /**
- * Sıkı parça kaydı: [pid, ref, x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, group, flags].
- * ref >= 0 idTable (parça tanımı), ref < 0 -(creationId) modül örneği.
- * flags: bit0 kilitli, bit1 gizli, bit2 hareketli, bit3 miras, bit4 yer tutucu.
+ * Compact part record: [pid, ref, x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, group, flags].
+ * ref >= 0 idTable (part definition), ref < 0 -(creationId) module instance.
+ * flags: bit0 locked, bit1 hidden, bit2 moving, bit3 legacy, bit4 placeholder.
  */
 export const CreationPartTuple = z.tuple([Pid, int(), U, U, U, Deg, Tilt, ScaleQ, ScaleQ, ScaleQ, ColorIx, ColorIx, ColorIx, int().min(0).max(65535), int().min(0).max(255)]);
 export type CreationPartTuple = z.infer<typeof CreationPartTuple>;
 
-/** Canlandır davranışı (docs/14 §3.9): defIx = `beh.*` idTable indeksi. */
+/** Animate behaviour (docs/14 §3.9): defIx = `beh.*` idTable index. */
 export const PartBehavior = z.looseObject({ defIx: int().min(0), trigger: z.enum(["always", "tap"]), params: ParamMap });
 /**
- * Parametrik desen (docs/14 §3.7): kind 1 çizgi, 2 puan, 3 kareli, 4 dalga; ch uygulandığı renk kanalı;
- * color ikinci renk (palet indeksi); size 1..4 (periyot 2/4/8/16 U); angle x 45 derece. Parça başına en çok 1.
+ * Parametric pattern (docs/14 §3.7): kind 1 stripes, 2 dots, 3 checks, 4 waves; ch the colour channel it applies to;
+ * color the second colour (palette index); size 1..4 (period 2/4/8/16 U); angle x 45 degrees. At most 1 per part.
  */
 export const PartPattern = z.looseObject({
   kind: int().min(1).max(4),
@@ -269,7 +269,7 @@ export const PartExtra = z.looseObject({
 });
 export type PartExtra = z.infer<typeof PartExtra>;
 
-/** Soket kenarı (oyuncu niyeti, açıkça saklanır): [pidA, soketA, pidB, soketB], pidA < pidB. */
+/** Socket edge (player intent, stored explicitly): [pidA, socketA, pidB, socketB], pidA < pidB. */
 export const SocketEdge = z.tuple([Pid, int().min(0).max(31), Pid, int().min(0).max(31)]);
 export type SocketEdge = z.infer<typeof SocketEdge>;
 
@@ -284,19 +284,19 @@ export const Creation = z.looseObject({
   publish: Publish,
   state: z.enum(["draft", "finished"]),
   tier: z.enum(["easy", "free", "master"]),
-  /** Parça (düğüm) bütçesi: Atölye seviyesi (40/80/80/120/150); açılmış parça bütçesi 4 katı. */
+  /** Part (node) budget: Workshop level (40/80/80/120/150); opened part budget is 4 times that. */
   maxParts: int().min(1).max(300),
-  /** Boyut kutusu U (8x8x12 hücre = 128x192x128; Usta İşi 2.0'da büyür). */
+  /** Size box in U (8x8x12 cells = 128x192x128; grows in Master Work 2.0). */
   box: z.tuple([int().min(16).max(256), int().min(16).max(320), int().min(16).max(256)]),
   nextPid: int().min(1).max(65536),
   parts: z.array(CreationPartTuple).max(300),
   partExtra: z.record(z.string().regex(/^[1-9][0-9]*$/), PartExtra),
   edges: z.array(SocketEdge),
-  /** Türetilmiş destek özeti (yüklemede yeniden hesaplananla karşılaştırılır): pid listeleri, artan. */
+  /** Derived support summary (compared with the one recomputed on load): pid lists, ascending. */
   grounded: z.array(Pid),
   unsupported: z.array(Pid),
   floating: z.array(Pid),
-  /** Bitirilmiş yaratımın ada uzay tanımı (pişirme girdisinden türetilir; adadaki kopyalar bunu kullanır). */
+  /** The finished creation's island space definition (derived from the bake input; copies on the island use it). */
   space: Spatial.optional(),
   bakedHash: z.string().optional(),
   fromAsset: int().min(0).optional(),
@@ -304,7 +304,7 @@ export const Creation = z.looseObject({
 });
 export type Creation = z.infer<typeof Creation>;
 
-/** Plan gövdesi parça satırı: [varlık | -(modül+1), x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, grup, bayrak, ek?]. */
+/** Plan body part row: [asset | -(module+1), x, y, z, yaw, tilt, sx, sy, sz, c0, c1, c2, group, flag, extra?]. */
 export const PlanPartExtra = z.tuple([
   z.array(z.tuple([ParamKey, int()])).max(6),
   z.array(z.tuple([int().min(0), int().min(0).max(1), z.array(z.tuple([ParamKey, int()])).max(8)])).max(2),
@@ -330,15 +330,15 @@ export const PlanPartRow = z.tuple([
   PlanPartExtra.optional(),
 ]);
 export type PlanPartRow = z.infer<typeof PlanPartRow>;
-/** [parçaA, soketA, parçaB, soketB] (gövdedeki parça sırası). */
+/** [partA, socketA, partB, socketB] (part order in the body). */
 export const PlanEdge = z.tuple([int().min(0).max(299), int().min(0).max(31), int().min(0).max(299), int().min(0).max(31)]);
 export const PlanModule = z.tuple([z.array(PlanPartRow).max(300), z.array(PlanEdge).max(1200)]);
 
 /**
- * Taşınabilir plan gövdesi (docs/14 §3.18.2): alan adsız konumlu dizi; kodlama kanoniktir
- * (aynı yaratım -> aynı bayt). Kimlikler metindir; plan kendi kendine yeter.
- * [formatVer, contentVer, ad, amblem, varlıklar, parçalar, modüller, kenarlar, çizimler, türediği].
- * Modül i yalnızca kendisinden küçük indeksli modüllere başvurabilir (döngü yapısal olarak imkânsız).
+ * Portable plan body (docs/14 §3.18.2): positional array without field names; the encoding is canonical
+ * (same creation -> same bytes). IDs are text; the plan is self-contained.
+ * [formatVer, contentVer, name, emblem, assets, parts, modules, edges, drawings, derivedFrom].
+ * Module i may only refer to modules with a smaller index (a cycle is structurally impossible).
  */
 export const PlanBody = z.tuple([
   int().min(1).max(255),
@@ -356,7 +356,7 @@ export type PlanBody = z.infer<typeof PlanBody>;
 
 export const Blueprint = z.looseObject({
   id: Uid,
-  /** İçerik özeti (varlık + parça + modül + kenar + çizim), SHA-256 ilk 16 bayt, hex. */
+  /** Content hash (assets + parts + modules + edges + drawings), first 16 bytes of SHA-256, hex. */
   hash: z.string().regex(/^[0-9a-f]{32}$/),
   origin: z.discriminatedUnion("kind", [
     z.looseObject({ kind: z.literal("self"), creation: Uid }),
@@ -366,9 +366,9 @@ export const Blueprint = z.looseObject({
   nameStatus: NameStatus,
   visibility: Visibility,
   publish: Publish,
-  /** Desteksiz parça içeriyor mu (yalnızca kendi kaydında bilinir; içe aktarılanda kurulunca anlaşılır). */
+  /** Whether it contains unsupported parts (known only in its own record; for an imported one, found out when built). */
   draft: z.boolean().optional(),
-  /** Miras mesh veya yer tutucuya düşen parça sayısı (sessiz silme yok). */
+  /** Number of parts that fall back to a legacy mesh or placeholder (no silent deletion). */
   legacy: count(),
   body: PlanBody,
   favorite: z.boolean().optional(),
@@ -377,7 +377,7 @@ export const Blueprint = z.looseObject({
 });
 export type Blueprint = z.infer<typeof Blueprint>;
 
-/** Resim Tahtası çizimi (docs/14 §3.8): 64x64 palet indeksli, RLE + deflate + base64. */
+/** Drawing Board drawing (docs/14 §3.8): 64x64 palette-indexed, RLE + deflate + base64. */
 export const Drawing = z.looseObject({
   id: Uid,
   w: z.literal(64),
@@ -398,9 +398,9 @@ export const QuarantineEntry = z.looseObject({
 export type QuarantineEntry = z.infer<typeof QuarantineEntry>;
 
 /**
- * NPC durumu (docs/47 §4.2.12, docs/20 §4). Konum, yol, hedef ve rezervasyon kaydedilmez;
- * programdan hesaplanır. Sakin ve ziyaretçi tanımı başına bir kayıt (çapa) vardır; adadaki
- * her ziyaretçi ayrıca `visit` taşıyan bir kayıttır ve isteği kapanınca silinir.
+ * NPC state (docs/47 §4.2.12, docs/20 §4). Position, path, target and reservation are not saved;
+ * they are computed from the schedule. There is one record (anchor) per resident and visitor definition; each
+ * visitor on the island is also a record carrying `visit` and is deleted when its request closes.
  */
 export const NpcRequestState = z.looseObject({
   rid: int().min(1),
@@ -423,9 +423,9 @@ export const NpcState = z.looseObject({
 });
 export type NpcState = z.infer<typeof NpcState>;
 
-/** Karakter renk dizini: boyanabilir palet hücresi 0..63 (docs/13 §3.9). */
+/** Character colour index: paintable palette cell 0..63 (docs/13 §3.9). */
 const CharColor = int().min(0).max(63);
-/** Kıyafet (docs/47 §4.2.3): parçalar idTable indeksi (defIx), renkler yuva başına 1..3 kanal. */
+/** Outfit (docs/47 §4.2.3): parts are idTable indices (defIx), colours 1..3 channels per slot. */
 export const Outfit = z.looseObject({
   name: z.string().max(24).optional(),
   emblem: Emblem.optional(),
@@ -434,13 +434,13 @@ export const Outfit = z.looseObject({
   print: z.looseObject({ slot: Slot, drawingId: Uid }).optional(),
 });
 export type Outfit = z.infer<typeof Outfit>;
-/** Kıyafet yuvası tavanı (Ev L5 10 + Ada Kulübü 3; docs/12 §3.3). */
+/** Outfit slot cap (House L5 10 + Island Club 3; docs/12 §3.3). */
 export const OUTFIT_SLOTS_MAX = 13;
 
 /**
- * Karakter dalı (docs/47 §4.2.3). Alanlar isteğe bağlıdır: ilk profilde boş nesne gelir, eksik
- * alan varsayılanıyla okunur (beden: varsayılan ten; kıyafet: boş -> derleyici zorunlu yuvaları
- * varsayılan parçayla doldurur). `affinities` yaşam sistemiyle ortaktır: Record<AffinityId, {level, xp}>.
+ * Character branch (docs/47 §4.2.3). Fields are optional: the first profile gets an empty object, a missing
+ * field is read with its default (body: default skin; outfit: empty -> the compiler fills required slots
+ * with the default part). `affinities` is shared with the life system: Record<AffinityId, {level, xp}>.
  */
 export const Character = z.looseObject({
   body: z.looseObject({ skin: CharColor, proportions: z.literal(0) }).optional(),
@@ -456,10 +456,10 @@ export const Character = z.looseObject({
 export type Character = z.infer<typeof Character>;
 
 /**
- * Görev durumu (docs/47 §4.2.11, docs/27 §3.2). Etkin görevler içerik kimliğiyle tutulur
- * (tepki kuralı her işlemde görev açabilir; kimlik tablosunu büyütmesin), alınanlar defIx'tir
- * (koşul dili `quest_done`). `progress` geçerli adımın hedef sayaçları; `seen` ayrık
- * (distinct) sayım ve aynı nesnenin iki kez sayılmaması için görülen anahtarlar. Seri yoktur (K15).
+ * Quest state (docs/47 §4.2.11, docs/27 §3.2). Active quests are kept by content ID
+ * (a reaction rule may open a quest on any transaction; so it does not grow the ID table), claimed ones are defIx
+ * (condition language `quest_done`). `progress` is the goal counters of the current step; `seen` is the keys seen for distinct
+ * counting and so that the same object is not counted twice. There are no streaks (K15).
  */
 export const QUEST_ACTIVE_MAX = 12;
 export const QuestEntry = z.looseObject({
@@ -480,33 +480,33 @@ export const QuestState = z.looseObject({
   skipped: z.array(int().min(0)).default([]),
   hidden: z.array(ContentId).max(64).default([]),
   pinned: ContentId.optional(),
-  /** Günlük "3 öneri, istersen": oyun içi gün sayacına bağlı; birikmez. */
+  /** Daily "3 suggestions, if you like": tied to the in-game day counter; does not accumulate. */
   daily: z.looseObject({ day: count(), offers: z.array(ContentId).max(3), taken: z.array(ContentId).max(3) }).optional(),
 });
 export type QuestState = z.infer<typeof QuestState>;
 /**
- * Ada Defteri durumu (docs/47 §4.2.11, docs/26 §4). "Sayfa tamam mı" saklanmaz, `found`tan
- * hesaplanır. Alanlar isteğe bağlıdır: boş dal `{}` geçerli yeni oyundur. `found` ve
- * `pagesClaimed` idTable indeksleri (sıralı); `achievements` başarım indeksi -> alınmış kademe;
- * `counters` "farklı" olmayan sayaçlar (hedef türü -> adet); `portfolio` yalnızca yaratım
- * başvurusu tutar (yaratımın kendisi `creations` dalında).
+ * Island Notebook state (docs/47 §4.2.11, docs/26 §4). "Is the page complete" is not stored, it is computed
+ * from `found`. Fields are optional: an empty branch `{}` is a valid new game. `found` and
+ * `pagesClaimed` are idTable indices (sorted); `achievements` achievement index -> claimed tier;
+ * `counters` non-"distinct" counters (goal type -> count); `portfolio` holds only creation
+ * references (the creation itself is in the `creations` branch).
  */
 export const CollectionState = z.looseObject({
   found: z.array(int().min(0)).optional(),
   pagesClaimed: z.array(int().min(0)).optional(),
   achievements: z.record(z.string(), int().min(0).max(3)).optional(),
   counters: CountMap.optional(),
-  /** "Farklı" başarım kümeleri (fotoğraf konusu, kıyafet yuvası, davranış...): tür -> görülen anahtarlar (docs/26 §3.6). */
+  /** "Distinct" achievement sets (photo subject, outfit slot, behaviour...): type -> seen keys (docs/26 §3.6). */
   seen: z.record(z.string(), z.array(z.string().min(1).max(64)).max(200)).optional(),
   portfolio: z.looseObject({ uids: z.array(Uid), finished: count() }).optional(),
 });
 export type CollectionState = z.infer<typeof CollectionState>;
 
 /**
- * Evcil hayvan durumu (docs/47 §4.2.12, docs/21 §4). Tür tanımı başına bir kayıt: dost
- * olunmadan önce yol sayaçlarını, sonra hayvanı taşır. Sayaçlar yalnız artar (küsme/kaçma
- * yok); açlık/mutluluk alanı yoktur. Konum ve anlık davranış kaydedilmez (kipten hesaplanır).
- * `pathSeq`/`bondSeq`: son sayılan etkileşimin eylem sayacı (saat değil, K15).
+ * Pet state (docs/47 §4.2.12, docs/21 §4). One record per species definition: before becoming
+ * friends it carries the path counters, afterwards the animal. Counters only increase (no sulking/running
+ * away); there is no hunger/happiness field. Position and current behaviour are not saved (computed from the mode).
+ * `pathSeq`/`bondSeq`: action counter of the last counted interaction (not the clock, K15).
  */
 export const PET_ACTIVE_MAX = 3;
 export const PetPathState = z.looseObject({
@@ -533,21 +533,21 @@ export const PetState = z.looseObject({
 export type PetState = z.infer<typeof PetState>;
 
 /**
- * Etkinlik durumu (docs/47 §4.2.11 EventState, docs/28 §4). Örnek anahtarı `etkinlik@yıl`
- * (pencerenin başladığı yıl); ANI'ya geçen örnek mandallıdır, saat geri alınsa da yeniden ETKİN
- * olmaz ve jeton çevrimi bir kez yapılır. Jeton bakiyesi `wallet.currencies`'tedir (plan §7.3);
- * zincir ilerlemesi görev dalındadır. Alanlar isteğe bağlıdır: boş dal `{}` geçerli yeni oyundur.
+ * Event state (docs/47 §4.2.11 EventState, docs/28 §4). Instance key `etkinlik@yıl`
+ * (the year the window started); an instance that moved to MEMORY is latched, it does not become ACTIVE again
+ * even if the clock is turned back, and token conversion is done once. The token balance is in `wallet.currencies` (plan §7.3);
+ * chain progress is in the quest branch. Fields are optional: an empty branch `{}` is a valid new game.
  */
 export const EventInstance = z.looseObject({
   defIx: int().min(0),
   year: int().min(2000).max(2200),
   state: z.enum(["active", "memory"]),
-  /** Bu örnekte jetonla alınan dükkân ürünleri (idTable, sıralı). */
+  /** Shop products bought with tokens in this instance (idTable, sorted). */
   shop: z.array(int().min(0)).max(32),
-  /** Etkinliğin adaya koyduğu geçici nesneler (jeton noktası, geçici süs); bitişte kalkar. */
+  /** Temporary objects the event put on the island (token node, temporary decoration); removed at the end. */
   placed: z.array(Uid).max(16).optional(),
   converted: z.boolean(),
-  /** Bitişte Sikke'ye çevrilen jeton (özet kartı için). */
+  /** Tokens converted to Coins at the end (for the summary card). */
   tokensConverted: count().optional(),
   hidden: z.boolean().optional(),
 });
@@ -555,9 +555,9 @@ export type EventInstance = z.infer<typeof EventInstance>;
 
 export const EventsState = z.looseObject({
   instances: z.array(EventInstance).max(64).optional(),
-  /** Anı Dükkânı'ndan alınan ürünler (idTable, sıralı). */
+  /** Products bought from the Memory Shop (idTable, sorted). */
   memory: z.array(int().min(0)).max(256).optional(),
-  /** Haftalık yaratıcı tema: işaretlenen tema anahtarları (tema başına bir ödül). */
+  /** Weekly creative theme: marked theme keys (one reward per theme). */
   weekly: z.looseObject({ done: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,31}$/)).max(64) }).optional(),
 });
 export type EventsState = z.infer<typeof EventsState>;
@@ -575,7 +575,7 @@ export const SaveRoot = z.looseObject({
   drawings: z.array(Drawing).max(200),
   palettes: z.array(z.looseObject({ colors: z.array(ColorIx).min(1).max(8) })).max(12),
   buildings: z.array(BuildingState),
-  /** Dünya anlık durumu (docs/47 WorldState, docs/08 §3.12); `anchorMs` = `meta.clock`'un yazıldığı oyun saati. */
+  /** World snapshot (docs/47 WorldState, docs/08 §3.12); `anchorMs` = game time at which `meta.clock` was written. */
   world: z.looseObject({
     anchorMs: GameMs.optional(),
     dayPhase: z.enum(["sunrise", "day", "sunset", "night"]).optional(),

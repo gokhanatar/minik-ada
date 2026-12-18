@@ -1,6 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Örgü dal çit parçası (1 kenar): ortada kazık, önünden ve arkasından dönüşümlü geçen üç yatay dal.
+// Wattle fence section (1 edge): a stake in the middle with three horizontal branches weaving
+// alternately in front and behind.
 export default defineRecipe({
   id: "deco.fence.wattle_fence_01",
   kitVer: 1,

@@ -3,7 +3,7 @@ import { collection, type Store } from "@minik/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Ada Defteri 1.0 içeriği (docs/26 §3.4, §3.6): sayfa/başarım toplamları, tek sahiplik, yeni tetikleyiciler. */
+/** Island Notebook 1.0 content (docs/26 §3.4, §3.6): page/achievement totals, single ownership, new triggers. */
 
 let content: ContentDb;
 beforeAll(() => {

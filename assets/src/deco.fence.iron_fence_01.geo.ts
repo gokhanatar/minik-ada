@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ferforje çit parçası (1 kenar): iki ince kuşak arasından yükselen iğ biçimli koyu metal çubuklar.
+// Wrought-iron fence section (1 edge): spindle-shaped dark metal bars rising between two thin rails.
 export default defineRecipe({
   id: "deco.fence.iron_fence_01",
   kitVer: 1,

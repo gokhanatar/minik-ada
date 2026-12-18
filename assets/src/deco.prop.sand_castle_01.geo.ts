@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kumdan kale: kum tabanı, dört köşe kulesi, ortada yüksek kule, tepede küçük flama.
+// Sandcastle: sand base, four corner towers, a tall tower in the middle, small pennant on top.
 export default defineRecipe({
   id: "deco.prop.sand_castle_01",
   kitVer: 1,

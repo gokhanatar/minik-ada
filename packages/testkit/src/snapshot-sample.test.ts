@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent } from "./content-fixture";
 
-/** Gömülü örnek adalar (docs/29 §3.2) ve salt-okunur ziyaret (docs/29 §3.3). */
+/** Embedded sample islands (docs/29 §3.2) and the read-only visit (docs/29 §3.3). */
 
 const here = dirname(fileURLToPath(import.meta.url));
 const islandsDir = join(here, "..", "..", "content", "islands");
@@ -30,7 +30,7 @@ const samples = readdirSync(islandsDir)
   .map((n) => ({ file: n, data: JSON.parse(readFileSync(join(islandsDir, n), "utf8")) as unknown }));
 
 let content: ContentDb;
-// İçerik derlemesi yük altında 10 sn'yi aşabilir.
+// Content compilation can exceed 10 s under load.
 beforeAll(() => {
   content = loadRepoContent();
 }, 120_000);
@@ -50,14 +50,14 @@ describe("örnek adalar", () => {
     expect(new Set(src.map((s) => s.nameKey)).size).toBe(6);
     const tr = JSON.parse(readFileSync(join(here, "..", "..", "..", "locales", "tr", "content.json"), "utf8")) as Record<string, string>;
     for (const s of src) expect(tr[s.nameKey], s.nameKey).toBeTruthy();
-    // tema: her ada en az 20 nesne ve 5 farklı tanım; iki ada aynı tanım kümesini paylaşmaz
+    // theme: each island has at least 20 objects and 5 distinct definitions; no two islands share the same definition set
     const sets = src.map((s) => [...new Set(s.objects.map((o) => o.ref))].sort().join(","));
     for (const [i, s] of src.entries()) {
       expect(s.objects.length, s.id).toBeGreaterThanOrEqual(20);
       expect(new Set(s.objects.map((o) => o.ref)).size, s.id).toBeGreaterThanOrEqual(5);
       expect(sets.indexOf(sets[i]!), s.id).toBe(i);
     }
-    // binalı ve yapı parçalı adalar da var (mevcut dekor + bina + parça vitrini)
+    // there are also islands with buildings and build parts (existing decor + building + parts showcase)
     expect(src.some((s) => s.objects.some((o) => o.ref.startsWith("bld.")))).toBe(true);
     expect(src.some((s) => s.objects.some((o) => o.ref.startsWith("part.")))).toBe(true);
   });
@@ -83,7 +83,7 @@ describe("örnek adalar", () => {
     if (!r.ok) return;
     expect(r.report.quarantined).toBe(0);
     expect(r.report.flags).toEqual([]);
-    // Yalnızca ücretsiz içerik (docs/29 §3.2).
+    // Free content only (docs/29 §3.2).
     for (const id of r.snapshot.ids) expect(content.get<{ origin: string }>(id)?.origin).not.toBe("paid");
   });
 
@@ -160,7 +160,7 @@ describe("salt-okunur ziyaret", () => {
     if (!imported.ok) throw new Error("imp");
     const view = buildVisitView(imported.snapshot, imported.report);
     expect(view.level).toBe(SampleIsland.parse(samples[0]!.data).level);
-    // Bir oyuncu adasının ziyaret yükü de aynı yoldan açılır.
+    // A player island's visit payload opens through the same path too.
     const base = createProfile({ playerId: "5b1c2a9e-0f3d-4a7b-9c11-2e8f6d4a1b70", deviceId: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", createdAt: 0, seed: 1, contentVersion: "1.0.0", appBuild: 1, manifestHash: "t" });
     const own = exportIsland(base, { exportedAt: 0, appVersion: "t", platform: "web" });
     expect(v.open({ source: "imported", localId: "y" }, own, { content, contentVersion: "1.0.0" }).ok).toBe(true);

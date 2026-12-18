@@ -44,7 +44,7 @@ describe("kural dosyalari <-> sabitler eslesmesi", () => {
     expect(fsRules.trimEnd().endsWith("}\n  }\n}")).toBe(true);
     expect(fsRules).toMatch(/match \/\{document=\*\*\} \{\s+allow read, write: if false;/);
     expect(stRules).toMatch(/match \/\{allPaths=\*\*\} \{\s+allow read, write: if false;/);
-    // Istemci yazimi Storage'da yalnizca uc kutuya acik (kayit, plan, vitrin fotografi).
+    // Client writes in Storage are open only to three buckets (save, blueprint, showcase photo).
     const writable = [...stRules.matchAll(/match (\/[^\s]+) \{\s+(?:allow read: if [^;]+;\s+)?allow write: if ((?!false)[^;]+);/g)].map((m) => m[1]);
     expect(writable.sort()).toEqual(["/plans-incoming/{p}/{file}", "/saves/{p}/incoming/{file}", "/showcase-incoming/{p}/{file}"]);
   });

@@ -12,19 +12,19 @@ import type { TerrainLod } from "../objects/objects-view";
 import { buildChunkGeometry, quad, SEA_BOTTOM, SEA_FLOOR_UV, STEP_M, WATER_UV, WATER_Y, type Buf, type UV } from "./terrain-mesh";
 
 /**
- * Arazi görünümü (docs/17 §3.10): parsel (chunk) başına bir mesh + ortak su düzlemi; eski
- * düz `IslandView`in yerine geçer (dış kenar duvarları ve su dahil). Durum değişince yalnızca
- * chunk nesnesi değişen parseller ve sınır komşuları yeniden kurulur. Birim: metre.
+ * Terrain view (docs/17 §3.10): one mesh per parcel (chunk) + a shared water plane; replaces the old
+ * flat `IslandView` (outer edge walls and water included). When state changes, only parcels whose chunk
+ * object changed, and their border neighbors, are rebuilt. Units: meters.
  *
- * Büyük ada (docs/00 §7.7): her parselin sadeleştirilmiş bir uzak parçası `FarLayer`a verilir
- * (en çok 36 bölge mesh'i). Hangi parsellerin ayrıntılı çizileceğini nesne görünümü seçer
- * (`TerrainLod`): yakın parsel kendi mesh'iyle, uzak parsel bölge mesh'iyle çizilir.
+ * Large island (docs/00 §7.7): a simplified far piece of each parcel is given to `FarLayer` (at most 36
+ * region meshes). The objects view decides which parcels are drawn in detail (`TerrainLod`): a near
+ * parcel is drawn with its own mesh, a far parcel with the region mesh.
  */
 
-/** Uzak arazi parçası sadeleştirme hücresi (m); ada büyüdükçe kabalaşır (toplam üçgen sınırlı). */
+/** Far terrain piece simplification cell (m); gets coarser as the island grows (total triangles capped). */
 const FAR_TERRAIN_CELL_M = 2;
 const FAR_TERRAIN_MAX_CELL_M = 6;
-/** Bir parselin uzak parçası üçgen tavanı ve ada geneli hedefi. */
+/** Triangle cap of a parcel's far piece and the island-wide target. */
 const FAR_TERRAIN_TOTAL_TRIS = 36_000;
 
 const S = PARCEL_CELLS;
@@ -43,11 +43,11 @@ export class TerrainView implements TerrainLod {
   private readonly byKey = new Map<number, Mesh>();
   private readonly trisByKey = new Map<number, number>();
   private keyList: number[] = [];
-  /** Nesne görünümü LOD seçimini devraldı mı; öncesinde tüm parseller ayrıntılı. */
+  /** Whether the objects view has taken over LOD selection; before that, all parcels are detailed. */
   private lodActive = false;
   private nearKeys = new Set<number>();
   private openCount = 1;
-  /** Parsel -> mesh'i kurarken kullanılan chunk nesnesi (kimlik karşılaştırması). */
+  /** Parcel -> the chunk object used to build its mesh (identity comparison). */
   private readonly built = new Map<string, unknown>();
   private lastTerrain: Island["terrain"] | null = null;
   private lastParcels: Island["parcels"] | null = null;
@@ -56,7 +56,7 @@ export class TerrainView implements TerrainLod {
   private seaFloor: Mesh | null = null;
   private readonly waterMaterial: Material;
   bounds: Bounds = { minX: -8, maxX: 8, minZ: -8, maxZ: 8, radius: 12 };
-  /** Son güncellemede yeniden kurulan chunk sayısı (geliştirici menüsü). */
+  /** Number of chunks rebuilt in the last update (developer menu). */
   lastRebuilt = 0;
 
   constructor(
@@ -64,19 +64,19 @@ export class TerrainView implements TerrainLod {
     private readonly material: Material,
     private readonly far: FarLayer | null = null,
   ) {
-    // Sığ su saydamlığı: taban boyası suyun altından görünür (docs/17 §3.5).
+    // Shallow water transparency: the floor paint shows through the water (docs/17 §3.5).
     const wm = material.clone("terrain-water") ?? material;
     wm.alpha = 0.72;
     this.waterMaterial = wm;
   }
 
-  /** Tam kurulum (ilk açılış). */
+  /** Full build (first launch). */
   build(island: Island): void {
     this.lastParcels = null;
     this.update(island);
   }
 
-  /** Değişen chunk'ları (ve sınır komşularını) yeniden kurar; değişiklik yoksa iş yapmaz. */
+  /** Rebuilds changed chunks (and their border neighbors); does nothing if nothing changed. */
   update(island: Island): void {
     if (island.terrain === this.lastTerrain && island.parcels === this.lastParcels) {
       this.lastIsland = island;
@@ -100,7 +100,7 @@ export class TerrainView implements TerrainLod {
     } else {
       for (const [px, pz] of open) {
         if (this.built.get(`${px},${pz}`) === chunkOf.get(`${px},${pz}`)) continue;
-        // Kenar duvarı ve pah komşuya bakar: sınırdaki 8 komşu da kirlenir.
+        // Edge walls and bevels face the neighbor: the 8 neighbors at the border get dirtied too.
         for (let dx = -1; dx <= 1; dx++) {
           for (let dz = -1; dz <= 1; dz++) if (openKeys.has(`${px + dx},${pz + dz}`)) dirty.add(`${px + dx},${pz + dz}`);
         }
@@ -128,7 +128,7 @@ export class TerrainView implements TerrainLod {
     this.ensureWater();
   }
 
-  // ---- TerrainLod: nesne görünümü yakın/uzak parsel seçimini buradan uygular ----
+  // ---- TerrainLod: the objects view applies its near/far parcel selection through here ----
 
   keys(): readonly number[] {
     return this.keyList;
@@ -159,7 +159,7 @@ export class TerrainView implements TerrainLod {
     this.far.setPiece(ck * 2 + 1, ck, buf.pos.length ? decimateToTarget(src, cell, cap) : null);
   }
 
-  /** Ayrıntılı çizilen parsellerin uzak parçası bölge mesh'inde gizlenir (üst üste çizim yok). */
+  /** The far piece of parcels drawn in detail is hidden in the region mesh (no overdraw). */
   private pushFarNear(): void {
     if (!this.far) return;
     const ids = new Set<number>();
@@ -167,7 +167,7 @@ export class TerrainView implements TerrainLod {
     this.far.setNear(ids, 1);
   }
 
-  /** Hücre üst yüzey yüksekliği (m); kamera odak yüksekliği için. */
+  /** Cell top surface height (m); for the camera focus height. */
   heightAt(x: number, z: number): number {
     if (!this.lastIsland) return 0;
     const t = terrainOf(this.lastIsland);
@@ -222,7 +222,7 @@ export class TerrainView implements TerrainLod {
     this.bounds = { minX, maxX, minZ, maxZ, radius: Math.hypot((maxX - minX) / 2, (maxZ - minZ) / 2, 2) };
   }
 
-  /** Tek su düzlemi (ada içi gölet ve deniz aynı düzlemde, docs/17 §3.5) + koyu deniz tabanı. */
+  /** A single water plane (island ponds and the sea share one plane, docs/17 §3.5) + a dark seabed. */
   private ensureWater(): void {
     if (this.water) return;
     const R = 600;

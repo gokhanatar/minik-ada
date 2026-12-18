@@ -73,7 +73,7 @@ async function main() {
     world.scene.render();
     if (!firstFrameLogged) {
       firstFrameLogged = true;
-      // P1 web tarafı: sayfa başlangıcından ilk oynanabilir kareye (yerel süreç başlangıcı Xcode/adb ile ayrıca ölçülür).
+      // P1 web side: from page start to the first playable frame (native process start is measured separately with Xcode/adb).
       results.startup["firstFrameMs"] = performance.now();
       log(`ilk kare ${performance.now().toFixed(0)} ms · dünya ${(tWorld1 - tWorld0).toFixed(0)} ms`);
     }

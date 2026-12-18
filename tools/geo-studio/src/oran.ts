@@ -2,8 +2,8 @@ import { resolveParams, runRecipe, type Mesh } from "@minik/geo";
 import { RECIPES } from "./recipes";
 
 /**
- * Oran sayfası: her kategori satırında nesneler, 1.20 m (kafa 0.48 m, omuz 0.46 m) karakter siluetiyle
- * yan yana, aynı ölçekte (1 m = 110 px). Izgara çizgileri 0.5 m. Ön görünüş siluetidir (x-y izdüşümü).
+ * Proportion page: the objects in each category row side by side with a 1.20 m character silhouette
+ * (head 0.48 m, shoulders 0.46 m), at the same scale (1 m = 110 px). Grid lines every 0.5 m. Front view silhouette (x-y projection).
  */
 const PX = 110;
 const CHAR_H = 1.2;

@@ -9,20 +9,21 @@ import { B, blend, rigid } from "./skeleton";
 import { channelsOf, num, paramsOf, type PartDef } from "./types";
 
 /**
- * Sırt (docs/13 §3.5): sırt çantası (etkin yüzeye yaslı rijit gövde + omuz üstünden öne inen iki
- * jeodezik askı), pelerin (omuz hattından sarkan serbest perde) ve kanat (rijit). Rijit gövdeler
- * göğüs kemiğine bağlıdır; gövde, giysilerin en dış satır yüzeyinin arkasına oturur.
+ * Back (docs/13 §3.5): backpack (rigid body resting on the effective surface + two geodesic straps
+ * running over the shoulders down the front), cape (free drape hanging from the shoulder line) and
+ * wings (rigid). Rigid bodies are bound to the chest bone; the body sits behind the outermost row
+ * surface of the clothing.
  */
 
 export interface BackResult {
-  /** Rijit gövde köşe aralığı (yoksa null). */
+  /** Vertex range of the rigid body (null if none). */
   readonly body: { start: number; end: number; triStart: number; bone: number } | null;
-  /** Serbest kısım (askı, pelerin) köşe aralığı. */
+  /** Vertex range of the free part (strap, cape). */
   readonly free: { start: number; end: number; triStart: number } | null;
   readonly contacts: { p: V3; surface: V3 }[];
 }
 
-/** y'deki gövde satırının sırttaki en dış noktası (z) ve o satırın giysi dahil dış ofseti. */
+/** Outermost back point (z) of the body row at y, and that row's outer offset including clothing. */
 function backZ(f: OffsetField, y: number): number {
   const u = torsoUAtY(y);
   const ring = torsoRing(u);
@@ -38,7 +39,7 @@ export function buildBack(part: PartDef, colors: readonly number[] | undefined, 
   const kind = clamp(num(p, "kind", 0), 0, 2);
   if (kind === 1) return cape(part, ch, f, detail, acc, clamp(num(p, "len", 80), 60, 100));
   const y0 = 134, y1 = 164;
-  // gövdenin yaslandığı en dış sırt noktası (temas örneği burada)
+  // outermost back point the body rests against (contact sample taken here)
   let zb = 0, yb = y0;
   for (let y = y0; y <= y1; y += 3) {
     const z = backZ(f, y);
@@ -49,7 +50,7 @@ export function buildBack(part: PartDef, colors: readonly number[] | undefined, 
   }
   if (kind === 2) return wings(ch, zb, detail, acc);
 
-  // sırt çantası: önce askılar (serbest), sonra gövde (rijit)
+  // backpack: straps first (free), then body (rigid)
   const freeStart = acc.count, freeTri = acc.tris;
   const samples: FitSample[] = [];
   const shoulderU = uAtRingA(23);
@@ -80,7 +81,7 @@ export function buildBack(part: PartDef, colors: readonly number[] | undefined, 
   const c: V3 = [0, (y0 + y1) / 2, zb - 0.9 - size[2] / 2];
   const axes: [V3, V3, V3] = [[1, 0, 0], [0, 1, 0], [0, 0, -1]];
   addGeo(acc, roundedBox(size, 3, { detail: 1 }), c, axes, ch.A, w);
-  // ön cep ve kapak
+  // front pocket and flap
   addGeo(acc, roundedBox([size[0] * 0.7, size[1] * 0.42, 3], 1.2, { detail: 1 }), vec.add(c, [0, -size[1] * 0.18, -size[2] / 2 - 1.2]), axes, ch.C, w);
   addGeo(acc, roundedBox([size[0] + 0.6, size[1] * 0.3, 1.6], 0.7, { detail: 1 }), vec.add(c, [0, size[1] * 0.36, -size[2] / 2 - 0.4]), axes, ch.B, w);
   acc.smoothNormals(start);
@@ -90,10 +91,10 @@ export function buildBack(part: PartDef, colors: readonly number[] | undefined, 
 function wings(ch: { A: number; B: number }, zb: number, detail: 0 | 1, acc: MeshAcc): BackResult {
   const start = acc.count, triStart = acc.tris;
   const w = rigid(B.chest);
-  // kök tıkacı: iki kanadı sırta bağlayan küçük yastık
+  // root plug: small cushion joining both wings to the back
   ellipsoid(acc, [0, 150, zb - 2.6], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [5, 6, 2.4], ch.B, w, 4, detail ? 6 : 8);
   for (const side of [1, -1] as const) {
-    // yana ve hafif yukarı açılır; baş geriye düşünce (yukarı bakış) ense ile çakışmasın diye alçak
+    // opens sideways and slightly upward; kept low so it does not clash with the nape when the head tilts back (looking up)
     const dir = vec.norm([side * 0.82, 0.42, -0.38]);
     const flat = vec.norm(vec.cross(dir, [0, 0, 1]));
     const nrm = vec.norm(vec.cross(dir, flat));
@@ -107,7 +108,7 @@ function wings(ch: { A: number; B: number }, zb: number, detail: 0 | 1, acc: Mes
   return { body: { start, end: acc.count, triStart, bone: B.chest }, free: null, contacts: [{ p: [0, 150, zb - 0.2], surface: [0, 150, zb] }] };
 }
 
-/** Pelerin: omuz hattında sırtın etkin yüzeyinden başlayan, aşağı doğru açılan çift yüzlü perde. */
+/** Cape: double-sided drape starting at the back's effective surface on the shoulder line and widening downward. */
 function cape(part: PartDef, ch: { A: number; B: number }, f: OffsetField, detail: 0 | 1, acc: MeshAcc, len: number): BackResult {
   const start = acc.count, triStart = acc.tris;
   const torso = seg("torso");
@@ -153,7 +154,7 @@ function cape(part: PartDef, ch: { A: number; B: number }, f: OffsetField, detai
   }
   for (const k of [0, cols]) for (let r = 0; r < rowsN; r++) acc.quad(outer[k]![r]!, outer[k]![r + 1]!, inner[k]![r + 1]!, inner[k]![r]!);
   acc.smoothNormals(start);
-  // boyun önünde bağ: iki omuzdan göğse inen kısa kordon
+  // tie at the front of the neck: short cord running from both shoulders down to the chest
   const tie: V3[] = [];
   for (let i = 0; i <= 6; i++) {
     const v = 0.36 + (0.28 * i) / 6;

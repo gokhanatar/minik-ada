@@ -25,12 +25,12 @@ import {
 import { advancePath, samePath } from "./path";
 
 /**
- * Evcil hayvan sistemi (docs/21, docs/47 §4.1.11 / §4.2.12). Kumar yok, bakım yok, kayıp yok:
- * - Dostluk yolu yalnızca tepki kuralından ilerler (`petReaction` -> `pet.befriendStep`);
- *   son aşama bitince türetilmiş `pet.adopt`. Sayaçlar toplamdır ve geri gitmez.
- * - Ücretli hayvan (`paid`) yetki varken doğrudan gelir (yolu yoktur, docs/21 §3.3).
- * - Adada en çok 3 aktif hayvan (`Island.activePets`), en çok 2'si peşte.
- * - Etkileşim her zaman serbesttir; yalnız sayım eylem sayacı aralığıyla işlenir (saat yok, K15).
+ * Pet system (docs/21, docs/47 §4.1.11 / §4.2.12). No gambling, no upkeep, no loss:
+ * - The friendship path advances only through the reaction rule (`petReaction` -> `pet.befriendStep`);
+ *   when the last stage ends, a derived `pet.adopt`. Counters are cumulative and never go back.
+ * - A paid animal (`paid`) arrives directly when the entitlement is present (it has no path, docs/21 §3.3).
+ * - At most 3 active animals on the island (`Island.activePets`), at most 2 of them following.
+ * - Interaction is always free; only counting is gated by the action counter interval (no clock, K15).
  */
 
 const Entry = z.object({ pet: ContentId, step: z.number().int().min(0).max(3), progress: PetPathState.shape.progress, seen: PetPathState.shape.seen });
@@ -53,9 +53,9 @@ type SetCosmetic = z.infer<typeof SetCosmetic>;
 const COSMETIC_TAG = "pet_cosmetic";
 
 // ---------------------------------------------------------------------------------------------
-// Türetilmiş komutlar.
+// Derived commands.
 
-/** Yol sayaçlarını yazar (tepki kuralı üretir). Tek yönlü: dostluk yalnız artar (ters komut yok). */
+/** Writes path counters (produced by the reaction rule). One-way: friendship only grows (no inverse command). */
 export const petBefriendStep: CommandHandler<Befriend> = {
   type: "pet.befriendStep",
   schema: Befriend,
@@ -95,8 +95,8 @@ export const petBefriendStep: CommandHandler<Befriend> = {
 };
 
 /**
- * Dost olma (yol sonu, ödül, ücretli yetki). İdempotent: zaten dost olan hayvan için etkisiz
- * (aynı ödülün ikinci teslimi işlemi düşürmesin). Geri alınmaz.
+ * Befriending (end of path, reward, paid entitlement). Idempotent: no effect for an animal that is already a friend
+ * (so a second delivery of the same reward does not drop the transaction). Not undoable.
  */
 export const petAdopt: CommandHandler<Adopt> = {
   type: "pet.adopt",
@@ -123,7 +123,7 @@ export const petAdopt: CommandHandler<Adopt> = {
     const cur = r.pets.find((x) => x.defIx === t.ix) ?? freshEntry(def, t.ix);
     const active = [...activeOf(r)];
     const goesActive = active.length < PET_RULES.activeMax;
-    // Varsayılan kip: ilk hayvan "benimle gel", sonrakiler "serbest gez" (docs/21 §3.5 kural 1).
+    // Default mode: the first animal is "benimle gel" ("come with me"), later ones "serbest gez" ("roam free") (docs/21 §3.5 rule 1).
     const following = r.pets.filter((x) => x.owned && x.mode === "follow" && x.uid !== undefined && active.includes(x.uid)).length;
     const mode = goesActive && following === 0 ? "follow" : "roam";
     r = withPet(r, { ...cur, owned: true, uid, source: p.source, mode });
@@ -133,14 +133,14 @@ export const petAdopt: CommandHandler<Adopt> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Oyuncu komutları.
+// Player commands.
 
 function followersExcept(root: SaveRoot, uid: number): number {
   const active = activeOf(root);
   return root.pets.filter((x) => x.owned && x.uid !== uid && x.mode === "follow" && x.uid !== undefined && active.includes(x.uid)).length;
 }
 
-/** Adaya çıkar / köşede dinlen, kip seçimi. En çok 3 aktif; peşte en çok 2 (fazlası serbest gezer). */
+/** Bring out onto the island / rest in the corner, mode selection. At most 3 active; at most 2 following (the rest roam free). */
 export const petSetActive: CommandHandler<SetActive> = {
   type: "pet.setActive",
   schema: SetActive,
@@ -172,9 +172,9 @@ export const petSetActive: CommandHandler<SetActive> = {
 };
 
 /**
- * Sev / oyna / armağan. Her zaman serbest (tepki klibi); sayım aralığındaysa `pet.interacted`
- * yayılır: dost değilse yol sayacı (eylem sayacı +3), dostsa bağ puanı +1 (eylem sayacı +5).
- * Hiçbir yolda puan azalmaz; yapılmaması hiçbir şeyi değiştirmez (bakım zorunluluğu yok).
+ * Pet / play / gift. Always free (reaction clip); if within the counting interval `pet.interacted`
+ * is emitted: if not a friend, the path counter (action counter +3); if a friend, bond points +1 (action counter +5).
+ * Points never decrease on any path; not doing it changes nothing (no upkeep requirement).
  */
 export const petInteract: CommandHandler<Interact> = {
   type: "pet.interact",
@@ -203,7 +203,7 @@ export const petInteract: CommandHandler<Interact> = {
   },
 };
 
-/** Kozmetik tak/çıkar (docs/21 §3.6). Yuva bağ düzeyiyle açılır; parça envanterde olmalı. */
+/** Put on/remove a cosmetic (docs/21 §3.6). The slot unlocks with bond level; the part must be in inventory. */
 export const petSetCosmetic: CommandHandler<SetCosmetic> = {
   type: "pet.setCosmetic",
   schema: SetCosmetic,
@@ -247,11 +247,11 @@ export const petSetCosmetic: CommandHandler<SetCosmetic> = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Tepki kuralı.
+// Reaction rule.
 
 /**
- * İşlem olaylarından dostluk yolu ilerlemesi ve ücretli hayvan teslimi (docs/46 §3.5). Saf ve
- * belirleyici. Kilidi açılan (Hayvan Köşesi vb.) yolu olan her hayvan için kayıt açılır.
+ * Friendship path progress and paid animal delivery from transaction events (docs/46 §3.5). Pure and
+ * deterministic. A record is opened for every animal with a path that has been unlocked (Animal Corner etc.).
  */
 export const petReaction: Reaction = (root, events, ctx) => {
   const ids = petIds(ctx.content);

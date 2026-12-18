@@ -3,8 +3,8 @@ import type { Session } from "./game";
 import { closePanels, dispatch, expectPanel, GATE_DIALOG, openParent, root, typeGateAnswer } from "./oynanis";
 
 /**
- * Çevrim içi katman e2e yardımcıları (B3). Sunucu tarafı senaryoları yalnızca Firebase EMÜLATÖRÜ varken koşar
- * (`pnpm --filter @minik/server test:e2e-online`; gerçek projeye bağlanılmaz). "Öbür taraf" hesapları yerel aktör sunucusundan gelir
+ * Online layer e2e helpers (B3). Server-side scenarios run only when the Firebase EMULATOR is available
+ * (`pnpm --filter @minik/server test:e2e-online`; never connects to a real project). "Other side" accounts come from the local actor server
  * (`packages/services-firebase/src/testing/e2e-actors.ts`).
  */
 
@@ -15,17 +15,17 @@ export interface Actor {
   id: string;
   playerId: string;
   uid: string;
-  /** Başarıda ham yanıt; sunucu reddinde `Error("<sınıf>:<neden>")`. */
+  /** Raw response on success; `Error("<class>:<reason>")` on server rejection. */
   call(name: string, data?: Record<string, unknown>): Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  /** Reddi fırlatmadan döner. */
+  /** Returns without throwing on rejection. */
   tryCall(name: string, data?: Record<string, unknown>): Promise<{ ok: true; value: any } | { ok: false; http: string; reason: string }>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  /** Arkadaşlara açık, onaylı bir ada anlık görüntüsü yayınlar. */
+  /** Publishes an approved island snapshot visible to friends. */
   island(): Promise<void>;
-  /** Yayın kapsamını (`publishPlans`) açar (B5). */
+  /** Enables the publishing scope (`publishPlans`) (B5). */
   enablePublish(): Promise<void>;
-  /** Adsız plan yükler (Storage kutusu + tetikleyici); plan kimliğini döner. */
+  /** Uploads an unnamed blueprint (Storage bucket + trigger); returns the blueprint ID. */
   uploadPlan(o?: { audience?: "friends" | "public"; category?: string }): Promise<string>;
-  /** Vitrin fotoğrafı yükler; öğe kimliğini döner. `exif` üst veriyle (sunucu reddeder). */
+  /** Uploads a showcase photo; returns the item ID. With `exif`, includes metadata (the server rejects it). */
   uploadPhoto(o?: { audience?: "friends" | "public"; kind?: "exif" }): Promise<string>;
 }
 
@@ -62,12 +62,12 @@ export async function newActor(o: { ageBand?: string; nickText?: string; country
   };
 }
 
-/** Stüdyo içeriği: herkese açık, onaylı, küratörlü plan (emülatör yönetici yazımı); plan kimliğini döner. */
+/** Studio content: public, approved, curated blueprint (emulator admin write); returns the blueprint ID. */
 export async function seedCuratedPlan(o: { kidSafe: boolean; category: string }): Promise<string> {
   return ((await post("/seed/curated", o)) as { planId: string }).planId;
 }
 
-/** Moderatör oturumu (özel talep `moderator`): plan/ada kuyruğundaki karar. Yalnızca emülatör aktör sunucusunda. */
+/** Moderator session (custom claim `moderator`): decision on the blueprint/island queue. Only on the emulator actor server. */
 export interface Moderator {
   call(name: string, data?: Record<string, unknown>): Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
@@ -90,12 +90,12 @@ export const BACKUPS = '[data-online="backups"]';
 export const DATA = '[data-online="data"]';
 export const REPORT = '[data-online="report"]';
 
-/** Ebeveyn alanındaki çevrim içi girişe git (kapı açık olmalı). */
+/** Go to the online entry in the parent area (the gate must be open). */
 export const parentEntry = (id: "consent" | "friends" | "backups" | "data") => `.minik-ui [data-entry="online.${id}"]`;
 
 /**
- * Ebeveyn alanı -> Çevrim içi izinler: ilk kullanımda tarafsız yaş ekranı (7 yaş = 13 altı), ebeveyn doğrulaması
- * (emülatörde sahte sağlayıcı: `approve*` e-postası onaylar), bulut yedek + arkadaşlar + çıkartma kapsamları. Sonunda onay `granted`.
+ * Parent area -> Online permissions: on first use the neutral age screen (age 7 = under 13), parent verification
+ * (on the emulator a fake provider: an `approve*` email approves), cloud backup + friends + sticker scopes. Ends with consent `granted`.
  */
 export async function grantConsentViaParentArea(page: Page, scopes: readonly string[] = ["cloudSave", "friends", "stickers"]): Promise<void> {
   await openParent(page);
@@ -109,15 +109,15 @@ export async function grantConsentViaParentArea(page: Page, scopes: readonly str
   for (const s of scopes) await page.locator(`${CONSENT} [data-scope="${s}"]`).click();
   await page.locator(`${CONSENT} [data-icon="confirm"]`).click();
   await expect(page.locator(CONSENT)).toHaveAttribute("data-state", "pending");
-  // Sağlayıcıya sor: sahte sağlayıcı onaylar, sunucu onayı verir.
+  // Ask the provider: the fake provider approves, the server grants consent.
   await page.locator(`${CONSENT} [data-icon="icon.act.recent"]`).click();
   await expect(page.locator(CONSENT)).toHaveAttribute("data-state", "granted");
   await closePanels(page);
 }
 
 /**
- * Yetişkin: Ebeveyn alanı -> Çevrim içi izinler; yaş ekranı (30 yaş = yetişkin), kendi onayı TEK ekranda (VPC yok); kapsamlar açılır.
- * Sonunda onay `granted`.
+ * Adult: Parent area -> Online permissions; age screen (age 30 = adult), self-consent on a SINGLE screen (no VPC); scopes are enabled.
+ * Ends with consent `granted`.
  */
 export async function grantConsentAsAdult(page: Page, scopes: readonly string[] = ["cloudSave", "friends", "stickers", "publish"]): Promise<void> {
   await openParent(page);
@@ -133,8 +133,8 @@ export async function grantConsentAsAdult(page: Page, scopes: readonly string[] 
 }
 
 /**
- * Yerel plan rafına bir plan koyar (HAZIRLIK: debug kökenli komutlar): 3 parçalı bitmiş yaratım, isteğe bağlı serbest ad
- * (yalnızca `freeTextNames` gevşetmesi açıkken yazılır), `blueprint.save`. Dönen değer plan kimliğidir.
+ * Puts a blueprint on the local blueprint shelf (SETUP: debug-origin commands): a finished 3-part creation, an optional free-text name
+ * (written only when the `freeTextNames` relaxation is on), `blueprint.save`. Returns the blueprint ID.
  */
 export async function seedPlan(page: Page, o: { name?: string } = {}): Promise<number> {
   if (o.name) await dispatch(page, "settings.set", { set: { relaxations: ["freeTextNames"] }, gate: "settings" });
@@ -151,7 +151,7 @@ export async function seedPlan(page: Page, o: { name?: string } = {}): Promise<n
   return root(page, (r) => r.blueprints[r.blueprints.length - 1].id as number);
 }
 
-/** Dünya -> Planlar sekmesi -> Yayınla düğmesi (çevrim içi katman kuruluysa vardır) -> yayın paneli. */
+/** World -> Blueprints tab -> Publish button (present when the online layer is set up) -> publish panel. */
 export async function openPublish(page: Page): Promise<void> {
   await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
   await expectPanel(page, "world");
@@ -164,7 +164,7 @@ export const GUESTBOOK = '[data-online="guestbook"]';
 export const SHOWCASE = '[data-online="showcase"]';
 export const DISCOVER = '[data-online="discover"]';
 
-/** Dünya -> Tema sekmesi -> Haftalık vitrin düğmesi -> vitrin paneli (çevrim içi katman + `online.challenge` bayrağı). */
+/** World -> Theme tab -> Weekly showcase button -> showcase panel (online layer + `online.challenge` flag). */
 export async function openShowcase(page: Page): Promise<void> {
   await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
   await expectPanel(page, "world");
@@ -172,17 +172,17 @@ export async function openShowcase(page: Page): Promise<void> {
   await page.locator('.minik-ui [data-online-row="showcase"] [data-icon="icon.world.theme"]').click();
 }
 
-/** Dünya -> alt satır Keşfet düğmesi -> Keşfet paneli (`online.discover` bayrağı). */
+/** World -> bottom row Discover button -> Discover panel (`online.discover` flag). */
 export async function openDiscover(page: Page): Promise<void> {
   await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
   await expectPanel(page, "world");
   await page.locator('.minik-ui [data-online-row="discover-bottom"] [data-icon="icon.world.discover"]').click();
 }
 
-/** Oyuncunun sunucudaki profil kimliği (ebeveyn alanından bağımsız, yalnızca doğrulama için). */
+/** The player's profile ID on the server (independent of the parent area, for verification only). */
 export const myPlayerId = (page: Page): Promise<string> => root(page, (r) => r.meta.playerId as string);
 
-/** Bekleyen isteğin ebeveyn kapısı arkasında ebeveyn alanından kabulü: arkadaşlık `active`. */
+/** Accepting a pending request from the parent area behind the parent gate: friendship `active`. */
 export async function approveInParentArea(page: Page): Promise<void> {
   await openParent(page);
   await page.locator(parentEntry("friends")).click();
@@ -193,7 +193,7 @@ export async function approveInParentArea(page: Page): Promise<void> {
   await closePanels(page);
 }
 
-/** Sayfa (13 altı) ile aktör arasında arkadaşlık: aktör kod üretir, sayfa girer, iki ebeveyn de onaylar. */
+/** Friendship between the page (under 13) and an actor: the actor generates a code, the page enters it, both parents approve. */
 export async function befriend(page: Page, b: Actor): Promise<void> {
   const code = (await b.call("parentCodeCreate")).code as string;
   await redeemCode(page, code);
@@ -204,7 +204,7 @@ export async function befriend(page: Page, b: Actor): Promise<void> {
   expect((await b.call("friendList")).items.map((f: { friendId: string }) => f.friendId)).toEqual([await myPlayerId(page)]);
 }
 
-/** Dünya -> Arkadaşlar sekmesi -> verilen düğme (hesap, arkadaş ekle, adalar). */
+/** World -> Friends tab -> the given button (account, add friend, islands). */
 export async function openWorldFriends(page: Page, button: "friends" | "visits" | "account"): Promise<void> {
   const icon = button === "friends" ? "icon.world.friends" : button === "visits" ? "icon.obj.visit" : "icon.nav.me";
   await page.locator('.minik-ui .bottom-nav [data-icon="world"]').click();
@@ -213,7 +213,7 @@ export async function openWorldFriends(page: Page, button: "friends" | "visits" 
   await page.locator(`.minik-ui [data-pane="friends"] [data-icon="${icon}"]`).click();
 }
 
-/** Arkadaşlık isteği: sayfa, aktörün ebeveyn kodunu girer (kod yalnız ebeveyn akışında üretilir/girilir). */
+/** Friend request: the page enters the actor's parent code (codes are only generated/entered in the parent flow). */
 export async function redeemCode(page: Page, code: string): Promise<void> {
   await openWorldFriends(page, "friends");
   await expect(page.locator('[data-online="friends"]')).toBeVisible();
@@ -222,21 +222,21 @@ export async function redeemCode(page: Page, code: string): Promise<void> {
   await expect(page.locator('[data-online="friends"] [data-pending] [data-waiting]')).toHaveCount(1);
 }
 
-/** Taze ebeveyn kapısı penceresi (geri yükleme, hesap silme): soru çözülür. */
+/** Fresh parent gate window (restore, account deletion): the question is solved. */
 export async function passFreshGate(page: Page): Promise<void> {
   await expect(page.locator(GATE_DIALOG)).toBeVisible();
   await typeGateAnswer(page, GATE_DIALOG);
   await expect(page.locator(GATE_DIALOG)).toHaveCount(0);
 }
 
-/** Başarısız (4xx/5xx) yanıtlar: konsoldaki "Failed to load resource" hatasının hangi uçtan geldiğini iletiye ekler. */
+/** Failed (4xx/5xx) responses: adds to the message which endpoint the console "Failed to load resource" error came from. */
 const failed = new WeakMap<Page, string[]>();
 export function watchFailedResponses(page: Page): void {
   const list: string[] = [];
   failed.set(page, list);
   page.on("response", (r) => {
     if (r.status() < 400) return;
-    // Gövde (işlev hatası: `{"error":{"message":"<neden>"}}`) iletiye eklenir; okunamazsa yalnızca durum yazılır.
+    // The body (function error: `{"error":{"message":"<reason>"}}`) is added to the message; if unreadable, only the status is written.
     void r.text().then(
       (t) => list.push(`${r.status()} ${r.request().method()} ${r.url()} ${t.slice(0, 160)}`),
       () => list.push(`${r.status()} ${r.request().method()} ${r.url()}`),
@@ -245,23 +245,23 @@ export function watchFailedResponses(page: Page): void {
 }
 export const failedResponses = (page: Page): string[] => failed.get(page) ?? [];
 
-/** Emülatör uçları (Auth, Functions, Firestore, Storage): yerel döngü adresi, sabit portlar. */
+/** Emulator endpoints (Auth, Functions, Firestore, Storage): loopback address, fixed ports. */
 const EMULATOR_PORTS = new Set(["9099", "5001", "8080", "9199"]);
 
 /**
- * Beklenen, kendi kendine geçen sunucu yanıtları (konsola "Failed to load resource" olarak düşer): yeni misafir kimlikten hemen sonra
- * ilk `accountLink`, Auth tetikleyicisi hesap belgesini yazmadan gelirse `no_account` döner ve istemci kısa aralıkla yeniden dener.
+ * Expected, self-resolving server responses (they show up in the console as "Failed to load resource"): right after a new guest identity,
+ * the first `accountLink` returns `no_account` if it arrives before the Auth trigger writes the account document, and the client retries shortly after.
  */
 const EXPECTED_FAILURES = [/\/accountLink .*"no_account"/];
 
 /**
- * Konsol hatası 0 ve oyun kökeni dışına yalnızca YEREL EMÜLATÖRE istek (gerçek Firebase'e hiç gidilmez). Emülatör dışındaki her dış istek
- * hatadır; beklenen yeniden deneme yanıtları (`EXPECTED_FAILURES`) hariç başarısız yanıt da hatadır.
+ * Console errors 0 and requests outside the game origin only to the LOCAL EMULATOR (real Firebase is never contacted). Every external request
+ * outside the emulator is an error; failed responses are errors too, except the expected retry responses (`EXPECTED_FAILURES`).
  */
 export function expectCleanOnline(s: Session, page?: Page): void {
   const failures = page ? failedResponses(page) : [];
   const unexpected = failures.filter((f) => !EXPECTED_FAILURES.some((re) => re.test(f)));
-  // Konsolda her başarısız yanıt için bir "Failed to load resource" satırı vardır; beklenenlerin satırları düşülür.
+  // The console has one "Failed to load resource" line per failed response; the lines of expected ones are subtracted.
   let skip = failures.length - unexpected.length;
   const errors = s.errors.filter((e) => !(skip > 0 && /^Failed to load resource/.test(e) && (skip--, true)));
   expect(errors, `konsol hataları:\n${errors.join("\n")}\nbaşarısız yanıtlar:\n${unexpected.join("\n")}`).toEqual([]);

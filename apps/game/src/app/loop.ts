@@ -1,17 +1,17 @@
 /**
- * Oyun döngüsü kancaları (docs/66 İP-00). Bootstrap her karede `frame(dt, nowMs)` çağırır:
- * önce kare kancaları (`onFrame`), ardından birikmiş süre kadar sabit adımlı sim tikleri
- * (`onSimTick`, 4 Hz). Sekme arka plandan dönünce en çok `MAX_CATCH_UP` tik yetişilir;
- * kaçan süre atılır (bekleme/zamanlayıcı yok, K-kuralları).
+ * Game loop hooks (docs/66 İP-00). Bootstrap calls `frame(dt, nowMs)` every frame:
+ * first the frame hooks (`onFrame`), then fixed-step sim ticks for the accumulated time
+ * (`onSimTick`, 4 Hz). When the tab returns from the background, at most `MAX_CATCH_UP` ticks are caught up;
+ * the missed time is dropped (no waits/timers, K rules).
  */
 
 export const SIM_HZ = 4;
 export const SIM_STEP_MS = 1000 / SIM_HZ;
 const MAX_CATCH_UP = 4;
 
-/** `dt`: saniye (kırpılmış, en çok 0.1); `nowMs`: performans saati. */
+/** `dt`: seconds (clamped, at most 0.1); `nowMs`: performance clock. */
 export type FrameHook = (dt: number, nowMs: number) => void;
-/** `tick`: oturum başından beri sim tiki sayısı. */
+/** `tick`: number of sim ticks since the start of the session. */
 export type SimHook = (tick: number) => void;
 
 export class GameLoop {
@@ -35,9 +35,9 @@ export class GameLoop {
   }
 
   /**
-   * Bu karenin gerçek süresi (ms, en çok 250: oyun saatiyle aynı kırpma). `onFrame` dt'si 0.1 sn'de kırpılır
-   * (animasyon sıçramasın); yavaş cihazda hareketin oyun saatinden yavaş akmaması için yürüyüş gibi yol-izleyen
-   * işler bunu kullanır (3 kare/sn'de yürüyüş 2,5 kat hızlı akar; konum yolu izlediği için sıçrama olmaz).
+   * Real duration of this frame (ms, at most 250: same clamp as the game clock). The `onFrame` dt is clamped at 0.1 s
+   * (so animation does not jump); path-following work such as walking uses this so that on a slow device movement does not
+   * run slower than the game clock (at 3 fps walking runs 2.5x faster; there is no jump because the position follows the path).
    */
   get frameElapsedMs(): number {
     return this.frameMs;
@@ -48,19 +48,19 @@ export class GameLoop {
   }
 
   /**
-   * Oyun saati (oynama süresi, tamsayı ms): depo `gameClock`'u. Yalnızca kareler akarken ilerler;
-   * arka planda geçen süre sayılmaz (kare başına en çok 250 ms).
+   * Game clock (play time, integer ms): the store's `gameClock`. Advances only while frames are flowing;
+   * time spent in the background is not counted (at most 250 ms per frame).
    */
   get playMs(): number {
     return Math.floor(this.play);
   }
 
-  /** Yüklemeden sonra kayıttaki son bilinen oyun saatinden devam. */
+  /** After loading, continue from the last known game clock in the save. */
   resumePlayAt(ms: number): void {
     this.play = Math.max(this.play, ms);
   }
 
-  /** Bir kare: `dtSec` ham kare süresi (saniye). */
+  /** One frame: `dtSec` is the raw frame duration (seconds). */
   frame(dtSec: number, nowMs: number): void {
     const dt = Math.min(Math.max(dtSec, 0), 0.1);
     this.frameMs = Math.min(Math.max(dtSec, 0), 0.25) * 1000;
@@ -74,7 +74,7 @@ export class GameLoop {
     }
   }
 
-  // Bir özelliğin hatası döngüyü ve diğer özellikleri durdurmaz.
+  // An error in one feature does not stop the loop or the other features.
   private run(where: string, f: () => void): void {
     try {
       f();

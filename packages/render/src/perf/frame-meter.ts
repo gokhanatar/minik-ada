@@ -1,7 +1,7 @@
 /**
- * Kare ölçeri (saf): son N karenin toplam süresi (dt), oyun JS süresi (girdi, kamera, nesneler,
- * sim; `scene.render` hariç) ve `scene.render` JS süresi halka tamponda tutulur; yüzdelikler istek
- * üzerine hesaplanır. Kare başına tahsis yapmaz (docs/00 §7.6 "kare başına JS" bütçesi).
+ * Frame meter (pure): the total time of the last N frames (dt), game JS time (input, camera, objects,
+ * sim; excluding `scene.render`) and `scene.render` JS time are kept in a ring buffer; percentiles are
+ * computed on demand. No per-frame allocation (docs/00 §7.6 "JS per frame" budget).
  */
 export class FrameMeter {
   private readonly dt: Float64Array;
@@ -33,7 +33,7 @@ export class FrameMeter {
     this.head = 0;
   }
 
-  /** Ortalama fps (kare sürelerinin toplamından). */
+  /** Average fps (from the sum of frame times). */
   fps(): number {
     const sum = this.sum(this.dt);
     return sum > 0 ? (this.n / sum) * 1000 : 0;

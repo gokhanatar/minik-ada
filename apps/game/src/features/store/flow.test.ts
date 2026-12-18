@@ -5,8 +5,8 @@ import type { StoreView } from "../../../../../packages/ui/src/panels/store/prot
 import { StoreFlow, type EntitlementsPort } from "./flow";
 
 /**
- * Mağaza ekranı akışı, docs/64 §3.10 web senaryoları (T-01..T-09, T-11..T-15): FakeIap +
- * gerçek StoreEntitlements + gerçek çekirdek deposu; içerik yalnızca satın alma tanımları.
+ * Store screen flow, docs/64 §3.10 web scenarios (T-01..T-09, T-11..T-15): FakeIap +
+ * real StoreEntitlements + real core store; the content is only the purchase definitions.
  */
 
 const T0 = 1_790_000_000_000;
@@ -31,7 +31,7 @@ function newStore(): Store {
   return new Store(createRegistry(), root, { dev: true, content });
 }
 
-/** ARCHES mağaza kataloğunda yok (devre dışı ürün, T-15). */
+/** ARCHES is not in the store catalog (disabled product, T-15). */
 const newIap = () => new FakeIap(fakeCatalog([{ id: FOUNDER, tier: "K6" }, { id: SEASIDE, tier: "K4" }, { id: EXPLORER, tier: "K2" }]), { now: () => T0 });
 
 const flush = async () => {
@@ -45,7 +45,7 @@ interface Rig {
   flow: StoreFlow;
   calls: { purchase: number };
   views: StoreView[];
-  /** Görünümdeki kapı sorusunu doğru yanıtlar. */
+  /** Answers the gate question in the view correctly. */
   pass(): Promise<void>;
   card(id: string): StoreView["cards"][number] | undefined;
 }
@@ -100,7 +100,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     expect(r.flow.view.status).toBe("ready");
     expect(r.flow.view.cards.map((c) => c.id)).toEqual([FOUNDER, SEASIDE, EXPLORER]);
     expect(r.card(FOUNDER)).toMatchObject({ price: "149,99 TL", state: "buy", picture: "icon.cat.furniture", contents: [{ ref: "deco.lamp.paper_01", nameKey: "item.deco.lamp.paper_01.name", kind: "item" }] });
-    // Görünümde indirim/sayaç/stok alanı yok (docs/25 §3.10-2, 3).
+    // The view has no discount/counter/stock field (docs/25 §3.10-2, 3).
     expect(JSON.stringify(r.flow.view)).not.toMatch(/discount|countdown|expires|stock|original/i);
   });
 
@@ -146,7 +146,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     expect(r.flow.view.notice).toEqual({ kind: "failed" });
     expect(r.card(FOUNDER)?.state).toBe("buy");
     expect(r.ent.has(FOUNDER)).toBe(false);
-    // Doğrulanmamış işlem de aynı sakin duruma düşer.
+    // An unverified transaction falls into the same calm state.
     r.iap.script("unverified");
     await buy(r, FOUNDER);
     expect(r.flow.view.notice).toEqual({ kind: "failed" });
@@ -160,7 +160,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     await buy(r, SEASIDE);
     expect(r.flow.view.notice).toMatchObject({ kind: "pending", product: { id: SEASIDE } });
     expect(r.card(SEASIDE)?.state).toBe("pending");
-    // Bekleyen kart yeni kapı açmaz.
+    // A pending card does not open a new gate.
     await r.flow.act({ kind: "buy", id: SEASIDE });
     expect(r.flow.view.gate).toBeNull();
     r.iap.approvePending(SEASIDE);
@@ -184,7 +184,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
   it("T-05 satın alma sırasında uygulama kapandı: açılış uzlaştırması teslim eder, çift teslim yok", async () => {
     const store = newStore();
     const iap = newIap();
-    // Mağaza tarafında işlem tamamlandı ama uygulama yanıtı hiç görmedi.
+    // The transaction completed on the store side but the app never saw the response.
     iap.grantExternally(FOUNDER, "purchased", false);
     const r = rig({ store, iap });
     await flush();
@@ -192,7 +192,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     await flush();
     expect(r.card(FOUNDER)?.state).toBe("owned");
     expect(iap.finished).toHaveLength(1);
-    // İkinci açılış: aynı mağaza yanıtı hiçbir şey değiştirmez.
+    // Second launch: the same store response changes nothing.
     const r2 = rig({ store, iap });
     await flush();
     await r2.flow.open();
@@ -285,7 +285,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     expect(r2.flow.view.status).toBe("offline");
     expect(r2.flow.view.cards).toEqual([]);
     expect(r2.ent.has(SEASIDE)).toBe(true);
-    // Bağlantı gelince yeniden dene.
+    // Retry when the connection comes back.
     r.iap.setOnline(true);
     await r2.flow.act({ kind: "retry" });
     expect(r2.flow.view.status).toBe("ready");
@@ -312,7 +312,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     expect(r.flow.view.gate).toBeNull();
     expect(r.flow.view.notice).toEqual({ kind: "limit" });
     expect(r.calls.purchase).toBe(0);
-    // Ayın toplamı sınırı doldurunca kalan kartlar da uyur.
+    // When the month's total reaches the limit, the remaining cards go dormant too.
     await r.flow.act({ kind: "dismiss" });
     await buy(r, SEASIDE);
     expect(r.card(EXPLORER)?.state).toBe("limit");
@@ -356,7 +356,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
   it("T-15 mağaza ürünü satın alma anında tanımıyor: kart gizlenir, çökme yok", async () => {
     const r = rig();
     await r.flow.open();
-    // Mağaza kataloğundan düşen ürün: FakeIap tanımıyor.
+    // A product dropped from the store catalog: FakeIap does not know it.
     (r.iap as unknown as { products: Map<string, unknown> }).products.delete(SEASIDE);
     await buy(r, SEASIDE);
     expect(r.flow.view.notice).toBeNull();
@@ -393,7 +393,7 @@ describe("Mağaza ekranı akışı (docs/64 §3.10)", () => {
     expect(r.card(FOUNDER)).toBeDefined();
     await r.flow.act({ kind: "dev", dev: { op: "online", on: false } });
     expect(r.flow.view.status).toBe("offline");
-    // Sahte mağaza verilmezse geliştirici bölümü yok.
+    // No developer section if no fake store is provided.
     expect(rig().flow.view.dev).toBeNull();
   });
 });

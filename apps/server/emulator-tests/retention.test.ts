@@ -9,10 +9,10 @@ import { processDeletions, runCleanup } from "../src/handlers/lifecycle";
 import type { Logger } from "../src/ports";
 
 /**
- * Saklama ve zamanlanmis silme (uyum U-03) GERCEK Firestore + Storage emulatorune karsi, ZAMAN ILERLETMELI: Admin SDK baglayicilari
- * (`FirestoreDb`, `StorageBlobs`) sahte saatle calisir; ayni belge/dosya kumesi 31 gun, 181 gun, 366 gun ve 52 hafta sonra `runCleanup` ile
- * taranir. Firestore TTL alani (`expireAt`) baglayicida Timestamp olarak yazilir ve okunurken ms'ye doner. `test:emulator` ile kosar
- * (Java 21+); GERCEK PROJEYE BAGLANMAZ (`minik-test`).
+ * Retention and scheduled deletion (compliance U-03) against the REAL Firestore + Storage emulator, WITH TIME ADVANCING: the Admin SDK adapters
+ * (`FirestoreDb`, `StorageBlobs`) run with a fake clock; the same set of documents/files is scanned with `runCleanup` after 31 days, 181 days, 366 days and
+ * 52 weeks. The Firestore TTL field (`expireAt`) is written as a Timestamp in the adapter and converted back to ms on read. Runs with `test:emulator`
+ * (Java 21+); NEVER CONNECTS TO A REAL PROJECT (`minik-test`).
  */
 
 const PROJECT = "minik-test";
@@ -57,10 +57,10 @@ describe("Firestore TTL alani (expireAt) baglayicida", () => {
     expect(((await fs().doc("showcaseEntries/e1").get()).data()!["expireAt"] as Timestamp).toMillis()).toBe(now + 5);
     await db.set("players/p2", { ownerUid: "u" });
     expect((await fs().doc("players/p2").get()).data()!["expireAt"]).toBeUndefined();
-    // Islem icinde de uygulanir (hiz siniri sayaci).
+    // Also applies inside a transaction (rate limit counter).
     await db.runTransaction(async (tx) => void tx.set("rateLimits/r1", { windowStart: now, count: 1 }));
     expect(((await fs().doc("rateLimits/r1").get()).data()!["expireAt"] as Timestamp).toMillis()).toBe(now + MS.day + RETENTION.ttlGraceMs);
-    // Guncelleme yamasindaki sayisal expireAt Timestamp'e cevrilir.
+    // The numeric expireAt in the update patch is converted to a Timestamp.
     await db.update("showcaseEntries/e1", { expireAt: now + 99 });
     expect(((await fs().doc("showcaseEntries/e1").get()).data()!["expireAt"] as Timestamp).toMillis()).toBe(now + 99);
   });
@@ -78,7 +78,7 @@ describe("zamanlanmis temizlik: saklama tablosu, ZAMAN ILERLETMELI (emulator)", 
     await db.set("moderationDecisions/d1", { queueId: "q1", at: now });
     await db.set("appeals/a1", { createdAt: now, status: "upheld" });
     await db.set("auditLog/l1", { at: now });
-    // Vitrin: bu haftanin ogesi; suresi hafta sonu + 52 hafta + pay.
+    // Showcase: this week's item; its lifetime is end of week + 52 weeks + margin.
     await db.set("showcaseEntries/sc1", { ownerId: "p1", week: 1, kind: "photo", status: "approved", audience: "friends", publishedAt: now, ownerBand: "under_13", expireAt: now + 7 * MS.day + RETENTION.showcaseArchiveMs + RETENTION.ttlGraceMs });
     await db.set("showcaseEntries/sc1/stickers/p2", { fromPlayerId: "p2", sticker: 1, at: now });
     await put(storagePaths.showcasePhoto("sc1"));
@@ -141,7 +141,7 @@ describe("zamanlanmis temizlik: saklama tablosu, ZAMAN ILERLETMELI (emulator)", 
     expect(await gone("showcase/yetim1/photo.jpg")).toBe(true);
     expect(await gone("plans/yetimPlan/plan.minikplan")).toBe(true);
     expect(await gone("saves/yetimOyuncu/current.minik")).toBe(true);
-    // Sahipli oyuncunun guncel kaydi ve belgeli plan dosyasi kalir.
+    // The owned player's current save and the documented blueprint file remain.
     expect(await gone("saves/p1/current.minik")).toBe(false);
     expect(await gone(storagePaths.plan("pl1"))).toBe(false);
     expect(rep.blobs["orphanShowcase"]).toBeGreaterThanOrEqual(1);
@@ -163,7 +163,7 @@ describe("zamanlanmis temizlik: saklama tablosu, ZAMAN ILERLETMELI (emulator)", 
     expect(await db.get("showcaseEntries/sc1")).toBeUndefined();
     expect(await gone(storagePaths.showcasePhoto("sc1"))).toBe(true);
     expect(await gone("saves/p1/current.minik")).toBe(true);
-    // Baskasinin ogesine biraktigi cikartma da gitti; baskasinin ogesi kaldi.
+    // The sticker they left on someone else's item is gone too; someone else's item remains.
     expect(await db.get("showcaseEntries/sc9/stickers/p1")).toBeUndefined();
     expect(await db.get("showcaseEntries/sc9")).toBeDefined();
     expect(await db.get("players/p1")).toBeUndefined();

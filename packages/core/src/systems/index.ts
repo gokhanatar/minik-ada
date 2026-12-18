@@ -32,8 +32,8 @@ import { trashHandlers } from "./trash";
 import { minigameHandlers } from "./minigame";
 
 /**
- * Tüm sistemlerin komutları (docs/46 §3.7). Sistemler birbirini içe aktarmaz.
- * Yeni sistem: kendi klasöründe handler dizisi + aşağıdaki listeye TEK satır.
+ * Commands of all systems (docs/46 §3.7). Systems do not import each other.
+ * New system: a handler array in its own folder + ONE line in the list below.
  */
 const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   economyHandlers as readonly CommandHandler[],
@@ -67,7 +67,7 @@ const SYSTEMS: ReadonlyArray<readonly CommandHandler[]> = [
   minigameHandlers as readonly CommandHandler[],
 ];
 
-/** Tepki kuralları (docs/46 §3.5): işlem olaylarından aynı işlemde türetilmiş komut. */
+/** Reaction rules (docs/46 §3.5): derived commands in the same transaction from transaction events. */
 const REACTIONS = [...questReactions, ...petReactions];
 
 export function createRegistry(): CommandRegistry {

@@ -1,13 +1,13 @@
 /**
- * Balık ve kabuk tablosu (docs/26 §3.2-3, docs/23 §3.2). Koşullu girdilerin tamamı belirlenimcidir:
- * gün evresi, hava ve mevsim kümesi aday listesini kurar; aday seçimi çekirdek Rng ile yapılır.
- * Her koşul birleşiminde en az iki sürekli aday vardır: "boş çekiş" ve kaçırma yoktur.
- * Kimlikler içerikte (`item.sea.*`) tanımlıdır; testkit tabloyu içerikle karşılaştırır.
+ * Fish and shell table (docs/26 §3.2-3, docs/23 §3.2). All conditional entries are deterministic:
+ * the time of day, weather and season set build the candidate list; the candidate is picked with the core Rng.
+ * Every combination of conditions has at least two permanent candidates: there is no "empty catch" and no miss.
+ * The IDs are defined in content (`item.sea.*`); testkit compares the table to content.
  */
 
 export const PHASE_BIT = { sunrise: 1, day: 2, sunset: 4, night: 8 } as const;
 export const WEATHER_BIT = { clear: 1, rain: 2, snow: 4, fog: 8 } as const;
-/** Mevsim sırası world.SEASONS ile aynı: 0 ilkbahar, 1 yaz, 2 sonbahar, 3 kış. */
+/** Season order matches world.SEASONS: 0 spring, 1 summer, 2 autumn, 3 winter. */
 export const SEASON_BIT = [1, 2, 4, 8] as const;
 export const ANY = 15;
 
@@ -42,7 +42,7 @@ export const SHELLS: readonly CatchDef[] = [
 
 export const RECORD_COUNT = 12;
 export const recordId = (pattern: number): string => `item.music.record_${String(pattern + 1).padStart(2, "0")}`;
-/** Gündüz plakları (0..5) temel kalıbı, gece plakları (6..11) bölge tınısını açar. */
+/** Daytime records (0..5) unlock the base pattern, nighttime records (6..11) the region's timbre. */
 export const NIGHT_ZONES: readonly number[] = [0, 1, 2, 3, 4, 7];
 
 export function candidates(table: readonly CatchDef[], phase: keyof typeof PHASE_BIT, weather: keyof typeof WEATHER_BIT, season: number): CatchDef[] {

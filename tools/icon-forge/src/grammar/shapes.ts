@@ -1,4 +1,4 @@
-// 12 temel şekil (docs/35 §3.9). Her üreteç yerel koordinatta, çapa (0,0) etrafında kurulur.
+// 12 basic shapes (docs/35 §3.9). Each generator builds in local coordinates around the anchor (0,0).
 import {
   I,
   about,
@@ -31,7 +31,7 @@ export class Shape {
   readonly params: Readonly<Record<string, number>>;
   readonly local: Path;
   readonly m: Mat;
-  /** Çizgi tipi şekillerde kalınlık (Q6 tek kalınlık denetimi). */
+  /** Stroke width for line-type shapes (Q6 single stroke width check). */
   readonly stroke: number | null;
 
   constructor(kind: ShapeKind, params: Record<string, number>, local: Path, m: Mat = I, stroke: number | null = null) {
@@ -55,7 +55,7 @@ export class Shape {
   get box(): BBox {
     return bbox(this.path);
   }
-  /** Çapayı (x, y) noktasına taşır. */
+  /** Moves the anchor to the point (x, y). */
   at(x: number, y: number): Shape {
     const a = this.anchor;
     return this.with(mul(translate(x - a[0], y - a[1]), this.m));
@@ -63,12 +63,12 @@ export class Shape {
   move(dx: number, dy: number): Shape {
     return this.with(mul(translate(dx, dy), this.m));
   }
-  /** Çapa (veya verilen nokta) etrafında döndürür; derece, saat yönü pozitif. */
+  /** Rotates around the anchor (or the given point); degrees, clockwise positive. */
   rot(deg: number, ox?: number, oy?: number): Shape {
     const a = this.anchor;
     return this.with(mul(about(rotateM(deg), ox ?? a[0], oy ?? a[1]), this.m));
   }
-  /** Dikey eksene göre aynalar (x ekseni boyunca). */
+  /** Mirrors across the vertical axis (along the x axis). */
   flipX(ox?: number): Shape {
     const a = this.anchor;
     return this.with(mul(about(scaleM(-1, 1), ox ?? a[0], a[1]), this.m));
@@ -81,7 +81,7 @@ export class Shape {
     const a = this.anchor;
     return this.with(mul(about(scaleM(s), a[0], a[1]), this.m));
   }
-  /** Mutlak koordinatta afin dönüşüm uygular (animasyon karesi için). */
+  /** Applies an affine transform in absolute coordinates (for an animation frame). */
   transform(m: Mat): Shape {
     return this.with(mul(m, this.m));
   }
@@ -92,7 +92,7 @@ function centerLocal(path: Path): Path {
   return transformPath(path, translate(-(b.x0 + b.x1) / 2, -(b.y0 + b.y1) / 2));
 }
 
-// 1. Yuvarlak kutu
+// 1. Rounded box
 export function rbox(o: { w: number; h: number; r?: number | "full" }): Shape {
   const r = o.r === "full" ? Math.min(o.w, o.h) / 2 : (o.r ?? radiusFor(Math.min(o.w, o.h)));
   const hw = o.w / 2;
@@ -109,7 +109,7 @@ export function rbox(o: { w: number; h: number; r?: number | "full" }): Shape {
   return new Shape("rbox", { w: o.w, h: o.h, r: o.r === "full" ? -1 : r }, [c]);
 }
 
-// 2. Kapsül
+// 2. Capsule
 export function capsule(o: { len: number; t?: number; angle?: number }): Shape {
   const t = o.t ?? STROKE;
   const s = rbox({ w: o.len, h: t, r: "full" });
@@ -117,12 +117,12 @@ export function capsule(o: { len: number; t?: number; angle?: number }): Shape {
   return o.angle ? shp.rot(o.angle) : shp;
 }
 
-// 3. Daire
+// 3. Circle
 export function disc(o: { d: number }): Shape {
   return new Shape("disc", { d: o.d }, [circleContour(0, 0, o.d / 2)]);
 }
 
-// 4. Halka
+// 4. Ring
 export function ring(o: { d: number; t?: number }): Shape {
   const t = o.t ?? STROKE;
   return new Shape("ring", { d: o.d, t }, [circleContour(0, 0, o.d / 2), circleContour(0, 0, o.d / 2 - t, true)], I, t);
@@ -144,25 +144,25 @@ function bandContour(r: number, a0: number, a1: number, t: number): Contour {
   return { start: polar(0, 0, ro, s), segs, hole: false };
 }
 
-// 5. Yay (çapa = daire merkezi)
+// 5. Arc (anchor = circle center)
 export function arc(o: { r: number; a0: number; a1: number; t?: number }): Shape {
   const t = o.t ?? STROKE;
   return new Shape("arc", { r: o.r, a0: o.a0, a1: o.a1, t }, [bandContour(o.r, o.a0, o.a1, t)], I, t);
 }
 
-// 6. Damla (uç yukarıda; angle ile döner)
+// 6. Drop (tip up; rotates with angle)
 export function drop(o: { h: number; w: number; angle?: number }): Shape {
   const rho = o.w / 2;
   const cy = o.h / 2 - rho;
   const tip: Pt = [0, -o.h / 2];
   const D = cy - tip[1];
   const beta = Math.acos(rho / D) * (180 / Math.PI);
-  // Teğet noktaları: merkezden uca yön -90 derece
+  // Tangent points: direction from center to tip -90 degrees
   const aR = -90 + beta;
   const aL = -90 - beta;
   const pR = polar(0, cy, rho, aR);
   const pL = polar(0, cy, rho, aL);
-  // Uçta küçük yuvarlama
+  // Small rounding at the tip
   const rt = Math.min(1.5, rho * 0.4);
   const phi = Math.asin(rho / D);
   const dT = rt / Math.tan(phi);
@@ -179,7 +179,7 @@ export function drop(o: { h: number; w: number; angle?: number }): Shape {
   return o.angle ? s.rot(o.angle) : s;
 }
 
-// 7. Ok (sağa bakar; gövde + yuvarlak üçgen baş)
+// 7. Arrow (points right; shaft + rounded triangle head)
 export function arrow(o: { len: number; t?: number; head?: number; angle?: number; both?: boolean }): Shape {
   const t = o.t ?? STROKE;
   const head = o.head ?? 12;
@@ -222,7 +222,7 @@ export function arrow(o: { len: number; t?: number; head?: number; angle?: numbe
   return o.angle ? s.rot(o.angle) : s;
 }
 
-// 8. Kama (yuvarlak üçgen, uç yukarıda)
+// 8. Wedge (rounded triangle, tip up)
 export function wedge(o: { base: number; h: number; r?: 2 | 4; angle?: number }): Shape {
   const r = o.r ?? 2;
   const c = roundedPolygon(
@@ -237,7 +237,7 @@ export function wedge(o: { base: number; h: number; r?: 2 | 4; angle?: number })
   return o.angle ? s.rot(o.angle) : s;
 }
 
-// 9. Yaprak (iki yaydan mercek, yatay)
+// 9. Leaf (lens made of two arcs, horizontal)
 export function leaf(o: { len: number; w: number; angle?: number }): Shape {
   const c = o.len / 2;
   const sg = o.w / 2;
@@ -253,7 +253,7 @@ export function leaf(o: { len: number; w: number; angle?: number }): Shape {
   return o.angle ? s.rot(o.angle) : s;
 }
 
-// 10. Çiçek / parıltı / dişli (yuvarlak loblu)
+// 10. Flower / sparkle / gear (round lobes)
 export function burst(o: { n: number; d: number; di: number; profile?: "round" | "star" | "gear"; spin?: number }): Shape {
   const ro = o.d / 2;
   const ri = o.di / 2;
@@ -278,7 +278,7 @@ export function burst(o: { n: number; d: number; di: number; profile?: "round" |
   return new Shape("burst", { n: o.n, d: o.d, di: o.di }, [{ start: pts[0] as Pt, segs, hole: false }]);
 }
 
-// 11. Dalga (sinüs merkez çizgisi, yuvarlak uçlu)
+// 11. Wave (sine center line, round caps)
 export function wave(o: { len: number; amp: number; periods: number; t?: number; phase?: number }): Shape {
   const t = o.t ?? STROKE;
   const N = Math.max(12, Math.round(o.periods * 16));
@@ -313,7 +313,7 @@ export function wave(o: { len: number; amp: number; periods: number; t?: number;
   return new Shape("wave", { len: o.len, amp: o.amp, periods: o.periods, t }, centerLocal([{ start: up[0] as Pt, segs, hole: false }]), I, t);
 }
 
-// 12. Kubbe (üstte kalan kesik daire; cut = görünen yükseklik / çap)
+// 12. Dome (the cut circle that remains on top; cut = visible height / diameter)
 export function dome(o: { d: number; cut: number; corner?: number }): Shape {
   const R = o.d / 2;
   const yc = -R + o.cut * o.d;
@@ -333,7 +333,7 @@ export function dome(o: { d: number; cut: number; corner?: number }): Shape {
   return new Shape("dome", { d: o.d, cut: o.cut }, local);
 }
 
-/** İki merkez noktası arasında kapsül (uçlar yuvarlak). */
+/** Capsule between two center points (round ends). */
 export function seg(a: Pt, b: Pt, t: number = STROKE): Shape {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
@@ -343,14 +343,14 @@ export function seg(a: Pt, b: Pt, t: number = STROKE): Shape {
   return new Shape("capsule", { len: L + t, t, angle: Math.round(ang) }, c.local, I, t).rot(ang).at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
 }
 
-/** Yay + ucunda yönünü gösteren kama (ok başı). Ok başı yayın a1 ucunda, ilerleme yönüne bakar. */
+/** Arc + a wedge at its end showing direction (arrowhead). The arrowhead is at the arc's a1 end, facing the direction of travel. */
 export function arcArrowHead(o: { cx: number; cy: number; r: number; at: number; dir: 1 | -1; base?: number; h?: number }): Shape {
   const base = o.base ?? 12;
   const h = o.h ?? 10;
   const p = polar(o.cx, o.cy, o.r, o.at);
-  // Teğet yönü: saat yönü ilerlemede açı + 90
+  // Tangent direction: angle + 90 when advancing clockwise
   const tangent = o.at + 90 * o.dir;
-  // Kama yukarı bakar (-90); teğete çevir
+  // The wedge points up (-90); turn it to the tangent
   return wedge({ base, h, r: 2 })
     .at(p[0], p[1])
     .rot(tangent + 90)

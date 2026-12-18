@@ -10,9 +10,9 @@ import type { TransformU } from "../objects/coords";
 import { hexRgb01, TONE_HEX, type GhostTone } from "./ghost-style";
 
 /**
- * Dizi kipi hayaletleri (docs/16 §3.5, plan §13 madde 12): çizgi boyunca her aday parça ayrı
- * tekil mesh. Geçerli parça yeşil, geçersiz kırmızı ve hafif sarsıntılı (yazısız: renk + hareket),
- * malzemesi yetmeyen parça soluk. Havuz büyür, küçülmez (en çok bir dizi = 64 parça).
+ * Line mode ghosts (docs/16 §3.5, plan §13 item 12): each candidate piece along the line is a separate
+ * single mesh. A valid piece is green, an invalid one red with a slight shake (text-free: color + motion),
+ * a piece without enough material is faded. The pool grows and never shrinks (at most one line = 64 pieces).
  */
 
 export type LinePieceTone = "ok" | "bad" | "poor";

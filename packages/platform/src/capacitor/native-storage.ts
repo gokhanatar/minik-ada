@@ -2,9 +2,9 @@ import { err, ok, type FileStat, type Storage, type StorageError, type StorageRe
 import { registerPlugin } from "@capacitor/core";
 
 /**
- * Yerel `Storage` (docs/39 §3.4): stok Filesystem eklentisi fsync, atomik yeniden adlandırma
- * garantisi ve boş alan sorgusu vermediği için ince özel eklenti `MinikStorage` kullanılır.
- * Kaynak: packages/platform/native/{ios,android}. İkili veri köprüden base64 geçer.
+ * Native `Storage` (docs/39 §3.4): the stock Filesystem plugin offers no fsync, no atomic rename
+ * guarantee and no free-space query, so the thin custom plugin `MinikStorage` is used.
+ * Source: packages/platform/native/{ios,android}. Binary data crosses the bridge as base64.
  */
 
 interface MinikStoragePlugin {

@@ -3,8 +3,8 @@ import { z } from "zod";
 import { parseActionRoute } from "../building-actions";
 
 /**
- * İçerik doğrulayıcı (docs/48 §3.7). Saf: girdi = tanım listesi, çıktı = hata listesi.
- * Faz 2 kural kümesi; kurallar ilgili sistemler geldikçe genişler.
+ * Content validator (docs/48 §3.7). Pure: input = list of definitions, output = list of errors.
+ * Phase 2 rule set; rules grow as the relevant systems land.
  */
 
 export interface SourceDef {
@@ -41,7 +41,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   const issues: Issue[] = [];
   const defs = new Map<string, { prefix: Prefix; def: Record<string, unknown> }>();
 
-  // 1) Şema, dosya adı = kimlik, benzersizlik, bekleme alanı yasağı.
+  // 1) Schema, file name = ID, uniqueness, ban on placeholder fields.
   for (const s of sources) {
     const raw = s.data as { id?: unknown };
     const id = typeof raw?.id === "string" ? raw.id : undefined;
@@ -87,8 +87,8 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
     for (const m of cost?.materials ?? []) ref(file, id, m.id, "res");
   };
 
-  // Derin atıf (V-R02): tanımın herhangi bir yerindeki içerik kimliği biçimli metin çözülmeli
-  // (NPC evi, istek resmi, görev hedefi ...). Yerelleştirme anahtarları 4+ parçalı olduğundan eşleşmez.
+  // Deep reference (V-R02): any text shaped like a content ID anywhere in the definition must resolve
+  // (NPC home, request image, quest target ...). Localization keys have 4+ parts, so they do not match.
   const ID_LIKE = new RegExp(`^(${Object.keys(SCHEMA_BY_PREFIX).join("|")})\\.[a-z0-9]+\\.[a-z0-9_]+_[0-9]{2}$`);
   const walkRefs = (file: string, id: string, v: unknown): void => {
     if (typeof v === "string") {
@@ -98,7 +98,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   };
   for (const [id, { def }] of defs) walkRefs(`${id}.json`, id, def);
 
-  // V-U02: kilitli varyant (progress_gte) çocuğa ulaşılamaz hedef olamaz; istek, görev, ödül vb. yalnızca açık tanıma atıf yapar.
+  // V-U02: a locked variant (progress_gte) cannot be an unreachable target for the child; requests, quests, rewards etc. reference only unlocked definitions.
   const lockedVariants = new Set<string>();
   for (const [id, { def }] of defs) {
     const d = def as { variantOf?: string; unlock?: unknown };
@@ -112,7 +112,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
   };
   for (const [id, { prefix, def }] of defs) if (prefix !== "deco") walkLocked(`${id}.json`, id, def);
 
-  // 2) Çapraz kurallar.
+  // 2) Cross-cutting rules.
   const buildings: { id: string; file: string; def: Building }[] = [];
   const researchNodes: { id: string; file: string; def: Research }[] = [];
   for (const [id, { prefix, def }] of defs) {
@@ -148,7 +148,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
       if (it.spatial?.interactionPoints?.length && it.spatial.scaleClass !== "FIXED") issues.push({ rule: "V-P06", file, id, message: "etkileşim noktalı nesne FIXED olmalı" });
       if (it.free && it.kind === "decoration") issues.push({ rule: "V-P07", file, id, message: "dekor bedelsiz olamaz; bedelsiz olan temel yapı parçalarıdır" });
       if (it.variantOf) {
-        // Varyant ailesi: seçenek, ailenin kökünü gösterir; kök de seçenek olamaz, CP yalnızca kökten gelir.
+        // Variant family: an option points to the family root; the root cannot be an option itself, CP comes only from the root.
         const root = defs.get(it.variantOf);
         const rd = root?.def as { variantOf?: string; category?: string } | undefined;
         if (!root || root.prefix !== prefix) issues.push({ rule: "V-P13", file, id, message: `variantOf aynı türde bir tanıma işaret etmeli: ${it.variantOf}` });
@@ -156,7 +156,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         else if (rd?.category !== it.category) issues.push({ rule: "V-P13", file, id, message: "varyant ailesiyle aynı kategoride olmalı" });
         if (prefix === "deco" && (it as Decoration).cpValue !== 0) issues.push({ rule: "V-P13", file, id, message: "varyant CP vermez (cpValue 0): aile kökü bir kez sayılır" });
         if (it.bakedColors && it.bakedColors.length !== it.colorChannels) issues.push({ rule: "V-P13", file, id, message: "bakedColors uzunluğu colorChannels'a eşit olmalı" });
-        // Ara açılım (docs/24 §3.12): varyant seçeneği yalnızca ilerleme eşiğiyle kilitlenir ve eşik 1.0 sürümünün sonunu (AS 25, P 20.304) aşmaz.
+        // Intermediate unlocks (docs/24 §3.12): a variant option is locked only by a progress threshold, and the threshold does not exceed the end of version 1.0 (AS 25, P 20.304).
         const un = it.unlock as { type?: string; value?: number } | undefined;
         if (un && (un.type !== "progress_gte" || (un.value ?? 0) > 20_304)) issues.push({ rule: "V-U01", file, id, message: "varyant kilidi yalnızca progress_gte olabilir ve 20.304'ü aşmaz" });
       } else {
@@ -164,7 +164,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         if (JSON.stringify(it.unlock ?? {}).includes('"progress_gte"')) issues.push({ rule: "V-U01", file, id, message: "progress_gte yalnızca varyantta kullanılır (ailenin kökü her zaman açık)" });
       }
       if (it.sourcePlan) {
-        // Aç ve değiştir (docs/14 §3.11): kaynak plan yapı parçalarından kurulu, <= 40 parça, modülsüz.
+        // Open and modify (docs/14 §3.11): the source blueprint is built from structure parts, <= 40 parts, no modules.
         const pl = PlanBody.safeParse(it.sourcePlan);
         if (!pl.success) issues.push({ rule: "V-P14", file, id, message: `sourcePlan plan gövdesi değil: ${pl.error.issues[0]?.message ?? "?"}` });
         else {
@@ -181,7 +181,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         }
       }
       if (it.kind === "part") {
-        // Yapı parçası kuralları (docs/14 §3.6, §3.22; docs/15 §3.1, §3.12).
+        // Structure part rules (docs/14 §3.6, §3.22; docs/15 §3.1, §3.12).
         if (!it.family || !it.geo?.recipe) issues.push({ rule: "V-P08", file, id, message: "parça aile ve geometri reçetesi ister" });
         const seen = new Set<string>();
         for (const h of it.handles ?? []) {
@@ -219,7 +219,7 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
         if (!lv.unlocks.some((u) => u.kind === "action")) issues.push({ rule: "V-B01", file, id, message: `L${lv.level}: en az bir yeni eylem açmalı ("sadece sayı" yükseltmesi yasak)` });
         checkCost(file, id, lv.cost, false);
         for (const u of lv.unlocks) if (u.kind === "recipe" || u.kind === "item") ref(file, id, u.id);
-        // V-B05: her eylem anahtarının işleyicisi (panel/alt ekran/etkinlik) ya da ertelemesi olmalı.
+        // V-B05: every action key must have a handler (panel/sub-screen/activity) or a deferral.
         for (const u of lv.unlocks) {
           if (u.kind !== "action" || !u.key) continue;
           const route = parseActionRoute(u.key);
@@ -252,9 +252,9 @@ export function validateDefs(sources: readonly SourceDef[]): ValidatedSet {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Etkinlik kuralları (docs/28 §3.2 doğrulayıcı kuralları, §3.4 takvim).
+// Event rules (docs/28 §3.2 validator rules, §3.4 calendar).
 
-/** Tamsayı gün sırası (yıl içi karşılaştırma için 2027 = artık olmayan yıl). */
+/** Integer day ordinal (2027 = non-leap year, for within-year comparison). */
 function eventDayOfYear(m: number, d: number): number {
   const cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
   return cum[m - 1]! + d - 1;
@@ -298,7 +298,7 @@ function checkEvents(defs: ValidatedSet["defs"], issues: Issue[]): void {
       if (g?.res !== e.token?.currency) push("V-V06", id, `jeton noktası etkinlik jetonu vermeli: ${n.id}`);
     }
   }
-  // Takvim (docs/28 §3.1): aynı anda en çok 1 mevsim + 1 festival; yıl geçişi iki parça sayılır.
+  // Calendar (docs/28 §3.1): at most 1 season + 1 festival at a time; a year rollover counts as two parts.
   const parts = (s: { start: number; end: number }): [number, number][] => (s.end < 365 ? [[s.start, s.end]] : [[s.start, 364], [0, s.end - 365]]);
   for (let i = 0; i < spans.length; i++) {
     for (let j = i + 1; j < spans.length; j++) {
@@ -312,7 +312,7 @@ function checkEvents(defs: ValidatedSet["defs"], issues: Issue[]): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Bina, araştırma ve kaynak noktası kuralları (docs/10 §6, docs/11 §3.1, docs/24 §3.6–3.9, docs/65 §4).
+// Building, research and resource node rules (docs/10 §6, docs/11 §3.1, docs/24 §3.6–3.9, docs/65 §4).
 
 type Ref = (file: string, id: string, target: string, ...prefixes: Prefix[]) => void;
 interface Entry<T> {
@@ -324,7 +324,7 @@ interface Entry<T> {
 /** Kademe bedelleri (docs/24 §3.6, docs/65 §3.1). */
 const TIER_COST = [20, 40, 70, 140, 200, 240, 290];
 const RESEARCH_UNLOCK_KINDS = new Set(["tool", "family", "recipe", "item", "feature"]);
-/** Araştırma kapısı (docs/11 §3.4): L3 herhangi bir dalda II, L5 herhangi bir dalda IV; diğer seviyeler araştırma istemez. */
+/** Research gate (docs/11 §3.4): L3 needs II in any branch, L5 needs IV in any branch; other levels need no research. */
 const RESEARCH_GATE: Record<number, number> = { 3: 2, 5: 4 };
 const SIKKE_ID = "cur.soft.sikke_01";
 
@@ -348,7 +348,7 @@ const sameShape = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringi
 function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<Building>[], nodes: Entry<Research>[], issues: Issue[], ref: Ref): void {
   const levelAs = (b: Building, i: number) => (i === 0 ? Math.max(asGate(b.unlock), asGate(b.levels[0]!.requires)) : asGate(b.levels[i]!.requires));
 
-  // Depo seviyesinin ve Kütüphane kademesinin erişildiği AS'ler (bina seviyelerinin `capacity` alanından).
+  // AS values at which each Storehouse level and Library tier is reached (from the `capacity` field of building levels).
   const storageAs: { as: number; level: number }[] = [{ as: 1, level: 0 }];
   const tierAs = new Map<number, number>();
   const tierCap = new Map<number, number>();
@@ -372,15 +372,15 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     b.levels.forEach((lv, i) => {
       const L = i + 1;
       const as = levelAs(b, i);
-      // D6: AS kapısı azalmaz.
+      // D6: the AS gate never decreases.
       if (as < prevAs) issues.push({ rule: "V-B03", file, id, message: `L${L}: AS kapısı önceki seviyeden küçük (${as} < ${prevAs})` });
       prevAs = as;
-      // D4: arsa ve kapı L1 ile aynı (yükseltme hiçbir zaman "yer yok" vermesin, docs/10 §3.4).
+      // D4: lot and gate same as L1 (an upgrade must never report "no room", docs/10 §3.4).
       if (!sameShape(lv.spatial.footprint, sp0.footprint) || !sameShape(lv.spatial.door ?? null, sp0.door ?? null)) {
         issues.push({ rule: "V-B04", file, id, message: `L${L}: arsa/kapı L1 ile aynı olmalı` });
       }
       if (lv.spatial.overlapClass !== "building" || lv.spatial.scaleClass !== "FIXED") issues.push({ rule: "V-B05", file, id, message: `L${L}: bina "building" sınıfı ve FIXED olmalı` });
-      // Araştırma kuralı: bina kurmak istemez; L3/L5 ilgili kademenin bütün düğümlerinden biri (dal serbest).
+      // Research rule: building does not require it; L3/L5 require one of all nodes of the relevant tier (any branch).
       const refs: string[] = [];
       walkCond(lv.requires, (c) => {
         if (c.type === "research") refs.push(c.id);
@@ -399,7 +399,7 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
         const got = [...new Set(refs)].sort();
         if (!sameShape(want, got)) issues.push({ rule: "V-B06", file, id, message: `L${L}: kademe ${gate} düğümlerinin tamamı "any" ile istenmeli` });
       }
-      // %60 kuralı (docs/24 §3.9-4): tek maliyet satırı açıldığı AS'deki depo tavanının %60'ını aşamaz.
+      // 60% rule (docs/24 §3.9-4): a single cost line cannot exceed 60% of the storehouse cap at the AS where it unlocks.
       const st = storageLevelAt(as);
       for (const m of lv.cost.materials ?? []) {
         const caps = (defs.get(m.id)?.def as { caps?: number[] } | undefined)?.caps;
@@ -409,7 +409,7 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
       for (const gp of lv.gather ?? []) ref(file, id, gp.res, "res");
       if (lv.needsSpec && L !== 4) issues.push({ rule: "V-B08", file, id, message: `needsSpec yalnızca L4'te (L${L})` });
     });
-    // D9: L4'te uzmanlaşma seçimi, tam 2 seçenek; değiştirme bedeli L4 Sikke / 2, malzemesiz (docs/11 §3.6).
+    // D9: specialization choice at L4, exactly 2 options; switching costs L4 Coins / 2, no materials (docs/11 §3.6).
     const l4 = b.levels[3];
     if (l4) {
       if (!l4.needsSpec) issues.push({ rule: "V-B08", file, id, message: "L4 uzmanlaşma seçimi ister (needsSpec)" });
@@ -423,7 +423,7 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     }
   }
 
-  // Araştırma (docs/65 §4, R01–R07).
+  // Research (docs/65 §4, R01–R07).
   const byId = new Map(nodes.map((n) => [n.id, n.def]));
   const atelierTools = new Set<string>();
   for (const { def } of buildings) for (const lv of def.levels) for (const u of lv.unlocks) if (u.kind === "tool") atelierTools.add(u.key);
@@ -458,7 +458,7 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     }
   }
 
-  // Kaynak noktaları (docs/24 §3.8): ham malzeme; tür başına tek şarj bedeli; "yalnızca topla" döngüsü söner.
+  // Resource nodes (docs/24 §3.8): raw materials; a single charge cost per type; the "gather only" loop fades out.
   const regen = new Map<string, number>();
   const addGather = (file: string, id: string, res: string, T: number) => {
     const r = defs.get(res);
@@ -471,7 +471,7 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     const file = `${id}.json`;
     if (prefix === "deco") {
       const gd = (def as Decoration).gather;
-      // Etkinlik jeton noktası (docs/28 §3.5): etkinliğe özel EP havuzu; ham malzeme yakınsamasına girmez.
+      // Event token node (docs/28 §3.5): event-specific EP pool; excluded from raw material convergence.
       const token = gd ? defs.get(gd.res) : undefined;
       if (gd && token?.prefix === "cur" && (token.def as { role?: string }).role === "event") {
         if ((def as Decoration).origin !== "event") issues.push({ rule: "V-G01", file, id, message: `jeton noktası yalnızca etkinlik dekoru olabilir: ${gd.res}` });
@@ -482,7 +482,7 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
     }
     if (prefix === "bld") for (const lv of (def as Building).levels) for (const gp of lv.gather ?? []) addGather(file, id, gp.res, gp.regen);
   }
-  // Yakınsama: max_r sum_{s != r} 1/T[s] < 1 (ortak paydayla tamsayı).
+  // Convergence: max_r sum_{s != r} 1/T[s] < 1 (integer, using a common denominator).
   const Ts = [...regen.values()];
   const denom = Ts.reduce((a, t) => a * t, 1);
   for (let i = 0; i < Ts.length; i++) {
@@ -497,11 +497,11 @@ function checkBuildingsAndResearch(defs: ValidatedSet["defs"], buildings: Entry<
 
 
 // ---------------------------------------------------------------------------------------------
-// Görev kuralları (docs/27 §3.6-3.9, docs/47 §3.4 / §4.1.9, docs/20 §3.6).
+// Quest rules (docs/27 §3.6-3.9, docs/47 §3.4 / §4.1.9, docs/20 §3.6).
 
-/** Durum kipinde ölçülebilen hedef tipleri (core `STATE_OBJECTIVE_TYPES` ile aynı). */
+/** Objective types measurable in state mode (same as core `STATE_OBJECTIVE_TYPES`). */
 const QUEST_STATE_TYPES = new Set(["place", "build", "upgrade", "research", "unlock_parcel"]);
-/** Hedef kimliğinin beklenen önekleri; listede olmayan tipte kimlik yalnızca çözülmelidir. */
+/** Expected prefixes of target IDs; for a type not in the list the ID only has to resolve. */
 const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
   place: ["deco", "item", "part"],
   remove_to_storage: ["deco", "item", "part"],
@@ -515,9 +515,9 @@ const QUEST_OBJECTIVE_PREFIX: Record<string, Prefix[]> = {
   spend: ["cur", "res"],
   sell: ["res"],
 };
-/** Etiketi içerik etiketi değil eylem anahtarı olan hedefler (etkinlik, kıyafet yuvası...). */
+/** Objectives whose tag is an action key rather than a content tag (activity, outfit slot...). */
 const QUEST_KEY_TAG_TYPES = new Set(["activity_do", "outfit_change", "zone_label", "behavior_attach", "paint_terrain", "minigame_play"]);
-/** Görevde izinli ödül türleri: Eğilim XP sahibi gelene kadar yasak; CP görevden gelmez (docs/27 §3.7, G0). */
+/** Reward types allowed in quests: Affinity XP is banned until it has an owner; CP never comes from quests (docs/27 §3.7, G0). */
 const QUEST_REWARD_KINDS = new Set(["currency", "material", "recipe", "item", "cpart", "emblem", "card", "pet"]);
 const QUEST_REWARD_PREFIX: Record<string, Prefix[]> = { currency: ["cur"], material: ["res"], recipe: ["rcp"], item: ["item", "deco", "part"], pet: ["pet"] };
 
@@ -551,7 +551,7 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
     return !!d && (!prefixes || prefixes.includes(d.prefix));
   };
 
-  // NPC öykü adımı -> görev bağı.
+  // NPC story step -> quest link.
   const boundBy = new Map<string, string[]>();
   for (const [npcId, { prefix, def }] of defs) {
     if (prefix !== "npc") continue;
@@ -579,7 +579,7 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
     if (q.kind === "story" && q.giver && !(boundBy.get(id) ?? []).includes(q.giver)) push("V-Q10", id, `öykü görevi ${q.giver} öyküsünde bir adıma bağlanmalı`);
     if ((boundBy.get(id)?.length ?? 0) > 1) push("V-Q10", id, "görev birden çok öykü adımına bağlı");
 
-    // Kilit koşulu: derinlik, görev atıfları, kendine atıf.
+    // Lock condition: depth, quest references, self-reference.
     if (q.unlock) {
       if (condDepth(q.unlock) > 3) push("V-Q09", id, "unlock derinliği 3'ü aşıyor");
       walkCond(q.unlock, (c) => {
@@ -616,7 +616,7 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
     checkRewards(q.rewards, "ödül", true);
   }
 
-  // quest_done döngüsü (görev hiç açılamaz).
+  // quest_done cycle (the quest can never unlock).
   const deps = new Map<string, string[]>();
   for (const { id, q } of quests) {
     const out: string[] = [];
@@ -638,9 +638,9 @@ function checkQuests(defs: ValidatedSet["defs"], issues: Issue[]): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Ada Defteri ve başarım kuralları (docs/26 §3.1-3.6, §5, §6).
+// Island Notebook and achievement rules (docs/26 §3.1-3.6, §5, §6).
 
-/** Sayfa türü -> girdi önekleri (docs/26 §3.2). `pack` serbest, `creation` girdisizdir. */
+/** Page type -> entry prefixes (docs/26 §3.2). `pack` is free-form, `creation` has no entries. */
 const ENTRY_PREFIX: Record<string, string[]> = {
   furniture: ["deco"], decor: ["deco"], clothing: ["cpart"], hair: ["cpart"], pet: ["pet"], building: ["bld"],
   material: ["res"], theme: ["item.theme"], music: ["item.music"], sea: ["item.sea"], seed: ["item.seed"], discovery: ["item.disc"],
@@ -649,12 +649,12 @@ const ENTRY_PREFIX: Record<string, string[]> = {
 const PAGE_CP = 60; // docs/24 §3.1 `cp.collection.page`
 const PAGE_PEARL = [2, 5] as const; // docs/26 §8
 const TIER_PEARL = [1, 3, 5]; // docs/26 §3.6
-/** Sayacı bugün üretilebilen (tür:farklı) çiftleri; core `collection.SUPPORTED_COUNTERS` ile aynı (testkit denetler). */
+/** (type:distinct) pairs whose counter can be produced today; same as core `collection.SUPPORTED_COUNTERS` (testkit checks). */
 const ACH_COUNTERS = new Set([
   "place:true", "craft:true", "build:true", "discovery_find:true", "creation_finish:true", "photo_take:true", "outfit_change:true", "behavior_attach:true", "drawing_make:true",
   "npc_request_done:false", "creation_finish:false", "blueprint_save:false", "unlock_parcel:false",
 ]);
-/** 1.0 toplamları (docs/26 §3.4, §3.6, §6.1): 43 ödüllü sayfa, 136 İnci; 12 başarım ailesi x 3 kademe, 108 İnci. */
+/** 1.0 totals (docs/26 §3.4, §3.6, §6.1): 43 rewarded pages, 136 Pearls; 12 achievement families x 3 tiers, 108 Pearls. */
 const TOTALS = { pages: 43, pagePearls: 136, achFamilies: 12, achTiers: 36, achPearls: 108 } as const;
 
 function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): void {
@@ -698,7 +698,7 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
         issues.push({ rule: "V-K08", file, id, message: `ücretli varlık ödüllü sayfada olamaz: ${e.ref}` });
       }
     }
-    // Ödül: yalnızca dondurulmuş sayfa; tam 60 CP + 2..5 İnci. Kozmetik ödül teslim yolu (envanter/karakter) gelince açılır.
+    // Reward: frozen pages only; exactly 60 CP + 2..5 Pearls. Cosmetic rewards open up once a delivery path (inventory/character) exists.
     if (c.rewards.length > 0 && !c.frozen) issues.push({ rule: "V-K04", file, id, message: "taslak (frozen:false) sayfa ödül taşıyamaz: girdileri değişebilir" });
     if (c.kind === "pack" && c.rewards.length > 0) issues.push({ rule: "V-K04", file, id, message: "paket sayfası ödülsüzdür (yalnızca damga)" });
     if (c.frozen && !c.dynamic && c.kind !== "pack") {
@@ -711,7 +711,7 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
       if (r.kind !== "cp" && !(r.kind === "currency" && r.id.startsWith("cur.premium."))) issues.push({ rule: "V-K04", file, id, message: `ödül türü desteklenmiyor: ${r.kind}` });
     }
   }
-  // Toplamlar: yalnızca tam 1.0 paketinde (en az bir ödüllü sayfa ve başarım varsa) denetlenir.
+  // Totals: checked only in the full 1.0 bundle (when there is at least one rewarded page and achievement).
   const paid = pages.filter(({ def }) => def.frozen && !def.dynamic && def.kind !== "pack" && def.rewards.length > 0 && (def as { origin?: string }).origin === "base");
   const achs = [...defs.entries()].flatMap(([id, d]) => (d.prefix === "ach" ? [{ id, def: d.def as Achievement }] : []));
   if (paid.length > 0 && achs.length > 0) {
@@ -723,18 +723,18 @@ function checkCollections(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref)
     if (achs.length !== TOTALS.achFamilies || tiers !== TOTALS.achTiers) issues.push({ rule: "V-A03", file: "ach", message: `${TOTALS.achFamilies} aile / ${TOTALS.achTiers} kademe olmalı (${achs.length} / ${tiers})` });
     if (achPearls !== TOTALS.achPearls) issues.push({ rule: "V-A03", file: "ach", message: `başarım İnci toplamı ${TOTALS.achPearls} olmalı (${achPearls})` });
   }
-  // Döngüsel gereksinim: sayfa ödülü hiçbir sayfanın girdisi olamaz.
+  // Circular requirement: a page reward can never be an entry of any page.
   for (const { id, file, def } of pages) {
     for (const r of def.rewards) if ("id" in r && entryPage.has(r.id)) issues.push({ rule: "V-K05", file, id, message: `ödül bir sayfanın girdisi: ${r.id}` });
   }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Genişleme kural dosyası `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
+// Expansion rule file `rules/parcels.json` (docs/09 §3.4, §3.7, §3.8; docs/24 §3.5).
 
-/** `base * (num/den)^n`, ham değerin büyüklüğüne göre basamağa yarım yukarı yuvarlanır (tamsayı, BigInt). */
+/** `base * (num/den)^n`, rounded half up to a digit chosen by the magnitude of the raw value (integer, BigInt). */
 export function roundedPow(base: number, num: number, den: number, n: number, steps: readonly { below?: number | undefined; step: number }[], tail?: { from: number; num: number; den: number }): number {
-  // Kuyruk (parçalı eğri): n > from için büyüme katsayısı num/den yerine tail.num/tail.den (docs/24 §8 madde 4).
+  // Tail (piecewise curve): for n > from the growth factor is tail.num/tail.den instead of num/den (docs/24 §8 item 4).
   const head = tail && n > tail.from ? tail.from : n;
   let N = BigInt(base) * BigInt(num) ** BigInt(head);
   let D = BigInt(den) ** BigInt(head);
@@ -748,9 +748,9 @@ export function roundedPow(base: number, num: number, den: number, n: number, st
 }
 
 const PInt = z.number().int();
-/** Miktarın tamsayılığı `resRef` içinde atıfla birlikte raporlanır. */
+/** Integrality of the amount is reported together with the reference in `resRef`. */
 const PAmount = z.object({ id: z.string(), n: z.number() });
-/** Şekil denetimi: bozuk dosya derleyiciyi çökertmez, sorun olarak raporlanır; sayılar tamsayıdır. */
+/** Shape check: a broken file does not crash the compiler, it is reported as an issue; numbers are integers. */
 const ParcelRulesFile = z.looseObject({
   formula: z.object({
     base: PInt.min(1),
@@ -758,7 +758,7 @@ const ParcelRulesFile = z.looseObject({
     growthDen: PInt.min(1),
     round: z.array(z.object({ below: PInt.optional(), step: PInt.min(1) })).min(1),
     tail: z.object({ from: PInt.min(1), growthNum: PInt.min(1), growthDen: PInt.min(1) }).optional(),
-    /** Erken/orta satırlar için n -> Sikke geçersiz kılma (odun/taş bedeli Sikke'ye kaydırıldı, docs/09 §3.4). */
+    /** n -> Coins override for early/middle rows (wood/stone cost was shifted to Coins, docs/09 §3.4). */
     overrides: z.record(z.string(), PInt.min(1)).optional(),
   }),
   field: z.object({ min: PInt, max: PInt }),
@@ -776,7 +776,7 @@ const ParcelRulesFile = z.looseObject({
   }),
 });
 
-/** Keşif halkalarının parsel sayıları; çekirdekteki halka tanımıyla aynı (`core/systems/expansion/model.ts`, docs/09 §3.8). */
+/** Parcel counts of the discovery rings; same as the ring definition in core (`core/systems/expansion/model.ts`, docs/09 §3.8). */
 function ringSizes(field: { min: number; max: number }, start: [number, number][]): { innerEdge: number; innerCorner: number; outer: number } {
   const own = new Set(start.map(([x, z]) => `${x},${z}`));
   const xs = start.map((p) => p[0]);
@@ -800,8 +800,8 @@ const MILESTONE_TOTALS = [9, 14, 19, 24, 29, 34];
 const DISCOVERY_KINDS = ["wreck", "rocks", "ancient"];
 
 /**
- * Parsel kuralları: P(n) tablosu formül + yuvarlama ile birebir, AS kapıları azalmayan, satırlar 5..cap
- * kesintisiz, her 5. açılış kilometre taşı (malzemesiz), atıflar çözülür, keşif dağılımı 4/3/3 ve 2/1/7.
+ * Parcel rules: the P(n) table matches the formula + rounding exactly, AS gates never decrease, rows 5..cap
+ * are contiguous, every 5th unlock is a milestone (no materials), references resolve, discovery distribution 4/3/3 and 2/1/7.
  */
 export function validateParcelRules(raw: unknown, file: string, defs: ValidatedSet["defs"]): Issue[] {
   const out: Issue[] = [];
@@ -873,7 +873,7 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
   if (disc.kinds.map((k) => k.key).join(",") !== DISCOVERY_KINDS.join(",")) bad(`keşif türleri sırası ${DISCOVERY_KINDS.join(",")} olmalı (kayıtta dizinle tutulur)`);
   const total = disc.kinds.reduce((a, k) => a + k.count, 0);
   if (total !== disc.rings.innerEdge + disc.rings.innerCorner + disc.rings.outer) bad("keşif adedi halka toplamına eşit olmalı");
-  // Sığmayan işaret çekirdekte sessizce düşerdi (dağıtım halka başına en çok o halkadaki parsel kadar seçer).
+  // A marker that does not fit would be silently dropped in core (distribution picks at most as many as the ring has parcels).
   if (d.start.length > 0) {
     const room = ringSizes(d.field, d.start);
     for (const k of ["innerEdge", "innerCorner", "outer"] as const) if (disc.rings[k] > room[k]) bad(`keşif halkası ${k}: ${disc.rings[k]} işaret > ${room[k]} parsel`);
@@ -886,12 +886,12 @@ export function validateParcelRules(raw: unknown, file: string, defs: ValidatedS
 }
 
 // ---------------------------------------------------------------------------------------------
-// Mağaza ürünleri (docs/25 §3.3, §3.4, §4; docs/42 §3.4). Tüketilmeyen olma ve "para ilerleme
-// satın almaz" şemada zorunludur (`type` sabit, ödül türleri yalnızca görünüm).
+// Store products (docs/25 §3.3, §3.4, §4; docs/42 §3.4). Being non-consumable and "money does not buy
+// progress" are enforced by the schema (`type` is fixed, reward types are cosmetic only).
 
-/** 1.0 vitrini tek ekrana sığar (docs/25 §3.3-6). */
+/** The 1.0 showcase fits on one screen (docs/25 §3.3-6). */
 const PRODUCTS_MAX_1_0 = 10;
-/** K7 ayrılmıştır, 1.0'da kullanılmaz (docs/25 §3.4). */
+/** K7 is reserved, unused in 1.0 (docs/25 §3.4). */
 const RESERVED_TIERS = new Set(["K7"]);
 const GIFT_SECTIONS = new Set(["decor", "creator", "bundle"]);
 
@@ -911,7 +911,7 @@ function checkPurchases(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): 
     for (const g of p.grants) {
       ref(file, id, g.id);
       const target = defs.get(g.id)?.def as { origin?: string } | undefined;
-      // Ücretsiz içerik satılamaz (K20; çeşit satılır, yetenek satılmaz).
+      // Free content cannot be sold (K20; variety is sold, capability is not).
       if (target && target.origin !== "paid") issues.push({ rule: "V-M05", file, id, message: `ücretsiz içerik pakete konamaz: ${g.id}` });
       const prev = owner.get(g.id);
       if (prev && prev !== id) issues.push({ rule: "V-M06", file, id, message: `${g.id} iki üründe birden (${prev}); örtüşme yasak` });
@@ -922,12 +922,12 @@ function checkPurchases(defs: ValidatedSet["defs"], issues: Issue[], ref: Ref): 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Evcil hayvan kuralları (docs/21 §3.3 "yol tasarım kuralları", docs/47 §4.1.11).
+// Pet rules (docs/21 §3.3 "path design rules", docs/47 §4.1.11).
 
-/** Yolda izinli hedef tipleri (core `PATH_EVENT_MAP` ile aynı) ve durum kipinde ölçülebilenler. */
+/** Objective types allowed on a path (same as core `PATH_EVENT_MAP`) and those measurable in state mode. */
 const PET_PATH_TYPES = new Set(["place", "pet_interact", "craft", "gather", "build", "activity_do"]);
 const PET_PATH_STATE_TYPES = new Set(["place", "build"]);
-/** Tür başına toplam armağan (yol etkileşimi) üst sınırı (docs/21 §3.3 kural 2). */
+/** Upper bound on total gifts (path interactions) per species (docs/21 §3.3 rule 2). */
 const PET_GIFT_MAX = 10;
 
 function checkPets(defs: ValidatedSet["defs"], issues: Issue[]): void {
@@ -959,7 +959,7 @@ function checkPets(defs: ValidatedSet["defs"], issues: Issue[]): void {
       }
     });
     if (gifts > PET_GIFT_MAX) push("V-H03", id, `toplam armağan ${gifts} > ${PET_GIFT_MAX}`);
-    // İlk aşama (İz) bir yerleştirmedir: hayvan ancak oyuncunun koyduğu nesneyle görünür.
+    // The first stage (Trace) is a placement: the animal appears only with an object the player places.
     const first = p.friendship.steps[0];
     if (first && !first.objectives.some((o) => o.type === "place")) push("V-H02", id, "ilk aşama (İz) bir yerleştirme hedefi içermeli");
   }

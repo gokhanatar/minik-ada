@@ -6,9 +6,10 @@ import { CharacterAnimator, CharacterView, type BaseState } from "./character-vi
 import { CLIP_CHOP } from "./avatar-clips";
 
 /**
- * Dünyadaki oyuncu karakteri (docs/12 §3.4): CharacterView + CharacterAnimator + üst beden eylem
- * bindirmesi (toplama vuruşu) + konum/yön. Karakter verisi sağ el ve +z ileri; CharacterView sol
- * el sahnede z'yi aynalar, bu yüzden yerel ileri dünyada -z olur. `faceDir` bunu hesaba katar.
+ * The player character in the world (docs/12 §3.4): CharacterView + CharacterAnimator + upper-body
+ * action overlay (gather strike) + position/heading. Character data is right-handed with +z forward;
+ * CharacterView mirrors z in the left-handed scene, so local forward becomes -z in the world. `faceDir`
+ * accounts for this.
  */
 export class AvatarView {
   readonly view: CharacterView;
@@ -20,7 +21,7 @@ export class AvatarView {
   private actionSpeed = 1;
   private yaw = 0;
   private yawTarget = 0;
-  /** Yerel ileri eksenin dünya z işareti (sol el sahnede -1). */
+  /** World z sign of the local forward axis (-1 in the left-handed scene). */
   private readonly fwdSign: number;
 
   constructor(scene: Scene, material: Material, seed = 0) {
@@ -49,19 +50,19 @@ export class AvatarView {
     this.view.root.position.set(x, y, z);
   }
 
-  /** Kök dönüşü: dünya yönü (dx, dz) -> Babylon Y dönüşü (aynalama dahil). */
+  /** Root rotation: world direction (dx, dz) -> Babylon Y rotation (mirroring included). */
   yawFor(dx: number, dz: number): number {
     return Math.atan2(this.fwdSign * dx, this.fwdSign * dz);
   }
 
-  /** Yüzü (dx, dz) yönüne çevirir; `snap` anında, yoksa yumuşak döner. */
+  /** Turns the face toward (dx, dz); instantly with `snap`, smoothly otherwise. */
   faceDir(dx: number, dz: number, snap = false): void {
     if (dx === 0 && dz === 0) return;
     this.yawTarget = this.yawFor(dx, dz);
     if (snap) this.yaw = this.yawTarget;
   }
 
-  /** Üst beden eylemi: `repeats` kez vuruş; toplam süre (ms) döner. */
+  /** Upper-body action: `repeats` strikes; returns the total duration (ms). */
   playChop(repeats: number, speed = 1): number {
     this.actionSpeed = speed;
     this.actionDur = (CLIP_CHOP.durationMs * repeats) / speed;

@@ -2,12 +2,13 @@ import { seeded, type Rand } from "../rng";
 import { bpmFor, PATTERN_COUNT, type ActivityKind, type DayPhase, type MusicLayer, type ZoneKind } from "./patterns";
 
 /**
- * Katmanlı müzik yönetmeni (docs/34 §3.3 çalma kuralları). Saf: zaman (sn) dışarıdan gelir.
- * - Kalıp seçimi tohumlu; aynı kalıp art arda gelmez; her kalıbın süsleme varyantı var.
- * - Nefes: 3-5 kalıptan sonra 20-40 sn yalnız ambiyans (editörde 10 dk sonra 40-80 sn).
- * - Temel + en çok 2 katman; öncelik etkinlik > evre geçişi (ilk 60 sn) > bölge > evre.
- * - Bölge katmanı kamera hedefi bölgede 4 sn kaldıktan sonra değişir.
- * - Editörde yalnız temel katman.
+ * Layered music director (docs/34 §3.3 playback rules). Pure: time (s) is passed in.
+ * - Pattern selection is seeded; the same pattern never plays twice in a row; each pattern has
+ *   an ornament variant.
+ * - Breath: after 3-5 patterns, 20-40 s of ambience only (in the editor, 40-80 s after 10 min).
+ * - Base + at most 2 layers; priority: event > phase transition (first 60 s) > zone > phase.
+ * - The zone layer changes after the camera target has stayed in the zone for 4 s.
+ * - In the editor, only the base layer plays.
  */
 
 export interface MusicContext {
@@ -18,9 +19,10 @@ export interface MusicContext {
 }
 
 /**
- * Ada müziği tercihi (Müzik Stüdyosu, `Island.audio`): null = doğal seçim. `base` seçilirse temel
- * kalıp hep o olur; `zone` seçilirse bölge katmanı kameradan bağımsız o tınıdır; kapalı katman
- * (`phase`, `event`) hiç istenmez. Tercih hiçbir şeyi zorlamaz: temel ve en çok 2 katman kuralı sürer.
+ * Island music preference (Music Studio, `Island.audio`): null = natural selection. If `base` is
+ * chosen, the base pattern is always that one; if `zone` is chosen, the zone layer uses that timbre
+ * regardless of the camera; a disabled layer (`phase`, `event`) is never requested. The preference
+ * forces nothing: the base plus at most 2 layers rule still holds.
  */
 export interface MusicPrefs {
   base: number | null;
@@ -91,7 +93,7 @@ export class MusicConductor {
     }
   }
 
-  /** Bekleyen bölge değişimi 4 sn sabit kaldıysa uygulanır. */
+  /** A pending zone change is applied once it has stayed stable for 4 s. */
   zoneAt(now: number): ZoneKind {
     if (this.pendingZone && now - this.pendingZone.since >= ZONE_SETTLE_SEC) {
       this.ctx = { ...this.ctx, zone: this.pendingZone.zone };
@@ -108,7 +110,7 @@ export class MusicConductor {
     return ix;
   }
 
-  /** Kalıp sınırında çağrılır: yeni kalıp mı, nefes mi. */
+  /** Called at a pattern boundary: new pattern or a breath. */
   startPhrase(now: number): Phrase {
     this.picks.clear();
     if (this.runLeft <= 0) {
@@ -123,7 +125,7 @@ export class MusicConductor {
     return { kind: "music", bpm: bpmFor(this.ctx.phase), base: { ix, variant: this.r.int(3) }, cue };
   }
 
-  /** Ölçü sınırında istenen ek katmanlar (en çok 2), kalıp içinde kararlı seçimle. */
+  /** Extra layers requested at a bar boundary (at most 2), chosen stably within the pattern. */
   layersAt(now: number): LayerPick[] {
     if (this.ctx.editor) return [];
     const zone = this.prefs.zone ?? this.zoneAt(now);

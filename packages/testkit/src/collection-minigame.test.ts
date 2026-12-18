@@ -3,7 +3,7 @@ import { AS_THRESHOLDS, minigame, quest, Store, type Command } from "@minik/core
 import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Mini oyunlar (docs/66 İP-19): balık/kabuk, ritim/plak, Müzik Stüdyosu katman tercihi. */
+/** Minigames (docs/66 İP-19): fish/shell, rhythm/record, Music Studio layer preference. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -81,7 +81,7 @@ describe("balık ve kabuk", () => {
     expect(r.events.map((e) => e.type)).toContain("minigame.finished");
     expect(coins(s)).toBeGreaterThan(before);
 
-    // Hepsi bulunana kadar yeni girdi gelir.
+    // New entries keep coming until all are found.
     const seen = new Set([caught.item]);
     for (let i = 0; i < 40; i++) {
       const x = ok(s, "minigame.reel", { kind: "fish", uid, island: 0, season: 1 }).events.find((e) => e.type === "minigame.caught")!.data as { item: string; isNew: boolean };

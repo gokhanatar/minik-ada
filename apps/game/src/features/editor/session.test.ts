@@ -2,7 +2,7 @@ import { fundStore, loadRepoContent, newGameStore } from "@minik/testkit";
 import { describe, expect, it } from "vitest";
 import { drawIdea, EditorSession, kolayShelf, workshopMaxParts } from "./session";
 
-/** İP-10 kabul: Kolay Yapı oturumu gerçek içerik ve çekirdek komutlarıyla çalışır. */
+/** İP-10 acceptance: the Easy Build session works with real content and core commands. */
 
 const content = loadRepoContent();
 const open = (maxParts = 40, opts: { cameraPos?: () => [number, number, number] } = {}) => {
@@ -56,11 +56,11 @@ describe("Kolay Yapı oturumu", () => {
     const { s } = open();
     s.tapAdd("block");
     const first = s.creation().parts[0]!;
-    // Birinci bloğun üstüne yakın bırak: soket mıknatısı.
+    // Drop near the top of the first block: socket magnet.
     const near = s.previewAt({ key: "block" }, s.rawOf({ point: [first[2], 16, first[4]], normal: [0, 1, 0] }))!;
     expect(near.kind).toBe("socket");
     expect(near.xf.pos[1]).toBe(16);
-    // Uzakta havada bırakılan parça yere iner.
+    // A part dropped far away in the air falls to the ground.
     const far = s.previewAt({ key: "block" }, [20, 80, 20])!;
     expect(far.kind).not.toBe("socket");
     expect(far.xf.pos[1]).toBe(0);
@@ -121,7 +121,7 @@ describe("Kolay Yapı oturumu", () => {
     expect(s.view().blocked).toBe("orphan");
     expect(s.dropToGround()).toBe(true);
     expect(s.orphans()).toEqual([]);
-    // Destek ekle: yetim bloğu havaya al, direk ekle.
+    // Add support: lift an orphan block into the air, add a pillar.
     const { s: s2 } = open();
     s2.tapAdd("block");
     s2.tapAdd("block");
@@ -180,7 +180,7 @@ describe("Kolay Yapı oturumu", () => {
     const after = store.getRoot();
     expect(after.islands[0]!.cp).toBe(before.islands[0]!.cp);
     expect(after.inventory).toEqual(before.inventory);
-    // Adaya taşıma: ada bağlamında yeniden açıp bitirmek kuralları uygular.
+    // Moving to the island: reopening and finishing in the island context applies the rules.
     const isle = EditorSession.open({ store, content, maxParts: 40 }, { creation: s.id })!;
     expect(isle.free).toBe(false);
     expect(isle.view().free).toBe(false);

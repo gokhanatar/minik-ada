@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yüksek sırtlı sandalye: ahşap çerçeve, minderli oturak, uzun sırt ve dört ayak.
+// High-back chair: wooden frame, cushioned seat, tall back and four legs.
 export default defineRecipe({
   id: "deco.seat.high_back_chair_01",
   kitVer: 1,

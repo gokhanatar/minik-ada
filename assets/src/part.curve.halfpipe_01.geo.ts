@@ -1,7 +1,7 @@
 import { defineRecipe, FREE_Q, um, withHullSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Yarım silindir (oluk): kavisli yüz yukarıda; delik oranıyla tünel/kemer kabuğu olur
-// (çevrilince oluk). Uzunluk tutamaçlı (z boyunca), kesit yarıçapı eksen ölçeğiyle.
+// Half cylinder (trough): curved face up; with the hole ratio it becomes a tunnel/arch shell
+// (a trough when flipped). Length has a handle (along z), section radius follows the axis scale.
 export default defineRecipe({
   id: "part.curve.halfpipe_01",
   kitVer: 1,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { checkSpendLimit, monthKey, spentThisMonth } from "../../platform/src/parent-gate-spend";
 import { GATE_RULES, isGateTokenValid, ParentGate, redeemGateToken } from "../../platform/src/parent-gate";
 
-/** Ebeveyn kapısı (docs/42 §3.3) ve aylık harcama sınırı (docs/25 §3.9). */
+/** Parent gate (docs/42 §3.3) and the monthly spending limit (docs/25 §3.9). */
 
 function seeded(seed: number): () => number {
   let s = seed >>> 0 || 1;
@@ -127,7 +127,7 @@ describe("ebeveyn kapısı", () => {
       clock.t += GATE_RULES.cooldownMs;
       gate.close();
     }
-    // Yanıt 33..171; tek denemede tuşlama olasılığı ~1/1110, 3 denemede ~%0,3 pencere başına.
+    // Answer is 33..171; the chance of keying it in on one try is ~1/1110, with 3 tries ~0.3% per window.
     expect(passed / windows).toBeLessThan(0.01);
   });
 });

@@ -1,21 +1,21 @@
 import type { ParentIdentitySource } from "../../../../../packages/services-firebase/src/ports";
 
 /**
- * Ebeveyn kimliği toplama (docs/40 §3.2 adım 2; `FirebaseServicesDeps.parentIdentity`). Hesap ebeveynindir; Apple / Google /
- * e-posta bağlantısı akışları YEREL EKLENTİ işidir (Capacitor eklentisi / sistem sayfası) ve bu ortamda derlenip
- * sınanamaz. Bağlama:
- *  1. Yerel eklenti varsa (`plugin`) ona devredilir.
- *  2. Yalnızca Firebase EMÜLATÖRÜNDE (`VITE_FIREBASE_EMULATOR=1`): Auth emülatörünün kabul ettiği imzasız sahte Google
- *     kimliği üretilir (gerçek kimlik bilgisi ya da gerçek sağlayıcı yok); cihaz kimliğinden türetilir, kararlıdır.
- *  3. Aksi halde `null` (kullanıcı iptal etmiş gibi): bağlama `denied` olur, oyun yerelde sürer.
- * Bu dosya SDK içermez ve yalnızca `compose.ts`'ten yüklenir.
+ * Parent identity collection (docs/40 §3.2 step 2; `FirebaseServicesDeps.parentIdentity`). The account belongs to the parent; Apple / Google /
+ * email linking flows are NATIVE PLUGIN work (Capacitor plugin / system sheet) and cannot be built or
+ * tested in this environment. Binding:
+ *  1. If a native plugin exists (`plugin`), it is delegated to.
+ *  2. Only on the Firebase EMULATOR (`VITE_FIREBASE_EMULATOR=1`): an unsigned fake Google identity accepted by the Auth emulator
+ *     is produced (no real credentials or real provider); derived from the device ID, it is stable.
+ *  3. Otherwise `null` (as if the user cancelled): linking becomes `denied`, the game continues locally.
+ * This file contains no SDK and is loaded only from `compose.ts`.
  */
 
 export function createParentIdentitySource(opts: { emulator: boolean; deviceId: string; plugin?: ParentIdentitySource | null }): ParentIdentitySource {
   return async (provider) => {
     if (opts.plugin) return opts.plugin(provider);
     if (!opts.emulator) return null;
-    // Auth emülatörü imzasız JSON `idToken`'ı kabul eder (`sub`, `email`); gerçek Google'a gidilmez.
+    // The Auth emulator accepts an unsigned JSON `idToken` (`sub`, `email`); real Google is never contacted.
     const sub = `emu-${opts.deviceId.replace(/[^a-z0-9]/gi, "").slice(0, 24)}`;
     return { provider: "google", idToken: JSON.stringify({ sub, email: `${sub}@emulator.invalid`, email_verified: true }) };
   };

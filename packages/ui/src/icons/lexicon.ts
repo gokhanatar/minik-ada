@@ -8,9 +8,9 @@ import { CATALOG_ICONS } from "../components/catalog-icons";
 import { CAMERA_ICONS } from "../components/camera-icons";
 
 /**
- * İkon sözlüğünün UI'da kullanılan dilimi (docs/35 §3.14): kavram -> sözlük kimliği, ikincil
- * etiket anahtarı, RTL aynalama bayrağı, `act` animasyonu ve geometrik yedek reçetesi.
- * Yedek reçeteler §3.9 motiflerinin sadeleştirilmiş halidir; asıl çizim `tools/icon-forge`.
+ * The slice of the icon lexicon used in the UI (docs/35 §3.14): concept -> lexicon ID, secondary label key,
+ * RTL mirroring flag, `act` animation and geometric fallback recipe.
+ * The fallback recipes are simplified versions of the §3.9 motifs; the real drawing is `tools/icon-forge`.
  */
 
 export type ActAnim = "pop" | "nod" | "shake" | "spin" | "drop" | "lift" | "slideL" | "slideR" | "wave" | "scatter" | "bob" | "slideOut" | "none";
@@ -18,15 +18,15 @@ export type ActAnim = "pop" | "nod" | "shake" | "spin" | "drop" | "lift" | "slid
 export interface IconEntry {
   id: string;
   labelKey: string | null;
-  /** Yön bildiren ikon RTL'de aynalanır (docs/45 §3.9). */
+  /** A directional icon is mirrored in RTL (docs/45 §3.9). */
   mirrorInRtl: boolean;
   act: ActAnim;
-  /** Durum piktogramı döngüsü (docs/35 §3.12); null = statik. */
+  /** Status pictogram cycle (docs/35 §3.12); null = static. */
   loop: string | null;
   shapes: readonly Shape[];
 }
 
-// --- Motifler (docs/35 §3.9) ---
+// --- Motifs (docs/35 §3.9) ---
 const blk = (x: number, y: number, s = 20, tone: Tone = "clay", extra: Partial<Shape> = {}): Shape =>
   ({ k: "rbox", x: x - s / 2, y: y - s / 2, w: s, h: s, r: s <= 12 ? 2 : 4, tone, ...extra }) as Shape;
 const island = (cx: number, top: number, w = 36, extra: Partial<Shape> = {}): Shape[] => [
@@ -53,7 +53,7 @@ function e(id: string, act: ActAnim, shapes: Shape[], opts: { mirror?: boolean; 
 const material = (name: string, shapes: Shape[]) => e(`icon.res.${name}`, "pop", shapes);
 
 const ENTRIES: IconEntry[] = [
-  // A. Ana gezinme ve HUD
+  // A. Main navigation and HUD
   e("icon.nav.build", "drop", [...island(24, 31, 36), blk(24, 22, 16), blk(24, 7, 10, "coral", { cls: "p-a" })]),
   e("icon.nav.me", "wave", [
     ...figure(24, 6, 1.45),
@@ -94,7 +94,7 @@ const ENTRIES: IconEntry[] = [
     { k: "disc", x: 24, y: 27, d: 13, tone: "paper", v: 1, cls: "p-a" },
   ]),
 
-  // B. Temel eylemler
+  // B. Basic actions
   e("icon.act.confirm", "nod", [
     { k: "disc", x: 24, y: 24, d: 40, tone: "valid" },
     { k: "capsule", x1: 15, y1: 25, x2: 21, y2: 31, t: 5, tone: "paper", flat: true },
@@ -129,7 +129,7 @@ const ENTRIES: IconEntry[] = [
   e("icon.act.favorite", "pop", [{ k: "burst", x: 24, y: 25, n: 5, od: 38, id: 19, tone: "honey" }]),
   e("icon.act.recent", "pop", [blk(14, 27, 16, "clay", { op: 0.4 }), blk(21, 24, 16, "clay", { op: 0.7 }), blk(29, 21, 18, "clay", { cls: "p-a" }), { k: "arc", x: 38, y: 36, r: 6, a0: 0, a1: 200, t: 3, tone: "accent", flat: true }]),
 
-  // C. Yerleştirme ve düzenleme
+  // C. Placement and editing
   e("icon.edit.rotate", "spin", [
     blk(24, 24, 18, "clay", { cls: "p-a" }),
     { k: "arc", x: 24, y: 24, r: 18, a0: -60, a1: 190, t: 4, tone: "accent", flat: true },
@@ -152,7 +152,7 @@ const ENTRIES: IconEntry[] = [
     { k: "wedge", x: 7, y: 24, w: 10, h: 7, rot: -90, tone: "accent", flat: true },
     { k: "wedge", x: 41, y: 24, w: 10, h: 7, rot: 90, tone: "accent", flat: true },
   ]),
-  // Hızlı kurma (docs/16 §3.5–3.7): dizi kipi, art arda koy, yöne bak.
+  // Quick build (docs/16 §3.5–3.7): line mode, place repeatedly, face direction.
   e("icon.edit.line", "slideR", [
     blk(10, 21, 11, "clay"),
     blk(24, 21, 11, "clay", { v: 1 }),
@@ -179,7 +179,7 @@ const ENTRIES: IconEntry[] = [
     blk(36, 28, 10, "clay", { cls: "p-a" }),
   ], { mirror: true }),
 
-  // H. Katalog kategorileri
+  // H. Catalog categories
   e("icon.cat.plants", "pop", [
     { k: "capsule", x1: 24, y1: 28, x2: 24, y2: 42, t: 6, tone: "clay" },
     { k: "disc", x: 16, y: 23, d: 17, tone: "grass", cls: "p-a" },
@@ -214,7 +214,7 @@ const ENTRIES: IconEntry[] = [
     { k: "capsule", x1: 36, y1: 33, x2: 36, y2: 42, t: 4, tone: "clay", v: 3 },
   ]),
 
-  // I. Malzemeler (aile 1'in yerine geçen geometrik belirteçler)
+  // I. Materials (geometric markers standing in for family 1)
   material("wood", [
     { k: "capsule", x1: 10, y1: 32, x2: 38, y2: 32, t: 11, tone: "clay" },
     { k: "capsule", x1: 14, y1: 20, x2: 34, y2: 20, t: 11, tone: "clay", v: 3 },
@@ -250,10 +250,10 @@ const ENTRIES: IconEntry[] = [
   material("seedpack", [{ k: "rbox", x: 12, y: 10, w: 24, h: 30, r: 4, tone: "paper" }, { k: "leaf", x: 24, y: 24, w: 12, h: 7, rot: -35, tone: "grass" }, { k: "disc", x: 20, y: 32, d: 4, tone: "clay", flat: true }, { k: "disc", x: 28, y: 33, d: 4, tone: "clay", flat: true }]),
   material("petal", [sparkle(24, 24, 22, { tone: "coral" }), { k: "disc", x: 24, y: 24, d: 8, tone: "honey" }]),
 
-  // M. Genel durum
+  // M. General status
   e("icon.st.missing", "none", [{ k: "disc", x: 24, y: 22, d: 26, tone: "inkSoft", dash: true }, { k: "ring", x: 24, y: 40, d: 9, t: 2.5, tone: "inkSoft", flat: true }]),
 
-  // Yerleştirme doğrulayıcının 10 durumu (docs/35 §3.12)
+  // The 10 states of the placement validator (docs/35 §3.12)
   e("icon.place.valid", "none", [{ k: "ring", x: 24, y: 38, d: 30, t: 3, tone: "valid", flat: true, cls: "p-b" }, blk(24, 26, 18, "clay", { cls: "p-a" })], { label: "ui.icon.place.valid", loop: "valid" }),
   e("icon.place.warning", "none", [blk(10, 26, 14, "clay", { cls: "p-a" }), blk(38, 26, 14, "clay", { cls: "p-c" }), ...figure(24, 12, 0.85, { cls: "p-b" })], { label: "ui.icon.place.warning", loop: "warning" }),
   e("icon.place.overlapping", "none", [{ k: "disc", x: 18, y: 24, d: 22, tone: "mint", cls: "p-a" }, { k: "rbox", x: 21, y: 14, w: 20, h: 20, r: 4, tone: "honey", op: 0.9, cls: "p-b" }], { label: "ui.icon.place.overlapping", loop: "overlapping" }),
@@ -289,7 +289,7 @@ const ENTRIES: IconEntry[] = [
 
 export const ICONS: ReadonlyMap<string, IconEntry> = new Map([...ENTRIES, ...WORLD_TOOL_ICONS, ...CATALOG_ICONS, ...CAMERA_ICONS, ...BOOK_ICONS, ...WORLD_ICONS, ...TUTORIAL_ICONS, ...MINIGAME_ICONS].map((x) => [x.id, x]));
 
-/** Görevdeki kısa kavram adları -> sözlük kimliği. Tam kimlik (`icon.*`) aynen geçer. */
+/** Short concept names used in tasks -> lexicon ID. A full ID (`icon.*`) passes through unchanged. */
 const ALIASES: Record<string, string> = {
   confirm: "icon.act.confirm",
   cancel: "icon.act.cancel",
@@ -325,7 +325,7 @@ const ALIASES: Record<string, string> = {
 };
 
 const STATUS = ["VALID", "WARNING", "OVERLAPPING", "UNSUPPORTED", "FLOATING", "BLOCKED", "INTERSECTING", "OCCUPIED", "RESERVED", "OUTSIDE_ISLAND"];
-/** Doğrulayıcı durumu -> sözlük kimliği (icon-forge `OUTSIDE_ISLAND` için `outside` adını kullanır). */
+/** Validator state -> lexicon ID (icon-forge uses the name `outside` for `OUTSIDE_ISLAND`). */
 const statusSlug = (s: string) => (s === "OUTSIDE_ISLAND" ? "outside" : s.toLowerCase());
 for (const s of STATUS) {
   ALIASES[s] = `icon.place.${statusSlug(s)}`;
@@ -341,7 +341,7 @@ export function iconEntry(id: string): IconEntry | undefined {
   return ICONS.get(resolveIconId(id));
 }
 
-/** Yerleştirme durumunun sözlük kimliği ve etiket anahtarı. */
+/** Lexicon ID and label key of a placement state. */
 export function statusIcon(status: string): string {
   return `icon.place.${statusSlug(status)}`;
 }

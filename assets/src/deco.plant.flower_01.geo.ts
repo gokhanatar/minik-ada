@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Papatya benzeri çiçek: kapsül sap, iki yaprak, dilimli taç yaprak diski, bal rengi göbek.
+// Daisy-like flower: capsule stem, two leaves, segmented petal disc, honey-colored center.
 export default defineRecipe({
   id: "deco.plant.flower_01",
   kitVer: 1,

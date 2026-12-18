@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Büyük kil saksı: geniş dudaklı, karnı hafif şişkin pişmiş toprak gövde; içinde gür yaprak topu.
+// Large clay planter: wide-lipped terracotta body with a slightly swollen belly; a lush ball of leaves inside.
 export default defineRecipe({
   id: "deco.plant.clay_planter_01",
   kitVer: 1,

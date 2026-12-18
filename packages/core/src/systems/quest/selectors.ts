@@ -3,8 +3,8 @@ import type { ContentLookup } from "../../ports";
 import { questDef, questsOf } from "./model";
 
 /**
- * Görev seçicileri (docs/27 §3.3–3.4). Saf: aynı durum aynı balonu verir; balon kendiliğinden
- * dönmez, yalnızca durum değişince yeniden hesaplanır.
+ * Quest selectors (docs/27 §3.3–3.4). Pure: the same state gives the same bubble; the bubble does not
+ * rotate by itself, it is recomputed only when the state changes.
  */
 
 export interface QuestView {
@@ -13,10 +13,10 @@ export interface QuestView {
   status: QuestEntry["status"];
   step: number;
   steps: number;
-  /** Geçerli adımın toplam ilerlemesi (halka): n / of. */
+  /** Total progress of the current step (ring): n / of. */
   n: number;
   of: number;
-  /** Hedef başına [ilerleme, hedef] (görev kartındaki resimli satırlar). */
+  /** [progress, target] per objective (illustrated rows on the quest card). */
   rows: [number, number][];
   pinned: boolean;
   hidden: boolean;
@@ -50,15 +50,15 @@ export function questView(root: SaveRoot, content: ContentLookup, e: QuestEntry)
 
 const byId = (a: QuestView, b: QuestView) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const byPriority = (a: QuestView, b: QuestView) => b.priority - a.priority || byId(a, b);
-/** İlerleme oranı büyükten küçüğe (tamsayı çapraz çarpım; kayan nokta yok). */
+/** Progress ratio from highest to lowest (integer cross-multiplication; no floating point). */
 const byRatio = (a: QuestView, b: QuestView) => b.n * a.of - a.n * b.of || byPriority(a, b);
 
 const PROGRESS_KINDS: ReadonlySet<Quest["kind"]> = new Set(["building", "collection", "explore", "craft", "social"]);
 
 /**
- * HUD'daki tek görev balonu (docs/27 §3.3). Öncelik: sabitlenen; ödülü bekleyen (en eskisi);
- * öğretici; mevsim; hikaye (en son ilerleyen); en ileri bina/koleksiyon/keşif/zanaat;
- * yaratıcı öneri; günlük. Gizlenen görev (sabitlenmedikçe) balona çıkmaz. Hiçbiri yoksa null.
+ * The single quest bubble on the HUD (docs/27 §3.3). Priority: pinned; awaiting reward (oldest);
+ * tutorial; season; story (most recently advanced); the most advanced building/collection/discovery/crafting;
+ * creative suggestion; daily. A hidden quest (unless pinned) never shows in the bubble. null if there are none.
  */
 export function selectHudQuest(root: SaveRoot, content: ContentLookup): HudQuest | null {
   const q = questsOf(root);

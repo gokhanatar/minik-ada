@@ -7,20 +7,20 @@ const AX: Readonly<Record<Axis, 0 | 1 | 2>> = { x: 0, y: 1, z: 2 };
 
 export class DeformError extends Error {}
 
-/** Düzlem: n . p = offset. `clip` düzlemin altını (n . p <= offset) tutar. */
+/** Plane: n . p = offset. `clip` keeps the side below the plane (n . p <= offset). */
 export interface ClipPlane {
   readonly normal: Vec3;
   readonly offset: number;
 }
 
-/** Eksen hizalı kutu; `keep` varsayılanı "inside". */
+/** Axis-aligned box; `keep` defaults to "inside". */
 export interface ClipBox {
   readonly min: Vec3;
   readonly max: Vec3;
   readonly keep?: "inside" | "outside";
 }
 
-/** Düzleme bu mesafeden yakın köşe düzlemde sayılır (kıl üçgen üretmemek için). */
+/** A vertex closer to the plane than this counts as on the plane (to avoid sliver triangles). */
 const ON_EPS = 1e-5;
 
 function lexLess(P: Float32Array, a: number, b: number): boolean {
@@ -37,9 +37,9 @@ interface Split {
 }
 
 /**
- * Üçgenleri düzlemle böler. Kesilen kenarın yeni köşesi uç noktaların konum sırasına göre
- * hesaplanır: komşu üçgenler (köşe paylaşmasalar da) bit-eşit nokta üretir, T-kavşağı olmaz.
- * Sarım korunur; UV kesimde enterpole edilmez (palet hücresi merkezde kalsın diye yakın uçtan alınır).
+ * Splits triangles by a plane. The new vertex on a cut edge is computed in the positional order of the
+ * endpoints: neighboring triangles (even without shared vertices) produce bit-identical points, so there are no T-junctions.
+ * Winding is preserved; UVs are not interpolated at the cut (taken from the nearer end so the palette cell stays centered).
  */
 function splitByPlane(m: Mesh, n: Vec3, offset: number): Split {
   const P = m.positions, N = m.normals, T = m.uvs, I = m.indices;
@@ -80,7 +80,7 @@ function splitByPlane(m: Mesh, n: Vec3, offset: number): Split {
   for (let t = 0; t < I.length; t += 3) {
     const tri = [I[t]!, I[t + 1]!, I[t + 2]!];
     const da = d[tri[0]!]!, db = d[tri[1]!]!, dc = d[tri[2]!]!;
-    // düzlem üzerindeki üçgen yalnızca alt tarafa yazılır (dilimlemede çift kopya olmasın)
+    // a triangle on the plane is written only to the lower side (so slicing does not produce a duplicate)
     if (da <= 0 && db <= 0 && dc <= 0) {
       lo.push(...tri);
       continue;
@@ -112,7 +112,7 @@ function splitByPlane(m: Mesh, n: Vec3, offset: number): Split {
   };
 }
 
-/** Kullanılmayan köşeleri atar ve dejenere üçgenleri ayıklar (köşe sırası korunur). */
+/** Drops unused vertices and removes degenerate triangles (vertex order is preserved). */
 export function compact(m: Mesh): Mesh {
   const I = m.indices;
   const nv = m.positions.length / 3;
@@ -137,8 +137,8 @@ export function compact(m: Mesh): Mesh {
 }
 
 /**
- * Kırpma (boolean yerine; docs/48 §3.2). Düzlemde `n . p <= offset` tarafı, kutuda içi ya da dışı
- * kalır. Kesik yüz kapatılmaz (şapka içinde kalan saç gibi görünmeyen yüzler için). İşaretler korunur.
+ * Clipping (instead of boolean; docs/48 §3.2). For a plane the `n . p <= offset` side is kept; for a box,
+ * the inside or the outside. The cut face is not capped (for invisible faces such as hair inside a hat). Markers are preserved.
  */
 export function clip(m: Mesh, target: ClipPlane | ClipBox): Mesh {
   if ("normal" in target) return splitByPlane(m, v3.normalize(target.normal), target.offset / v3.len(target.normal)).below;
@@ -156,7 +156,7 @@ export function clip(m: Mesh, target: ClipPlane | ClipBox): Mesh {
     for (const [n, off] of planes) cur = splitByPlane(cur, n, off).below;
     return cur;
   }
-  // dışı: her düzlemin ötesi ayrı parça; kalan iç kısım atılır
+  // outside: the region beyond each plane is a separate piece; the remaining inner part is discarded
   const parts: Mesh[] = [];
   let rest = m;
   for (const [n, off] of planes) {
@@ -168,10 +168,10 @@ export function clip(m: Mesh, target: ClipPlane | ClipBox): Mesh {
 }
 
 /**
- * Mesh'i eksene dik düzlemlerle dilimler (iki taraf da kalır); bükme ve burma öncesi ara köşe
- * üretir. Her üçgen tüm düzlemlerle bir kerede bantlara bölünür (ardışık bölmede uzun üçgenler
- * katlanarak çoğalırdı). Yeni köşeler özgün kenar üzerinde konum sırasıyla hesaplanır: komşu
- * üçgenler bit-eşit nokta paylaşır, kapalı yüzey kapalı kalır.
+ * Slices the mesh with planes perpendicular to an axis (both sides are kept); generates intermediate vertices
+ * before bend and twist. Each triangle is split into bands by all planes at once (with successive splits long
+ * triangles would multiply exponentially). New vertices are computed on the original edge in positional order: neighboring
+ * triangles share bit-identical points, so a closed surface stays closed.
  */
 export function slice(m: Mesh, axis: Axis, coords: readonly number[]): Mesh {
   const cuts = [...coords].sort((x, y) => x - y);
@@ -206,7 +206,7 @@ export function slice(m: Mesh, axis: Axis, coords: readonly number[]): Mesh {
   interface PV {
     v: number;
     x: number;
-    /** Kesim noktasının üzerinde durduğu özgün kenar; özgün köşede null. */
+    /** The original edge the cut point lies on; null for an original vertex. */
     on: [number, number] | null;
   }
   const out: number[] = [];
@@ -241,7 +241,7 @@ export function slice(m: Mesh, axis: Axis, coords: readonly number[]): Mesh {
   return compact({ positions: new Float32Array(pos), normals: new Float32Array(nor), uvs: new Float32Array(uv), indices: new Uint32Array(out), marks: m.marks, bevelMin: m.bevelMin });
 }
 
-/** 3x3 satır öncelikli Jacobi matrisi. */
+/** 3x3 row-major Jacobian matrix. */
 type M3 = [number, number, number, number, number, number, number, number, number];
 
 function invTranspose(j: M3): { m: M3; det: number } {
@@ -254,8 +254,8 @@ function invTranspose(j: M3): { m: M3; det: number } {
 }
 
 /**
- * Genel deformasyon: konum ve Jacobi; normaller Jacobi'nin ters-devriğiyle dönüşür (keskin
- * kenarlar korunur, yeniden düzgünleştirme yok). Yön çeviren (det <= 0) eşleme hatadır.
+ * General deformation: position and Jacobian; normals transform by the inverse transpose of the Jacobian (sharp
+ * edges are preserved, no re-smoothing). An orientation-reversing mapping (det <= 0) is an error.
  */
 export function deform(m: Mesh, fn: (p: Vec3) => { p: Vec3; j: M3 }): Mesh {
   const P = m.positions, N = m.normals;
@@ -292,20 +292,20 @@ const ident = (): M3 => [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
 export interface BendOpts {
   readonly detail?: Detail;
-  /** Bükülen uzunluk ekseni (varsayılan x). */
+  /** Length axis being bent (default x). */
   readonly axis?: Axis;
-  /** Eğriliğin döndüğü yön (varsayılan y); negatif açı karşı yöne büker. */
+  /** Direction the curvature turns toward (default y); a negative angle bends the opposite way. */
   readonly toward?: Axis;
-  /** `toward` ekseninde nötr çizgi; varsayılan sınır kutusu ortası. */
+  /** Neutral line on the `toward` axis; defaults to the bounding box center. */
   readonly center?: number;
-  /** "center": iki uç simetrik döner; "start": eksenin en küçük ucu sabit kalır. */
+  /** "center": both ends rotate symmetrically; "start": the smallest end of the axis stays fixed. */
   readonly from?: "center" | "start";
   readonly segments?: number;
 }
 
 /**
- * Bükme (docs/48 `deform.bend`; "eğ" tutamacı). `axis` boyundaki uzunluk, toplam `angleDeg`
- * açılı yaya sarılır; boy korunur (yarıçap = boy / açı). Mesh eksen boyunca önce dilimlenir.
+ * Bend (docs/48 `deform.bend`; the "eğ" ("bend") handle). The length along `axis` is wrapped onto an arc with a total angle of
+ * `angleDeg`; length is preserved (radius = length / angle). The mesh is first sliced along the axis.
  */
 export function bend(m: Mesh, angleDeg: number, opts: BendOpts = {}): Mesh {
   if (Math.abs(angleDeg) < 1e-9 || m.positions.length === 0) return m;
@@ -346,12 +346,12 @@ export function bend(m: Mesh, angleDeg: number, opts: BendOpts = {}): Mesh {
 
 export interface TwistOpts {
   readonly detail?: Detail;
-  /** Burma ekseni (varsayılan y); taban ucu sabit kalır. */
+  /** Twist axis (default y); the base end stays fixed. */
   readonly axis?: Axis;
   readonly segments?: number;
 }
 
-/** Burma (docs/48 `deform.twist`): kesit, eksen boyunca doğrusal artan açıyla sınır kutusu merkezinde döner. */
+/** Twist (docs/48 `deform.twist`): the cross-section rotates around the bounding box center with an angle growing linearly along the axis. */
 export function twist(m: Mesh, angleDeg: number, opts: TwistOpts = {}): Mesh {
   if (Math.abs(angleDeg) < 1e-9 || m.positions.length === 0) return m;
   const ax = opts.axis ?? "y";
@@ -386,9 +386,9 @@ export function twist(m: Mesh, angleDeg: number, opts: TwistOpts = {}): Mesh {
 }
 
 /**
- * Daraltma (docs/48 `deform.taper`; "incelt"): eksene dik iki boyut, taban ucunda 1'den tepe
- * ucunda `ratio`ya doğrusal ölçeklenir (sınır kutusu merkezinde). Doğrusal olduğu için dilim gerekmez.
- * `start` verilirse daralma eksende o koordinattan başlar (altı olduğu gibi kalır: taban pahı bozulmaz).
+ * Taper (docs/48 `deform.taper`; "incelt" ("taper")): the two dimensions perpendicular to the axis scale linearly from 1 at the base end
+ * to `ratio` at the top end (around the bounding box center). Being linear, it needs no slicing.
+ * If `start` is given, tapering starts at that coordinate on the axis (below it stays as is: the base bevel is not distorted).
  */
 export function taper(m: Mesh, ratio: number, axis: Axis = "y", start?: number): Mesh {
   if (!(ratio > 0)) throw new DeformError("taper: oran > 0 olmalı");

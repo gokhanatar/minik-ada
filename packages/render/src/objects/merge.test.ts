@@ -20,15 +20,15 @@ describe("chunk birleştirme (saf)", () => {
       { uid: 9, mesh: tri, xf: xformOf({ pos: [0, 16, 0], yaw: 0, scale: [8, 8, 8] }) },
     ]);
     expect(m.tris).toBe(2);
-    // Yerel (0,0,1) -> yaw 90 -> (1,0,0) + (1,0,0)
+    // Local (0,0,1) -> yaw 90 -> (1,0,0) + (1,0,0)
     expect(m.positions[3]).toBeCloseTo(2);
     expect(m.positions[5]).toBeCloseTo(0);
-    // İkinci nesne: ölçek 2, y 1 m yukarı
+    // Second object: scale 2, y 1 m up
     expect(Array.from(m.positions.slice(9 + 6, 9 + 9)).map((v) => +v.toFixed(5))).toEqual([2, 1, 0]);
     expect(Array.from(m.indices)).toEqual([0, 2, 1, 3, 5, 4]);
     expect(m.ranges.get(7)).toEqual([0, 3]);
     expect(m.ranges.get(9)).toEqual([3, 3]);
-    // Normal yaw ile döner, tekdüze ölçekte boy korunur.
+    // The normal rotates with yaw; its length is preserved under uniform scale.
     expect(Math.hypot(m.normals[0]!, m.normals[1]!, m.normals[2]!)).toBeCloseTo(1);
   });
 

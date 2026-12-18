@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// İp asma köprü parçası (1 hücre, x boyunca): aralıklı enine tahtalar, altta iki taşıyıcı halat, yanlarda sarkık tutamak halatı.
+// Rope suspension bridge section (1 cell, along x): spaced cross planks, two load-bearing ropes below, sagging handrail ropes on the sides.
 export default defineRecipe({
   id: "deco.bridge.rope_bridge_01",
   kitVer: 1,

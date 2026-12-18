@@ -22,18 +22,18 @@ export interface GameUiDeps {
   log: Log;
   dev: boolean;
   params: URLSearchParams;
-  /** Yerleştirme denetleyicisi (scene/placement-controller). */
+  /** Placement controller (scene/placement-controller). */
   placement: PlacementPort;
-  /** Kamera düğmeleri (rig'e bağlanır). */
+  /** Camera buttons (bound to the rig). */
   camera?: (op: CameraOp, selectedUid: number | null) => void;
 }
 
-/** Önyükleme adımı 7 (docs/46 §3.8): dil paketi, katalog, denetleyici, Svelte kabuğu. */
+/** Boot step 7 (docs/46 §3.8): locale pack, catalog, controller, Svelte shell. */
 export async function mountGameUi(d: GameUiDeps): Promise<GameUi> {
   const i18n = await createI18n({ saved: d.store.getRoot().player.settings.locale, dev: d.dev, override: d.params.get("lang"), log: d.log });
   const syncRoot = () => {
     document.documentElement.lang = i18n.lang;
-    // Kabuk dışı katmanlar (foto modu giriş düğmesi) mantıksal konumu kökten alır.
+    // Layers outside the shell (photo mode entry button) take their logical position from the root.
     document.documentElement.dir = i18n.dir;
   };
   syncRoot();
@@ -47,7 +47,7 @@ export async function mountGameUi(d: GameUiDeps): Promise<GameUi> {
     catalog: buildCatalog(d.content),
     icons: loadIconSprite(),
     thumbnails: null,
-    // "Yakında" yer tutucuları: VITE_SOON_FEATURES=0 gizler, VITE_ONLINE=1 gerçek katmanla değiştirir.
+    // "Yakında" (coming soon) placeholders: VITE_SOON_FEATURES=0 hides them, VITE_ONLINE=1 replaces them with the real layer.
     soon: () => soonVisible(import.meta.env),
     log: (sys, ev, data) => d.log.event(sys, ev, data),
   });

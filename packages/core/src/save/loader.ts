@@ -9,7 +9,7 @@ import { sanitize, type SanityNote } from "./sanity";
 import { readSnapshot } from "./snapshot";
 
 /**
- * Açılış kurtarma karar ağacı (docs/39 §3.6). Hiçbir dal çökmez; en kötü sonuç kurtarma ekranıdır.
+ * Startup recovery decision tree (docs/39 §3.6). No branch crashes; the worst outcome is the recovery screen.
  */
 
 export type LoadOutcome =
@@ -33,7 +33,7 @@ export interface LoadOptions {
   registry: CommandRegistry;
   log: Log;
   storeOptions?: StoreOptions;
-  /** Sürüm başına AS tavanı (makullük P09). */
+  /** AS cap per version (plausibility P09). */
   asCap?: number;
 }
 
@@ -45,7 +45,7 @@ async function names(storage: Storage, dir: string): Promise<string[]> {
 export async function loadProfile(o: LoadOptions): Promise<LoadOutcome> {
   const { storage, log } = o;
 
-  // A0: artıkları temizle, adayları sırala.
+  // A0: clean up leftovers, sort candidates.
   const slotFiles = await names(storage, SLOT);
   for (const n of slotFiles) if (n.endsWith(".tmp")) await storage.remove(`${SLOT}/${n}`);
   const snaps = slotFiles.filter((n) => SNAP_RE.test(n)).sort().reverse().map((n) => `${SLOT}/${n}`);
@@ -96,7 +96,7 @@ export async function loadProfile(o: LoadOptions): Promise<LoadOutcome> {
     let root = sane.root;
     if (snap.tampered) root = { ...root, meta: { ...root.meta, integrity: { ...root.meta.integrity, tampered: true } } };
 
-    // A4: günlükle ileri sar.
+    // A4: roll forward with the journal.
     const store = new Store(o.registry, root, o.storeOptions);
     let replayed = 0;
     let replayStop: string | null = null;
@@ -126,7 +126,7 @@ export async function loadProfile(o: LoadOptions): Promise<LoadOutcome> {
     return { kind: "loaded", store, source: path, fellBack, replayed, replayStop, quarantined: sane.quarantined, notes: sane.notes, tampered: snap.tampered };
   }
 
-  // A1 son dal: hiç geçerli aday yok.
+  // A1 last branch: no valid candidate at all.
   const device = await names(storage, DEVICE);
   if (device.length === 0 && corrupt.length === 0) return { kind: "fresh" };
   return { kind: "recovery", corrupt };

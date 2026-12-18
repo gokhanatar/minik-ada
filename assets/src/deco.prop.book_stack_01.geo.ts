@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kitap yığını: üst üste hafif dönük duran renkli tombul kitaplar.
+// Book stack: chubby colored books stacked on top of each other, each slightly rotated.
 export default defineRecipe({
   id: "deco.prop.book_stack_01",
   kitVer: 1,

@@ -15,12 +15,12 @@ import type { NpcLook } from "./npc-look";
 import { PetView } from "./pet-view";
 
 /**
- * NPC ve hayvan görünümleri (docs/20, docs/21; plan §3.6–3.7). Sim (core, 4 Hz) hedef konum ve
- * durum verir; burada her karede yürüme, yön, klip ve dünya uzayı istek balonu çizilir.
+ * NPC and animal views (docs/20, docs/21; plan §3.6–3.7). The sim (core, 4 Hz) provides target position
+ * and state; here walking, heading, clips and the world-space request bubble are drawn every frame.
  *
- * Bütçe (docs/37): en çok `ANIMATED_MAX` (8) animasyonlu NPC; fazlası durağan pozda kalır;
- * görünüm havuzu `maxNpcViews` ile sınırlı; en çok 3 hayvan. NPC başına 1 çizim çağrısı
- * (skinned mesh), hayvan başına 1, balon başına 2 (durağan plaka + dönen model), tekne 1.
+ * Budget (docs/37): at most `ANIMATED_MAX` (8) animated NPCs; the rest stay in a static pose;
+ * the view pool is capped by `maxNpcViews`; at most 3 animals. 1 draw call per NPC (skinned mesh),
+ * 1 per animal, 2 per bubble (static plate + spinning model), 1 for the boat.
  */
 
 export type NpcViewState = "Traveling" | "AtPoint" | "Requesting" | "Asleep";
@@ -28,12 +28,12 @@ export type NpcViewState = "Traveling" | "AtPoint" | "Requesting" | "Asleep";
 export interface NpcViewInput {
   key: string;
   look: NpcLook;
-  /** Hedef konum (m). */
+  /** Target position (m). */
   x: number;
   z: number;
   state: NpcViewState;
   animated: boolean;
-  /** Varınca oturur (oturma noktası). */
+  /** Sits down on arrival (sitting spot). */
   sit: boolean;
 }
 
@@ -41,33 +41,33 @@ export type PetViewState = "Follow" | "Roam" | "Interact" | "Sleep";
 
 export interface PetViewInput {
   uid: number;
-  /** İçerikteki tür adı; vekili olmayan tür en yakın gövdeye düşer. */
+  /** Species name in the content; a species without a proxy falls back to the closest body. */
   species: string;
   colors: readonly number[];
-  /** Hedef konum (m). */
+  /** Target position (m). */
   x: number;
   z: number;
   state: PetViewState;
   flies: boolean;
-  /** Yürüme hızı (m/sn). */
+  /** Walking speed (m/s). */
   speed: number;
 }
 
 export interface BubbleInput {
-  /** NPC örnek anahtarı. */
+  /** NPC instance key. */
   key: string;
   spec: BubbleSpec;
-  /** İstenen şeyin tanım kimliği (modeli çizilir); öykü balonunda boş. */
+  /** Definition ID of the requested thing (its model is drawn); empty for a story bubble. */
   picture: string;
 }
 
 export interface ActorsViewOptions {
   terrainHeight(x: number, z: number): number;
-  /** İstenen nesnenin modeli (geo, m); yoksa null (balonda model yok). */
+  /** Model of the requested object (geo, m); null if missing (no model in the bubble). */
   modelFor(ref: string): GeoMesh | null;
   reducedMotion?: boolean;
   maxNpcViews?: number;
-  /** Kare başına en çok kaç kıyafet derlensin (takılmayı önler). */
+  /** Max outfits compiled per frame (prevents stutter). */
   compilesPerFrame?: number;
 }
 
@@ -77,7 +77,7 @@ export interface HitTarget {
   x: number;
   y: number;
   z: number;
-  /** Dokunma yarıçapı (m). */
+  /** Tap radius (m). */
   r: number;
 }
 
@@ -91,9 +91,9 @@ export interface ActorsStats {
   drawCalls: number;
 }
 
-/** Kameradan bu uzaklıktan (m) ötesindeki karakter çizilmez, animasyonu çalışmaz (docs/37 görünürlük sınırı). */
+/** Characters farther than this distance (m) from the camera are not drawn and not animated (docs/37 visibility limit). */
 export const ACTOR_DRAW_M = 110;
-/** Bundan uzaktaki animasyonlu karakter durağan poza düşer (iskelet güncellemesi atlanır). */
+/** An animated character farther than this drops to a static pose (skeleton update is skipped). */
 export const ACTOR_ANIM_M = 55;
 const NPC_SPEED = 1.2;
 const NPC_HEIGHT_M = 1.2;
@@ -118,7 +118,7 @@ class NpcView {
   animated = true;
   sit = false;
   joy = 0;
-  /** Tekne yanaşana kadar gizli. */
+  /** Hidden until the boat docks. */
   waitingBoat = false;
   leaving: { x: number; z: number } | null = null;
   face: { x: number; z: number; ms: number } | null = null;
@@ -197,7 +197,7 @@ class PetActorView {
     this.view.root.setEnabled(!far);
     this.react = Math.max(0, this.react - dtMs);
     if (this.m.moving) this.phase = (this.phase + (this.speed * dt) / (this.view.body.rig.height / 256 * 1.6)) % 1;
-    // Kuş yürürken değil uçarken yükselir; varınca konar.
+    // A bird rises while flying, not while walking; it lands on arrival.
     const airborne = this.flies && this.m.moving && Math.hypot(this.m.tx - this.m.x, this.m.tz - this.m.z) > 0.6;
     this.fly = Math.max(0, Math.min(1, this.fly + (airborne ? 1 : -1) * dt * 2));
     let clip: PetClip = "idle";
@@ -236,7 +236,7 @@ class BubbleView {
   }
 }
 
-/** Ziyaretçi teknesi (docs/20 §3.2 `Arriving`/`Leaving`): açık denizden Varış Noktası'na yanaşır, bekler, açılır. */
+/** Visitor boat (docs/20 §3.2 `Arriving`/`Leaving`): docks at the Arrival Point from the open sea, waits, departs. */
 function boatGeo(): GeoMesh {
   const hull = paint(roundedBox([1.0, 0.36, 2.2], 0.16), toneColor("clay", 3));
   const deck = translate(paint(roundedBox([0.8, 0.1, 1.9], 0.04), toneColor("clay", 1)), [0, 0.16, 0]);
@@ -254,7 +254,7 @@ interface Boat {
   to: { x: number; z: number };
   key: string;
   docked: boolean;
-  /** Ayrılışta: yanaşınca NPC biner. */
+  /** On departure: the NPC boards once the boat docks. */
   departing: boolean;
 }
 
@@ -289,7 +289,7 @@ export class ActorsView {
     this.reducedMotion = opts.reducedMotion ?? false;
   }
 
-  /** Uyarlamalı kalite (docs/00 §7.6): karakter havuzu, animasyonlu karakter ve hayvan sınırları çarpanla daralır. */
+  /** Adaptive quality (docs/00 §7.6): the character pool, animated character and animal limits shrink by a factor. */
   setQualityScale(scale: number): void {
     const k = Math.min(1, Math.max(0.1, scale));
     this.maxNpcViews = Math.max(2, Math.floor(this.baseNpcViews * k));
@@ -297,7 +297,7 @@ export class ActorsView {
     this.petMax = Math.max(1, Math.ceil(3 * k));
   }
 
-  /** Görünür NPC'ler (sim çıktısı). Listede olmayan görünüm söner (kamera dışı = simüle edilmez). */
+  /** Visible NPCs (sim output). A view not in the list fades out (off-camera = not simulated). */
   syncNpcs(list: readonly NpcViewInput[]): void {
     const ordered = [...list].sort((a, b) => Number(b.animated) - Number(a.animated));
     const keep = new Set<string>();
@@ -358,7 +358,7 @@ export class ActorsView {
     }
   }
 
-  /** Aktif hayvanlar (en çok 3). */
+  /** Active animals (at most 3). */
   syncPets(list: readonly PetViewInput[]): void {
     const keep = new Set<number>();
     for (const p of list.slice(0, this.petMax)) {
@@ -393,7 +393,7 @@ export class ActorsView {
     }
   }
 
-  /** Açık istek / öykü balonları; spec değişince plaka yeniden kurulur. */
+  /** Open request / story bubbles; the plate is rebuilt when the spec changes. */
   setBubbles(list: readonly BubbleInput[]): void {
     const keep = new Set<string>();
     for (const b of list) {
@@ -430,7 +430,7 @@ export class ActorsView {
     }
   }
 
-  /** Ziyaretçi gelişi: tekne açık denizden `at` noktasına yanaşır; NPC yanaşınca iner. */
+  /** Visitor arrival: the boat docks at `at` from the open sea; the NPC disembarks once it docks. */
   arrive(key: string, at: { x: number; z: number }, out: { x: number; z: number }): void {
     const v = this.npcs.get(key);
     if (v) {
@@ -441,7 +441,7 @@ export class ActorsView {
     } else this.pendingArrivals.set(key, { ...at, out, ttl: 15000 });
   }
 
-  /** Ziyaretçi ayrılışı: Varış Noktası'na yürür, tekne gelir, biner, açılır. */
+  /** Visitor departure: walks to the Arrival Point, the boat comes, the NPC boards, the boat departs. */
   depart(key: string, at: { x: number; z: number }, out: { x: number; z: number }): void {
     const v = this.npcs.get(key);
     if (!v) return;
@@ -462,13 +462,13 @@ export class ActorsView {
     this.boats.push({ mesh, t: this.reducedMotion ? 2 : 0, from, to, key, docked: false, departing });
   }
 
-  /** Sevinç (istek tamamlandı) ya da dokunuş tepkisi. */
+  /** Joy (request completed) or tap reaction. */
   joy(key: string): void {
     const v = this.npcs.get(key);
     if (v) v.joy = JOY_MS;
   }
 
-  /** Dokunulan NPC bir noktaya (kamera odağı) kısa süre bakar. */
+  /** A tapped NPC briefly looks at a point (the camera focus). */
   lookAt(key: string, x: number, z: number): void {
     const v = this.npcs.get(key);
     if (v) v.face = { x, z, ms: 2500 };
@@ -489,7 +489,7 @@ export class ActorsView {
     if (b) b.shake = 1;
   }
 
-  /** Basılı tutma ilerlemesi (0..1): balon küçülür ("şimdi değil"). */
+  /** Press-and-hold progress (0..1): the bubble shrinks ("not now"). */
   bubbleHold(key: string, k: number): void {
     const b = this.bubbles.get(key);
     if (b) b.hold = Math.max(0, Math.min(1, k));
@@ -497,7 +497,7 @@ export class ActorsView {
 
   update(dtMs: number, cam: { x: number; y: number; z: number }): void {
     this.pumpCompiles();
-    // Görüş alanına hiç girmeyen ziyaretçinin gelişi sonradan oynatılmaz.
+    // The arrival of a visitor that never entered the view is not replayed later.
     for (const [k, a] of this.pendingArrivals) if ((a.ttl -= dtMs) <= 0) this.pendingArrivals.delete(k);
     const reduced = this.reducedMotion;
     for (const v of this.npcs.values()) v.update(dtMs, this.height, reduced, cam);
@@ -514,7 +514,7 @@ export class ActorsView {
       const x = v.cv.root.position.x;
       const z = v.cv.root.position.z;
       const y = v.cv.root.position.y + v.headY + 0.62 + (reduced ? 0 : Math.sin(b.age / 520) * 0.04);
-      // Uzaktan da okunur kalsın: kamera uzaklığıyla büyür (sınırlı).
+      // Keep it readable from afar: grows with camera distance (capped).
       const dist = Math.hypot(cam.x - x, cam.y - y, cam.z - z);
       const s = Math.max(0.8, Math.min(2.6, dist * 0.07)) * ease * (1 + 0.15 * b.pulse) * (1 - 0.35 * b.hold);
       b.node.position.set(x, y + (s - 1) * 0.3, z);
@@ -530,7 +530,7 @@ export class ActorsView {
     for (let i = this.boats.length - 1; i >= 0; i--) {
       const b = this.boats[i]!;
       const v = this.npcs.get(b.key);
-      // Ayrılışta tekne, NPC kıyıya varana kadar açıkta bekler.
+      // On departure, the boat waits offshore until the NPC reaches the shore.
       if (b.departing && v && v.m.moving && b.t >= 1.5) {
         b.t = 1.5;
       } else b.t += dtMs / 1000;
@@ -554,7 +554,7 @@ export class ActorsView {
     }
   }
 
-  /** Dokunma hedefleri (dünya, m): balonlar önce. */
+  /** Tap targets (world, m): bubbles first. */
   hitTargets(): HitTarget[] {
     const out: HitTarget[] = [];
     for (const b of this.bubbles.values()) {
@@ -574,7 +574,7 @@ export class ActorsView {
     return out;
   }
 
-  /** Dünya noktası -> ekran (CSS piksel); kamera arkasındaysa null. */
+  /** World point -> screen (CSS pixels); null if behind the camera. */
   project(x: number, y: number, z: number, width: number, height: number): { x: number; y: number } | null {
     const cam = this.scene.activeCamera;
     if (!cam) return null;
@@ -583,7 +583,7 @@ export class ActorsView {
     return { x: p.x, y: p.y };
   }
 
-  /** NPC'nin görünüm konumu (m); yoksa null. */
+  /** The NPC's view position (m); null if missing. */
   npcPosition(key: string): { x: number; y: number; z: number } | null {
     const v = this.npcs.get(key);
     if (!v) return null;

@@ -3,7 +3,7 @@ import { AS_THRESHOLDS, pet, type Store } from "@minik/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Hayvan görünüm konumu (docs/21 §3.5): saf, belirleyici, kalıcı duruma yazmaz. */
+/** Pet view position (docs/21 §3.5): pure, deterministic, never writes to persistent state. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -39,7 +39,7 @@ describe("hayvan sim", () => {
     expect(cat.state).toBe("Follow");
     expect(Math.max(Math.abs(cat.cell[0] - 2), Math.abs(cat.cell[1] - 6))).toBeLessThanOrEqual(4);
     for (const x of a.slice(1)) expect(["Roam", "Interact"]).toContain(x.state);
-    // Belirleyici ve saf: aynı girdi aynı sonuç, kök değişmez.
+    // Deterministic and pure: same input same result, the root does not change.
     expect(pet.petPoses(root, content, { player })).toEqual(a);
     expect(s.getRoot()).toBe(root);
   });
@@ -66,7 +66,7 @@ describe("hayvan sim", () => {
     fundStore(s, 3000);
     run(s, "progression.grantCp", { n: AS_THRESHOLDS[11]!, reason: "test" }, "system");
     run(s, "building.build", { id: "bld.nature.pet_corner_01", pos: [0, 0, 0], yaw: 0 });
-    // Yol başlamadan yabancı görünmez.
+    // A stranger is not visible before its path starts.
     expect(pet.petPoses(s.getRoot(), content)).toEqual([]);
     run(s, "island.placeObject", { ref: "deco.prop.crate_01", pos: [96, 0, 0], yaw: 0 });
     const poses = pet.petPoses(s.getRoot(), content);
@@ -76,7 +76,7 @@ describe("hayvan sim", () => {
     const ix = s.getRoot().idTable.indexOf("pet.cat.tabby_01");
     expect(pet.strangerDefIx(cat!.uid)).toBe(ix);
     expect(pet.strangerUid(ix)).toBe(cat!.uid);
-    // Görünür yabancıya dokunuş (pet.interact) geçerlidir.
+    // Tapping a visible stranger (pet.interact) is valid.
     expect(s.dispatch({ type: "pet.interact", payload: { pet: "pet.cat.tabby_01", kind: "pet" } }).ok).toBe(true);
   });
 });

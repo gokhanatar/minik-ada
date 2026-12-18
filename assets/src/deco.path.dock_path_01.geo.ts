@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// İskele tahtası (hücre çizimi): x boyunca uzanan üç kalın güverte tahtası, aralarında koyu derz.
+// Pier planks (cell-drawn): three thick deck boards running along x with dark joints between them.
 export default defineRecipe({
   id: "deco.path.dock_path_01",
   kitVer: 1,

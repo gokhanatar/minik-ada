@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Beyaz ahşap çapraz çit parçası (1 kenar): alt ve üst kuşak, aralarında X biçimli iki tahta.
+// White wooden cross fence section (1 edge): bottom and top rails with two boards forming an X between them.
 export default defineRecipe({
   id: "deco.fence.cross_fence_01",
   kitVer: 1,

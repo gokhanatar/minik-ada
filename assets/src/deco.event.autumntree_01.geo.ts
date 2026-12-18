@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Sonbahar ağacı: kökü genişleyen gövde, yumrulu turuncu taç, kızıl küçük taç topu (Hasat Şenliği).
+// Autumn tree: trunk flaring at the base, lumpy orange crown, small crimson crown ball (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.autumntree_01",
   kitVer: 1,

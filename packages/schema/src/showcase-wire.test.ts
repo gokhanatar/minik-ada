@@ -20,7 +20,7 @@ import {
   weekOfMs,
 } from "./showcase-wire";
 
-/** En küçük geçerli JPEG iskeleti: SOI, APP0 (JFIF), SOF0 (w x h), SOS, veri, EOI. */
+/** Smallest valid JPEG skeleton: SOI, APP0 (JFIF), SOF0 (w x h), SOS, data, EOI. */
 function jpeg(w: number, h: number, extra: number[][] = []): Uint8Array {
   const sof = [0xff, 0xc0, 0x00, 0x0b, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x01, 0x01, 0x11, 0x00];
   const app0 = [0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00];
@@ -82,7 +82,7 @@ describe("haftalık vitrin tel sözleşmesi (B5)", () => {
     }
     for (const shape of [ShowcaseItemWire.shape, PlanItemWire.shape]) for (const k of Object.keys(shape)) expect(FORBIDDEN_RANK_KEYS as readonly string[], k).not.toContain(k);
     expect(ShowcaseListResponse.safeParse({ week: 3, items: [item] }).success).toBe(true);
-    // Alınan tepki yalnızca TÜR listesidir (sayı yok): yinelenen/aralık dışı değer yok, sayı alanı yok.
+    // The received reactions are only a TYPE list (no counts): no duplicate/out-of-range values, no count field.
     expect(ShowcaseItemWire.safeParse({ ...item, mine: true, received: [0, 3] }).success).toBe(true);
     expect(ShowcaseItemWire.safeParse({ ...item, mine: true, received: [9] }).success).toBe(false);
     expect(ShowcaseItemWire.safeParse({ ...item, receivedCount: 4 }).success).toBe(false);

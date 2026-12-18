@@ -2,9 +2,9 @@ import { importIsland, readMinikHeader, sha256, toHex, type ImportContent, type 
 import { Listeners, now, sErr, sOk, UNAVAILABLE, type ServiceResult, type Unsubscribe } from "./result";
 
 /**
- * Sosyal sözleşme (docs/29 §3.5). 1.0 `LocalSocialService`: yalnızca gömülü örnek adalar ve
- * içe aktarılan `.minik` dosyaları gezilir; arkadaşlık/çıkartma/görünürlük `unavailable`.
- * Ziyaret edilen her dosya oyuncu dosyalarıyla aynı doğrulayıcıdan (`importIsland`) geçer.
+ * Social contract (docs/29 §3.5). 1.0 `LocalSocialService`: only bundled sample islands and imported `.minik`
+ * files can be visited; friendship/stickers/visibility are `unavailable`.
+ * Every visited file goes through the same validator (`importIsland`) as the player's own files.
  */
 
 export type SnapshotRef = { source: "sample"; id: string } | { source: "imported"; localId: string } | { source: "remote"; ownerId: string; snapshotVer: number };
@@ -17,7 +17,7 @@ export interface SocialCapabilities {
   stickers: boolean;
   challenge: boolean;
   discovery: boolean;
-  /** Arkadaşlara plan yayınlama (docs/30 §3.9, B4): çevrim içi + yayın onayı (`publishPlans`). */
+  /** Publishing Blueprints to friends (docs/30 §3.9, B4): online + publish consent (`publishPlans`). */
   publishPlans: boolean;
 }
 
@@ -30,13 +30,13 @@ export interface OpenedSnapshot {
   ref: SnapshotRef;
   snapshot: IslandSnapshot;
   report: ImportReport;
-  /** Görev/kayıt için değişmez başvuru (docs/47 Visit.snapshotHash). */
+  /** Immutable reference for quests/saves (docs/47 Visit.snapshotHash). */
   snapshotHash: string;
-  /** Ziyaret moduna verilecek ham `.minik` baytları (çevrim içi uygulamalar doldurur). */
+  /** Raw `.minik` bytes to hand to visit mode (filled by online implementations). */
   bytes?: Uint8Array;
 }
 
-/** Karşı profilin kartı (docs/29 §3.8): amblem + takma ad kimlikleri; ham ad yok. `nickText` yalnızca yetişkin izleyiciye (ADR 0010). */
+/** The other profile's card (docs/29 §3.8): emblem + nickname IDs; no raw name. `nickText` only for an adult viewer (ADR 0010). */
 export interface PlayerCard {
   nick: { adjId: string; nounId: string };
   emblem: readonly [number, number, number];
@@ -47,20 +47,20 @@ export interface Friend {
   playerId: string;
   addedVia: "qr" | "code";
   status: "pending_parent" | "active" | "blocked";
-  /** Sunucudan gelen kart (çevrim içi uygulamalar doldurur; ebeveyn alanı için). */
+  /** Card from the server (filled by online implementations; for the parent area). */
   card?: PlayerCard | null;
 }
 
 export interface FriendRequest {
   id: string;
   fromPlayerId: string;
-  /** Ebeveyn alanı alanları (çevrim içi uygulamalar doldurur). */
+  /** Parent area fields (filled by online implementations). */
   other?: PlayerCard;
   side?: "from" | "to";
-  /** Bu tarafın ebeveyn onayı verildi mi / karşı taraf onayladı mı. */
+  /** Whether this side's parental consent was given / whether the other side approved. */
   mineApproved?: boolean;
   theirApproved?: boolean;
-  /** Bu taraf için doğrulanabilir ebeveyn izni gerekir (13 altı; ülke eşiği altındaki 13-17). */
+  /** This side needs verifiable parental consent (under 13; 13-17 below the country threshold). */
   needsParent?: boolean;
   expiresAt?: number;
 }
@@ -71,10 +71,10 @@ export interface BlockedPlayer {
   card: PlayerCard | null;
 }
 
-/** QR taranınca görünen önizleme (docs/29 §3.8 adım 2-3): ev sahibinin amblemi + takma adı ve eşleşme işareti. */
+/** Preview shown when a QR is scanned (docs/29 §3.8 steps 2-3): the host's emblem + nickname and the pairing sign. */
 export interface PairingPreview {
   pairingId: string;
-  /** 3 piktogram dizini (0..11); yerel kod yalnızca `unavailable` döner. */
+  /** 3 pictogram indices (0..11); the local code only returns `unavailable`. */
   mark?: readonly [number, number, number];
   host?: { nick: { adjId: string; nounId: string }; emblem: readonly [number, number, number] };
 }
@@ -83,18 +83,18 @@ export interface Reaction {
   id: string;
   sticker: number;
   seen: boolean;
-  /** Gönderen profil (raporla / engelle için; çevrim içi uygulamalar doldurur). */
+  /** Sender profile (for report / block; filled by online implementations). */
   fromPlayerId?: string;
-  /** Bırakıldığı an (ms; sunucu saati). Ziyaretçi defteri tarihi. */
+  /** The moment it was left (ms; server time). Guestbook date. */
   at?: number;
 }
 
-/** Yayınlanan planın sunucudaki durumu (docs/33 §3.4): bekliyor / yayında / reddedildi / (şikâyetle) gizli. */
+/** Server status of a published Blueprint (docs/33 §3.4): pending / published / rejected / hidden (after a report). */
 export type PublishedPlanStatus = "pending" | "approved" | "rejected" | "hidden";
-/** Ret nedeni KATEGORİSİ (resim; serbest açıklama yok): ad / plan biçimi / sınır / onay / insan incelemesi. */
+/** Rejection reason CATEGORY (pictured; no free-text explanation): name / Blueprint format / limit / consent / human review. */
 export type PlanRejectKind = "name" | "plan" | "limit" | "consent" | "review";
 
-/** Keşfet kategorisi (kapalı küme, resimli göz atma; serbest metin/arama yok): `PLAN_CATEGORIES` ile aynı. */
+/** Discover category (closed set, pictured browsing; no free text/search): same as `PLAN_CATEGORIES`. */
 export type PlanCategory = "home" | "nature" | "lights" | "decor" | "paths";
 export const PLAN_CATEGORY_LIST: readonly PlanCategory[] = ["home", "nature", "lights", "decor", "paths"];
 
@@ -103,39 +103,39 @@ export interface PublishedPlan {
   ownerId: string;
   status: PublishedPlanStatus;
   audience: "friends" | "public";
-  /** Serbest plan adı: yalnızca sahibine ve yetişkin izleyiciye gelir; 13 altı izleyiciye hiç gelmez. */
+  /** Free-text Blueprint name: delivered only to the owner and adult viewers; never to viewers under 13. */
   name?: string;
   parts: number;
   publishedAt: number;
   reason?: PlanRejectKind;
-  /** Yalnızca arkadaş kapsamında: sahibin kartı. */
+  /** Friends scope only: the owner's card. */
   owner?: PlayerCard | null;
-  /** Göz atma kategorisi (kapalı küme). */
+  /** Browsing category (closed set). */
   category?: PlanCategory;
-  /** Moderatör küratörlü seçkisinde (Keşfet). Puan/sıralama/oy alanı YOKTUR (ADR 0010). */
+  /** In the moderator-curated selection (Discover). There are NO score/ranking/vote fields (ADR 0010). */
   curated?: boolean;
 }
 
-/** Haftalık tema vitrini girdisi (ADR 0010): puan, sıralama, oy sayısı YOK; tepki yalnız hazır çıkartma. */
+/** Weekly theme showcase entry (ADR 0010): NO score, ranking or vote count; the only reaction is a preset sticker. */
 export interface ShowcaseEntry {
   entryId: string;
   ownerId: string;
-  /** Sürekli hafta indeksi (sunucu saati); tema istemcide çözülür. */
+  /** Continuous week index (server time); the theme is resolved on the client. */
   week: number;
   kind: "plan" | "photo";
   planId?: string;
-  /** Sahibine her durum; başkasına yalnız `approved`. `hidden` = şikâyetle gizli (sahibine "inceleniyor"). */
+  /** Every status for the owner; only `approved` for others. `hidden` = hidden after a report ("under review" for the owner). */
   status: PublishedPlanStatus;
   audience: "friends" | "public";
   parts?: number;
   publishedAt: number;
   reason?: PlanRejectKind;
-  /** Başkasının öğesi: sahibin kartı; küratörlü/yabancı öğede null. */
+  /** Someone else's entry: the owner's card; null for curated/stranger entries. */
   owner?: PlayerCard | null;
   mine?: boolean;
-  /** Benim bıraktığım hazır çıkartma (0..7). */
+  /** The preset sticker I left (0..7). */
   myReaction?: number;
-  /** Yalnız sahibine: alınan çıkartma TÜRLERİ (sayı ve gönderen yok). */
+  /** Owner only: the sticker TYPES received (no counts or senders). */
   received?: number[];
 }
 export type ShowcaseScope = "week" | "archive" | "mine";
@@ -169,7 +169,7 @@ export interface SocialService {
   listFriends(): Promise<ServiceResult<Friend[]>>;
   createPairingToken(): Promise<ServiceResult<{ payload: string }>>;
   redeemPairingToken(payload: string): Promise<ServiceResult<PairingPreview>>;
-  /** `confirmGlyphs`: karşı ekrandaki 3 piktogramın dizini, onluk sayı dizgesi ("0".."11"; tel sözleşmesi `mark`). */
+  /** `confirmGlyphs`: indices of the 3 pictograms on the other screen, as decimal number strings ("0".."11"; wire contract `mark`). */
   confirmPairing(pairingId: string, confirmGlyphs: string[]): Promise<ServiceResult<FriendRequest>>;
   createParentCode(): Promise<ServiceResult<{ code: string }>>;
   redeemParentCode(code: string): Promise<ServiceResult<FriendRequest>>;
@@ -177,45 +177,46 @@ export interface SocialService {
   resolveRequest(requestId: string, decision: "approve" | "decline"): Promise<ServiceResult<void>>;
   removeFriend(friendId: string): Promise<ServiceResult<void>>;
   blockPlayer(playerId: string): Promise<ServiceResult<void>>;
-  /** Engellenen profiller (ebeveyn alanı). Engeli yalnızca `unblockPlayer` kaldırır. */
+  /** Blocked profiles (parent area). Only `unblockPlayer` removes a block. */
   listBlocked(): Promise<ServiceResult<BlockedPlayer[]>>;
   unblockPlayer(playerId: string): Promise<ServiceResult<void>>;
   getFriendIsland(friendId: string): Promise<ServiceResult<IslandCard>>;
   recordVisit(target: SnapshotRef): Promise<ServiceResult<Visit>>;
-  /** `cell`/`targetUid`: çıkartmanın bırakıldığı yer (docs/29 §3.10 madde 2); verilmezse zemin hücresi 0. */
+  /** `cell`/`targetUid`: where the sticker is left (docs/29 §3.10 item 2); ground cell 0 if not given. */
   leaveSticker(input: { target: SnapshotRef; sticker: number; cell?: number; targetUid?: number }): Promise<ServiceResult<Reaction>>;
   listReceivedStickers(sinceCursor?: string): Promise<ServiceResult<Page<Reaction>>>;
   dismissSticker(reactionId: string): Promise<ServiceResult<void>>;
   getVisibility(): Promise<ServiceResult<IslandVisibility>>;
   setVisibility(v: IslandVisibility): Promise<ServiceResult<void>>;
   /**
-   * Plan yayınlama (docs/30 §3.9): `file` = plan dosyası (`MNKP` zarfı; adı çağıran yaş bandına göre hazırlar). Yükleme Storage'dır;
-   * sunucu doğrular. Yanıt `planId`; durum `listPublishedPlans` ile okunur (bekliyor / yayında / reddedildi).
+   * Blueprint publishing (docs/30 §3.9): `file` = the Blueprint file (`MNKP` envelope; the caller prepares the name according
+   * to the age band). The upload goes to Storage; the server validates. The response is `planId`; the status is read via
+   * `listPublishedPlans` (pending / published / rejected).
    */
   publishPlan(input: { file: Uint8Array; category?: PlanCategory }): Promise<ServiceResult<{ planId: string }>>;
-  /** Kendi yayınların (her durum). */
+  /** Your own publications (any status). */
   listPublishedPlans(): Promise<ServiceResult<PublishedPlan[]>>;
-  /** Aktif arkadaşların YALNIZCA onaylı planları. */
+  /** ONLY the approved Blueprints of active friends. */
   listFriendPlans(): Promise<ServiceResult<PublishedPlan[]>>;
-  /** Yayından çek: sunucudaki kopya silinir (arkadaşların raflarındaki kopyalar kalır). */
+  /** Unpublish: the copy on the server is deleted (copies on friends' shelves remain). */
   unpublishPlan(planId: string): Promise<ServiceResult<void>>;
-  /** Yayındaki bir planın dosyasını (`MNKP` zarfı) indirir (rafa al); okuma yetkisi sunucu/Storage kuralındadır. Dosyayı çağıran içe aktarma hattından geçirir. */
+  /** Downloads the file (`MNKP` envelope) of a published Blueprint (add to shelf); read permission lives in the server/Storage rules. The caller runs the file through the import pipeline. */
   fetchPlanFile(planId: string): Promise<ServiceResult<Uint8Array>>;
 
-  // ---- Haftalık tema vitrini ve Keşfet (B5, ADR 0010) ----
-  /** Vitrin: `week` bu haftanın görünür öğeleri, `archive` geçmiş haftaların onaylıları (okunur), `mine` kendi öğelerin. */
+  // ---- Weekly theme showcase and Discover (B5, ADR 0010) ----
+  /** Showcase: `week` the visible entries of this week, `archive` approved entries of past weeks (read-only), `mine` your own entries. */
   listShowcase(scope: ShowcaseScope): Promise<ServiceResult<ShowcaseSnapshot>>;
-  /** Kendi YAYINDAKİ planını bu haftanın vitrinine gönder (arkadaş kitlesi; `public` yalnız doğrulanmış yetişkin ve insan incelemesi). */
+  /** Submit your own PUBLISHED Blueprint to this week's showcase (friends audience; `public` only for a verified adult, with human review). */
   submitShowcasePlan(planId: string, audience?: "friends" | "public"): Promise<ServiceResult<{ entryId: string; week: number; status: PublishedPlanStatus }>>;
-  /** Oyun içi fotoğraf (JPEG, ≤ 192 KB, üst verisiz): her zaman insan incelemesi; durum `listShowcase("mine")`. */
+  /** In-game photo (JPEG, ≤ 192 KB, no metadata): always human-reviewed; status via `listShowcase("mine")`. */
   submitShowcasePhoto(input: { file: Uint8Array }): Promise<ServiceResult<{ entryId: string }>>;
-  /** Hazır çıkartma (0..7); öğe başına tek, bu haftanın başkasının öğesine. */
+  /** Preset sticker (0..7); one per entry, on someone else's entry from this week. */
   reactShowcase(entryId: string, sticker: number): Promise<ServiceResult<void>>;
-  /** Kendi öğeni anında geri çek. */
+  /** Withdraw your own entry immediately. */
   removeShowcase(entryId: string): Promise<ServiceResult<void>>;
-  /** Onaylı vitrin fotoğrafının baytları (JPEG). */
+  /** Bytes (JPEG) of an approved showcase photo. */
   fetchShowcasePhoto(entryId: string): Promise<ServiceResult<Uint8Array>>;
-  /** Keşfet: kapalı kategori ile göz atma (arama yok); kitleyi sunucu belirler. */
+  /** Discover: browse by closed category (no search); the server decides the audience. */
   listDiscover(category?: PlanCategory): Promise<ServiceResult<PublishedPlan[]>>;
   onChange(listener: (e: SocialEvent) => void): Unsubscribe;
 }
@@ -223,14 +224,14 @@ export interface SocialService {
 export interface LocalSocialDeps {
   content: ImportContent;
   contentVersion: string;
-  /** Gömülü örnek adaların `.minik` baytları (içerik paketinden, docs/29 §3.2). */
+  /** `.minik` bytes of the bundled sample islands (from the content pack, docs/29 §3.2). */
   samples: readonly { id: string; bytes: Uint8Array }[];
-  /** Ziyaret kaydı komutla yazılır (servis durumu doğrudan yazmaz, docs/46 §3.8). */
+  /** The visit record is written via a command (services never write state directly, docs/46 §3.8). */
   onVisit?: (visit: Visit) => void;
   nameFilter?: (text: string) => boolean;
 }
 
-/** "Gezilen adalar" rafı: en çok 12, en eski düşer; kayıt değil önbellek (docs/29 §3.4). */
+/** "Visited islands" shelf: at most 12, the oldest drops; a cache, not save data (docs/29 §3.4). */
 export const VISITED_SHELF_MAX = 12;
 
 export class LocalSocialService implements SocialService {
@@ -245,7 +246,7 @@ export class LocalSocialService implements SocialService {
     return { samples: true, imports: true, friends: false, visitRemote: false, stickers: false, challenge: false, discovery: false, publishPlans: false };
   }
 
-  /** İçe aktarılan dosyayı rafa koyar (doğrulama `openSnapshot`'ta). Raf doluysa en eski düşer. */
+  /** Puts an imported file on the shelf (validation happens in `openSnapshot`). If the shelf is full, the oldest drops. */
   addImported(bytes: Uint8Array): string {
     const localId = `imp-${++this.importSeq}`;
     this.shelf.push({ localId, bytes });

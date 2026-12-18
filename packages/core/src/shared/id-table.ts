@@ -1,8 +1,8 @@
 import type { SaveRoot } from "@minik/schema";
 
 /**
- * Kimlik tablosu (docs/47 §3.7): kayıtta içerik kimlikleri tekrar etmesin diye
- * nesneler tabloya indeksle bakar. Tablo yalnızca büyür.
+ * ID table (docs/47 §3.7): objects reference the table by index so content IDs
+ * are not repeated in the save. The table only grows.
  */
 export function idIndex(root: SaveRoot, id: string): number {
   return root.idTable.indexOf(id);

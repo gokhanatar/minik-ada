@@ -1,8 +1,8 @@
 import { defineRecipe, openingPath, um, wallSockets, withHullSockets, type PNode } from "../../packages/geo/src/index";
 
-// Pencereli duvar: tek parça delikli ekstrüzyon (açıklık kenarları da pahlı). Pencere alt kotu
-// 12 U (0.75 m), açıklık 12 U yüksek. Biçim: kare / kemerli / yuvarlak. Açıklık konumu ve genişliği
-// bağımlı kısıtla en yakın geçerliye çekilir (OP + OW <= L - 4 U).
+// Wall with a window: single extrusion with a hole (the opening edges are chamfered too). Window
+// sill height 12 U (0.75 m), opening 12 U high. Shape: square / arched / round. Opening position
+// and width are snapped to the nearest valid values by a dependent constraint (OP + OW <= L - 4 U).
 export default defineRecipe({
   id: "part.wall.window_01",
   kitVer: 1,
@@ -25,7 +25,7 @@ export default defineRecipe({
     let y0 = um(12), y1 = um(24);
     let hole: PNode[];
     if (p.kind === 2) {
-      // yuvarlak pencere: çap açıklık genişliği (yüksekliğe sığacak kadar), duvar içinde ortalı
+      // round window: diameter is the opening width (as much as fits the height), centered in the wall
       const dia = Math.min(um(ow), H - um(12));
       const cy = Math.min(Math.max(um(12) + dia / 2, um(4) + dia / 2), H - um(8) - dia / 2);
       const cx = (x0 + x1) / 2;

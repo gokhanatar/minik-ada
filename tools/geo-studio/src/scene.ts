@@ -18,7 +18,7 @@ import { ATLAS_PX, buildEmissiveAtlas, buildPaletteAtlas, type Mesh as GeoMesh }
 
 export const hex = (h: string): Color3 => Color3.FromHexString(h);
 
-/** docs/35 §3.3-3.4 gündüz ışığı: güneş azimut 315, yükseklik 50; yarımküre ortam 0.55. */
+/** docs/35 §3.3-3.4 daylight: sun azimuth 315, elevation 50; hemispheric ambient 0.55. */
 export interface StudioLights {
   readonly sun: DirectionalLight;
   readonly hemi: HemisphericLight;
@@ -39,7 +39,7 @@ export function createStudioScene(engine: AbstractEngine): { scene: Scene; light
 
   const az = (315 * Math.PI) / 180;
   const el = (50 * Math.PI) / 180;
-  // +Z kuzey, +X doğu; ışık güneşten nesneye
+  // +Z north, +X east; light from the sun toward the object
   const dir = new Vector3(-Math.cos(el) * Math.sin(az), -Math.sin(el), -Math.cos(el) * Math.cos(az));
   const sun = new DirectionalLight("sun", dir, scene);
   sun.position = dir.scale(-12);
@@ -67,13 +67,13 @@ export function createStudioScene(engine: AbstractEngine): { scene: Scene; light
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(0, 0, 0);
   material.backFaceCulling = true;
-  // kit sarımı: dıştan bakışta saat yönü tersi (sağ el sistemi)
+  // kit winding: counterclockwise seen from outside (right-handed system)
   material.sideOrientation = Material.CounterClockWiseSideOrientation;
 
   return { scene, lights: { sun, hemi, shadows }, material };
 }
 
-/** Kit tamponlarını Babylon mesh'ine aktarır (kopyasız). */
+/** Transfers kit buffers into a Babylon mesh (without copying). */
 export function toBabylon(name: string, g: GeoMesh, scene: Scene, material: StandardMaterial): Mesh {
   const m = new Mesh(name, scene);
   const vd = new VertexData();

@@ -24,10 +24,10 @@ import type { DocData, Runtime } from "./ports";
 import { paths, SAVE_CONTENT_TYPE, SAVE_MAX_BYTES } from "./wire";
 
 /**
- * Bulut senkron (docs/40 §3.3–3.5): cihaz başına `deviceId`/`seq`; tam `.minik` anlık görüntüsü Cloud
- * Storage'a, üst veri + sürüm vektörü Firestore'a (sunucu yazar). Otomatik birleştirme YOKTUR:
- * ayrışmada iki kart; seçilmeyen sunucuda 30 gün ve yerelde yedekte kalır. Protokol mantığı
- * `FakeSyncService` ile birebir aynıdır (aynı sözleşme testleri); yalnızca taşıma Firebase'tir.
+ * Cloud sync (docs/40 §3.3–3.5): `deviceId`/`seq` per device; the full `.minik` snapshot goes to Cloud Storage,
+ * metadata + version vector to Firestore (written by the server). There is NO automatic merge: on divergence,
+ * two cards; the unchosen one stays on the server for 30 days and in a local backup. The protocol logic is
+ * identical to `FakeSyncService` (same contract tests); only the transport is Firebase.
  */
 
 export interface SyncDevice {
@@ -41,9 +41,9 @@ export interface FirebaseSyncDeps {
   device: SyncDevice;
   content: ImportContent;
   contentVersion: string;
-  /** Yükleme sonucunu (terfi/çatışma) bekleme sınırı. */
+  /** Limit for waiting on the upload result (promotion/conflict). */
   ackTimeoutMs?: number;
-  /** Dışa aktarma üst verisi (yalnızca damga). */
+  /** Export metadata (stamp only). */
   appVersion?: string;
   platform?: "ios" | "android" | "web";
 }
@@ -52,7 +52,7 @@ function withSync(root: SaveRoot, vector: Record<string, number>, lastUploadedSe
   return { ...root, meta: { ...root.meta, sync: { ...root.meta.sync, vector, lastUploadedSeq } } };
 }
 
-/** Sunucu yaniti ortak tel sozlesmesine (`@minik/schema` sync-wire) gore ayristirilir; uymayan yanit hatadir. */
+/** The server response is parsed against the shared wire contract (`@minik/schema` sync-wire); a non-matching response is an error. */
 function parseBegin(x: unknown): SyncBeginResponse | null {
   const r = SyncBeginResponse.safeParse(x);
   return r.success ? r.data : null;
@@ -66,7 +66,7 @@ export class FirebaseSyncService implements SyncService {
   private readonly listeners = new Listeners<SyncState>();
   private requestN = 0;
   private inflight: Promise<ServiceResult<{ status: SyncStatus }>> | null = null;
-  /** Yerel "çatışma yedeği" ve çekme öncesi otomatik yedekler (yedek yuvası sayılmaz). */
+  /** Local "conflict backup" and automatic backups before a pull (do not count against backup slots). */
   readonly backups: Uint8Array[] = [];
   lastRequestId = "";
 
@@ -96,7 +96,7 @@ export class FirebaseSyncService implements SyncService {
     return { bytes, meta: saveMetaOf(root, bytes, vv, this.o.runtime.nowMs()), vv };
   }
 
-  /** Aynı anda tek senkron: koşarken gelen çağrılar mevcut koşuya katılır (en yeni anlık görüntü zaten itilir). */
+  /** One sync at a time: calls that arrive while running join the current run (the latest snapshot is pushed anyway). */
   syncNow(reason: Parameters<SyncService["syncNow"]>[0], requestId?: string): Promise<ServiceResult<{ status: SyncStatus }>> {
     if (this.inflight) return this.inflight;
     const p = this.run(reason, requestId).finally(() => {
@@ -131,7 +131,7 @@ export class FirebaseSyncService implements SyncService {
       case "first":
       case "ahead":
       case "concurrent": {
-        // `concurrent`'ta da yerel dal yuklenir: sunucu `conflict/` altina alir (docs/40 s3.4 adim 5'); secim sonra yapilir.
+        // With `concurrent`, the local branch is uploaded too: the server files it under `conflict/` (docs/40 §3.4 step 5'); the choice is made later.
         if (!b.ticket) {
           this.set("error");
           return sErr("internal", "ticket");
@@ -155,14 +155,14 @@ export class FirebaseSyncService implements SyncService {
     }
   }
 
-  /** Bilet ile `incoming/` yoluna yukle, sonra cihaz belgesinden sunucu kararini bekle (docs/40 s3.4 adim 3-6). */
+  /** Upload to the `incoming/` path with the ticket, then wait for the server verdict from the device document (docs/40 §3.4 steps 3-6). */
   private async upload(ticket: UploadTicket, local: { bytes: Uint8Array; meta: SaveMeta }): Promise<ServiceResult<UploadOutcome>> {
     const rt = this.o.runtime;
     const { playerId, deviceId, seq } = local.meta;
     if (local.bytes.length > ticket.maxBytes) return sErr("invalid", "too_large");
     const docPath = paths.device(playerId, deviceId);
     const waitMs = this.o.ackTimeoutMs ?? 30_000;
-    // Once dinleyiciyi kur: tetikleyici yuklemeden hemen sonra yazabilir.
+    // Set up the listener first: the trigger may write right after the upload.
     let off: Unsubscribe = () => {};
     const outcome = new Promise<UploadOutcome>((resolve) => {
       off = rt.docs.watch(docPath, (d) => {
@@ -195,8 +195,8 @@ export class FirebaseSyncService implements SyncService {
   }
 
   /**
-   * Çekme (docs/40 §3.4): indir -> aynı doğrulayıcı -> yerel yedek -> atomik değiştirme;
-   * `vv` eleman bazında en büyük. Doğrulama başarısızsa yerel kayıt değişmez.
+   * Pull (docs/40 §3.4): download -> same validator -> local backup -> atomic swap;
+   * `vv` is the element-wise maximum. If validation fails, the local save is unchanged.
    */
   private async pull(local: { bytes: Uint8Array; vv: VersionVector }, pushAfter: boolean, bytes?: Uint8Array, path?: string | null): Promise<ServiceResult<void>> {
     const root = this.o.device.getRoot();
@@ -232,12 +232,12 @@ export class FirebaseSyncService implements SyncService {
     return res.ok ? sOk({ snapshot: res.snapshot, header: readMinikHeader(bytes), bytes }) : sErr("invalid", res.report.reason ?? "rejected");
   }
 
-  /** Seçim ebeveyn kapısı gerektirmez ama geri alınabilir: seçilmeyen hem sunucuda hem yerelde saklanır. */
+  /** The choice needs no parent gate but can be undone: the unchosen one is kept both on the server and locally. */
   async resolveConflict(choice: "local" | "remote"): Promise<ServiceResult<void>> {
     if (!this.conflict) return sErr("invalid", "no_conflict");
     const local = this.exportLocal();
     const serverVv = this.conflict.remote.meta.vv;
-    // Yuk bicimi ortak tel sozlesmesi: arayuzdeki "remote" sunucu dilinde "server"; yuklenmis yerel dalin seq'i gonderilir.
+    // Payload format per the shared wire contract: "remote" in the interface is "server" in server terms; the seq of the uploaded local branch is sent.
     const request: SyncResolveRequest = { requestId: `${local.meta.deviceId}-r${local.meta.seq}-${++this.requestN}`, deviceId: this.conflict.local.meta.deviceId, seq: this.conflict.local.meta.seq, choice: choice === "remote" ? "server" : "local" };
     const chosen = await guarded(() => this.o.runtime.calls.call("syncResolve", request));
     if (!chosen.ok) return chosen;
@@ -266,7 +266,7 @@ export class FirebaseSyncService implements SyncService {
     return parsed.success ? sOk(parsed.data.items) : sErr("internal", "backupList");
   }
 
-  /** Yedeği indirir, aynı doğrulayıcıdan geçirir, yerel yedek alır ve sonucu hemen iter. */
+  /** Downloads the backup, runs it through the same validator, takes a local backup and pushes the result right away. */
   async restoreCloudBackup(id: string): Promise<ServiceResult<void>> {
     const ref = await guarded(() => this.o.runtime.calls.call("backupRestore", { id }));
     if (!ref.ok) return ref;
@@ -289,8 +289,8 @@ export class FirebaseSyncService implements SyncService {
 }
 
 /**
- * Cihaz belgesinden bu yükleme için sunucu kararı (docs/40 §3.4 adım 6); henüz yoksa null.
- * `lastRequestId` eşleşmesi eski (bayat) sonucu yenisiyle karıştırmayı önler (aynı `seq` yeniden itilebilir).
+ * The server verdict for this upload from the device document (docs/40 §3.4 step 6); null if not there yet.
+ * Matching `lastRequestId` prevents mixing up an old (stale) result with a new one (the same `seq` can be pushed again).
  */
 export function readOutcome(d: DocData | null, seq: number, requestId: string): UploadOutcome | null {
   if (!d) return null;

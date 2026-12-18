@@ -6,11 +6,11 @@ import { HEAD_CENTER, headUV, SEGMENTS, segGrid, surface, seg, type SegDef } fro
 import { B, JOINTS, rigid } from "./skeleton";
 
 /**
- * Ten (L0): bütün bölütler + kulaklar + yüz (nokta göz, parıltı, gülümseme, allık). Yüz dokusu
- * yerine küçük kabartma geometri kullanılır (tek materyal, doku yok; docs/35 §3.1 "nokta göz").
+ * Skin (L0): all segments + ears + face (dot eyes, sparkle, smile, blush). Small raised geometry
+ * is used instead of a face texture (single material, no textures; docs/35 §3.1 "dot eyes").
  */
 
-/** Kafa önündeki (x, y) noktasının yüzey konumu ve dışa normali (örtük süperelipsoid). */
+/** Surface position and outward normal of the (x, y) point on the front of the head (implicit superellipsoid). */
 export function headFront(x: number, y: number, back = false): { p: V3; n: V3 } {
   const H = BODY.head;
   const n = HEAD_EXP;
@@ -25,7 +25,7 @@ export function headFront(x: number, y: number, back = false): { p: V3; n: V3 } 
   return { p: [x, y, z], n: vec.norm(g) };
 }
 
-/** Yüzeyde yerel çerçeve: normal, yukarı (y'ye en yakın teğet), yan. */
+/** Local frame on the surface: normal, up (tangent closest to y), side. */
 function frameAt(n: RV3): { n: V3; up: V3; side: V3 } {
   const nn = vec.norm(n);
   const up = vec.norm(vec.sub([0, 1, 0], vec.scale(nn, nn[1])));
@@ -36,25 +36,25 @@ function frameAt(n: RV3): { n: V3; up: V3; side: V3 } {
 export interface SkinOptions {
   readonly skin: number;
   readonly detail: 0 | 1;
-  /** Bölüt hücresi tamamen örtülü mü (maskeleme). */
+  /** Whether a segment cell is fully covered (masking). */
   readonly covered?: (s: SegDef, r: number, c: number) => boolean;
-  /** Kulak gizli mi (saç EAR kaplıyor). */
+  /** Whether the ear is hidden (hair covers EAR). */
   readonly hideEars?: boolean;
-  /** Göz yuvası parçasının biçimi (yoksa nokta göz). */
+  /** Shape of the eye-slot part (dot eyes if none). */
   readonly eyes?: EyeStyle;
 }
 
-/** Göz biçimi (docs/13 §3.14 göz ailesi): yarıçaplar ab, eğim derece. */
+/** Eye shape (docs/13 §3.14 eye family): radii in ab, tilt in degrees. */
 export interface EyeStyle {
   readonly rx: number;
   readonly ry: number;
   readonly tilt: number;
   readonly shine: boolean;
-  /** Dış üst köşede iki kirpik. */
+  /** Two lashes at the outer upper corner. */
   readonly lash: boolean;
-  /** Uykulu: üst yarıyı örten ten rengi göz kapağı. */
+  /** Sleepy: skin-colored eyelid covering the upper half. */
   readonly lid: boolean;
-  /** Yarım ay: oval yerine yukarı kavisli yay. */
+  /** Crescent: an upward-curving arc instead of an oval. */
   readonly arc: boolean;
   readonly color: number;
 }
@@ -107,7 +107,7 @@ function buildEars(opt: SkinOptions, acc: MeshAcc): void {
     const f = frameAt(n);
     const c = vec.madd(p, f.n, 1.6);
     const back = vec.norm(vec.cross(f.n, f.up));
-    // hafif geriye yatık yarım disk
+    // half disc tilted slightly back
     const up = vec.norm(vec.add(f.up, vec.scale(back, side * 0.18)));
     ellipsoid(acc, c, [f.n, up, vec.norm(vec.cross(f.n, up))], [H.earT * 0.8, H.earR * 0.95, H.earR * 0.68], opt.skin, rigid(B.head), opt.detail ? 3 : 4, opt.detail ? 5 : 7);
   }
@@ -119,7 +119,7 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
   const lo = opt.detail === 1;
   const es = opt.eyes ?? DOT_EYE;
   for (const side of [1, -1] as const) {
-    // göz: koyu, dikey oval; üstte küçük parıltı
+    // eye: dark vertical oval; small sparkle on top
     const e = headFront(side * H.eyeX, H.eyeY);
     const f0 = frameAt(e.n);
     const ta = (side * es.tilt * Math.PI) / 180;
@@ -141,7 +141,7 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
         ellipsoid(acc, hp, [f.side, f.up, f.n], [1.5, 1.6, 0.5], FIXED.eyeShine, w, 3, 5);
       }
       if (es.lid) {
-        // üst yarıyı örten göz kapağı: ten rengi yarım disk, alt kenarı koyu çizgi
+        // eyelid covering the upper half: skin-colored half disc, dark line on the lower edge
         const lc = vec.add(vec.madd(e.p, f.n, 0.9), vec.scale(f.up, es.ry * 0.5));
         ellipsoid(acc, lc, [f.side, f.up, f.n], [es.rx + 0.6, es.ry * 0.62, 1.3], opt.skin, w, 3, lo ? 6 : 8);
       }
@@ -153,13 +153,13 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
         }
       }
     }
-    // allık
+    // blush
     const ck = headFront(side * 35, 225);
     const fc = frameAt(ck.n);
     const blush = skinOrder(opt.skin) >= 4 ? FIXED.blushDark : FIXED.blushLight;
     ellipsoid(acc, vec.madd(ck.p, fc.n, -0.35), [fc.side, fc.up, fc.n], [5.6, 3.6, 0.9], blush, w, 2, lo ? 6 : 9);
   }
-  // gülümseme: kafa önüne oturan ince yay
+  // smile: thin arc sitting on the front of the head
   const pts: V3[] = [];
   const N = lo ? 4 : 6;
   for (let i = 0; i <= N; i++) {
@@ -172,7 +172,7 @@ function buildFace(opt: SkinOptions, acc: MeshAcc): void {
   tube(acc, pts, (i) => (i === 0 || i === N ? 0.9 : 1.15), () => FIXED.mouth, () => w, { segs: lo ? 4 : 5, caps: true });
 }
 
-/** Kafa yüzeyinde (u, v) adresli normal ofset noktası. */
+/** Normal-offset point addressed by (u, v) on the head surface. */
 export function headAt(u: number, v: number, d: number): V3 {
   const { p, n } = surface(seg("head"), clamp(u, 0, 1), ((v % 1) + 1) % 1);
   return vec.madd(p, n, d);

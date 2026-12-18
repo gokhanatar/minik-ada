@@ -2,8 +2,8 @@ import { Capacitor } from "@capacitor/core";
 import { HapticsPlayer, NativeHaptics, WebVibrateHaptics, type HapticLevel, type HapticPattern } from "@minik/platform";
 
 /**
- * Titreşim ayarı -> platform haptics portu (docs/19 §3.10). Kayıtta `haptics` 0 kapalı, 1 hafif
- * (yalnızca onay/al/bırak/geçersiz), 2 normal. Seviye her çalmada kayıttan okunur: ayar anında uygulanır.
+ * Haptics setting -> platform haptics port (docs/19 §3.10). In the save, `haptics` 0 is off, 1 light
+ * (only confirm/pick up/drop/invalid), 2 normal. The level is read from the save on every play: the setting applies immediately.
  */
 export function hapticLevel(n: number): HapticLevel {
   return n <= 0 ? "off" : n === 1 ? "light" : "full";
@@ -16,7 +16,7 @@ function gameHaptics(): HapticsPlayer {
   return player;
 }
 
-/** Yerleştirme denetleyicisinin titreşimleri: tık = seçim (hafifte susar), al/bırak = temel olay. */
+/** Placement controller haptics: tick = selection (silent at light), pick up/drop = core event. */
 export const PLACEMENT_PATTERNS: Record<string, HapticPattern> = { tick: ["select"], place: ["medium"] };
 
 export function playHaptic(kind: string, level: number, h: Pick<HapticsPlayer, "setLevel" | "play"> = gameHaptics()): Promise<boolean> {

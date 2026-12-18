@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Salıncak: iki A ayaklı ahşap çerçeve, üst kiriş, iki ip ve tombul oturak.
+// Swing: wooden frame with two A-shaped legs, top beam, two ropes and a chubby seat.
 export default defineRecipe({
   id: "deco.play.swing_frame_01",
   kitVer: 1,

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Kapsam kilidi denetleyicisi (docs/52 §4, docs/64): docs/store/kapsam-kilidi-1.0.json dosyasını repo gerçeğiyle karşılaştırır.
-// - içerik sayıları packages/content/defs altındaki tanım dosyalarından sayılır
-// - kesilen özellikler var olan bir ADR'ye, biten özellikler var olan bir kanıt dosyasına dayanmalı
-// - flagsOff bayrakları apps/game/flags.json içinde gerçekten kapalı olmalı
-// - saveVersion ve contentVersion kaynakla uyuşmalı
+// Scope lock checker (docs/52 §4, docs/64): compares docs/store/scope-lock-1.0.json with the repo reality.
+// - content counts are counted from the definition files under packages/content/defs
+// - cut features must rest on an existing ADR, finished features on an existing evidence file
+// - flagsOff flags must actually be off in apps/game/flags.json
+// - saveVersion and contentVersion must match the source
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,9 +13,9 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const errors = [];
 const err = (m) => errors.push(m);
 
-const lock = JSON.parse(read("docs/store/kapsam-kilidi-1.0.json"));
+const lock = JSON.parse(read("docs/store/scope-lock-1.0.json"));
 
-// Tanım klasörü -> kilit alanı.
+// Definition folder -> lock field.
 const DEF_DIRS = {
   buildings: "bld",
   parts: "part",
@@ -37,14 +37,14 @@ for (const [field, dir] of Object.entries(DEF_DIRS)) {
 }
 for (const k of Object.keys(lock.content ?? {})) if (!(k in DEF_DIRS)) err(`content.${k}: bilinmeyen alan`);
 
-// Sürümler.
+// Versions.
 const saveVersion = /export const SAVE_VERSION = (\d+)/.exec(read("packages/schema/src/save-root.ts"))?.[1];
 if (Number(saveVersion) !== lock.saveVersion) err(`saveVersion: kilit ${lock.saveVersion}, kaynak ${saveVersion}`);
 const appVersion = JSON.parse(read("apps/game/package.json")).version;
 if (appVersion !== lock.release) err(`release: kilit ${lock.release}, apps/game/package.json ${appVersion}`);
 if (!/^\d+\.\d+\.\d+$/.test(lock.contentVersion ?? "")) err("contentVersion biçimi geçersiz");
 
-// Özellik durumları.
+// Feature states.
 const STATUS = new Set(["planned", "in_progress", "done", "cut"]);
 const ids = new Set();
 for (const f of lock.features ?? []) {
@@ -63,12 +63,12 @@ for (const f of lock.features ?? []) {
   }
 }
 
-// ADR listesi: kilitte anılanlar var olmalı; depodaki her ADR kilitte anılmalı.
+// ADR list: those mentioned in the lock must exist; every ADR in the repo must be mentioned in the lock.
 for (const a of lock.adr ?? []) if (!existsSync(join(root, a))) err(`ADR yok: ${a}`);
 const onDisk = readdirSync(join(root, "docs/adr")).filter((f) => /^\d{4}-.*\.md$/.test(f)).map((f) => `docs/adr/${f}`);
 for (const a of onDisk) if (!(lock.adr ?? []).includes(a)) err(`ADR kilitte anılmamış: ${a}`);
 
-// Kapalı bayraklar.
+// Off flags.
 const flags = JSON.parse(read("apps/game/flags.json"));
 for (const k of lock.flagsOff ?? []) {
   if (!(k in flags)) err(`flagsOff: bayrak yok: ${k}`);
@@ -77,7 +77,7 @@ for (const k of lock.flagsOff ?? []) {
 for (const [k, v] of Object.entries(flags)) if (v === false && !(lock.flagsOff ?? []).includes(k)) err(`kapalı bayrak kilitte yok: ${k}`);
 for (const [k, v] of Object.entries(flags)) if (v === true && /^(online|shop\.(pearlPacks|club))/.test(k)) err(`1.0 kapsamında açık olmaması gereken bayrak: ${k}`);
 
-// Çevrimiçi katman: kurulu olabilir ama kapalı ve deploy edilmez (ÜS kararı).
+// Online layer: may be installed but is off and not deployed (product owner (ÜS) decision).
 const ol = lock.onlineLayer;
 if (!ol) err("onlineLayer kilitte yok");
 else {
@@ -89,7 +89,7 @@ else {
   }
 }
 
-// "Yakında" yer tutucuları (docs/64): görünür ama ağ/hesap kodu içermez; SDK ve ağ API'si yasak.
+// "Yakında" (coming soon) placeholders (docs/64): visible but contain no network/account code; SDKs and network APIs are forbidden.
 const SOON_FILES = ["packages/ui/src/soon.ts", "packages/ui/src/components/SoonButton.svelte"];
 const NET = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|navigator\.onLine)\b|firebase|services-firebase|@capacitor/i;
 for (const f of SOON_FILES) {

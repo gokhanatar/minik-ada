@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Palmiye: boğumlu, hafif eğik gövde, sarkan yassı yapraklar, tepede hindistan cevizleri.
+// Palm: jointed, slightly leaning trunk, drooping flat fronds, coconuts at the top.
 export default defineRecipe({
   id: "deco.plant.palm_tree_01",
   kitVer: 1,

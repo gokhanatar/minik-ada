@@ -5,10 +5,10 @@ import { walkToBuildingActivity } from "../avatar/api";
 import { buildingView, type ContentLike } from "./view";
 
 /**
- * Bina eylem şeridi işleyicileri (docs/66 İP-18). Anahtar -> yönlendirme tablosu saf veri modülünde
- * (`@minik/content` building-actions); burada yalnızca yönlendirme hedeflerinin oyundaki karşılığı
- * tek satırlık kayıtlardır. Üç yol: panel açmak, karakteri etkileşim noktasına yürütüp
- * `life.doActivity` çalıştırmak (avatar özelliği), 1.1'e erteleme (görünümde hiç çizilmez).
+ * Building action strip handlers (docs/66 İP-18). The key -> routing table lives in a pure data module
+ * (`@minik/content` building-actions); here there are only one-line registrations mapping routing targets
+ * to their in-game counterparts. Three paths: open a panel, walk the character to the interaction point and run
+ * `life.doActivity` (avatar feature), defer to 1.1 (never drawn in the view).
  */
 
 type PanelTarget = Extract<BuildingActionRoute, { via: "panel" }>["target"];
@@ -34,7 +34,7 @@ export const PANEL_RUNNERS: Readonly<Record<PanelTarget, Run>> = {
   terrain: emit("terrain.enter"),
   shop: open("shop"),
   editor: emit("editor.open"),
-  // Serbest Atölye (docs/14 §3.1, docs/24 §3.2 kural 7): aynı editör, ödülsüz bağlam.
+  // Free Workshop (docs/14 §3.1, docs/24 §3.2 rule 7): the same editor, no-reward context.
   "editor.free": (ctx, uid) => {
     ctx.ui.emit("editor.open", { uid, context: "free" });
     return true;
@@ -48,7 +48,7 @@ export const PANEL_RUNNERS: Readonly<Record<PanelTarget, Run>> = {
   "world.map": open("world", { tab: "map" }),
   "book.quests": open("book", { tab: "quests" }),
   "book.collection": open("book", { tab: "collection" }),
-  // Mini oyunlar (İP-19): özellik "minigame.open" olayını dinler, paneli portuyla açar.
+  // Minigames (İP-19): the feature listens for the "minigame.open" event and opens the panel with its port.
   "minigame.fish": emitGame("fish"),
   "minigame.shell": emitGame("shell"),
   "minigame.rhythm": emitGame("rhythm"),
@@ -56,7 +56,7 @@ export const PANEL_RUNNERS: Readonly<Record<PanelTarget, Run>> = {
   "minigame.studio": emitGame("studio"),
 };
 
-/** Panel bu eylemden sonra kapanır (hedef panel ya da dünya ön plana gelir). */
+/** The panel closes after this action (the target panel or the world comes to the foreground). */
 export function runBuildingAction(ctx: GameContext, panelId: string, uid: number, key: string): P.ActionOutcome {
   const route = parseActionRoute(key);
   if (!route || route.via === "defer") return fail(ctx);

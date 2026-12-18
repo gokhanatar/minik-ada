@@ -1,7 +1,7 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 import type { PNode } from "../../packages/geo/src/profile";
 
-// Huş: ince, beyaz ve koyu bantlı gövde, uzun oval açık yeşil taç.
+// Birch: thin trunk with white and dark bands, tall oval light-green crown.
 export default defineRecipe({
   id: "deco.plant.birch_tree_01",
   kitVer: 1,

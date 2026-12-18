@@ -1,18 +1,18 @@
 import { MS, RETENTION } from "../config";
 
 /**
- * Saklama sureleri icin Firestore TTL alani (uyum U-03, docs/33 s3.11). Birincil temizlik `runCleanup` (zamanlanmis is, zaman alanlarina
- * bakar); `expireAt` (Timestamp) Firestore TTL ilkesiyle isin aksamasina karsi YEDEK aglardir: sure + `ttlGraceMs` sonra platform siler.
- * `FirestoreDb` baglayicisi yazarken `withTtl` uygular ve sayisal `expireAt` degerini Timestamp'e cevirir (okurken geri ms yapar).
- * Yapilandirma dosyasi `firestore.indexes.json` `fieldOverrides[].ttl` ile ESLESIR (`retention.test.ts` denetler). DEPLOY EDILMEZ.
+ * Firestore TTL field for retention periods (compliance U-03, docs/33 s3.11). The primary cleanup is `runCleanup` (scheduled job, looks at
+ * the time fields); `expireAt` (Timestamp) is the BACKUP net via the Firestore TTL policy in case the job fails: the platform deletes after period + `ttlGraceMs`.
+ * The `FirestoreDb` adapter applies `withTtl` when writing and converts the numeric `expireAt` value to a Timestamp (back to ms when reading).
+ * The configuration file `firestore.indexes.json` `fieldOverrides[].ttl` MATCHES this (checked by `retention.test.ts`). NOT DEPLOYED.
  */
 
 export interface TtlRule {
-  /** Koleksiyon KIMLIGI (belge yolunun sondan ikinci parcasi): `visits`, alt koleksiyon icin `inbox`/`stickers`. */
+  /** Collection ID (second-to-last segment of the document path): `visits`, `inbox`/`stickers` for a subcollection. */
   collection: string;
-  /** Saklama suresi (ms); `ttlGraceMs` eklenir. */
+  /** Retention period (ms); `ttlGraceMs` is added. */
   ms: number;
-  /** Taban zamani tasiyan sayisal alan (ms); yoksa yazma ani. */
+  /** Numeric field carrying the base time (ms); otherwise the write time. */
   from?: string;
 }
 
@@ -32,21 +32,21 @@ export const TTL_RULES: readonly TtlRule[] = [
 ];
 
 /**
- * `expireAt` ISTEMEYEN ama TTL ilkesi olan koleksiyonlar: bu belgelerde alani acik yazan kod vardir (olusturmada sure bilinmez ya da belge
- * acik kalemdir): `showcaseEntries` (hafta sonu + arsiv), `moderationQueue` (yalniz karara baglaninca), `deletionRequests` (tamamlaninca).
+ * Collections that DO NOT REQUIRE `expireAt` but have a TTL policy: code writes the field explicitly in these documents (the period is unknown at
+ * creation or the document is an open item): `showcaseEntries` (end of week + archive), `moderationQueue` (only once decided), `deletionRequests` (once completed).
  */
 export const TTL_EXPLICIT: readonly string[] = ["showcaseEntries", "moderationQueue", "deletionRequests"];
 
-/** Tum TTL ilkesi olan koleksiyon kimlikleri (yapilandirma dosyasi bununla eslesir). */
+/** All collection IDs with a TTL policy (the configuration file matches this). */
 export const TTL_COLLECTIONS: readonly string[] = [...TTL_RULES.map((r) => r.collection), ...TTL_EXPLICIT];
 
-/** Belge yolunun koleksiyon kimligi (`a/b` -> `a`; `a/b/c/d` -> `c`). */
+/** Collection ID of a document path (`a/b` -> `a`; `a/b/c/d` -> `c`). */
 export const collectionIdOf = (path: string): string => {
   const parts = path.split("/");
   return parts[parts.length - 2] ?? "";
 };
 
-/** Belge `expireAt` tasimiyorsa kurala gore doldurur (sayisal ms); kurali olmayan koleksiyona dokunmaz. Girdiyi degistirmez. */
+/** If the document has no `expireAt`, fills it according to the rule (numeric ms); does not touch a collection without a rule. Does not modify the input. */
 export function withTtl<T extends object>(path: string, data: T, nowMs: number): T & { expireAt?: number } {
   const d = data as Record<string, unknown>;
   if (typeof d["expireAt"] === "number") return data;

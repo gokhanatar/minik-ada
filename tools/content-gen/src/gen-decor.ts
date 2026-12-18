@@ -1,9 +1,9 @@
 /**
- * Dekor içerik üreteci (docs/48 §3.4): her geometri reçetesini kurar, uzay tanımını
- * (footprint, çarpışma, görsel sınır, yükseklik, soketler, Detay Puanı) geometriden türetir ve
- * elle verilen oyun alanlarıyla birleştirip `packages/content/defs/deco/<id>.json` yazar.
- * Elle yazılmış bir tanım varsa oyun alanları korunur; yalnızca türetilen `spatial` yenilenir.
- * Ayrıca her dekorun tarifini (`rcp.*`) üretir.
+ * Decor content generator (docs/48 §3.4): builds every geometry recipe, derives the space definition
+ * (footprint, collision, visual bounds, height, sockets, Detail Points) from geometry, merges it with
+ * the hand-given gameplay fields and writes `packages/content/defs/deco/<id>.json`.
+ * If a hand-written definition exists, its gameplay fields are kept; only the derived `spatial` is regenerated.
+ * Also generates each decor item's recipe (`rcp.*`).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,9 +20,9 @@ const rcpDir = join(root, "packages", "content", "defs", "rcp");
 
 type Overlap = "solid" | "linear" | "deco" | "small" | "plant" | "flat" | "hanging";
 interface Game {
-  /** Etkinlik dekoru (docs/28): tanım ve tarif `origin: "event"`, paket etkinliğin paketi. */
+  /** Event decor (docs/28): definition and recipe have `origin: "event"`, the pack is the event's pack. */
   event?: string;
-  /** Kaynak noktası (docs/23 §3.3); etkinlik jeton noktası da budur (docs/28 §3.5). */
+  /** Resource node (docs/23 §3.3); the event token node is one too (docs/28 §3.5). */
   gather?: { res: string; yield: number; max: number; regen: number };
   category: string;
   overlap: Overlap;
@@ -38,15 +38,15 @@ interface Game {
   placement?: "ground" | "surface" | "water" | "ceiling";
   layer?: 0 | 1 | 2 | 3;
   scale?: "LIMITED" | "FIXED";
-  /** İP-16 dalgası: CP ve boyut sınıfı docs/24 §3.1 ayak izi kuralından türetilir. */
+  /** İP-16 wave: CP and size class are derived from the docs/24 §3.1 footprint rule. */
   sizeRule?: boolean;
-  /** Dizi kipi aralığı (U); doğrusal olmayan dizilebilir dekor (docs/16 §3.5). */
+  /** Line mode spacing (U); non-linear decor that can be laid in a row (docs/16 §3.5). */
   line?: number;
-  /** Etkileşim noktaları (docs/12 §3.5); oturma kökü noktaya iner. */
+  /** Interaction points (docs/12 §3.5); the sitting root comes down to the point. */
   points?: Array<{ id: string; kind: "sit"; pos: [number, number, number]; yaw: number; animKey: string; for: Array<"player" | "npc"> }>;
 }
 
-// Oyun alanları (docs/16 kategorileri, docs/22 tarif bandı). Sayılar ekonomi simülatörüyle kesinleşir.
+// Gameplay fields (docs/16 categories, docs/22 recipe band). The numbers are finalized with the economy simulator.
 const GAME: Record<string, Game> = {
   "deco.fence.picket_01": { category: "fence", overlap: "linear", material: "wood", step: 90, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 4, colors: [1], linear: "fence" },
   "deco.light.lantern_01": { category: "light", overlap: "small", material: "metal", step: 15, cp: 4, inputs: [["res.raw.metal_01", 1], ["res.raw.wood_01", 1]], coin: 10, colors: [1], line: 32 },
@@ -68,7 +68,7 @@ const GAME: Record<string, Game> = {
   "deco.sign.signpost_01": { category: "sign", overlap: "deco", material: "wood", step: 15, cp: 2, inputs: [["res.raw.wood_01", 2]], coin: 3, colors: [1] },
   "deco.table.table_01": { category: "table", overlap: "solid", material: "wood", step: 15, cp: 4, inputs: [["res.raw.wood_01", 4]], coin: 10, colors: [1], theme: ["cozy"] },
   "deco.water.well_01": { category: "water", overlap: "solid", material: "stone", step: 90, cp: 6, inputs: [["res.raw.stone_01", 6], ["res.raw.wood_01", 2]], coin: 25, colors: [1] },
-  // Hasat Şenliği (docs/28 §3.5): tarif = sonraki kopyaların malzemesi (Sikke yok); tezgah bedelsiz.
+  // Harvest Festival (docs/28 §3.5): recipe = materials for subsequent copies (no Coins); the workbench is free.
   "deco.event.stall_01": { event: "harvest", category: "stall", overlap: "solid", material: "wood", step: 90, cp: 3, inputs: [], coin: 0, colors: [1] },
   "deco.event.pumpkin_01": { event: "harvest", category: "harvest", overlap: "small", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 2]], coin: 0, colors: [1] },
   "deco.event.haybale_01": { event: "harvest", category: "harvest", overlap: "deco", material: "plant", step: 15, cp: 2, inputs: [["res.raw.fiber_01", 3]], coin: 0, colors: [1] },
@@ -87,8 +87,8 @@ const GAME: Record<string, Game> = {
   "deco.event.leafrug_01": { event: "harvest", category: "harvest", overlap: "flat", material: "plant", step: 15, cp: 5, inputs: [["res.raw.fiber_01", 3]], coin: 0, colors: [1] },
 };
 
-// İP-16 dekor dalgası (tools/content-gen/src/decor/*): kopya yalnızca malzeme harcar (plan §3.8, simülatör
-// statik bulgusu); CP yer tutucu değil, docs/24 §3.1 `cp.place.unique` boyut değeri.
+// İP-16 decor wave (tools/content-gen/src/decor/*): a copy spends only materials (plan §3.8, simulator
+// static finding); CP is not a placeholder but the docs/24 §3.1 `cp.place.unique` size value.
 for (const [id, d] of Object.entries(WAVE_DECOR) as [string, DecorSpec][]) {
   if (GAME[id]) throw new Error(`dekor iki kez tanımlı: ${id}`);
   GAME[id] = {
@@ -99,7 +99,7 @@ for (const [id, d] of Object.entries(WAVE_DECOR) as [string, DecorSpec][]) {
   };
 }
 
-/** docs/16 §3.5: çit ve alçak duvar kenar çizimi, yol ve çalı çit hücre çizimi. */
+/** docs/16 §3.5: fences and low walls are edge drawing, paths and hedges are cell drawing. */
 const LINE_TYPE: Record<string, "edge" | "cell"> = { fence: "edge", wall: "edge", path: "cell", hedge: "cell" };
 
 function handPoints(hand: NonNullable<Game["points"]>, marks: Parameters<typeof pointsFromMarks>[0]): NonNullable<Game["points"]> {
@@ -123,12 +123,12 @@ async function main(): Promise<void> {
     }
     const built = buildRecipe(recipe);
     const meta = built.meta;
-    // Kanal rengi reçetenin gerçek baskın tonudur (render yeniden renklendirmede bu sütunu boyar);
-    // elle verilen (varsayılan [1] dışı) renkler korunur.
+    // The channel color is the recipe's actual dominant tone (render paints this column when recoloring);
+    // hand-given colors (other than the default [1]) are kept.
     const colors = game.colors.length === 1 && game.colors[0] === 1 ? dominantTones(built.mesh, 1) : game.colors;
     const fp = meta.footprint;
     const d = derivedSpatial(recipe, meta);
-    // Anahtar sırası eski çıktıyla aynı (tanım dosyası farkı küçük kalır).
+    // Key order matches the old output (keeps definition file diffs small).
     const spatial = {
       footprint: d.footprint,
       collision: d.collision,
@@ -140,12 +140,12 @@ async function main(): Promise<void> {
       scaleClass: game.scale ?? (game.overlap === "plant" || game.category === "nature" ? "LIMITED" : "FIXED"),
       overlapClass: game.overlap,
       sockets: d.sockets,
-      // Elle yazılmış noktaların kimlik / anim / aktör alanları korunur; konum işaretten gelir (oturma yüksekliği tutarlı).
+      // The ID / anim / actor fields of hand-written points are kept; the position comes from the marker (sitting height stays consistent).
       ...(game.points ? { interactionPoints: handPoints(game.points, meta.marks) } : {}),
       cost: d.cost,
     };
     if (game.sizeRule) {
-      // Etkileşim ve ışık işaretleri geometriden gelir (docs/16 §3.10-3.11); yalnızca dalga tanımlarına yazılır.
+      // Interaction and light markers come from geometry (docs/16 §3.10-3.11); written only to the wave definitions.
       const ips = pointsFromMarks(meta.marks);
       if (ips.length) Object.assign(spatial, { interactionPoints: ips });
       if (meta.marks.some((k) => k.kind === "light")) Object.assign(spatial, { light: { color: 0, radiusU: 48, nightOnly: true } });

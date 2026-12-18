@@ -9,9 +9,9 @@
   import { craftCmd, firstMissing, type BuildingSource, type BuildingView, type CraftRecipe, type NeedLine, type SubView } from "./model";
   import type { UiCommand } from "../../types";
 
-  // Zanaat (docs/22 §3.4): istasyonun tarifleri; yapılabilirler önde, eksiği olanlar sonra, kilitliler
-  // en sonda. Kart: çıktı resmi, girdiler (elde dolu, eksik soluk kontur; eksiğe dokunmak kaynağa
-  // götürür), İlham kavanozu. `craft.make` anında uygulanır; eşya çıktısında hayalet ele gelir.
+  // Crafting (docs/22 §3.4): the station's recipes; craftable ones first, those with missing items next, locked
+  // ones last. Card: output picture, inputs (what you have filled, missing ones a faded outline; tapping a missing
+  // one leads to its source), Inspiration jar. `craft.make` applies immediately; for an item output the ghost comes to hand.
   interface Props {
     view: BuildingView;
     source: BuildingSource;
@@ -24,7 +24,7 @@
 
   const recipes = $derived(view.craft?.recipes ?? []);
   let sel = $state<string | null>(null);
-  /** 1 / 5 / -1 (en çok). */
+  /** 1 / 5 / -1 (max). */
   let qty = $state(1);
   let made = $state<{ out: string } | null>(null);
   let popKey = $state(0);
@@ -44,7 +44,7 @@
   function make() {
     if (!cur) return;
     if (cur.state !== "ok" || amount < 1) {
-      // Uyuyan düğme: eksik girdiye götürür.
+      // Sleeping button: leads to the missing input.
       const miss = firstMissing(cur.inputs);
       if (miss) missCost(miss);
       return;
@@ -64,7 +64,7 @@
   }
 
   $effect(() => {
-    // Tarif listesi değişince (ör. kilit açıldı) seçim geçerli kalmalı.
+    // When the recipe list changes (e.g. something was unlocked), the selection must stay valid.
     if (untrack(() => sel) && !recipes.some((r) => r.id === untrack(() => sel))) sel = null;
   });
 </script>

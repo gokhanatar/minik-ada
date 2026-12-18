@@ -5,11 +5,11 @@ import { FogView } from "./fog-view";
 import { card, DISCOVERY_TAPS, frontierParcels, isTap, openDiscoveries, parcelAt, parcelCenter, type Card, type FrontierParcel } from "./model";
 
 /**
- * Parsel açma (docs/09 §3.5, docs/61 D7 "sis perdesinin kalkması"): sınır parsellerinde sis +
- * atan kontur + resimli maliyet balonu; dokun -> kamera parsele döner, maliyet kartı (`parcels`
- * paneli) açılır; onay -> `island.unlockParcel` (çift dokunuş koruması `expected`). Açılışta sis
- * kalkar, kara yükselir, ses + konfeti; kamera sınırı büyür. Keşif işareti 3 dokunuşla
- * `island.claimDiscovery`, ödül kartı. İlk parselden sonra genel bakış düğmesi belirir.
+ * Parcel unlocking (docs/09 §3.5, docs/61 D7 "lifting the fog curtain"): fog on border parcels +
+ * pulsing outline + illustrated cost bubble; tap -> the camera turns to the parcel and the cost card (`parcels`
+ * panel) opens; confirm -> `island.unlockParcel` (double-tap guard `expected`). On unlock the fog
+ * lifts, land rises, sound + confetti; the camera bounds grow. A discovery marker takes 3 taps for
+ * `island.claimDiscovery`, then a reward card. After the first parcel, the overview button appears.
  */
 
 let teardown: Array<() => void> = [];
@@ -26,7 +26,7 @@ function mountParcels(ctx: GameContext): void {
   const cardListeners = new Set<(c: Card) => void>();
   const taps = new Map<string, number>();
 
-  // --- Balonlar (kanvas üstü DOM) ---
+  // --- Bubbles (DOM over the canvas) ---
   const layer = document.createElement("div");
   layer.className = "parcel-balloons";
   layer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden";
@@ -68,7 +68,7 @@ function mountParcels(ctx: GameContext): void {
     layer.style.display = show ? "" : "none";
     if (!show) return;
     proj.set(ctx.rig.current, ctx.rig.viewport);
-    // Dünyaya bağlı balon HUD düğmelerinin ve etiketlerinin üstüne binmez (uzun etiketler ve büyük metinde kutular genişler): binen balon bu karede gizlenir.
+    // A world-anchored bubble must not overlap HUD buttons and their labels (boxes widen with long labels and large text): an overlapping bubble is hidden for this frame.
     const hudBoxes = Array.from(ctx.uiHost.querySelectorAll<HTMLElement>(".minik-ui button, .minik-ui .mi-label, .minik-ui .chip"))
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
@@ -88,7 +88,7 @@ function mountParcels(ctx: GameContext): void {
     }
   };
 
-  // --- Durum eşitleme ---
+  // --- State sync ---
   const sync = () => {
     const root = root0();
     const island = root.islands[0]!;
@@ -98,14 +98,14 @@ function mountParcels(ctx: GameContext): void {
     renderBalloons();
     if (island.parcels !== lastParcels) {
       lastParcels = island.parcels;
-      // TerrainView aboneliği (bootstrap) önce çalışır: sınırlar yeni parselleri içerir.
+      // The TerrainView subscription (bootstrap) runs first: the bounds include the new parcels.
       ctx.rig.bounds = ctx.island.bounds;
     }
     syncOverview();
     emitCard();
   };
 
-  // --- Kart ---
+  // --- Card ---
   const currentCard = (): Card | null => {
     if (!selected) return null;
     const c = card(root0(), ctx.content, selected.px, selected.pz);
@@ -139,7 +139,7 @@ function mountParcels(ctx: GameContext): void {
     if (!selected) return;
     const { px, pz } = selected;
     const expected = root0().islands[0]!.parcels.length;
-    // Sis önce ayrılır: komutun eşitlemesi sınır listesinden düşürse de animasyon sürer.
+    // The fog is detached first: the animation keeps running even if the command's sync drops it from the border list.
     fog.open(px, pz);
     const r = ctx.ui.dispatch({ type: "island.unlockParcel", payload: { island: 0, px, pz, expected } });
     if (!r.ok) {
@@ -184,7 +184,7 @@ function mountParcels(ctx: GameContext): void {
     ctx.ui.open("parcels", { reward: { kind: found?.kind ?? "", items } });
   };
 
-  // --- Zemin dokunuşu (pasif dinleme: kamera jestleri bozulmaz) ---
+  // --- Ground tap (passive listening: camera gestures are not disturbed) ---
   let down: { x: number; y: number; t: number; id: number } | null = null;
   const local = (e: PointerEvent) => {
     const r = ctx.canvas.getBoundingClientRect();
@@ -205,7 +205,7 @@ function mountParcels(ctx: GameContext): void {
     if (!isTap(d, u)) return;
     const ray = ctx.rig.screenRay(u.x, u.y, ctx.rig.current);
     if (ray.d.y > -1e-4) return;
-    // Keşif işareti (zemin seviyesinde) önce; sonra sisli parsel (deniz düzeyinde).
+    // Discovery marker (at ground level) first; then the fogged parcel (at sea level).
     const t0 = (0.3 - ray.o.y) / ray.d.y;
     const gx = ray.o.x + ray.d.x * t0;
     const gz = ray.o.z + ray.d.z * t0;
@@ -220,7 +220,7 @@ function mountParcels(ctx: GameContext): void {
   ctx.canvas.addEventListener("pointerdown", onDown);
   ctx.canvas.addEventListener("pointerup", onUp);
 
-  // --- Genel bakış düğmesi (D7: ilk parsel açıldıktan sonra) ---
+  // --- Overview button (D7: after the first parcel is unlocked) ---
   let overviewOff: (() => void) | null = null;
   const syncOverview = () => {
     const rules = root0().islands[0]!.parcels.length;

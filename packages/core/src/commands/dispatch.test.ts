@@ -67,10 +67,10 @@ describe("işlem hattı", () => {
 
   it("ters komut geçersizse geri al durur, yığın bozulmaz", () => {
     const s = newStore();
-    s.dispatch(grant(SIKKE, 10)); // yığın: [grant]; tersi spend(10)
-    s.dispatch(spend(SIKKE, 10), "system"); // sistem harcaması da yığına girer; ayrı jest
-    s.dispatch({ type: UNDO, payload: { stack: "island" } }); // harcamayı geri al -> 10
-    s.dispatch(spend(SIKKE, 7), "replay"); // yeniden oynatma yığına yazmaz -> bakiye 3
+    s.dispatch(grant(SIKKE, 10)); // stack: [grant]; inverse is spend(10)
+    s.dispatch(spend(SIKKE, 10), "system"); // a system spend also goes on the stack; separate gesture
+    s.dispatch({ type: UNDO, payload: { stack: "island" } }); // undo the spend -> 10
+    s.dispatch(spend(SIKKE, 7), "replay"); // replay does not write to the stack -> balance 3
     const undoBefore = s.getRoot().undo.length;
     const r = s.dispatch({ type: UNDO, payload: { stack: "island" } }); // grant tersi spend(10) > 3
     expect(r.ok === false && r.code).toBe("undo_blocked");

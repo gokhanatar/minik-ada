@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kuş banyosu: ince belli taş ayak üstünde sığ su çanağı, kenarında konmuş tombul bir serçe.
+// Bird bath: shallow water basin on a slim-waisted stone pedestal, a chubby sparrow perched on the rim.
 export default defineRecipe({
   id: "deco.water.bird_bath_01",
   kitVer: 1,

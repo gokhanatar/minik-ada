@@ -30,7 +30,7 @@ describe("mağaza paneli sözleşmesi", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = ["StorePanel.svelte", "protocol.ts"].map((f) => readFileSync(join(here, f), "utf8")).join("\n");
     expect(src).not.toMatch(/line-through|<s>|<del>|discount|countdown|setTimeout|setInterval|stock/i);
-    // Panel satın almayı yalnızca eylem olarak yayar; kapı ve satın alma oyun özelliğindedir.
+    // The panel only emits a purchase as an action; the gate and the purchase are in the game feature.
     expect(src).not.toMatch(/purchase\(/);
   });
 });

@@ -1,6 +1,6 @@
 /**
- * Ses için küçük tohumlu rastgelelik. Oyun durumundaki Rng'den bağımsızdır: ses varyasyonu
- * durumu etkilemez, ama aynı tohum her zaman aynı sesi verir (docs/34 §3.12).
+ * Small seeded randomness for audio. Independent of the Rng in the game state: audio variation
+ * does not affect the state, but the same seed always yields the same sound (docs/34 §3.12).
  */
 
 export interface Rand {
@@ -8,10 +8,10 @@ export interface Rand {
   next(): number;
   /** [a, b) */
   range(a: number, b: number): number;
-  /** [0, n) tamsayı */
+  /** Integer in [0, n) */
   int(n: number): number;
   pick<T>(arr: readonly T[]): T;
-  /** -1..1 arası simetrik */
+  /** Symmetric, in -1..1 */
   signed(): number;
 }
 
@@ -29,7 +29,7 @@ export function hashParts(...parts: Array<string | number | undefined>): number 
   return hashStr(parts.map((p) => (p === undefined ? "~" : String(p))).join("|"));
 }
 
-/** mulberry32: hızlı, deterministik, dağılımı ses için yeterli. */
+/** mulberry32: fast, deterministic, distribution good enough for audio. */
 export function seeded(seed: number): Rand {
   let a = seed >>> 0;
   const next = (): number => {

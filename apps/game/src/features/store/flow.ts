@@ -6,13 +6,13 @@ import type { SaveRoot } from "@minik/schema";
 import { EMPTY_STORE_VIEW, type StoreAction, type StoreCard, type StoreCardState, type StoreContentEntry, type StoreDevOp, type StoreDevScenario, type StoreDevView, type StoreGateView, type StoreNotice, type StoreProductRef, type StoreView, type StoreWhere } from "../../../../../packages/ui/src/panels/store/protocol";
 
 /**
- * Mağaza ekranı akışı (docs/66 İP-03; durum makinesi docs/25 §3.7): ürün kartları, ebeveyn kapısı,
- * satın alma sonucu (başarılı / iptal / bekleyen / ret), geri yükleme, aylık sınır, bağlantı yok,
- * mağazada bulunmayan ürünü gizleme. Saf mantık; Svelte/Babylon yok. Görünümü `onChange` ile yayar,
- * panel eylemlerini `act` ile alır. Zamanlayıcı yok (K15): kapı bekleme süresi kapının kendi saatidir.
+ * Store screen flow (docs/66 İP-03; state machine docs/25 §3.7): product cards, parent gate,
+ * purchase result (success / cancel / pending / rejected), restore, monthly limit, no connection,
+ * hiding products missing from the store. Pure logic; no Svelte/Babylon. Emits the view via `onChange`
+ * and receives panel actions via `act`. No timers (K15): the gate wait time is the gate's own clock.
  */
 
-/** StoreEntitlements'in akışın kullandığı yüzü (testte sarmalanabilir). */
+/** The surface of StoreEntitlements that the flow uses (can be wrapped in tests). */
 export interface EntitlementsPort {
   getProducts(ids: readonly string[]): IapResult<StoreProduct[]>;
   purchase(productId: string, gate: GateToken, limit: number | undefined): IapResult<PurchaseOutcome>;
@@ -25,16 +25,16 @@ export interface StoreFlowDeps {
   entitlements: EntitlementsPort;
   gate: ParentGate;
   root: () => SaveRoot;
-  /** Depo değişimi (onay/iade/uzlaştırma kartları günceller). */
+  /** Store change (updates the approve/refund/reconcile cards). */
   subscribe: (fn: () => void) => () => void;
   content: ContentLookup;
-  /** Satıştaki ürün kimlikleri (içerikteki `iap.*` tanımları), gösterim sırası. */
+  /** IDs of products on sale (`iap.*` definitions in content), in display order. */
   productIds: readonly string[];
   now: () => number;
   tzOffsetMin: () => number;
-  /** Mağaza bu cihazda var mı (Iap.isAvailable). */
+  /** Whether a store is available on this device (Iap.isAvailable). */
   available?: () => Promise<boolean>;
-  /** Geliştirici hata enjeksiyonu: yalnızca FakeIap verilince açılır. */
+  /** Developer error injection: enabled only when FakeIap is provided. */
   fake?: FakeIap | null;
   log?: (ev: string, data?: Record<string, string | number | boolean>) => void;
 }
@@ -81,14 +81,14 @@ export class StoreFlow {
     return () => this.listeners.delete(fn);
   }
 
-  /** Panel açıldı: depoyu dinle, ürünleri mağazadan sor. */
+  /** Panel opened: listen to the store, query products from the app store. */
   async open(): Promise<void> {
     this.unsub ??= this.d.subscribe(() => this.publish());
     this.notice = null;
     await this.load();
   }
 
-  /** Panel kapandı: kapı kapanır, bütün belirteçler düşer (docs/42 §3.3). */
+  /** Panel closed: the gate closes, all tokens are dropped (docs/42 §3.3). */
   close(): void {
     this.d.gate.close();
     this.gate = null;
@@ -127,7 +127,7 @@ export class StoreFlow {
     }
   }
 
-  // --- Yükleme ---------------------------------------------------------------------------------
+  // --- Loading ---------------------------------------------------------------------------------
 
   private async load(): Promise<void> {
     const seq = ++this.loadSeq;
@@ -145,9 +145,9 @@ export class StoreFlow {
       this.setStatus(r.error.code === "unsupported" ? "unavailable" : "offline");
       return;
     }
-    // Mağazanın döndürmediği ürün (devre dışı / yanlış kimlik) gösterilmez (T-15).
+    // A product the store did not return (disabled / wrong ID) is not shown (T-15).
     this.products = new Map(r.value.map((p) => [p.id, p]));
-    // Uzlaştırma sessizdir; sonucu depo aboneliğiyle kartlara yansır.
+    // Reconciliation is silent; its result reaches the cards through the store subscription.
     void this.d.entitlements.refresh().catch(() => undefined);
     this.setStatus("ready");
   }
@@ -157,10 +157,10 @@ export class StoreFlow {
     this.publish();
   }
 
-  // --- Satın alma ------------------------------------------------------------------------------
+  // --- Purchase --------------------------------------------------------------------------------
 
   private async buy(id: string): Promise<void> {
-    // Çift dokunma ve açık kapı varken ikinci akış başlamaz (T-09).
+    // A double tap, or an open gate, does not start a second flow (T-09).
     if (this.busy || this.gate || this.status !== "ready") return;
     const card = this.cards().find((c) => c.id === id);
     if (!card) return;
@@ -189,7 +189,7 @@ export class StoreFlow {
     if (!g) return;
     const r = this.d.gate.answer(input);
     if (r.kind === "retry") {
-      // Yanlış yanıt: satın alma penceresi açılmaz, yeni soru (T-14).
+      // Wrong answer: the purchase window does not open, a new question (T-14).
       this.gate = toGateView(g.purpose, r.question, r.wrong);
       return this.publish();
     }
@@ -230,7 +230,7 @@ export class StoreFlow {
         case "pending":
           return { kind: "pending", product: this.ref(id) };
         case "cancelled":
-          // Kullanıcı iptali: hiçbir şey değişmez, hata ekranı yok (T-02).
+          // User cancellation: nothing changes, no error screen (T-02).
           return null;
       }
     }
@@ -243,16 +243,16 @@ export class StoreFlow {
       case "offline":
         return { kind: "offline" };
       case "not_found":
-        // Mağaza ürünü artık tanımıyor: kart sessizce gizlenir (T-15).
+        // The store no longer knows the product: the card is silently hidden (T-15).
         this.products.delete(id);
         return null;
       default:
-        // Ret / doğrulanmamış / zaman aşımı: sakin "olmadı", para çekilmedi (T-03).
+        // Rejected / unverified / timeout: a calm "didn't work", no money was charged (T-03).
         return { kind: "failed" };
     }
   }
 
-  // --- Geri yükleme ----------------------------------------------------------------------------
+  // --- Restore ---------------------------------------------------------------------------------
 
   private async beginRestore(): Promise<void> {
     if (this.busy || this.gate) return;
@@ -278,7 +278,7 @@ export class StoreFlow {
     this.publish();
   }
 
-  // --- Geliştirici hata enjeksiyonu ------------------------------------------------------------
+  // --- Developer error injection ---------------------------------------------------------------
 
   private async dev(op: StoreDevOp): Promise<void> {
     const f = this.d.fake;
@@ -328,7 +328,7 @@ export class StoreFlow {
     };
   }
 
-  // --- Görünüm ---------------------------------------------------------------------------------
+  // --- View ------------------------------------------------------------------------------------
 
   private limitSetting(): number | undefined {
     return this.d.root().player.settings.monthlySpendLimit;

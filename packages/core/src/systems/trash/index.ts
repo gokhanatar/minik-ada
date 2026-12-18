@@ -4,13 +4,13 @@ import type { CommandHandler } from "../../commands/types";
 import { TRASH_AGE_MS } from "../../shared/trash";
 
 /**
- * Geri Dönüşüm Kutusu bakımı (docs/14 §3.21, plan §4.10). Saf çekirdek `Date` bilmez; cihaz
- * saati komut yükü olarak gelir (`nowMs`), böylece yeniden oynatma aynı sonucu verir.
+ * Recycle Bin maintenance (docs/14 §3.21, plan §4.10). The pure core knows no `Date`; the device
+ * clock arrives as a command payload (`nowMs`), so replay gives the same result.
  *
- * - `trash.stamp`: cihaz saati damgası olmayan öğelere damga vurur (silme anı).
- * - `trash.sweep`: soğuk açılış temizliği. Cihaz saati son görülenden gerideyse (saat geri
- *   alınmış) bu açılışta HİÇBİR öğe atılmaz; yoksa yaşı >= 7 gün olanlar atılır. Süre gösterilmez.
- * - `trash.empty`: kalıcı boşaltma; yalnızca ebeveyn alanından çağrılır.
+ * - `trash.stamp`: stamps items that have no device-clock stamp (deletion time).
+ * - `trash.sweep`: cold-start cleanup. If the device clock is behind the last seen value (the clock was set
+ *   back), NO item is dropped on this launch; otherwise items aged >= 7 days are dropped. No duration is shown.
+ * - `trash.empty`: permanent emptying; called only from the parent area.
  */
 
 const Stamp = z.object({ nowMs: WallMs });

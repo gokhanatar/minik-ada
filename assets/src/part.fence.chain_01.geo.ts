@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type PartSocket, type Vec3 } from "../../packages/geo/src/index";
 
-// Zincir / halat: iki halka arasında sarkan kalın halat (parabol süpürme). Boy tutamaçlı;
-// sarkma boyun %12'si. Uçlarda askı soketleri, en alt noktada düz soket.
+// Chain / rope: thick rope sagging between two rings (parabolic sweep). Length has a handle;
+// the sag is 12% of the length. Hang sockets at the ends, a flat socket at the lowest point.
 export default defineRecipe({
   id: "part.fence.chain_01",
   kitVer: 1,

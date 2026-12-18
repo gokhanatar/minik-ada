@@ -1,14 +1,14 @@
 import { GestureMachine, type Intent, type Point, type Target } from "./gesture-machine";
 
 /**
- * Pointer Events -> GestureMachine köprüsü (docs/19 §3.1). Yalnızca tuvale bağlanır;
- * arayüz öğeleri DOM olduğundan olayları tuvale hiç ulaşmaz. Hareketler kare başına
- * birleştirilir; iniş/kalkış sırası korunur.
+ * Pointer Events -> GestureMachine bridge (docs/19 §3.1). Attached only to the canvas;
+ * UI elements are DOM, so their events never reach the canvas. Moves are coalesced per
+ * frame; the down/up order is preserved.
  */
 export interface PointerAdapterOptions {
-  /** Ekran noktasında ne var: tutamaç, seçili nesne, nesne, zemin, tuval. */
+  /** What is at a screen point: handle, selected object, object, ground, canvas. */
   classify(p: Point): Target;
-  /** Kenar güvenliği: sistem jesti şeritleri ve avuç içi (docs/19 §3.4). */
+  /** Edge safety: system gesture strips and palm rejection (docs/19 §3.4). */
   rejectEdgePx?: number;
   rejectBottomPx?: number;
   rejectContactRadiusPx?: number;
@@ -69,7 +69,7 @@ export class PointerAdapter {
     this.queue.push({ kind: "up", id: e.pointerId });
   }
 
-  /** Her karede bir kez çağrılır; sıralı niyet listesi döner. */
+  /** Called once per frame; returns the ordered list of intents. */
   flush(): Intent[] {
     const t = this.now();
     const out: Intent[] = [];

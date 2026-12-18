@@ -1,4 +1,4 @@
-// Yerleştirme: VALID (docs/35 §3.12; plan §4.3)
+// Placement: VALID (docs/35 §3.12; plan §4.3)
 import { blok, clay, paper, part, sig } from "../grammar/motifs.ts";
 import { rbox, ring, seg } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

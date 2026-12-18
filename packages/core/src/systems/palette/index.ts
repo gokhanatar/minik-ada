@@ -4,9 +4,9 @@ import type { Command, CommandHandler } from "../../commands/types";
 import { reject } from "../../commands/types";
 
 /**
- * Kendi paletim (docs/14 §3.7): en çok 8 renkli kayıtlı palet, oyuncu başına en çok 12.
- * Editörün boya şeridi kayıtlı paletleri gösterir; kaydet/sil ada yığınına değil editör
- * yığınına girer (editör geri al ile birlikte hareket eder).
+ * My palette (docs/14 §3.7): saved palettes of at most 8 colors, at most 12 per player.
+ * The editor's paint strip shows saved palettes; save/delete go on the editor stack, not the island
+ * stack (they move together with editor undo).
  */
 
 export const PALETTE_SLOTS = 12;
@@ -62,7 +62,7 @@ export const paletteDelete: CommandHandler<z.infer<typeof Delete>> = {
   },
 };
 
-/** Ters komut yolu: silinen paleti aynı sıraya geri koyar. */
+/** Inverse command path: puts a deleted palette back at the same position. */
 export const paletteRestore: CommandHandler<z.infer<typeof Restore>> = {
   type: "palette.restore",
   schema: Restore,
@@ -85,7 +85,7 @@ export const paletteRestore: CommandHandler<z.infer<typeof Restore>> = {
 
 export const paletteHandlers = [paletteSave, paletteDelete, paletteRestore];
 
-/** Kayıtlı paletler (UI okuma yüzü). */
+/** Saved palettes (UI read surface). */
 export function savedPalettes(root: SaveRoot): readonly (readonly number[])[] {
   return listOf(root).map((p) => p.colors);
 }

@@ -1,7 +1,7 @@
 import { bentTube, defineRecipe, um } from "../../packages/geo/src/index";
 
-// Dirsek: kısa yarıçaplı (eksen yarıçapı = tüp çapı) bükük tüp, iki ucunda kalın bilezik.
-// Yay açısı ve kalınlık tutamaçlı.
+// Elbow: tight-radius (axis radius = tube diameter) bent tube with a thick collar at each end.
+// Arc angle and thickness have handles.
 export default defineRecipe({
   id: "part.curve.elbow_01",
   kitVer: 1,

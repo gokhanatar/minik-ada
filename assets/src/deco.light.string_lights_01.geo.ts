@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Ampul dizisi: iki ahşap direk arasında sarkan tel, telden sarkan ışıklı ampuller.
+// String of bulbs: wire sagging between two wooden posts with glowing bulbs hanging from the wire.
 export default defineRecipe({
   id: "deco.light.string_lights_01",
   kitVer: 1,

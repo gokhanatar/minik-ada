@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Alçak taş duvar parçası (1 kenar): tombul taş gövde, üstünde biraz taşkın açık tonlu harpuşta.
+// Low stone wall section (1 edge): chubby stone body with a slightly overhanging, lighter coping on top.
 export default defineRecipe({
   id: "deco.fence.stone_wall_01",
   kitVer: 1,

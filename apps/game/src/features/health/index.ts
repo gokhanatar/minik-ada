@@ -6,12 +6,12 @@ import { diagAdd, diagRead } from "./diag";
 import { isDiagPersistEvent, isPersistFailEvent, isPersistOkEvent, memoryPressure, readMemory } from "./rules";
 
 /**
- * Dayanıklılık (docs/66 İP-22; plan §7.8, docs/56):
- * 1. Tanılama: oyun günlüğü olayları cihaz içi halkaya da yazılır (dışarı veri çıkmaz).
- * 2. WebGL bağlam kaybı: oyun nazikçe durur (Babylon kare çizmez), uyuyan ada katmanı açılır;
- *    bağlam dönünce katman kapanır ve ada mesh'leri baştan kurulur.
- * 3. Kalıcı kayıt hatası: HUD'da küçük uyarı ikonu, sonraki başarılı yazmaya kadar; dokununca yeniden dener.
- * 4. Bellek baskısı (yığın oranı, arka plana geçiş, Capacitor pause): küçük resim ve mesh önbellekleri boşalır.
+ * Resilience (docs/66 İP-22; plan §7.8, docs/56):
+ * 1. Diagnostics: game log events are also written to the on-device ring (no data leaves the device).
+ * 2. WebGL context loss: the game stops gracefully (Babylon draws no frames) and the sleeping-island layer opens;
+ *    when the context returns the layer closes and the island meshes are rebuilt from scratch.
+ * 3. Persistent save error: a small warning icon in the HUD until the next successful write; tapping it retries.
+ * 4. Memory pressure (heap ratio, going to background, Capacitor pause): the thumbnail and mesh caches are flushed.
  */
 
 const MEMORY_EVERY_TICKS = 5 * SIM_HZ;
@@ -26,7 +26,7 @@ interface AppPlugin {
 let off: Array<() => void> = [];
 let restoreLog: (() => void) | null = null;
 
-/** Önbellekleri boşaltır; nelerin boşaldığını günlüğe yazar. */
+/** Flushes the caches; logs what was flushed. */
 export function trimCaches(ctx: GameContext, why: string): void {
   let meshes = 0;
   let thumbs = 0;
@@ -51,7 +51,7 @@ export function trimCaches(ctx: GameContext, why: string): void {
 registerFeature({
   id: "health",
   mount(ctx) {
-    // 1) Günlük ucu: ctx.log aynı nesne olarak SaveManager ve diğerlerine de verildi; olay yönlendirmesi onu sarar.
+    // 1) Log sink: ctx.log was handed as the same object to SaveManager and others; event routing wraps it.
     const inner = ctx.log.event.bind(ctx.log);
     let persistFailing = false;
     let syncSlot = () => {};
@@ -67,7 +67,7 @@ registerFeature({
           syncSlot();
         }
       } catch {
-        // Tanılama oyunu düşüremez.
+        // Diagnostics must never bring the game down.
       }
     };
     (ctx.log as { event: typeof ctx.log.event }).event = tee;
@@ -75,7 +75,7 @@ registerFeature({
       (ctx.log as { event: typeof ctx.log.event }).event = inner;
     };
 
-    // 2) Kalıcı kayıt hatası ikonu.
+    // 2) Persistent save error icon.
     const save = ctx.services.save;
     let slotOn = false;
     const removeSlot = () => ctx.ui.hudSlots.remove(SLOT_ID);
@@ -96,7 +96,7 @@ registerFeature({
     };
     off.push(removeSlot, ctx.loop.onSimTick(() => syncSlot()));
 
-    // 3) Bağlam kaybı / dönüşü.
+    // 3) Context loss / restore.
     const engine = ctx.engine;
     const lost = engine.onContextLostObservable.add(() => {
       ctx.log.event("render", "context_lost", {});
@@ -111,7 +111,7 @@ registerFeature({
       engine.onContextRestoredObservable.remove(back);
     });
 
-    // 4) Bellek baskısı.
+    // 4) Memory pressure.
     let lastTrim = -TRIM_COOLDOWN_TICKS;
     off.push(
       ctx.loop.onSimTick((tick) => {

@@ -6,10 +6,10 @@
   import type { PanelProps } from "../registry";
   import { isSource, type ConsentScopeFlags, type ConsentScopeName, type ConsentSource, type ConsentView } from "./model";
 
-  // Ebeveyn alanı: izin iste -> ebeveyn doğrular -> izin kapsamları aç/kapa -> geri çek (docs/29 §3.6, docs/33 §4).
-  // 13 altında doğrulanabilir ebeveyn izni (VPC); yetişkin (ve eşiği geçmiş 13-17) kendi onayını TEK ekranda verir.
-  // Her kapsam ayrı ve varsayılan kapalıdır; arkadaşlar kapalıyken çıkartma/plan seçilemez. Her eylem ebeveyn kapısı
-  // arkasında (kaynak geçirir). Sunucu otoriterdir: bu panel yalnızca ister. Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Parent area: request consent -> parent verifies -> toggle consent scopes -> withdraw (docs/29 §3.6, docs/33 §4).
+  // Under 13, verifiable parental consent (VPC); an adult (and a 13-17 above the threshold) gives their own consent on ONE screen.
+  // Each scope is separate and off by default; while friends is off, stickers/blueprints cannot be selected. Every action is
+  // behind the parent gate (the source handles it). The server is authoritative: this panel only requests. With the flag off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<ConsentView>(args["source"]) ? (args["source"] as ConsentSource) : null));
@@ -26,14 +26,14 @@
   $effect(() => source?.subscribe(() => (view = source.view())));
   let busy = $state(false);
   let note = $state<string | null>(null);
-  /** Henüz istenmemiş (onay yokken) seçilen kapsamlar; hepsi kapalı başlar. */
+  /** Scopes selected before they are requested (while there is no consent); all start off. */
   let draft = $state<ConsentScopeFlags>({ cloudSave: false, friends: false, stickers: false, publish: false });
   let contact = $state("");
 
   const granted = $derived(view?.state === "granted");
   const current = $derived(granted && view ? view.scopes : draft);
 
-  /** Arkadaşlar kapanırsa çıkartma ve plan da kapanır; arkadaşlar kapalıyken bunlar açılamaz. */
+  /** If friends turns off, stickers and blueprints turn off too; while friends is off, they cannot be turned on. */
   function toggled(base: ConsentScopeFlags, id: ConsentScopeName): ConsentScopeFlags {
     const next = { ...base, [id]: !base[id] };
     if (id === "friends" && !next.friends) {

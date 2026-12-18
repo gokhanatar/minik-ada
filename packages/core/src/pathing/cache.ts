@@ -2,10 +2,10 @@ import { findPath, type Path } from "./astar";
 import { cellIx, parcelSlot, type Cell, type NavGrid } from "./grid";
 
 /**
- * Yol önbelleği (docs/20 §3.4): anahtar = (başlangıç, hedef) hücresi; değer = yol + geçtiği
- * parsellerin `navVersion` değerleri. Geçtiği parsellerden biri değiştiyse kayıt geçersizdir.
- * Ulaşılamaz sonuç ızgaranın genel sürümüne bağlanır: başka yerde açılan bir hücre onu
- * ulaşılabilir yapabilir. LRU, varsayılan 64 yol.
+ * Path cache (docs/20 §3.4): key = (start, goal) cell; value = path + `navVersion` values of the
+ * parcels it crosses. The entry is invalid if any of those parcels changed.
+ * An unreachable result is tied to the grid's global version: a cell opened elsewhere may make it
+ * reachable. LRU, 64 paths by default.
  */
 
 export const PATH_CACHE_SIZE = 64;

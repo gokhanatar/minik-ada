@@ -1,29 +1,29 @@
 /**
- * "Nereden bulunur" sözleşmesi (kaynak/Sikke/İlham yardımı). UI içerik kimliği bilmez: yolları oyun
- * özelliği (`apps/game/src/features/economy-help`) içerikten türetip `registerEconomyHelp` ile verir.
- * Anlatım resimlidir (yol türü piktogramı + küçük resim + ok); yazı yardımcıdır.
+ * "Where to find it" contract (resource/Coins/Inspiration help). The UI knows no content IDs: the game feature
+ * (`apps/game/src/features/economy-help`) derives the ways from content and provides them via `registerEconomyHelp`.
+ * The explanation is pictorial (way type pictogram + thumbnail + arrow); text is supplementary.
  */
 
 export type WayKind = "gather" | "craft" | "npc" | "market" | "quest" | "daily" | "collection" | "explore" | "event" | "activity" | "social";
 
 export interface HelpWay {
   kind: WayKind;
-  /** Küçük resmi olan tanım kimliği (bina, dekor, kaynak); yoksa yalnızca piktogram. */
+  /** Definition ID that has a thumbnail (building, decor, resource); pictogram only if missing. */
   ref?: string;
-  /** Zanaat girdileri: malzeme kimlikleri (katalogdaki ikonla çizilir). */
+  /** Crafting inputs: material IDs (drawn with the catalog icon). */
   inputs?: readonly string[];
-  /** Ada üstünde hazır mı (bina kurulu / nokta var); false ise soluk çizilir. */
+  /** Whether it is ready on the island (building built / spot exists); drawn faded if false. */
   here?: boolean;
 }
 
 export interface EconomyHelpSource {
-  /** Kaynağın (ya da para biriminin) kazanılma yolları; sıralı, en çok birkaç tane. */
+  /** Ways to earn the resource (or currency); ordered, at most a few. */
   ways(id: string): readonly HelpWay[];
 }
 
 let source: EconomyHelpSource | null = null;
 
-/** Oyun özelliği kurulumda verir (panel kaydı gibi; bootstrap'e dokunmadan). */
+/** Provided by the game feature at setup (like a panel registration; without touching bootstrap). */
 export function registerEconomyHelp(s: EconomyHelpSource | null): void {
   source = s;
 }
@@ -34,7 +34,7 @@ export function economyWays(id: string): readonly HelpWay[] {
 
 export const MAX_WAYS = 8;
 
-/** Yinelenenleri atar, en çok `MAX_WAYS` yol tutar. */
+/** Drops duplicates, keeps at most `MAX_WAYS` ways. */
 export function trimWays(ways: readonly HelpWay[]): HelpWay[] {
   const seen = new Set<string>();
   const out: HelpWay[] = [];
@@ -56,8 +56,8 @@ export interface Box {
 }
 
 /**
- * Balonun yeri: çapanın altına (sığmazsa üstüne) ortalanır, görünür alana kıstırılır.
- * Dönen `below` okun yönünü belirler.
+ * Bubble position: centered below the anchor (above it if it does not fit), clamped to the visible area.
+ * The returned `below` sets the arrow direction.
  */
 export function bubblePlace(anchor: Box, size: { w: number; h: number }, view: { w: number; h: number }, gap = 8, edge = 8): { left: number; top: number; below: boolean; arrow: number } {
   const cx = anchor.x + anchor.w / 2;

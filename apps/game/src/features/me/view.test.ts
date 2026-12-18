@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createMeSource } from "./source";
 import { buildMeView, lookKey, outfitInput, outfitSlotCount, type ContentLike } from "./view";
 
-// Gerçek parça ve hayvan tanımları (JSON); Babylon/Svelte yok.
+// Real part and animal definitions (JSON); no Babylon/Svelte.
 const defs = import.meta.glob<Record<string, unknown>>(["../../../../../packages/content/defs/cpart/*.json", "../../../../../packages/content/defs/pet/*.json"], { eager: true, import: "default" });
 const byId = new Map(Object.values(defs).map((d) => [d["id"] as string, d]));
 const content: ContentLike & { rule: () => undefined } = {
@@ -60,7 +60,7 @@ describe("Ben paneli görünümü", () => {
     run("character.applyOutfit", { index: 0 });
     v = buildMeView(s.getRoot(), content);
     expect(v.outfits[0]!.current).toBe(true);
-    // "Yeniden açılış": kalıcı kökten yeni depo aynı görünümü verir.
+    // "Reopen": a new store from the persistent root yields the same view.
     const reopened = new Store(createRegistry(), structuredClone(s.getRoot()), { dev: true, content });
     expect(buildMeView(reopened.getRoot(), content)).toEqual(v);
   });

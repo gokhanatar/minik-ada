@@ -2,22 +2,22 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { ConsentWebhookBody, type ConsentFeaturesWire } from "@minik/schema";
 
 /**
- * Doğrulanabilir ebeveyn onayı (VPC) sağlayıcı arayüzü (docs/29 §3.6 adım 5, docs/backend/ebeveyn-onayi-vpc.md).
- * Kod SAĞLAYICIDAN BAĞIMSIZDIR: işleyiciler yalnızca bu arayüze bakar; sağlayıcı seçimi (kart doğrulama, kimlik, bilgi
- * tabanlı sınama; COPPA kabul edilen yöntemler) ürün sahibinin ve hukuk incelemesinin kararıdır. Sağlayıcı sonucu
- * `consentWebhook`'a HMAC imzalı `ConsentWebhookBody` olarak gelir; `granted` başka hiçbir yoldan yazılmaz.
+ * Verifiable parental consent (VPC) provider interface (docs/29 §3.6 step 5, docs/backend/parental-consent-vpc.md).
+ * The code is PROVIDER-INDEPENDENT: handlers look only at this interface; choosing the provider (card verification, ID, knowledge-based
+ * challenge; methods accepted by COPPA) is the decision of the product owner and legal review. The provider result arrives at
+ * `consentWebhook` as an HMAC-signed `ConsentWebhookBody`; `granted` is written through no other path.
  */
 
-/** Yöntem adları `ConsentRecord.method` ile aynı kümeden (hukuk incelemesinden sonra sabitlenir). */
+/** Method names come from the same set as `ConsentRecord.method` (fixed after legal review). */
 export type VpcMethod = "email_plus" | "platform_family" | "knowledge_check" | "card_micro" | "emulator";
 
 export interface VpcStartRequest {
   uid: string;
   playerId: string;
-  /** Ebeveynin onaylayacağı kapsamlar (yalnızca `true` olanlar). */
+  /** Scopes the parent will approve (only those that are `true`). */
   features: Partial<ConsentFeaturesWire>;
   policyVersion: string;
-  /** Ebeveyn e-postası; yalnızca sağlayıcıya iletilir, belgelere yazılmaz. */
+  /** Parent email; passed only to the provider, not written to documents. */
   parentContact?: string;
 }
 
@@ -25,13 +25,13 @@ export interface VpcSession {
   id: string;
   method: VpcMethod;
   expiresAt: number;
-  /** Ebeveynin doğrulamayı tamamlayacağı bağlantı (sağlayıcıya özgü); yoksa null. */
+  /** Link where the parent completes verification (provider-specific); null if none. */
   url: string | null;
 }
 
 export type VpcStatus = "pending" | "approved" | "denied" | "expired";
 
-/** Sağlayıcı kullanılamıyor/yapılandırılmamış: işleyici `vpc_unavailable` döner (istemci `unavailable` görür). */
+/** Provider unavailable/not configured: the handler returns `vpc_unavailable` (the client sees `unavailable`). */
 export class VpcUnavailableError extends Error {
   constructor(readonly reason: string) {
     super(reason);
@@ -41,20 +41,20 @@ export class VpcUnavailableError extends Error {
 
 export interface VpcProvider {
   readonly id: string;
-  /** Oturum açar; ebeveyne doğrulama adımı sağlayıcı tarafında başlar. Kullanılamıyorsa `VpcUnavailableError` fırlatır. */
+  /** Opens a session; the parent's verification step starts on the provider side. Throws `VpcUnavailableError` if unavailable. */
   start(req: VpcStartRequest): Promise<VpcSession>;
-  /** Oturum durumu (webhook gecikirse yoklama için). */
+  /** Session state (for polling if the webhook is delayed). */
   status(sessionId: string): Promise<VpcStatus>;
-  /** Ham gövde + imza -> doğrulanmış olay; imza ya da biçim kötüyse null. */
+  /** Raw body + signature -> verified event; null if the signature or format is bad. */
   verifyWebhook(rawBody: string | Uint8Array, signatureHex: string): ConsentWebhookBody | null;
 }
 
-/** HMAC-SHA256 (onaltılık) imzası; sağlayıcı ve test donanımı aynı kodu kullanır. */
+/** HMAC-SHA256 (hex) signature; the provider and the test harness use the same code. */
 export function signWebhook(secret: string, rawBody: string | Uint8Array): string {
   return createHmac("sha256", secret).update(rawBody).digest("hex");
 }
 
-/** Sabit zamanlı imza karşılaştırması. */
+/** Constant-time signature comparison. */
 export function verifySignature(secret: string, rawBody: string | Uint8Array, signatureHex: string): boolean {
   if (!/^[0-9a-f]{64}$/i.test(signatureHex)) return false;
   const a = Buffer.from(signatureHex, "hex");
@@ -62,7 +62,7 @@ export function verifySignature(secret: string, rawBody: string | Uint8Array, si
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** İmza + gövde şeması. Gövde JSON değilse ya da şemaya uymuyorsa null. */
+/** Signature + body schema. Null if the body is not JSON or does not match the schema. */
 export function parseWebhook(secret: string, rawBody: string | Uint8Array, signatureHex: string): ConsentWebhookBody | null {
   if (!verifySignature(secret, rawBody, signatureHex)) return null;
   try {

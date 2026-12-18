@@ -15,8 +15,8 @@ import type { Interactions } from "./interactions";
 import type { GameLoop } from "./loop";
 
 /**
- * Oyun bağlamı (docs/66 İP-00): bootstrap'in kurduğu tekiller, özelliklere tek nesne olarak
- * verilir. Özellik bağlamı saklayabilir; tekilleri kendisi kurmaz, yeniden atamaz.
+ * Game context (docs/66 İP-00): the singletons that bootstrap sets up, handed to features as a single
+ * object. A feature may keep the context; it never creates or reassigns the singletons itself.
  */
 export interface GameContext {
   readonly dev: boolean;
@@ -27,7 +27,7 @@ export interface GameContext {
   readonly engine: AbstractEngine;
   readonly scene: Scene;
   readonly canvas: HTMLCanvasElement;
-  /** Kanvas üstü arayüz katmanı (`#ui`). */
+  /** UI layer over the canvas (`#ui`). */
   readonly uiHost: HTMLElement;
   readonly rig: CameraRig;
   readonly island: TerrainView;
@@ -35,21 +35,21 @@ export interface GameContext {
   readonly placement: PlacementController;
   readonly audio: AudioBinding;
   readonly i18n: I18n;
-  /** UI denetleyicisi: `open(panelId, args)`, `close`, `dispatch(cmd)`, `onEvent`, `hudSlots`, `emit`. */
+  /** UI controller: `open(panelId, args)`, `close`, `dispatch(cmd)`, `onEvent`, `hudSlots`, `emit`. */
   readonly ui: GameController;
   readonly uiHandle: UiHandle;
   readonly services: GameServices;
-  /** `onFrame` (kare başı) ve `onSimTick` (4 Hz) kancaları. */
+  /** `onFrame` (per frame) and `onSimTick` (4 Hz) hooks. */
   readonly loop: GameLoop;
-  /** `registerTapHandler(predicate, handler)`: seçili olmayan nesne dokunuşları. */
+  /** `registerTapHandler(predicate, handler)`: taps on unselected objects. */
   readonly interactions: Interactions;
-  /** Uyarlamalı kalite durumu (FPS düşünce kademe artar); karakter sayısı gibi sınırlar buna uyar. */
+  /** Adaptive quality state (the tier rises when FPS drops); limits such as character count follow it. */
   readonly quality: QualityState;
 }
 
 export interface QualityState {
   readonly level: number;
-  /** Animasyonlu karakter ve hayvan sayısı çarpanı (0..1). */
+  /** Multiplier for the number of animated characters and animals (0..1). */
   readonly actorScale: number;
   onChange(fn: (level: number, actorScale: number) => void): () => void;
 }
@@ -63,9 +63,9 @@ export interface GameServices {
 }
 
 /**
- * Oyun özelliği: `apps/game/src/features/<ad>/index.ts` kendini `registerFeature` ile kaydeder,
- * `app/features.ts` listesine tek `import` satırı eklenir. `mount` kayıt sırasıyla, UI ve
- * servisler kurulduktan sonra çağrılır; `dispose` ters sırayla (HMR / test).
+ * Game feature: `apps/game/src/features/<name>/index.ts` registers itself with `registerFeature`,
+ * and a single `import` line is added to the `app/features.ts` list. `mount` is called in registration order, after the UI and
+ * services are set up; `dispose` in reverse order (HMR / tests).
  */
 export interface Feature {
   readonly id: string;
@@ -76,7 +76,7 @@ export interface Feature {
 const registered: Feature[] = [];
 
 export function registerFeature(f: Feature): void {
-  // Vite HMR modülü yeniden çalıştırırsa aynı kimlik yerine geçer.
+  // If Vite HMR re-runs the module, the same ID is replaced.
   const i = registered.findIndex((x) => x.id === f.id);
   if (i >= 0) registered[i] = f;
   else registered.push(f);

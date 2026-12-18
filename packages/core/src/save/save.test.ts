@@ -72,7 +72,7 @@ describe("anlık görüntü kabı", () => {
 
   it("HMAC kuyruğu bozulursa yine yüklenir ama tampered işaretlenir", () => {
     const bytes = enc(profile());
-    bytes[bytes.length - 20]! ^= 1; // hmac bölgesi
+    bytes[bytes.length - 20]! ^= 1; // hmac region
     const r = readSnapshot(bytes, SAVE_VERSION);
     expect(r.kind).toBe("ok");
     if (r.kind === "ok") expect(r.tampered).toBe(true);

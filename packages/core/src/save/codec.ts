@@ -3,8 +3,8 @@ import { deflateSync, inflateSync } from "fflate";
 import { findNonInteger } from "../shared/invariants";
 
 /**
- * Yük kodlama (docs/39 §3.2.1): MessagePack, harita anahtarları nesnedeki sırayla
- * (şema bildirim sırası), en kısa tamsayı, kayan nokta yasak, metin NFC.
+ * Payload encoding (docs/39 §3.2.1): MessagePack, map keys in object order
+ * (schema declaration order), shortest integer, floats banned, text NFC.
  */
 
 export const DEFLATE_LEVEL = 6;
@@ -40,7 +40,7 @@ export function deflate(raw: Uint8Array): Uint8Array {
   return deflateSync(raw, { level: DEFLATE_LEVEL });
 }
 
-/** Açılmış boyut önceden bilinir; çıktı tamponu bu boyutta ayrılır (deflate bombası koruması). */
+/** The inflated size is known in advance; the output buffer is allocated at that size (deflate bomb protection). */
 export function inflate(stored: Uint8Array, rawLen: number): Uint8Array {
   const out = new Uint8Array(rawLen);
   const res = inflateSync(stored, { out });
@@ -65,7 +65,7 @@ export function encodeContentVersion(v: string): number {
   return ((maj & 0xfff) << 20) | ((min & 0x3ff) << 10) | (pat & 0x3ff);
 }
 
-/** UTF-8 kodlayıcı; core ortam API'lerine (TextEncoder) bağımlı değildir. */
+/** UTF-8 encoder; core does not depend on environment APIs (TextEncoder). */
 export const utf8 = {
   encode(s: string): Uint8Array {
     const out: number[] = [];

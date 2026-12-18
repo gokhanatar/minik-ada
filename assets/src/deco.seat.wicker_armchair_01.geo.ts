@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Hasır koltuk: yuvarlak hasır gövde, arkayı ve yanları saran kavisli duvar, tombul minder.
+// Wicker armchair: round wicker body, curved wall wrapping the back and sides, chubby cushion.
 export default defineRecipe({
   id: "deco.seat.wicker_armchair_01",
   kitVer: 1,

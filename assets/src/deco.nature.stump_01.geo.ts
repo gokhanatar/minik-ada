@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kütük: kökü yayılan kabuk, üstte yıllık halkalar, yanında filiz yaprağı.
+// Stump: bark flaring at the roots, growth rings on top, a sprout leaf beside it.
 export default defineRecipe({
   id: "deco.nature.stump_01",
   kitVer: 1,

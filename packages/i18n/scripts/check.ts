@@ -2,8 +2,8 @@ import { hasErrors, PackLoader, TEST_LOCALES, validatePack, type Issue } from ".
 import { contentNameKeys, fragmentConflicts, fsSource, readNotes } from "./fs-source";
 
 /**
- * `pnpm i18n:check` (docs/45 §3.14): referans `tr` + klasördeki her dil + dört sahte dil.
- * Bayrak: `--release` fazla anahtarı hata sayar.
+ * `pnpm i18n:check` (docs/45 §3.14): reference `tr` + every locale in the folder + four pseudo-locales.
+ * Flag: `--release` treats extra keys as errors.
  */
 
 const release = process.argv.includes("--release");
@@ -27,14 +27,14 @@ for (const code of codes) {
   }
   const res = await loader.load(code);
   if (!res.ok) {
-    // Ham dosyaları yine de doğrula: neden yüklenemediği L10/L03 olarak görünsün.
+    // Validate the raw files anyway, so the reason a pack failed to load shows up as L10/L03.
     all.push(...validatePack({ code, config: await source.read(code, "locale.config"), ui: await source.read(code, "ui"), content: await source.read(code, "content") }, reference, { release }));
     continue;
   }
   all.push(...validatePack({ code, config: res.pack.config, ui: res.pack.ui, content: res.pack.content }, reference, { release, requiredContentKeys: required }));
 }
 
-// Parçalı dosyalar (`ui/*.json`): aynı anahtar iki parçada olursa biri sessizce ezilir.
+// Sharded files (`ui/*.json`): if the same key is in two shards, one silently overwrites the other.
 let conflicts = 0;
 for (const code of source.codes()) {
   for (const c of fragmentConflicts(code)) {

@@ -1,6 +1,6 @@
 import qrcode from "qrcode-generator";
 
-/** Eşleşme yükünü karekod modül matrisine çevirir (hata düzeltme M). Yalnızca çevrim içi parçada yüklenir. */
+/** Converts the pairing payload into a QR code module matrix (error correction M). Loaded only in the online chunk. */
 export async function qrModules(payload: string): Promise<{ size: number; modules: boolean[] }> {
   const qr = qrcode(0, "M");
   qr.addData(payload);

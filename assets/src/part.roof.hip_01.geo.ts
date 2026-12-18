@@ -1,7 +1,7 @@
 import { DEG, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Kırma çatı köşesi: kare planlı dört eğimli kırma (köşk) çatı; tepede tombul tepelik topu.
-// Kare kule ya da kırma çatı ucu olarak kullanılır. Genişlik, eğim ve saçak tutamaçlı.
+// Hip roof corner: four-slope hip (pavilion) roof on a square plan; chubby finial ball on top.
+// Used as a square tower or as the end of a hip roof. Width, slope and eave have handles.
 export default defineRecipe({
   id: "part.roof.hip_01",
   kitVer: 1,

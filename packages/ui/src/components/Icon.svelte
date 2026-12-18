@@ -12,9 +12,9 @@
     id: string;
     size?: number;
     mode?: "idle" | "sleep" | "attention" | "missing";
-    /** Her artışta `act` animasyonu bir kez oynar (docs/35 §3.11). */
+    /** On every increment the `act` animation plays once (docs/35 §3.11). */
     act?: number;
-    /** Basılı tutma: eylem döngüde oynar (`hold` durumu). */
+    /** Press-and-hold: the action plays in a loop (`hold` state). */
     hold?: boolean;
   }
 

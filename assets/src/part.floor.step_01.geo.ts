@@ -1,6 +1,6 @@
 import { defineRecipe, faceCenterSockets, um, withHullSockets } from "../../packages/geo/src/index";
 
-// Basamak taşı: yassı, kenarı bol yuvarlak çakıl disk. Yarıçap ve kalınlık tutamaçlı.
+// Stepping stone: flat, generously rounded pebble disc. Radius and thickness have handles.
 export default defineRecipe({
   id: "part.floor.step_01",
   kitVer: 1,

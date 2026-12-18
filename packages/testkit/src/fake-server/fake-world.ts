@@ -77,18 +77,18 @@ import {
 } from "@minik/schema";
 
 /**
- * Sahte sunucunun hesap / onay / sosyal / satın alma tarafı (docs/29 §3.8–3.10, docs/33 §3.5, docs/42 §3.5.4).
- * `apps/server` işleyicileriyle AYNI kuralları bellek içinde uygular ve AYNI tel sözleşmesini (`@minik/schema`)
- * kullanır: istek şemayla ayrıştırılır, hata kodları (neden) gerçek sunucuyla aynıdır, sınıf `classifyWireError`
- * ile bulunur. Ortak sözleşme testleri (`testkit/contract`) bu sınıfa, Firebase bağdaştırıcısına ve emülatöre
- * AYNI senaryoları koşar. Güvenlik Kuralları ve Firestore modellenmez.
+ * Account / consent / social / purchase side of the fake server (docs/29 §3.8–3.10, docs/33 §3.5, docs/42 §3.5.4).
+ * Applies the SAME rules as the `apps/server` handlers in memory and uses the SAME wire contract (`@minik/schema`):
+ * requests are parsed with the schema, error codes (reasons) match the real server, and the class is found with
+ * `classifyWireError`. The shared contract tests (`testkit/contract`) run the SAME scenarios against this class,
+ * the Firebase adapter and the emulator. Security Rules and Firestore are not modeled.
  */
 
 export interface FakeCaller {
   uid: string;
-  /** Moderatör özel talebi (`moderator`): yalnızca moderasyon kararı çağrısı. */
+  /** Moderator custom claim (`moderator`): only the moderation decision call. */
   moderator?: boolean;
-  /** Aktif profil (gerçekte `pid` özel talebi; `profileActivate` sonrası). */
+  /** Active profile (really the `pid` custom claim; after `profileActivate`). */
   playerId: string | null;
   appCheck: boolean;
 }
@@ -99,7 +99,7 @@ type R<T> = { ok: true; value: T } | { ok: false; code: string };
 const ok = <T>(value: T): R<T> => ({ ok: true, value });
 const fail = (code: string): { ok: false; code: string } => ({ ok: false, code });
 
-// Sabitler: apps/server/src/config.ts ile aynı (sözleşme testi emülatörde aynı değerleri doğrular).
+// Constants: same as apps/server/src/config.ts (the contract test verifies the same values in the emulator).
 const RATE = {
   pairingCreate: { limit: 10, windowMs: 3_600_000 },
   parentCodeAttempt: { limit: 5, windowMs: 3_600_000 },
@@ -116,7 +116,7 @@ const PAIRING_TTL = { token: 120_000, parentCode: 48 * 3_600_000, request: 14 * 
 const FRIEND_CAP = { child: 50, adult: 100, pending: 10 } as const;
 const PROFILES_PER_ACCOUNT = 4;
 const DELETION_GRACE = 30 * 86_400_000;
-/** Plan yayını için asgari hesap yaşı (docs/33 §3.6). */
+/** Minimum account age for Blueprint publishing (docs/33 §3.6). */
 const PLAN_MIN_AGE = 7 * 86_400_000;
 const STICKERS = 8;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -133,15 +133,15 @@ interface PlanRec {
   audience: "friends" | "public";
   parts: number;
   publishedAt: number;
-  /** Yalnızca `rejected`: sunucu ret kodu. */
+  /** `rejected` only: the server rejection code. */
   reason?: string;
   bytes?: Uint8Array;
   category?: string;
-  /** Moderatör küratörlü seçkisi ve "çocuklara uygun" işareti (yalnız `moderationCurate`). */
+  /** Moderator curated selection and the "suitable for children" flag (`moderationCurate` only). */
   curated?: boolean;
   kidSafe?: boolean;
 }
-/** Haftalık vitrin öğesi (sunucu `ShowcaseEntryDoc`): sıralama/puan/oy alanı yok; tepkiler izleyici başına tek hazır çıkartma. */
+/** Weekly showcase item (server `ShowcaseEntryDoc`): no ranking/score/vote fields; reactions are one preset sticker per viewer. */
 interface ShowcaseRec {
   ownerId: string;
   week: number;
@@ -158,7 +158,7 @@ interface ShowcaseRec {
   expireAt: number;
   stickers: Map<string, number>;
 }
-/** Vitrin arşiv süresi (sunucu `RETENTION.showcaseArchiveMs` + `ttlGraceMs`): hafta sonu + 52 hafta + 7 gün pay. */
+/** Showcase archive lifetime (server `RETENTION.showcaseArchiveMs` + `ttlGraceMs`): end of week + 52 weeks + 7 days of slack. */
 const SHOWCASE_ARCHIVE_MS = 364 * 86_400_000;
 const TTL_GRACE_MS = 7 * 86_400_000;
 const ARCHIVE_WEEKS = 8;
@@ -166,7 +166,7 @@ interface PlayerRec {
   ownerUid: string;
   createdAt: number;
   ageBand: AgeBandWire;
-  /** Beyan edilen bant (`kids` kipinde `ageBand` etkin banda çekilir): yalnızca küratörlük denetimi için. */
+  /** Declared band (in `kids` mode `ageBand` is pulled to the effective band): for the curation check only. */
   declaredBand: AgeBandWire;
   country: string | null;
   adultVerified: boolean;
@@ -196,7 +196,7 @@ interface ReactionRec {
   sticker: number;
   at: number;
 }
-/** Sunucudaki `ConsentDoc` ek alanlari (tel yanitinda yok): dogrulanmis azami kapsam ve bekleyen VPC oturumu. */
+/** Extra fields of `ConsentDoc` on the server (not in the wire response): the verified maximum scope and the pending VPC session. */
 interface ConsentExtra {
   approved: ConsentFeaturesWire;
   vpc: { id: string; expiresAt: number; scenario: "approve" | "deny" | "expire" | "manual"; requested: Partial<ConsentFeaturesWire> } | null;
@@ -215,7 +215,7 @@ interface PurchaseRec {
 const isRequestId = (v: unknown): boolean => typeof v === "string" && REQUEST_ID.test(v);
 const hash = (s: string): string => toHex(sha256(new TextEncoder().encode(s)));
 
-/** Mağaza kanıtı (sahte mağaza): testkit `contract/fake-store.ts` ile aynı biçim. */
+/** Store proof (fake store): same format as testkit `contract/fake-store.ts`. */
 interface StoreTx {
   txId: string;
   productId: string;
@@ -255,16 +255,16 @@ export class FakeWorld {
   private readonly requests = new Map<string, RequestRec>();
   private readonly friends = new Map<string, Map<string, { via: "qr" | "code"; status: "active"; at: number }>>();
   private readonly blocks = new Map<string, number>();
-  /** Hesap silme istekleri (uid basina tek bekleyen): pencere 30 gun (`DELETION_GRACE`). */
+  /** Account deletion requests (one pending per uid): window of 30 days (`DELETION_GRACE`). */
   private readonly deletions = new Map<string, { requestId: string; executeAfter: number; state: "requested" | "cancelled" }>();
   private readonly exportFiles = new Map<string, Uint8Array>();
   private readonly reactions = new Map<string, ReactionRec>();
   private readonly inbox = new Map<string, Map<string, { sticker: number; state: "new"; at: number }>>();
   private readonly plans = new Map<string, PlanRec>();
   private readonly showcase = new Map<string, ShowcaseRec>();
-  /** Vitrin inceleme kuyruğu (`showcase_<id>`): `open` | `decided`. */
+  /** Showcase review queue (`showcase_<id>`): `open` | `decided`. */
   private readonly showcaseQueue = new Map<string, "open" | "decided">();
-  /** Plan inceleme kuyruğu (`plan_<id>`): `open` | `decided`. */
+  /** Blueprint review queue (`plan_<id>`): `open` | `decided`. */
   private readonly planQueue = new Map<string, "open" | "decided">();
   private readonly visits: { visitor: string; host: string; snapshotVer: number }[] = [];
   private readonly reports: { id: string; reporter: string; targetType: string; targetId: string; category: string }[] = [];
@@ -276,12 +276,12 @@ export class FakeWorld {
   private get mode(): AudienceMode {
     return this.o.audienceMode ?? "mixed";
   }
-  /** Gecerli bant: `kids` kipinde beyan edilen bant yok sayilir (ADR 0010). */
+  /** Effective band: in `kids` mode the declared band is ignored (ADR 0010). */
   private bandOf(p: PlayerRec): AgeBandWire {
     return effectiveBand(this.mode, p.ageBand);
   }
 
-  // ---- zaman ve kimlik ------------------------------------------------------------------------------------------
+  // ---- time and identity ------------------------------------------------------------------------------------------
 
   now(): number {
     return this.clockMs;
@@ -290,11 +290,11 @@ export class FakeWorld {
     this.clockMs += ms;
   }
   private random(bytes: number): string {
-    // Tekrarlanabilir, tahmin edilemez-benzeri: sayaç + saat özeti (test sahtesi; gizlilik amacı yok).
+    // Repeatable, unpredictable-looking: counter + clock digest (test fake; no privacy purpose).
     return hash(`fake-${++this.idN}-${this.clockMs}`).slice(0, bytes * 2);
   }
 
-  // ---- ortak denetimler -----------------------------------------------------------------------------------------
+  // ---- shared checks -----------------------------------------------------------------------------------------
 
   private ensureAccount(uid: string): string[] {
     let a = this.accounts.get(uid);
@@ -352,12 +352,12 @@ export class FakeWorld {
   private blocked(a: string, b: string): boolean {
     return this.blocks.has(`${a}>${b}`) || this.blocks.has(`${b}>${a}`);
   }
-  /** Bu profilin arkadaslik onayini kim verir (`consentModeFor`): 13 alti ve esik alti 13-17 icin dogrulanmis ebeveyn. */
+  /** Who grants this profile's friendship consent (`consentModeFor`): a verified parent for under-13s and for 13-17s below the threshold. */
   private needsParent(p: PlayerRec): boolean {
     return consentModeFor(this.bandOf(p), p.country) === "parent";
   }
 
-  // ---- hesap ----------------------------------------------------------------------------------------------------
+  // ---- account ----------------------------------------------------------------------------------------------------
 
   private checkProfileFields(p: { ageBand: string; nick: { adjId: string; nounId: string }; emblem: readonly number[]; country?: string | undefined; nickText?: string | undefined }): R<void> {
     if (!AGE_BANDS.includes(p.ageBand)) return fail("bad_age_band");
@@ -367,7 +367,7 @@ export class FakeWorld {
     if (p.country !== undefined && !/^[A-Z]{2}$/.test(p.country)) return fail("bad_country");
     if (p.nickText !== undefined) {
       if (nickModeFor(effectiveBand(this.mode, p.ageBand as AgeBandWire)) !== "free") return fail("nick_text_not_allowed");
-      // Sunucu `checkNameServer` ile ayni cekirdek suzgec (ek liste yok).
+      // Same core filter as the server's `checkNameServer` (no extra list).
       if (!nameFilter.checkText(p.nickText, nameFilter.filterLists(this.o.content), { maxGraphemes: nameFilter.NAME_MAX_GRAPHEMES }).ok) return fail("bad_nick_text");
     }
     return ok(undefined);
@@ -437,15 +437,15 @@ export class FakeWorld {
     return ok(claims);
   }
 
-  /** Belirteç yenilendikten sonra sunucunun gördüğü aktif profil (özel talepler). */
+  /** The active profile the server sees after the token is refreshed (custom claims). */
   activeProfile(uid: string): string | null {
     return this.active.get(uid)?.pid ?? null;
   }
 
   /**
-   * Test kancası: onay sağlayıcısı (VPC) webhook'u (gerçekte HMAC imzalı HTTP; `consentWebhook`). Sunucu `consentGrant` ile
-   * AYNI kurallar: oturum kimliği verilirse bekleyen oturumla eşleşmeli; `denied` -> `none` (verilmiş onay bozulmaz);
-   * `approved` -> `granted`, doğrulanmış kapsam eklenir.
+   * Test hook: the consent provider (VPC) webhook (really an HMAC-signed HTTP call; `consentWebhook`). The SAME rules as the
+   * server's `consentGrant`: if a session ID is given it must match the pending session; `denied` -> `none` (granted consent
+   * is not broken); `approved` -> `granted`, and the verified scope is added.
    */
   grantConsent(uid: string, pid: string, features: Partial<ConsentFeaturesWire>, opts: { adultVerified?: boolean; sessionId?: string; outcome?: "approved" | "denied" } = {}): R<void> {
     const p = this.players.get(pid);
@@ -473,7 +473,7 @@ export class FakeWorld {
     return ok(undefined);
   }
 
-  /** Test: yetişkin profili doğrulanmış sayar (gerçek akışta doğrulama sağlayıcısı, 1.6). */
+  /** Test: counts an adult profile as verified (in the real flow, the verification provider, 1.6). */
   markAdultVerified(pid: string): void {
     const p = this.players.get(pid);
     if (p && p.declaredBand === "adult") p.adultVerified = true;
@@ -485,7 +485,7 @@ export class FakeWorld {
     const parsed = ConsentGetRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
     if (parsed.data.playerId !== me.value.id) return fail("not_owner");
-    // Bekleyen VPC oturumunu sağlayıcıya sor (sunucu `consentReconcile` ile aynı).
+    // Ask the provider about the pending VPC session (same as the server's `consentReconcile`).
     const key = `${c.uid}/${me.value.id}`;
     const vpc = this.consentExtra.get(key)?.vpc;
     if (vpc) {
@@ -502,7 +502,7 @@ export class FakeWorld {
     return f.friendsVisit === true || (f.receiveStickers !== true && f.publishPlans !== true);
   }
 
-  /** Sunucu `consentRequest` ile aynı: kimin onay vereceği bant + ülke eşiğiyle belirlenir; VPC oturumu sahte. */
+  /** Same as the server's `consentRequest`: who grants consent is decided by band + country threshold; the VPC session is fake. */
   consentRequest(c: FakeCaller, raw: unknown): R<{ state: ConsentRecordWire["state"]; session?: ConsentSessionWire }> {
     const me = this.requireProfile(c);
     if (!me.ok) return me;
@@ -537,7 +537,7 @@ export class FakeWorld {
     if (extra?.vpc && extra.vpc.expiresAt > now && (cur?.state === "pending_verification" || cur?.state === "granted")) {
       return ok({ state: cur.state, session: { id: extra.vpc.id, expiresAt: extra.vpc.expiresAt, url: null } });
     }
-    // Sahte ebeveyn doğrulaması senaryosu (`EmulatorVpcProvider` ile aynı): ebeveyn e-postası önekiyle seçilir.
+    // Fake parent verification scenario (same as `EmulatorVpcProvider`): selected by the parent email prefix.
     const contact = (parsed.data.parentContact ?? "").toLowerCase();
     const scenario = contact.startsWith("approve") ? "approve" : contact.startsWith("deny") ? "deny" : contact.startsWith("expire") ? "expire" : "manual";
     const vpc = { id: `vpc_f${++this.vpcN}`, expiresAt: now + 7 * 86_400_000, scenario, requested: cur?.state === "granted" ? Object.fromEntries(extraScopes.map((k) => [k, true])) : { ...requested } } as const;
@@ -586,13 +586,13 @@ export class FakeWorld {
     const prev = this.consents.get(`${c.uid}/${parsed.data.playerId}`);
     this.consents.set(`${c.uid}/${parsed.data.playerId}`, { state: "revoked", features: { ...FakeWorld.NO }, policyVersion: prev?.policyVersion ?? "0", method: prev?.method ?? "none", at: this.clockMs });
     this.consentExtra.delete(`${c.uid}/${parsed.data.playerId}`);
-    // Onay geri cekilince bekleyen arkadaslik istekleri sessizce duser; acik ebeveyn kodlari kullanilamaz olur.
+    // When consent is withdrawn, pending friendship requests drop silently; open parent codes become unusable.
     for (const r of this.requests.values()) if ((r.from === parsed.data.playerId || r.to === parsed.data.playerId) && r.state === "pending_parent") r.state = "declined";
     for (const code of this.codes.values()) if (code.playerId === parsed.data.playerId) code.used = true;
     return ok({ ok: true });
   }
 
-  /** Sunucu `moderationCheck` ile aynı tel sözleşmesi (`ModerationCheckRequest` -> `{status, category}`). */
+  /** Same wire contract as the server's `moderationCheck` (`ModerationCheckRequest` -> `{status, category}`). */
   moderationCheck(c: FakeCaller, raw: unknown): R<{ status: "approved" | "rejected" | "pending"; category: string | null }> {
     if (!c.appCheck) return fail("app_check_required");
     const parsed = ModerationCheckRequest.safeParse(raw);
@@ -601,7 +601,7 @@ export class FakeWorld {
     return ok(v.ok ? { status: "approved", category: null } : { status: "rejected", category: (v.category ?? v.code).slice(0, 32) });
   }
 
-  // ---- arkadaşlık -----------------------------------------------------------------------------------------------
+  // ---- friendship -----------------------------------------------------------------------------------------------
 
   private friendCap(pid: string, p: PlayerRec): R<void> {
     const cap = this.bandOf(p) === "adult" ? FRIEND_CAP.adult : FRIEND_CAP.child;
@@ -611,7 +611,7 @@ export class FakeWorld {
     return ok(undefined);
   }
 
-  /** Yeniden deneme (aynı `requestId`) aynı sonucu verir; ikinci belge ve kota harcanmaz. */
+  /** A retry (same `requestId`) returns the same result; no second document and no quota is spent. */
   async pairingCreate(c: FakeCaller, raw: unknown): Promise<R<{ pairingId: string; token: string; expiresAt: number }>> {
     const me = this.eligible(c);
     if (!me.ok) return me;
@@ -629,7 +629,7 @@ export class FakeWorld {
     });
   }
 
-  /** 13 altı izleyiciye yetişkinin serbest takma adı (`nickText`) gönderilmez. */
+  /** An adult's free nickname (`nickText`) is not sent to an under-13 viewer. */
   private cardFor(card: ProfileCardWire, viewer: AgeBandWire): ProfileCardWire {
     const { nickText, ...rest } = card;
     return nickText && viewer !== "under_13" ? { ...rest, nickText } : rest;
@@ -702,7 +702,7 @@ export class FakeWorld {
     if (!parsed.success) return fail("bad_request");
     const viewer = this.bandOf(me.value.p);
     return this.idempotent(c.uid, parsed.data.requestId, () => {
-      // Hatalı deneme sınırı: saatte 5 (yanlış kodlar da sayılır).
+      // Failed attempt limit: 5 per hour (wrong codes count too).
       const rl = this.rate("parentCodeAttempt", me.value.id);
       if (!rl.ok) return rl;
       const h = hash(parsed.data.code.trim().toUpperCase());
@@ -722,7 +722,7 @@ export class FakeWorld {
     });
   }
 
-  /** Sunucu `friendResolve` ile ayni: HER arkadaslik tek tek; ebeveyn izni gereken tarafta dogrulanmis ebeveyn onayi (`parent_approval_required`). */
+  /** Same as the server's `friendResolve`: EACH friendship individually; verified parental approval on the side that needs parental permission (`parent_approval_required`). */
   friendResolve(c: FakeCaller, raw: unknown): R<{ state: FriendRequestState }> {
     if (!c.appCheck) return fail("app_check_required");
     const parsed = FriendResolveRequest.safeParse(raw);
@@ -825,7 +825,7 @@ export class FakeWorld {
     return ok(undefined);
   }
 
-  // ---- veri haklari (docs/33 s3.12) -----------------------------------------------------------------------------------
+  // ---- data rights (docs/33 s3.12) -----------------------------------------------------------------------------------
 
   private counts(pid: string): DataSummaryResponse["counts"] {
     return {
@@ -853,7 +853,7 @@ export class FakeWorld {
     });
   }
 
-  /** Sahte indirme paketi (gercek sunucu zip yazar; istemci icerigi yorumlamaz). Yol gercek sunucuyla ayni bicimde. */
+  /** Fake download bundle (the real server writes a zip; the client does not interpret the content). The path has the same format as the real server. */
   async exportData(c: FakeCaller, raw: unknown): Promise<R<{ path: string; bytes: number }>> {
     const me = this.requireProfile(c);
     if (!me.ok) return me;
@@ -869,12 +869,12 @@ export class FakeWorld {
     });
   }
 
-  /** Depolama okumasi (sahte): indirme paketi. */
+  /** Storage read (fake): the download bundle. */
   exportBytes(path: string): Uint8Array | null {
     return this.exportFiles.get(path)?.slice() ?? null;
   }
 
-  /** Hesap belgesi okumasi (sahibi okur): silme durumu. */
+  /** Account document read (the owner reads it): deletion status. */
   accountDoc(uid: string): { profiles: string[]; deletion: { state: "none" | "requested"; requestId: string | null } } {
     const d = this.deletions.get(uid);
     return { profiles: [...(this.accounts.get(uid) ?? [])], deletion: d?.state === "requested" ? { state: "requested", requestId: d.requestId } : { state: "none", requestId: null } };
@@ -884,7 +884,7 @@ export class FakeWorld {
     return d && d.requestId === requestId ? { uid, state: d.state, executeAfter: d.executeAfter } : null;
   }
 
-  /** Sunucu `accountDelete` ile ayni: bekleyen silme varsa AYNI istek doner (pencere uzamaz); tum profiller gizlenir. */
+  /** Same as the server's `accountDelete`: if a deletion is pending the SAME request is returned (the window is not extended); all profiles are hidden. */
   accountDelete(c: FakeCaller, raw: unknown): R<{ requestId: string; executeAfter: number }> {
     if (!c.appCheck) return fail("app_check_required");
     const parsed = AccountDeleteRequest.safeParse(raw);
@@ -933,7 +933,7 @@ export class FakeWorld {
     this.friends.get(friendId)?.delete(me.value.id);
     if (block) {
       this.blocks.set(`${me.value.id}>${friendId}`, this.clockMs);
-      // Engellenen profilin bırakılmış çıkartmaları silinir.
+      // Stickers left by the blocked profile are deleted.
       for (const [id, r] of this.reactions) if (r.to === me.value.id && r.from === friendId) this.dropReaction(id);
     }
     return ok(undefined);
@@ -945,7 +945,7 @@ export class FakeWorld {
     return this.friendRemove(c, { friendId: parsed.data.friendId, block: true });
   }
 
-  // ---- ziyaret ve çıkartma --------------------------------------------------------------------------------------
+  // ---- visits and stickers --------------------------------------------------------------------------------------
 
   async visitRecord(c: FakeCaller, raw: unknown): Promise<R<Record<string, never>>> {
     const me = this.requireProfile(c);
@@ -969,8 +969,8 @@ export class FakeWorld {
     if (input.sticker >= STICKERS) return fail("bad_sticker");
     if (!this.hasConsent(c.uid, me.value.id, "friendsVisit")) return fail("consent_required");
     return this.idempotent(c.uid, input.requestId, () => {
-      // Sunucu kuralları (`onReactionCreated`): arkadaşlık + engel + ev sahibi onayı + günlük kota. `reactions` istemciden
-      // doğrudan yazılamaz; tek yol bu çağrılabilir işlem.
+      // Server rules (`onReactionCreated`): friendship + block + host consent + daily quota. `reactions` cannot be written
+      // directly by the client; this callable is the only path.
       if (!this.isActiveFriend(input.hostId, me.value.id) || this.blocked(input.hostId, me.value.id)) return fail("rejected");
       const host = this.players.get(input.hostId);
       if (!host || host.deleted || !this.hasConsent(host.ownerUid, input.hostId, "receiveStickers")) return fail("rejected");
@@ -980,7 +980,7 @@ export class FakeWorld {
       let box = this.inbox.get(input.hostId);
       if (!box) this.inbox.set(input.hostId, (box = new Map()));
       box.set(id, { sticker: input.sticker, state: "new", at: this.clockMs });
-      // Ada başına saklanan çıkartma 40: dolunca en eski düşer.
+      // 40 stickers are kept per island: when full, the oldest drops.
       if (box.size > 40) {
         const oldest = [...box.keys()].find((k) => k !== id);
         if (oldest) this.dropReaction(oldest);
@@ -1013,26 +1013,26 @@ export class FakeWorld {
     if (!parsed.success) return fail("bad_request");
     return this.idempotent(c.uid, parsed.data.requestId, () => {
       const id = this.random(10);
-      // Hız sınırı aşılırsa şikâyet sessizce yok sayılır (belge kalır, işlenmez); istemci başarı görür.
+      // If the rate limit is exceeded the report is silently ignored (the document stays, unprocessed); the client sees success.
       if (this.rate("report", me.value.id).ok) this.reports.push({ id, reporter: me.value.id, targetType: parsed.data.targetType, targetId: parsed.data.targetId, category: parsed.data.category });
       return ok({ id });
     });
   }
 
 
-  // ---- plan yayını (docs/30 §3.9, B4) ---------------------------------------------------------------------------
+  // ---- Blueprint publishing (docs/30 §3.9, B4) ---------------------------------------------------------------------------
 
   /**
-   * Storage yazımı + `planPublish` tetikleyicisi (eşzamanlı): önce Storage KURALLARI (sahip + `publishPlans` onayı + boyut + tür +
-   * dosya adı + kitle üst verisi; `public` yalnızca `ab=adult` talebi), sonra sunucu doğrulaması. Kural reddi `rules` hatasıdır
-   * (istemci `PortError("unauthorized")` görür); sunucu reddi belgeye `rejected` olarak yazılır (istemci `planList` ile okur).
+   * Storage write + `planPublish` trigger (synchronous): first the Storage RULES (owner + `publishPlans` consent + size + type +
+   * file name + audience metadata; `public` only with the `ab=adult` claim), then server validation. A rules rejection is a `rules` error
+   * (the client sees `PortError("unauthorized")`); a server rejection is written to the document as `rejected` (the client reads it via `planList`).
    */
   planUploaded(c: FakeCaller, path: string, bytes: Uint8Array, meta: { contentType?: string; audience?: string; category?: string }): R<{ planId: string; status: PlanRec["status"] }> {
     const m = /^plans-incoming\/([^/]+)\/([^/]+)\.minikplan$/.exec(path);
     if (!m) return fail("rules");
     const pid = m[1]!;
     const planId = m[2]!;
-    // -- Storage kuralları --
+    // -- Storage rules --
     const act = this.active.get(c.uid);
     const owner = this.ownsPlayer(c.uid, pid);
     if (!owner || act?.pid !== pid || !this.hasConsent(c.uid, pid, "publishPlans")) return fail("rules");
@@ -1041,7 +1041,7 @@ export class FakeWorld {
     if (audience !== "friends" && audience !== "public") return fail("rules");
     if (audience === "public" && act.ab !== "adult") return fail("rules");
 
-    // -- Tetikleyici (sunucu otoriter) --
+    // -- Trigger (server authoritative) --
     const existing = this.plans.get(planId);
     if (existing && existing.ownerId !== pid) return fail("plan_id_taken");
     if (existing && existing.status !== "rejected") return ok({ planId, status: existing.status });
@@ -1106,7 +1106,7 @@ export class FakeWorld {
     return ok(undefined);
   }
 
-  /** Sunucu `moderationDecide` (plan ve vitrin kalemleri): moderatör talebi + App Check; karar kuyruktaki öğeyi günceller. */
+  /** Server `moderationDecide` (Blueprint and showcase items): moderator claim + App Check; the decision updates the queued item. */
   moderationDecide(c: FakeCaller, raw: unknown): R<{ status: "approved" | "rejected" | "hidden" }> {
     if (!c.appCheck) return fail("app_check_required");
     if (!c.moderator) return fail("moderator_required");
@@ -1131,13 +1131,13 @@ export class FakeWorld {
     return ok({ status });
   }
 
-  /** Gözlem (test): yayın dosyası yalnızca onaylı planda vardır (Storage `plans/{id}/plan.minikplan`). */
+  /** Observation (test): the published file exists only for an approved Blueprint (Storage `plans/{id}/plan.minikplan`). */
   publishedPlanBytes(planId: string): Uint8Array | null {
     const d = this.plans.get(planId);
     return d && d.status === "approved" ? (d.bytes ?? null) : null;
   }
 
-  // ---- haftalık tema vitrini, Keşfet, küratörlük (B5, ADR 0010) ---------------------------------------------------
+  // ---- weekly theme showcase, Explore, curation (B5, ADR 0010) ---------------------------------------------------
 
   private removeShowcase(id: string): void {
     this.showcase.delete(id);
@@ -1152,8 +1152,8 @@ export class FakeWorld {
   }
 
   /**
-   * Vitrin fotoğrafı: Storage KURALLARI (sahip + `publishPlans` + 192 KB + `image/jpeg` + ad + kitle üst verisi) sonra tetikleyici
-   * (`showcasePhotoPublish`): hesap yaşı, `public` yalnız doğrulanmış yetişkin, hız sınırı, hafta sınırı, biçim/üst veri; karar HER ZAMAN insan.
+   * Showcase photo: Storage RULES (owner + `publishPlans` + 192 KB + `image/jpeg` + name + audience metadata), then the trigger
+   * (`showcasePhotoPublish`): account age, `public` for verified adults only, rate limit, weekly limit, format/metadata; the decision is ALWAYS human.
    */
   showcasePhotoUploaded(c: FakeCaller, path: string, bytes: Uint8Array, meta: { contentType?: string; audience?: string }): R<{ entryId: string; status: ShowcaseRec["status"] }> {
     const m = /^showcase-incoming\/([^/]+)\/([^/]+)\.jpg$/.exec(path);
@@ -1217,7 +1217,7 @@ export class FakeWorld {
     });
   }
 
-  /** Kitle kararı (sunucu `canSee`): sahibi her zaman; onaylı + engel yok + (arkadaş | public+yetişkin | küratörlü). */
+  /** Audience decision (server `canSee`): the owner always; otherwise approved + not blocked + (friend | public+adult | curated). */
   private canSeeShowcase(viewer: { id: string; band: AgeBandWire }, e: ShowcaseRec): boolean {
     if (e.ownerId === viewer.id) return true;
     if (e.status !== "approved") return false;
@@ -1242,10 +1242,10 @@ export class FakeWorld {
     const viewer = { id: me.value.id, band: this.bandOf(me.value.p) };
     const items: ShowcaseItemWire[] = [];
     for (const [entryId, e] of this.showcase) {
-      // Süresi (hafta sonu + 52 hafta) dolan öğe temizlik işi henüz silmemiş olsa da görünmez.
+      // An expired item (end of week + 52 weeks) is invisible even if the cleanup job has not deleted it yet.
       if (e.expireAt <= this.clockMs) continue;
       if (scope === "week" ? e.week !== week : scope === "archive" ? e.week >= week : false) continue;
-      // Herkese açık / küratörlü sorgular arşivde yalnız son `ARCHIVE_WEEKS` hafta (arkadaş öğeleri tümü).
+      // Public / curated queries cover only the last `ARCHIVE_WEEKS` weeks of the archive (friend items: all of them).
       const own = e.ownerId === me.value.id;
       if (scope === "archive" && !own && !this.isActiveFriend(me.value.id, e.ownerId) && e.week < week - ARCHIVE_WEEKS) continue;
       if (scope === "archive" && e.status !== "approved") continue;
@@ -1360,7 +1360,7 @@ export class FakeWorld {
     if (curated && rec.audience !== "public") return fail("not_public");
     if (curated) {
       const owner = this.players.get(rec.ownerId);
-      // Küratörlük beyan edilen banda bakar (`kids` kipinde de çalışır; sunucu `owner.ageBand`).
+      // Curation looks at the declared band (works in `kids` mode too; server `owner.ageBand`).
       if (!owner || owner.deleted || owner.declaredBand !== "adult") return fail("not_public");
     }
     rec.curated = curated;
@@ -1369,7 +1369,7 @@ export class FakeWorld {
     return ok({ curated, kidSafe });
   }
 
-  /** Plan dosyası okuması (Storage kuralı `plans/{id}/plan.minikplan`): sahip; ya da onaylı + (arkadaş | public+yetişkin | küratörlü). */
+  /** Blueprint file read (Storage rule `plans/{id}/plan.minikplan`): the owner; or approved + (friend | public+adult | curated). */
   planDownload(c: FakeCaller, planId: string): R<Uint8Array> {
     const me = this.requireProfile(c);
     if (!me.ok) return fail("rules");
@@ -1386,7 +1386,7 @@ export class FakeWorld {
     return friend || friendPublic || publicOk || curatedOk ? ok(d.bytes) : fail("rules");
   }
 
-  /** Vitrin fotoğrafı okuması (Storage kuralı `showcase/{id}/photo.jpg`): moderatör, sahip; ya da onaylı + kitle. */
+  /** Showcase photo read (Storage rule `showcase/{id}/photo.jpg`): moderator, owner; or approved + audience. */
   showcasePhotoDownload(c: FakeCaller, entryId: string): R<Uint8Array> {
     const e = this.showcase.get(entryId);
     if (!e?.bytes) return fail("rules");
@@ -1397,7 +1397,7 @@ export class FakeWorld {
     return e.status === "approved" && this.canSeeShowcase({ id: me.value.id, band: this.bandOf(me.value.p) }, e) && this.hasConsent(c.uid, me.value.id, "friendsVisit") ? ok(e.bytes) : fail("rules");
   }
 
-  // ---- satın alma -----------------------------------------------------------------------------------------------
+  // ---- purchases -----------------------------------------------------------------------------------------------
 
   private catalog(productId: string): { kind: "pearls"; amount: number } | { kind: "entitlement" } | undefined {
     if (!/^iap\.[a-z0-9]+\.[a-z0-9_]+_[0-9]{2}$/.test(productId)) return undefined;
@@ -1413,7 +1413,7 @@ export class FakeWorld {
     return w;
   }
 
-  /** İstemcinin okuduğu cüzdan yansıması (`players/{p}/private/wallet`). */
+  /** Wallet mirror the client reads (`players/{p}/private/wallet`). */
   walletOf(pid: string): { pearls: number; entitlements: string[] } {
     const w = this.wallets.get(pid);
     return { pearls: w?.pearls ?? 0, entitlements: [...(w?.products ?? [])].filter(([, s]) => s === "owned").map(([k]) => k).sort() };
@@ -1466,7 +1466,7 @@ export class FakeWorld {
     return ok({ status: "delivered", productId: tx.productId, pearls: null, balance: null });
   }
 
-  /** İade/iptal: yetki düşer; İnci bakiyesi 0'ın altına inmez (docs/42 §3.5.4). */
+  /** Refund/cancellation: the entitlement drops; the Pearls balance never goes below 0 (docs/42 §3.5.4). */
   private applyRefund(key: string): void {
     const rec = this.purchases.get(key);
     if (!rec || rec.refunded) return;
@@ -1476,7 +1476,7 @@ export class FakeWorld {
     else if (w.products.has(rec.productId)) w.products.set(rec.productId, "refunded");
   }
 
-  // ---- gözlem (test) --------------------------------------------------------------------------------------------
+  // ---- observation (test) --------------------------------------------------------------------------------------------
 
   friendsOf(pid: string): { id: string; status: string }[] {
     return [...(this.friends.get(pid) ?? [])].map(([id, f]) => ({ id, status: f.status })).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -1499,7 +1499,7 @@ export class FakeWorld {
     return this.reports.filter((r) => r.reporter === reporter).length;
   }
 
-  // ---- gönderim -------------------------------------------------------------------------------------------------
+  // ---- dispatch -------------------------------------------------------------------------------------------------
 
   async call(c: FakeCaller, name: string, raw: unknown): Promise<WireOutcome> {
     const res = await this.dispatch(c, name, raw);

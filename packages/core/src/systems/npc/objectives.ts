@@ -6,9 +6,9 @@ import { idIndex } from "../../shared/id-table";
 import { balanceOf, buildingOf, evalCondition, isPearl, islandLevel, recipeAvailable, recipeIsFree, SIKKE } from "./model";
 
 /**
- * İstek ve öykü adımı değerlendirme (docs/20 §3.5–3.6). `state` hedefleri adanın o anki
- * durumundan ölçülür (geriye dönük adil, docs/27 §1-7); `event` hedeflerinin sayacı isteğin
- * `progress` dizisindedir ve görev tepki kurallarıyla beslenir (docs/46 §3.5).
+ * Request and story step evaluation (docs/20 §3.5–3.6). `state` objectives are measured from the island's
+ * current state (retroactively fair, docs/27 §1-7); the counter of `event` objectives is in the request's
+ * `progress` array and is fed by the quest reaction rules (docs/46 §3.5).
  */
 
 type Near = NpcRequest["near"];
@@ -20,7 +20,7 @@ export interface Requirement {
   near?: Near | undefined;
 }
 
-/** Durum modunda ölçülebilen hedef tipleri; içerik doğrulaması da bunu kullanır. */
+/** Objective types measurable in state mode; content validation uses this too. */
 export const STATE_OBJECTIVES: ReadonlySet<Objective["type"]> = new Set(["place", "build", "upgrade", "research", "unlock_parcel"]);
 
 const cheb = (a: readonly [number, number], b: readonly [number, number]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
@@ -29,7 +29,7 @@ function nearFilter(root: SaveRoot, content: ContentLookup, near: Near, homeId: 
   if (!near) return null;
   const island = root.islands[islandIx]!;
   if (near.kind === "shore") {
-    // Deniz = açılmamış parsel (arazi suyu docs/17 gelince eklenir).
+    // Sea = unopened parcel (terrain water is added once docs/17 lands).
     const open = new Set(island.parcels.map((p) => `${p.px},${p.pz}`));
     const sea = (cx: number, cz: number) => !open.has(`${Math.floor(cx / 8)},${Math.floor(cz / 8)}`);
     return (cells) => {
@@ -39,14 +39,14 @@ function nearFilter(root: SaveRoot, content: ContentLookup, near: Near, homeId: 
       return false;
     };
   }
-  // Ev yakını: bina adada değilse koşul gevşer (öykü adımı her zaman karşılanabilir kalsın).
+  // Near home: if the building is not on the island the condition is relaxed (so a story step always stays satisfiable).
   const home = buildingOf(root, homeId);
   const fp = home.uid === undefined ? undefined : islandFootprints(root, content, islandIx).find((f) => f.uid === home.uid);
   if (!fp) return null;
   return (cells) => cells.some((c) => fp.cells.some((h) => cheb(c, h) <= near.within));
 }
 
-/** Bir hedefin o anki ilerlemesi (sayaç değeri). */
+/** Current progress of an objective (counter value). */
 export function objectiveProgress(
   root: SaveRoot,
   content: ContentLookup,
@@ -91,7 +91,7 @@ export interface Unmet {
   give: string[];
 }
 
-/** Karşılanmamış hedef indeksleri ve eksik malzemeler; ikisi de boşsa gereksinim sağlanmıştır. */
+/** Unmet objective indices and missing materials; if both are empty the requirement is satisfied. */
 export function unmet(root: SaveRoot, content: ContentLookup, req: Requirement, opts: { homeId?: string | undefined; progress?: number[] | undefined; islandIx?: number }): Unmet {
   const out: Unmet = { objectives: [], give: [] };
   (req.objectives ?? []).forEach((o, i) => {
@@ -118,8 +118,8 @@ function placeableAvailable(root: SaveRoot, content: ContentLookup, id: string):
 }
 
 /**
- * Karşılanabilirlik (docs/20 §3.5): istenen nesnenin tarifi oyuncuda (ya da herkese açık),
- * istenen malzeme adada toplanabilir (ham) ya da stokta. Kilitli bir şeyi isteyen istek üretilmez.
+ * Satisfiability (docs/20 §3.5): the player has the recipe for the requested object (or it is open to everyone),
+ * the requested material can be gathered on the island (raw) or is in stock. A request asking for something locked is never generated.
  */
 export function requestFeasible(root: SaveRoot, content: ContentLookup, req: NpcRequest, islandIx = 0): boolean {
   if (req.minAs !== undefined && islandLevel(root, islandIx) < req.minAs) return false;
@@ -142,15 +142,15 @@ export function requestFeasible(root: SaveRoot, content: ContentLookup, req: Npc
   return true;
 }
 
-/** Tanımın o an karşılanabilir istekleri (içerik sırasıyla). */
+/** The definition's currently satisfiable requests (in content order). */
 export function feasibleRequests(root: SaveRoot, content: ContentLookup, def: Npc, islandIx = 0): NpcRequest[] {
   return (def.requests ?? []).filter((r) => requestFeasible(root, content, r, islandIx));
 }
 
-/** İstek ödülü taban, eğim ve ikinci derece terim (docs/20 §3.5, docs/24 §3.5); ekonomi simülatörü aynı sayıları kullanır. */
+/** Request reward base, slope and quadratic term (docs/20 §3.5, docs/24 §3.5); the economy simulator uses the same numbers. */
 export const REQUEST_COIN = { base: 40, slope: 12, quad: 4, quadFrom: 10 } as const;
 
-/** İstek Sikke ödülü (docs/20 §3.5): (40 + 12 x AS + 4 x max(0, AS - 10)^2) x çarpan, 5'e yuvarlanmış. */
+/** Request Coins reward (docs/20 §3.5): (40 + 12 x AS + 4 x max(0, AS - 10)^2) x multiplier, rounded to 5. */
 export function coinReward(as: number, mulPct = 100): number {
   const over = Math.max(0, as - REQUEST_COIN.quadFrom);
   const base = REQUEST_COIN.base + REQUEST_COIN.slope * as + REQUEST_COIN.quad * over * over;
@@ -158,9 +158,9 @@ export function coinReward(as: number, mulPct = 100): number {
 }
 
 /**
- * Ödül -> türetilmiş komut. Sahibi olan sistemin komutu üretilir (sistemler birbirini içe
- * aktarmaz). Herkese açık temel tarif ödül sayılmaz (zaten açık). NPC içeriği yalnızca
- * `NPC_REWARD_KINDS` türlerini kullanır (testkit içerik denetimi).
+ * Reward -> derived command. The owning system's command is produced (systems do not import
+ * each other). A basic recipe open to everyone does not count as a reward (it is already open). NPC content uses only
+ * the `NPC_REWARD_KINDS` types (testkit content check).
  */
 export const NPC_REWARD_KINDS: ReadonlySet<Reward["kind"]> = new Set(["currency", "material", "recipe"]);
 
@@ -178,7 +178,7 @@ export function rewardCommands(root: SaveRoot, content: ContentLookup, rewards: 
         if (!recipeIsFree(content, r.id) && !root.inventory.recipes.includes(idIndex(root, r.id))) out.push({ type: "inventory.grantRecipe", payload: { id: r.id } });
         break;
       default:
-        // Sahibi henüz yazılmamış ödül türü (eşya, CP, kozmetik...): istek kilitlenmesin diye atlanır.
+        // Reward type whose owner is not written yet (item, CP, cosmetic...): skipped so the request does not get stuck.
         break;
     }
   }
@@ -189,7 +189,7 @@ export const coinCommand = (n: number, reason: string): Command => ({ type: "eco
 export const spendCommands = (give: readonly Amount[] | undefined, reason: string): Command[] =>
   (give ?? []).map((g) => ({ type: "economy.spend", payload: { id: g.id, n: g.n, reason } }));
 
-/** Öykü adımının kapısı: dostluk, bina seviyesi, tamamlanan istek, ek koşul. */
+/** Gate of a story step: friendship, building level, completed requests, extra condition. */
 export function storyGateOpen(root: SaveRoot, content: ContentLookup, def: Npc, step: NpcStoryStep, entry: { friendship: number; requestsDone: number }, islandIx = 0): boolean {
   const g = step.gate;
   if (g.friendship !== undefined && entry.friendship < g.friendship) return false;

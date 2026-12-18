@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Gelincik öbeği: ince eğik saplar, yarım kase kırmızı çiçekler, koyu göbekler.
+// Poppy clump: thin tilted stems, half-bowl red flowers, dark centers.
 export default defineRecipe({
   id: "deco.plant.poppy_bed_01",
   kitVer: 1,

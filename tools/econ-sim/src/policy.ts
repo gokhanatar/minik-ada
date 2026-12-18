@@ -42,10 +42,10 @@ import { copyCp, creationCp, requestSikke } from "./formulas";
 import { avgYield, cap, charges, ilhamCap, lvl, UNIT_ILHAM, UNIT_SIKKE, unitOfMat, type SimState } from "./state";
 
 /**
- * Karar veren bot (docs/24 §3.12 "politika"). Her adımda açık hedefleri listeler, puanlar
- * (politika ağırlığı x değer / (süre + edinme süresi)) ve ya en iyi karşılanabilir hedefi
- * yapar ya da en iyi hedef için eksik birimi edinir (toplama, zanaat, istek...). Edinme
- * adımlarında geçen süre "engellenmiş süre" olarak eksik birime yazılır (darboğaz, A6).
+ * Decision-making bot (docs/24 §3.12 "policy"). At each step it lists the open goals, scores them
+ * (policy weight x value / (duration + acquisition time)) and either does the best affordable goal
+ * or acquires the missing unit for the best goal (gathering, crafting, requests...). Time spent in
+ * acquisition steps is charged to the missing unit as "blocked time" (bottleneck, A6).
  */
 
 export type GoalKind = "build" | "parcel" | "kt" | "research" | "buyPlace" | "learn" | "place" | "copy" | "creation" | "photo" | "discovery" | "request" | "minigame" | "museum" | "paid" | "eventNode";
@@ -75,7 +75,7 @@ interface Est {
 
 const ECON = new Set(["atolye", "depo", "kafe", "kutuphane", "koru", "iskele", "lab", "pazar", "usta"]);
 const NONE: Pairs = [];
-/** Refined malzemenin işleme tarifi (catalog sırasıyla aynı). */
+/** Processing recipe of a refined material (same as the catalog order). */
 const PROCESS_OF: Record<number, string> = { 6: "recipe.process.plank_01", 7: "recipe.process.brick_01", 8: "recipe.process.cloth_01", 9: "recipe.process.glass_01" };
 
 export function estimates(s: SimState): Est {
@@ -108,7 +108,7 @@ export function estimates(s: SimState): Est {
 
 const unitSec = (est: Est, m: number): number => (m < 6 ? est.raw[m]! : est.ref[m - 6]!);
 
-/** Eksiklerin edinme süresi ve en büyük eksik birim. Tavan maliyeti aşıyorsa Infinity. */
+/** Acquisition time of the shortfalls and the largest missing unit. Infinity if the cost exceeds the cap. */
 export function acquisition(s: SimState, g: Goal, est: Est): void {
   let total = 0;
   let worst = -1;
@@ -154,7 +154,7 @@ export function acquisition(s: SimState, g: Goal, est: Est): void {
   g.unit = worst;
 }
 
-/** Açık hedefler (docs/24 §3.13 "en ucuz açık hedef" ölçütü de buradan). */
+/** Open goals (the docs/24 §3.13 "cheapest open goal" metric comes from here too). */
 export function enumerateGoals(s: SimState): Goal[] {
   const out: Goal[] = [];
   const p = s.policy;
@@ -167,23 +167,23 @@ export function enumerateGoals(s: SimState): Goal[] {
     out.push({ kind, ref, sikke, ilham, mats, value, time, w: weight, unlock, acq: 0, unit: -1, score: 0 });
   };
 
-  // Sıradaki parsel bir kilometre taşıysa ve Usta Kulübesi yetmiyorsa, oyuncu engeli görür (KT kartı "Usta Kulübesi gerekli") ve onu kurar/yükseltir.
+  // If the next parcel is a milestone and the Master's Hut is not enough, the player sees the blocker (KT card "Master's Hut required") and builds/upgrades it.
   const np = nextParcel(s);
   const ktRow = np.row?.kt && s.parcels < s.parcelCap && !s.ktDone[np.row.kt - 1] ? s.cfg.milestones[np.row.kt - 1]! : undefined;
   const ustaBlock = ktRow !== undefined && lvl(s, "usta") < ktRow.ustaLevel;
-  // Binalar ve yükseltmeler.
+  // Buildings and upgrades.
   for (const b of cat.buildings) {
     const L = s.bld[b.ix]! + 1;
     const lv = b.levels[L - 1];
     if (!lv || s.vIx < b.vIx || s.vIx < lv.since || s.as < lv.as) continue;
     if (lv.tier > 0 && s.maxTier < lv.tier) continue;
     let econ = ECON.has(b.id) ? 1.5 : 1;
-    // Stok tavana dayanmışsa Depo öncelik kazanır (docs/23 §3.4: dolu depoda toplama yok).
+    // If stock has hit the cap, the Storehouse gets priority (docs/23 §3.4: no gathering with full storage).
     if (b.id === "depo" && s.mats.some((v, m) => v >= cap(s, m) * 0.9)) econ += 2.5;
     const block = ustaBlock && b.id === "usta" && L <= ktRow!.ustaLevel ? s.cfg.policy.ustaBoost : 0;
     add("build", b.ix, lv.sikke, 0, lv.mats, lv.cp + ub * econ + block, L === 1 ? T.build : T.upgrade, L === 1 ? w.build : w.upgrade, true);
   }
-  // Parsel ve kilometre taşı (docs/09 §3.3, §3.7).
+  // Parcels and milestones (docs/09 §3.3, §3.7).
   if (np.row && s.parcels < s.parcelCap) {
     const kt = np.row.kt;
     if (kt && !s.ktDone[kt - 1]) {
@@ -196,7 +196,7 @@ export function enumerateGoals(s: SimState): Goal[] {
       add("parcel", np.n, np.price, 0, parcelCost(np.row), ub + 30 + (np.n < s.cfg.policy.parcelBoostN ? s.cfg.policy.parcelBoost : 0), T.parcel, w.parcel, true);
     }
   }
-  // Araştırma (docs/65 §3.1 ön koşullar).
+  // Research (docs/65 §3.1 prerequisites).
   const lib = lvl(s, "kutuphane");
   for (const r of cat.research) {
     if (s.research[r.ix] || r.tier > lib || s.as < r.minAs || s.vIx < r.vIx) continue;
@@ -207,14 +207,14 @@ export function enumerateGoals(s: SimState): Goal[] {
     if (r.tier >= 6 && s.maxTier < 6) gate += 60;
     add("research", r.ix, 0, r.cost, NONE, ub + r.decor.length * 10 + r.partTypes * 5 + gate, T.research, w.research, true);
   }
-  // Satın alınabilir katalog tarifleri: en ucuz birkaç tanesi.
+  // Purchasable catalog recipes: the cheapest few.
   let nb = 0;
   for (const d of s.buyable) {
     if (nb++ >= 10) break;
     const def = cat.decor[d]!;
     add("buyPlace", d, def.price + def.coin, 0, def.cost, def.cp + ub, T.buyRecipe + T.place, w.buyRecipe, true);
   }
-  // İstasyon tarifleri (ilk üretim).
+  // Station recipes (first production).
   for (const rc of cat.recipes) {
     if (!s.recipeUnlocked[rc.ix] || s.recipeLearned[rc.ix] || rc.kind === "process") continue;
     let value: number;
@@ -223,7 +223,7 @@ export function enumerateGoals(s: SimState): Goal[] {
     else value = ub * 0.5;
     add("learn", rc.ix, 0, rc.ilham, rc.inputs, value, T.craftBase + T.craftUnit + (rc.decor >= 0 ? T.place : 0), w.learn, true);
   }
-  // Bilinen ama konmamış dekorlar.
+  // Known but unplaced decor.
   let nk = 0;
   for (const d of s.knownUnplaced) {
     if (nk++ >= 24) break;
@@ -231,7 +231,7 @@ export function enumerateGoals(s: SimState): Goal[] {
     const ready = s.dReady[d]! > 0;
     add("place", d, ready ? 0 : def.coin, 0, ready ? NONE : def.cost, def.cp + 2, T.place, w.decor, false);
   }
-  // 2. ve 3. kopya.
+  // 2nd and 3rd copies.
   const copyW = w.copy * p.copyProb;
   if (copyW > 0) {
     let nc = 0;
@@ -244,7 +244,7 @@ export function enumerateGoals(s: SimState): Goal[] {
       add("copy", d.ix, d.coin, 0, d.cost, v, T.place, copyW, false);
     }
   }
-  // Yaratım (docs/24 §3.1).
+  // Creation (docs/24 §3.1).
   if (w.creation > 0 && s.as >= s.cfg.creation.fromAs && lvl(s, "atolye") >= 1) {
     const newT = Math.min(Math.max(0, s.partTypesAvail - s.partTypesUsed), 4);
     const parts = (p.creationParts[0] + p.creationParts[1]) / 2;
@@ -256,21 +256,21 @@ export function enumerateGoals(s: SimState): Goal[] {
     }
     add("creation", 0, 0, 0, NONE, v, (p.creationSec[0] + p.creationSec[1]) / 2, w.creation, false);
   }
-  // Fotoğraf görevi (AS kotası).
+  // Photo quest (AS quota).
   if (s.as >= s.cfg.photo.fromAs && s.photoQuotaUsed < s.cfg.cp.photo.quota) add("photo", 0, 0, 0, NONE, s.cfg.cp.photo.cp, s.cfg.photo.sec, w.photo, false);
-  // Keşifler.
+  // Discoveries.
   const [slo, shi] = s.cfg.discoveries.setupSec;
   for (const x of cat.disc) {
     if (s.discState[x.ix] !== 1 || !conditionMet(s, x.needsCondition)) continue;
     add("discovery", x.ix, 0, 0, NONE, x.cp + ub, (slo + shi) / 2, w.discovery, true);
   }
-  // Ziyaretçi istekleri.
+  // Visitor requests.
   for (let i = 0; i < s.reqQueue.length; i++) {
     const r = s.reqQueue[i]!;
     const quota = s.reqQuotaUsed < s.cfg.cp.request.quota ? s.cfg.cp.request.cp : 0;
     add("request", i, 0, 0, requestCost(s, r), quota + 8 + (r.event && s.event.active ? 5 : 0), s.cfg.requests.kinds[r.kind]!.sec, w.request, false);
   }
-  // Mini oyunlar (İlham şarjı harcar).
+  // Minigames (spend Inspiration charge).
   if (s.ilhamCharges > 0) {
     if (lvl(s, "iskele") >= 1 && s.as >= s.cfg.minigame.fishFromAs) {
       const v = (s.fishSpecies < s.cfg.pages.fish ? 10 : 0) + (Math.min(3, lvl(s, "hayvan")) > s.pets ? 8 : 0) + 3;
@@ -278,23 +278,23 @@ export function enumerateGoals(s: SimState): Goal[] {
     }
     if (lvl(s, "muzik") >= 1) add("minigame", 0, 0, 0, NONE, (s.records < 12 ? 10 : 0) + 3, s.cfg.minigame.sec, w.minigame, false);
   }
-  // Müze (1.1).
+  // Museum (1.1).
   if (lvl(s, "muze") >= 1 && s.museum < museumSlots(s) && museumItems(s) > s.museum) {
     add("museum", 0, 0, 0, NONE, Math.round(s.cfg.cp.museum.cp * s.cat.scale[s.cat.buildings[s.cat.bIx["muze"]!]!.vIx]!), 15, w.museum, false);
   }
-  // Ücretli paket hediye kopyaları (yalnızca ödeyen profil).
+  // Paid pack gift copies (paying profile only).
   if (s.profile.pays) {
     for (const d of cat.paidDecor) if (s.dReady[d]! > 0) {
       add("paid", d, 0, 0, NONE, 6, T.place, 1, false);
       break;
     }
   }
-  // Etkinlik noktaları (docs/28 §3.5).
+  // Event nodes (docs/28 §3.5).
   if (s.event.active && s.event.charges > 0 && s.event.shop < s.cfg.event.shopItems) add("eventNode", 0, 0, 0, NONE, 8, T.harvest * 3, 1, false);
   return out;
 }
 
-/** Edinilebilir (tavan/kaynak engeli olmayan) yeni tür hedefi var mı (A2/A15 tükenme tanımı). */
+/** Whether there is an acquirable (not blocked by cap/source) new-type goal (A2/A15 exhaustion definition). */
 export function hasReachableNewGoal(s: SimState): boolean {
   const est = estimates(s);
   for (const g of enumerateGoals(s)) {
@@ -351,10 +351,10 @@ function execute(s: SimState, g: Goal): number {
   }
 }
 
-/** Bir hamle yapar; süresini döndürür. */
+/** Makes one move; returns its duration. */
 export function step(s: SimState): number {
   const p = s.policy;
-  // Bedava ve kısa işler: ödül alma, öneri, etkinlik dükkânı, taşan stok satışı.
+  // Free and quick jobs: claiming rewards, suggestions, the event shop, selling overflow stock.
   if (p.quests) {
     const q = claimableQuests(s);
     if (q.length > 0) return claimQuest(s, q[0]!);
@@ -377,7 +377,7 @@ export function step(s: SimState): number {
     if (g.sikke > 0 && g.sikke < cheapestSikke) cheapestSikke = g.sikke;
     if (!bestAll || g.score > bestAll.score) bestAll = g;
   }
-  // Sürüm tavanındayken CP işe yaramaz: bot öğütmeyi (düşük CP'li hedef) bırakıp yeni şey açan en ucuz hedefe yönelir (açık projeyi izleyen çocuk).
+  // At the release cap CP is useless: the bot stops grinding (low-CP goals) and turns to the cheapest goal that unlocks something new (a child following the open project).
   if (bestAll && !bestAll.unlock && (s.as >= s.asCap || s.as >= s.cfg.policy.chaseFromAs) && bestAll.value < s.cfg.policy.grindValue) {
     let pick: Goal | null = null;
     for (const g of goals) if (g.unlock && Number.isFinite(g.acq) && (!pick || g.acq < pick.acq)) pick = g;
@@ -386,20 +386,20 @@ export function step(s: SimState): number {
       bestAll = pick;
     }
   }
-  // Karşılanabilir hedeflerden, en iyi hedefin ihtiyacını yemeyenler (kaynak ayırma).
+  // Among affordable goals, those that do not eat into the best goal's needs (resource reservation).
   let bestAff: Goal | null = null;
   for (const g of goals) {
     if (g.acq !== 0 || !Number.isFinite(g.score)) continue;
     if (bestAll && g !== bestAll && bestAll.acq > 0 && conflicts(s, g, bestAll)) continue;
-    // CP'si tükenmiş yaratım ara iş olarak seçilmez (EP'si toplamaya göre çok düşük).
+    // A Creation whose CP is exhausted is not chosen as filler work (its EP is far lower than gathering).
     if (g.kind === "creation" && g !== bestAll && g.value < 25) continue;
     if (!bestAff || g.score > bestAff.score) bestAff = g;
   }
-  // Pazar kozmetik paketi: cüzdan hedeflere yetecek kadar kalıyorsa al (tüketilen, tekrar alınabilir yutak).
+  // Market cosmetic bundle: buy if the wallet keeps enough for the goals (a consumable, repeatable sink).
   const cos = s.cfg.cosmetics;
   if (cos.enabled && p.w.market > 0 && s.cosLeft > 0 && lvl(s, "pazar") >= cos.minPazarLevel) {
     const price = cosmeticPrice(s);
-    // Yakın hedeflerin (malzemesi `horizonSec` içinde hazır olacak) Sikke'si cüzdanda kalır; uzak hedef cüzdanı tutmaz.
+    // The Coins of near goals (materials ready within `horizonSec`) stay in the wallet; a distant goal does not hold the wallet.
     let near = 0;
     for (const g of goals) if (g.unlock && Number.isFinite(g.acq) && g.acq <= cos.horizonSec && g.sikke > near) near = g.sikke;
     const reserve = Math.max(Number.isFinite(cheapestSikke) ? cheapestSikke * cos.reserveMul : 0, near);
@@ -422,7 +422,7 @@ export function step(s: SimState): number {
     s.reserve = [];
     sec = genericEp(s, -1, false);
   }
-  // Enflasyon ölçütü (docs/24 §3.11): cüzdan / en ucuz açık Sikke hedefi.
+  // Inflation metric (docs/24 §3.11): wallet / cheapest open Coin goal.
   const dt = s.t - before;
   if (Number.isFinite(cheapestSikke)) {
     s.stats.ratioSec += dt;
@@ -435,7 +435,7 @@ export function step(s: SimState): number {
   return sec;
 }
 
-/** `a` yapılırsa `target` için ayrılan malzeme/Sikke/İlham azalır mı? */
+/** If `a` is done, do the materials/Coins/Inspiration reserved for `target` decrease? */
 function conflicts(s: SimState, a: Goal, target: Goal): boolean {
   if (a.sikke > 0 && target.sikke > 0 && s.sikke - a.sikke < target.sikke) return true;
   if (a.ilham > 0 && target.ilham > 0 && s.ilham - a.ilham < target.ilham) return true;
@@ -446,7 +446,7 @@ function conflicts(s: SimState, a: Goal, target: Goal): boolean {
 }
 
 function acquire(s: SimState, g: Goal, est: Est): number {
-  // Eksik bileşenleri edinme süresine göre büyükten küçüğe dene.
+  // Try the missing components from largest to smallest acquisition time.
   const comps: [number, number][] = [];
   for (const [m, q] of g.mats) {
     const miss = q - s.mats[m]!;
@@ -514,7 +514,7 @@ function acquireMat(s: SimState, m: number, g: Goal, depth: number): number {
   for (const [i, q] of rc.inputs) qty = Math.min(qty, Math.floor(s.mats[i]! / q));
   qty = Math.min(qty, Math.floor((cap(s, m) - s.mats[m]!) / rc.outN));
   if (qty >= 1) return craftProcess(s, rc.ix, qty);
-  // Girdi eksik: en büyük açığı olan girdiyi edin.
+  // Input missing: acquire the input with the largest shortfall.
   let worst = -1;
   let worstMiss = 0;
   for (const [i, q] of rc.inputs) {
@@ -529,7 +529,7 @@ function acquireMat(s: SimState, m: number, g: Goal, depth: number): number {
   return acquireMat(s, worst, sub, depth + 1);
 }
 
-/** Karşılanabilir ve hedef için ayrılan malzemeyi yemiyor. */
+/** Affordable, and does not eat into the materials reserved for the goal. */
 function safe(s: SimState, cost: Pairs): boolean {
   for (const [m, q] of cost) {
     if (s.mats[m]! < q) return false;
@@ -538,7 +538,7 @@ function safe(s: SimState, cost: Pairs): boolean {
   return true;
 }
 
-/** Hedefe doğrudan katkısı olmayan ama EP üreten (noktaları dolduran) en verimli eylem. */
+/** The most efficient action that does not contribute to the goal directly but produces EP (fills nodes). */
 export function genericEp(s: SimState, excludeRaw: number, noActivity: boolean): number {
   let best = -1;
   let bestFill = Infinity;
@@ -562,14 +562,14 @@ export function genericEp(s: SimState, excludeRaw: number, noActivity: boolean):
   }
   if (s.event.active && s.event.charges > 0) return eventHarvest(s, Math.min(3, s.event.charges));
   if (!noActivity && s.ilhamCharges > 0 && lvl(s, "iskele") >= 1 && s.as >= s.cfg.minigame.fishFromAs) return minigame(s, true);
-  // Bolluk varsa ucuz bir kopya koy (EP 1, docs/24 §3.8 zirve kuralı).
+  // If there is plenty, place a cheap copy (EP 1, docs/24 §3.8 peak rule).
   for (const d of s.cat.decor) {
     if (s.dPeak[d.ix] === 0 || d.source === "paid" || d.coin > s.sikke) continue;
     if (safe(s, d.cost) && d.cost.every(([i, q]) => s.mats[i]! >= q && s.mats[i]! >= cap(s, i) * 0.6)) return place(s, d.ix);
   }
-  // Yaratım bedelsizdir (K20): CP vermese de EP verir.
+  // Creation is free (K20): it grants EP even when it grants no CP.
   if (s.policy.w.creation > 0 && s.as >= s.cfg.creation.fromAs && lvl(s, "atolye") >= 1) return creation(s);
-  // Son çare: konmuş bir dekoru kaldırıp malzemesini geri al (docs/24 §1 ilke 3, %100 iade).
+  // Last resort: remove a placed decor item and get its materials back (docs/24 §1 principle 3, 100% refund).
   if (excludeRaw >= 0) {
     const sec = refundFor(s, excludeRaw);
     if (sec > 0) return sec;

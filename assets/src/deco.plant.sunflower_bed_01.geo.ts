@@ -1,6 +1,6 @@
 import { defineRecipe, type Mesh } from "../../packages/geo/src/index";
 
-// Ayçiçeği öbeği: uzun saplar, iri sarı tablalar ve koyu tohum göbekleri, sapta yapraklar.
+// Sunflower clump: tall stems, large yellow heads with dark seed centers, leaves on the stems.
 export default defineRecipe({
   id: "deco.plant.sunflower_bed_01",
   kitVer: 1,

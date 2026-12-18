@@ -1,17 +1,17 @@
 import type { SaveRoot } from "@minik/schema";
 
 /**
- * Senkron servisinin `device.setRoot(root)` çağrısının iki ayrı anlamı vardır (`packages/services-firebase/src/sync.ts`):
- *  1. GÖNDERİM ONAYI: yukarı itme başarılı olunca yalnızca eşzamanlama üst verisi (`meta.sync`: sürüm vektörü, son gönderilen `seq`) yazılır;
- *     içerik ve `seq` aynıdır. Sayfa yenilenmez, içeriğe dokunulmaz (oyuncu itme sürerken oynamış olabilir).
- *  2. ÇEKME / GERİ YÜKLEME / ÇATIŞMA SEÇİMİ: yeni bir kök gelir (`seq` ilerler ya da içerik değişir); bir sonraki doğal durakta uygulanır
- *     (`commitStaged`: şimdiki ada önce yerel yedeğe alınır, sayfa yenilenir).
- * Bu ikisini ayırmamak her başarılı gönderimden sonra sayfayı yeniletir ve itme sırasındaki yerel değişikliği geri alırdı.
+ * The sync service's `device.setRoot(root)` call has two distinct meanings (`packages/services-firebase/src/sync.ts`):
+ *  1. PUSH ACKNOWLEDGEMENT: after a successful upstream push only sync metadata (`meta.sync`: version vector, last pushed `seq`) is written;
+ *     content and `seq` are unchanged. The page is not reloaded and content is untouched (the player may have kept playing during the push).
+ *  2. PULL / RESTORE / CONFLICT CHOICE: a new root arrives (`seq` advances or content changes); it is applied at the next natural pause
+ *     (`commitStaged`: the current island is first saved to a local backup, then the page reloads).
+ * Not separating the two would reload the page after every successful push and undo local changes made during the push.
  */
 export type RootUpdate = { kind: "sync_meta"; sync: SaveRoot["meta"]["sync"] } | { kind: "stage"; root: SaveRoot };
 
 export function classifyRootUpdate(current: SaveRoot, next: SaveRoot, stagePending: boolean): RootUpdate {
-  // Bekleyen bir çekme varken gelen her güncelleme onun üstüne biner (aşamalı kök güncellenir).
+  // While a pull is pending, every incoming update stacks on top of it (the staged root is updated).
   if (stagePending) return { kind: "stage", root: next };
   if (next.meta.playerId === current.meta.playerId && next.meta.seq === current.meta.seq) {
     return { kind: "sync_meta", sync: next.meta.sync };

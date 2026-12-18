@@ -1,9 +1,9 @@
 import { at, bounds, capsule, cylinder, merge, paint, rotate, roundedBox, scale, sphere, toneColor, translate, wedge, type Mesh as GeoMesh, type ToneId, type ToneValue } from "@minik/geo";
 
 /**
- * İstek balonu geometrisi (docs/20 §3.5 anatomi, K18 yazısız): `[istenen şeyin render'ı]
- * [koşul piktogramı] [adet: 1–5 nokta, fazlası dolan çubuk]` ve altında `[ödül resmi]`.
- * Saf geo: balon düzlemi yerel XY, ön yüz -z (billboard kameraya çevirir). Birim metre.
+ * Request bubble geometry (docs/20 §3.5 anatomy, K18 text-free): `[render of the requested thing]
+ * [condition pictogram] [count: 1–5 dots, a filling bar beyond that]` and below it `[reward picture]`.
+ * Pure geo: the bubble plane is local XY, front face -z (the billboard turns it to the camera). Units: meters.
  */
 
 export type Pictogram = "water" | "home" | "npc" | "hand" | "together" | "camera" | "sparkle" | "flower" | "note";
@@ -19,17 +19,17 @@ export interface BubbleSpec {
 
 export const BUBBLE_W = 0.9;
 export const BUBBLE_H = 0.52;
-/** İstenen nesnenin modelinin sığdığı küp kenarı ve yeri. */
+/** Edge length and position of the cube the requested object's model fits into. */
 export const MODEL_SLOT = { x: -0.2, y: 0.02, z: -0.1, size: 0.34 } as const;
 const FRONT = -0.045;
 const DOT_MAX = 5;
 
 const col = (t: ToneId, v: ToneValue) => toneColor(t, v);
-// Kit pah alt sınırı (BEVEL_MIN 4 cm) nesne ölçeği içindir: balon parçaları 10 kat büyük kurulup küçültülür.
+// The kit's minimum bevel (BEVEL_MIN 4 cm) is for object scale: bubble parts are built 10x larger and scaled down.
 const K = 10;
 const down = (m: GeoMesh) => scale(m, 1 / K);
 const rbox = (size: [number, number, number], r: number) => down(roundedBox([size[0] * K, size[1] * K, size[2] * K], Math.max(0.04, r * K), { detail: 2 }));
-/** Y ekseninde silindir/koni; `rt` 0 ise koni yukarı bakar. */
+/** Cylinder/cone along the Y axis; if `rt` is 0, the cone points up. */
 const cyl = (rt: number, rb: number, h: number) => down(cylinder(rt * K, rb * K, h * K, undefined, { detail: 2 }));
 const caps = (r: number, h: number) => down(capsule(r * K, h * K, { detail: 2 }));
 const ball = (r: number, t: ToneId, v: ToneValue, p: [number, number, number], s: [number, number, number] = [1, 1, 1]) =>
@@ -37,7 +37,7 @@ const ball = (r: number, t: ToneId, v: ToneValue, p: [number, number, number], s
 
 export type DotLayout = { mode: "dots"; filled: boolean[] } | { mode: "bar"; fill: number };
 
-/** 1–5 adet nokta; fazlası dolan çubuk (rakam yok). */
+/** 1–5 count dots; a filling bar beyond that (no digits). */
 export function dotLayout(count: number, have: number): DotLayout {
   const n = Math.max(1, Math.floor(count));
   const h = Math.max(0, Math.min(n, Math.floor(have)));
@@ -93,12 +93,12 @@ function recipeCard(x: number, y: number): GeoMesh {
   );
 }
 
-/** Balonun durağan parçaları (plaka, kuyruk, noktalar, piktogram, ödül şeridi) tek mesh. */
+/** The static parts of the bubble (plate, tail, dots, pictogram, reward strip) as a single mesh. */
 export function bubbleMesh(spec: BubbleSpec): GeoMesh {
   const plateTone: [ToneId, ToneValue] = spec.ready ? ["mint", 1] : ["pebble", 1];
   const parts: GeoMesh[] = [];
   if (spec.kind === "story") {
-    // Öykü adımı hazır: küçük balon + parıltı (sakine dokununca ilerler).
+    // Story step ready: small bubble + sparkle (advances when the resident is tapped).
     parts.push(paint(rbox([0.36, 0.3, 0.06], 0.1), col("honey", 1)));
     parts.push(at(paint(rotate(cyl(0, 0.06, 0.12), [180, 0, 0]), col("honey", 1)), [0, -0.19, 0]));
     parts.push(translate(sparkle("honey", 3, 0.075), [0, 0.005, FRONT]));
@@ -119,7 +119,7 @@ export function bubbleMesh(spec: BubbleSpec): GeoMesh {
   }
   if (spec.pictogram) parts.push(translate(scale(pictogramMesh(spec.pictogram), 1.5), [0.2, 0.08, FRONT]));
   else if (spec.ready) parts.push(translate(sparkle("grass", 3, 0.05), [0.2, 0.08, FRONT]));
-  // Ödül şeridi: Sikke (+ tarif kartı).
+  // Reward strip: Coins (Sikke) (+ recipe card).
   const chipW = spec.reward.recipe ? 0.36 : 0.22;
   parts.push(translate(paint(rbox([chipW, 0.17, 0.04], 0.07), col("honey", 1)), [0.2, -BUBBLE_H / 2 - 0.08, 0.01]));
   if (spec.reward.coin) parts.push(translate(coin(spec.reward.recipe ? 0.13 : 0.2, -BUBBLE_H / 2 - 0.08), [0, 0, FRONT + 0.01]));
@@ -127,7 +127,7 @@ export function bubbleMesh(spec: BubbleSpec): GeoMesh {
   return merge(...parts);
 }
 
-/** İstenen nesnenin modeli: model yuvasına sığacak biçimde ortalanır ve ölçeklenir. */
+/** Model of the requested object: centered and scaled to fit the model slot. */
 export function fitModel(mesh: GeoMesh, size: number = MODEL_SLOT.size): GeoMesh {
   const b = bounds(mesh);
   const ext = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2], 1e-3);
@@ -136,7 +136,7 @@ export function fitModel(mesh: GeoMesh, size: number = MODEL_SLOT.size): GeoMesh
   return scale(translate(mesh, [-c[0], -c[1], -c[2]]), s);
 }
 
-/** Kaynak (malzeme) resmi: reçetesi olmayan `res.*` için küçük prosedürel simge. */
+/** Resource (material) picture: a small procedural symbol for `res.*` without a recipe. */
 export function resourceMesh(ref: string): GeoMesh | null {
   if (ref.includes("wood")) {
     return merge(

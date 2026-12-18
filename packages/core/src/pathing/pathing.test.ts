@@ -5,7 +5,7 @@ import { PathCache } from "./cache";
 import { cellIx, COST, createGrid, diagCost, DIRS, setCost, type NavGrid } from "./grid";
 import { componentOf, reachable, stillConnected } from "./reach";
 
-/** 1.0 ızgarası (48 x 48, hücre -24..23); harita satırları: "." çim, "#" kapalı, "p" küçük bitki. */
+/** 1.0 grid (48 x 48, cells -24..23); map rows: "." grass, "#" blocked, "p" small plant. */
 function gridFrom(rows: string[], x0 = -24, z0 = -24): NavGrid {
   const g = createGrid();
   for (let i = 0; i < g.cost.length; i++) setCost(g, i, COST.GRASS);
@@ -22,7 +22,7 @@ function gridFrom(rows: string[], x0 = -24, z0 = -24): NavGrid {
 
 const C = (x: number, z: number) => [x - 24, z - 24] as const;
 
-/** Başvuru: Dijkstra (aynı komşuluk ve maliyet kuralı). */
+/** Reference: Dijkstra (same neighborhood and cost rule). */
 function dijkstra(g: NavGrid, from: number, to: number): number {
   const dist = new Map<number, number>([[from, 0]]);
   const done = new Set<number>();
@@ -64,7 +64,7 @@ describe("A* yol bulma", () => {
   });
 
   it("engelin çevresinden dolaşır; köşe kesme yok", () => {
-    // (1,0) ve (0,1) kapalı: (0,0) -> (1,1) çaprazı köşeden geçemez.
+    // (1,0) and (0,1) blocked: the (0,0) -> (1,1) diagonal cannot cut the corner.
     const g = gridFrom([".#..", "#...", "...."]);
     const p = findPath(g, C(0, 0), C(1, 1));
     expect(p).toBeNull();
@@ -105,7 +105,7 @@ describe("A* yol bulma", () => {
     expect(reachable(g, C(1, 1), C(3, 2))).toBe(true);
     expect(findPath(g, C(10, 10), C(0, 0))).toBeNull();
     expect(componentOf(g, C(0, 0))).toBe(-1);
-    // Kapanmış hücrede kalan NPC dışarı çıkabilir (başlangıç kapalı olabilir).
+    // An NPC left in a cell that became blocked can get out (the start may be blocked).
     setCost(g, cellIx(g, ...C(10, 10)), COST.BLOCKED);
     expect(findPath(g, C(10, 10), C(12, 10))).not.toBeNull();
   });
@@ -156,10 +156,10 @@ describe("yol önbelleği", () => {
     const a = cache.find(C(0, 0), C(6, 0));
     expect(cache.find(C(0, 0), C(6, 0))).toBe(a);
     expect(cache.hits).toBe(1);
-    setCost(g, cellIx(g, ...C(30, 30)), COST.BLOCKED); // başka parsel
+    setCost(g, cellIx(g, ...C(30, 30)), COST.BLOCKED); // another parcel
     expect(cache.find(C(0, 0), C(6, 0))).toBe(a);
     expect(cache.hits).toBe(2);
-    setCost(g, cellIx(g, ...C(3, 0)), COST.BLOCKED); // yolun üstü
+    setCost(g, cellIx(g, ...C(3, 0)), COST.BLOCKED); // on the path
     const b = cache.find(C(0, 0), C(6, 0))!;
     expect(b).not.toBe(a);
     expect(b.ix.includes(cellIx(g, ...C(3, 0)))).toBe(false);
@@ -193,7 +193,7 @@ describe("performans", () => {
     for (const [a, b] of pairs) if (findPath(g, a, b)) found++;
     const ms = Date.now() - t0;
     expect(found).toBeGreaterThan(300);
-    // Bütçe min cihazda istek başına <= 0,5 ms (docs/20 §3.9); CI makinesi için geniş pay.
+    // Budget on a minimum-spec device is <= 0.5 ms per request (docs/20 §3.9); generous margin for the CI machine.
     expect(ms).toBeLessThan(3000);
   });
 });

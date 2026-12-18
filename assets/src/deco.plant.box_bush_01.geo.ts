@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kutu çalı: köşeleri yumuşak, kutu biçiminde budanmış şimşir; isteğe bağlı minik çiçekler.
+// Box bush: boxwood clipped into a box shape with soft corners; optional tiny flowers.
 export default defineRecipe({
   id: "deco.plant.box_bush_01",
   kitVer: 1,

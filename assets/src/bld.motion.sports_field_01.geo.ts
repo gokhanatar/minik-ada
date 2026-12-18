@@ -19,12 +19,12 @@ import {
 
 const ID = "bld.motion.sports_field_01";
 
-/** YÃ¼rÃ¼nen zemin Ã§izgisi: 6 cm kalÄ±n ÅŸerit, yarÄ±sÄ± avluya gÃ¶mÃ¼lÃ¼ (Ã¼stÃ¼nde yÃ¼rÃ¼nÃ¼r). */
+/** Walkable ground line: strip 6 cm thick, half sunk into the yard (walkable on top). */
 function line(g: BuildCtx, sx: number, sz: number, c: C, x: number, z: number): Mesh {
   return g.stand(g.paint(g.roundedBox([sx, 0.06, sz], g.P1 / 2 + 0.02), c), [x, Y0 - 0.03, z]);
 }
 
-/** Saha Ã§izgileri: kenar, orta Ã§izgi, orta yuvarlak; isteÄŸe baÄŸlÄ± ceza sahalarÄ±. */
+/** Field lines: touchlines, halfway line, center circle; optional penalty areas. */
 function pitchLines(g: BuildCtx, cx: number, cz: number, hx: number, hz: number, c: C, boxes: boolean): Mesh {
   const w = 0.08;
   const pen = (s: number) => {
@@ -43,7 +43,7 @@ function pitchLines(g: BuildCtx, cx: number, cz: number, hx: number, hz: number,
   );
 }
 
-/** Kale: iki direk, Ã¼st direk, arkaya eÄŸik file levhasÄ±. dir +1: aÄŸÄ±z +x'e bakar. */
+/** Goal: two posts, crossbar, net panel sloping back. dir +1: the mouth faces +x. */
 function goal(g: BuildCtx, x: number, z: number, dir: number, half: number, depth: number, post: C, net: C): Mesh {
   const h = 1.05;
   const bx = x - dir * depth;
@@ -57,7 +57,7 @@ function goal(g: BuildCtx, x: number, z: number, dir: number, half: number, dept
   );
 }
 
-/** BasamaklÄ± tribÃ¼n: her sÄ±ra bir basamak, Ã¼stÃ¼nde renkli oturak ÅŸeridi; Ã¶n yÃ¼z +z. */
+/** Stepped stand: each row is one step with a colored seat strip on top; front face +z. */
 function bleacher(g: BuildCtx, w: number, rows: number, x: number, zFront: number, step: C, seat: C, y0 = Y0, deep = 0.38): Mesh {
   const parts: Mesh[] = [];
   for (let i = 0; i < rows; i++) {
@@ -68,7 +68,7 @@ function bleacher(g: BuildCtx, w: number, rows: number, x: number, zFront: numbe
   return g.merge(...parts);
 }
 
-/** AydÄ±nlatma direÄŸi: kalÄ±n direk, sahaya eÄŸik Ä±ÅŸÄ±k paneli. Taban pos.y'de. */
+/** Floodlight pole: thick pole, light panel tilted toward the field. Base at pos.y. */
 function floodlight(g: BuildCtx, h: number, pole: C, frame: C, glow: C, pos: Vec3, id: string): Mesh {
   const [x, y, z] = pos;
   const top = y + h;
@@ -83,7 +83,7 @@ function floodlight(g: BuildCtx, h: number, pole: C, frame: C, glow: C, pos: Vec
   );
 }
 
-/** Skor tabelasÄ±: iki ayak, pano, iki rakam kutusu. pos taban orta. */
+/** Scoreboard: two legs, board, two digit boxes. pos is the base center. */
 function scoreboard(g: BuildCtx, w: number, legH: number, frame: C, board: C, digit: C, dot: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const by = y + legH;
@@ -98,7 +98,7 @@ function scoreboard(g: BuildCtx, w: number, legH: number, frame: C, board: C, di
   );
 }
 
-/** Bayrak direÄŸi: ince direk, dikdÃ¶rtgen kaÄŸÄ±t bayrak (+x'e dalgalanÄ±r). Taban pos.y'de. */
+/** Flagpole: thin pole, rectangular paper flag (waves toward +x). Base at pos.y. */
 function pennant(g: BuildCtx, h: number, pole: C, cloth: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -107,12 +107,12 @@ function pennant(g: BuildCtx, h: number, pole: C, cloth: C, pos: Vec3): Mesh {
   );
 }
 
-/** Antrenman konisi. */
+/** Training cone. */
 function cone(g: BuildCtx, c: C, pos: Vec3): Mesh {
   return cyl(g, 0.04, 0.14, 0.3, c, pos, undefined, g.P1);
 }
 
-/** Engel (koÅŸu pisti): iki ayak + Ã§izgili Ã¼st tahta, x boyunca. */
+/** Hurdle (running track): two legs + striped top board, along x. */
 function hurdle(g: BuildCtx, frame: C, bar: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -124,9 +124,9 @@ function hurdle(g: BuildCtx, frame: C, bar: C, pos: Vec3): Mesh {
   );
 }
 
-// Spor SahasÄ± (docs/11 Â§3.7): L1 Ã§im saha, tek kale -> L2 Ã§izgili saha, iki kale, tribÃ¼n bankÄ± ->
-// L3 aydÄ±nlatma direkleri, skor tabelasÄ± -> L4 A koÅŸu pisti, Ã§atÄ±lÄ± tribÃ¼n / B trambolinli, denge
-// aletli aÃ§Ä±k salon -> L5 mini stadyum: yÃ¼kselen tribÃ¼n ya da salon, bayrak direkleri.
+// Sports Field (docs/11 §3.7): L1 grass field, one goal -> L2 striped field, two goals, stand bench ->
+// L3 floodlight poles, scoreboard -> L4 A running track, covered stand / B open hall with a trampoline
+// and balance equipment -> L5 mini stadium: raised stand or hall, flagpoles.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -151,7 +151,7 @@ export default defineRecipe({
     const pts: Pt[] = [];
     const deco: Part[] = [];
 
-    // saha Ã¶lÃ§Ã¼sÃ¼ seviyeye gÃ¶re: pist ya da salon geldiÄŸinde saha kÃ¼Ã§Ã¼lÃ¼r
+    // field size depends on level: the field shrinks when the track or the hall arrives
     const track = S === 1;
     const hall = S === 2;
     const cx = hall ? -1.15 : 0;
@@ -162,21 +162,21 @@ export default defineRecipe({
     const gd = track || hall ? 0.35 : 0.5;
 
     if (L >= 2) {
-      // biÃ§ilmiÅŸ Ã§im ÅŸeritleri (L2 "Ã§izgili saha")
+      // mown grass stripes (L2 "striped field")
       const n = 6;
       const sw = (2 * hx) / n;
       for (let i = 0; i < n; i += 2) deco.push(g.stand(g.paint(g.roundedBox([sw, 0.06, 2 * hz - 0.1], g.P1 / 2 + 0.02), turfDk), [cx - hx + sw * (i + 0.5), Y0 - 0.035, cz]));
     }
     deco.push(L === 1 ? g.merge(line(g, 0.08, 2 * hz, chalk, cx, cz), g.at(g.paint(g.torus(0.5, 0.035), chalk), [cx, Y0, cz])) : pitchLines(g, cx, cz, hx, hz, chalk, L >= 3));
 
-    // kaleler: L1 tek kale
+    // goals: one goal at L1
     parts.push(goal(g, cx - hx, cz, 1, gw, gd, chalk, net));
     if (L >= 2) parts.push(goal(g, cx + hx, cz, -1, gw, gd, chalk, net));
     parts.push(ball(g, 0.13, chalk, [cx - hx + 0.9, Y0 + 0.13, cz + 0.35]));
     pts.push(pt("work_1", "work", [cx - hx + 0.35, Y0, cz], 90), pt("work_2", "work", [cx - hx + 1.3, Y0, cz], 270));
 
     if (L === 1) {
-      // antrenman kÃ¶ÅŸesi: koniler, top sandÄ±ÄŸÄ±, su ÅŸiÅŸesi
+      // training corner: cones, ball box, water bottle
       parts.push(
         cone(g, red, [0.9, Y0, -0.5]),
         cone(g, red, [1.5, Y0, -0.5]),
@@ -190,7 +190,7 @@ export default defineRecipe({
       );
     }
 
-    // tribÃ¼n: L2-L3 iki sÄ±ralÄ± bank; A'da Ã§atÄ±lÄ± Ã¼Ã§ sÄ±ra, B'de bank kalÄ±r
+    // stand: two-row bench at L2-L3; three covered rows for A, the bench stays for B
     if (L >= 2 && !track) {
       parts.push(bleacher(g, 3.2, 2, -0.2, -1.2, red, seat));
       pts.push(pt("sit_1", "sit", [-0.8, Y0 + 0.41, -1.36], 0), pt("sit_2", "sit", [0.4, Y0 + 0.41, -1.36], 0));
@@ -204,11 +204,11 @@ export default defineRecipe({
       );
       pts.push(hall ? pt("look_1", "look", [0.35, Y0, 1.55], 90) : pt("look_1", "look", [1.55, Y0, 1.2], 180));
     }
-    // tabela bankÄ±n arka sÄ±rasÄ±na oturur (arsa arkasÄ±nda yer yok)
+    // the scoreboard sits on the back row of the bench (no room behind the lot)
     if (L === 3 || (hall && L < 5)) parts.push(scoreboard(g, 1.6, 1.5, steel, redDk, seat, chalk, [-0.2, Y0 + 0.7, -1.8]));
 
     if (track) {
-      // koÅŸu pisti: Ã¶n dÃ¼zlÃ¼k + iki yan kol, kulvar Ã§izgileri; Ã§atÄ±lÄ± tribÃ¼n, engeller
+      // running track: front straight + two side arms, lane lines; covered stand, hurdles
       deco.push(
         line(g, 5.86, 0.44, redDk, 0, 1.7),
         line(g, 0.42, 2.6, redDk, -2.72, 0.15),
@@ -231,7 +231,7 @@ export default defineRecipe({
         L < 5 && fine && hurdle(g, steel, red, [2.1, Y0, 1.7]),
       );
       if (L >= 5) {
-        // Ã¼st kat: arkada ikinci tribÃ¼n bloÄŸu, Ã§atÄ±da bayraklar
+        // upper tier: second stand block at the back, flags on the roof
         parts.push(
           bleacher(g, 3.6, 2, 0, -1.14, redDk, seatDk, Y0 + 1.05, 0.36),
           ...[-1.9, -0.95, 0.95, 1.6].map((x, i) => pennant(g, 1.3, steel, i % 2 ? seat : red, [x, Y0 + wallH + 0.04, -1.85])),
@@ -242,7 +242,7 @@ export default defineRecipe({
     }
 
     if (hall) {
-      // aÃ§Ä±k salon: dÃ¶rt direkli tonoz Ã§atÄ±; altÄ±nda trambolin, denge aleti, minder
+      // open hall: barrel-vault roof on four posts; trampoline, balance beam and mat beneath
       const hx0 = 0.6, hx1 = 2.92, hz0 = -1.0, hz1 = 1.6;
       const hcx = (hx0 + hx1) / 2, hcz = (hz0 + hz1) / 2;
       const ph = L >= 5 ? 3.4 : 2.5;
@@ -251,22 +251,22 @@ export default defineRecipe({
         box(g, [hx1 - hx0, 0.16, 0.16], redDk, [hcx, Y0 + ph - 0.12, hz0 + 0.08], g.P1),
         box(g, [hx1 - hx0, 0.16, 0.16], redDk, [hcx, Y0 + ph - 0.12, hz1 - 0.08], g.P1),
         barrelRoof(g, hz1 - hz0 + 0.04, hx1 - hx0 - 0.04, red, [hcx, Y0 + ph, hcz], "z"),
-        // trambolin: yay Ã§erÃ§evesi, mavi zÄ±plama bezi, kÄ±sa ayaklar
+        // trampoline: spring frame, blue jumping mat, short legs
         cyl(g, 0.62, 0.62, 0.12, steel, [hcx, Y0 + 0.2, 0.75], undefined, g.P1),
         cyl(g, 0.5, 0.5, 0.06, seat, [hcx, Y0 + 0.28, 0.75], undefined, g.P1 / 2 + 0.02),
         ...[-0.42, 0.42].map((d) => box(g, [0.08, 0.22, 0.08], steel, [hcx + d, Y0, 0.75], g.P1)),
-        // denge aleti
+        // balance beam
         box(g, [1.5, 0.12, 0.12], redLt, [hcx, Y0 + 0.62, -0.45], g.P1),
         box(g, [0.1, 0.62, 0.36], steel, [hcx - 0.55, Y0, -0.45], g.P1),
         box(g, [0.1, 0.62, 0.36], steel, [hcx + 0.55, Y0, -0.45], g.P1),
-        // halka: Ã§atÄ±dan sarkan iki halat
+        // rings: two ropes hanging from the roof
         rod(g, [hx1 - 0.45, Y0 + ph - 0.1, 0.0], [hx1 - 0.45, Y0 + 1.5, 0.0], 0.03, steel),
         g.at(g.paint(g.torus(0.1, 0.035), seatDk), [hx1 - 0.45, Y0 + 1.42, 0.0], [90, 0, 0]),
       );
       deco.push(line(g, 1.2, 0.7, redLt, hcx, -0.45), line(g, 0.9, 0.6, seatDk, hx1 - 0.45, 0.0));
       pts.push(pt("work_3", "work", [hcx, Y0 + 0.34, 0.75], 0));
       if (L >= 5) {
-        // salonun arkasÄ±na Ã§atÄ±lÄ± tribÃ¼n, Ã§atÄ± mahyasÄ±nda bayraklar
+        // covered stand behind the hall, flags on the roof ridge
         parts.push(
           box(g, [3.4, 2.4, 0.14], redDk, [-0.95, Y0, -1.9], g.P2),
           box(g, [3.6, 0.16, 1.0], redLt, [-0.95, Y0 + 2.3, -1.45], g.P1, [-6, 0, 0]),

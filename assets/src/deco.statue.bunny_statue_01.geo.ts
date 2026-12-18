@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tavşan heykeli: yuvarlak kaide üstünde oturan tombul tavşan, dik ya da yatık kulaklar.
+// Bunny statue: chubby bunny sitting on a round plinth, ears upright or folded.
 export default defineRecipe({
   id: "deco.statue.bunny_statue_01",
   kitVer: 1,

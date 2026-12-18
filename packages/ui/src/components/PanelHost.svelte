@@ -3,7 +3,7 @@
   import { getPanel, panelLayer } from "../panels/registry";
   import IconButton from "./IconButton.svelte";
 
-  // Panel katmanı yığının en üstteki `panel`ini çerçeveyle çizer; kaplama katmanı açık `overlay`lerin hepsini.
+  // The panel layer draws the topmost `panel` of the stack with a frame; the overlay layer draws all open `overlay`s.
   const m = useModel();
   const top = $derived([...m.panels].reverse().find((p) => panelLayer(p.id) === "panel" && getPanel(p.id)) ?? null);
   const overlays = $derived(m.panels.filter((p) => panelLayer(p.id) === "overlay" && getPanel(p.id)));

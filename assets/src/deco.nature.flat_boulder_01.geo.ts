@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// İri yassı kaya: geniş, alçak, yumrulu taş; istenirse üstünde küçük ikinci taş.
+// Large flat boulder: wide, low, lumpy stone; optionally a small second stone on top.
 export default defineRecipe({
   id: "deco.nature.flat_boulder_01",
   kitVer: 1,

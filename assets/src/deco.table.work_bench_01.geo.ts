@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Tezgah: kalın ahşap tabla, dört ayak, alt raf ve üstte mengene.
+// Workbench: thick wooden top, four legs, lower shelf and a vise on top.
 export default defineRecipe({
   id: "deco.table.work_bench_01",
   kitVer: 1,

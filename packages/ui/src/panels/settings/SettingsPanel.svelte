@@ -17,7 +17,7 @@
     type VolumeKey,
   } from "./model";
 
-  // Profil menüsü + Ayarlar (docs/66 İP-02): her değişiklik `settings.set` -> kayıt -> anında uygulanır.
+  // Profile menu + Settings (docs/66 İP-02): every change goes `settings.set` -> save -> applied immediately.
   let { args }: PanelProps = $props();
   const m = useModel();
   const port = $derived(portOf(args));

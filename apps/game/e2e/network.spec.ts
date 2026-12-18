@@ -3,9 +3,9 @@ import { openGame, placeAndUndo, sel, waitFrames, watch, type MinikHandle } from
 import { writeReport } from "./helpers/screenshot";
 
 /**
- * Ağ sayacı (docs/66 İP-17 madde 5; K12; docs/64 O-07 ön denetimi): oturum boyunca oyunun kökeni
- * dışına giden istek 0. Oturum: açılış, Kur sayfası, kategori gezinme, yerleştir/geri al, genel bakış,
- * küçük kıyas sahnesi, dil değişimi (sahte diller dahil yazı tipi yükleme yolu).
+ * Network counter (docs/66 İP-17 item 5; K12; docs/64 O-07 pre-check): zero requests outside the game's origin
+ * during the session. Session: startup, Build sheet, category browsing, place/undo, overview,
+ * small benchmark scene, locale switch (including the font loading path for pseudo-locales).
  */
 test("oturum boyunca dış istek 0", async ({ page, baseURL }) => {
   const s = watch(page, baseURL);

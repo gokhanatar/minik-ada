@@ -8,9 +8,9 @@
   import { researchCmd, type BuildingSource, type BuildingView, type ResearchNode, type SubView } from "./model";
   import type { UiCommand } from "../../types";
 
-  // Araştırma (docs/65 §3.2, §3.7): gövdeden yelpaze gibi 6 dal; kademeler aşağıdan yukarı (I en altta).
-  // Düğüm yuvarlak yaprak: açtığı şeyin resmi. Kapalı düğüm silüet + kilit; dokununca eksik şartlar
-  // resimli. Bedel İlham kavanozu. `research.unlock` anında; yaprak açılır.
+  // Research (docs/65 §3.2, §3.7): 6 branches fanning out from the trunk; tiers go from bottom to top (I at the bottom).
+  // A node is a round leaf: a picture of what it unlocks. A locked node is a silhouette + lock; tapping shows the
+  // missing requirements in pictures. The cost is the Inspiration jar. `research.unlock` is instant; the leaf opens.
   interface Props {
     view: BuildingView;
     source: BuildingSource;

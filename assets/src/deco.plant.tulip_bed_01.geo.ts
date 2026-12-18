@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Lale öbeği: toprak tümseğinden yükselen saplar, kupa biçimli lale başları, uzun yapraklar.
+// Tulip clump: stems rising from a soil mound, cup-shaped tulip heads, long leaves.
 export default defineRecipe({
   id: "deco.plant.tulip_bed_01",
   kitVer: 1,

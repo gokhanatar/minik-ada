@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Dere taşı duvar parçası (1 kenar): alçak taş temel, üstünde yan yana iki iri yuvarlak dere taşı.
+// River-stone wall section (1 edge): low stone footing with two large round river stones side by side on top.
 export default defineRecipe({
   id: "deco.fence.riverstone_wall_01",
   kitVer: 1,

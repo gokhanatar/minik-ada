@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kamp ateşi: yuvarlak taş halka, çatılmış odunlar, ortada ışıklı alev.
+// Campfire: round stone ring, stacked logs, glowing flame in the middle.
 export default defineRecipe({
   id: "deco.light.campfire_ring_01",
   kitVer: 1,

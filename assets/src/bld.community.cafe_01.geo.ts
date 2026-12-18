@@ -32,7 +32,7 @@ import {
 
 const ID = "bld.community.cafe_01";
 
-/** Tabaklı dev fincan (kafenin imzası); taban pos.y'de. */
+/** Giant cup on a saucer (the cafe's signature); base at pos.y. */
 function cupSign(g: BuildCtx, cup: C, coffee: C, pos: Vec3, s = 1): Mesh {
   const [x, y, z] = pos;
   const body = g.lathe([
@@ -51,7 +51,7 @@ function cupSign(g: BuildCtx, cup: C, coffee: C, pos: Vec3, s = 1): Mesh {
   );
 }
 
-/** Üç katlı pasta (pastane imzası), tepede kiraz. */
+/** Three-tier cake (bakery signature) with a cherry on top. */
 function cakeSign(g: BuildCtx, sponge: C, icing: C, cherry: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const cake = g.lathe([
@@ -67,7 +67,7 @@ function cakeSign(g: BuildCtx, sponge: C, icing: C, cherry: C, pos: Vec3): Mesh 
   return g.merge(g.stand(cake, pos), ball(g, 0.07, cherry, [x, y + 0.66, z]));
 }
 
-/** Semaver (çay bahçesi imzası): göbekli gövde, demlik, ayaklı taban. */
+/** Samovar (tea garden signature): bellied body, teapot, footed base. */
 function samovar(g: BuildCtx, brass: C, dark: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const body = g.lathe([
@@ -86,9 +86,9 @@ function samovar(g: BuildCtx, brass: C, dark: C, pos: Vec3): Mesh {
   return g.merge(g.stand(body, pos), g.lod(1) && box(g, [0.16, 0.05, 0.05], dark, [x, y + 0.24, z + 0.21], g.P1 / 2 + 0.02), ball(g, 0.05, dark, [x, y + 1.0, z]));
 }
 
-// Kafe (docs/11 §3.7): L1 şemsiyeli tezgâh -> L2 tenteli büfe, iki masa -> L3 çatılı dükkân, vitrin,
-// çatıda dev fincan -> L4 A pastane (taş fırın, baca, dev pasta) / B çay bahçesi (çardak, semaver)
-// -> L5 iki katlı, bahçeli, ışık zincirli kafe.
+// Cafe (docs/11 §3.7): L1 counter with an umbrella -> L2 kiosk with an awning, two tables -> L3
+// roofed shop, display window, giant cup on the roof -> L4 A bakery (stone oven, chimney, giant
+// cake) / B tea garden (pergola, samovar) -> L5 two-story cafe with a garden and string lights.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -115,7 +115,7 @@ export default defineRecipe({
     const parts: Part[] = [];
     const pts: Pt[] = [];
     let path: Part;
-    // masa + iki tabure; oturma noktaları taburelerde, masaya bakar
+    // table + two stools; seat points are on the stools, facing the table
     const table = (id: string, x: number, z: number, along: "x" | "z" = "x") => {
       const a: Vec3 = along === "x" ? [x - 0.4, Y0, z] : [x, Y0, z - 0.4];
       const b: Vec3 = along === "x" ? [x + 0.4, Y0, z] : [x, Y0, z + 0.4];
@@ -127,7 +127,7 @@ export default defineRecipe({
     };
 
     if (L === 1) {
-      // tekerlekli tezgâh arabası, çizgili şemsiye, önde tek masa
+      // counter cart on wheels, striped umbrella, a single table in front
       const cx = 0.35, cz = -0.35;
       parts.push(
         box(g, [1.3, 0.6, 0.6], mint, [cx, Y0 + 0.04, cz], g.P2),
@@ -144,7 +144,7 @@ export default defineRecipe({
       pts.unshift(pt("queue_1", "queue", [cx, Y0, cz + 0.85], 180));
       path = pathStones(g, cream, DX, 1.25, 0.7, 2);
     } else if (L === 2) {
-      // büfe kulübesi: servis penceresi, çizgili tente, çatıda tabela ve fincan
+      // kiosk hut: service window, striped awning, sign and cup on the roof
       const cx = 0.55, cz = -0.8, w = 1.9, d = 1.2, h = 2.2;
       const fz = cz + d / 2;
       parts.push(
@@ -162,8 +162,9 @@ export default defineRecipe({
       pts.unshift(pt("queue_1", "queue", [cx, Y0, fz + 0.75], 180), pt("queue_2", "queue", [0.15, Y0, fz + 1.3], 160));
       path = pathStones(g, cream, DX, 1.22, 0.6, 2);
     } else {
-      // L3+: çatılı dükkân (L5'te iki kat): solda vitrin, ortada kapı, çizgili tente; sağ şerit L4
-      // uzmanlık kanadına ayrılır (A fırın evi, B çay köşkü)
+      // L3+: roofed shop (two stories at L5): display window on the left,
+      // door in the middle, striped awning; the right strip is reserved
+      // for the L4 specialization wing (A bakehouse, B tea pavilion)
       const cx = -0.6, cz = -0.65, w = 2.3, d = 1.4;
       const h = L >= 5 ? 3.8 : 2.2;
       const fz = cz + d / 2;
@@ -178,7 +179,7 @@ export default defineRecipe({
         stripedAwning(g, 2.2, 0.55, 0.22, red, cream, 5, [cx, Y0 + 1.95, fz]),
       );
       if (L >= 5) {
-        // ikinci kat: kat kuşağı, pencere, çiçek saksılı balkon kapısı
+        // second story: floor band, window, balcony door with flower pots
         parts.push(
           box(g, [w + 0.06, 0.1, d + 0.06], gold, [cx, Y0 + 2.25, cz], g.P1),
           windowPane(g, 0.5, 0.62, pane, [-1.25, Y0 + 2.75, fz]),
@@ -188,7 +189,7 @@ export default defineRecipe({
           fine && bush(g, 0.15, leaf, [-0.35, Y0 + 2.6, fz + 0.36], [1.8, 0.7, 0.8]),
         );
       }
-      // imza mahyada: L3 fincan, A dev pasta, B dev semaver
+      // signature on the ridge: cup at L3, giant cake for A, giant samovar for B
       const ridgeY = roofY + 0.84;
       if (S === 1) parts.push(cakeSign(g, cream, red, redDk, [-0.75, ridgeY, cz]));
       else if (S === 2) parts.push(samovar(g, gold, dark, [-0.75, ridgeY - 0.02, cz]));
@@ -199,7 +200,7 @@ export default defineRecipe({
       path = pathStones(g, cream, DX, 1.22, fz + 0.4, 2);
       if (L < 4) parts.push(fine && bush(g, 0.3, leaf, [1.45, Y0, -0.9]), fine && bush(g, 0.22, mintDk, [1.75, Y0, -0.35]));
       if (S === 1) {
-        // pastane: tek eğimli çatılı fırın evi, önünde taş fırın kubbesi, yuvarlak yüksek baca
+        // bakery: bakehouse with a single-pitch roof, stone oven dome in front, tall round chimney
         const ox = 1.3, oz = -0.8;
         parts.push(
           box(g, [1.2, 1.9, 1.1], cream, [ox, Y0, oz], g.P3),
@@ -213,7 +214,7 @@ export default defineRecipe({
         );
         pts.push(pt("work_1", "work", [ox - 0.55, Y0, oz + 0.75], 90));
       } else if (S === 2) {
-        // çay bahçesi: alçak duvarlı, piramit çatılı çay köşkü; çevresinde sarmaşık
+        // tea garden: low-walled tea pavilion with a pyramid roof; ivy around it
         const kx = 1.35, kz = -0.75;
         parts.push(
           box(g, [1.2, 0.55, 1.1], woodLt, [kx, Y0, kz], g.P2),
@@ -230,7 +231,7 @@ export default defineRecipe({
         pts.push(pt("work_1", "work", [kx - 0.25, Y0, kz + 0.95], 180));
       }
       if (L >= 5) {
-        // bahçe: köşe fenerinden dükkâna ışık zinciri, saksılı ağaç, bank
+        // garden: string lights from the corner lantern to the shop, potted tree, bench
         const glow = g.emit("warm");
         parts.push(
           lampPost(g, 1.9, wood, glow, [-1.8, Y0, 1.3], "lamp_l"),

@@ -1,8 +1,8 @@
-// Arka uç güvenlik denetimi (docs/33 §3.9, docs/40 §3.7, docs/42).
-// 1) Güvenlik Kuralları: açık erişim yok, sunucu-yalnız koleksiyonlara istemci yazamaz,
-//    kodda kullanılan her koleksiyonun kuralı var.
-// 2) Tüm depoda basit desenli secret taraması (gitleaks benzeri).
-// apps/server henüz yoksa kural denetimi uyarıyla atlanır; secret taraması her zaman çalışır.
+// Backend security check (docs/33 §3.9, docs/40 §3.7, docs/42).
+// 1) Security Rules: no open access, the client cannot write to server-only collections,
+//    every collection used in code has a rule.
+// 2) Simple-pattern secret scan across the whole repo (gitleaks-like).
+// If apps/server does not exist yet, the rules check is skipped with a warning; the secret scan always runs.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join, relative, sep } from "node:path";
@@ -19,7 +19,7 @@ const fail = (msg) => {
 };
 const warn = (msg) => warnings.push(msg);
 
-// ---------------------------------------------------------------- dosya listesi
+// ---------------------------------------------------------------- file list
 function listFiles() {
   try {
     const out = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
@@ -41,13 +41,13 @@ function listFiles() {
 const files = listFiles().filter((f) => existsSync(join(ROOT, f)) && !f.startsWith(".claude/"));
 const read = (f) => readFileSync(join(ROOT, f), "utf8");
 
-// ---------------------------------------------------------------- kural ayrıştırma
-/** Yalnızca sunucunun yazabileceği yollar (herhangi bir düzeyde bu ad geçerse). */
+// ---------------------------------------------------------------- rule parsing
+/** Paths only the server can write (if this name appears at any level). */
 const FIRESTORE_SERVER_ONLY = [
   "entitlements", "pearlLedger", "moderationQueue", "wallet", "purchases",
   "reports", "decisions", "sanctions", "appeals", "auditLog", "idempotency", "pairings", "parentCodes", "visits",
 ];
-/** Storage'da yalnızca en üst düzey yol adı olarak denetlenir (pending/ ve saves/incoming sahibine açık). */
+/** In Storage, checked only as the top-level path name (pending/ and saves/incoming are open to the owner). */
 const STORAGE_SERVER_ONLY = ["snapshots", "review", "exports", "plans"];
 const WRITE_METHODS = new Set(["write", "create", "update", "delete"]);
 
@@ -55,7 +55,7 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/\/\/[^\n]*/g, "");
 }
 
-/** Basit ayrıştırıcı: match yığınını süslü parantez derinliğiyle izler, allow ifadelerini toplar. */
+/** Simple parser: tracks the match stack by curly brace depth, collects allow expressions. */
 export function parseRules(src) {
   const text = stripComments(src);
   const stack = []; // { path, depth }
@@ -153,7 +153,7 @@ function runRulesAudit() {
   if (stFile) checkRules(stFile, "storage");
 }
 
-// ---------------------------------------------------------------- secret taraması
+// ---------------------------------------------------------------- secret scan
 const TEXT_EXT = new Set([
   ".ts", ".js", ".mjs", ".cjs", ".svelte", ".json", ".md", ".html", ".css", ".yml", ".yaml", ".env", ".rules", ".txt", ".kt", ".java", ".gradle",
   ".swift", ".plist", ".xml", ".properties", ".sh", "",
@@ -209,7 +209,7 @@ function runSecretScan() {
   return scanned;
 }
 
-// ---------------------------------------------------------------- çalıştır
+// ---------------------------------------------------------------- run
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runRulesAudit();
   const scanned = runSecretScan();

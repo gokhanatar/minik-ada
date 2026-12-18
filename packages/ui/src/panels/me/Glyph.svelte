@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Ben paneline özgü küçük piktogramlar (prosedürel geometri; yazı/emoji yok, K14).
-  // Eğilim kimlikleri şemanın sabit listesidir (AffinityId); bilinmeyen kimlik yalın daire çizer.
+  // Small pictograms specific to the Me panel (procedural geometry; no text/emoji, K14).
+  // Affinity IDs are the schema's fixed list (AffinityId); an unknown ID draws a plain circle.
   interface Props {
     kind: string;
     size?: number;
@@ -46,16 +46,16 @@
     <rect x="21" y="6" width="7" height="24" rx="3" fill={tint} transform="rotate(20 24 24)" />
     <path d="M14 32 Q10 42 18 42 Q24 42 22 34 Z" fill={tint} opacity="0.75" />
   {:else if kind === "follow"}
-    <!-- benimle gel: önde büyük, peşinde küçük iz -->
+    <!-- come with me: large in front, small trail behind -->
     <circle cx="14" cy="24" r="9" fill={tint} />
     <circle cx="30" cy="28" r="6" fill={tint} opacity="0.7" />
     <circle cx="41" cy="31" r="4" fill={tint} opacity="0.45" />
   {:else if kind === "roam"}
-    <!-- serbest gez: kıvrık yol -->
+    <!-- roam free: winding path -->
     <path d="M6 34 Q14 14 24 24 T42 14" fill="none" stroke={tint} stroke-width="6" stroke-linecap="round" />
     <circle cx="42" cy="14" r="5" fill={tint} />
   {:else if kind === "rest"}
-    <!-- köşede dinlen: minder ve hilal -->
+    <!-- rest in the corner: cushion and crescent -->
     <rect x="6" y="30" width="36" height="10" rx="5" fill={tint} opacity="0.6" />
     <path d="M30 8 A11 11 0 1 0 40 22 A8 8 0 1 1 30 8 Z" fill={tint} />
   {:else if kind === "empty"}

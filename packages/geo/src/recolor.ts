@@ -2,13 +2,13 @@ import type { Mesh } from "./mesh";
 import { ATLAS_CELLS, TONES, uvToCell } from "./palette";
 
 /**
- * Oyuncu renk kanalları (docs/35 §3.2): kanal k, tanımın `defaultColors[k]` ton sütununu boyar.
- * Köşe verisine kanal numarası yazılmaz; yeniden renklendirme yalnızca UV sütununu (ton) değiştirir,
- * değer satırı (D1..D4) ve bant korunur. Atlas ve materyal değişmez.
+ * Player color channels (docs/35 §3.2): channel k paints the hue column `defaultColors[k]` of the definition.
+ * No channel number is written into vertex data; recoloring changes only the UV column (hue),
+ * the value row (D1..D4) and band are preserved. The atlas and material do not change.
  */
 const TONE_COUNT = TONES.length;
 
-/** Mesh'in ton başına yüzey alanı (m^2); yalnızca ton sütunları (0..11), yalnız boyanmış köşeler. */
+/** Surface area of the mesh per hue (m^2); only hue columns (0..11), only painted vertices. */
 export function meshToneAreas(mesh: Mesh): number[] {
   const area = new Array<number>(TONE_COUNT).fill(0);
   const P = mesh.positions;
@@ -34,7 +34,7 @@ export function meshToneAreas(mesh: Mesh): number[] {
   return area;
 }
 
-/** Baskın ton sütunları (alana göre azalan); `minShare` altındakiler kanal sayılmaz. En az bir kanal. */
+/** Dominant hue columns (descending by area); those below `minShare` do not count as channels. At least one channel. */
 export function dominantTones(mesh: Mesh, maxChannels = 3, minShare = 0.15): number[] {
   const area = meshToneAreas(mesh);
   const total = area.reduce((s, a) => s + a, 0);
@@ -44,7 +44,7 @@ export function dominantTones(mesh: Mesh, maxChannels = 3, minShare = 0.15): num
   return picked.map((x) => x.i);
 }
 
-/** Kanal -> ton eşlemesi; varsayılanla aynı ya da palet dışı renkler elenir. Değişim yoksa null. */
+/** Channel -> hue mapping; colors equal to the default or off-palette are filtered out. null if nothing changes. */
 export function colorSwaps(defaults: readonly number[], colors: readonly number[]): Array<[number, number]> | null {
   let out: Array<[number, number]> | null = null;
   const taken = new Set<number>();
@@ -60,7 +60,7 @@ export function colorSwaps(defaults: readonly number[], colors: readonly number[
 
 const cache = new WeakMap<Mesh, Map<string, Mesh>>();
 
-/** Mesh'in ton sütunlarını değiştirir (yalnızca UV yeni dizi; diğer tamponlar paylaşılır). Önbellekli. */
+/** Changes the mesh's hue columns (only UV gets a new array; other buffers are shared). Cached. */
 export function recolorMesh(mesh: Mesh, swaps: ReadonlyArray<readonly [number, number]>): Mesh {
   if (swaps.length === 0) return mesh;
   const key = swaps.map((s) => `${s[0]}>${s[1]}`).join(",");
@@ -76,7 +76,7 @@ export function recolorMesh(mesh: Mesh, swaps: ReadonlyArray<readonly [number, n
     const v = T[i + 1]!;
     const cell = uvToCell(u, v);
     const to = cell ? map.get(cell.cx) : undefined;
-    // Yalnızca A..D bantları (cx < 12); ışıklı/ten/arayüz hücreleri dokunulmaz.
+    // Only bands A..D (cx < 12); lit/skin/UI cells are left untouched.
     uvs[i] = to === undefined || !cell || cell.cx >= TONE_COUNT ? u : (to + 0.5) / ATLAS_CELLS;
     uvs[i + 1] = v;
   }

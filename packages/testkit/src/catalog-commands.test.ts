@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { ContentDb } from "@minik/content";
 import { fundStore, loadRepoContent, newGameStore } from "./content-fixture";
 
-/** Kur kataloğu komutları (İP-08): yeniden renklendirme (geri alınır), favori ve son kullanılan. */
+/** Build catalog commands (İP-08): recolor (undoable), favorite and recently used. */
 
 let content: ContentDb;
 beforeAll(() => {

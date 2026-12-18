@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Cankurtaran simidi direği: kısa ahşap direk, askıda dört dilim mercan-beyaz simit.
+// Lifebuoy post: short wooden post with a four-segment coral-and-white ring hanging from it.
 export default defineRecipe({
   id: "deco.prop.lifebuoy_post_01",
   kitVer: 1,

@@ -24,7 +24,7 @@ interface Setup {
   seed?: number;
 }
 
-/** Bina sistemi gelene kadar `buildings` dalı elle kurulur (docs/47 §4.2.7 alanları). */
+/** Until the building system arrives, the `buildings` branch is set up by hand (fields of docs/47 §4.2.7). */
 function withWorld(root: SaveRoot, o: Setup): SaveRoot {
   let r = root;
   for (const [id, level] of o.buildings ?? []) {
@@ -47,7 +47,7 @@ function setup(o: Setup = {}): Store {
   return s;
 }
 
-/** Eylem sayacını ilerletir (her işlem bir eylem). */
+/** Advances the action counter (every operation is one action). */
 function act(s: Store, n = npc.NPC_RULES.offerEvery): void {
   for (let i = 0; i < n; i++) expect(s.dispatch({ type: "economy.grant", payload: { id: SIKKE, n: 1, reason: "test" } }, "system").ok).toBe(true);
 }
@@ -96,7 +96,7 @@ describe("NPC içeriği", () => {
         for (const w of r.rewards ?? []) if (!npc.NPC_REWARD_KINDS.has(w.kind)) problems.push(`${tag}: desteklenmeyen ödül ${w.kind}`);
       }
       for (const r of d.requests ?? []) {
-        // Kendi açılma seviyesinde, bol malzemeli boş adada her istek karşılanabilir olmalı.
+        // At its own unlock level, on an empty island with plenty of materials, every request must be fulfillable.
         const s = setup({ as: Math.max(r.minAs ?? 1, 25) });
         if (!npc.requestFeasible(s.getRoot(), content, r)) problems.push(`${d.id}/${r.id}: karşılanamaz`);
       }
@@ -117,7 +117,7 @@ describe("NPC açılma", () => {
     expect(entryOf(s, LALE)).toMatchObject({ met: true, friendship: 0, storyStep: 0 });
     const again = s.dispatch({ type: "npc.unlock", payload: { npc: LALE } });
     expect(again.ok === false && again.code).toBe("already_unlocked");
-    // Ziyaretçiler adanın çekiciliğine bağlı: Kafe + AS 6.
+    // Visitors depend on the island's appeal: Café + AS 6.
     expect(s.dispatch({ type: "npc.unlock", payload: { npc: TRAVELER } }).ok).toBe(false);
     s.reset(withWorld(s.getRoot(), { as: 6 }));
     dispatchOk(s, "npc.unlock", { npc: TRAVELER });
@@ -161,7 +161,7 @@ describe("NPC istekleri", () => {
     act(s);
     const full = s.dispatch({ type: "npc.offerRequest", payload: {} });
     expect(full.ok === false && full.code).toBe("open_full");
-    // Her ziyaretçi ayrı bir kişidir ve tek istek taşır.
+    // Each visitor is a separate person and carries a single request.
     expect(s.getRoot().npcs.filter((e) => e.visit)).toHaveLength(3);
   });
 
@@ -193,7 +193,7 @@ describe("NPC istekleri", () => {
       const no = s.dispatch({ type: "npc.completeRequest", payload: { rid: bubble.rid } });
       expect(no.ok === false && no.code).toBe("not_met");
       expect(s.getState()).toBe(before);
-      // İstenen nesneleri koy (ev binası adada nesne değil: "ev yakını" gevşer).
+      // Place the requested objects (the house building is not an object on the island: "near the house" is relaxed).
       let x = -96;
       for (const o of t.objectives) {
         const ref = o.id ?? (content.get<{ tags: string[] }>(t.picture)!.tags.includes(o.tag!) ? t.picture : content.withTag(o.tag!).find((d) => d.startsWith("deco."))!);
@@ -214,13 +214,13 @@ describe("NPC istekleri", () => {
     expect(entryOf(s, LALE)).toMatchObject({ friendship: 1, requestsDone: 1 });
     expect(entryOf(s, LALE).request).toBeUndefined();
 
-    // İdempotent: aynı istek kimliğiyle ikinci çağrı reddedilir, iz bırakmaz.
+    // Idempotent: a second call with the same request ID is rejected and leaves no trace.
     const st = s.getState();
     const twice = s.dispatch({ type: "npc.completeRequest", payload: { rid: bubble.rid } });
     expect(twice.ok === false && twice.code).toBe("no_request");
     expect(s.getState()).toBe(st);
 
-    // Geri al ödülü geri almaz: yığının tepesi yerleştirmelerdir, NPC adımı yığına girmez.
+    // Undo does not take back the reward: the top of the stack is the placements, the NPC step does not go onto the stack.
     const after = economyBalance(s.getRoot(), SIKKE);
     const placed = s.getRoot().islands[0]!.objects.length;
     for (let k = 0; k < placed; k++) dispatchOk(s, "history.undo", { stack: "island" });
@@ -279,7 +279,7 @@ describe("NPC istekleri", () => {
   });
 });
 
-/** İsteğin istediği nesnelerin Sikke bedeli (yerleştirme geri alınınca iade edilir). */
+/** Coin cost of the objects the request asks for (refunded when the placement is undone). */
 function placementCoins(t: NonNullable<Npc["requests"]>[number]): number {
   let coin = 0;
   for (const o of t.objectives) {
@@ -299,7 +299,7 @@ describe("sakin öyküsü", () => {
     expect(entryOf(s, LALE)).toMatchObject({ storyStep: 1, friendship: 2 });
     expect(economyBalance(s.getRoot(), SIKKE)).toBe(coins + 150);
 
-    // Adım 2: masa + iki sandalye.
+    // Step 2: table + two chairs.
     const no = s.dispatch({ type: "npc.advanceStory", payload: { npc: LALE } });
     expect(no.ok === false && no.code).toBe("not_met");
     expect(npc.npcStoryReady(s.getRoot(), content, LALE)).toBe(false);
@@ -310,14 +310,14 @@ describe("sakin öyküsü", () => {
     dispatchOk(s, "npc.advanceStory", { npc: LALE });
     expect(entryOf(s, LALE)).toMatchObject({ storyStep: 2, friendship: 4 });
 
-    // Adım 3: dostluk 4 + Kafe L2.
+    // Step 3: friendship 4 + Café L2.
     const gate = s.dispatch({ type: "npc.advanceStory", payload: { npc: LALE } });
     expect(gate.ok === false && gate.code).toBe("gate_closed");
     s.reset({ ...s.getRoot(), buildings: s.getRoot().buildings.map((b) => ({ ...b, level: 3 })) });
     dispatchOk(s, "npc.advanceStory", { npc: LALE });
     expect(entryOf(s, LALE).storyStep).toBe(3);
 
-    // Adım 4: dostluk 9 -> istekler dostluğu artırır (her biri +1).
+    // Step 4: friendship 9 -> requests raise friendship (+1 each).
     expect(s.dispatch({ type: "npc.advanceStory", payload: { npc: LALE } }).ok).toBe(false);
     s.reset({ ...s.getRoot(), npcs: s.getRoot().npcs.map((e) => ({ ...e, friendship: 15 })) });
     dispatchOk(s, "npc.advanceStory", { npc: LALE });
@@ -327,7 +327,7 @@ describe("sakin öyküsü", () => {
     expect(economyBalance(s.getRoot(), "cur.premium.inci_01")).toBe(pearls + 5);
     const done = s.dispatch({ type: "npc.advanceStory", payload: { npc: LALE } });
     expect(done.ok === false && done.code).toBe("story_done");
-    // Dostluk hiç azalmaz; öykü adımları geri al yığınına girmez.
+    // Friendship never decreases; story steps do not go onto the undo stack.
     expect(entryOf(s, LALE).friendship).toBe(19);
   });
 

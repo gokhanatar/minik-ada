@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Uzun piknik bankı: sırtsız geniş tahta oturak, uçlarda A biçimli ayaklar, alt kuşak.
+// Long picnic bench: wide backless plank seat, A-shaped legs at the ends, lower stretcher.
 export default defineRecipe({
   id: "deco.seat.long_picnic_bench_01",
   kitVer: 1,

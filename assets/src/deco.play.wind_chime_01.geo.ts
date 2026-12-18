@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Rüzgar çanı: direk ve yan kol, askıda yuvarlak kapak, farklı boyda borular ve ortada tokmak.
+// Wind chime: post and side arm, round cap on the hanger, tubes of different lengths and a striker in the middle.
 export default defineRecipe({
   id: "deco.play.wind_chime_01",
   kitVer: 1,

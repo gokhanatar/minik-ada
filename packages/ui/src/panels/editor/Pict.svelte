@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pictShapes } from "./pict";
 
-  // Amblem piktogramı (docs/14 §3.14); süs değil, yazısız ad. Ekran okuyucu etiketini çağıran verir.
+  // Emblem pictogram (docs/14 §3.14); not decoration but a text-free name. The caller provides the screen reader label.
   interface Props {
     kind: string;
     size?: number;

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çiçekli bahçe kemeri: iki ahşap yay kemer, aralarında yaprak öbekleri ve tepede renkli çiçekler.
+// Flowered garden arch: two wooden bow arches with clumps of leaves between them and colorful flowers on top.
 export default defineRecipe({
   id: "deco.sign.flower_arch_01",
   kitVer: 1,
@@ -31,7 +31,7 @@ export default defineRecipe({
       if (i % 2 === 0 || g.lod(0)) parts.push(g.at(bloom, [x * 1.05, y + 0.09, 0.12 - (i % 2) * 0.24]));
     }
     const side = g.lod(1) && g.merge(g.at(bunch, [-R, 0.85, 0], [0, 0, 90]), g.at(bunch, [R, 0.65, 0], [0, 0, 90]));
-    // ayak dibinde saksı kutuları: kemeri iki hücreye oturtur
+    // planter boxes at the feet: they seat the arch on two cells
     const box = g.paint(g.roundedBox([0.66, 0.26, 0.66], g.P1), wood);
     const soil = g.paint(g.scale(g.sphere(0.24), [1.05, 0.35, 1.05]), leaf);
     const planters = g.merge(

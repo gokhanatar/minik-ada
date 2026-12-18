@@ -5,7 +5,7 @@ import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
-/** Çekirdek yetki komutları (docs/25 §3.7-3.8, docs/42 §3.5.3): idempotent teslim, nazik iade, uzlaştırma, yeniden oynatma. */
+/** Core entitlement commands (docs/25 §3.7-3.8, docs/42 §3.5.3): idempotent delivery, graceful refund, reconciliation, replay. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -56,12 +56,12 @@ describe("wallet yetki komutları", () => {
     expect(r.islands).toBe(before.islands);
     expect(r.inventory).toBe(before.inventory);
     expect(purchaseRecord(r, SEASIDE)).toMatchObject({ state: "refunded", grantedKeys: purchaseRecord(before, SEASIDE)!.grantedKeys });
-    // İade edilmemiş ürün için geri alma etkisiz.
+    // Revoking has no effect for a product that was not refunded.
     const same = s.getRoot();
     expect(s.dispatch(revoke(FOUNDER), "system").ok).toBe(true);
     expect(s.getRoot().wallet).toBe(same.wallet);
     expect(s.getRoot().purchases).toBe(same.purchases);
-    // Geri yükleme/yeniden alım: yetki döner, eski fiyat defterde kalır.
+    // Restore/repurchase: the entitlement comes back, the old price stays in the ledger.
     s.dispatch(grant(SEASIDE, { via: "restore", price: undefined, currency: undefined }), "system");
     expect(hasEntitlement(s.getRoot(), SEASIDE)).toBe(true);
     expect(purchaseRecord(s.getRoot(), SEASIDE)).toMatchObject({ state: "owned", price: 14999 });
@@ -175,7 +175,7 @@ describe("reconcileEntitlements", () => {
           } else {
             const buys = step.filter((t) => t.verified && t.state === "purchased").map((t) => t.productId);
             const revokedNow = new Set(step.filter((t) => t.verified && t.state === "revoked").map((t) => t.productId));
-            // Doğrulanamayan işlem yetki vermez ama var olan yetkiyi de düşürmez (açık verified revoked hariç).
+            // An unverifiable transaction grants no entitlement but does not drop an existing one either (except an explicit verified revoked).
             const kept = lastOwned.filter((id) => step.some((t) => !t.verified && t.productId === id) && !revokedNow.has(id));
             const want = [...new Set([...buys, ...kept])].sort();
             if (owned.join() !== want.join()) return false;

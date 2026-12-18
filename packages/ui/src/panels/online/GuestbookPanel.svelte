@@ -7,9 +7,9 @@
   import CardChip from "./CardChip.svelte";
   import { isSource, type GuestbookSource, type GuestbookView, type OnlineResult } from "./model";
 
-  // Ziyaretçi defteri (docs/29 §3.10): adana bırakılan çıkartmalar. Kim: arkadaş amblemi + bant kuralına göre ad (sunucu kartı
-  // zaten bant süzgecinden geçirir: 13 altı izleyiciye serbest ad gitmez); ne zaman: tarih; kaldır; raporla (ebeveyn kapısı gerekmez,
-  // docs/33 §3.5). Çıkartma piktogram + hazır etiketten ibarettir: yazı yoktur, ödül yoktur. Yalnızca sahibi görür.
+  // Guestbook (docs/29 §3.10): stickers left on your island. Who: friend emblem + name according to the band rule (the server card
+  // already goes through the band filter: no free name goes to an under-13 viewer); when: date; remove; report (no parent gate needed,
+  // docs/33 §3.5). A sticker is just a pictogram + a preset label: no text, no reward. Only the owner sees it.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<GuestbookView>(args["source"]) ? (args["source"] as GuestbookSource) : null));

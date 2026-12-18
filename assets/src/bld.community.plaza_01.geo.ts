@@ -23,18 +23,18 @@ import {
 
 const ID = "bld.community.plaza_01";
 
-/** Yürünen döşeme parçası: yarısı avluya gömülü yassı kutu (üstünde yürünür). */
+/** Walkable paving piece: flat box half sunk into the yard (walkable on top). */
 function pave(g: BuildCtx, sx: number, sz: number, c: C, x: number, z: number): Mesh {
   return g.stand(g.paint(g.roundedBox([sx, 0.06, sz], g.P1 / 2 + 0.02), c), [x, Y0 - 0.03, z]);
 }
 
-/** Flama direği: ince direk, dikdörtgen kâğıt bayrak (+x'e dalgalanır). Taban pos.y'de. */
+/** Pennant pole: thin pole, rectangular paper flag (waves toward +x). Base at pos.y. */
 function pennant(g: BuildCtx, h: number, pole: C, cloth: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(rod(g, [x, y, z], [x, y + h, z], 0.045, pole), box(g, [0.55, 0.36, 0.06], cloth, [x + 0.3, y + h - 0.42, z], g.P1 / 2 + 0.02, [0, 0, -4]));
 }
 
-/** İlan panosu: iki direk, tahta pano, kâğıt ilanlar, şapka. Ön yüz +z; taban pos.y'de. */
+/** Notice board: two posts, wooden board, paper notices, cap. Front faces +z; base at pos.y. */
 function noticeBoard(g: BuildCtx, post: C, board: C, paper: C, cap: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -47,7 +47,7 @@ function noticeBoard(g: BuildCtx, post: C, board: C, paper: C, cap: C, pos: Vec3
   );
 }
 
-/** Meydan çeşmesi: taş havuz, su yüzü, orta sütun, üst kâse ve fıskiye topu. Taban pos.y'de. */
+/** Square fountain: stone basin, water surface, central column, upper bowl and jet ball. Base at pos.y. */
 function fountain(g: BuildCtx, stone: C, stoneDk: C, water: C, spray: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -59,7 +59,7 @@ function fountain(g: BuildCtx, stone: C, stoneDk: C, water: C, spray: C, pos: Ve
   );
 }
 
-/** Festival çadırı: kanvas gövde, piramit tepe, yan kapı aralığı (doorDir +1: +x, -1: -x). Taban pos.y'de. */
+/** Festival tent: canvas body, pyramid top, side door opening (doorDir +1: +x, -1: -x). Base at pos.y. */
 function tent(g: BuildCtx, w: number, d: number, wallH: number, roofH: number, canvas: C, roof: C, dark: C, pos: Vec3, doorDir: number): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -69,7 +69,7 @@ function tent(g: BuildCtx, w: number, d: number, wallH: number, roofH: number, c
   );
 }
 
-/** Kaideli soyut heykel: taş kaide, top, eğik kapsül, küçük top. Taban pos.y'de. */
+/** Abstract statue on a plinth: stone plinth, ball, tilted capsule, small ball. Base at pos.y. */
 function sculpture(g: BuildCtx, base: C, a: C, b: C, pos: Vec3, h: number): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -80,7 +80,7 @@ function sculpture(g: BuildCtx, base: C, a: C, b: C, pos: Vec3, h: number): Mesh
   );
 }
 
-/** Sokak saati: kaide, direk, saat kutusu, öne bakan kadran, piramit şapka. Taban pos.y'de. */
+/** Street clock: plinth, post, clock box, front-facing dial, pyramid cap. Base at pos.y. */
 function streetClock(g: BuildCtx, post: C, body: C, face: C, hand: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const hy = y + 2.6;
@@ -94,9 +94,10 @@ function streetClock(g: BuildCtx, post: C, body: C, face: C, hand: C, pos: Vec3)
   );
 }
 
-// Meydan (docs/11 §3.7): L1 taş döşeli alan, ilan panosu -> L2 ortada çeşme, banklar -> L3 sahne,
-// flama direkleri -> L4 A çadırlı, ışık zincirli festival alanı / B heykel kaideli, çerçeveli açık
-// galeri -> L5 sahne çatısı, anıt kaidesi ve saat direği (iki kolda da).
+// Square (docs/11 §3.7): L1 stone-paved area, notice board -> L2 central
+// fountain, benches -> L3 stage, pennant poles -> L4 A festival ground with
+// tents and string lights / B open-air gallery with a statue plinth and
+// frames -> L5 stage roof, monument plinth and clock post (in both branches).
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -125,13 +126,13 @@ export default defineRecipe({
     const parts: Part[] = [];
     const pts: Pt[] = [];
 
-    // döşeme deseni (yürünür): çeşme yuvarlağı, kapıdan gelen yol, panoya kol
+    // paving pattern (walkable): fountain circle, path from the door, branch to the notice board
     const ground: Part[] = [
       g.stand(g.paint(g.cylinder(1.35, 1.35, 0.06, g.P1 / 2 + 0.02), stone), [-0.45, Y0 - 0.03, 0.15]),
       pave(g, 0.9, 1.5, sand, DX, 2.2),
       pave(g, 1.6, 0.6, sand, 1.4, 2.25),
     ];
-    // ilan panosu sağ önde; sol önde saksı ağacı
+    // notice board at front right; potted tree at front left
     parts.push(
       noticeBoard(g, dark, wood, slab, coralDk, [1.75, Y0, 1.45]),
       cyl(g, 0.3, 0.24, 0.42, coralDk, [-2.5, Y0, 2.45], undefined, g.P1),
@@ -141,13 +142,13 @@ export default defineRecipe({
     if (L === 1) parts.push(fine && bush(g, 0.26, water, [2.5, Y0, -2.4]), box(g, [0.5, 0.36, 0.5], stoneDk, [-0.45, Y0, 0.15], g.P2));
 
     if (L >= 2) {
-      // çeşme ve iki yanında banklar (oturanlar çeşmeye bakar)
+      // fountain with benches on both sides (seated characters face the fountain)
       parts.push(fountain(g, stone, stoneDk, water, waterLt, [-0.45, Y0, 0.15]), bench(g, 1.2, woodLt, dark, [-2.1, Y0, 0.15], 90), bench(g, 1.2, woodLt, dark, [1.25, Y0, 0.0], 90));
       pts.push(pt("sit_1", "sit", [-2.1, Y0 + 0.35, 0.15], 90), pt("sit_2", "sit", [1.25, Y0 + 0.35, 0.0], 270));
     }
 
     if (L >= 3) {
-      // sahne: yükseltilmiş platform, basamak, perdeli fon; iki yanda flama direkleri
+      // stage: raised platform, step, curtained backdrop; pennant poles on both sides
       const sx = -0.6, sz = -2.25, sw = 2.8, sd = 1.3, sh = 0.45;
       parts.push(
         box(g, [sw, sh, sd], wood, [sx, Y0, sz], g.P2),
@@ -162,7 +163,7 @@ export default defineRecipe({
     }
 
     if (S === 1) {
-      // festival alanı: iki çadır, girişin üstünden geçen ışık zinciri
+      // festival ground: two tents, string lights spanning the entrance
       parts.push(
         tent(g, 1.2, 1.2, 1.35, 1.5, slab, coral, dark, [-2.25, Y0, 1.5], 1),
         tent(g, 1.1, 1.1, 1.25, 1.35, slab, water, dark, [2.3, Y0, -0.7], -1),
@@ -170,7 +171,7 @@ export default defineRecipe({
       );
       pts.push(pt("work_2", "work", [-1.3, Y0, 1.65], 270));
     } else if (S === 2) {
-      // sanat meydanı: solda kaideli heykel, sağda iki çerçeveli resim taşıyan galeri duvarı
+      // art square: statue on a plinth on the left, gallery wall carrying two framed pictures on the right
       parts.push(
         sculpture(g, stone, water, coral, [-2.3, Y0, 1.4], 1.0),
         box(g, [0.95, 2.65, 0.2], woodLt, [2.4, Y0, -0.9], g.P2),
@@ -182,7 +183,7 @@ export default defineRecipe({
     }
 
     if (L >= 5) {
-      // sahne çatısı, sağ arkada anıt kaidesi ve heykel, sol önde saat direği
+      // stage roof, monument plinth and statue at back right, clock post at front left
       const mx = 2.0, mz = -2.05;
       parts.push(
         box(g, [0.14, 2.1, 0.14], dark, [-1.92, Y0 + 0.45, -1.68], g.P1),

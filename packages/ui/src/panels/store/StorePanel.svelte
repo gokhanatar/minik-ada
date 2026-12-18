@@ -6,11 +6,11 @@
   import type { PanelProps } from "../registry";
   import { cardButton, EMPTY_STORE_VIEW, readStoreView, STORE_ACTION_EVENT, STORE_VIEW_EVENT, whereKey, type StoreAction, type StoreContentEntry, type StoreDevScenario, type StoreView } from "./protocol";
 
-  // Mağaza ekranı (docs/66 İP-03): ürün kartları, ebeveyn kapısı, sonuç bildirimi, geri yükleme.
-  // Hesap oyun özelliğindedir; panel yalnızca `store.view` görünümünü çizer ve eylem yayar.
+  // Store screen (docs/66 İP-03): product cards, parent gate, result notice, restore.
+  // The logic is in the game feature; the panel only draws the `store.view` view and emits actions.
   let { args: _args }: PanelProps = $props();
   const m = useModel();
-  // Oyun denetleyicisi `emit`i taşır (ControllerCore); UI sözleşmesindeki AppController'da isteğe bağlı okunur.
+  // The game controller carries `emit` (ControllerCore); it is read as optional on the UI contract's AppController.
   const ctl = m.deps.controller as AppController & { emit?: (name: string, data: Readonly<Record<string, unknown>>) => void };
 
   let view = $state.raw<StoreView>(EMPTY_STORE_VIEW);
@@ -28,7 +28,7 @@
     return off;
   });
 
-  // Yeni soru gelince tuşlanan yanıt silinir.
+  // When a new question arrives, the typed answer is cleared.
   let lastQ = "";
   $effect(() => {
     const g = view.gate;

@@ -1,8 +1,9 @@
 import { cellCenters, DEG, defineRecipe, um, withHullSockets, type PartSocket } from "../../packages/geo/src/index";
 
-// Beşik çatı: üçgen alınlık gövde (duvar rengi) üstünde iki kalın kiremit levhası ve mahya
-// rulosu. Mahya z boyunca. Saçak çıkıntısı gövdeyle birlikte genişler (alt yüz düz soffit),
-// böylece taban y = 0 duvar üstüne oturur. Tepe yüksekliği 96 U'yu aşarsa eğim geri çekilir.
+// Gable roof: triangular gable body (wall color) with two thick tile slabs and
+// a ridge roll on top. The ridge runs along z. The eave overhang widens
+// together with the body (flat soffit underneath), so the base at y = 0 sits on
+// top of the walls. If the peak height exceeds 96 U, the slope is pulled back.
 export default defineRecipe({
   id: "part.roof.gable_01",
   kitVer: 1,

@@ -7,16 +7,16 @@ import type { ContentLookup } from "../../ports";
 import { candidates, FISH, NIGHT_ZONES, PHASE_BIT, RECORD_COUNT, recordId, SHELLS, WEATHER_BIT } from "./catches";
 
 /**
- * Mini oyunlar (docs/66 İP-19, docs/52 §3.1): süresiz, cezasız dokunma etkinlikleri.
- * - Balık/kabuk (İskele): oyuncu birkaç sakin dokunuştan sonra sonucu ister; gün evresi, hava ve
- *   mevsim aday kümesini kurar, çekirdek Rng seçer. Henüz bulunmamış aday varsa o gelir (kaçan ya
- *   da boş çekiş yok; tekrar yalnız hepsi bulunduktan sonra). Tur süre ya da skor taşımaz.
- * - Ritim (Müzik Stüdyosu): kalıp tamamlanınca o kalıbın plağı bulunur (`record.found`).
- * - Stüdyo: ada müziği katman tercihi (`Island.audio`); seçenek yalnız bulunmuş plakla açılır.
+ * Minigames (docs/66 İP-19, docs/52 §3.1): untimed, penalty-free tap activities.
+ * - Fish/shell (Pier): the player asks for the result after a few calm taps; the time of day, weather and
+ *   season build the candidate set, the core Rng picks. An undiscovered candidate comes first if there is one (no misses
+ *   or empty catches; repeats only after all are found). A round carries no time or score.
+ * - Rhythm (Music Studio): completing a pattern finds that pattern's record (`record.found`).
+ * - Studio: island music layer preference (`Island.audio`); an option unlocks only with a record already found.
  *
- * Girdi işareti türetilmiş `collection.mark`; Sikke yalnızca ilk keşifte (tekrarla çiftçilik yok);
- * İlham şarjı, Eğilim XP ve Emek Puanı binanın etkileşim noktasından türetilmiş `life.doActivity`
- * ile gelir (docs/24 §3.6). Tur geri alınamaz (bulunan girdi geri alınınca kaybolmaz).
+ * The entry mark is a derived `collection.mark`; Coins only on the first discovery (no farming by repeating);
+ * Inspiration charge, Affinity XP and Effort Points come from the building's interaction point via a derived `life.doActivity`
+ * (docs/24 §3.6). A round is not undoable (an entry found is not lost by undo).
  */
 
 const SIKKE = "cur.soft.sikke_01";
@@ -25,7 +25,7 @@ const STUDIO = "bld.art.music_studio_01";
 const PHASES = Object.keys(PHASE_BIT) as (keyof typeof PHASE_BIT)[];
 const WEATHERS = Object.keys(WEATHER_BIT) as (keyof typeof WEATHER_BIT)[];
 
-/** `r5(k * g(AS))`, g(AS) = 1,2^(AS-1) (docs/24 §3.5); event/calendar `r5g` ile aynı sayılar, sistemler birbirini içe aktarmaz. */
+/** `r5(k * g(AS))`, g(AS) = 1.2^(AS-1) (docs/24 §3.5); same numbers as event/calendar `r5g`, systems do not import each other. */
 function r5g(as: number, k: number): number {
   let g = 65536;
   for (let i = 1; i < Math.max(1, as); i++) g = Math.floor((g * 6) / 5);
@@ -50,7 +50,7 @@ interface SpatialLike {
   interactionPoints?: { id: string; animKey: string; for: string[] }[];
 }
 
-/** Binanın bu oyuna ait oyuncu etkileşim noktası (yoksa null: etkinlik türetilmez). */
+/** The building's player interaction point for this game (null if none: no activity is derived). */
 function pointOf(root: SaveRoot, content: ContentLookup, island: number, uid: number, anim: string): string | null {
   const o = root.islands[island]?.objects.find((x) => x[0] === uid);
   if (!o) return null;
@@ -121,7 +121,7 @@ export const minigameRhythm: CommandHandler<Rhythm> = {
   },
 };
 
-/** Seçenek ve açan plak: temel kalıp k -> plak k; bölge tınısı -> gece plağı 6 + sıra. */
+/** Option and the record that unlocks it: base pattern k -> record k; region timbre -> night record 6 + order. */
 export function audioChoiceOpen(root: SaveRoot, kind: "base" | "zone", ix: number): boolean {
   if (kind === "base") return ix >= 0 && ix <= 5 && isFound(root, recordId(ix));
   const n = NIGHT_ZONES.indexOf(ix);

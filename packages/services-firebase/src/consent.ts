@@ -1,7 +1,7 @@
 import type { ConsentFeaturesWire, ConsentRecordWire } from "@minik/schema";
 import type { ConsentFeatures, ConsentRecord } from "@minik/services";
 
-/** Onay kapısı (docs/40 §1.7): onay verilmeden sunucuya oyuncu verisi yazılmaz. */
+/** Consent gate (docs/40 §1.7): no player data is written to the server before consent is given. */
 export interface ConsentGate {
   current(): ConsentRecord;
   allows(feature: keyof ConsentFeatures): boolean;
@@ -22,7 +22,7 @@ export class ConsentCache implements ConsentGate {
   }
 }
 
-/** Servis arayüzündeki kısa adlar -> tel sözleşmesi adları (docs/33 §4 `ConsentRecord.features`). */
+/** Short names in the service interface -> wire contract names (docs/33 §4 `ConsentRecord.features`). */
 export function featuresToWire(f: ConsentFeatures): ConsentFeaturesWire {
   return { cloudSave: f.cloudSave, friendsVisit: f.friends, receiveStickers: f.stickers, publishPlans: f.publish };
 }
@@ -32,8 +32,8 @@ export function featuresFromWire(w: ConsentFeaturesWire): ConsentFeatures {
 }
 
 /**
- * Tel durumu -> servis durumu. `pending_verification` ve `reconsent_required` ikisi de "çevrim içi özellikler henüz
- * kapalı, ebeveyn adımı bekleniyor" demektir (`pending`); onay `granted` olmadıkça hiçbir özellik açık sayılmaz.
+ * Wire status -> service status. Both `pending_verification` and `reconsent_required` mean "online features are still
+ * off, waiting for a parent step" (`pending`); no feature counts as enabled unless consent is `granted`.
  */
 export function recordFromWire(w: ConsentRecordWire | null): ConsentRecord {
   if (!w) return NO_CONSENT;

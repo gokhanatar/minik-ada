@@ -38,7 +38,7 @@ describe("parçalı dil dosyaları", () => {
     expect(notes?.["ui.demo.fragment"]?.maxLen).toBeGreaterThan(0);
     expect(notes?.["ui.icon.nav.me"]).toBeDefined();
     expect(fragmentConflicts("tr")).toEqual([]);
-    // Sahte dil parçalı referanstan üretilir.
+    // The pseudo-locale is generated from the sharded reference.
     const pseudo = await loader.load("pseudo-long");
     expect(pseudo.ok && pseudo.pack.ui["ui.demo.fragment"]).toBeTruthy();
   });

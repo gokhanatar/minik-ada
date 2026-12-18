@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { duplicateKeys, mergeParts, SPLIT_FILES, type Notes, type PackFile, type PackSource } from "../src/index";
 
-/** Depo kökü ve `locales/` üzerinden Node dosya kaynağı (araç betikleri ve testler). */
+/** Node file source over the repo root and `locales/` (tool scripts and tests). */
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 export const LOCALES_DIR = join(REPO_ROOT, "locales");
 
@@ -22,7 +22,7 @@ function readJson(path: string): unknown {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
 }
 
-/** Eski tek dosya (`ui.json`) ve parçalar (`ui/*.json`, ada göre), göreli adlarıyla. */
+/** The legacy single file (`ui.json`) and shards (`ui/*.json`, by name), with their relative names. */
 export function readParts(dir: string, code: string, file: SplitFile): Array<{ name: string; data: unknown }> {
   const out: Array<{ name: string; data: unknown }> = [];
   const base = readJson(join(dir, code, FILE_PATH[file]));
@@ -48,7 +48,7 @@ export function readNotes(code: string, dir = LOCALES_DIR): Notes | undefined {
   return mergeParts(readParts(dir, code, "notes").map((p) => p.data)) as Notes | undefined;
 }
 
-/** Aynı anahtarı birden çok parçada tanımlayan dosyalar (sessiz üzerine yazmayı önler). */
+/** Files that define the same key in more than one shard (prevents silent overwrites). */
 export function fragmentConflicts(code: string, dir = LOCALES_DIR): Array<{ file: SplitFile; key: string; names: string[] }> {
   const out: Array<{ file: SplitFile; key: string; names: string[] }> = [];
   for (const file of SPLIT_FILES) for (const [key, names] of duplicateKeys(readParts(dir, code, file))) out.push({ file, key, names });
@@ -56,8 +56,8 @@ export function fragmentConflicts(code: string, dir = LOCALES_DIR): Array<{ file
 }
 
 /**
- * `packages/content/defs` altındaki her metin anahtarı (L15): tanımın `nameKey`'i ve iç içe
- * `nameKey` / `labelKey` alanları (bina uzmanlıkları, sakin istekleri, öykü adımları).
+ * Every text key under `packages/content/defs` (L15): the definition's `nameKey` and nested
+ * `nameKey` / `labelKey` fields (building specialties, resident requests, story steps).
  */
 export function contentNameKeys(defsDir = join(REPO_ROOT, "packages", "content", "defs")): string[] {
   const out = new Set<string>();

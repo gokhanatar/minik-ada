@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Çiçekli seramik karo: krem taban, dilimli iki renkli taç yaprak diski ve bal rengi göbek.
+// Flowered ceramic tile: cream base, segmented two-color petal disc and a honey-colored center.
 export default defineRecipe({
   id: "deco.path.floral_tile_01",
   kitVer: 1,

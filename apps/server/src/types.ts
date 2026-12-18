@@ -2,7 +2,7 @@ import type { SaveMetaWire } from "@minik/schema";
 import type { ModerationQueueDoc } from "./shared/moderation-queue";
 import type { AgeBand, ConsentFeature, ReportCategory, Visibility } from "./config";
 
-/** Zaman alanlari sunucu belgelerinde ms tamsayidir; istemci yazimlarinda Timestamp gelir (`toMs`). */
+/** Time fields are integer ms in server documents; client writes bring a Timestamp (`toMs`). */
 export type Ms = number;
 
 export interface AccountDoc {
@@ -19,13 +19,13 @@ export interface ConsentDoc {
   policyVersion: string;
   method: string;
   at: Ms;
-  /** Dogrulanmis azami kapsam (VPC sonucu ya da kisinin kendi onayi); `consentScopes` bunun icinde ac/kapa yapar. */
+  /** Verified maximum scope (VPC result or the person's own consent); `consentScopes` toggles within it. */
   approved?: Partial<Record<ConsentFeature, boolean>>;
-  /** Bekleyen VPC oturumu (`pending_verification`); webhook bununla eslesir. */
+  /** Pending VPC session (`pending_verification`); the webhook matches against this. */
   vpcSessionId?: string;
   vpcExpiresAt?: Ms;
   vpcUrl?: string | null;
-  /** Ebeveynden istenen kapsamlar (bekleme sirasinda). */
+  /** Scopes requested from the parent (while pending). */
   requested?: Partial<Record<ConsentFeature, boolean>>;
 }
 
@@ -39,7 +39,7 @@ export interface PlayerDoc {
   flags: Record<string, boolean>;
   visibility: Visibility;
   deleted?: boolean;
-  /** Kaba ulke (ISO alfa-2): yalnizca ebeveyn izni esigi icin (age-policy); yoksa en muhafazakar esik. */
+  /** Coarse country (ISO alpha-2): only for the parental consent threshold (age-policy); otherwise the most conservative threshold. */
   country?: string;
 }
 
@@ -48,11 +48,11 @@ export interface ProfileCard {
   emblem: [number, number, number];
   snapshotVer: number;
   thumbPath: string | null;
-  /** Yalnizca yetiskin bandinda: ad suzgecinden gecmis serbest takma ad (ADR 0010). */
+  /** Only in the adult band: a free-text nickname that passed the name filter (ADR 0010). */
   nickText?: string;
 }
 
-/** `players/{p}/private/save` (docs/40 §3.7): `SaveMeta` (tel sozlesmesi) + depolama alanlari. */
+/** `players/{p}/private/save` (docs/40 §3.7): `SaveMeta` (wire contract) + storage fields. */
 export interface SaveMetaDoc extends SaveMetaWire {
   storagePath: string;
   updatedAt: Ms;
@@ -65,11 +65,11 @@ export interface DeviceDoc {
   lastAckSeq: number;
   syncState: "ok" | "conflict";
   lastSyncAt: Ms;
-  /** Istemci sozlesmesi (packages/services-firebase wire.ts): son bilet istegi ve yukleme sonucu. */
+  /** Client contract (packages/services-firebase wire.ts): last ticket request and upload result. */
   lastRequestId?: string;
   lastResult?: "promoted" | "equal" | "conflict" | "rejected";
   lastError?: string;
-  /** Son bilet: beklenen `seq` ve checksum (docs/40 s3.4 adim 2); yukleme bunlara karsi dogrulanir. */
+  /** Last ticket: expected `seq` and checksum (docs/40 s3.4 step 2); the upload is verified against these. */
   ticketSeq?: number;
   ticketChecksum?: string;
 }
@@ -90,8 +90,8 @@ export interface FriendRequestDoc {
   state: FriendRequestState;
   parentOk: { from: boolean; to: boolean };
   /**
-   * Her tarafın onayını veren hesap (`uid`): ebeveyn izni gereken tarafta etkinleştirme, onayın o profilin SAHİBİ ve
-   * doğrulanmış ebeveyn izni olan hesaptan geldiğini yeniden denetler (savunma katmanı; yalnız sunucu yazar).
+   * The account (`uid`) that gave each side's approval: on a side that requires parental consent, activation re-checks that the approval came
+   * from the OWNER of that profile, an account with verified parental consent (defense layer; written by the server only).
    */
   approvedBy?: { from?: string; to?: string };
   createdAt: Ms;
@@ -100,7 +100,7 @@ export interface FriendRequestDoc {
 
 export interface PairingDoc {
   hostPlayerId: string;
-  /** Eslesme belirtecinin ozeti; ham belirtec saklanmaz. */
+  /** Digest of the pairing token; the raw token is not stored. */
   tokenHash: string;
   mark: [number, number, number];
   guestPlayerId: string | null;
@@ -123,7 +123,7 @@ export interface ReactionDoc {
   state: "new" | "collected";
   createdAt: unknown;
   createdAtMs?: Ms;
-  /** `stickerLeave` cagrilabilir islemi olusturdu ve kendisi isledi; tetikleyici yeniden islemez (kota iki kez harcanmaz). Kurallar bu alana izin vermez: istemci yazamaz. */
+  /** The `stickerLeave` callable created and processed it itself; the trigger does not process it again (quota is not spent twice). The rules do not allow this field: the client cannot write it. */
   viaCallable?: true;
 }
 
@@ -147,22 +147,22 @@ export interface PublishedPlanDoc {
   status: ReviewStatus;
   audience: "friends" | "public";
   publishedAt: Ms;
-  /** Yalnızca `rejected`: sunucu ret kodu (`planRejectKind` ile kategoriye çevrilir; ham kod istemciye gitmez). Moderatör reddinde yok. */
+  /** Only `rejected`: server rejection code (mapped to a category by `planRejectKind`; the raw code does not go to the client). Absent on a moderator rejection. */
   reason?: string;
-  /** Keşfet kategorisi (kapalı küme, `PLAN_CATEGORIES`); yüklemede istenir, bilinmeyen -> `decor`. */
+  /** Discover category (closed set, `PLAN_CATEGORIES`); requested at upload, unknown -> `decor`. */
   category?: string;
-  /** Moderatör küratörlü seçkisi (Keşfet) ve "çocuklara uygun" işareti (13 altı yalnız bunları görür). Yalnız `moderationCurate` yazar. */
+  /** Moderator curated selection (Discover) and the "suitable for children" flag (under-13s see only these). Written only by `moderationCurate`. */
   curated?: boolean;
   kidSafe?: boolean;
 }
 
 /**
- * Haftalık tema vitrini girdisi (B5, ADR 0010): `showcaseEntries/{entryId}`. Puan, sıralama, oy sayısı alanı YOKTUR (kural testi).
- * `plan` türü kendi onaylı planına başvurur; `photo` türü Storage'da `showcase/{entryId}/photo.jpg` (yalnız onaylıyken).
+ * Weekly theme showcase item (B5, ADR 0010): `showcaseEntries/{entryId}`. There are NO score, ranking or vote count fields (rules test).
+ * The `plan` kind refers to one's own approved blueprint; the `photo` kind is in Storage at `showcase/{entryId}/photo.jpg` (only while approved).
  */
 export interface ShowcaseEntryDoc {
   ownerId: string;
-  /** Sürekli hafta indeksi (`weekOfMs`, UTC pazartesi). */
+  /** Continuous week index (`weekOfMs`, UTC Monday). */
   week: number;
   kind: "plan" | "photo";
   planId?: string;
@@ -173,15 +173,15 @@ export interface ShowcaseEntryDoc {
   audience: "friends" | "public";
   publishedAt: Ms;
   reason?: string;
-  /** Sahibin yaş bandı (kitle kararı için yayın anındaki bant). */
+  /** Owner's age band (the band at publish time, for the audience decision). */
   ownerBand: AgeBand;
   curated?: boolean;
   kidSafe?: boolean;
-  /** Firestore TTL (Timestamp'e adaptörde çevrilir): hafta sonu + arşiv süresi + pay. */
+  /** Firestore TTL (converted to Timestamp in the adapter): end of week + archive period + margin. */
   expireAt?: Ms;
 }
 
-/** Vitrin tepkisi (`showcaseEntries/{id}/stickers/{viewerPid}`): öğe başına izleyici başına tek hazır çıkartma; sayı hiçbir yerde gösterilmez. */
+/** Showcase reaction (`showcaseEntries/{id}/stickers/{viewerPid}`): one preset sticker per item per viewer; the count is never shown anywhere. */
 export interface ShowcaseReactionDoc {
   fromPlayerId: string;
   sticker: number;
@@ -195,7 +195,7 @@ export interface IslandMetaDoc {
   status: ReviewStatus;
   contentVersion: string;
   publishedAt: Ms;
-  /** Insan onayi bekleyen yeni anlik goruntu surumu; onaylaninca `snapshotVer` olur. */
+  /** New snapshot version awaiting human approval; becomes `snapshotVer` once approved. */
   pendingVer?: number;
 }
 
@@ -210,7 +210,7 @@ export interface ReportDoc {
   processed?: boolean;
 }
 
-/** Tek sozlesme: `shared/moderation-queue.ts` (apps/admin ile paylasilir). */
+/** Single contract: `shared/moderation-queue.ts` (shared with apps/admin). */
 export type ModerationQueueItem = ModerationQueueDoc;
 
 export interface ModerationDecisionDoc {

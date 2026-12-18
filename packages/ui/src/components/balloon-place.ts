@@ -1,7 +1,8 @@
 /**
- * Balonu panelden çıkarıp kabuk köküne (`.minik-ui`, ekranı kaplayan üst katman) taşır ve görünür alana
- * sıkıştırır: kırpan panel ya da ekran kenarı balonu kesmez (8 px kenar payı; fiziksel koordinat, RTL'de de doğru).
- * Önce düğmenin üstüne, sığmazsa altına konur. "Yakında" ve "az kaldı" balonları ortak kullanır.
+ * Moves the bubble out of the panel into the shell root (`.minik-ui`, the full-screen top layer) and clamps it
+ * to the visible area: neither a clipping panel nor the screen edge cuts the bubble (8 px margin; physical
+ * coordinates, correct in RTL too). Placed above the button first, below it if it does not fit. Shared by the
+ * "coming soon" and "almost there" bubbles.
  */
 const MARGIN = 8;
 export function place(node: HTMLElement, anchor: HTMLElement | undefined) {

@@ -2,9 +2,9 @@ import { clamp, quatEuler, quatSlerp, type Quat, type RV3, type V3 } from "./mat
 import { B, BONE_COUNT, BONES, poseRot, restPose, setPoseRot, type BoneName, type Pose } from "./skeleton";
 
 /**
- * Prosedürel animasyon (docs/36): poz anahtarı veri biçimi (eklem açıları + adlı yumuşatma),
- * çalışma zamanı örnekleyicisi, faz tabanlı yürüyüş/koşu üreteci, boşta nefesi, squash-stretch
- * ve katmanlı karıştırıcı. Animasyon oyun durumu değildir: render tarafında yaşar, kayda girmez.
+ * Procedural animation (docs/36): pose-key data format (joint angles + named easing),
+ * runtime sampler, phase-based walk/run generator, idle breathing, squash-stretch
+ * and a layered blender. Animation is not game state: it lives on the render side and is never saved.
  */
 
 export type Ease = "linear" | "in" | "out" | "inOut" | "backOut" | "backIn" | "bounce" | "spring" | "step";
@@ -43,14 +43,14 @@ export function ease(kind: Ease, t: number): number {
   }
 }
 
-/** [burkulma (Y), öne eğim (X), yana eğim (Z)] derece; dinlenmeye göre fark. */
+/** [twist (Y), forward tilt (X), side tilt (Z)] in degrees; delta from the rest pose. */
 export type BoneEuler = readonly [number, number, number];
 
 export interface PoseKey {
   readonly t: number;
   readonly ease?: Ease;
   readonly bones?: Partial<Record<BoneName, BoneEuler>>;
-  /** Kök: konum ab, yaw derece, ölçek yüzde. */
+  /** Root: position in ab, yaw in degrees, scale in percent. */
   readonly root?: { readonly pos?: RV3; readonly yaw?: number; readonly scale?: RV3 };
   readonly face?: string;
 }
@@ -68,7 +68,7 @@ export interface Clip {
   readonly layer: AnimLayer;
   readonly mask: Mask;
   readonly keys: readonly PoseKey[];
-  /** En uç anahtarın karşılığı olan oturma testi pozu (docs/13 §6.3). */
+  /** Fit-test pose corresponding to the most extreme key (docs/13 §6.3). */
   readonly fitPose?: string;
 }
 
@@ -87,7 +87,7 @@ export function maskWeight(mask: Mask, bone: number): number {
   if (!list) return 1;
   const name = BONES[bone]!;
   if (list.includes(name)) return 1;
-  // üst beden bindirmesi omurgada yumuşak (docs/36 §3.2)
+  // upper-body overlay is soft along the spine (docs/36 §3.2)
   if (mask === "upper" && name === "spine") return 0.5;
   return 0;
 }
@@ -98,7 +98,7 @@ interface Track {
   readonly ease: Ease[];
 }
 
-/** Yüklemede dördey izlerine çevrilmiş klip (belirtilmeyen kemik önceki değerini korur). */
+/** Clip converted to quaternion tracks at load time (an unspecified bone keeps its previous value). */
 export interface CompiledClip {
   readonly clip: Clip;
   readonly tracks: (Track | null)[];
@@ -170,7 +170,7 @@ function seek(ts: readonly number[], t: number): [number, number, number] {
   return [n, n, 0];
 }
 
-/** Klibi verilen zamanda örnekler; `out` pozu üzerine yazar. */
+/** Samples the clip at the given time; overwrites the `out` pose. */
 export function sampleClip(cc: CompiledClip, tMs: number, out: Pose = restPose()): Pose {
   const t = localTime(cc.clip, tMs);
   for (let b = 0; b < BONE_COUNT; b++) {
@@ -195,7 +195,7 @@ export function sampleClip(cc: CompiledClip, tMs: number, out: Pose = restPose()
   return out;
 }
 
-/** Tek anahtarlı poz (oturma testi pozları bu biçimdedir). */
+/** Single-key pose (fit-test poses use this form). */
 export function poseFromKey(k: { readonly bones?: PoseKey["bones"] | undefined; readonly root?: PoseKey["root"] | undefined }): Pose {
   const p = restPose();
   for (const [name, e] of Object.entries(k.bones ?? {}) as [BoneName, BoneEuler][]) setPoseRot(p, B[name], quatEuler(e));
@@ -213,14 +213,14 @@ export function poseFromKey(k: { readonly bones?: PoseKey["bones"] | undefined; 
   return p;
 }
 
-/** Hacim korunumlu squash-stretch: ölçekY = s ise X = Z = 1/kök(s); 0,75..1,25 sınırı. */
+/** Volume-preserving squash-stretch: if scaleY = s then X = Z = 1/sqrt(s); clamped to 0.75..1.25. */
 export function squash(s: number): V3 {
   const y = clamp(s, 0.75, 1.25);
   const xz = 1 / Math.sqrt(y);
   return [xz, y, xz];
 }
 
-/** a <- karışım(a, b, w) (maske ağırlıklı). */
+/** a <- blend(a, b, w) (mask-weighted). */
 export function blendPose(a: Pose, b: Pose, w: number, mask: Mask = "full"): Pose {
   for (let i = 0; i < BONE_COUNT; i++) {
     const k = w * maskWeight(mask, i);
@@ -236,7 +236,7 @@ export function blendPose(a: Pose, b: Pose, w: number, mask: Mask = "full"): Pos
   return a;
 }
 
-// ---------------------------------------------------------------- yürüyüş / koşu üreteci
+// ---------------------------------------------------------------- walk / run generator
 
 export interface LocoParams {
   readonly speed: number;
@@ -254,11 +254,11 @@ export interface LocoParams {
   readonly squash: number;
 }
 
-/** docs/36 §3.3 tablosu; hız/döngü mesafesi ab cinsinden (24 birim/sn = 384 ab/sn). */
+/** Table from docs/36 §3.3; speed/cycle distance in ab (24 units/s = 384 ab/s). */
 export const WALK: LocoParams = { speed: 384, cycleDist: 192, thigh: 30, knee: 50, ankleComp: 0.5, arm: 25, elbow: 10, bob: 4, lean: 3, hipSway: 3, twist: 5, headComp: -0.6, squash: 0.02 };
 export const RUN: LocoParams = { speed: 768, cycleDist: 288, thigh: 45, knee: 85, ankleComp: 0.4, arm: 40, elbow: 70, bob: 8, lean: 10, hipSway: 4, twist: 8, headComp: -0.6, squash: 0.05 };
 
-/** Faz (0..1) için yürüyüş pozu (S bacağı p, D bacağı p + pi). */
+/** Walk pose for phase (0..1) (left (S) leg p, right (D) leg p + pi). */
 export function locomotion(phase: number, P: LocoParams, out: Pose = restPose()): Pose {
   const p = 2 * Math.PI * phase;
   const leg = (ph: number) => {
@@ -268,7 +268,7 @@ export function locomotion(phase: number, P: LocoParams, out: Pose = restPose())
     return { thigh, knee, ankle };
   };
   const L = leg(p), R = leg(p + Math.PI);
-  // uyluk öne = negatif eğim
+  // thigh forward = negative tilt
   setPoseRot(out, B.thigh_S, quatEuler([0, -L.thigh, 0]));
   setPoseRot(out, B.shin_S, quatEuler([0, L.knee, 0]));
   setPoseRot(out, B.foot_S, quatEuler([0, -L.ankle * 0.5, 0]));
@@ -276,7 +276,7 @@ export function locomotion(phase: number, P: LocoParams, out: Pose = restPose())
   setPoseRot(out, B.shin_D, quatEuler([0, R.knee, 0]));
   setPoseRot(out, B.foot_D, quatEuler([0, -R.ankle * 0.5, 0]));
   const arm = P.arm * Math.sin(p);
-  // kollar bacağa ters; A-pozdan biraz aşağı (yanlara yapışmasın diye 25 derece)
+  // arms opposite to the legs; a bit lower than the A-pose (25 degrees so they do not stick to the sides)
   setPoseRot(out, B.upperArm_S, quatEuler([0, arm, -8]));
   setPoseRot(out, B.upperArm_D, quatEuler([0, -arm, 8]));
   setPoseRot(out, B.foreArm_S, quatEuler([0, -P.elbow, 0]));
@@ -293,7 +293,7 @@ export function locomotion(phase: number, P: LocoParams, out: Pose = restPose())
   return out;
 }
 
-/** Boşta: nefes (göğüs) + hafif ağırlık aktarma; tohumlu, render tarafı. */
+/** Idle: breathing (chest) + slight weight shift; seeded, render side. */
 export function idle(tMs: number, seed = 0, out: Pose = restPose()): Pose {
   const t = tMs / 1000;
   const breath = Math.sin((2 * Math.PI * t) / 3.2);

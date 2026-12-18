@@ -5,9 +5,9 @@ import undoIcon from "../../../../assets/icons/svg/act-undo.svg?url";
 import { label, t } from "./strings";
 
 /**
- * Ebeveyn kapısı penceresi (docs/42 §3.3): soru sayı sözcükleriyle yazılır (rakam gösterilmez),
- * yanıt rakam tuş takımından girilir. Mantık `@minik/platform` ParentGate'tedir; burada yalnızca
- * gösterim. Kapanınca (iptal / bekleme) null döner.
+ * Parent gate window (docs/42 §3.3): the question is written in number words (no digits shown),
+ * the answer is entered on a digit keypad. The logic is in `@minik/platform` ParentGate; this is display
+ * only. Returns null when closed (cancel / wait).
  */
 export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateScope): Promise<GateToken | null> {
   return new Promise((resolve) => {
@@ -46,7 +46,7 @@ export function askParentGate(host: HTMLElement, gate: ParentGate, scope: GateSc
       wrap.remove();
       resolve(tok);
     };
-    // Yanıt dolunca rakam tuşları uykuya geçer: basınca "olmadı" sallanması (dokununca hiçbir şey olmayan düğme kalmasın).
+    // Once the answer is full, the digit keys go dormant: pressing them gives a "didn't work" shake (so no button does nothing when tapped).
     const digitKeys: HTMLButtonElement[] = [];
     const syncFull = () => digitKeys.forEach((k) => (input.length >= 3 ? k.setAttribute("aria-disabled", "true") : k.removeAttribute("aria-disabled")));
     const key = (content: string | { icon: string; aria: string }, fn: () => void, digit = false, id = typeof content === "string" ? content : "") => {

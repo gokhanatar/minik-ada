@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 /**
- * Dil paketi davranış ayarları (docs/45 §3.2). Dil veridir: kodda `if (lang === ...)` yoktur,
- * yön, yazı tipi, satır yüksekliği ve satır kırma buradan okunur. Bilinmeyen alan hatadır.
+ * Locale pack behavior settings (docs/45 §3.2). Language is data: there is no `if (lang === ...)`
+ * in code; direction, font, line height and line breaking are read from here. Unknown fields are errors.
  */
 
 export const SCRIPTS = ["latin", "cyrillic", "greek", "hans", "hant", "jpan", "kore", "arab", "hebr", "thai", "deva"] as const;
 export type Script = (typeof SCRIPTS)[number];
 
-/** Bitişik/karmaşık betikler: harf aralığı 0 olmak zorunda (docs/45 §3.8). */
+/** Joined/complex scripts: letter spacing must be 0 (docs/45 §3.8). */
 export const COMPLEX_SCRIPTS: ReadonlySet<Script> = new Set(["arab", "deva", "thai"]);
-/** Han/kana/hangul: paket yazı tipleri büyük, yalnızca o dil seçilince yüklenir (docs/45 §3.6). */
+/** Han/kana/hangul: pack fonts are large and load only when that language is selected (docs/45 §3.6). */
 export const CJK_SCRIPTS: ReadonlySet<Script> = new Set(["hans", "hant", "jpan", "kore"]);
 
 const Semver = z.string().regex(/^\d+\.\d+\.\d+$/);
@@ -55,7 +55,7 @@ export const LocaleConfigSchema = z.strictObject({
 
 export type LocaleConfig = z.infer<typeof LocaleConfigSchema>;
 
-/** Şema dışı tutarlılık kuralları (docs/45 §3.14 L10). Boş dizi = tutarlı. */
+/** Consistency rules outside the schema (docs/45 §3.14 L10). Empty array = consistent. */
 export function configConsistency(c: LocaleConfig): string[] {
   const out: string[] = [];
   if (c.direction === "rtl" && !c.mirrorIcons) out.push("direction=rtl iken mirrorIcons true olmalı");
@@ -68,7 +68,7 @@ export function configConsistency(c: LocaleConfig): string[] {
   return out;
 }
 
-/** Sahte diller yayınlanmaz; Intl ve `lang` için gerçek bir yerel taşırlar (caseLocale). */
+/** Pseudo-locales are not shipped; they carry a real locale for Intl and `lang` (caseLocale). */
 export const TEST_LOCALES = ["pseudo-long", "pseudo-rtl", "pseudo-cjk", "empty"] as const;
 export type TestLocale = (typeof TEST_LOCALES)[number];
 
@@ -76,12 +76,12 @@ export function isTestLocale(code: string): code is TestLocale {
   return (TEST_LOCALES as readonly string[]).includes(code);
 }
 
-/** Intl biçimlendiricilerine ve kök `lang` özniteliğine verilecek BCP 47 etiketi. */
+/** BCP 47 tag passed to the Intl formatters and the root `lang` attribute. */
 export function intlLocale(c: LocaleConfig): string {
   return isTestLocale(c.code) ? c.caseLocale : c.code;
 }
 
-/** "1.2.3" karşılaştırması: a < b ise negatif. */
+/** Compares "1.2.3" versions: negative if a < b. */
 export function compareSemver(a: string, b: string): number {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);

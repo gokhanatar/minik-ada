@@ -5,64 +5,64 @@ import type { CloudBackup, ConflictInfo, ConsentFeatures, ConsentRecord, Friend,
 import { AGE_WHEEL, decideGate, resultFromAge, type AgeGateStore, type KeyValueStore } from "./age-gate";
 
 /**
- * Çevrim içi panel kaynakları (docs/40 §3.5, docs/29 §3.3/§3.8). Yalnızca `Services` arayüzlerine
- * bağlıdır: Firebase'i bilmez (derleme zamanı bayrağı kapalıyken bu dosya da paketten atılır,
- * çünkü yalnızca `compose.ts` içe aktarır). Ebeveyn kapısı gerektiren her eylem burada geçirilir.
+ * Online panel sources (docs/40 §3.5, docs/29 §3.3/§3.8). Depends only on the `Services` interfaces:
+ * it knows nothing about Firebase (with the build-time flag off this file is also dropped from the bundle,
+ * because only `compose.ts` imports it). Every action that needs the parent gate goes through here.
  */
 
 export interface OnlineEnv {
-  /** Canlı servis kaydı (bileşim sonrası Firebase uygulamaları). */
+  /** Live service registry (Firebase implementations after composition). */
   services(): Services;
   gate(scope: GateScope): Promise<boolean>;
-  /** Eşleşme yükü -> karekod modülleri. */
+  /** Pairing payload -> QR code modules. */
   qr(payload: string): Promise<{ size: number; modules: boolean[] }>;
-  /** Ham `.minik` baytlarını salt-okunur ziyaret modunda açar. */
+  /** Opens raw `.minik` bytes in read-only visit mode. */
   enterVisit(bytes: Uint8Array): boolean;
   flag(name: string): boolean;
   canScan: boolean;
-  /** Kamerayla QR okur (yalnızca `canScan` iken sunulur); iptalde null. */
+  /** Reads a QR code with the camera (offered only when `canScan`); null on cancel. */
   scan?(): Promise<string | null>;
-  /** Kitle kipi (`VITE_AUDIENCE_MODE`): `kids` iken yaş ekranı yok, herkese 13 altı kuralları. */
+  /** Audience mode (`VITE_AUDIENCE_MODE`): when `kids`, there is no age screen, under-13 rules for everyone. */
   audienceMode: AudienceMode;
-  /** Cihazdaki yaş bandı (yalnızca bant + kaba ülke). */
+  /** Age band on the device (band + coarse country only). */
   ageGate: AgeGateStore;
-  /** Etkin dil (`tr-TR` gibi bölge varsa ülke eşiği için kaba ülke çıkarılır). */
+  /** Active locale (if it has a region, as in `tr-TR`, a coarse country is extracted for the country threshold). */
   locale(): string;
-  /** Çevrim içi paneli aç (yaş ekranı, ebeveyn onayı ve rapor panelleri dahil). */
+  /** Open an online panel (including the age screen, parental consent and report panels). */
   openPanel(panel: "agegate" | "consent" | "report", source: unknown): void;
   /**
-   * Taze ebeveyn kapısı (üstteki ebeveyn alanı belirteci yok sayılır): geri yükleme ve hesap silme gibi geri dönüşü zor
-   * eylemler için. `gate` ise hafif eylemlerde ebeveyn alanındaki geçerli belirteci kabul eder.
+   * Fresh parent gate (the parent area token above is ignored): for hard-to-reverse actions such as restore and account
+   * deletion. `gate`, by contrast, accepts the valid token from the parent area for light actions.
    */
   gateFresh(scope: GateScope): Promise<boolean>;
-  /** Geri yüklenen kök bir sonraki doğal durakta uygulanırdı; hemen uygula (şimdiki ada ÖNCE yerel yedeğe alınır, sayfa yenilenir). */
+  /** A restored root would normally be applied at the next natural pause; apply it now (the current island is FIRST saved to a local backup, the page reloads). */
   applyRestored(): Promise<void>;
-  /** Veri paketini (zip) kaydet / paylaş. */
+  /** Save / share the data package (zip). */
   saveExport(bytes: Uint8Array, fileName: string): Promise<"shared" | "saved" | "cancelled" | "failed">;
-  /** Çevrim içi durduruldu (onay geri çekildi): dinleyiciler kapanır; yerel oyun sürer. */
+  /** Online stopped (consent withdrawn): listeners shut down; the local game continues. */
   afterStop(): void;
-  /** Onay verildi (yeniden verildi): arkadaş / gelen kutusu dinleyicileri yeniden başlar. */
+  /** Consent given (or given again): friend / inbox listeners restart. */
   afterGrant?(): void;
-  /** Uzak (arkadaş) ada ziyaret edildi: HUD'da raporla/engelle düğmeleri çıkar. */
+  /** A remote (friend) island was visited: report/block buttons appear in the HUD. */
   onRemoteVisit(ref: { ownerId: string; snapshotVer: number }): void;
-  /** Ziyaretten eve dön. */
+  /** Go home from the visit. */
   leaveVisit(): void;
-  /** Yerel plan rafı (yayın adayları; küçük resim ref'i yereldir ve sunucuya gitmez). */
+  /** Local blueprint shelf (publishing candidates; the thumbnail ref is local and never goes to the server). */
   planShelf(): readonly O.PublishCandidate[];
-  /** Plan dosyası (`MNKP` zarfı). `withName` false ise ad çıkarılır (yalnızca amblem). Taslak/bilinmeyen plan: null. */
+  /** Blueprint file (`MNKP` envelope). If `withName` is false, the name is stripped (emblem only). Draft/unknown blueprint: null. */
   planFile(id: number, withName: boolean): Uint8Array | null;
-  /** Cihaz depolaması (yalnız önbellek ve tercih: rafa alınan planlar, yayın küçük resimleri); kapalıysa null. */
+  /** Device storage (cache and preferences only: blueprints saved to shelf, publishing thumbnails); null if disabled. */
   store: KeyValueStore | null;
-  /** Hafta (sunucu vitrin haftası) -> tema anahtarı (çevrimdışı tema listesiyle aynı); bilinmiyorsa null. */
+  /** Week (server showcase week) -> theme key (same as the offline theme list); null if unknown. */
   themeOfWeek(week: number): string | null;
   /**
-   * Rafa al: plan dosyasını (`MNKP`) yerel plan rafına koyar (`blueprint.import`, kaynak amblemiyle). Plan, içe aktarmada olduğu gibi YEREL
-   * doğrulayıcıdan geçer (ad süzgeci, bütçe, bilinmeyen parça). `duplicate`: aynı içerik rafta var; `slots_full`: raf dolu.
+   * Save to shelf: puts the blueprint file (`MNKP`) on the local blueprint shelf (`blueprint.import`, with its source emblem). As with an import, the blueprint
+   * goes through the LOCAL validator (name filter, budget, unknown parts). `duplicate`: the same content is already on the shelf; `slots_full`: the shelf is full.
    */
   shelve(bytes: Uint8Array, from: readonly [number, number, number] | null): { ok: true } | { ok: false; code: string };
-  /** Foto moduna geç (paneller kapanır); çekimden sonra gönderim `showcasePhoto` göndericisiyle yapılır. */
+  /** Switch to photo mode (panels close); after the capture, submission is done via the `showcasePhoto` sender. */
   beginShowcasePhoto(): void;
-  /** Yerel küçük resmi (ref) küçük bir veri adresine (≈96 px) çevirir; hazır olana dek kısa süre bekler, olmazsa null. Oturumlar arası önbellek içindir. */
+  /** Converts the local thumbnail (ref) into a small data URL (~96 px); waits briefly until ready, null otherwise. Used for the cross-session cache. */
   thumbData(ref: string): Promise<string | null>;
 }
 
@@ -83,7 +83,7 @@ class Signal {
   }
 }
 
-/** Vitrin fotoğrafı yüklendi: kaydı sunucu tetikleyicisi biraz sonra açar; vitrin kaynağı bu pencerede kısa aralıkla yoklar. */
+/** A showcase photo was uploaded: a server trigger creates the entry shortly after; the showcase source polls at short intervals within this window. */
 let showcasePhotoSentAt = 0;
 const SHOWCASE_POLL_WINDOW_MS = 40_000;
 const SHOWCASE_POLL_EVERY_MS = 2_000;
@@ -91,7 +91,7 @@ export function noteShowcasePhotoSent(): void {
   showcasePhotoSentAt = Date.now();
 }
 
-/** JSON kaydı: depolama kapalı/bozuksa bellekte kalır; hiçbir okuma/yazma fırlatmaz. */
+/** JSON entry: stays in memory if storage is disabled/corrupt; no read/write ever throws. */
 function persisted<T>(store: KeyValueStore | null, key: string, fallback: T, valid: (v: unknown) => v is T): { get(): T; set(v: T): void } {
   let mem: T = fallback;
   let loaded = false;
@@ -106,7 +106,7 @@ function persisted<T>(store: KeyValueStore | null, key: string, fallback: T, val
             if (valid(v)) mem = v;
           }
         } catch {
-          // Depolama kapalı/bozuk: bellekteki değer.
+          // Storage disabled/corrupt: the in-memory value.
         }
       }
       return mem;
@@ -117,7 +117,7 @@ function persisted<T>(store: KeyValueStore | null, key: string, fallback: T, val
       try {
         store?.setItem(key, JSON.stringify(v));
       } catch {
-        // Kota/kapalı depolama: yalnız oturum boyunca bellekte.
+        // Quota/disabled storage: in memory for the session only.
       }
     },
   };
@@ -133,7 +133,7 @@ interface ThumbRec {
 }
 const isThumbMap = (v: unknown): v is Record<string, ThumbRec> => typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "object" && x !== null && ((x as ThumbRec).ref === null || typeof (x as ThumbRec).ref === "string") && ((x as ThumbRec).data === null || typeof (x as ThumbRec).data === "string"));
 
-/** Rafa alınan plan kimlikleri (oturumlar arası, en çok 200): "rafta" işareti için; plan yerelde silinse bile tekrar alınabilir (sunucu kimliği yerel kimlik değildir). */
+/** IDs of blueprints saved to shelf (cross-session, at most 200): for the "on shelf" marker; can be saved again even if deleted locally (the server ID is not the local ID). */
 export function shelvedSet(store: KeyValueStore | null): { has(planId: string): boolean; add(planId: string): void } {
   const p = persisted<string[]>(store, SHELVED_KEY, [], isStringArray);
   return {
@@ -146,8 +146,8 @@ export function shelvedSet(store: KeyValueStore | null): { has(planId: string): 
 }
 
 /**
- * Rafa al akışı (Keşfet, arkadaş planı, vitrin): ebeveyn kapısı (plan içe aktarma, docs/30) -> dosyayı indir (okuma yetkisi Storage kuralında)
- * -> yerel içe aktarma hattı (kaynak amblemiyle). Aynı içerik rafta varsa `duplicate` (yine de "rafta" sayılır).
+ * Save-to-shelf flow (Discover, friend blueprint, showcase): parent gate (blueprint import, docs/30) -> download the file (read access per the Storage rule)
+ * -> local import pipeline (with the source emblem). If the same content is on the shelf, `duplicate` (still counted as "on shelf").
  */
 async function shelveFlow(env: OnlineEnv, shelved: ReturnType<typeof shelvedSet>, planId: string, from: readonly [number, number, number] | null): Promise<O.OnlineResult> {
   if (!(await env.gate("import_export"))) return denied;
@@ -206,7 +206,7 @@ export function accountSource(env: OnlineEnv): O.AccountSource {
     async changeAge() {
       if (env.audienceMode === "kids") return { ok: false, code: "unavailable" };
       if (!(await env.gate("settings"))) return denied;
-      // Sunucu profili (yas bandi) olustuktan sonra bant yerelde degistirilemez: sunucu otoriterdir (profil silme/yeniden kurma).
+      // Once the server profile (age band) has been created, the band cannot be changed locally: the server is authoritative (delete/recreate the profile).
       if (env.services().account.getState() !== "local_only") return { ok: false, code: "band_locked" };
       env.ageGate.clear();
       env.openPanel("agegate", ageGateSource(env, () => env.openPanel("consent", consentSource(env))));
@@ -216,7 +216,7 @@ export function accountSource(env: OnlineEnv): O.AccountSource {
       if (!(await env.gate("settings"))) return denied;
       const r = await env.services().account.linkWithParent(provider);
       sig.notify();
-      // Bulutta kayıt varsa hemen senkron kararı (çoğu durumda çatışma ekranı, docs/40 §3.2 adım 5).
+      // If there is a save in the cloud, an immediate sync decision (in most cases the conflict screen, docs/40 §3.2 step 5).
       if (r.ok && r.value.hadCloudSave && env.flag("online.sync")) void env.services().sync.syncNow("manual");
       return out(r);
     },
@@ -256,7 +256,7 @@ export function conflictSource(env: OnlineEnv, onDefer: () => void): O.ConflictS
       return () => offs.forEach((off) => off());
     },
     async preview(which) {
-      if (which === "local") return { ok: true }; // yerel ada zaten açık
+      if (which === "local") return { ok: true }; // local island already open
       const r = await env.services().sync.previewRemote();
       if (!r.ok) return out(r);
       return r.value.bytes && env.enterVisit(r.value.bytes) ? { ok: true } : { ok: false, code: "invalid" };
@@ -300,7 +300,7 @@ export function friendsSource(env: OnlineEnv): O.FriendsSource {
   return {
     view: () => ({
       friends: friends.map((f) => ({ playerId: f.playerId, glyphs: [], status: f.status })),
-      // Çocuk tarafında yalnızca ebeveyn onayı BEKLEYENLER (kendi ebeveyni onaylamamış olanlar) gösterge olarak çıkar.
+      // On the child's side only those AWAITING parental consent (whose own parent has not approved) appear, as an indicator.
       pending: pending.filter((p) => p.mineApproved !== true).map((p) => ({ id: p.id, fromPlayerId: p.fromPlayerId })),
       qr,
       parentCode,
@@ -321,7 +321,7 @@ export function friendsSource(env: OnlineEnv): O.FriendsSource {
       const m = await env.qr(r.value.payload);
       qr = { size: m.size, modules: m.modules, payload: r.value.payload };
       if (qrTimer) clearTimeout(qrTimer);
-      // QR yalnızca 120 sn geçerli (güvenlik süresi); süre bitince kaldırılır.
+      // The QR code is valid for 120 s only (security window); removed when it expires.
       qrTimer = setTimeout(clearQr, QR_TTL_MS);
       sig.notify();
       return { ok: true };
@@ -365,7 +365,7 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
 
   const refresh = async () => {
     const s = env.services().social;
-    // Arkadaşların YAYINDAKİ planları (B4 açığı: rafa al); `listFriendPlans` yalnız onaylıları döner.
+    // Friends' LIVE blueprints (B4 gap: save to shelf); `listFriendPlans` returns only approved ones.
     const fp = await s.listFriendPlans();
     if (fp.ok) friendPlans = fp.value;
     const f = await s.listFriends();
@@ -441,8 +441,8 @@ export function visitsSource(env: OnlineEnv): O.VisitsSource {
 }
 
 /**
- * Tarafsız yaş ekranı kaynağı (ADR 0010 madde 3). Yalnızca seçilen yaş sayısının BANDI cihaza yazılır (`resultFromAge`);
- * yaş sayısı saklanmaz. `onDone` bant yazıldıktan sonra çağrılır (asıl istenen çevrim içi özelliği açar).
+ * Neutral age screen source (ADR 0010 item 3). Only the BAND of the chosen age number is written to the device (`resultFromAge`);
+ * the age number is not stored. `onDone` is called after the band is written (opens the online feature that was actually requested).
  */
 export function ageGateSource(env: OnlineEnv, onDone: () => void): O.AgeGateSource {
   return {
@@ -452,7 +452,7 @@ export function ageGateSource(env: OnlineEnv, onDone: () => void): O.AgeGateSour
       const r = resultFromAge(age, env.locale());
       if (!r) return { ok: false, code: "invalid" };
       env.ageGate.write(r);
-      // Panel kapandıktan sonra sıradaki panel açılsın (aynı karede açılırsa yığın karışır).
+      // Open the next panel after this panel closes (opening in the same frame would scramble the stack).
       setTimeout(onDone, 0);
       return { ok: true };
     },
@@ -464,8 +464,8 @@ const flagsOf = (f: ConsentFeatures): O.ConsentScopeFlags => ({ cloudSave: f.clo
 const NO_SCOPES: O.ConsentScopeFlags = { cloudSave: false, friends: false, stickers: false, publish: false };
 
 /**
- * Ebeveyn alanı: izin iste -> ebeveyn doğrular (13 altında VPC; yetişkinde kendi onayı, tek ekran) -> izin kapsamlarını aç/kapa
- * -> geri çek. Her eylem ebeveyn kapısı arkasındadır. Sunucu otoriterdir: istemci yalnızca ister, kararı sunucu verir.
+ * Parent area: request permission -> parent verifies (VPC for under-13s; self-consent for adults, single screen) -> toggle permission scopes
+ * -> withdraw. Every action is behind the parent gate. The server is authoritative: the client only asks, the server decides.
  */
 export function consentSource(env: OnlineEnv): O.ConsentSource {
   const sig = new Signal();
@@ -536,7 +536,7 @@ export function consentSource(env: OnlineEnv): O.ConsentSource {
   };
 }
 
-// ---- Ebeveyn alanı (B3) -------------------------------------------------------------------------------------------
+// ---- Parent area (B3) ---------------------------------------------------------------------------------------------
 
 const cardView = (c: PlayerCard | null | undefined): O.CardView | null => (c ? { adjId: c.nick.adjId, nounId: c.nick.nounId, emblem: [c.emblem[0], c.emblem[1], c.emblem[2]], ...(c.nickText ? { nickText: c.nickText } : {}) } : null);
 const firstError = (rs: ReadonlyArray<ServiceResult<unknown>>): O.OnlineResult => {
@@ -545,9 +545,9 @@ const firstError = (rs: ReadonlyArray<ServiceResult<unknown>>): O.OnlineResult =
 };
 
 /**
- * Ebeveyn alanı: arkadaşlıklar (docs/29 §3.8, ADR 0010). HER arkadaşlık tek tek kabul/ret; mevcut arkadaşı kaldır/engelle; engellenenler
- * listelenir ve YALNIZCA burada kaldırılır. Sunucu otoriterdir (onaysız / ebeveyn doğrulaması olmayan taraf onaylayamaz); bu kaynak yalnızca
- * ister. Eylemler ebeveyn kapısı arkasındadır (ebeveyn alanı belirteci geçerliyse yeniden sorulmaz).
+ * Parent area: friendships (docs/29 §3.8, ADR 0010). EACH friendship is accepted/rejected individually; remove/block an existing friend; blocked users
+ * are listed and unblocked ONLY here. The server is authoritative (a side without consent / parent verification cannot approve); this source only
+ * asks. Actions are behind the parent gate (not asked again while the parent area token is valid).
  */
 export function parentFriendsSource(env: OnlineEnv): O.ParentFriendsSource {
   const sig = new Signal();
@@ -594,9 +594,9 @@ export function parentFriendsSource(env: OnlineEnv): O.ParentFriendsSource {
 }
 
 /**
- * Ebeveyn alanı: bulut yedekleri. Liste Çatışma ekranıyla aynı nesnel göstergeleri taşır. Geri yükleme TAZE ebeveyn kapısı ister
- * (çocuk dokunuşu yetmez); servis yedeği indirir, doğrular ve yeni baş olarak iter; `applyRestored` şimdiki adayı ÖNCE yerel yedeğe alıp
- * uygular. Sunucu dosyaları değiştirmez (docs/40 §6 değişmezler).
+ * Parent area: cloud backups. The list carries the same objective indicators as the Conflict screen. Restore requires a FRESH parent gate
+ * (a child's tap is not enough); the service downloads the backup, verifies it and pushes it as the new head; `applyRestored` FIRST saves the current
+ * island to a local backup and then applies it. The server never modifies files (docs/40 §6 invariants).
  */
 export function backupsSource(env: OnlineEnv): O.BackupsSource {
   const sig = new Signal();
@@ -647,9 +647,9 @@ export function backupsSource(env: OnlineEnv): O.BackupsSource {
 const randomCode = (): string => String(1000 + Math.floor(Math.random() * 9000));
 
 /**
- * Ebeveyn alanı: veri hakları (uyum C-04, C-05; docs/33 §3.12). Veriyi incele (sunucu özeti), dışa aktar (zip indir/paylaş), çevrim içini durdur
- * (onay geri çekilir, bulut senkron durur, yerel oyun sürer), hesabı sil (ekrandaki 4 haneli sayı + TAZE ebeveyn kapısı; 30 gün geri alma penceresi).
- * Haklar onaydan bağımsız çalışır.
+ * Parent area: data rights (compliance C-04, C-05; docs/33 §3.12). Review data (server summary), export (download/share zip), stop online
+ * (consent withdrawn, cloud sync stops, local game continues), delete account (4-digit on-screen number + FRESH parent gate; 30-day undo window).
+ * The rights work independently of consent.
  */
 export function dataRightsSource(env: OnlineEnv): O.DataRightsSource {
   const sig = new Signal();
@@ -674,7 +674,7 @@ export function dataRightsSource(env: OnlineEnv): O.DataRightsSource {
       hasCloudSave: sum.ok ? sum.value.hasCloudSave : false,
       deletion: del.ok ? { state: del.value.state, executeAfter: del.value.executeAfter } : view.deletion,
     });
-    // Bekleyen silmede profil gizlidir: özetin reddi hata sayılmaz.
+    // While deletion is pending the profile is hidden: a rejected summary is not treated as an error.
     if (view.deletion.state === "requested") return { ok: true };
     return firstError([sum]);
   };
@@ -731,9 +731,9 @@ export type ReportTarget =
   | { kind: "showcase"; entryId: string; ownerId: string; after?: () => void };
 
 /**
- * Raporla / engelle (docs/33 §3.5). Çocuk için ebeveyn kapısı GEREKMEZ; yalnızca hazır kategoriler (serbest metin yok), isteğe bağlı 200
- * karakterlik not yalnızca yetişkin profilde. Rapor edilen içerik raporlayanın gözünden hemen gizlenir (çıkartma kaldırılır; ada engelle ile
- * evden çıkarılır). Engel yalnızca Ebeveyn alanından kaldırılır.
+ * Report / block (docs/33 §3.5). No parent gate is REQUIRED for a child; preset categories only (no free text), an optional 200-character
+ * note only on adult profiles. Reported content is hidden from the reporter immediately (a sticker is removed; an island is left
+ * by blocking). A block is lifted only from the Parent area.
  */
 export function reportSource(env: OnlineEnv, target: ReportTarget): O.ReportSource {
   const sig = new Signal();
@@ -761,7 +761,7 @@ export function reportSource(env: OnlineEnv, target: ReportTarget): O.ReportSour
               ? await mod.report({ kind: "showcase", id: target.entryId }, category, text)
               : await mod.report({ kind: "profile", id: target.fromPlayerId }, category, text);
       if (!r.ok) return out(r);
-      // Raporlanan çıkartma raporlayanın gözünden hemen kalkar.
+      // A reported sticker disappears from the reporter's view immediately.
       if (target.kind === "sticker") await env.services().social.dismissSticker(target.reactionId);
       sent = true;
       done();
@@ -778,26 +778,26 @@ export function reportSource(env: OnlineEnv, target: ReportTarget): O.ReportSour
   };
 }
 
-// ---- Plan yayını (B4) ----------------------------------------------------------------------------------------------
+// ---- Blueprint publishing (B4) ------------------------------------------------------------------------------------
 
-/** Yükleme sonrası sunucu belgesini yoklama: sıklık ve toplam süre (tetikleyici saniyeler içinde biter). */
+/** Polling the server document after upload: frequency and total duration (the trigger finishes within seconds). */
 const PUBLISH_POLL_MS = 1500;
 const PUBLISH_POLL_MAX = 20;
 
 /**
- * Plan yayını (docs/30 §3.9, docs/32, docs/33 §3.4/§3.6). Kaynak yalnızca ister; kararı SUNUCU verir:
- *  - 13 altı: yayın izni (doğrulanmış ebeveyn izni kapsamı `publishPlans`) + ebeveyn kapısı (`share`); ad yok (yalnız amblem).
- *  - 13-17: kapalı küme, ad yok; yetişkin: serbest ad, önce `moderationCheck` (sunucu süzgeci), sonra insan incelemesi.
- *  - Küçük resim yereldir (önizleme); sunucuya hiç gitmez. Durum: bekliyor / yayında / reddedildi (bildirim yok, Dünya'da durum).
+ * Blueprint publishing (docs/30 §3.9, docs/32, docs/33 §3.4/§3.6). The source only asks; the SERVER decides:
+ *  - Under 13: publishing permission (verified parental consent scope `publishPlans`) + parent gate (`share`); no name (emblem only).
+ *  - 13-17: closed set, no name; adult: free-text name, first `moderationCheck` (server filter), then human review.
+ *  - The thumbnail is local (preview); it never goes to the server. Status: pending / live / rejected (no notification, status shown in World).
  */
 export function publishSource(env: OnlineEnv): O.PublishSource {
   const sig = new Signal();
   let published: PublishedPlan[] = [];
   let loaded = false;
-  /** Yüklendi ama sunucu belgesi henüz görünmeyen planlar (bekliyor gibi gösterilir) + yerel küçük resim. */
+  /** Blueprints uploaded but whose server document is not visible yet (shown as pending) + local thumbnail. */
   const local = new Map<string, { thumbRef: string | null; name: string | null; parts: number; polls: number }>();
-  // Yayınlanan planın yerel küçük resmi OTURUMLAR ARASI kalıcıdır (yalnız cihazda; sunucuya gitmez, SHR-C05): kaydedilen şey yaratım ref'i + ~96 px veri adresi
-  // (yaratım sonradan silinse de satır resimli kalır). Sunucudan düşen planların kaydı budanır.
+  // The local thumbnail of a published blueprint persists ACROSS SESSIONS (device only; never sent to the server, SHR-C05): what is saved is the creation ref + a ~96 px data URL
+  // (the row keeps its image even if the creation is later deleted). Entries for blueprints that dropped off the server are pruned.
   const thumbStore = persisted<Record<string, ThumbRec>>(env.store, THUMBS_KEY, {}, isThumbMap);
   const rememberThumb = (planId: string, rec: ThumbRec): void => {
     const cur = { ...thumbStore.get(), [planId]: rec };
@@ -818,7 +818,7 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
       published = r.value;
       for (const p of r.value) local.delete(p.planId);
       loaded = true;
-      // Sunucuda artık olmayan plan kayıtları budanır (liste yüklendiyse).
+      // Blueprint entries no longer on the server are pruned (if the list loaded).
       const known = new Set(r.value.map((p) => p.planId));
       const cur = thumbStore.get();
       const kept = Object.fromEntries(Object.entries(cur).filter(([id]) => known.has(id) || local.has(id)));
@@ -842,7 +842,7 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
   };
   void refresh();
 
-  // `hidden` (şikâyetle gizlenen) sahibe "inceleniyor" görünür; "bekliyor" (insan kuyruğu / yükleme) ile karışmaz.
+  // `hidden` (hidden due to reports) appears to the owner as "under review"; not to be confused with "pending" (human queue / upload).
   const status = (s: PublishedPlan["status"]): O.PublishStatusView => (s === "approved" ? "approved" : s === "rejected" ? "rejected" : s === "hidden" ? "reviewing" : "pending");
   return {
     view: () => {
@@ -864,9 +864,9 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
       if (!cand || cand.draft) return { ok: false, code: "invalid" };
       const md = mode();
       const useName = !md.closed && opts.withName && cand.name !== null;
-      // 13 altı: ebeveyn kapısı (dışarı çıkan içerik; docs/30 §3.2, ADR 0010).
+      // Under 13: parent gate (content leaving the device; docs/30 §3.2, ADR 0010).
       if (md.gate && !(await env.gate("share"))) return denied;
-      // Yetişkin serbest adı: sunucu ad süzgeci önce sorulur (reddedilen ad hiç yüklenmez; kategori gösterilmez).
+      // Adult free-text name: the server name filter is asked first (a rejected name is never uploaded; the category is not shown).
       if (useName) {
         const c = await env.services().moderation.checkName(cand.name!, env.locale());
         if (!c.ok) return out(c);
@@ -878,7 +878,7 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
       if (!r.ok) return out(r);
       local.set(r.value.planId, { thumbRef: cand.thumbRef, name: useName ? cand.name : null, parts: cand.parts, polls: 0 });
       rememberThumb(r.value.planId, { ref: cand.thumbRef, data: null });
-      // Küçük resim hazır olunca kalıcı veri adresi de yazılır (oturum kapanınca da satır resimli kalır).
+      // Once the thumbnail is ready, the persistent data URL is written too (the row keeps its image after the session ends).
       if (cand.thumbRef) {
         const planId = r.value.planId;
         const ref = cand.thumbRef;
@@ -912,12 +912,12 @@ export function publishSource(env: OnlineEnv): O.PublishSource {
   };
 }
 
-// ---- Ziyaretçi defteri (B4) ----------------------------------------------------------------------------------------
+// ---- Guestbook (B4) ----------------------------------------------------------------------------------------------
 
 /**
- * Ziyaretçi defteri (docs/29 §3.10): adana bırakılan çıkartmalar. Gönderen kartı arkadaş listesinden gelir (sunucu kartı BANT kuralına
- * göre süzer: 13 altı izleyiciye yetişkinin serbest adı gitmez); arkadaşlığı biten göndericinin kartı yoktur (silüet). Kaldır ve raporla
- * ebeveyn kapısı istemez (docs/33 §3.5); rapor edilen çıkartma defterden hemen kalkar.
+ * Guestbook (docs/29 §3.10): stickers left on your island. The sender card comes from the friend list (the server filters the card by the BAND
+ * rule: an adult's free-text name never reaches an under-13 viewer); a sender whose friendship ended has no card (silhouette). Remove and report
+ * do not require the parent gate (docs/33 §3.5); a reported sticker disappears from the guestbook immediately.
  */
 export function guestbookSource(env: OnlineEnv): O.GuestbookSource {
   const sig = new Signal();
@@ -962,16 +962,16 @@ export function guestbookSource(env: OnlineEnv): O.GuestbookSource {
   };
 }
 
-// ---- Haftalık tema vitrini (B5; ADR 0010, docs/28 §3.7) ----------------------------------------------------------------
+// ---- Weekly theme showcase (B5; ADR 0010, docs/28 §3.7) --------------------------------------------------------------
 
-/** Bu hafta bir oyuncunun en çok gönderisi (sunucu `SHOWCASE_PER_WEEK` ile aynı; karar sunucudadır, burada yalnızca düğme uyarısı). */
+/** Maximum submissions per player this week (same as the server's `SHOWCASE_PER_WEEK`; the server decides, here it only drives the button warning). */
 const SHOWCASE_WEEK_MAX = 3;
 const PHOTO_MAX = 24;
 
 /**
- * Haftalık vitrin: o haftanın teması için YAYINDAKİ planını ya da oyun içi fotoğrafını gönder; yalnızca moderasyondan geçenler başkasına
- * görünür. PUAN, SIRALAMA, OY SAYISI YOK; tepki yalnızca hazır çıkartma. Hafta değişince eski vitrin arşive (okunur) gider. 13 altı: yayın izni
- * (doğrulanmış ebeveyn izni kapsamı) + ebeveyn kapısı. Kitle/onay kararı SUNUCUDADIR; bu kaynak yalnızca ister.
+ * Weekly showcase: submit your LIVE blueprint or an in-game photo for that week's theme; only items that passed moderation are visible
+ * to others. NO SCORES, RANKINGS OR VOTE COUNTS; the only reaction is preset stickers. When the week changes, the old showcase goes to the archive (read-only). Under 13: publishing permission
+ * (verified parental consent scope) + parent gate. The audience/approval decision is made ON THE SERVER; this source only asks.
  */
 export function showcaseSource(env: OnlineEnv): O.ShowcaseSource {
   const sig = new Signal();
@@ -992,14 +992,14 @@ export function showcaseSource(env: OnlineEnv): O.ShowcaseSource {
   const loadPhotos = (entries: readonly ShowcaseEntry[]): void => {
     for (const e of entries) {
       if (e.kind !== "photo" || photos.has(e.entryId) || fetching.has(e.entryId) || fetching.size >= PHOTO_MAX) continue;
-      // Reddedilen/bekleyen başkasına zaten gelmez; sahibinin kendi bekleyen fotoğrafı da okunabilir (kural: sahip).
+      // Rejected/pending items never reach others anyway; the owner's own pending photo is also readable (rule: owner).
       if (e.status === "rejected") continue;
       fetching.add(e.entryId);
       void env
         .services()
         .social.fetchShowcasePhoto(e.entryId)
         .then((r) => {
-          // Ham bayt -> nesne adresi (yalnız bu oturum; fotoğraf cihazda ayrıca saklanmaz).
+          // Raw bytes -> object URL (this session only; the photo is not stored separately on the device).
           photos.set(e.entryId, r.ok && typeof URL !== "undefined" && typeof URL.createObjectURL === "function" ? URL.createObjectURL(new Blob([r.value as BlobPart], { type: "image/jpeg" })) : null);
         })
         .finally(() => {
@@ -1020,7 +1020,7 @@ export function showcaseSource(env: OnlineEnv): O.ShowcaseSource {
     return firstError([w, a, p]);
   };
   void refresh();
-  // Fotoğraf yükleme sonrası kayıt gecikmeli açılır: pencere içinde panel açıkken yokla.
+  // After a photo upload the entry appears with a delay: poll within the window while the panel is open.
   const pollNew = (): void => {
     if (Date.now() - showcasePhotoSentAt > SHOWCASE_POLL_WINDOW_MS) return;
     setTimeout(() => {
@@ -1083,7 +1083,7 @@ export function showcaseSource(env: OnlineEnv): O.ShowcaseSource {
     },
     async sendPhoto() {
       if (!env.services().social.capabilities().publishPlans) return { ok: false, code: "consent_required" };
-      // Foto moduna geçilir; çekimden sonra incelemedeki "vitrine gönder" düğmesi göndericiyi (ebeveyn kapısı dahil) çalıştırır.
+      // Switches to photo mode; after the capture, the "send to showcase" button in the review runs the sender (parent gate included).
       env.beginShowcasePhoto();
       return { ok: true };
     },
@@ -1119,12 +1119,12 @@ export function showcaseSource(env: OnlineEnv): O.ShowcaseSource {
   };
 }
 
-// ---- Keşfet (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7) -----------------------------------------------------------------
+// ---- Discover (B5; ADR 0010, docs/29 §3.11, docs/32 §3.7) ---------------------------------------------------------------
 
 /**
- * Keşfet: yalnız moderasyon ONAYLI ve yayındaki planlar; ARAMA ve serbest metin YOK, resimli kategorilerle göz atılır. Kitleyi sunucu belirler
- * (13 altı: küratörlü "çocuklara uygun" + arkadaş planları; yetişkin: küratörlü + `public` onaylı + arkadaş planları). "Rafa al" kopyayı yerel
- * rafa koyar (kaynak amblemiyle; ebeveyn kapısı); raporla (B3).
+ * Discover: only moderation-APPROVED, live blueprints; NO SEARCH and no free text, browsed by illustrated categories. The server decides the audience
+ * (under 13: curated "suitable for children" + friend blueprints; adult: curated + approved `public` + friend blueprints). "Save to shelf" puts a copy on the local
+ * shelf (with the source emblem; parent gate); report (B3).
  */
 export function discoverSource(env: OnlineEnv): O.DiscoverSource {
   const sig = new Signal();

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { MemoryStorage } from "./memory-storage";
 
 /**
- * Günlük geçişi yarışı: anlık görüntü yeni günlüğe geçerken (bayrak çevrildi, başlık henüz yazılmadı) gelen komut
- * başlıksız dosyaya eklenip okunamaz olmamalı (ayarlar / yerleştirme yeniden yüklemede kaybolurdu).
+ * Journal switch race: a command arriving while the snapshot switches to the new journal (flag flipped, header not yet written)
+ * must not be appended to a headerless file and become unreadable (settings / placement would be lost on reload).
  */
 
 class GatedStorage extends MemoryStorage {
@@ -30,7 +30,7 @@ describe("kayıt: günlük geçişi", () => {
 
     const grant = (n: number) => store.dispatch({ type: "economy.grant", payload: { id: "res.raw.wood_01", n, reason: "t" } });
     grant(1);
-    // Yazma sürerken (kuyruk dolu) anlık görüntü başlar ve günlüğü değiştirir; araya gelen komut yeni günlüğe düşer.
+    // While a write is running (queue full) the snapshot starts and switches the journal; the command arriving in between lands in the new journal.
     let release!: () => void;
     storage.gate = new Promise<void>((r) => (release = r));
     const inFlight = mgr.flush();
@@ -66,7 +66,7 @@ describe("kayıt: günlük geçişi", () => {
     storage.gate = new Promise<void>((r) => (release = r));
     const inFlight = mgr.flush();
     await new Promise((r) => setTimeout(r, 0));
-    grant(2); // yazma sürerken: aynı bekleyen diziye eklenir
+    grant(2); // while a write is running: appended to the same pending sequence
     storage.gate = null;
     release();
     await inFlight;

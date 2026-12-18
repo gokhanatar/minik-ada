@@ -22,9 +22,9 @@
   } from "./me-model";
   import type { UiCommand } from "../../types";
 
-  // Ben paneli (docs/66 İP-05, docs/13 §3.11): ayna ortada, kıyafet yuvaları, resimli yuva şeridi,
-  // parça ızgarası (her karo mankende giyilmiş render), renk daireleri; Eğilimler; Hayvanlar.
-  // Yazısız tamamlanabilir: her seçim resim; çekirdek hedefler 64 dp.
+  // Me panel (docs/66 İP-05, docs/13 §3.11): the mirror in the middle, outfit slots, a pictured slot strip,
+  // a part grid (each tile a render worn on the mannequin), color circles; Affinities; Pets.
+  // Completable without text: every choice is a picture; core targets are 64 dp.
   let { args }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isMeSource(args["source"]) ? args["source"] : null));
@@ -52,7 +52,7 @@
     return key && source ? source.thumb(key) : null;
   };
 
-  // Ayna yeni görünüm pişene kadar eskisini gösterir (boş kare yanıp sönmesin).
+  // The mirror shows the old look until the new one is baked (so no blank frame flickers).
   let mirrorUrl = $state<string | null>(null);
   $effect(() => {
     const u = view ? img(view.mirror) : null;
@@ -90,7 +90,7 @@
   function pressOutfit(index: number, filled: boolean) {
     if (!view) return;
     if (overwrite || !filled) {
-      // Boş yuvaya dokunuş da kaydeder (yalnızca sıradaki boş yuva kabul edilir; boşluk bırakılmaz).
+      // Tapping an empty slot also saves (only the next empty slot is accepted; no gaps are left).
       send(saveOutfitCmd(filled ? index : (nextSaveIndex(view.outfits) ?? index), view.outfits.length));
       overwrite = false;
       return;

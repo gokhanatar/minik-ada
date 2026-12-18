@@ -4,23 +4,23 @@
   import Icon from "./Icon.svelte";
 
   /**
-   * Yaratım ve plan karosu (plan §5.4): ad yerine amblem/küçük resim; bedeli adaya konurken
-   * parça tarifleri öder. Plan karosu planı yaratıma çevirip hayalet olarak getirir.
+   * Creation and Blueprint tile (plan §5.4): an emblem/thumbnail instead of a name; when placed on the island,
+   * the part recipes pay the cost. A Blueprint tile turns the Blueprint into a Creation and brings it as a ghost.
    */
   interface Props {
     kind: "creation" | "plan";
-    /** Yaratım: ref (`-<id>`); plan: plan kimliği (metin). */
+    /** Creation: ref (`-<id>`); Blueprint: Blueprint ID (text). */
     id: string;
     name: string | null;
     emblem: readonly number[] | null;
-    /** Plan: küçük resmi için kaynak yaratım ref'i. */
+    /** Blueprint: the source Creation ref for its thumbnail. */
     thumbRef?: string | null;
     disabled?: boolean;
   }
   let { kind, id, name, emblem, thumbRef = null, disabled = false }: Props = $props();
   const m = useModel();
   const tile = $derived(m.easy ? 96 : 72);
-  // Plan kendi küçük resmini taşımaz; türediği yaratımın küçük resmi kullanılır.
+  // A Blueprint carries no thumbnail of its own; the thumbnail of the Creation it derives from is used.
   const thumb = $derived(kind === "creation" ? m.thumbnail(id, tile * 2) : thumbRef ? m.thumbnail(thumbRef, tile * 2) : null);
   const label = $derived(name ?? m.t(kind === "creation" ? "ui.build.creation_unnamed" : "ui.build.plan_unnamed"));
   const tint = $derived(kind === "creation" ? TONES.sky[1] : TONES.honey[1]);
@@ -41,7 +41,7 @@
       <span class="kind"><Icon id={kind === "creation" ? "cat.creations" : "cat.plans"} size={28} mode={disabled ? "sleep" : "idle"} /></span>
     {/if}
   </span>
-  <!-- Amblem: üç nokta (idTable indeksi renk tohumu); ad yazısı ikincil. -->
+  <!-- Emblem: three dots (idTable index as the color seed); the name text is secondary. -->
   {#if emblem}
     <span class="emblem" aria-hidden="true">
       {#each emblem as e, i (i)}<span class="e" style:background={Object.values(TONES)[e % 12]?.[1]}></span>{/each}

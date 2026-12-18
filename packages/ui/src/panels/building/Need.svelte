@@ -5,12 +5,12 @@
   import Pips from "./Pips.svelte";
   import { pips, type NeedLine } from "./model";
 
-  // Resimli maliyet (docs/11 §3.5, docs/22 §3.4): elde olan dolu, eksik soluk kontur; eksiğe
-  // dokunmak "nereden bulunur" balonunu açar (balondaki yol kamerayı kaynağa götürür). Sayı ikincildir (etiket açıksa küçük yazı); İlham kavanozla gösterilir.
+  // Pictured cost (docs/11 §3.5, docs/22 §3.4): what you have is filled, what is missing is a faded outline; tapping
+  // a missing item opens the "where to find it" bubble (the way in the bubble takes the camera to the source). The number is secondary (small text if labels are on); Inspiration is shown with a jar.
   interface Props {
     line: NeedLine;
     onmiss?: ((line: NeedLine) => void) | undefined;
-    /** Birim başına çarpan (zanaat miktarı). */
+    /** Multiplier per unit (crafting amount). */
     times?: number;
   }
   let { line, onmiss, times = 1 }: Props = $props();
@@ -24,7 +24,7 @@
   const fill = $derived(pips(line.have, need, 8).filled / pips(line.have, need, 8).total);
 </script>
 
-<!-- Tamamlanmış kalem bilgi satırıdır (basılacak bir şey yok): düğme değil, resim. Eksik kalem düğmedir. -->
+<!-- A completed item is an info row (nothing to press): a picture, not a button. A missing item is a button. -->
 <svelte:element
   this={ok ? "div" : "button"}
   type={ok ? undefined : "button"}

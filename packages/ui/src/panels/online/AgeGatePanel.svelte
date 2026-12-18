@@ -6,11 +6,11 @@
   import type { PanelProps } from "../registry";
   import { isSource, type AgeGateSource, type AgeGateView } from "./model";
 
-  // Tarafsız yaş ekranı (ADR 0010 madde 3): yalnızca çevrim içi bir özellik İLK KEZ açılırken, gerçek akışta çıkar.
-  // Yönlendirme yok: varsayılan yaş ve ipucu yoktur ("13+ seç" gibi bir vurgu çizilmez); sıra sabit artan. Yaş SAYISI
-  // tekerleği: büyük rakam + sayma noktaları (okumayı bilmeyen 4+ çocuk da sayabilir). Seçim yalnızca BANDA çevrilir ve
-  // cihaza bant olarak yazılır; yaş/doğum tarihi saklanmaz (kaynak yapar). Bayrak ve derleme değişkeni kapalıyken hiçbir
-  // yerden açılmaz.
+  // Neutral age screen (ADR 0010 item 3): appears only when an online feature is opened for the FIRST time, in the real flow.
+  // No nudging: there is no default age and no hint (no emphasis like "pick 13+" is drawn); the order is fixed ascending. An age
+  // NUMBER wheel: a big numeral + counting dots (even a 4+ child who cannot read can count). The choice is only converted to a
+  // BAND and written to the device as a band; age/date of birth is never stored (the source does that). With the flag and build
+  // variable off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<AgeGateView>(args["source"]) ? (args["source"] as AgeGateSource) : null));
@@ -23,13 +23,13 @@
     if (view) for (let a = view.min; a <= view.max; a++) out.push(a);
     return out;
   });
-  /** Seçili yaş; başlangıçta null (ön seçim yok). */
+  /** Selected age; null at the start (no preselection). */
   let picked = $state<number | null>(null);
   let busy = $state(false);
   let note = $state<string | null>(null);
   let wheel: HTMLDivElement | undefined = $state();
 
-  /** Noktalar 5'erli satırlarda: sayma kolaylığı. */
+  /** Dots in rows of 5: easier to count. */
   const dotRows = (a: number): number[] => {
     if (a > DOTS_MAX) return [];
     const rows: number[] = [];
@@ -38,7 +38,7 @@
   };
 
   function step(dir: 1 | -1) {
-    // Seçimi DEĞİŞTİRMEZ; yalnızca tekerleği kaydırır (ön seçim/yönlendirme olmasın).
+    // Does NOT change the selection; only scrolls the wheel (no preselection/nudging).
     wheel?.scrollBy({ top: dir * 3 * 76, behavior: "smooth" });
   }
 

@@ -9,9 +9,9 @@ import { toPersisted } from "./sanity";
 import { encodeSnapshot, readHeader, MKS_END } from "./snapshot";
 
 /**
- * Kayıt yöneticisi (docs/39 §3.4–3.5). Temel değişmez: herhangi bir anda diskte en az bir
- * tam doğrulanabilir anlık görüntü ve ondan ileriye kesintisiz günlük zinciri vardır.
- * Silme her zaman en son adımdır.
+ * Save manager (docs/39 §3.4–3.5). Core invariant: at any moment the disk holds at least one
+ * fully verifiable snapshot and an unbroken journal chain forward from it.
+ * Deletion is always the last step.
  */
 
 export interface SaveManagerOptions {
@@ -20,7 +20,7 @@ export interface SaveManagerOptions {
   wallClock: WallClock;
   log: Log;
   appBuild: number;
-  /** Bu kadar kayıt birikince günlük tek `append` ile yazılır. */
+  /** Once this many records accumulate, the journal is written with a single `append`. */
   flushRecords?: number;
   keepSnapshots?: number;
   keepDaily?: number;
@@ -45,7 +45,7 @@ const concat = (parts: Uint8Array[]): Uint8Array => {
 
 export class SaveManager {
   private journalPath = "";
-  /** Geçerli günlüğün başlığı yazıldı mı (geçiş sürerken kayıtlar bellekte bekler). */
+  /** Whether the current journal's header has been written (records wait in memory during the switch). */
   private journalReady = true;
   private readonly pending = new Map<string, Uint8Array[]>();
   private journalQueue: Promise<unknown> = Promise.resolve();
@@ -62,7 +62,7 @@ export class SaveManager {
     return this.o.storage;
   }
 
-  /** Yüklemeden (veya yeni profilden) sonra: hemen anlık görüntü + yeni günlük (docs/39 §3.6 A6). */
+  /** After loading (or a new profile): immediate snapshot + new journal (docs/39 §3.6 A6). */
   async start(): Promise<void> {
     this.unsubscribe = this.o.store.onCommit((rec) => this.onCommit(rec));
     await this.snapshot();
@@ -81,7 +81,7 @@ export class SaveManager {
     if (rec.important || buf.length >= (this.o.flushRecords ?? 16)) void this.flush();
   }
 
-  /** Bekleyen günlük kayıtlarını yazar ve fsync eder. */
+  /** Writes pending journal records and fsyncs. */
   flush(): Promise<void> {
     const task = this.journalQueue.then(() => this.flushAll());
     this.journalQueue = task.catch(() => undefined);
@@ -91,9 +91,9 @@ export class SaveManager {
   private async flushAll(): Promise<void> {
     for (const [path, parts] of [...this.pending.entries()]) {
       if (parts.length === 0) continue;
-      // Başlığı henüz yazılmamış yeni günlüğe eklenmez (başlıksız dosya okunamaz, kayıtlar kaybolurdu); başlıktan sonra yazılır.
+      // Not appended to a new journal whose header is not yet written (a headerless file is unreadable and records would be lost); written after the header.
       if (path === this.journalPath && !this.journalReady) continue;
-      // Yazma sürerken gelen kayıtlar aynı diziye eklenir: yazılan adedi başta sabitle (sonradan okunursa yazılmamış kayıt düşerdi).
+      // Records arriving during a write are appended to the same array: pin the count being written up front (reading it later would drop unwritten records).
       const n = parts.length;
       const bytes = concat(parts.slice(0, n));
       let okWrite = false;
@@ -104,14 +104,14 @@ export class SaveManager {
       if (!okWrite) {
         this.health.journalFailing = true;
         this.o.log.event("save", "journal_append_fail", { path });
-        return; // kayıtlar bellekte kalır; bir sonraki flush yeniden dener
+        return; // records stay in memory; the next flush retries
       }
       this.health.journalFailing = false;
       this.pending.set(path, this.pending.get(path)!.slice(n));
     }
   }
 
-  /** Tek uçuşlu anlık görüntü: sürerken gelen istek "kirli" bayrağı bırakır, ardından bir kez daha çalışır. */
+  /** Single-flight snapshot: a request arriving while one runs leaves a "dirty" flag, then it runs once more. */
   snapshot(): Promise<void> {
     if (this.snapshotRunning) {
       this.snapshotDirty = true;
@@ -138,7 +138,7 @@ export class SaveManager {
     const root = this.o.store.getRoot();
     const S = root.meta.seq;
 
-    // 1: yeni günlük açılır (eski günlüğün bekleyenleri önce yazılır); sonraki komutlar oraya gider.
+    // 1: a new journal is opened (the old journal's pending records are written first); subsequent commands go there.
     const oldPath = this.journalPath;
     const newPath = `${SLOT}/${journalName(S)}`;
     if (oldPath !== newPath) {
@@ -150,14 +150,14 @@ export class SaveManager {
         const exists = await this.storage.stat(newPath);
         if (!exists.ok) await this.storage.write(newPath, header, true);
         this.journalReady = true;
-        // Geçiş sırasında yeni günlüğe düşen kayıtlar şimdi yazılır.
+        // Records that landed in the new journal during the switch are written now.
         await this.flushAll();
       });
       this.journalQueue = opened.catch(() => undefined);
       await opened;
     }
 
-    // 2: disk alanı.
+    // 2: disk space.
     const free = await this.storage.freeSpace();
     const need = 2 * this.lastSnapshotBytes + (this.o.diskMarginBytes ?? 5 * 1024 * 1024);
     if (free.ok && free.value < need) {
@@ -181,7 +181,7 @@ export class SaveManager {
       seq: S,
     });
 
-    // 4–5: geçici dosyaya tam yaz + fsync.
+    // 4–5: write fully to a temp file + fsync.
     const final = `${SLOT}/${snapName(S)}`;
     const tmp = `${final}.tmp`;
     const w = await this.storage.write(tmp, bytes, true);
@@ -192,7 +192,7 @@ export class SaveManager {
       return;
     }
 
-    // 6: geri oku; başlık ve kuyruk doğrula.
+    // 6: read back; verify header and tail.
     const back = await this.storage.read(tmp);
     if (!back.ok || !this.verifyShape(back.value, bytes.length)) {
       this.o.log.event("save", "save_write_fail", { step: 6, seq: S });
@@ -200,7 +200,7 @@ export class SaveManager {
       return;
     }
 
-    // 7–8: atomik yeniden adlandır + dizin fsync.
+    // 7–8: atomic rename + directory fsync.
     const rn = await this.storage.rename(tmp, final);
     if (!rn.ok) {
       this.o.log.event("save", "save_write_fail", { step: 7, seq: S });
@@ -211,13 +211,13 @@ export class SaveManager {
     this.health.lastSnapshotSeq = S;
     this.o.log.event("save", "save_write_ok", { seq: S, bytes: bytes.length });
 
-    // Günlük yedek: takvim gününün ilk başarılı anlık görüntüsü.
+    // Daily backup: the first successful snapshot of the calendar day.
     await this.dailyBackup(bytes, now);
 
     // 10: budama (silme en son).
     await this.prune();
 
-    // 11: ipucu dosyası.
+    // 11: hint file.
     const hint = utf8.encode(JSON.stringify({ hintVer: 1, lastSeq: S, lastSnapshot: snapName(S), lastWriteOkAt: now, appBuild: this.o.appBuild, saveVersion: SAVE_VERSION }));
     if ((await this.storage.write(`${META_HINT}.tmp`, hint, true)).ok) await this.storage.rename(`${META_HINT}.tmp`, META_HINT);
   }
@@ -232,7 +232,7 @@ export class SaveManager {
     const day = `day-${ymd(now)}.mks`;
     const list = await this.storage.list(DAILY);
     const existing = list.ok ? list.value.filter((n) => n.endsWith(".mks")).sort() : [];
-    // Cihaz tarihi geri alınmışsa yeni gün oluşturulmaz (docs/39 §3.5).
+    // If the device date was set back, no new day is created (docs/39 §3.5).
     if (existing.includes(day) || (existing.length > 0 && existing[existing.length - 1]! > day)) return;
     const tmp = `${DAILY}/${day}.tmp`;
     if (!(await this.storage.write(tmp, bytes, true)).ok) return;

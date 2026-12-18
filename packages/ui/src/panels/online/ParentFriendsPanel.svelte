@@ -7,10 +7,10 @@
   import CardChip from "./CardChip.svelte";
   import { isSource, type OnlineResult, type ParentFriendsSource, type ParentFriendsView } from "./model";
 
-  // Ebeveyn alanı: arkadaşlıklar (docs/29 §3.8, ADR 0010). HER arkadaşlık ebeveyn tarafından tek tek kabul/ret edilir (karşı
-  // taraf hangi bant olursa olsun); bekleyen istekte karşı profilin amblemi + takma adı görünür. Mevcut arkadaş kaldırılır ya da
-  // engellenir; engellenenler listelenir ve YALNIZCA burada kaldırılır. Sunucu otoriterdir: bu panel yalnızca ister. Ebeveyn
-  // kapısını kaynak geçirir. Bayrak kapalıyken hiçbir yerden açılmaz.
+  // Parent area: friendships (docs/29 §3.8, ADR 0010). EVERY friendship is accepted/declined one by one by the parent (whatever
+  // band the other side is in); a pending request shows the other profile's emblem + nickname. An existing friend is removed or
+  // blocked; blocked users are listed and unblocked ONLY here. The server is authoritative: this panel only requests. The source handles
+  // the parent gate. With the flag off, it cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<ParentFriendsView>(args["source"]) ? (args["source"] as ParentFriendsSource) : null));

@@ -3,9 +3,10 @@ import { bp, env, hp, lp, noise, tone } from "./dsl";
 import type { Layer } from "./recipe";
 
 /**
- * Malzemeye göre yerleştirme sesleri (docs/34 §3.5). İçerikteki `material` alanının 8 değeri
- * + ilkel parçaların varsayılanı `toy`. Her malzeme kendi "oyuncak" karakterindedir:
- * tahta tık-tok, taş tok, metal tın, cam tink, kumaş paf, kil tok+yankı, bitki hışırtı, kâğıt pat.
+ * Placement sounds by material (docs/34 §3.5). The 8 values of the content `material` field
+ * + `toy`, the default for primitive parts. Each material has its own "toy" character:
+ * wood tick-tock, stone thunk, metal ting, glass tink, fabric paf, clay thunk+echo, plant rustle,
+ * paper pat.
  */
 
 export const MATERIALS = ["wood", "stone", "metal", "fabric", "glass", "clay", "plant", "paper", "toy"] as const;
@@ -15,7 +16,7 @@ export type MaterialAction = "pickup" | "place" | "snap";
 
 export type SizeClass = "small" | "medium" | "large" | "building";
 
-/** Boyut -> perde (docs/34 §3.5): küçük +3, orta 0, büyük -3, bina -5 yarım ton. */
+/** Size -> pitch (docs/34 §3.5): small +3, medium 0, large -3, building -5 semitones. */
 export const SIZE_SEMITONES: Readonly<Record<SizeClass, number>> = { small: 3, medium: 0, large: -3, building: -5 };
 
 export function asMaterial(x: unknown): SoundMaterial {
@@ -28,7 +29,7 @@ export function asSize(x: unknown): SizeClass {
 
 type Builder = (r: Rand) => Layer[];
 
-/** Küçük zamanlama oynaması: aynı varyant hep aynı, varyantlar arası canlılık. */
+/** Small timing jitter: the same variant is always identical, liveliness across variants. */
 const j = (r: Rand, s = 0.008): number => Math.max(0, r.signed() * s);
 
 const RECIPES: Record<SoundMaterial, Record<MaterialAction, Builder>> = {
@@ -86,7 +87,7 @@ const RECIPES: Record<SoundMaterial, Record<MaterialAction, Builder>> = {
   fabric: {
     pickup: () => [noise("pink", 0, env(0.012, 0.12, 0.32), lp(900, 0.7, 500)), tone("sine", 140, 0, env(0.01, 0.06, 0.1))],
     place: () => [noise("pink", 0, env(0.006, 0.1, 0.36), lp(1300, 0.7, 600)), tone("sine", 170, 0, env(0.005, 0.07, 0.25), { to: 120 })],
-    // Kumaşta soket yakalaması sessizdir; yalnız titreşim (docs/34 §3.5).
+    // Socket snapping on fabric is silent; haptics only (docs/34 §3.5).
     snap: () => [],
   },
   clay: {

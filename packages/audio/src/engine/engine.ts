@@ -5,15 +5,15 @@ import { renderRecipe, type RenderedVoice } from "../synth/render";
 import { DEFAULT_POOL, VoicePool, type PoolOptions, type VoiceMeta } from "./voice-pool";
 
 /**
- * Ses motoru (docs/34 §3.1, §3.11): tek AudioContext, 7 veri yolu -> ana kazanç -> sınırlayıcı.
- * Bağlam ilk kullanıcı dokunuşunda açılır (iOS/WebView kilidi), arka planda askıya alınır.
- * Oyun sessiz de eksiksiz çalışır: bağlam yoksa `play` sessizce hiçbir şey yapmaz.
+ * Audio engine (docs/34 §3.1, §3.11): a single AudioContext, 7 buses -> master gain -> limiter.
+ * The context opens on the first user tap (iOS/WebView lock) and is suspended in the background.
+ * The game is fully playable without sound: with no context, `play` silently does nothing.
  */
 
 export type EngineStatus = "locked" | "running" | "suspended" | "closed";
 
 export interface EngineOptions {
-  /** Test için sahte bağlam; varsayılan `new AudioContext({ latencyHint: "interactive" })`. */
+  /** Fake context for tests; defaults to `new AudioContext({ latencyHint: "interactive" })`. */
   createContext?: () => AudioContext;
   volume?: VolumeSettings;
   pool?: Partial<PoolOptions>;
@@ -21,11 +21,11 @@ export interface EngineOptions {
 }
 
 export interface PlayOptions {
-  /** -1..1 ekran konumundan sol-sağ (mono ayarında yok sayılır). */
+  /** Left-right pan from a -1..1 screen position (ignored with the mono setting). */
   pan?: number;
-  /** Şimdiden gecikme (sn), sağanak dizileri için. */
+  /** Delay from now (s), for burst sequences. */
   delay?: number;
-  /** Ek kazanç (uzaklık), doğrusal. */
+  /** Extra gain (distance), linear. */
   gain?: number;
 }
 
@@ -97,7 +97,7 @@ export class AudioEngine {
     for (const fn of this.listeners) fn(s);
   }
 
-  /** Bağlamı ve veri yolu grafiğini kurar (henüz askıda olabilir). */
+  /** Builds the context and the bus graph (it may still be suspended). */
   private ensureContext(): AudioContext | null {
     if (this.ctx || this.disposed) return this.ctx;
     let ctx: AudioContext;
@@ -109,7 +109,7 @@ export class AudioEngine {
     }
     this.ctx = ctx;
     const t = ctx.currentTime;
-    // Ana çıkış sınırlayıcı: -3 dBFS, 12:1, 3 ms / 150 ms (docs/34 §3.10).
+    // Master output limiter: -3 dBFS, 12:1, 3 ms / 150 ms (docs/34 §3.10).
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.setValueAtTime(-3, t);
     limiter.knee.setValueAtTime(0, t);
@@ -119,7 +119,7 @@ export class AudioEngine {
     limiter.connect(ctx.destination);
     const master = ctx.createGain();
     master.connect(limiter);
-    // Efekt yolları için ortak tiz süzgeci (9 kHz üstü kısılır).
+    // Shared treble filter for the effect buses (cuts above 9 kHz).
     const sfxTone = ctx.createBiquadFilter();
     sfxTone.type = "lowpass";
     sfxTone.frequency.setValueAtTime(TREBLE_MAX, t);
@@ -142,8 +142,8 @@ export class AudioEngine {
   }
 
   /**
-   * Kilit açma: kullanıcı dokunuşu içinde çağrılmalı (docs/34 §3.11). iOS için sessiz tek
-   * örneklik tampon çalınır. Başarılıysa true.
+   * Unlock: must be called inside a user tap (docs/34 §3.11). For iOS, plays a silent
+   * one-sample buffer. Returns true on success.
    */
   async unlock(): Promise<boolean> {
     const ctx = this.ensureContext();
@@ -166,7 +166,7 @@ export class AudioEngine {
   }
 
   /**
-   * İlk dokunuşta kilit açar; kesinti (arama, asistan) sonrası da her dokunuşta yeniden dener.
+   * Unlocks on the first tap; after an interruption (call, assistant) it retries on every tap.
    */
   attachUnlock(target: EventTarget): () => void {
     const handler = (): void => {
@@ -182,7 +182,7 @@ export class AudioEngine {
     return off;
   }
 
-  /** Arka plan / ön plan (docs/34 §3.11): görünmezken askıya al, dönünce sürdür. */
+  /** Background / foreground (docs/34 §3.11): suspend while hidden, resume on return. */
   attachLifecycle(doc: Document): () => void {
     const onVis = (): void => {
       if (doc.hidden) void this.suspend();
@@ -210,7 +210,7 @@ export class AudioEngine {
       try {
         await ctx.suspend();
       } catch {
-        // Bazı WebView'lar askıya almayı reddedebilir; ses yine de durur gibi davranırız.
+        // Some WebViews may refuse to suspend; we still act as if audio has stopped.
       }
     }
     this.emit();
@@ -223,7 +223,7 @@ export class AudioEngine {
       try {
         await ctx.resume();
       } catch {
-        // Kullanıcı dokunuşu gerekirse `attachUnlock` bir sonraki dokunuşta dener.
+        // If a user tap is required, `attachUnlock` retries on the next tap.
       }
     }
     this.emit();
@@ -238,7 +238,7 @@ export class AudioEngine {
     return this.volume;
   }
 
-  /** Veri yolunun şu anki hedef kazancı (kısma dahil). */
+  /** Current target gain of the bus (ducking included). */
   busLevel(bus: BusId): number {
     return busGain(this.volume, bus, duckDbFor(bus, this.activeDucks()));
   }
@@ -280,7 +280,7 @@ export class AudioEngine {
   }
 
   /**
-   * Kısma (docs/34 §3.2): `hold` sn sonra bırakılır; `Infinity` ise `unduck`a kadar sürer.
+   * Duck (docs/34 §3.2): released after `hold` s; with `Infinity` it lasts until `unduck`.
    */
   duck(kind: DuckKind, hold: number): void {
     const ctx = this.ctx;
@@ -311,12 +311,12 @@ export class AudioEngine {
     }
   }
 
-  /** Müzik çalıcı gibi kendi düğümlerini kuranlar için veri yolu girişi. */
+  /** Bus input for consumers that build their own nodes, such as the music player. */
   busInput(bus: BusId): AudioNode | null {
     return this.buses.get(bus)?.input ?? null;
   }
 
-  /** Reçete önbelleği: aynı parametreyle yeniden sentez hesabı yapılmaz (ana iş parçacığı bütçesi). */
+  /** Recipe cache: the same parameters are never synthesized twice (main-thread budget). */
   recipe(id: CueId, params: CueParams = {}): Recipe {
     const key = `${id}|${JSON.stringify(params)}`;
     const hit = this.cache.get(key);
@@ -331,7 +331,7 @@ export class AudioEngine {
     return r;
   }
 
-  /** Bir ses olayını çalar. Kilitliyse, askıdaysa veya veri yolu sessizse hiçbir şey yapmaz. */
+  /** Plays an audio event. Does nothing when locked, suspended or when the bus is muted. */
   play(id: CueId, params: CueParams = {}, o: PlayOptions = {}): number | null {
     const def = CUES[id];
     const key = params.material && def.sized ? `${id}:${params.material}` : id;

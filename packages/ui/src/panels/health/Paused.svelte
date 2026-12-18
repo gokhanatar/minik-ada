@@ -4,9 +4,9 @@
   import { healthArt } from "./art";
   import type { PanelProps } from "../registry";
 
-  // WebGL bağlamı kaybolunca nazik duraklatma: uyuyan ada. Bağlam dönünce oyun bu paneli kapatır;
-  // dönmezse "yeniden dene" sayfayı yeniler (kayıt diskte güvende).
-  // Çerçevesiz katman: argüman yok; yalnızca panel sözleşmesinin tipi.
+  // Gentle pause when the WebGL context is lost: a sleeping island. When the context returns, the game closes
+  // this panel; if it does not, "try again" reloads the page (the save is safe on disk).
+  // Frameless layer: no arguments; only the type of the panel contract.
   const { id }: PanelProps = $props();
   const m = useModel();
 </script>

@@ -4,8 +4,8 @@ import type { Log } from "../ports";
 export type EventListener = (event: DomainEvent, origin: string) => void;
 
 /**
- * Olay yolu (docs/46 §3.5): işlem tamamlandıktan sonra sıralı ve eşzamanlı teslim.
- * Bir abonenin istisnası diğerlerini etkilemez; tanılamaya yazılır.
+ * Event bus (docs/46 §3.5): ordered, synchronous delivery after the transaction completes.
+ * An exception in one subscriber does not affect the others; it is written to diagnostics.
  */
 export class EventBus {
   private readonly listeners = new Set<EventListener>();

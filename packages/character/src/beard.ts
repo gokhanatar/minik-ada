@@ -5,22 +5,22 @@ import { seg, segGrid } from "./segments";
 import { num, paramsOf, type PartDef } from "./types";
 
 /**
- * Sakal / bıyık (docs/13 §3.5, L1 kabuğu): kafa ızgarasında çene çizgisi alanı (kulak altı ->
- * çene -> kulak altı) ya da burun altı yayı; kalınlık 0,6..8 ab, çeneye doğru kalınlaşır.
- * Ağız çizgisinin altında (sakal) veya üstünde (bıyık) kalır; ağzı örtmez.
+ * Beard / moustache (docs/13 §3.5, L1 shell): on the head grid, the jawline area (below ear ->
+ * chin -> below ear) or an arc under the nose; thickness 0.6..8 ab, thickening toward the chin.
+ * Stays below (beard) or above (moustache) the mouth line; never covers the mouth.
  */
 
 export interface BeardStyle {
   readonly mustache: boolean;
-  /** Kalınlık (ab). */
+  /** Thickness (ab). */
   readonly t: number;
-  /** Çene ucundaki ek kalınlık (uzun sakal). */
+  /** Extra thickness at the chin tip (long beard). */
   readonly chin: number;
-  /** Sakal üst sınırı (y). */
+  /** Upper bound of the beard (y). */
   readonly topY: number;
-  /** Yanlara sarma: favori hattının z sınırı (küçük = kulağa kadar). */
+  /** Side wrap: z bound of the sideburn line (small = up to the ear). */
   readonly wrap: number;
-  /** Bıyık yarı genişliği ve uç kıvrımı. */
+  /** Moustache half-width and tip curl. */
   readonly half: number;
   readonly curl: number;
 }
@@ -42,7 +42,7 @@ export function beardField(st: BeardStyle): (p: readonly number[]) => number {
   if (st.mustache) {
     return (p) => {
       const x = Math.abs(p[0]!);
-      // uçlar kıvrımla hafifçe yukarı
+      // tips curl slightly upward
       const lift = st.curl * smoothstep(st.half - 5, st.half, x);
       return Math.min(229.5 + lift - p[1]!, p[1]! - (223.6 + lift * 0.8), st.half - x, p[2]! - 30);
     };
@@ -54,7 +54,7 @@ export function buildBeard(part: PartDef, color: number, detail: 0 | 1, acc: Mes
   const st = beardStyleOf(part);
   const s = seg("head");
   const g = segGrid(s, detail);
-  // ince ızgara: bıyık dar bir şerit olduğundan kafa ızgarası sıklaştırılır
+  // fine grid: the moustache is a narrow strip, so the head grid is refined
   const R = detail ? 28 : 48;
   const rows = Array.from({ length: R + 1 }, (_, i) => i / R);
   const field = beardField(st);

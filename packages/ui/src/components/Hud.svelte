@@ -37,7 +37,7 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    /* Seviye halkası (52) ile 48 dp para düğmesi aynı satırda; alttaki yuvalarla en az 8 dp boşluk kalır. */
+    /* The level ring (52) and the 48 dp currency button share a row; at least 8 dp of space remains to the slots below. */
     min-block-size: 52px;
     pointer-events: none;
   }

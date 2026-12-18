@@ -7,10 +7,10 @@ import { BAKER_VERSION, CreationBaker, restMesh, type BakedCreation, type PartRe
 import type { BakeWorkerClient } from "./worker";
 
 /**
- * Pişmiş yaratım kütüphanesi: `-<id>` ref'ini kayıttaki yaratıma, yaratımı pişirme anahtarına
- * (`bakedHash` + pişirici sürümü; docs/14 §3.17.2 adım 1) ve anahtarı LRU önbellekteki pişmiş
- * mesh'e çözer. Worker varsa pişirme orada yapılır (sonuç gelene kadar undefined), worker yoksa
- * ya da çökerse ana iş parçacığında eşzamanlı pişirilir.
+ * Baked creation library: resolves a `-<id>` ref to the creation in the save, the creation to a bake
+ * key (`bakedHash` + baker version; docs/14 §3.17.2 step 1), and the key to the baked mesh in the LRU
+ * cache. If a worker exists, baking happens there (undefined until the result arrives); with no worker,
+ * or if it crashes, baking runs synchronously on the main thread.
  */
 
 export interface CreationLibraryOptions {
@@ -18,12 +18,12 @@ export interface CreationLibraryOptions {
   recipes: PartRecipes;
   getRoot: () => SaveRoot | null;
   worker?: BakeWorkerClient | null;
-  /** Önbellekteki en çok pişmiş yaratım. */
+  /** Max baked creations in the cache. */
   max?: number;
   log?: (ev: string, data: Record<string, string | number | boolean>) => void;
 }
 
-/** Baskı verisinin kısa imzası: çizim pikseli değişince pişirme anahtarı değişir (bitmiş yaratımın bakedHash'i sabittir). */
+/** Short signature of the print data: when a drawing pixel changes, the bake key changes (a finished creation's bakedHash is fixed). */
 export function printStamp(c: Creation, root: SaveRoot): string {
   let h = 5381;
   let n = 0;
@@ -46,7 +46,7 @@ export class CreationLibrary implements CreationSource {
   private readonly rests = new WeakMap<BakedCreation, GeoMesh>();
   private readonly keyMemo = new WeakMap<Creation, { drawings: unknown; key: string }>();
   private readonly listeners = new Set<() => void>();
-  /** Yeni pişmiş sonuç geldikçe artar (görünümler kendini tazeler). */
+  /** Increments as new baked results arrive (views refresh themselves). */
   rev = 0;
   bakes = 0;
 
@@ -63,7 +63,7 @@ export class CreationLibrary implements CreationSource {
     return this.root(root)?.creations.find((c) => c.id === id);
   }
 
-  /** Pişirme anahtarı; kaynak her değiştiğinde (yeni kayıt nesnesi) yeniden hesaplanır. */
+  /** Bake key; recomputed whenever the source changes (a new save object). */
   keyOf(c: Creation, root: SaveRoot): string {
     const m = this.keyMemo.get(c);
     if (m && m.drawings === root.drawings) return m.key;
@@ -88,7 +88,7 @@ export class CreationLibrary implements CreationSource {
     return out;
   }
 
-  /** Pişmiş yaratım; worker'da pişiyorsa undefined (bitince `onChange`). */
+  /** Baked creation; undefined while baking in the worker (`onChange` when done). */
   bakedOf(id: number, root?: SaveRoot | null): BakedCreation | undefined {
     const r = this.root(root);
     const c = r ? this.creation(id, r) : undefined;
@@ -134,7 +134,7 @@ export class CreationLibrary implements CreationSource {
     return id === null ? undefined : this.bakedOf(id, root);
   }
 
-  /** CreationSource: LOD0 = statik + hareketli dinlenme hâli; uzak ayrıntı LOD1. */
+  /** CreationSource: LOD0 = static + moving at rest; far detail is LOD1. */
   creationMesh(ref: string, detail: Detail): GeoMesh | undefined {
     const b = this.bakedOfRef(ref);
     if (!b) return undefined;

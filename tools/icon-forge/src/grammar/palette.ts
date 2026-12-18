@@ -1,4 +1,4 @@
-// Palet (docs/35 §3.2). HEX değerleri yalnız bu dosyada durur; reçeteler kimlik yazar.
+// Palette (docs/35 §3.2). HEX values live only in this file; recipes write IDs.
 import { shiftL } from "./color.ts";
 
 export const TONES = {
@@ -41,9 +41,9 @@ export const EMIT = { warm: "#FFE9A8", cool: "#CFEBFF", pink: "#FFCCE3", green: 
 export const DARK = { bg: "#2E2A33", surface: "#3A3540", text: "#F3ECE2", accent: "#FF9E8A" } as const;
 
 /**
- * Q5 zeminleri (docs/35 §3.13): krem, kağıt, koyu tema zemini ve koyu yüzey (düğme plakası).
- * Gündüz/gece dünyası üstünde ikon ve piktogram her zaman ui.paper plakada durur (§3.12, §3.15);
- * bu yüzden dünya zeminleri kağıt plakayla ölçülür.
+ * Q5 backgrounds (docs/35 §3.13): cream, paper, dark theme background and dark surface (button plate).
+ * Over the day/night world, icons and pictograms always sit on a ui.paper plate (§3.12, §3.15);
+ * so world backgrounds are measured against the paper plate.
  */
 export const BACKGROUNDS = {
   cream: UI.cream,
@@ -60,7 +60,7 @@ export type ToneRef = `${ToneId}.${1 | 2 | 3 | 4}`;
 export type EmitId = `emit.${keyof typeof EMIT}`;
 export type ColorRef = UiId | SignalId | ToneRef | EmitId;
 
-/** Renk ailesi: ton ailesi sayımı için (ui.* ve emit.* sayılmaz). */
+/** Color family: for counting hue families (ui.* and emit.* are not counted). */
 export function familyOf(ref: ColorRef): string | null {
   if (ref.startsWith("ui.") || ref.startsWith("emit.")) return null;
   if (ref.startsWith("signal.")) return ref;
@@ -78,7 +78,7 @@ export function resolve(ref: ColorRef): string {
   return v;
 }
 
-/** İki ton dolgu üçlüsü: ana, gölge, kenar ışığı. */
+/** Two-tone fill triple: base, shadow, rim light. */
 export interface Ramp {
   main: string;
   shade: string;

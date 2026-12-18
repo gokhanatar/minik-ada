@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mısır demeti: ortadan bağlı dik sap demeti, tepede açılan yapraklar (Hasat Şenliği).
+// Corn sheaf: upright bundle of stalks tied in the middle, leaves fanning out at the top (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.cornsheaf_01",
   kitVer: 1,

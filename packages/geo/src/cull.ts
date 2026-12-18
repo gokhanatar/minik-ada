@@ -3,7 +3,7 @@ import type { Mesh } from "./mesh";
 import { compact } from "./deform";
 
 export interface CullOpts {
-  /** Örnek noktaların yüz normali yönünde itildiği mesafe (m). Parça kalınlığından çok küçük olmalı. */
+  /** Distance (m) by which sample points are pushed along the face normal. Must be much smaller than the part thickness. */
   readonly eps?: number;
 }
 
@@ -11,11 +11,11 @@ interface TriData {
   readonly a: Vec3;
   readonly b: Vec3;
   readonly c: Vec3;
-  /** Yüz normalinin y işareti (dikey yüzler ızgaraya girmez). */
+  /** Sign of the face normal's y (vertical faces do not go into the grid). */
   readonly sy: number;
 }
 
-/** Düşey ışın sorguları için xz kova ızgarası. */
+/** xz bucket grid for vertical ray queries. */
 class RayGrid {
   private readonly cells: number[][];
   private readonly x0: number;
@@ -43,7 +43,7 @@ class RayGrid {
     return Math.min(this.g - 1, Math.max(0, Math.floor(d / this.cs)));
   }
 
-  /** Noktadan yukarı (dir = 1) ya da aşağı (dir = -1) ışının sarım sayısı. */
+  /** Winding number of a ray from the point upward (dir = 1) or downward (dir = -1). */
   winding(p: Vec3, dir: 1 | -1): number {
     const x = p[0] + 3.1e-6, z = p[2] + 1.7e-6;
     const list = this.cells[this.cell(x - this.x0) + this.cell(z - this.z0) * this.g]!;
@@ -63,7 +63,7 @@ class RayGrid {
   }
 }
 
-/** Genelleştirilmiş sarım sayısı (katı açı toplamı / 4 pi); ışınlar çelişince başvurulan sağlam yol. */
+/** Generalized winding number (total solid angle / 4 pi); the robust fallback when the rays disagree. */
 function solidWinding(tris: readonly TriData[], p: Vec3): number {
   let sum = 0;
   for (const t of tris) {
@@ -77,10 +77,10 @@ function solidWinding(tris: readonly TriData[], p: Vec3): number {
 }
 
 /**
- * İç yüz ayıklama (docs/48 §3.2, docs/14 §3.17.2 adım 6): birleştirilmiş kapalı parçalarda başka
- * bir parçanın içinde kalan ya da yüz yüze değen (görünmeyen) üçgenleri atar. Her üçgenin ağırlık
- * merkezi ve köşelere yakın üç noktası yüz normali yönünde `eps` dışarı itilir; dördü de katı
- * içindeyse üçgen gizlidir. Tutucudur: kısmen görünen üçgen kalır. Belirleyicidir.
+ * Interior face culling (docs/48 §3.2, docs/14 §3.17.2 step 6): in merged closed parts, discards triangles
+ * that lie inside another part or touch face to face (invisible). Each triangle's centroid and
+ * three points near its corners are pushed `eps` outward along the face normal; if all four are inside
+ * a solid, the triangle is hidden. Conservative: a partly visible triangle stays. Deterministic.
  */
 export function cullInterior(m: Mesh, opts: CullOpts = {}): Mesh {
   const eps = opts.eps ?? 1e-3;

@@ -3,8 +3,8 @@ import type { ContentLookup } from "../../ports";
 import { idIndex } from "../../shared/id-table";
 
 /**
- * Zanaat sisteminin okumaları. Sistemler birbirini içe aktarmadığı için koşul değerlendirici ve
- * depo tavanı burada küçük kopyalar olarak durur (asıllar building/read.ts, gather/read.ts).
+ * Reads of the crafting system. Since systems do not import each other, the condition evaluator and
+ * storage cap live here as small copies (the originals are building/read.ts, gather/read.ts).
  */
 
 export interface RecipeDef {

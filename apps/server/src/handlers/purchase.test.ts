@@ -164,7 +164,7 @@ describe("iade", () => {
 describe("kalici urun (yetki)", () => {
   async function withFounder(): Promise<TestEnv> {
     const t = await setup();
-    // Katalog icerik tanimindan gelir; gercek `iap.pack.founder_01` depodaki tanimdir.
+    // The catalog comes from the content definition; the real `iap.pack.founder_01` is the definition in the repo.
     t.appStore.txs.set("j", tx({ txId: "T7", productId: "iap.pack.founder_01" }));
     return t;
   }

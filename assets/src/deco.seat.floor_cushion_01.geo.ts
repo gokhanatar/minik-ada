@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yer minderi: üst üste iki tombul kare minder, köşelerde püsküller.
+// Floor cushion: two chubby square cushions stacked, tassels at the corners.
 export default defineRecipe({
   id: "deco.seat.floor_cushion_01",
   kitVer: 1,

@@ -1,7 +1,7 @@
 import { boxGridSockets, defineRecipe, roundRadius, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Kaide: iki kademeli pahlı taban; üst ortada direk deliği. Boy, genişlik, yükseklik ve köşe
-// yuvarlaklığı tutamaçlı.
+// Plinth: two-tier chamfered base; post hole in the top center. Length, width, height and corner
+// rounding have handles.
 export default defineRecipe({
   id: "part.post.base_01",
   kitVer: 1,

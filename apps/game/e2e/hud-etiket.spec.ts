@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { openGame, setSettings, waitFrames, watch } from "./helpers/game";
 
 /**
- * HUD etiketleri kelimenin ortasından bölünmez (docs/66 İP-24): her görünür düğme etiketinde en uzun sözcük kutudan taşmamalı.
- * Ölçüm: etiketin bir kopyası `nowrap` ile ölçülür; en uzun sözcüğün genişliği etiket genişliğini aşıyorsa sözcük kırılıyordur.
- * Karo (alt çubuk) etiketleri 64 dp'lik SABİT kutudadır (HUD alan bütçesi): tr'de sözcükler sığar, pseudo-long'da kutu büyütülmez (taşma kapısı). tr + pseudo-long, 320 / 390 px, öğretici açık (sesli yönlendirme düğmesi yalnız çekirdek öğreticide vardır) ve boşta.
+ * HUD labels never break mid-word (docs/66 İP-24): in every visible button label the longest word must not overflow the box.
+ * Measurement: a copy of the label is measured with `nowrap`; if the longest word is wider than the label, the word is breaking.
+ * Tile (bottom bar) labels sit in a FIXED 64 dp box (HUD area budget): in tr the words fit; in pseudo-long the box is not enlarged (overflow gate). tr + pseudo-long, 320 / 390 px, tutorial on (the voice guidance button exists only in the core tutorial) and idle.
  */
 const LOCALES = ["tr", "pseudo-long"] as const;
 const WIDTHS = [320, 390] as const;

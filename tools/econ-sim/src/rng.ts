@@ -1,8 +1,8 @@
 import { createRng, hash32, type Rng } from "@minik/core";
 
 /**
- * core'un belirleyici üreteci (`createRng`, docs/46 §3.3) üstünde ince yardımcılar.
- * Simülatörde Math.random yoktur: aynı tohum aynı koşuyu verir.
+ * Thin helpers on top of core's deterministic generator (`createRng`, docs/46 §3.3).
+ * The simulator has no Math.random: the same seed gives the same run.
  */
 export class SimRng {
   private readonly r: Rng;
@@ -13,7 +13,7 @@ export class SimRng {
   f(): number {
     return this.r.nextU32() / 4294967296;
   }
-  /** [lo, hi] tamsayı */
+  /** [lo, hi] integer */
   int(lo: number, hi: number): number {
     if (hi <= lo) return lo;
     return lo + this.r.int(hi - lo + 1);
@@ -24,7 +24,7 @@ export class SimRng {
   chance(p: number): boolean {
     return this.f() < p;
   }
-  /** Ağırlıklı seçim: [değer, ağırlık] çiftleri. */
+  /** Weighted choice: [value, weight] pairs. */
   weighted<T>(pairs: readonly (readonly [T, number])[]): T {
     let total = 0;
     for (const [, w] of pairs) total += w;
@@ -37,7 +37,7 @@ export class SimRng {
   }
 }
 
-/** Koşu tohumu: ana tohum + profil + politika + koşu sırası. */
+/** Run seed: master seed + profile + policy + run index. */
 export function runSeed(base: number, tag: string, run: number): number {
   let h = base >>> 0;
   for (let i = 0; i < tag.length; i++) h = hash32(h, tag.charCodeAt(i));

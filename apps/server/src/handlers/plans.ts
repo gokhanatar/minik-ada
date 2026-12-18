@@ -15,17 +15,17 @@ export type PlanPublishResult = { planId: string; status: PublishedPlanDoc["stat
 const queueId = (planId: string): string => `plan_${planId}`;
 
 /**
- * Storage tetikleyicisi `planPublish` (docs/30 s3.9). Dogrulama istemcideki plan ice aktarma
- * hattinin AYNISIDIR (core `previewImport`): zarf, CRC, sema, butce, varlik cozumu, ad suzgeci.
- * `audience` nesne ozel metaverisinden gelir; cocuk profili `public` isteyemez.
+ * Storage trigger `planPublish` (docs/30 s3.9). Validation is THE SAME as the client's blueprint import
+ * pipeline (core `previewImport`): envelope, CRC, schema, budget, asset resolution, name filter.
+ * `audience` comes from the object's custom metadata; a child profile cannot request `public`.
  *
- * Sunucu otoriterdir (istemciye guvenilmez):
- *  - yukleme onayi (`publishPlans`), hesap yasi (7 gun), gunde 5 yayin;
- *  - 13 alti ve 13-17 (kapali kume, ADR 0010): plan ADI olamaz (yalnizca amblem); serbest ad yalniz yetiskin;
- *  - yetiskinin serbest adi sunucu suzgecinden gecer ve insan incelemesine duser (`pending`); adsiz plan otomatik `approved`;
- *  - `public` yalniz dogrulanmis yetiskin ve HER ZAMAN insan incelemesi;
- *  - planId baska bir profilin planiyla cakisirsa yazilmaz (`plan_id_taken`): yayin belgesi ele gecirilemez;
- *  - ayni yukleme tekrar islenirse (tetikleyici yeniden denemesi) mevcut sonuc doner, kota harcanmaz.
+ * The server is authoritative (the client is not trusted):
+ *  - upload consent (`publishPlans`), account age (7 days), 5 publishes per day;
+ *  - under 13 and 13-17 (closed set, ADR 0010): a blueprint cannot have a NAME (emblem only); free-text names for adults only;
+ *  - an adult's free-text name goes through the server filter and falls into human review (`pending`); an unnamed blueprint is auto-`approved`;
+ *  - `public` only for verified adults and ALWAYS with human review;
+ *  - if the planId collides with another profile's blueprint it is not written (`plan_id_taken`): the publishing document cannot be hijacked;
+ *  - if the same upload is processed again (trigger retry), the existing result is returned and no quota is spent.
  */
 export async function planPublish(env: Env, path: string, audience: "friends" | "public", category?: string): Promise<Res<PlanPublishResult>> {
   const { db, blobs, clock } = env.deps;
@@ -34,19 +34,19 @@ export async function planPublish(env: Env, path: string, audience: "friends" | 
   const pid = m[1]!;
   const planId = m[2]!;
   const reject = async (code: string, detail?: string): Promise<Res<PlanPublishResult>> => {
-    // Once kayit (sahibi `planList` ile gorur), sonra yukleme kutusu temizligi: kutu bosaldiginda kayit hazirdir.
+    // First the entry (the owner sees it via `planList`), then the upload bucket cleanup: once the bucket is empty, the entry is ready.
     const doc: Partial<PublishedPlanDoc> & { reason: string } = { ownerId: pid, planId, status: "rejected", nameStatus: "rejected", audience, publishedAt: clock.nowMs(), reason: code };
     await db.set(paths.plan(planId), doc);
     await blobs.delete(path);
     return fail(code, detail);
   };
-  // Baska profilin plan kimligi: belgeye DOKUNULMAZ (ele gecirme yok); yalnizca yukleme kutusu temizlenir.
+  // Another profile's blueprint ID: the document is NOT TOUCHED (no hijacking); only the upload bucket is cleaned.
   const existing = await db.get<PublishedPlanDoc>(paths.plan(planId));
   if (existing && existing.ownerId !== pid) {
     await blobs.delete(path);
     return fail("plan_id_taken");
   }
-  // Ayni yukleme yeniden islenirse (tetikleyici yeniden denemesi): mevcut sonuc, kota harcanmaz.
+  // If the same upload is processed again (trigger retry): existing result, no quota spent.
   if (existing && existing.status !== "rejected") {
     await blobs.delete(path);
     return ok({ planId, status: existing.status });
@@ -64,10 +64,10 @@ export async function planPublish(env: Env, path: string, audience: "friends" | 
   if (!rl.ok) return reject(rl.code);
   const v = validatePlanUpload(bytes, { content: env.content, contentVersion: env.contentVersion, ...(env.extraLists ? { extraLists: env.extraLists } : {}) });
   if (!v.ok) return reject(v.code, v.detail);
-  // Kapali kume: 13 alti ve 13-17 icin serbest metin plan adi yoktur (yalnizca amblem).
+  // Closed set: there is no free-text blueprint name for under-13 and 13-17 (emblem only).
   if (band !== "adult" && v.value.name !== null) return reject("name_not_allowed");
 
-  // Insan incelemesi: herkese acik her zaman; arkadas kitlesinde yetiskinin serbest adi (docs/33 s3.4: serbest metin adi). Adsiz: otomatik.
+  // Human review: always for public; for the friend audience, an adult's free-text name (docs/33 s3.4: free-text name). Unnamed: automatic.
   const review = audience === "public" || v.value.name !== null;
   const status: PublishedPlanDoc["status"] = review ? "pending" : "approved";
   const dest = storagePaths.plan(planId);
@@ -83,7 +83,7 @@ export async function planPublish(env: Env, path: string, audience: "friends" | 
     status,
     audience,
     publishedAt: clock.nowMs(),
-    // Keşfet kategorisi: kapalı küme; bilinmeyen/eksik -> varsayılan (serbest metin hiçbir yerde saklanmaz).
+    // Discover category: closed set; unknown/missing -> default (free text is never stored anywhere).
     category: planCategoryOf(category),
   };
   await db.set(paths.plan(planId), doc);
@@ -96,9 +96,9 @@ export async function planPublish(env: Env, path: string, audience: "friends" | 
 }
 
 /**
- * `planList({scope})`. `mine`: kendi planlarin, HER durum (bekliyor / yayinda / reddedildi + ret KATEGORISI), onay gerekmez
- * (sahibi kendi verisini her zaman gorur ve geri cekebilir). `friends`: aktif arkadaslarin YALNIZCA `approved` + arkadas kitleli
- * planlari; arkadaslik + `friendsVisit` onayi gerekir. Serbest metin plan adi 13 alti izleyiciye hic gonderilmez (ADR 0010).
+ * `planList({scope})`. `mine`: your own blueprints, in ANY state (pending / live / rejected + rejection CATEGORY), no consent needed
+ * (the owner can always see and withdraw their own data). `friends`: ONLY the `approved`, friends-only blueprints of active friends;
+ * requires friendship + `friendsVisit` consent. A free-text blueprint name is never sent to an under-13 viewer (ADR 0010).
  */
 export async function planList(env: Env, caller: Caller, raw: unknown): Promise<Res<PlanListResponse>> {
   const me = await requireProfile(env.deps, caller);
@@ -152,7 +152,7 @@ export async function planList(env: Env, caller: Caller, raw: unknown): Promise<
   return ok({ items });
 }
 
-/** `planUnpublish({planId})`: yalniz sahibi; sunucudaki kopya, belge ve acik inceleme kaydi silinir (docs/30 s3.9 geri cekme). */
+/** `planUnpublish({planId})`: owner only; the server copy, the document and any open review entry are deleted (docs/30 s3.9 withdrawal). */
 export async function planUnpublish(env: Env, caller: Caller, raw: unknown): Promise<Res<void>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -165,9 +165,9 @@ export async function planUnpublish(env: Env, caller: Caller, raw: unknown): Pro
   await blobs.delete(storagePaths.plan(planId));
   await blobs.delete(storagePaths.planIncoming(me.value.id, planId));
   await db.delete(paths.plan(planId));
-  // Plana bagli vitrin ogeleri de kalkar (vitrin plan olmadan anlamsiz).
+  // Showcase items linked to the blueprint are removed too (a showcase is meaningless without the blueprint).
   await removeEntriesOfPlan(env.deps, me.value.id, planId);
-  // Acik inceleme kaydi (yayin ya da sikayet): konusu kalmadi.
+  // Open review entry (publishing or report): its subject is gone.
   for (const qid of [queueId(planId), `report_plan_${planId}`]) {
     const q = await db.get<ModerationQueueItem>(paths.queue(qid));
     if (q && q.state !== "decided") await db.delete(paths.queue(qid));

@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Tekerlek: tombul lastik (simit), göbek ve parmaklar; dingil z ekseninde. Yarıçap, parmak adedi
-// ve genişlik tutamaçlı. Göbeğin iki yüzünde dingil deliği (Canlandır "dön" pivotu).
+// Wheel: chubby tire (torus), hub and spokes; axle on the z axis. Radius, spoke count
+// and width have handles. Axle hole on both faces of the hub (Animate "spin" pivot).
 export default defineRecipe({
   id: "part.trim.wheel_01",
   kitVer: 1,

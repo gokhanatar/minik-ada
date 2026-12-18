@@ -38,43 +38,43 @@ import { friendRemove, onReactionCreated, onVisitCreated } from "./social";
 import { mergeVv, metaOfStoredSave } from "./sync";
 
 /**
- * Istemci sozlesmesindeki (packages/services-firebase `CallableName`) geri kalan cagrilabilir islemciler.
- * Adlar ve yollar istemciyle birebir; kurallar tarafindaki yazma yetkisi degismez (hepsi Admin SDK).
+ * The remaining callable handlers in the client contract (packages/services-firebase `CallableName`).
+ * Names and paths match the client one to one; write permissions on the rules side do not change (all via the Admin SDK).
  */
 
 export async function consentGet(env: Env, caller: Caller, raw?: unknown): Promise<Res<ConsentGetResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
-  // Istek aktif profili adlandirir; belirteçteki `pid` ile ayni olmali (baska profilin onayi okunamaz).
+  // The request names the active profile; it must match the `pid` in the token (another profile's consent cannot be read).
   if (raw !== undefined) {
     const parsed = ConsentGetRequest.safeParse(raw);
     if (!parsed.success) return fail("bad_request");
     if (parsed.data.playerId !== me.value.id) return fail("not_owner");
   }
-  // Bekleyen VPC oturumu varsa saglayiciya sor (webhook gecikmesi / emulatorde sahte dogrulama).
+  // If there is a pending VPC session, ask the provider (webhook delay / fake verification on the emulator).
   await consentReconcile(env, caller.uid, me.value.id);
   const doc = await env.deps.db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id));
   if (!doc) return ok(null);
-  // Tel bicimi: eksik anahtarlar `false`; sunucuya ozgu alanlar (`requested`, `approved`, VPC oturumu) cikmaz.
+  // Wire format: missing keys are `false`; server-specific fields (`requested`, `approved`, VPC session) do not go out.
   return ok(wireRecord(doc));
 }
 
 type Scopes = Partial<Record<ConsentFeature, boolean>>;
 type LooseScopes = { [K in ConsentFeature]?: boolean | undefined };
 const allScopes = (src: LooseScopes): Record<ConsentFeature, boolean> => Object.fromEntries(CONSENT_FEATURES.map((f) => [f, src[f] === true])) as Record<ConsentFeature, boolean>;
-/** Yalnizca `true` olan kapsamlar. */
+/** Only scopes that are `true`. */
 const onlyTrue = (src: LooseScopes): Scopes => Object.fromEntries(CONSENT_FEATURES.filter((f) => src[f] === true).map((f) => [f, true])) as Scopes;
-/** docs/29 s3.6 adim 6: `friendsVisit` kapaliyken `receiveStickers` ve `publishPlans` secilemez. */
+/** docs/29 s3.6 step 6: while `friendsVisit` is off, `receiveStickers` and `publishPlans` cannot be selected. */
 const scopesConsistent = (f: LooseScopes): boolean => f.friendsVisit === true || (f.receiveStickers !== true && f.publishPlans !== true);
 
 const wireRecord = (doc: ConsentDoc) => ({ state: doc.state, features: allScopes(doc.features), policyVersion: doc.policyVersion, method: doc.method, at: doc.at });
 
 /**
- * Onay talebi (docs/29 s3.6 adim 5-6; ADR 0010 madde 4). Kimin onay verecegi yas bandi + ulke esigiyle SUNUCUDA belirlenir
- * (`consentModeFor`): 13 alti her zaman dogrulanabilir ebeveyn izni (VPC) -> `pending_verification` + saglayici oturumu,
- * `granted` yalniz webhook ile gelir; yetiskin (ve esigi gecmis 13-17) kendi onayini tek ekranda verir -> dogrudan `granted`.
- * Verilmis onayin ustune yeni kapsam istenirse: ebeveyn izni gereken profilde yeni VPC oturumu (mevcut kapsamlar kesilmez),
- * kendi onayi profilde dogrudan eklenir.
+ * Consent request (docs/29 s3.6 steps 5-6; ADR 0010 item 4). Who gives consent is decided ON THE SERVER by age band + country threshold
+ * (`consentModeFor`): under 13 always verifiable parental consent (VPC) -> `pending_verification` + provider session,
+ * `granted` arrives only via the webhook; an adult (and a 13-17 past the threshold) gives their own consent on a single screen -> `granted` directly.
+ * If a new scope is requested on top of granted consent: a new VPC session for a profile that needs parental consent (existing scopes are not cut off),
+ * added directly for a self-consent profile.
  */
 export async function consentRequest(env: Env, caller: Caller, raw: unknown): Promise<Res<ConsentRequestResponse>> {
   const { db, clock } = env.deps;
@@ -87,7 +87,7 @@ export async function consentRequest(env: Env, caller: Caller, raw: unknown): Pr
   const requested = onlyTrue(input.features);
   const path = paths.consent(caller.uid, me.value.id);
   const cur = await db.get<ConsentDoc>(path);
-  // Tutarlilik verilmis kapsamlarla birlikte aranir (yukseltmede yalniz yeni kapsam gonderilebilir).
+  // Consistency is checked together with the granted scopes (an upgrade may send only the new scope).
   if (!scopesConsistent({ ...(cur?.state === "granted" ? cur.features : {}), ...requested })) return fail("bad_scopes");
   const acc = await db.get<AccountDoc>(paths.account(caller.uid));
   const policyVersion = cur?.policyVersion && cur.policyVersion !== "0" ? cur.policyVersion : (acc?.policyVersion ?? "0");
@@ -96,7 +96,7 @@ export async function consentRequest(env: Env, caller: Caller, raw: unknown): Pr
   const now = clock.nowMs();
 
   if (mode === "self") {
-    // Kisinin kendi onayi: tek ekran, kapsamlar. Var olan kapsamlar korunur, istenenler eklenir.
+    // The person's own consent: single screen, scopes. Existing scopes are kept, the requested ones are added.
     const features = allScopes({ ...(cur?.state === "granted" ? cur.features : {}), ...requested });
     const approved = allScopes({ ...(cur?.approved ?? {}), ...features });
     if (!scopesConsistent(features)) return fail("bad_scopes");
@@ -108,7 +108,7 @@ export async function consentRequest(env: Env, caller: Caller, raw: unknown): Pr
   const extra = Object.fromEntries(Object.keys(requested).filter((f) => verified[f as ConsentFeature] !== true).map((f) => [f, true])) as Scopes;
   if (cur?.state === "granted" && Object.keys(extra).length === 0) return ok({ state: "granted" });
 
-  // Ayni bekleyen oturum varsa yeniden kullanilir (yeniden deneme yeni oturum acmaz).
+  // If the same pending session exists, it is reused (a retry does not open a new session).
   if (cur?.vpcSessionId !== undefined && (cur.vpcExpiresAt ?? 0) > now && (cur.state === "pending_verification" || cur.state === "granted")) {
     return ok({ state: cur.state, session: { id: cur.vpcSessionId, expiresAt: cur.vpcExpiresAt ?? now, url: cur.vpcUrl ?? null } });
   }
@@ -119,7 +119,7 @@ export async function consentRequest(env: Env, caller: Caller, raw: unknown): Pr
     if (e instanceof VpcUnavailableError) return fail("vpc_unavailable", e.reason);
     throw e;
   }
-  // Ebeveyn e-postasi (`parentContact`) hicbir yere yazilmaz; yalniz saglayiciya gitti.
+  // The parent email (`parentContact`) is never written anywhere; it went only to the provider.
   const pending = { vpcSessionId: session.id, vpcExpiresAt: session.expiresAt, vpcUrl: session.url, requested: cur?.state === "granted" ? extra : requested };
   if (cur?.state === "granted") {
     await db.set(path, { ...cur, ...pending, at: now } satisfies ConsentDoc);
@@ -131,9 +131,9 @@ export async function consentRequest(env: Env, caller: Caller, raw: unknown): Pr
 }
 
 /**
- * Izin kapsamlarini ac/kapa (ebeveyn alani; docs/33 s4 `features`). Kapatmak her zaman serbest. Dogrulanmis kapsamin OTESINDE
- * acmak: ebeveyn izni gereken profilde `scope_not_verified` (yeni `consentRequest` + dogrulama); kendi onayi profilde serbest.
- * `friendsVisit` kapaninca gorunurluk `private` olur (kurallar bunu zaten ister).
+ * Toggle permission scopes (parent area; docs/33 s4 `features`). Turning off is always allowed. Turning on BEYOND the verified scope:
+ * `scope_not_verified` on a profile that needs parental consent (new `consentRequest` + verification); allowed on a self-consent profile.
+ * When `friendsVisit` is turned off, visibility becomes `private` (the rules already require this).
  */
 export async function consentScopes(env: Env, caller: Caller, raw: unknown): Promise<Res<ConsentScopesResponse>> {
   const { db, clock } = env.deps;
@@ -166,8 +166,8 @@ export async function consentScopes(env: Env, caller: Caller, raw: unknown): Pro
 }
 
 /**
- * Hesabi sil (docs/33 s3.12): tum profiller 30 gun geri alma penceresiyle silinir; pencere boyunca baskalarina gorunmez.
- * Zaten bekleyen silme varsa AYNI istek doner (pencere uzamaz, ikinci belge acilmaz). Ebeveyn kapisi + onay ekrani istemcide.
+ * Delete account (docs/33 s3.12): all profiles are deleted with a 30-day undo window; they are invisible to others during the window.
+ * If a deletion is already pending, THE SAME request is returned (the window is not extended, no second document is created). Parent gate + confirmation screen are on the client.
  */
 export async function accountDelete(env: Env, caller: Caller, raw: unknown): Promise<Res<AccountDeleteResponse>> {
   const { db, clock } = env.deps;
@@ -188,9 +188,9 @@ export async function accountDelete(env: Env, caller: Caller, raw: unknown): Pro
 }
 
 /**
- * Cakisma cozumu (docs/40 s3.5): `server` -> uzak dal kalir, yuklenmis yerel dal `conflict/`'ta 30 gun saklanir;
- * `local` -> yuklenmis yerel dal baslangic olur, eski `current` `conflict/`'a tasinir (hicbir dal silinmez).
- * Vektorler eleman bazinda birlesir. Yuk bicimi `@minik/schema` sync-wire ile ortaktir.
+ * Conflict resolution (docs/40 s3.5): `server` -> the remote branch stays, the uploaded local branch is kept in `conflict/` for 30 days;
+ * `local` -> the uploaded local branch becomes the head, the old `current` moves to `conflict/` (no branch is deleted).
+ * Vectors merge element-wise. The payload format is shared with `@minik/schema` sync-wire.
  */
 export async function syncResolve(env: Env, caller: Caller, raw: unknown): Promise<Res<SyncResolveResponse>> {
   const { db, blobs, clock } = env.deps;
@@ -228,11 +228,11 @@ export async function syncResolve(env: Env, caller: Caller, raw: unknown): Promi
 const HISTORY_ID = /^history\/(\d+)$/;
 const CONFLICT_ID = /^conflict\/([0-9a-f-]{36})-(\d+)$/;
 
-/** Yedekler = `history/` (son 3) + `conflict/` (secilmeyen dallar, 30 gun); her birinin ust verisi dosyadan uretilir (docs/40 s3.3 `CloudBackup`). */
+/** Backups = `history/` (last 3) + `conflict/` (unchosen branches, 30 days); each one's metadata is produced from the file (docs/40 s3.3 `CloudBackup`). */
 export async function backupList(env: Env, caller: Caller): Promise<Res<BackupListResponse>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
-  // Bulut yedegi onayi geri cekilmisse (cevrim ici durduruldu) yedek listesi/geri yukleme de kapanir (C-05).
+  // If cloud backup consent was withdrawn (online stopped), the backup list/restore closes too (C-05).
   if (!(await hasConsent(env.deps, caller.uid, me.value.id, "cloudSave"))) return fail("consent_required");
   const { blobs, db, clock } = env.deps;
   const pid = me.value.id;
@@ -252,8 +252,8 @@ export async function backupList(env: Env, caller: Caller): Promise<Res<BackupLi
 }
 
 /**
- * Yedek geri yukleme: sunucu dosyalari DEGISTIRMEZ, yalniz indirme yolunu verir. Istemci dosyayi indirir, ayni
- * dogrulayicidan gecirir, yerel yedek alir ve yeni baslangic olarak iter; boylece `vv` tekdurze artar (docs/40 s6 degismezler).
+ * Backup restore: the server DOES NOT MODIFY files, it only returns the download path. The client downloads the file, runs it through the same
+ * validator, takes a local backup and pushes it as the new head; this way `vv` increases monotonically (docs/40 s6 invariants).
  */
 export async function backupRestore(env: Env, caller: Caller, raw: unknown): Promise<Res<BackupRestoreResponse>> {
   const me = await requireProfile(env.deps, caller);
@@ -286,7 +286,7 @@ export async function visitRecord(env: Env, caller: Caller, raw: unknown): Promi
   const parsed = VisitRecordRequest.safeParse(raw);
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
-  // Yeniden deneme ikinci bir ziyaret belgesi yazmaz.
+  // A retry does not write a second visit document.
   return idempotent<EmptyResponse>(env.deps, caller.uid, input.requestId, async () => {
     const id = ids.random(10);
     await db.set(`visits/${id}`, { visitorId: me.value.id, hostId: input.hostId, snapshotVer: input.snapshotVer, at: clock.nowMs() } satisfies VisitDoc);
@@ -295,7 +295,7 @@ export async function visitRecord(env: Env, caller: Caller, raw: unknown): Promi
   });
 }
 
-/** `sticker`: `STICKER_IDS` sirasi (istemci sozlesmesi). Tepki hem `reactions` hem sahibin `inbox` kutusuna yazilir. Istemci `reactions`a DOGRUDAN yazamaz (kurallar kapali): tek yol bu cagrilabilir islem. */
+/** `sticker`: `STICKER_IDS` order (client contract). The reaction is written both to `reactions` and to the owner's `inbox`. The client CANNOT write to `reactions` DIRECTLY (rules closed): this callable is the only path. */
 export async function stickerLeave(env: Env, caller: Caller, raw: unknown): Promise<Res<StickerLeaveResponse>> {
   const { db, clock, ids } = env.deps;
   const me = await requireProfile(env.deps, caller);
@@ -306,7 +306,7 @@ export async function stickerLeave(env: Env, caller: Caller, raw: unknown): Prom
   const stickerId = STICKER_IDS[input.sticker];
   if (stickerId === undefined) return fail("bad_sticker");
   if (!(await hasConsent(env.deps, caller.uid, me.value.id, "friendsVisit"))) return fail("consent_required");
-  // Yeniden deneme ikinci bir cikartma gondermez ve gunluk kotayi tekrar harcamaz.
+  // A retry does not send a second sticker and does not spend the daily quota again.
   return idempotent<StickerLeaveResponse>(env.deps, caller.uid, input.requestId, async () => {
     const id = ids.random(10);
     const doc: ReactionDoc = { fromPlayerId: me.value.id, toPlayerId: input.hostId, stickerId, cell: input.cell, ...(input.targetUid !== undefined ? { targetUid: input.targetUid } : {}), state: "new", createdAt: clock.nowMs(), viaCallable: true };
@@ -331,7 +331,7 @@ export async function stickerDismiss(env: Env, caller: Caller, raw: unknown): Pr
   return ok(undefined);
 }
 
-/** Kurallardaki gorunurluk kuraliyla ayni: cocuk `public` yok, onay gerekir. */
+/** Same as the visibility rule in the rules: no `public` for children, consent required. */
 export async function visibilitySet(env: Env, caller: Caller, input: { visibility: string }): Promise<Res<{ visibility: Visibility }>> {
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
@@ -345,8 +345,8 @@ export async function visibilitySet(env: Env, caller: Caller, input: { visibilit
 }
 
 /**
- * Sunucu ad suzgeci (core ile ayni kod + genisletilmis liste). Kimlik gerekmez, App Check gerekir. Tel sozlesmesi tek:
- * `ModerationCheckRequest` -> `ModerationCheckResponse` (`@minik/schema`, docs/33 s3.4): `approved` | `rejected` + kategori.
+ * Server name filter (same code as core + extended list). No identity needed, App Check required. Single wire contract:
+ * `ModerationCheckRequest` -> `ModerationCheckResponse` (`@minik/schema`, docs/33 s3.4): `approved` | `rejected` + category.
  */
 export function moderationCheck(env: Env, caller: Caller, raw: unknown): Res<ModerationCheckResponse> {
   if (!caller.appCheck) return fail("app_check_required");
@@ -363,7 +363,7 @@ export async function report(env: Env, caller: Caller, raw: unknown): Promise<Re
   const parsed = ReportRequest.safeParse(raw);
   if (!parsed.success) return fail("bad_request");
   const input = parsed.data;
-  // Yeniden deneme ikinci bir sikayet belgesi acmaz.
+  // A retry does not create a second report document.
   return idempotent<ReportResponse>(env.deps, caller.uid, input.requestId, async () => {
     const id = ids.random(10);
     const doc: ReportDoc = { reporterPid: me.value.id, targetType: input.targetType, targetId: input.targetId, category: input.category, ...(input.note !== undefined ? { note: input.note } : {}), createdAt: clock.nowMs() };
@@ -376,12 +376,12 @@ export async function report(env: Env, caller: Caller, raw: unknown): Promise<Re
 
 const EVENT_NAME = /^[a-z0-9_.]{1,48}$/;
 
-/** Analitik yukleme (varsayilan kapali; docs/43 s3.9): yalniz sayi/kisa kimlik alanli olaylar, 200 olay, 64 KB. */
+/** Analytics upload (off by default; docs/43 s3.9): only events with numeric/short ID fields, 200 events, 64 KB. */
 export async function analyticsIngest(env: Env, caller: Caller, input: { events: unknown }): Promise<Res<{ accepted: number }>> {
   const { blobs, clock } = env.deps;
   const me = await requireProfile(env.deps, caller);
   if (!me.ok) return me;
-  // Onaysiz hicbir veri islenmez (C-02): istemci de ayni kosulda gonderir (`FirstPartyAnalytics.uploadAllowed`).
+  // No data is processed without consent (C-02): the client sends under the same condition (`FirstPartyAnalytics.uploadAllowed`).
   if ((await env.deps.db.get<ConsentDoc>(paths.consent(caller.uid, me.value.id)))?.state !== "granted") return fail("consent_required");
   if (!Array.isArray(input.events) || input.events.length > 200) return fail("bad_request");
   const rl = await rateLimit(env.deps, "analytics", me.value.id);
@@ -396,13 +396,13 @@ export async function analyticsIngest(env: Env, caller: Caller, input: { events:
       if (!EVENT_NAME.test(k)) continue;
       if (typeof v === "number" && Number.isFinite(v)) props[k] = v;
       else if (typeof v === "boolean") props[k] = v;
-      else if (typeof v === "string" && /^[a-z0-9_.]{1,32}$/.test(v)) props[k] = v; // serbest metin yok
+      else if (typeof v === "string" && /^[a-z0-9_.]{1,32}$/.test(v)) props[k] = v; // no free text
     }
     clean.push({ name: o.name, props });
   }
   const body = new TextEncoder().encode(JSON.stringify(clean));
   if (body.length > 64 * 1024) return fail("too_large");
-  // Oyuncu kimligi dosya adinda degil: yalnizca anonim kova.
+  // The player ID is not in the file name: anonymous bucket only.
   if (clean.length > 0) await blobs.put(`analytics/${clock.nowMs()}-${toHex(sha256(body)).slice(0, 12)}.json`, body, "application/json");
   return ok({ accepted: clean.length });
 }

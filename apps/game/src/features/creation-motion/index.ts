@@ -1,10 +1,10 @@
 import { registerFeature } from "../../app/context";
 
 /**
- * Adada Canlandır (docs/14 §3.9): yaratım kopyalarının hareketli düğümleri oyun saatinden oynar
- * (render `CreationLayer.tick`). "Azaltılmış hareket" ayarında dön ve sallan 1/4 hıza iner,
- * zıpla kapanır, yanıp sön sabitlenir. Dokununca aç/kapa düğümü olan kopyaya tek dokunuş çevirir
- * (seçimi engellemez); durum kayda girmez (her açılışta kapalı başlar). Zamanlayıcı yok: her şey kare kancasından türer.
+ * Animate on the island (docs/14 §3.9): the animated nodes of creation copies play from the game clock
+ * (render `CreationLayer.tick`). With the "Reduced motion" setting, spin and sway drop to 1/4 speed,
+ * bounce turns off, blink is held steady. A single tap toggles a copy that has a tap-toggle node
+ * (does not block selection); the state is not saved (it starts off on every launch). No timers: everything derives from the frame hook.
  */
 
 let offs: Array<() => void> = [];
@@ -22,7 +22,7 @@ registerFeature({
           if (!l || !l.hasTap(-Number(t.ref))) return false;
           l.toggleAt(t.uid);
           ctx.audio.director.cue("build.rotate");
-          // Dokunuşu tüketme: nesne yine seçilir, taşıma/silme yolu kapanmaz.
+          // Do not consume the tap: the object is still selected, and the move/delete path stays open.
           return false;
         },
       ),

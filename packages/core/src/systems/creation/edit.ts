@@ -6,28 +6,28 @@ import { canonCreation, graphFor, storeGraph, xfIssue, xfOf } from "./model";
 import { statusOf, summarize, updateGraph, type SupportGraph } from "./support";
 
 /**
- * Ortak düzenleme hattı: yeni parça listesi -> geometri + sınır denetimi -> soket kenarlarının
- * geometrik yeniden doğrulaması -> artımlı destek -> aday parçaların destek şartı.
- * Aday (eklenen/taşınan) parça desteksiz kalamaz (geçersiz aday duruma yazılmaz, plan §4.3);
- * başka parçalar desteksiz kalabilir (silme/taşıma sonrası mor hayalet, docs/15 §3.8.4).
+ * Shared editing pipeline: new part list -> geometry + bounds check -> geometric revalidation of
+ * socket edges -> incremental support -> support requirement for candidate parts.
+ * A candidate (added/moved) part cannot be left unsupported (an invalid candidate is not written to state, plan §4.3);
+ * other parts may be left unsupported (purple ghost after delete/move, docs/15 §3.8.4).
  */
 
 export interface EditSpec {
   parts: CreationPartTuple[];
   extra: Record<string, PartExtra>;
-  /** Önerilen soket kenarları (kanonik olmayabilir). */
+  /** Proposed socket edges (may be non-canonical). */
   edges: SocketEdge[];
   changed: number[];
   removed: number[];
   mustSupport: number[];
-  /** Geçerli olmak zorunda olan kenarlar (snap bağlantısı); geçmezse ret. */
+  /** Edges that must be valid (snap connection); rejected if they fail. */
   required?: SocketEdge[];
   nextPid?: number;
 }
 
 export interface EditOk {
   creation: Creation;
-  /** Geometri değiştiği için düşen eski kenarlar (ters komut geri ekler). */
+  /** Old edges dropped because geometry changed (the inverse command adds them back). */
   dropped: SocketEdge[];
   graph: SupportGraph;
 }
@@ -58,13 +58,13 @@ export function runEdit(root: SaveRoot, ctx: Ctx, c: Creation, spec: EditSpec): 
   }
   const geomOf = (pid: number): PartGeom | undefined => changedGeoms.find((g) => g.pid === pid) ?? (spec.removed.includes(pid) ? undefined : g0.geoms.get(pid));
 
-  // Soket kenarları: değişen uca dokunan veya yeni kenarlar geometrik olarak yeniden doğrulanır.
+  // Socket edges: edges touching a changed endpoint, or new ones, are revalidated geometrically.
   const table = socketCompat(ctx.content);
   const changed = new Set(spec.changed);
   const old = new Set(c.edges.map(ek));
   const required = new Set((spec.required ?? []).map((e) => ek(canonEdge(e))));
   const proposed = sortEdges([...new Map(spec.edges.map((e) => canonEdge(e)).map((e) => [ek(e), e])).values()]);
-  // Önce mevcut ve değişmeyen kenarlar kapasiteyi doldurur, sonra yeniler.
+  // Existing unchanged edges fill capacity first, then new ones.
   proposed.sort((a, b) => Number(!old.has(ek(a))) - Number(!old.has(ek(b))));
   const used = new Map<string, number>();
   const kept: SocketEdge[] = [];

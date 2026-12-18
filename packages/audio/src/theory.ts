@@ -1,6 +1,6 @@
 /**
- * Ton kuralları (docs/34 §3.3): Do majör pentatonik (Do, Re, Mi, Sol, La). Tüm katmanlar ve
- * efekt notaları bu beş sesi kullanır; hangi sesler üst üste gelirse gelsin uyumsuzluk olmaz.
+ * Key rules (docs/34 §3.3): C major pentatonic (C, D, E, G, A). All layers and effect notes
+ * use these five notes; whichever notes overlap, there is no dissonance.
  */
 
 export const PENTA_PCS = [0, 2, 4, 7, 9] as const;
@@ -18,14 +18,14 @@ export function isPentatonic(midi: number): boolean {
   return PC_SET.has(((Math.round(midi) % 12) + 12) % 12);
 }
 
-/** Pentatonik basamak -> MIDI. 0 = `base` (varsayılan Do4 = 60); 5 = bir oktav üst. */
+/** Pentatonic step -> MIDI. 0 = `base` (default C4 = 60); 5 = one octave up. */
 export function pentaMidi(step: number, base = 60): number {
   const oct = Math.floor(step / 5);
   const ix = ((step % 5) + 5) % 5;
   return base + oct * 12 + PENTA_PCS[ix]!;
 }
 
-/** En yakın pentatonik notaya yuvarla (aşağı öncelikli). */
+/** Round to the nearest pentatonic note (ties go down). */
 export function snapToPenta(midi: number): number {
   const m = Math.round(midi);
   for (let d = 0; d < 3; d++) {
@@ -37,7 +37,7 @@ export function snapToPenta(midi: number): number {
 
 const NAMES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-/** "C4" -> 60. Diyez yalnız `s` ile ("Cs4"); süs sembolü yok. */
+/** "C4" -> 60. Sharp only as `s` ("Cs4"); no ornamental symbols. */
 export function noteToMidi(name: string): number {
   const m = /^([A-G])(s?)(-?\d)$/.exec(name);
   if (!m) throw new Error(`gecersiz nota: ${name}`);

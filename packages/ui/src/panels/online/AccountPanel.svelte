@@ -6,9 +6,9 @@
   import type { PanelProps } from "../registry";
   import { isSource, type AccountSource, type AccountView } from "./model";
 
-  // Hesap bağlama (docs/40 §3.2): yalnızca Ebeveyn alanından, ebeveyn kapısı arkasında; çocuk
-  // HUD içinde hesap istemi çıkmaz. Kapıyı kaynak (oyun özelliği) geçirir. Bayrak kapalıyken
-  // bu panel hiçbir yerden açılmaz.
+  // Account linking (docs/40 §3.2): only from the Parent area, behind the parent gate; no account prompt ever
+  // appears in the child HUD. The source (game feature) handles the gate. While the flag is off, this panel
+  // cannot be opened from anywhere.
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<AccountView>(args["source"]) ? (args["source"] as AccountSource) : null));

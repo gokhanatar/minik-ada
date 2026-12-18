@@ -1,20 +1,20 @@
 /**
- * Karedeki konu etiketleri (docs/31 §3.13; saf, Babylon yok). Çekim anında kadrajda yeterince
- * büyük görünen ada nesnelerinin tanım etiketlerini toplar; sıra belirleyicidir (ekran alanı
- * büyükten küçüğe, eşitlikte uid). Etiketler `photo.record.subjects` olur; core baskın etiketi
- * (en sık, eşitlikte sözlük sırasında ilki) AS 21+ yenilik anahtarı sayar.
+ * Subject tags in the frame (docs/31 §3.13; pure, no Babylon). At capture time, collects the definition tags of island objects
+ * that appear large enough in the frame; the order is deterministic (screen area
+ * largest to smallest, ties by uid). The tags become `photo.record.subjects`; core treats the dominant tag
+ * (most frequent, ties broken by the first in lexical order) as the AS 21+ novelty key.
  */
 
 export interface ProjectorLike {
-  /** Dünya noktası -> ekran pikseli + derinlik; kameranın arkasındaysa null. */
+  /** World point -> screen pixel + depth; null if behind the camera. */
   project(x: number, y: number, z: number): { x: number; y: number; depth: number } | null;
-  /** Bu derinlikte 1 m kaç piksel. */
+  /** How many pixels 1 m is at this depth. */
   pxPerM(depth: number): number;
 }
 
 export interface SubjectTarget {
   uid: number;
-  /** Çevrel küre (m). */
+  /** Bounding sphere (m). */
   cx: number;
   cy: number;
   cz: number;
@@ -29,24 +29,24 @@ export interface FrameBox {
   h: number;
 }
 
-/** Nesnenin ekran izdüşümü kadraj alanının en az bu kadarı olmalı (docs/31 §3.13 madde 2). */
+/** The object's screen projection must cover at least this share of the frame area (docs/31 §3.13 item 2). */
 export const MIN_FRAME_SHARE = 0.02;
 export const MAX_SUBJECTS = 32;
 
-/** Konu sayılmayan etiketler: malzeme, geometri ve varyant ipuçları (konu değil, nitelik). */
+/** Tags that do not count as subjects: material, geometry and variant hints (attributes, not subjects). */
 export const NON_SUBJECT_TAGS: ReadonlySet<string> = new Set(["variant", "line", "cell", "surface", "edge", "prop", "round", "wood", "stone", "metal", "fabric", "tile", "floor", "wall", "pole"]);
 
 const TAG = /^[a-z][a-z0-9_]{0,31}$/;
 
-/** Bir tanımın konu etiketleri: biçim geçerli, konu olmayanlar çıkarılmış, tekilleştirilmiş, sıralı. */
+/** Subject tags of a definition: valid format, non-subjects removed, deduplicated, sorted. */
 export function subjectTagsOf(tags: readonly string[] | undefined): string[] {
   return [...new Set((tags ?? []).filter((t) => TAG.test(t) && !NON_SUBJECT_TAGS.has(t)))].sort();
 }
 
 /**
- * Kadrajdaki konu etiketleri. Merkezi kadraj içinde ve ekran alanı (çevrel daire) kadraj alanının
- * `minShare`'inden büyük nesneler sayılır; her nesne etiketlerini bir kez ekler (tekrar = baskınlık
- * için sayım). En çok `cap` etiket.
+ * Subject tags in the frame. Objects whose center is inside the frame and whose screen area (bounding circle) exceeds
+ * `minShare` of the frame area are counted; each object adds its tags once (repetition = count
+ * for dominance). At most `cap` tags.
  */
 export function subjectsInFrame(targets: readonly SubjectTarget[], proj: ProjectorLike, frame: FrameBox, minShare = MIN_FRAME_SHARE, cap = MAX_SUBJECTS): string[] {
   const need = frame.w * frame.h * minShare;

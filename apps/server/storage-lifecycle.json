@@ -1,5 +1,5 @@
 {
-  "_comment": "Cloud Storage yasam dongusu (U-03, docs/33 s3.11): YEDEK ag. Birincil temizlik `cleanupDaily` (src/handlers/lifecycle.ts); bu kurallar isin aksamasi halinde sure + 1 gun pay ile siler. DEPLOY ETMEZ: kullanim -> gcloud storage buckets update gs://<kova> --lifecycle-file=apps/server/storage-lifecycle.json (docs/backend/uyum-listesi.md U-03). `matchesPattern` RE2 duzenli ifadedir. Sureler src/config.ts RETENTION ile ESLESIR (retention.test.ts).",
+  "_comment": "Cloud Storage lifecycle (U-03, docs/33 s3.11): BACKUP safety net. Primary cleanup is `cleanupDaily` (src/handlers/lifecycle.ts); these rules delete after the retention period + 1 day margin if that job fails. DOES NOT DEPLOY: usage -> gcloud storage buckets update gs://<bucket> --lifecycle-file=apps/server/storage-lifecycle.json (docs/backend/compliance-checklist.md U-03). `matchesPattern` is an RE2 regular expression. Periods MATCH src/config.ts RETENTION (retention.test.ts).",
   "lifecycle": {
     "rule": [
       { "action": { "type": "Delete" }, "condition": { "age": 2, "matchesPattern": "^saves/[^/]+/incoming/" } },

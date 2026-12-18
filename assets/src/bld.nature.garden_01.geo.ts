@@ -25,20 +25,20 @@ import {
 
 const ID = "bld.nature.garden_01";
 
-/** Yükseltilmiş toprak tarh: tahta çerçeve, koyu toprak, üstünde filiz sırası ya da çiçek. */
+/** Raised soil bed: wooden frame, dark soil, a row of sprouts or flowers on top. */
 function bed(g: BuildCtx, frame: C, soil: C, crop: C, pos: Vec3, flowers?: readonly C[]): Mesh {
   const [x, y, z] = pos;
   const parts: Part[] = [
     box(g, [1.1, 0.3, 0.65], frame, pos, g.P2),
     box(g, [0.96, 0.06, 0.51], soil, [x, y + 0.27, z], g.P1 / 2 + 0.02),
-    // çiçekli tarhta filiz sırası yerine iri çiçekler
+    // a flower bed gets large flowers instead of a row of sprouts
     !flowers && bush(g, 0.12, crop, [x, y + 0.3, z], [3.6, 0.9, 1.6]),
   ];
   if (flowers) flowers.forEach((c, i) => parts.push(ball(g, 0.07, c, [x - 0.3 + i * 0.3, y + 0.4, z + (i % 2 ? 0.1 : -0.08)], [1.45, 1.15, 1.45])));
   return g.merge(...parts);
 }
 
-/** Korkuluk (bostan korkuluğu): direk, kollar, gömlek, saman şapka. */
+/** Scarecrow (garden scarecrow): post, arms, shirt, straw hat. */
 function scarecrow(g: BuildCtx, pole: C, shirt: C, straw: C, hat: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   return g.merge(
@@ -50,7 +50,7 @@ function scarecrow(g: BuildCtx, pole: C, shirt: C, straw: C, hat: C, pos: Vec3):
   );
 }
 
-/** Taş bilezikli kuyu, iki direk, sivri çatı. */
+/** Well with a stone ring, two posts, pointed roof. */
 function well(g: BuildCtx, stone: C, dark: C, wood: C, roof: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const ring = g.lathe([
@@ -70,7 +70,7 @@ function well(g: BuildCtx, stone: C, dark: C, wood: C, roof: C, pos: Vec3): Mesh
   );
 }
 
-/** Saman arı kovanı (sepet) kütük üstünde. */
+/** Straw beehive (skep) on a stump. */
 function hive(g: BuildCtx, straw: C, dark: C, stand: C, pos: Vec3): Mesh {
   const [x, y, z] = pos;
   const skep = g.lathe([
@@ -89,9 +89,9 @@ function hive(g: BuildCtx, straw: C, dark: C, stand: C, pos: Vec3): Mesh {
   );
 }
 
-// Bahçe (docs/11 §3.7): L1 iki toprak tarh, küçük tabela -> L2 çitli bahçe, korkuluk -> L3 kameriye
-// ve kuyu -> L4 A kemerli gül yolu, renkli tarhlar / B sıralı sebze, sırıklı fasulye çadırları ->
-// L5 büyük bahçe: çardak, arı kovanı, meyve ağacı, gece fenerleri.
+// Garden (docs/11 §3.7): L1 two soil beds, small sign -> L2 fenced garden, scarecrow -> L3 arbor
+// and well -> L4 A arched rose walk, colorful beds / B vegetable rows, bean-pole tepees -> L5 large
+// garden: gazebo, beehive, fruit tree, night lanterns.
 export default defineRecipe({
   id: ID,
   kitVer: 1,
@@ -121,10 +121,10 @@ export default defineRecipe({
     const pts: Pt[] = [];
     const flowers = S === 1 ? [rose, strawLt, roseDk] : undefined;
 
-    // tarhlar: L1 arka iki, L2+ ön iki daha; B'de ön sıra uzun sebze yatakları
+    // beds: L1 two at the back, L2+ two more in front; for B the front row becomes long vegetable beds
     parts.push(bed(g, frame, soil, leaf, [-1.3, Y0, -0.9], flowers), bed(g, frame, soil, leaf2, [0.3, Y0, -0.9], flowers));
     pts.push(pt("gather_1", "gather", [-1.3, Y0, -0.32], 180), pt("gather_2", "gather", [0.3, Y0, -0.32], 180));
-    // tabela köşede, kapı yolu boyunca basamak taşları
+    // sign in the corner, stepping stones along the door path
     parts.push(box(g, [0.08, 0.75, 0.08], wood, [-1.62, Y0, 1.5], g.P1), box(g, [0.46, 0.3, 0.06], strawLt, [-1.62, Y0 + 0.5, 1.53], g.P1, [0, 0, 4]));
     pts.push(pt("work_1", "work", [-1.15, Y0, 1.5], 270));
     if (L >= 2) {
@@ -138,7 +138,7 @@ export default defineRecipe({
       pts.push(pt("gather_3", "gather", [-1.3, Y0, 0.83], 180), pt("gather_4", "gather", [0.3, Y0, 0.83], 180));
     }
     if (L >= 3) {
-      // kameriye (L5'te çatılı çardak) arka sağda, altında bank; kuyu ön sağda
+      // arbor (a roofed gazebo at L5) at back right with a bench beneath; well at front right
       const ax = 1.42, az = -1.3;
       const posts: Vec3[] = [[ax - 0.45, Y0, az - 0.48], [ax + 0.45, Y0, az - 0.48], [ax - 0.45, Y0, az + 0.48], [ax + 0.45, Y0, az + 0.48]];
       parts.push(
@@ -165,7 +165,7 @@ export default defineRecipe({
       pts.push(pt("sit_1", "sit", [ax, Y0 + 0.35, az - 0.18]), pt("work_2", "work", [1.4, Y0, 0.8], 180));
     }
     if (S === 1) {
-      // gül yolu: kapı yolunun üstünde çiçekli kemer, solda gül dikilitaşı
+      // rose walk: flowered arch over the door path, rose obelisk on the left
       const az = 1.2;
       parts.push(
         box(g, [0.08, 1.7, 0.08], wood, [DX - 0.46, Y0, az], g.P1),
@@ -176,14 +176,14 @@ export default defineRecipe({
         ball(g, 0.07, rose, [DX - 0.2, Y0 + 2.2, az + 0.12]),
         ball(g, 0.07, rose, [DX + 0.35, Y0 + 2.12, az + 0.12]),
         fine && ball(g, 0.07, roseDk, [DX + 0.5, Y0 + 1.3, az + 0.1]),
-        // dikilitaş
+        // obelisk
         coneRoof(g, 0.32, 1.9, leaf, [0.35, Y0, 1.32], rose, 10),
         fine && ball(g, 0.07, rose, [0.45, Y0 + 0.9, 1.55]),
         fine && ball(g, 0.07, strawLt, [0.22, Y0 + 1.3, 1.48]),
       );
       pts.push(pt("look_1", "look", [-0.95, Y0, 0.85], 270));
     } else if (S === 2) {
-      // bostan: sırıklı fasulye çadırları, kabaklar
+      // vegetable patch: bean-pole tepees, pumpkins
       const teepee = (x: number, z: number) =>
         g.merge(
           ...[0, 120, 240].map((a) => {
@@ -203,7 +203,7 @@ export default defineRecipe({
       pts.push(pt("look_1", "look", [-0.95, Y0, 0.85], 270));
     }
     if (L >= 5) {
-      // meyve ağacı, arı kovanı, kapıda fener
+      // fruit tree, beehive, lantern at the door
       parts.push(
         tree(g, 3.1, 0.6, leaf2, wood, [-1.28, Y0, -1.25]),
         g.lod(0) && ball(g, 0.07, rose, [-0.84, Y0 + 2.4, -0.98]),

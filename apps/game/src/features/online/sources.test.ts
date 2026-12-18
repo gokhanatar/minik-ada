@@ -3,12 +3,12 @@ import type { ConflictInfo, SaveMeta, Services } from "../../../../../packages/s
 import { ageGateStore, type KeyValueStore } from "./age-gate";
 import { accountSource, ageGateSource, backupsSource, conflictSource, conflictView, consentSource, dataRightsSource, discoverSource, friendsSource, guestbookSource, parentFriendsSource, publishSource, reportSource, showcaseSource, shelvedSet, visitsSource, type OnlineEnv } from "./sources";
 
-/** Bellek içi cihaz depolaması (oturumlar arası önbellek sınamaları için: aynı nesne yeni kaynağa verilir). */
+/** In-memory device storage (for cross-session cache tests: the same object is passed to a new source). */
 export const memoryKv = (): KeyValueStore & { data: Map<string, string> } => {
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 };
-/** `OnlineEnv` B5 alanları için ortak taklitler (rafa al, tema, foto modu, küçük resim önbelleği). */
+/** Shared mocks for the B5 fields of `OnlineEnv` (save to shelf, theme, photo mode, thumbnail cache). */
 const b5 = (calls: string[], over: { store?: KeyValueStore | null; shelve?: OnlineEnv["shelve"] } = {}): Pick<OnlineEnv, "store" | "themeOfWeek" | "shelve" | "beginShowcasePhoto" | "thumbData"> => ({
   store: over.store === undefined ? null : over.store,
   themeOfWeek: (w) => (w > 0 ? `tema${w}` : null),
@@ -96,7 +96,7 @@ describe("çevrim içi panel kaynakları", () => {
         },
       },
     } as unknown as Services;
-    // Ek servis taklitleri (ebeveyn alanı): `svc.<servis>.<yöntem>` mevcut taklidin üstüne yazılır.
+    // Extra service mocks (parent area): `svc.<service>.<method>` overrides the existing mock.
     for (const [name, methods] of Object.entries(over.svc ?? {})) Object.assign(((services as unknown as Record<string, Record<string, unknown>>)[name] ??= {}), methods);
     return {
       services: () => services,
@@ -179,7 +179,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(await src.confirm(Number.NaN)).toEqual({ ok: false, code: "invalid" });
     expect(e.ageGate.read()).toBeNull();
     expect(await src.confirm(14)).toEqual({ ok: true });
-    // Yalnızca bant + kaba ülke (tr-TR -> TR); yaş sayısı yok.
+    // Only band + coarse country (tr-TR -> TR); no age number.
     expect(e.ageGate.read()).toEqual({ v: 1, band: "13_15", country: "TR" });
     expect(JSON.stringify(e.ageGate.read())).not.toContain("14");
     await new Promise((r) => setTimeout(r, 5));
@@ -193,7 +193,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(view({ band: { band: "16_17", country: "TR" } })).toMatchObject({ ageBand: "16_17", consentMode: "parent" });
     expect(view({ band: { band: "16_17", country: "DE" } })).toMatchObject({ ageBand: "16_17", consentMode: "self" });
     expect(view({ band: { band: "adult", country: "TR" } })).toMatchObject({ ageBand: "adult", consentMode: "self" });
-    // kids kipi: beyan edilen bant yok sayılır, herkes 13 altı.
+    // kids mode: the declared band is ignored, everyone is under 13.
     expect(view({ mode: "kids", band: { band: "adult", country: "US" } })).toMatchObject({ ageBand: "under_13", kidsMode: true, consentMode: "parent" });
     expect(view({ mode: "kids" })).toMatchObject({ ageBand: "under_13", kidsMode: true });
   });
@@ -223,7 +223,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(await c.request(want, " anne@ornek.com ")).toEqual({ ok: true });
     expect(calls).toEqual([`requestConsent:${JSON.stringify(want)}:{"parentContact":"anne@ornek.com"}`]);
     expect(c.view()).toMatchObject({ state: "pending", pendingUntil: 777, scopes: { cloudSave: false, friends: false } });
-    // Yetişkin: ebeveyn e-postası gönderilmez.
+    // Adult: no parent email is sent.
     calls.length = 0;
     await consentSource(env(calls, { band: { band: "adult", country: null } })).request(want);
     expect(calls).toEqual([`requestConsent:${JSON.stringify(want)}:{}`]);
@@ -243,7 +243,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(calls).toEqual([`scopes:${JSON.stringify(next)}`, "revoke", "afterStop"]);
   });
 
-  // ---- Ebeveyn alanı (B3) ----------------------------------------------------------------------------------------
+  // ---- Parent area (B3) --------------------------------------------------------------------------------------------
 
   const card = { nick: { adjId: "nick.adj.parlak_01", nounId: "nick.noun.kedi_01" }, emblem: [1, 2, 3] as [number, number, number] };
   const ok = <T,>(value: T) => ({ ok: true as const, value });
@@ -277,7 +277,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(await src.block("f1")).toEqual({ ok: true });
     expect(await src.unblock("b1")).toEqual({ ok: true });
     expect(calls).toEqual(["resolve:r1:approve", "resolve:r1:decline", "remove:f1", "block:f1", "unblock:b1"]);
-    // Kapı geçilmezse hiçbiri gitmez.
+    // If the gate is not passed, none of them go out.
     calls.length = 0;
     const closed = parentFriendsSource(env(calls, { svc, gate: false }));
     for (const r of [await closed.resolve("r1", "approve"), await closed.remove("f1"), await closed.block("f1"), await closed.unblock("b1")]) expect(r).toEqual({ ok: false, code: "denied" });
@@ -304,19 +304,19 @@ describe("çevrim içi panel kaynakları", () => {
     await src.refresh();
     const v = src.view();
     expect(v).toMatchObject({ enabled: true, loaded: true });
-    // En yeni üstte; cihaz ve tür çözülür.
+    // Newest on top; device and kind are resolved.
     expect(v.items.map((i) => [i.id, i.kind, i.device, i.as])).toEqual([["conflict/zz-3", "conflict", "other", 7], ["history/2", "history", "this", 3]]);
     expect(await src.restore("history/2")).toEqual({ ok: true });
     expect(calls).toEqual(["restore:history/2", "applyRestored"]);
-    // Taze kapı olmadan (çocuk dokunuşu) geri yükleme yok: ebeveyn alanı belirteci yetmez.
+    // No restore without a fresh gate (a child's tap): the parent area token is not enough.
     calls.length = 0;
     expect(await backupsSource(env(calls, { svc, gate: true, gateFresh: false })).restore("history/2")).toEqual({ ok: false, code: "denied" });
     expect(calls).toEqual([]);
-    // Bulut kapsamı kapalı: liste yok.
+    // Cloud scope off: no list.
     const off = backupsSource(env(calls, { svc: { account: { ...svc.account, getConsent: async () => ok({ state: "granted", features: { cloudSave: false } }) } } }));
     await off.refresh();
     expect(off.view()).toEqual({ enabled: false, loaded: true, items: [] });
-    // Geri yükleme hatasında uygulanmaz.
+    // Not applied if the restore fails.
     const failing = backupsSource(env(calls, { svc: { ...svc, sync: { ...svc.sync, restoreCloudBackup: async () => ({ ok: false, error: { code: "invalid" } }) } } }));
     expect(await failing.restore("history/2")).toEqual({ ok: false, code: "invalid" });
     expect(calls).toEqual([]);
@@ -352,7 +352,7 @@ describe("çevrim içi panel kaynakları", () => {
     expect(await src.stopOnline()).toEqual({ ok: true });
     expect(calls).toContain("revoke");
     expect(calls).toContain("afterStop");
-    // Silme: önce ekrandaki sayı; yanlış sayı kapıya bile gitmez.
+    // Deletion: first the on-screen number; a wrong number never even reaches the gate.
     calls.length = 0;
     src.beginDelete();
     const code = src.view().confirmCode!;
@@ -367,11 +367,11 @@ describe("çevrim içi panel kaynakları", () => {
     expect(await src.deleteAccount(code)).toEqual({ ok: true });
     expect(calls).toEqual(["delete:account:false"]);
     expect(src.view()).toMatchObject({ deletion: { state: "requested", executeAfter: 99 }, confirmCode: null });
-    // Pencere içinde geri al.
+    // Undo within the window.
     expect(await src.cancelDeletion()).toEqual({ ok: true });
     expect(calls).toContain("cancel:del-1");
     expect(src.view().deletion.state).toBe("none");
-    // Vazgeç: sayı kalkar.
+    // Cancel: the number is removed.
     src.beginDelete();
     src.cancelBeginDelete();
     expect(src.view().confirmCode).toBeNull();
@@ -395,31 +395,31 @@ describe("çevrim içi panel kaynakları", () => {
       social: { blockPlayer: async (id: string) => (calls.push(`block:${id}`), ok(undefined)), dismissSticker: async (id: string) => (calls.push(`dismiss:${id}`), ok(undefined)), ...extra },
     });
     const island = { kind: "island", ownerId: "h1", snapshotVer: 4 } as const;
-    // 13 altı: not alanı yok, not gönderilmez.
+    // Under 13: no note field, no note is sent.
     const child = reportSource(env(calls, { band: { band: "under_13", country: null }, svc: svc() }), island);
     expect(child.view()).toEqual({ target: "island", allowNote: false, sent: false, blocked: false });
     expect(await child.report("offensive", "serbest yazi")).toEqual({ ok: true });
     expect(child.view().sent).toBe(true);
     expect(calls).toEqual(['report:{"kind":"island","id":"h1:4"}:offensive:-']);
-    // Yetişkin: not gider; kids kipinde yetişkin beyanı olsa da not yok.
+    // Adult: the note is sent; in kids mode there is no note even with an adult declaration.
     calls.length = 0;
     const adult = reportSource(env(calls, { band: { band: "adult", country: null }, svc: svc() }), island);
     expect(adult.view().allowNote).toBe(true);
     await adult.report("bothering", "  rahatsiz  ");
     expect(calls).toEqual(['report:{"kind":"island","id":"h1:4"}:bothering:rahatsiz']);
     expect(reportSource(env(calls, { mode: "kids", band: { band: "adult", country: null }, svc: svc() }), island).view().allowNote).toBe(false);
-    // Gelen çıkartma: gönderen profil raporlanır, çıkartma raporlayanın gözünden kalkar.
+    // Incoming sticker: the sending profile is reported, and the sticker disappears from the reporter's view.
     calls.length = 0;
     const st = reportSource(env(calls, { band: { band: "under_13", country: null }, svc: svc() }), { kind: "sticker", reactionId: "re1", fromPlayerId: "k1" });
     await st.report("bothering");
     expect(calls).toEqual(['report:{"kind":"profile","id":"k1"}:bothering:-', "dismiss:re1"]);
-    // Engelle (ada): engel gider, ziyaret biter; ebeveyn kapısı sorulmaz.
+    // Block (island): the block is sent and the visit ends; the parent gate is not asked.
     calls.length = 0;
     const blocker = reportSource(env(calls, { gate: false, svc: svc() }), island);
     expect(await blocker.block()).toEqual({ ok: true });
     expect(blocker.view().blocked).toBe(true);
     expect(calls).toEqual(["block:h1", "leaveVisit"]);
-    // Sunucu reddi: gönderildi sayılmaz.
+    // Server rejection: not counted as sent.
     const bad = reportSource(env(calls, { svc: { moderation: { report: async () => ({ ok: false, error: { code: "offline" } }) } } }), island);
     expect(await bad.report("offensive")).toEqual({ ok: false, code: "offline" });
     expect(bad.view().sent).toBe(false);
@@ -463,7 +463,7 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
   function build(calls: string[], over: Parameters<typeof baseEnv>[1] = {}, social: Record<string, unknown> = {}) {
     return baseEnv(calls, { shelf, ...over, svc: { social: { capabilities: () => ({ publishPlans: true, stickers: true }), listPublishedPlans: async () => ok([]), ...social }, moderation: { checkName: async (t: string) => (calls.push(`check:${t}`), ok("approved")) }, ...(over.svc ?? {}) } });
   }
-  // `env` yardımcısı üstteki describe içinde tanımlı; burada aynı şekli yeniden kurmak yerine ince bir sarmalayıcı kullanırız.
+  // The `env` helper is defined in the describe above; instead of rebuilding the same shape here we use a thin wrapper.
   function baseEnv(calls: string[], over: Record<string, unknown>): Env {
     const store = ageGateStore(null);
     if (over["band"]) store.write({ v: 1, ...(over["band"] as { band: "under_13" | "13_15" | "16_17" | "adult"; country: string | null }) });
@@ -501,11 +501,11 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
     expect(uploaded).toEqual([]);
     const src = publishSource(build(calls, { band: { band: "under_13", country: null } }, social));
     expect(await src.publish(1, { withName: true })).toEqual({ ok: true });
-    // Ad istense bile 13 altında çıkarılır; sunucu ad sormadı (kapalı küme).
+    // Even if a name is requested, it is stripped for under-13s; the server did not ask for a name (closed set).
     expect(uploaded).toEqual([{ size: 1, first: 0 }]);
     expect(calls).toContain("gate:share");
     expect(calls.some((c) => c.startsWith("check:"))).toBe(false);
-    // Taslak ve bilinmeyen plan yayınlanmaz.
+    // Drafts and unknown blueprints are not published.
     expect(await src.publish(2, { withName: false })).toEqual({ ok: false, code: "invalid" });
     expect(await src.publish(99, { withName: false })).toEqual({ ok: false, code: "invalid" });
   });
@@ -539,10 +539,10 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
     const local = publishSource(build([], { band: adult, svc: { moderation: { checkName: async () => ok("local_blocked") } } }, social));
     expect(await local.publish(1, { withName: true })).toEqual({ ok: false, code: "name_blocked" });
     expect(sent).toEqual([1, 0]);
-    // 13-17: kapalı küme (ad yok), kapı yok.
+    // 13-17: closed set (no name), no gate.
     const teen = publishSource(build([], { band: { band: "13_15", country: "DE" } }, social));
     expect(teen.view()).toMatchObject({ nameMode: "closed", needsGate: false });
-    // kids kipinde yetişkin beyanı olsa da 13 altı kuralları.
+    // In kids mode, under-13 rules apply even with an adult declaration.
     const kids = publishSource(build([], { mode: "kids", band: adult }, social));
     expect(kids.view()).toMatchObject({ nameMode: "closed", needsGate: true });
   });
@@ -592,11 +592,11 @@ describe("plan yayını ve ziyaretçi defteri kaynakları (B4)", () => {
     expect(v.enabled).toBe(true);
     expect(v.items.map((i) => [i.id, i.at, i.card?.nickText ?? null, i.card === null])).toEqual([["r2", 300, null, true], ["r3", 200, null, true], ["r1", 100, "Deniz", false]]);
     src.report("r1");
-    src.report("r3"); // gönderen bilinmiyor: rapor paneli açılmaz
+    src.report("r3"); // sender unknown: the report panel does not open
     expect(calls).toEqual(["open:report:object"]);
     expect(await src.remove("r1")).toEqual({ ok: true });
     expect(src.view().items.map((i) => i.id)).toEqual(["r2", "r3"]);
-    // Çıkartma alma izni kapalıysa defter kapalıdır.
+    // If sticker receiving permission is off, the notebook is closed.
     const off = guestbookSource(baseEnv([], { svc: { social: { ...social, capabilities: () => ({ stickers: false }) } } }));
     expect(off.view().enabled).toBe(false);
   });
@@ -659,16 +659,16 @@ describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () =
     await first.publish(1, { withName: false, category: "home" });
     await tick();
     expect(JSON.parse(kv.data.get("minik.online.pubthumbs")!)).toEqual({ "pl-FFFFFFFF": { ref: "-9", data: "data:image/webp;base64,-9" } });
-    // Oturum kapandı: yeni kaynak, sunucuda plan var; küçük resim yerel depodan gelir (bellek durumu yok).
+    // Session closed: a new source, the blueprint exists on the server; the thumbnail comes from local storage (no in-memory state).
     served = [{ planId: "pl-FFFFFFFF", ownerId: "me", status: "hidden", audience: "friends", parts: 4, publishedAt: 1, category: "home" }];
     const second = publishSource(mk(calls, { social, band: "adult", store: kv }));
     await tick();
     expect(second.view().published).toEqual([{ planId: "pl-FFFFFFFF", status: "reviewing", name: null, parts: 4, reason: null, thumbRef: "-9", thumbData: "data:image/webp;base64,-9", uploading: false, category: "home" }]);
-    // Sunucudan düşen plan kaydı budanır.
+    // A blueprint entry that dropped off the server is pruned.
     served = [];
     await second.refresh();
     expect(JSON.parse(kv.data.get("minik.online.pubthumbs")!)).toEqual({});
-    // Depolama kapalıyken (null) hiçbir şey fırlamaz.
+    // With storage disabled (null), nothing throws.
     const noStore = publishSource(mk(calls, { social, band: "adult", store: null }));
     await tick();
     expect(noStore.view().published).toEqual([]);
@@ -686,7 +686,7 @@ describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () =
     expect(calls).toEqual(expect.arrayContaining(["gate:import_export", "fetch:pl-GGGGGGGG", "shelve:3:1-2-3"]));
     expect(src.view().plans[0]?.shelved).toBe(true);
     expect(shelvedSet(kv).has("pl-GGGGGGGG")).toBe(true);
-    // Yeni oturum: rafta işareti kalır.
+    // New session: the on-shelf marker remains.
     expect(visitsSource(mk(calls, { social, store: kv })).view().plans).toEqual([]);
     await tick();
     src.reportPlan("pl-GGGGGGGG");
@@ -711,7 +711,7 @@ describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () =
     await tick();
     expect(await dup.shelvePlan("pl-GGGGGGGG")).toEqual({ ok: false, code: "duplicate" });
     expect(shelvedSet(kv).has("pl-GGGGGGGG")).toBe(true);
-    // Kaynak amblemsiz (küratörlü): from null ile içe aktarılır.
+    // No source emblem (curated): imported with from null.
     const anon = visitsSource(mk(calls, { social: { listFriendPlans: async () => ok(plans), fetchPlanFile: async () => ok(new Uint8Array([1])) }, store: memoryKv() }));
     await tick();
     await anon.shelvePlan("pl-GGGGGGGG");
@@ -745,11 +745,11 @@ describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () =
     expect(v.current.entries[3]).toMatchObject({ reason: "plan" });
     expect(v.current.entries[4]).toMatchObject({ myReaction: 3, card: { adjId: "nick.adj.parlak_01" }, received: [] });
     expect(v.archive).toEqual([{ week: week - 2, themeKey: `tema${week - 2}`, entries: [expect.objectContaining({ entryId: "e-old-1", mine: false })] }]);
-    // Aday: yayında + bu hafta gönderilmemiş (pl-AAAAAAAA gönderildi, pl-FFFFFFFF bekliyor).
+    // Candidate: live + not submitted this week (pl-AAAAAAAA submitted, pl-FFFFFFFF pending).
     expect(v.candidates.map((c) => c.planId)).toEqual(["pl-EEEEEEEE"]);
     for (const e of v.current.entries) for (const k of Object.keys(e)) expect(["rank", "score", "votes", "likes", "count", "points"]).not.toContain(k);
     await tick();
-    // Fotoğraf: nesne adresi yoksa (ortam) null; tüm durumlar için çökmez.
+    // Photo: null if there is no object URL (environment); does not crash for any state.
     expect(v.current.entries[1]?.photoUrl === null || typeof v.current.entries[1]?.photoUrl === "string").toBe(true);
   });
 
@@ -770,7 +770,7 @@ describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () =
     const noGate = showcaseSource(mk([], { social, gate: false }));
     await tick();
     expect(await noGate.sendPlan("pl-EEEEEEEE", { audience: "friends" })).toEqual({ ok: false, code: "denied" });
-    // Yetişkin: kapı sorulmaz.
+    // Adult: the gate is not asked.
     const adultCalls: string[] = [];
     const adultSocial = { ...social, submitShowcasePlan: async (id: string, a?: string) => (adultCalls.push(`submit:${id}:${a}`), ok({ entryId: "e1", week, status: "pending" })) };
     const adult = showcaseSource(mk(adultCalls, { social: adultSocial, band: "adult" }));
@@ -789,7 +789,7 @@ describe("B5: haftalık vitrin, Keşfet, rafa al, kalıcı küçük resim", () =
     expect(await child.shelve("e-mine-2")).toEqual({ ok: false, code: "not_found" });
     child.report("e-fr-1");
     expect(calls).toContain("open:report:object");
-    // `public` seçeneği yalnız yetişkin + bayrak.
+    // The `public` option is only for adults + flag.
     expect(adult.view().canPublic).toBe(true);
     expect(showcaseSource(mk([], { social, band: "adult", flags: { "online.publicDiscovery": false } })).view().canPublic).toBe(false);
   });

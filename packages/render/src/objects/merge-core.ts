@@ -4,9 +4,9 @@ import { decimateToTarget } from "./decimate";
 import { mergeItems, type MergeItem } from "./merge";
 
 /**
- * Birleştirme işi (saf, Babylon'suz): Web Worker ile eşzamanlı yedek aynı işlevi çalıştırır.
- * Mesh'ler bir kez kayıt edilir (`MeshRegistry`), iş yalnızca (uid, mesh kimliği, dönüşüm) taşır:
- * kare başına ana iş parçacığı kopyası küçük kalır (docs/00 §7.7 "yeniden birleştirme worker'da").
+ * Merge job (pure, no Babylon): the synchronous fallback runs the same function as the Web Worker.
+ * Meshes are registered once (`MeshRegistry`); a job only carries (uid, mesh ID, transform), so the
+ * per-frame main-thread copy stays small (docs/00 §7.7 "re-merging in the worker").
  */
 
 export interface MeshData {
@@ -36,17 +36,17 @@ export class MeshRegistry {
   }
 }
 
-/** Düz taşınan öğeler: uid, mesh kimliği, dönüşüm (9 sayı: x y z cos sin sx sy sz yaw). */
+/** Flat-packed items: uid, mesh ID, transform (9 numbers: x y z cos sin sx sy sz yaw). */
 export interface MergeJob {
   id: number;
-  /** İşi veren tarafın etiketi (chunk anahtarı, sürüm, ayrıntı); olduğu gibi geri döner. */
+  /** Label of the job's sender (chunk key, version, detail); returned as is. */
   tag: { key: number; version: number; lod: number };
   uids: Int32Array;
   meshIds: Int32Array;
   xf: Float64Array;
-  /** > 0: köşe kümeleme hücresi (m); uzak katman parçası. */
+  /** > 0: vertex clustering cell (m); far layer piece. */
   decimate: number;
-  /** > 0: sadeleştirilmiş parçanın üçgen üst sınırı (hücre gerekirse büyür). */
+  /** > 0: triangle cap of the simplified piece (the cell grows if needed). */
   maxTris: number;
 }
 
@@ -57,12 +57,12 @@ export interface MergeResult {
   normals: Float32Array;
   uvs: Float32Array;
   indices: Uint32Array;
-  /** Düz aralıklar: [uid, ilk indeks, sayı, ...] (sadeleştirilmiş parçada boş). */
+  /** Flat ranges: [uid, first index, count, ...] (empty for a simplified piece). */
   ranges: Int32Array;
   tris: number;
-  /** En yüksek nokta (m); chunk görüş kutusu için. */
+  /** Highest point (m); for the chunk view box. */
   maxY: number;
-  /** Eksik mesh kimlikleri yüzünden atlanan öğe sayısı. */
+  /** Number of items skipped because of missing mesh IDs. */
   missing: number;
 }
 
@@ -126,11 +126,11 @@ export function rangesToMap(flat: Int32Array): Map<number, [number, number]> {
   return out;
 }
 
-/** Worker ileti protokolü. */
+/** Worker message protocol. */
 export type MergeMessage = { type: "mesh"; id: number; data: MeshData } | { type: "job"; job: MergeJob };
 export type MergeReply = { type: "result"; result: MergeResult } | { type: "error"; id: number; error: string };
 
-/** Worker tarafı işleyici: ileti -> (yanıt, devredilecek tamponlar) ya da null. */
+/** Worker-side handler: message -> (response, buffers to transfer) or null. */
 export function createMergeHandler(): (msg: MergeMessage) => { reply: MergeReply; transfer: ArrayBuffer[] } | null {
   const reg = new MeshRegistry();
   return (msg) => {

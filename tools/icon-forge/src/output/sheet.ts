@@ -1,4 +1,4 @@
-// Temas sayfası: ikonları ızgarada tek SVG'de toplar (PNG'ye rasterleştirmek için).
+// Contact sheet: collects the icons in a grid in a single SVG (for rasterizing to PNG).
 import type { Vision } from "../grammar/color.ts";
 import { slugOf, type Recipe } from "../recipe.ts";
 import { renderSvg } from "../render/svg.ts";
@@ -6,7 +6,7 @@ import { renderSvg } from "../render/svg.ts";
 export interface SheetOpts {
   cols: number;
   cell: number;
-  /** ikonun hücre içindeki piksel boyu (minSize/kenar ışığı buna göre) */
+  /** pixel size of the icon inside its cell (minSize/rim light follow it) */
   size: number;
   bg: string;
   mode?: "color" | "silhouette";

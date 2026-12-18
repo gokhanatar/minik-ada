@@ -4,9 +4,9 @@ import { RECIPES, type RecipeEntry } from "./recipes";
 import { createStudioScene, hex, toBabylon } from "./scene";
 
 /**
- * Bina temas sayfası (docs/48 §3.12 "Bina kipi"): her bina için 7 silüet (docs/11 §3.1) yan yana.
- * Bir satırdaki tüm seviyeler aynı kamerayla (en büyük seviyenin sınır küresine) çizilir ki
- * büyüme görünsün. Sorgu: ?only=<kimlik parçası>, ?lod=1, ?size=<px>, ?save=1 (bitince diske yazar).
+ * Building contact sheet (docs/48 §3.12 "Building mode"): the 7 silhouettes of each building (docs/11 §3.1) side by side.
+ * All levels in a row are drawn with the same camera (fitted to the bounding sphere of the largest level) so that
+ * growth is visible. Query: ?only=<ID fragment>, ?lod=1, ?size=<px>, ?save=1 (writes to disk when done).
  */
 
 const COLS = [
@@ -67,7 +67,7 @@ class FixedRenderer {
     cam.target = center;
     cam.alpha = ((90 - YAW) * Math.PI) / 180;
     cam.beta = ((90 - PITCH) * Math.PI) / 180;
-    // sınır küresi bol kalır; kutunun köşegeni kadar sığdırmak çerçeveyi doldurur
+    // the bounding sphere leaves too much margin; fitting to the box diagonal fills the frame
     cam.radius = (radius / Math.sin(cam.fov / 2)) * 0.86;
     await this.scene.whenReadyAsync();
     this.scene.render();
@@ -216,8 +216,8 @@ async function main(): Promise<void> {
   Object.assign(window, { binaDone: true });
 }
 
-// reçete dosyaları değişince sayfa kendiliğinden yenilenmesin (uzun çizim yarıda kalmasın);
-// yeni hali görmek için sayfa yeniden açılır
+// do not auto-reload the page when recipe files change (so a long render is not cut off midway);
+// reopen the page to see the new version
 import.meta.hot?.accept(["./recipes", "./scene"], () => {});
 
 void main();

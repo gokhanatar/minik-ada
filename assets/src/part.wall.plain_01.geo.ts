@@ -1,7 +1,8 @@
 import { defineRecipe, um, wallSockets, withHullSockets } from "../../packages/geo/src/index";
 
-// Duvar: boy 32 U (2 hücre), yükseklik 32 U (kat), kalınlık 4 U (0.25 m). Tek pahlı ekstrüzyon;
-// boy, yükseklik ve kalınlık tutamaçlı. Yan yana duvarlar uç ray soketleriyle birleşir.
+// Wall: length 32 U (2 cells), height 32 U (one story), thickness 4 U
+// (0.25 m). Single chamfered extrusion; length, height and thickness
+// have handles. Adjacent walls join through their end rail sockets.
 export default defineRecipe({
   id: "part.wall.plain_01",
   kitVer: 1,

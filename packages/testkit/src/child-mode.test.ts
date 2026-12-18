@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { checkSpendLimit, effectiveLimit, SPEND_LIMIT_DEFAULT, SPEND_LIMIT_OPTIONS } from "../../platform/src/parent-gate-spend";
 import { loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
-/** Çocuk Modu ve ebeveyn alanı çekirdeği (K14, docs/33 §3.2, docs/42 §3.3, docs/32 §3.4-3.5). */
+/** Child Mode and parent area core (K14, docs/33 §3.2, docs/42 §3.3, docs/32 §3.4-3.5). */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -68,7 +68,7 @@ describe("settings.set ve ebeveyn kapısı", () => {
     expect(code(set(s, { relaxations: ["importExport", "freeTextNames", "importExport"] }, true))).toBe("ok");
     expect(s.getRoot().player.settings.relaxations).toEqual(["freeTextNames", "importExport"]);
     expect(childMode.isChildMode(s.getRoot())).toBe(false);
-    // Var olanı korumak ya da azaltmak kapı istemez.
+    // Keeping or lowering the existing value needs no gate.
     expect(code(set(s, { relaxations: ["importExport"] }))).toBe("ok");
     expect(code(set(s, { relaxations: [] }))).toBe("ok");
     expect(childMode.isChildMode(s.getRoot())).toBe(true);
@@ -94,11 +94,11 @@ describe("settings.set ve ebeveyn kapısı", () => {
     expect(code(set(s, { monthlySpendLimit: 250 }, true))).toBe("ok");
     expect(code(set(s, { monthlySpendLimit: 0 }, true))).toBe("ok");
     expect(code(set(s, { monthlySpendLimit: 50 }))).toBe("ok");
-    // Varsayılan ve seçenekler mağaza kodundakiyle aynı.
+    // Default and options match the store code.
     expect(childMode.SPEND_LIMIT_DEFAULT).toBe(SPEND_LIMIT_DEFAULT);
     expect([...childMode.SPEND_LIMIT_OPTIONS]).toEqual([...SPEND_LIMIT_OPTIONS]);
     for (const v of [undefined, 0, 1, 100, 250, 500, 1234]) expect(childMode.effectiveSpendLimit(v)).toBe(effectiveLimit(v));
-    // Çekirdeğin yazdığı ayar platform denetimine aynen girer.
+    // The setting written by the core goes into the platform check unchanged.
     const limit = s.getRoot().player.settings.monthlySpendLimit;
     const rec: PurchaseRecord = { defIx: 0, productId: "iap.pack.founder_01", store: "fake", state: "owned", txIdHash: "x", at: 1_790_000_000_000, grantedKeys: [], price: 4000, currency: "TRY" };
     expect(checkSpendLimit({ limit, records: [rec], priceMinor: 1001, currency: "TRY", nowMs: 1_790_000_000_000, tzOffsetMin: 180 }).ok).toBe(false);
@@ -112,13 +112,13 @@ describe("yerel ad süzgeci (docs/32 §3.5)", () => {
 
   it("Türkçe normalizasyon: İ/I, ı/i katlaması, aksan, benzer karakter, tekrar daraltma, ayraçsız biçim", () => {
     expect(nameFilter.foldText("IŞIK İğne Çöp Ünlü")).toBe("isik igne cop unlu");
-    expect(check("APTALCA kule").ok).toBe(false); // kök + Türkçe ek
-    expect(check("Aptallll").ok).toBe(false); // tekrar daraltma
-    expect(check("4pt4l").ok).toBe(false); // benzer karakter
-    expect(check("k o t u").ok).toBe(false); // ayraçla bölme
+    expect(check("APTALCA kule").ok).toBe(false); // root + Turkish suffix
+    expect(check("Aptallll").ok).toBe(false); // narrowing again
+    expect(check("4pt4l").ok).toBe(false); // look-alike character
+    expect(check("k o t u").ok).toBe(false); // splitting on separators
     expect(check("KÖTÜ").ok).toBe(false);
     expect(check("kaka").ok).toBe(false);
-    expect(check("kakao").ok).toBe(true); // exact yalnızca tam sözcük
+    expect(check("kakao").ok).toBe(true); // exact matches whole words only
   });
 
   it("allow listesi yanlış pozitifi iptal eder: Sikke (oyunun parası)", () => {
@@ -140,7 +140,7 @@ describe("yerel ad süzgeci (docs/32 §3.5)", () => {
     expect(check("Kule 20245")).toMatchObject({ ok: false, code: "too_many_digits" });
     expect(check("1234")).toMatchObject({ ok: false, code: "no_letter" });
     expect(check("   ")).toMatchObject({ ok: false, code: "empty" });
-    expect(check("kоle")).toMatchObject({ ok: false, code: "mixed_script" }); // Latin + Kiril o
+    expect(check("kоle")).toMatchObject({ ok: false, code: "mixed_script" }); // Latin + Cyrillic o
     expect(check("Ada'nın Kulesi").ok).toBe(true);
   });
 
@@ -183,7 +183,7 @@ describe("Verilerimi sil (yerel profil sıfırlama, otomatik yedek)", () => {
     let f = W.start();
     expect(f.step).toBe("gate");
     f = W.step(f, { kind: "gate_passed", scope: "settings" }, 10);
-    expect(f.step).toBe("gate"); // yalnızca delete_data kapsamı
+    expect(f.step).toBe("gate"); // delete_data scope only
     f = W.step(f, { kind: "gate_passed", scope: "delete_data" }, 10);
     expect(f.step).toBe("summary");
     expect(W.ops(f)).toEqual([]);
@@ -201,7 +201,7 @@ describe("Verilerimi sil (yerel profil sıfırlama, otomatik yedek)", () => {
     expect(ops[0]).toEqual({ op: "write_marker", path: "wipe.marker" });
     expect(ops.at(-1)).toEqual({ op: "remove", path: "wipe.marker" });
     expect(ops.some((o) => o.op === "remove_dir" && o.path === "slot0")).toBe(true);
-    // Yedek silinen dizinlerin dışında kalır.
+    // The backup stays outside the deleted directories.
     expect(ops.some((o) => "path" in o && f.backupPath!.startsWith(o.path + "/"))).toBe(false);
     f = W.step(f, { kind: "erase_done" }, 10);
     expect(f.step).toBe("done");

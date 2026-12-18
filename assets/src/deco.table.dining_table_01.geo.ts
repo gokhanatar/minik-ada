@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Yemek masası: dikdörtgen kalın tabla, dört ayak ve üstte örtü şeridi.
+// Dining table: thick rectangular top, four legs and a runner on top.
 export default defineRecipe({
   id: "deco.table.dining_table_01",
   kitVer: 1,

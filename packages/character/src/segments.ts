@@ -3,11 +3,11 @@ import { clamp, smoothstep, spow, vec, type RV3, type V3 } from "./math";
 import { ARM_DIR_S, B, blend, JOINTS, rigid, type Weight2 } from "./skeleton";
 
 /**
- * Beden vekili bölütleri (docs/13 §3.2): her bölüt (u, v) ile adreslenen parametrik yüzeydir.
- * u eksen boyunca 0..1 (kafada kutup açısı: 0 tepe, 1 taban; gövdede 0 alt, 1 üst), v çevre
- * boyunca 0..1. Gövde, boyun ve kafada v = 0 arka orta hat, 0,25 sol (+x), 0,5 ön orta hat;
- * uzuvlarda v = 0 arka, 0,25 dış yan, 0,5 ön. Katmanlar aynı adresin ağırlığını aldığı için
- * doğrusal karışımlı deride birlikte bükülür (docs/13 §3.8).
+ * Body proxy segments (docs/13 §3.2): each segment is a parametric surface addressed by (u, v).
+ * u runs 0..1 along the axis (on the head the polar angle: 0 top, 1 base; on the torso 0 bottom, 1 top), v runs
+ * 0..1 around the circumference. On the torso, neck and head v = 0 is the back midline, 0.25 left (+x), 0.5 the front midline;
+ * on limbs v = 0 back, 0.25 outer side, 0.5 front. Since layers take the weights of the same address, they
+ * bend together under linear blend skinning (docs/13 §3.8).
  */
 
 export const SEGS = [
@@ -35,32 +35,32 @@ export type SegKind = "head" | "neck" | "torso" | "limb" | "hand" | "foot";
 export interface SegDef {
   readonly id: SegId;
   readonly kind: SegKind;
-  /** 1 = sol (S), -1 = sağ (D), 0 = orta. */
+  /** 1 = left (S), -1 = right (D), 0 = center. */
   readonly side: 1 | -1 | 0;
-  /** Çevre sütun sayısı (v sarar). */
+  /** Number of circumferential columns (v wraps). */
   readonly cols: number;
-  /** Satır u değerleri (artan). */
+  /** Row u values (increasing). */
   readonly rows: readonly number[];
   readonly poleStart: boolean;
   readonly poleEnd: boolean;
-  /** Dinlenme yüzey noktası (ab). */
+  /** Rest surface point (ab). */
   point(u: number, v: number): V3;
-  /** Eksen noktası (dışa normal yönü denetimi). */
+  /** Axis point (for checking the outward normal direction). */
   axisPoint(u: number): V3;
-  /** Eksen boyu koordinatı (ab): uzuvda eklemden uzaklık, gövde/boyun/kafada y, ayakta z. */
+  /** Coordinate along the axis (ab): distance from the joint on a limb, y on torso/neck/head, z on the foot. */
   axial(u: number): number;
-  /** Analitik deri ağırlığı. */
+  /** Analytic skin weight. */
   weight(u: number, v: number, p: RV3): Weight2;
-  /** Eksen uzunluğu (uzuv) ya da 0. */
+  /** Axis length (limb) or 0. */
   readonly length: number;
-  /** Uzuv ise başlangıç eklemi ve yönü. */
+  /** Start joint and direction, if a limb. */
   readonly joint?: RV3;
   readonly dir?: RV3;
 }
 
-// ---------------------------------------------------------------- yardımcılar
+// ---------------------------------------------------------------- helpers
 
-/** Düzgün Catmull-Rom (indeks parametreli) anahtar dizisi üzerinde. */
+/** Uniform Catmull-Rom over a key array (index-parameterized). */
 function crKeys(keys: readonly (readonly number[])[], t: number, comp: number): number {
   const n = keys.length;
   const tt = clamp(t, 0, n - 1);
@@ -75,9 +75,9 @@ function crKeys(keys: readonly (readonly number[])[], t: number, comp: number): 
 const TAU = Math.PI * 2;
 const mirrorX = (p: RV3): V3 => [-p[0], p[1], p[2]];
 
-// ---------------------------------------------------------------- gövde
+// ---------------------------------------------------------------- torso
 
-/** Gövde profili [y, yarıGenişlik x, yarıDerinlik z, merkez z]. Ölçü tablosu anahtarları dahil. */
+/** Torso profile [y, halfWidth x, halfDepth z, center z]. Includes the measurement table keys. */
 const T = BODY.torso;
 const TORSO_KEYS: readonly (readonly number[])[] = [
   [62, 0, 0, 0],
@@ -112,7 +112,7 @@ export function torsoRing(u: number): { y: number; a: number; b: number; zc: num
   return { y: crKeys(TORSO_KEYS, t, 0), a: Math.max(0, crKeys(TORSO_KEYS, t, 1)), b: Math.max(0, crKeys(TORSO_KEYS, t, 2)), zc: crKeys(TORSO_KEYS, t, 3) };
 }
 
-/** Gövde u'su verilen y'ye (ikiye bölme; y(u) tekdüze artar). */
+/** Torso u for a given y (bisection; y(u) increases monotonically). */
 export function torsoUAtY(y: number): number {
   let lo = 0, hi = 1;
   for (let k = 0; k < 40; k++) {
@@ -192,7 +192,7 @@ export function headPoint(u: number, v: number): V3 {
   return [H.ax * rho * spow(Math.sin(ph), HE), BODY.y.headCenter + H.ay * spow(Math.cos(th), HE), -H.az * rho * spow(Math.cos(ph), HE)];
 }
 
-/** Kafa merkezinden yön boyunca yüzeye radyal uzaklık (süperelipsoid). */
+/** Radial distance from the head center to the surface along a direction (superellipsoid). */
 export function headRadius(dir: RV3): number {
   const H = BODY.head;
   const n = HEAD_EXP;
@@ -202,11 +202,11 @@ export function headRadius(dir: RV3): number {
 
 export const HEAD_CENTER: RV3 = [0, BODY.y.headCenter, 0];
 
-/** Kafa yüzeyindeki noktanın (u, v) adresi (radyal izdüşüm üzerinden). */
+/** (u, v) address of a point on the head surface (via radial projection). */
 export function headUV(p: RV3): [number, number] {
   const H = BODY.head;
   const d = vec.sub(p, HEAD_CENTER);
-  // süperelipsoid parametresini tersine çöz: cos(th)^HE = y/ay  ...
+  // invert the superellipsoid parameter: cos(th)^HE = y/ay  ...
   const r = headRadius(vec.norm(d));
   const q = vec.scale(vec.norm(d), r);
   const cy = clamp(q[1] / H.ay, -1, 1);
@@ -316,7 +316,7 @@ function makeLimb(s: LimbSpec): SegDef {
   };
 }
 
-/** Uzuv ağırlığı: başta ebeveynle, sonda çocukla smoothstep bantları (bantlar örtüşmez). */
+/** Limb weight: smoothstep bands with the parent at the start and the child at the end (bands do not overlap). */
 function limbW(parent: number, own: number, child: number | null, len: number, band0: number, band1: number) {
   return (a: number): Weight2 => {
     if (a < band0) return blend(parent, own, smoothstep(-band0, band0, a));
@@ -357,7 +357,7 @@ function legs(side: 1 | -1): SegDef[] {
 
 // ---------------------------------------------------------------- el ("eldiven el")
 
-/** [a, yarıGenişlik (ön-arka), yarıKalınlık (yan)] */
+/** [a, halfWidth (front-back), halfThickness (side)] */
 const HAND_KEYS: readonly (readonly number[])[] = [
   [-6, 0, 0],
   [-4.2, 5.4, 4.6],
@@ -411,7 +411,7 @@ function makeHand(side: 1 | -1): SegDef {
 
 // ---------------------------------------------------------------- ayak
 
-/** [z, yarıGenişlik, üst y, alt y] */
+/** [z, halfWidth, top y, bottom y] */
 const FOOT_KEYS: readonly (readonly number[])[] = [
   [-13, 0, 6.5, 6.5],
   [-11.6, 6.5, 10.5, 1.0],
@@ -450,7 +450,7 @@ function makeFoot(side: 1 | -1): SegDef {
       const r = footRing(u);
       const ph = v * TAU;
       const mid = (r.top + r.bot) / 2, half = (r.top - r.bot) / 2;
-      // v = 0 üst, 0,25 dış yan
+      // v = 0 top, 0.25 outer side
       return [cx + side * r.hw * spow(Math.sin(ph), 0.7), mid + half * spow(Math.cos(ph), 0.55), r.z];
     },
     axisPoint(u) {
@@ -462,7 +462,7 @@ function makeFoot(side: 1 | -1): SegDef {
   };
 }
 
-// ---------------------------------------------------------------- kayıt
+// ---------------------------------------------------------------- registry
 
 export const SEGMENTS: readonly SegDef[] = (() => {
   const list: SegDef[] = [head, neck, torso, ...arms(1), ...arms(-1), makeHand(1), makeHand(-1), ...legs(1), ...legs(-1), makeFoot(1), makeFoot(-1)];
@@ -474,7 +474,7 @@ export const seg = (id: SegId): SegDef => SEGMENTS[SEG_INDEX[id]]!;
 
 const POLE_EPS = 1e-4;
 
-/** Yüzey noktası + dışa birim normal (sonlu farkla; kutuplarda eksen yönü). */
+/** Surface point + outward unit normal (finite differences; axis direction at the poles). */
 export function surface(s: SegDef, u: number, v: number): { p: V3; n: V3 } {
   const p = s.point(u, v);
   const du = 1e-4, dv = 1e-4;
@@ -484,7 +484,7 @@ export function surface(s: SegDef, u: number, v: number): { p: V3; n: V3 } {
   let n = vec.cross(pu, pv);
   const ln = vec.len(n);
   if (ln < 1e-10 || (s.poleStart && u < POLE_EPS) || (s.poleEnd && u > 1 - POLE_EPS)) {
-    // kutup: eksen boyunca dışa
+    // pole: outward along the axis
     const a = s.axisPoint(Math.min(1, Math.max(0, u)));
     const inner = s.axisPoint(u < 0.5 ? Math.min(1, u + 0.02) : Math.max(0, u - 0.02));
     n = vec.sub(a, inner);
@@ -497,7 +497,7 @@ export function surface(s: SegDef, u: number, v: number): { p: V3; n: V3 } {
   return { p, n };
 }
 
-/** Bölütün satır x sütun ızgarası (detail 1: yarı çözünürlük). */
+/** Row x column grid of the segment (detail 1: half resolution). */
 export function segGrid(s: SegDef, detail: 0 | 1 = 0): { rows: number[]; cols: number } {
   if (detail === 0) return { rows: [...s.rows], cols: s.cols };
   const rows = s.rows.filter((_, i) => i % 2 === 0 || i === s.rows.length - 1);

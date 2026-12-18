@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Kaktüs saksısı: kısa kil saksı, tombul kapsül kaktüs, yan kollar ve tepede pembe çiçek.
+// Cactus pot: short clay pot, chubby capsule cactus, side arms and a pink flower on top.
 export default defineRecipe({
   id: "deco.plant.cactus_pot_01",
   kitVer: 1,

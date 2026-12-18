@@ -30,12 +30,12 @@ describe("ışın - yaw-OBB", () => {
     const b = obbFromLocalAabb([-16, 0, -16], [32, 32, 32], { pos: [0, 0, 0], yaw: 0, scale: [4, 4, 4] });
     expect(rayObb(down(0, 0), b)).toBeCloseTo(8);
     expect(rayObb(down(1.2, 0), b)).toBeNull();
-    expect(rayObb({ o: { x: 0, y: 1, z: 0 }, d: { x: 1, y: 0, z: 0 } }, b)).toBe(0); // içeriden
+    expect(rayObb({ o: { x: 0, y: 1, z: 0 }, d: { x: 1, y: 0, z: 0 } }, b)).toBe(0); // from inside
   });
 
   it("45 derece dönmüş ince kutu: AABB köşesine düşen ışın ıskalar, köşegene düşen isabet eder", () => {
     const b = obbFromLocalAabb([-32, 0, -4], [64, 16, 8], { pos: [0, 0, 0], yaw: 45, scale: [4, 4, 4] });
-    // yaw 45: yerel +x -> (cos45, -sin45)
+    // yaw 45: local +x -> (cos45, -sin45)
     expect(rayObb(down(1, -1), b)).not.toBeNull();
     expect(rayObb(down(1, 1), b)).toBeNull();
   });
@@ -69,7 +69,7 @@ describe("seçme", () => {
   const at = (x: number, y: number, z: number) => proj.project(x, y, z)!;
 
   it("aynı ışında kameraya en yakın çarpışma kutusu kazanır", () => {
-    // Kamera yaw 45: kamera (+x,+z) tarafında. Arkadaki nesne (-) ve öndeki (+) aynı çizgide.
+    // Camera yaw 45: the camera is on the (+x,+z) side. The object behind (-) and the one in front (+) are on the same line.
     const front = target(1, 16, 16, 0, spatial(8, 64));
     const back = target(2, -16, -16, 0, spatial(8, 64));
     const s = at(-1, 1, -1);
@@ -87,7 +87,7 @@ describe("seçme", () => {
   it("ıskalanınca tolerans içindeki en yakın nesne; tolerans dışı null", () => {
     const t = target(4, 0, 0, 0, spatial(16, 32));
     const c = at(0, 1, 0);
-    const r = proj.project(1.2, 0, 0)!; // kutu kenarının (1.125 m) hemen dışı
+    const r = proj.project(1.2, 0, 0)!; // just outside the box edge (1.125 m)
     const near = pickObject(proj.ray(r.x + 3, r.y), [t], opts, proj, { x: r.x + 3, y: r.y });
     expect(near?.uid).toBe(4);
     expect(near?.kind).toBe("near");
@@ -96,9 +96,9 @@ describe("seçme", () => {
   });
 
   it("küçük görünen nesnenin seçme alanı MIN_PICK_SIZE'a büyür", () => {
-    const tiny = target(5, 0, 0, 0, spatial(1, 2, 0)); // 12.5 cm kutu
+    const tiny = target(5, 0, 0, 0, spatial(1, 2, 0)); // 12.5 cm box
     const c = at(0, 0.06, 0);
-    // Görünür boyutun çok dışında ama 44 px karenin içinde (merkezden 18 px).
+    // Well outside the visible size but inside the 44 px square (18 px from the center).
     const p = { x: c.x + 18, y: c.y };
     const hit = pickObject(proj.ray(p.x, p.y), [tiny], { tolerancePx: 0, minSizePx: MIN_PICK_SIZE }, proj, p);
     expect(hit?.uid).toBe(5);

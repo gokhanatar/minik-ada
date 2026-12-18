@@ -2,22 +2,22 @@ import type { FlatCreation } from "@minik/core";
 import { bakedTransfer, CreationBaker, type BakedCreation, type PartRecipes } from "./bake";
 
 /**
- * Pişirme Web Worker protokolü (docs/14 §3.17.2 "Worker'da"). Reçeteler fonksiyon olduğundan
- * aktarılamaz: worker kendi reçete kaynağını içe aktarır (oyunda `scene/recipes`), ana iş parçacığı
- * düz parça listesini ve parça varsayılan renklerini yollar. Babylon'a dokunmaz.
+ * Baking Web Worker protocol (docs/14 §3.17.2 "In the worker"). Recipes are functions and cannot be
+ * transferred: the worker imports its own recipe source (`scene/recipes` in the game), and the main
+ * thread sends the flat part list and the parts' default colors. Does not touch Babylon.
  */
 
 export interface BakeRequest {
   id: number;
   key: string;
   flat: FlatCreation;
-  /** recipeId -> varsayılan renk indeksleri (içerik worker'da yok). */
+  /** recipeId -> default color indices (the worker has no content). */
   defaults: Record<string, number[]>;
 }
 
 export type BakeReply = { id: number; ok: true; baked: BakedCreation } | { id: number; ok: false; error: string };
 
-/** Worker tarafı: istek -> yanıt + devredilecek tamponlar. */
+/** Worker side: request -> response + buffers to transfer. */
 export function createBakeHandler(recipes: PartRecipes): (req: BakeRequest) => { reply: BakeReply; transfer: ArrayBuffer[] } {
   const baker = new CreationBaker(recipes);
   return (req) => {
@@ -30,7 +30,7 @@ export function createBakeHandler(recipes: PartRecipes): (req: BakeRequest) => {
   };
 }
 
-/** Worker benzeri uç (gerçek `Worker` ya da testte sahte). */
+/** Worker-like endpoint (a real `Worker` or a fake in tests). */
 export interface WorkerPort {
   postMessage(msg: unknown): void;
   onmessage: ((e: { data: unknown }) => void) | null;
@@ -38,7 +38,7 @@ export interface WorkerPort {
   terminate?(): void;
 }
 
-/** Ana iş parçacığı tarafı: istekleri numaralar, yanıtları eşler. Worker çökerse bekleyenler reddedilir. */
+/** Main thread side: numbers requests and matches responses. If the worker crashes, pending requests are rejected. */
 export class BakeWorkerClient {
   private seq = 0;
   private readonly pending = new Map<number, { resolve: (b: BakedCreation) => void; reject: (e: Error) => void }>();

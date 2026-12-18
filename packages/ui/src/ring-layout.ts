@@ -1,10 +1,10 @@
 /**
- * Bağlamsal halka yerleşimi (docs/19 §3.9, docs/35 §3.15): düğmeler bir yay üzerinde; komşu
- * düğmeler arası en az 8 dp. Sol el düzeni fiziksel aynalamadır (dil yönünden bağımsız, docs/44).
+ * Contextual ring layout (docs/19 §3.9, docs/35 §3.15): buttons on an arc; at least 8 dp between
+ * neighboring buttons. The left-hand layout is a physical mirror (independent of text direction, docs/44).
  */
 
 export interface RingSlot {
-  /** Kutu sol üst köşesine göre düğme merkezi (CSS px). */
+  /** Button center relative to the box's top-left corner (CSS px). */
   x: number;
   y: number;
 }
@@ -13,7 +13,7 @@ export interface RingLayout {
   slots: RingSlot[];
   width: number;
   height: number;
-  /** Yay merkezinin kutu içindeki konumu. */
+  /** Position of the arc center inside the box. */
   cx: number;
   cy: number;
 }
@@ -22,13 +22,13 @@ export const RING = {
   easy: { radius: 104, button: 64 },
   free: { radius: 88, button: 56 },
   gap: 8,
-  /** Az düğmede yay bu açıdan dar olmaz (derece). */
+  /** With few buttons, the arc is never narrower than this angle (degrees). */
   minSpan: 100,
 } as const;
 
 /**
- * `n` düğme, yarıçap `r`, düğme çapı `size`. Yay tepede ortalanır; ilk düğme başparmak
- * tarafındadır (sağ elde sağ uç). Sonuç kutusu düğmelerin tamamını kapsar.
+ * `n` buttons, radius `r`, button diameter `size`. The arc is centered at the top; the first button is on the
+ * thumb side (the right end for the right hand). The result box covers all buttons.
  */
 export function ringLayout(n: number, r: number, size: number, handed: "left" | "right", gap: number = RING.gap): RingLayout {
   if (n <= 0) return { slots: [], width: 0, height: 0, cx: 0, cy: 0 };
@@ -37,7 +37,7 @@ export function ringLayout(n: number, r: number, size: number, handed: "left" | 
   const step = n > 1 ? span / (n - 1) : 0;
   const raw: { x: number; y: number }[] = [];
   for (let i = 0; i < n; i++) {
-    // Ekran koordinatı (y aşağı): -90 derece tepe. Sağ elde sağ uçtan başlayıp sola ilerler.
+    // Screen coordinates (y down): -90 degrees is the top. For the right hand, starts at the right end and moves left.
     const deg = -90 + span / 2 - i * step;
     const rad = (deg * Math.PI) / 180;
     const x = r * Math.cos(rad);
@@ -57,19 +57,19 @@ export function ringLayout(n: number, r: number, size: number, handed: "left" | 
   };
 }
 
-/** Halka kutusunu görünür alan içine kıstırır; sığmazsa kenara yaslar (docs/14 §3.5). */
+/** Clamps the ring box inside the visible area; if it does not fit, aligns it to the edge (docs/14 §3.5). */
 export function clampBox(x: number, y: number, w: number, h: number, vw: number, vh: number, margin: number): { x: number; y: number } {
   const cx = Math.min(Math.max(x, margin), Math.max(margin, vw - margin - w));
   const cy = Math.min(Math.max(y, margin), Math.max(margin, vh - margin - h));
   return { x: cx, y: cy };
 }
 
-/** Döndürme halkası (plan §4.5): ekran açısı (derece; y aşağı, saat yönü pozitif = yaw yönü). */
+/** Rotation ring (plan §4.5): screen angle (degrees; y down, clockwise positive = yaw direction). */
 export function dialAngle(cx: number, cy: number, x: number, y: number): number {
   return (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
 }
 
-/** İki ekran açısı arası en kısa fark (-180..180]: halkayı tam tur çevirmek sarmaz, birikir. */
+/** Shortest difference between two screen angles (-180..180]: turning the ring a full turn does not wrap, it accumulates. */
 export function dialStep(from: number, to: number): number {
   let d = (to - from) % 360;
   if (d <= -180) d += 360;
@@ -77,5 +77,5 @@ export function dialStep(from: number, to: number): number {
   return d;
 }
 
-/** Halka tutamacının durgun açısı: el düzenine göre üst köşe (sağ elde sağ üst). */
+/** Resting angle of the ring handle: the top corner according to the hand layout (top right for the right hand). */
 export const dialRest = (handed: "left" | "right"): number => (handed === "left" ? -135 : -45);

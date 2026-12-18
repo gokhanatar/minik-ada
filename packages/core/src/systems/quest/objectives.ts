@@ -5,17 +5,17 @@ import type { ContentLookup } from "../../ports";
 import { storyBinding } from "./model";
 
 /**
- * Hedef ilerlemesi (docs/47 §3.4, docs/27 §3.6): `event` hedefleri görev etkinleştikten sonraki
- * olayları sayar (sayaç `progress`, ayrık sayım için `seen`); `state` hedefleri adanın o anki
- * durumundan ölçülür (geriye dönük adil). İndirgeyici saftır; tepki kuralı her işlemin
- * olaylarıyla çağırır.
+ * Objective progress (docs/47 §3.4, docs/27 §3.6): `event` objectives count events after the quest
+ * becomes active (counter `progress`, `seen` for distinct counting); `state` objectives are measured from the
+ * island's current state (retroactively fair). The reducer is pure; the reaction rule calls it with each
+ * transaction's events.
  */
 
-/** Olaydan okunan tek sayım: `key` süzgeç/ayrıklık anahtarı (çoğunlukla içerik kimliği). */
+/** A single count read from an event: `key` is the filter/distinctness key (usually a content ID). */
 export interface Hit {
   key: string;
   n: number;
-  /** Ada nesnesi: aynı nesne bir kez sayılır (taşıma/geri getirme yeniden saymaz). */
+  /** Island object: the same object counts once (moving/bringing back does not count again). */
   uid?: number;
 }
 
@@ -25,23 +25,23 @@ const pos = (v: unknown, d = 1): number => (typeof v === "number" && Number.isIn
 const one = (key: unknown): Hit[] => [{ key: str(key), n: 1 }];
 
 /**
- * Hedef tipi -> dinlenen olay(lar) ve olay verisinden sayım (docs/46 §3.5 "ReactionRule").
- * Bugün yayılanlar: island.objectPlaced/objectsRemoved, craft.done, gather.collected,
+ * Objective type -> listened event(s) and the count from the event data (docs/46 §3.5 "ReactionRule").
+ * Emitted today: island.objectPlaced/objectsRemoved, craft.done, gather.collected,
  * building.built/upgraded, research.unlocked, life.activityDone, npc.requestCompleted,
  * economy.granted/spent, island.parcelUnlocked, island.discoveryFound, creation.finished,
- * blueprint.saved. Diğerleri ilgili sistemi yazan ajan için SÖZLEŞMEDİR: olay adı ve
- * veri şekli aşağıdaki gibi yayılmalıdır (alan adları birebir).
+ * blueprint.saved. The others are a CONTRACT for the agent writing the relevant system: the event name and
+ * data shape must be emitted as below (field names exactly).
  */
 export const OBJECTIVE_EVENT_MAP: Readonly<Record<Objective["type"], { events: readonly string[]; read: (d: Data) => Hit[]; contract: string }>> = {
   place: {
     events: ["island.objectPlaced"],
-    // Bina da bir ada nesnesidir; onu `build` hedefi sayar.
+    // A building is also an island object; the `build` objective counts it.
     read: (d) => (str(d["ref"]).startsWith("bld.") ? [] : [{ key: str(d["ref"]), n: 1, uid: pos(d["uid"], 0) }]),
     contract: "{uid, ref, island}",
   },
   remove_to_storage: {
     events: ["island.objectsRemoved"],
-    // Kaldırılan nesnenin tanımı olay anında artık adada değildir: yalnızca süzgeçsiz sayım.
+    // At event time the removed object's definition is no longer on the island: unfiltered counting only.
     read: (d) => (d["mode"] === "store" && Array.isArray(d["uids"]) ? d["uids"].map(() => ({ key: "", n: 1 })) : []),
     contract: "{uids, island, mode}",
   },
@@ -70,17 +70,17 @@ export const OBJECTIVE_EVENT_MAP: Readonly<Record<Objective["type"], { events: r
   sell: { events: ["market.sold"], read: (d) => [{ key: str(d["id"]), n: pos(d["n"]) }], contract: "{id, n}" },
   spend: { events: ["economy.spent"], read: (d) => [{ key: str(d["id"]), n: pos(d["n"]) }], contract: "{id, n}" },
   earn: { events: ["economy.granted"], read: (d) => [{ key: str(d["id"]), n: pos(d["n"]) }], contract: "{id, n}" },
-  // Mini oyun turu (docs/27 §3.6): skor eşiği yok; anahtar oyun adı ("fishing" | "rhythm").
+  // Minigame round (docs/27 §3.6): no score threshold; the key is the game name ("fishing" | "rhythm").
   minigame_play: { events: ["minigame.finished"], read: (d) => one(d["game"]), contract: "{game, kind, uid}" },
 };
 
-/** Durum kipinde ölçülebilen hedef tipleri (doğrulayıcı da kullanır). */
+/** Objective types measurable in state mode (the validator uses them too). */
 export const STATE_OBJECTIVE_TYPES: ReadonlySet<Objective["type"]> = new Set(["place", "build", "upgrade", "research", "unlock_parcel"]);
 
-/** Anahtarı etiketle süzerken tanım etiketleri; zanaatta çıktının etiketleri de sayılır. */
+/** Definition tags when filtering the key by tag; for crafting the output's tags count too. */
 function tagMatch(content: ContentLookup, obj: Objective, key: string): boolean {
   if (!obj.tag) return true;
-  // Etkinlik ve kıyafet yuvası anahtarları içerik kimliği değildir: etiket anahtarın kendisiyle eşleşir.
+  // Activity and outfit slot keys are not content IDs: the tag matches the key itself.
   if (obj.type === "activity_do" || obj.type === "outfit_change" || obj.type === "zone_label" || obj.type === "behavior_attach" || obj.type === "paint_terrain" || obj.type === "minigame_play") return key === obj.tag;
   const d = content.get<{ tags?: string[]; output?: { id?: string } }>(key);
   if (d?.tags?.includes(obj.tag)) return true;
@@ -88,16 +88,16 @@ function tagMatch(content: ContentLookup, obj: Objective, key: string): boolean 
   return !!out?.tags?.includes(obj.tag);
 }
 
-/** Durum hedefinin o anki değeri (docs/47 §3.4 `mode: "state"`). */
+/** Current value of a state objective (docs/47 §3.4 `mode: "state"`). */
 export function stateCount(root: SaveRoot, content: ContentLookup, obj: Objective, island = 0): number {
   switch (obj.type) {
     case "place":
       return countPlaced(root, content, { id: obj.id, tag: obj.tag, distinct: obj.distinct, skipBuildings: true }, island);
     case "build":
-      // Kimlikli: kurulduysa 1; kimliksiz: kurulu bina sayısı.
+      // With an ID: 1 if built; without an ID: number of built buildings.
       return obj.id ? (buildingLevel(root, obj.id).level > 0 ? 1 : 0) : buildingLevels(root).length;
     case "upgrade":
-      // Kimlikli: o binanın seviyesi (count = hedef seviye); kimliksiz: toplam yükseltme adımı.
+      // With an ID: that building's level (count = target level); without an ID: total upgrade steps.
       return obj.id ? buildingLevel(root, obj.id).level : buildingLevels(root).reduce((n, b) => n + Math.max(0, b.level - 1), 0);
     case "research": {
       const done = Array.isArray(root.research?.done) ? root.research.done : [];
@@ -143,9 +143,9 @@ function applyEvents(root: SaveRoot, content: ContentLookup, obj: Objective, eve
 }
 
 /**
- * Bir etkin görev girdisini olaylarla ilerletir. Adım biterse sonraki adıma geçer (aynı olaylar
- * yeni adımı saymaz; durum hedefleri hemen ölçülür); son adım bitince "claimable".
- * Öyküye bağlı görev yalnızca NPC adımı ilerleyince tamamlanır (hedefler resim/halka içindir).
+ * Advances an active quest entry with events. If the step ends it moves to the next step (the same events do not
+ * count toward the new step; state objectives are measured immediately); when the last step ends, "claimable".
+ * A story-linked quest completes only when the NPC step advances (the objectives are for the image/ring).
  */
 export function advanceEntry(root: SaveRoot, content: ContentLookup, def: Quest, entry: QuestEntry, events: readonly DomainEvent[], seq: number): QuestEntry {
   if (entry.status === "claimable") return entry;
@@ -172,7 +172,7 @@ export function advanceEntry(root: SaveRoot, content: ContentLookup, def: Quest,
       }
       const r = applyEvents(root, content, obj, evs, have, s0);
       progress.push(r.n);
-      // Hedef dolunca anahtar kümesi gereksizdir (kayıt küçük kalsın).
+      // Once the objective is full the key set is unnecessary (keeps the save small).
       seen.push(r.n >= obj.count ? [] : r.seen);
     });
     const changed = JSON.stringify(progress) !== JSON.stringify(e.progress) || JSON.stringify(seen) !== JSON.stringify(e.seen ?? step.objectives.map(() => []));
@@ -190,7 +190,7 @@ export function advanceEntry(root: SaveRoot, content: ContentLookup, def: Quest,
   return e;
 }
 
-/** Yeni etkin girdi: durum hedefleri hemen ölçülür (koşul önceden sağlanmışsa doğrudan "claimable"). */
+/** New active entry: state objectives are measured immediately (directly "claimable" if the condition was already met). */
 export function freshEntry(root: SaveRoot, content: ContentLookup, def: Quest, seq: number, daily = false): QuestEntry {
   const first = def.steps[0]!;
   const e: QuestEntry = {

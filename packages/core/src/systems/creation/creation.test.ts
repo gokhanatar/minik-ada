@@ -40,10 +40,10 @@ describe("yaratım: ekleme, destek, bütçe", () => {
     const s = testStore(content);
     const id = create(s);
     must(add(s, id, BLOCK, [64, 0, 64]));
-    // Çapraz komşu, bir üst katta: yalnızca kenar teması -> derece 0 -> FLOATING.
+    // Diagonal neighbor, one floor up: edge contact only -> degree 0 -> FLOATING.
     const corner = add(s, id, BLOCK, [80, 16, 80]);
     expect(corner.ok === false && corner.code).toBe("FLOATING");
-    // Üstteki blokla yan yana (yüz teması) konsol: geçerli.
+    // Cantilever side by side with the block above (face contact): valid.
     must(add(s, id, BLOCK, [64, 16, 64]));
     must(add(s, id, BLOCK, [80, 16, 64]));
     expect(cr(s, id).parts).toHaveLength(3);
@@ -179,7 +179,7 @@ describe("yaratım: düzenleme komutları ve geri al", () => {
     expect((s.dispatch({ type: "creation.setHandle", payload: { creation: id, pid: 1, handle: "X", value: 4 } }) as { code?: string }).code).toBe("unknown_handle");
     must(s.dispatch({ type: "creation.setHandle", payload: { creation: id, pid: 1, handle: "H", value: 64 } }));
     expect(cr(s, id).partExtra["1"]).toEqual({ handles: { H: 64 } });
-    // 64 U yüksekliğindeki direğin tepesine blok: temas.
+    // Block on top of a 64 U tall post: contact.
     must(add(s, id, BLOCK, [64, 64, 64]));
     must(s.dispatch({ type: "creation.setHandle", payload: { creation: id, pid: 1, handle: "H", value: null } }));
     expect(cr(s, id).partExtra["1"]).toBeUndefined();
@@ -263,7 +263,7 @@ describe("yaratım: düzenleme komutları ve geri al", () => {
     const id = create(s);
     must(s.dispatch({ type: "creation.rename", payload: { creation: id, name: "a".repeat(24) } }));
     expect((s.dispatch({ type: "creation.rename", payload: { creation: id, name: "a".repeat(25) } }) as { code?: string }).code).toBe("too_long");
-    // Birleşen işaretler tek grafem sayılır.
+    // Combining marks count as one grapheme.
     must(s.dispatch({ type: "creation.rename", payload: { creation: id, name: "é".repeat(24) } }));
     expect((s.dispatch({ type: "creation.rename", payload: { creation: id, name: "Çok KÖTÜ ad" } }) as { code?: string }).code).toBe("name_blocked");
     expect((s.dispatch({ type: "creation.rename", payload: { creation: id, name: "iyi", nameStatus: "local_blocked" } }) as { code?: string }).code).toBe("name_blocked");
@@ -306,11 +306,11 @@ describe("modüller", () => {
     must(s.dispatch({ type: "creation.finish", payload: { creation: top } }));
     const deep = s.dispatch({ type: "creation.addPart", payload: { creation: tooDeep, module: top, pos: [64, 0, 64], yaw: 0 } });
     expect(deep.ok === false && deep.code).toBe("module_depth");
-    // Döngü: yaprağı açıp üst yaratımı içine koymak.
+    // Cycle: opening the leaf and putting the parent creation inside it.
     must(s.dispatch({ type: "creation.reopen", payload: { creation: leaf } }));
     const cyc = s.dispatch({ type: "creation.addPart", payload: { creation: leaf, module: top, pos: [20, 0, 20], yaw: 0 } });
     expect(cyc.ok === false && cyc.code).toBe("module_cycle");
-    // Açılmış parça bütçesi: top (maxParts 4) -> 4 x 4 = 16; mid açılmışı 4 parça.
+    // Inflated part budget: top (maxParts 4) -> 4 x 4 = 16; mid inflates to 4 parts.
     const flat = flattenCreation(s.getRoot(), content, cr(s, top));
     expect(flat.parts).toHaveLength(4);
     expect(flat.parts.every((p) => p.recipeId === BLOCK)).toBe(true);
@@ -414,7 +414,7 @@ describe("yaratım: Bitir ödülü (docs/24 §3.1-3.2, §3.8)", () => {
     const c1 = cp(s);
     const second = build(s, 3);
     finish(s, second);
-    // yalnızca ilk kez görülen parça türü CP'si yok: tür zaten görülmüş, çoklu küme aynı
+    // no first-seen part type CP: the type was already seen, same multiset
     expect(cp(s)).toBe(c1);
     must(s.dispatch({ type: "creation.reopen", payload: { creation: second } }));
     must(add(s, second, BLOCK, [8, 16, 64]));
@@ -457,7 +457,7 @@ describe("yaratım: Bitir ödülü (docs/24 §3.1-3.2, §3.8)", () => {
     const before = cp(s);
     finish(s, id);
     expect(cp(s) - before).toBe(65 + 5 * 2);
-    // Türler görüldü: yeni çoklu küme, yeni tür yok -> yalnızca taban.
+    // Types seen: new multiset, no new type -> base only.
     const b2 = cp(s);
     finish(s, build(s, 4));
     expect(cp(s) - b2).toBe(65);

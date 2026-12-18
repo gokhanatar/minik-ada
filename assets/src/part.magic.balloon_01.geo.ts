@@ -1,7 +1,8 @@
 import { defineRecipe, LIMITED_Q, um, withHullSockets, type PartSocket, type PNode } from "../../packages/geo/src/index";
 
-// Balon (sihirli destek): damla biçimli torna gövde, düğüm ve kısa ip; ipin ucunda askı soketi
-// (altına sepet, tabela asılır). Kendinden destekli; "sallan" davranışına hazır. Ölçek LIMITED.
+// Balloon (magic support): teardrop lathe body, knot and short string;
+// hang socket at the end of the string (a basket or sign hangs beneath
+// it). Self-supporting; ready for the "sway" behavior. Scale LIMITED.
 export default defineRecipe({
   id: "part.magic.balloon_01",
   kitVer: 1,

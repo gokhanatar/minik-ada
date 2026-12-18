@@ -2,12 +2,12 @@ import type { SaveRoot } from "@minik/schema";
 import type { Command, CommandHandler, Ctx, DomainEvent } from "./types";
 
 /**
- * Tepki kuralı (docs/46 §3.5): işlemin olaylarından aynı işlem içinde türetilmiş komut üretir
- * (ör. yerleştirme -> görev ilerlemesi). Saf; yeniden oynatmada aynı sonucu verir.
+ * Reaction rule (docs/46 §3.5): produces derived commands within the same transaction from its events
+ * (e.g. placement -> quest progress). Pure; yields the same result on replay.
  */
 export type Reaction = (root: SaveRoot, events: readonly DomainEvent[], ctx: Ctx) => Command[];
 
-/** Komut tipi -> handler. Bir komut tipinin tek sahibi vardır (docs/46 §3.3). */
+/** Command type -> handler. Each command type has a single owner (docs/46 §3.3). */
 export class CommandRegistry {
   private readonly handlers = new Map<string, CommandHandler>();
   readonly reactions: Reaction[] = [];

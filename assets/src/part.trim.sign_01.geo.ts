@@ -1,7 +1,7 @@
 import { defineRecipe, um, withHullSockets, type Mesh, type PartSocket } from "../../packages/geo/src/index";
 
-// Tabela levhası: koyu arka levha üstünde açık pano (Resim Tahtası yüzeyi). Biçim: duvar plakası /
-// tek direkli / iki direkli. Boy ve yükseklik tutamaçlı.
+// Sign board: light board (Drawing Board surface) on a dark backing board. Shape: wall plate /
+// single post / two posts. Length and height have handles.
 export default defineRecipe({
   id: "part.trim.sign_01",
   kitVer: 1,

@@ -63,7 +63,7 @@ function writeHash(): void {
 }
 
 const viewer = new Viewer($("viewport"));
-// konsoldan inceleme için
+// for inspection from the console
 Object.assign(window, { geoStudio: { viewer, state } });
 
 interface Evaluated {
@@ -89,7 +89,7 @@ function evaluate(entry: RecipeEntry, params: Record<string, number>): Evaluated
 const statusOf = (issues: readonly StyleIssue[]): "ok" | "warn" | "bad" =>
   issues.some((i) => i.level === "error") ? "bad" : issues.length ? "warn" : "ok";
 
-// liste durum noktaları varsayılan parametrelerle bir kez hesaplanır
+// list status dots are computed once with default parameters
 const listStatus = new Map<string, "ok" | "warn" | "bad">();
 for (const e of RECIPES) {
   const r = evaluate(e, {});
@@ -264,7 +264,7 @@ function select(id: string): void {
   schedule(true);
 }
 
-// kontroller
+// controls
 $("search").addEventListener("input", renderList);
 for (const b of document.querySelectorAll<HTMLButtonElement>("#lod-seg button")) {
   b.onclick = () => {
@@ -301,7 +301,7 @@ window.addEventListener("keydown", (ev) => {
   }
 });
 
-// temas sayfası; `#v=sheet&f=deco.` yalnızca öneki tutan reçeteleri dizer (dekor kataloğu gözden geçirmesi)
+// contact sheet; `#v=sheet&f=deco.` lays out only the recipes with that prefix (decor catalog review)
 const sheetFilter = new URLSearchParams(location.hash.slice(1)).get("f") ?? "";
 const SHEET_RECIPES = RECIPES.filter((e) => e.recipe.id.startsWith(sheetFilter));
 let thumbs: ThumbRenderer | null = null;
@@ -365,7 +365,7 @@ async function buildSheet(): Promise<void> {
 }
 $("sheet-render").onclick = () => void buildSheet();
 
-/** Geliştirme sunucusu ucu: PNG'yi tools/geo-studio/out/ altına yazar. */
+/** Dev server endpoint: writes the PNG under tools/geo-studio/out/. */
 async function saveToDisk(name: string, dataUrl: string): Promise<string> {
   const r = await fetch(`/__save?name=${encodeURIComponent(name)}`, { method: "POST", body: dataUrl });
   if (!r.ok) throw new Error(`kaydedilemedi (${r.status})`);
@@ -381,7 +381,7 @@ $("sheet-save").onclick = async () => {
 };
 Object.assign(window, { geoStudioSave: saveToDisk });
 
-// Yapı parçaları sayfası: sekme ve görünüm kodla eklenir (60 parça + birleşik yapılar, tek PNG).
+// Build parts sheet: the tab and view are added in code (60 parts + assembled structures, a single PNG).
 const partsTab = document.createElement("button");
 partsTab.className = "tab";
 partsTab.textContent = "Parçalar";
@@ -424,10 +424,10 @@ partsTab.onclick = () => {
   for (const t of document.querySelectorAll<HTMLButtonElement>(".tab")) t.setAttribute("aria-selected", String(t === partsTab));
   if (!partsUrl) void renderParts();
 };
-// otomasyon: sayfayı üret ve tools/geo-studio/out/parca-temas.png olarak yaz
+// automation: generate the sheet and write it as tools/geo-studio/out/parca-temas.png
 const geoStudioParts = async (): Promise<string> => saveToDisk("parca-temas.png", await renderParts());
 Object.assign(window, { geoStudioParts });
-// otomasyon: `#v=sheet&f=deco.&auto=sheet` temas sayfasını üretip out/temas-<önek>.png olarak yazar
+// automation: `#v=sheet&f=deco.&auto=sheet` generates the contact sheet and writes it as out/temas-<önek>.png
 if (new URLSearchParams(location.hash.slice(1)).get("auto") === "sheet") {
   const name = `temas-${sheetFilter.replace(/[^a-z0-9]+/g, "") || "hepsi"}.png`;
   void (async () => {

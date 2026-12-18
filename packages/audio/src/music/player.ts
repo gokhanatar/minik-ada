@@ -6,9 +6,9 @@ import { BARS } from "./patterns";
 import { barNotes, layerKey, type BarPick, type ScheduledNote } from "./schedule";
 
 /**
- * Müzik çalıcı (docs/34 §3.3): 25 ms'de bir uyanır, 120 ms ilerisini planlar; zamanlama
- * bağlam saatiyle. Katman geçişi ölçü sınırında, 2 ölçü sönme + 2 ölçü açılma. Müzik yolu
- * sessizken veya bağlam askıdayken hiç planlama yapmaz (CPU 0).
+ * Music player (docs/34 §3.3): wakes every 25 ms and schedules 120 ms ahead; timing follows
+ * the context clock. Layer transitions happen at a bar boundary: 2 bars fade-out + 2 bars
+ * fade-in. While the music bus is muted or the context is suspended, it schedules nothing (CPU 0).
  */
 
 export interface MusicPlayerOptions {
@@ -16,15 +16,15 @@ export interface MusicPlayerOptions {
   context: MusicContext;
   lookahead?: number;
   wakeMs?: number;
-  /** Eşzamanlı müzik notası sınırı (min cihaz 12). */
+  /** Concurrent music note limit (12 on the minimum-spec device). */
   maxNotes?: number;
 }
 
 const LAYER_LEVEL: Record<string, number> = { base: 1, cue: 0.9 };
 const NOTE_GAIN = 0.42;
-/** Bu kadar geç kalan nota yine çalınır (takılma telafisi). */
+/** A note that is this late still plays (stutter compensation). */
 const LATE_OK = 0.3;
-/** Bundan uzun takılmada kuyruk atılır, ölçü sınırında yeniden başlanır. */
+/** On a stall longer than this, the queue is dropped and playback restarts at a bar boundary. */
 const STALL_RESYNC = 0.5;
 
 interface LayerBus {
@@ -49,7 +49,7 @@ export class MusicPlayer {
   private readonly lookahead: number;
   private readonly wakeMs: number;
   private readonly maxNotes: number;
-  /** Tanılama: planlayıcı gecikmesi ve atılan notalar. */
+  /** Diagnostics: scheduler latency and dropped notes. */
   readonly stats = { resyncs: 0, dropped: 0, played: 0 };
 
   constructor(
@@ -95,12 +95,12 @@ export class MusicPlayer {
     this.conductor.setContext(c, this.engine.now());
   }
 
-  /** Ada müziği tercihi (Müzik Stüdyosu); bir sonraki kalıp/ölçü sınırında geçerli olur. */
+  /** Island music preference (Music Studio); takes effect at the next pattern/bar boundary. */
   setPrefs(p: MusicPrefs): void {
     this.conductor.setPrefs(p);
   }
 
-  /** Ses yolu/bağlam değişince çağrılır: gerekiyorsa planlayıcıyı yeniden başlatır. */
+  /** Called when the bus/context changes: restarts the scheduler if needed. */
   refresh(): void {
     const ok = this.wanted && this.engine.status === "running" && this.engine.busLevel("music") > 0;
     if (!ok) {
@@ -108,7 +108,7 @@ export class MusicPlayer {
       return;
     }
     if (this.timer) return;
-    // Bir sonraki ölçü sınırından devam (askıdan dönüş, ses açılması).
+    // Resume from the next bar boundary (returning from suspend, sound turned on).
     this.queue = [];
     this.nextBar = this.engine.now() + 0.05;
     this.lastTick = this.engine.now();
@@ -171,7 +171,7 @@ export class MusicPlayer {
     if (this.bar === 0) {
       this.phrase = this.conductor.startPhrase(t);
       if (this.phrase.kind === "breath") {
-        // Nefes: yalnız ambiyans. Katmanlar 2 sn'de söner.
+        // Breath: ambience only. Layers fade out over 2 s.
         this.crossfade(new Set(), t, 1);
         this.nextBar = t + this.phrase.seconds;
         return;
@@ -201,7 +201,7 @@ export class MusicPlayer {
     const gap = now - this.lastTick;
     this.lastTick = now;
     if (gap > STALL_RESYNC) {
-      // Uzun takılma: yarım kalan notalar atılır, ölçü ızgarası şimdiden yeniden kurulur.
+      // Long stall: half-played notes are dropped and the bar grid is rebuilt from now.
       this.stats.resyncs++;
       this.stats.dropped += this.queue.length;
       this.queue = [];

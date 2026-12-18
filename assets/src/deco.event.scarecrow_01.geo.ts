@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Korkuluk: ahşap direk ve kollar, saman gövde, yuvarlak baş, sivri şapka (Hasat Şenliği).
+// Scarecrow: wooden post and arms, straw body, round head, pointed hat (Harvest Festival).
 export default defineRecipe({
   id: "deco.event.scarecrow_01",
   kitVer: 1,

@@ -10,10 +10,10 @@ import { createBuildingSource, type BuildingSourceDeps, type BuildingSourceImpl 
 import { buildingOfUid, buildingView, type ContentLike } from "./view";
 
 /**
- * Bina paneli özelliği (docs/66 İP-07): binaya dokunuş paneli açar (`building`); panel yükseltme
- * önizlemesi, uzmanlaşma, kaplama, zanaat, araştırma ve Pazar'ı tek yerde toplar. Bu özellik
- * görünümü kayıttan hesaplayan kaynağı kurar ve dünya eylemlerini (hayalet önizleme, kamera,
- * yerleştirme) panele verir. Komutlar panelden denetleyiciye gider; burada durum yazılmaz.
+ * Building panel feature (docs/66 İP-07): tapping a building opens the panel (`building`); the panel brings together
+ * upgrade preview, specialization, skins, crafting, research and the Market in one place. This feature
+ * sets up the source that computes the view from the save and gives the panel the world actions (ghost preview, camera,
+ * placement). Commands go from the panel to the controller; no state is written here.
  */
 
 const PANEL = "building";
@@ -48,7 +48,7 @@ function makeSource(ctx: GameContext, uid: number): BuildingSourceImpl {
     },
     focusSource(resId) {
       const root = ctx.store.getRoot();
-      // Ham kaynak: adadaki toplama noktası; işlenmiş malzeme: tarifini yapan istasyon.
+      // Raw resource: a gather point on the island; processed material: the station that makes its recipe.
       const node = gatherNodes(root, content).find((n) => n.res === resId);
       let target = node?.uid ?? null;
       if (target === null) {
@@ -103,7 +103,7 @@ function mount(ctx: GameContext): void {
   preview = new UpgradePreview(ctx);
   offs.push(
     ctx.interactions.registerTapHandler(byPrefix("bld"), (t) => {
-      // Bina kaydı olmayan (eski/bozuk) nesne panel açmaz; sıradaki işleyiciye / seçime kalır.
+      // An object without a building entry (old/corrupt) does not open a panel; it falls through to the next handler / selection.
       if (!buildingOfUid(ctx.store.getRoot(), t.uid)) return false;
       ctx.ui.open(PANEL, { uid: t.uid });
       return true;
@@ -114,7 +114,7 @@ function mount(ctx: GameContext): void {
         preview?.hide();
         for (const s of sources.values()) s.dispose();
         sources.clear();
-        // Yükseltme/zanaat/araştırma/Pazar kritik komutlardır; panel kapanınca diske.
+        // Upgrade/crafting/research/Market are critical commands; flushed to disk when the panel closes.
         void ctx.services.save.flush();
         return;
       }

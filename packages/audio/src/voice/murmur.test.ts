@@ -16,7 +16,7 @@ describe("mırıltı dili", () => {
       expect(v.speed).toBeGreaterThanOrEqual(0.9);
       expect(v.speed).toBeLessThanOrEqual(1.2);
     }
-    // Çocuk NPC yüksek, usta (yaşlı) alçak.
+    // Child NPC is high, master (elder) is low.
     expect(voiceFromSeed(5, "child").base).toBeGreaterThan(voiceFromSeed(5, "adult").base);
     expect(voiceFromSeed(5, "adult").base).toBeGreaterThan(voiceFromSeed(5, "elder").base);
   });

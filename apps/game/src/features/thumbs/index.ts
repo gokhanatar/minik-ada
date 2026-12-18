@@ -3,17 +3,17 @@ import { registerFeature, type GameContext } from "../../app/context";
 import { recipeSource } from "../../scene/recipes";
 
 /**
- * Yaratım render hattı + küçük resim fırını (docs/66 İP-09): adadaki `-<id>` yaratımlar pişmiş,
- * instanced mesh olarak çizilir (pişirme Web Worker'da, olmazsa ana iş parçacığında); UI'nın
- * `thumbnails` alanına ekran dışı 256 px küçük resim sağlayıcısı bağlanır. Diğer özellikler
- * (görev/istek balonları) sağlayıcıya `thumbnails()` ile ulaşır.
+ * Creation render pipeline + thumbnail baker (docs/66 İP-09): `-<id>` creations on the island are drawn as baked,
+ * instanced meshes (baking in a Web Worker, otherwise on the main thread); an offscreen 256 px thumbnail provider
+ * is wired to the UI's `thumbnails` field. Other features
+ * (quest/request bubbles) reach the provider via `thumbnails()`.
  */
 
 let service: ThumbnailService | null = null;
 let library: CreationLibrary | null = null;
 let off: Array<() => void> = [];
 
-/** Küçük resim sağlayıcısı (özellik kurulmadıysa null). */
+/** Thumbnail provider (null if the feature is not set up). */
 export function thumbnails(): ThumbnailService | null {
   return service;
 }
@@ -43,7 +43,7 @@ registerFeature({
     ctx.objects.setCreations(lib);
     off.push(() => ctx.objects.setCreations(null));
 
-    // Küçük resim mesh'leri ada görünümünden bağımsız kütüphaneden (önbellekler karışmasın).
+    // Thumbnail meshes come from a library independent of the island view (so caches do not mix).
     const visuals = new VisualLibrary(ctx.content, { recipe: recipeSource.recipe, creations: lib });
     const resolver = new ThumbResolver({ content: ctx.content, lib: visuals, creationKey: (ref) => lib.keyOfRef(ref, ctx.store.getRoot()), creationMesh: (ref) => lib.creationMesh(ref, 0) });
     service = new ThumbnailService({ resolver, renderer: () => ThumbRenderer.tryCreate(), perPump: 2 });

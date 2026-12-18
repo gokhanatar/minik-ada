@@ -5,8 +5,8 @@
   import Pic from "../book/Pic.svelte";
   import type { ShopItemView, ShopView, WorldActions } from "./model";
 
-  // Etkinlik dükkânı ve Anı Dükkânı (docs/28 §3.5, §3.8): ürün resmi + fiyat (jeton / Sikke),
-  // yeterliyse canlı "al" düğmesi, sahip olunan üründe damga. Geri sayım, stok, indirim yok.
+  // Event shop and Memory Shop (docs/28 §3.5, §3.8): product picture + price (tokens / Coins),
+  // a live "buy" button if affordable, a stamp on owned products. No countdown, stock or discount.
   interface Props {
     shop: ShopView;
     actions: WorldActions;

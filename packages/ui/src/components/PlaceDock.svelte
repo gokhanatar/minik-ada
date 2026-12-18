@@ -10,11 +10,11 @@
   import RotateDial from "./RotateDial.svelte";
 
   /**
-   * Yerleştirme alt şeridi: durum piktogramı alanı + tek dokunuş düzeltmeler + onay/iptal
-   * (docs/35 §3.10: onay okuma yönünün sonunda, iptalden büyük; aralarında >= 24 dp).
-   * Hayalette hızlı kurma araçları (döndür, dizi kipi, art arda koy, yöne bak) ve dizi çizilirken
-   * resimli bedel toplamı; seçili nesnede halka da çıkar (docs/14 §3.5). Nesnenin etrafında
-   * döndürme tutamacı her iki halde de görünür.
+   * Placement bottom strip: status pictogram area + one-tap adjustments + confirm/cancel
+   * (docs/35 §3.10: confirm at the end of the reading direction, larger than cancel; >= 24 dp between them).
+   * On a ghost, quick build tools (rotate, line mode, place repeatedly, face direction) and, while a line is
+   * being drawn, the pictured total cost; on a selected object the ring appears too (docs/14 §3.5). The rotation
+   * handle around the object is visible in both cases.
    */
   const m = useModel();
   const c = m.deps.controller;
@@ -32,7 +32,7 @@
     if (p.mode !== "ghost") return true;
     return item ? costView(item, m.balances, m.deps.catalog).affordable : true;
   });
-  // Malzeme yetmiyorsa Tamam uyur; nedeni resimle göster (eksik malzeme + kaç tane eksik).
+  // If there is not enough material, OK sleeps; show the reason in pictures (missing material + how many are missing).
   const missing = $derived(p.mode === "ghost" && !affordable && item ? costView(item, m.balances, m.deps.catalog).lines.filter((l) => !l.enough) : []);
   const lineCost = $derived(item && tools.line ? lineCostView(item, tools.line.count, m.balances, m.deps.catalog) : null);
   const statusOk = $derived(p.status === null || CONFIRMABLE.has(p.status));
@@ -49,7 +49,7 @@
       <ContextRing />
     {/if}
     {#if tools.line && lineCost}
-      <!-- Dizi çizilirken: kaç parça ve toplam bedel (resimli; yetmeyen malzeme soluk). -->
+      <!-- While a line is being drawn: piece count and total cost (pictured; insufficient material is faded). -->
       <div class="line-cost" aria-live="polite" aria-label={m.t("a11y.place.line_count", { count: tools.line.count, total: tools.line.total })}>
         <span class="pieces"><Icon id="line" size={28} /><span class="n" dir="ltr">{m.number(tools.line.count)}</span></span>
         {#each lineCost.lines as line (line.id)}
@@ -97,7 +97,7 @@
     {/if}
     <div class="sr-only" aria-live="polite" aria-label={m.t("a11y.status.region")}>{statusText}</div>
     <div class="cc">
-      <!-- Seçili nesnede Vazgeç ve Tamam aynı işi (seçimi bırak) yapardı; yalnızca Tamam kalır. -->
+      <!-- On a selected object, Cancel and OK would do the same thing (release the selection); only OK remains. -->
       {#if p.mode === "ghost"}
         <IconButton icon="cancel" size={48} variant="cancel" label={m.t("ui.icon.act.cancel")} onpress={() => c.cancel()} />
       {:else}

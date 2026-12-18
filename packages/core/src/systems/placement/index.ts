@@ -8,28 +8,28 @@ import { capTrash } from "../../shared/trash";
 import { CONFIRMABLE, CREATION_REF, spatialOf, validatePlacement } from "./validate";
 
 /**
- * Ada yerleştirme (docs/15, docs/16, docs/46 §3.7 `placement`). Yerleştirme tarifi uygular
- * (malzeme + Sikke harcanır, türetilmiş `economy.spend`); kaldırma %100 iade eder (plan §3.8).
- * İlk benzersiz yerleştirme CP verir (`progression.markUnique`).
+ * Island placement (docs/15, docs/16, docs/46 §3.7 `placement`). Placement applies the recipe
+ * (materials + Coins are spent, derived `economy.spend`); removal refunds 100% (plan §3.8).
+ * The first unique placement grants CP (`progression.markUnique`).
  *
- * Referans türleri: içerik kimliği (dekor), bina kimliği (bina durumu `building.build` ile
- * önceden yazılır; saklanan bina aynı uid ile geri konur) ve yaratım `-<id>` (bitmiş yaratım;
- * bedeli yalnızca bedelsiz olmayan parçaların tarifidir, plan §4.11 Serbest Atölye).
- * Zanaatta üretilmiş hazır kopya (`inventory.copies`) varsa tarif yerine o tüketilir; nesne
- * `FROM_COPY` bayrağı taşır ve saklanınca kopya olarak geri döner.
+ * Reference kinds: content ID (decor), building ID (the building state is written beforehand with `building.build`;
+ * a stored building is put back with the same uid) and creation `-<id>` (finished creation;
+ * its cost is only the recipes of parts that are not free, plan §4.11 Free Workshop).
+ * If there is a ready copy produced by crafting (`inventory.copies`), it is consumed instead of the recipe; the object
+ * carries the `FROM_COPY` flag and returns as a copy when stored.
  *
- * `mode: "undo"`: geri al yolunda kullanılan ham işlem (harcama/iade/CP türetmez; o etkiler
- * kendi ters komutlarıyla geri alınır). UI bu kipi göndermez.
+ * `mode: "undo"`: raw operation used on the undo path (derives no spend/refund/CP; those effects
+ * are undone by their own inverse commands). The UI never sends this mode.
  */
 
-/** Ada nesnesi bayrağı bit5: hazır kopyadan kondu (docs/47 §4.2.6 bit0..4 tanımlı). */
+/** Island object flag bit5: placed from a ready copy (docs/47 §4.2.6 defines bit0..4). */
 export const FROM_COPY = 32;
 
 const Vec = z.tuple([U, U, U]);
 const Scale3 = z.tuple([ScaleQ, ScaleQ, ScaleQ]);
 const Colors = z.tuple([ColorIx, ColorIx, ColorIx]);
 const PlaceRef = z.union([ContentId, z.string().regex(/^-[1-9][0-9]{0,9}$/)]);
-/** Nesne eki (`objectExtra`): bugün yalnızca baskı (`print` = çizim uid'i). */
+/** Object attachment (`objectExtra`): today only a print (`print` = drawing uid). */
 const Extra = z.object({ print: Uid.optional() });
 type Extra = z.infer<typeof Extra>;
 
@@ -42,7 +42,7 @@ const Place = z.object({
   island: int().min(0).max(7).default(0),
   mode: z.enum(["normal", "undo"]).default("normal"),
   uid: Uid.optional(),
-  /** Yalnızca undo: kaldırılan nesnenin bayrakları ve eki. */
+  /** Undo only: flags and attachment of the removed object. */
   flags: int().min(0).max(255).optional(),
   extra: Extra.optional(),
 });
@@ -51,13 +51,13 @@ type Place = z.infer<typeof Place>;
 const Remove = z.object({
   uids: z.array(Uid).min(1).max(256),
   island: int().min(0).max(7).default(0),
-  /** store: envantere sakla (malzeme iadesi). trash: Geri Dönüşüm Kutusu. undo: ham. Bina her iki kipte de saklanır. */
+  /** store: keep in inventory (material refund). trash: Recycle Bin. undo: raw. A building is stored in both modes. */
   mode: z.enum(["store", "trash", "undo"]).default("store"),
 });
 type Remove = z.infer<typeof Remove>;
 
 const Move = z.object({
-  /** Mutlak hedef dönüşümler: [uid, x, y, z, yaw]. Ters komut eski değerleri taşır. */
+  /** Absolute target transforms: [uid, x, y, z, yaw]. The inverse command carries the old values. */
   moves: z.array(z.tuple([Uid, U, U, U, Deg])).min(1).max(256),
   island: int().min(0).max(7).default(0),
 });
@@ -100,7 +100,7 @@ function buildingStateOf(root: SaveRoot, ref: string) {
   return ix < 0 ? undefined : root.buildings.find((b) => b.defIx === ix);
 }
 
-/** Malzeme listesini kimlik başına toplayıp economy komutuna çevirir (sabit sıra: ilk görülme). */
+/** Sums the material list per ID and converts it to an economy command (fixed order: first appearance). */
 function toEconomy(items: Map<string, number>, sign: 1 | -1, reason: string): Command[] {
   const type = sign < 0 ? "economy.spend" : "economy.grant";
   const out: Command[] = [];
@@ -124,7 +124,7 @@ function costCommands(ctx: Ctx, ref: string, sign: 1 | -1, reason: string): Comm
   return toEconomy(acc, sign, reason);
 }
 
-/** Yaratımın ada bedeli: modüller açılarak bedelsiz olmayan parçaların tarifleri toplanır. */
+/** Island cost of a creation: modules are inflated and the recipes of non-free parts are summed. */
 function creationCost(root: SaveRoot, ctx: Ctx, id: number, sign: 1 | -1, reason: string): Command[] {
   const byId = new Map(root.creations.map((c) => [c.id, c]));
   const acc = new Map<string, number>();
@@ -187,14 +187,14 @@ export const islandPlaceObject: CommandHandler<Place> = {
       if (p.mode === "normal" && (c.state !== "finished" || !c.space)) return reject("creation_not_ready", String(cid));
     }
     if (p.mode === "normal" && isBuildingRef(ctx, p.ref)) {
-      // Bina yalnızca kurulmuşsa ve adada değilse (yeni kurulum veya STORED) konur.
+      // A building is placed only if it is built and not on the island (new build or STORED).
       const st = buildingStateOf(root, p.ref);
       if (!st) return reject("not_built", p.ref);
       if (onAnyIsland(root, st.objectUid)) return reject("already_placed", p.ref);
     }
     const sp = spatialOf(ctx.content, p.ref, undefined, root);
     if (!sp) return reject("unknown_ref", p.ref);
-    // Ara açılım (docs/24 §3.12): varyant seçeneği (renk/desen) ilerleme eşiği geçilene dek seçilemez.
+    // Intermediate unlock (docs/24 §3.12): a variant option (color/pattern) cannot be picked until the progress threshold is passed.
     if (p.mode === "normal" && cid === null) {
       const vd = ctx.content.get<PlaceableDef>(p.ref);
       if (vd?.variantOf && vd.unlock && !evalCondition(root, vd.unlock, ctx.content, { island: p.island })) return reject("locked", p.ref);
@@ -220,7 +220,7 @@ export const islandPlaceObject: CommandHandler<Place> = {
     const building = cid === null && isBuildingRef(ctx, p.ref);
     let uid = p.uid ?? 0;
     if (p.mode === "normal") {
-      // Bina uid'i durumunda sabittir: yeni kurulumda sıradaki uid, saklıdan dönüşte eskisi.
+      // A building's uid is fixed in its state: the next uid for a new build, the old one when returning from storage.
       uid = building ? buildingStateOf(r, p.ref)!.objectUid : r.meta.nextUid;
       if (uid >= r.meta.nextUid) r = { ...r, meta: { ...r.meta, nextUid: uid + 1 } };
     }
@@ -243,7 +243,7 @@ export const islandPlaceObject: CommandHandler<Place> = {
       else derived.push(...costCommands(ctx, p.ref, -1, "place"));
       if (def.cpValue && !r.islands[p.island]!.uniqueSeen.includes(ix)) {
         derived.push({ type: "progression.markUnique", payload: { defIx: ix, cp: def.cpValue, island: p.island } });
-        // Emek Puanı (docs/24 §3.8): yalnızca ilk kez konan tür; sök-tak ve kopya EP vermez (sömürü yok).
+        // Effort Points (docs/24 §3.8): only for a type placed for the first time; remove-replace and copies give no EP (no exploit).
         derived.push({ type: "gather.effort", payload: { n: PLACE_EP, cat: "place", island: p.island } });
       }
     }
@@ -270,7 +270,7 @@ export const islandRemoveObjects: CommandHandler<Remove> = {
     const have = new Set(island.objects.map((o) => o[0]));
     if (new Set(p.uids).size !== p.uids.length) return reject("duplicate_uid");
     for (const u of p.uids) if (!have.has(u)) return reject("unknown_uid", String(u));
-    // Bina silinemez, saklanır (docs/10 §3): çöp kutusuna girmez.
+    // A building cannot be deleted, it is stored (docs/10 §3): it never goes to the trash.
     return null;
   },
   apply(root, p, ctx) {
@@ -305,7 +305,7 @@ export const islandRemoveObjects: CommandHandler<Remove> = {
       });
       if (p.mode === "undo") continue;
       if (st) {
-        // STORED: seviye ve uzmanlık durumda kalır; nesne aynı uid ile geri konur.
+        // STORED: level and specialization stay in state; the object is put back with the same uid.
         stored.push(o[0]);
         events.push({ type: "building.stored", data: { id: ref, uid: o[0], island: p.island } });
         continue;
@@ -430,7 +430,7 @@ export const trashRestore: CommandHandler<Restore> = {
   },
 };
 
-/** Hazır kopya sayacı (docs/22 §3.1): yerleştirme/saklamadan türetilir; ters komutu kendisinin eksisidir. */
+/** Ready copy counter (docs/22 §3.1): derived from placement/storing; its inverse command is its own negative. */
 export const islandAdjustCopies: CommandHandler<Copies> = {
   type: "island.adjustCopies",
   schema: Copies,
@@ -458,7 +458,7 @@ export const islandAdjustCopies: CommandHandler<Copies> = {
   },
 };
 
-/** Ada nesnesine Resim Tahtası baskısı (bayrak, tabela, halı...): `objectExtra[uid].print`. */
+/** Drawing Board print on an island object (flag, sign, rug...): `objectExtra[uid].print`. */
 export const islandSetPrint: CommandHandler<SetPrint> = {
   type: "island.setPrint",
   schema: SetPrint,
@@ -492,7 +492,7 @@ export const islandSetPrint: CommandHandler<SetPrint> = {
 const SetColor = z.object({
   uid: Uid,
   island: int().min(0).max(7).default(0),
-  /** Renk yuvası (nesne kaydındaki üç renk alanından biri); palet düğmesi birinciyi boyar. */
+  /** Color slot (one of the three color fields in the object record); the palette button paints the first. */
   slot: int().min(0).max(2).default(0),
   color: ColorIx,
 });
@@ -531,7 +531,7 @@ type Ref = z.infer<typeof Ref>;
 const FAVORITES_MAX = 60;
 const RECENT_MAX = 12;
 
-/** Favori ekle/çıkar (envanter `favorites`, idTable indeksi). Tercih olduğu için geri alma yığınına girmez. */
+/** Add/remove favorite (inventory `favorites`, idTable index). Being a preference, it does not go on the undo stack. */
 export const inventoryToggleFavorite: CommandHandler<Ref> = {
   type: "inventory.toggleFavorite",
   schema: Ref,
@@ -552,7 +552,7 @@ export const inventoryToggleFavorite: CommandHandler<Ref> = {
   },
 };
 
-/** Son kullanılan rafını günceller (en yeni başta) ve nesneyi "yeni" işaretinden çıkarır (`seenNew`). */
+/** Updates the recently-used shelf (newest first) and clears the object's "new" mark (`seenNew`). */
 export const inventoryTouchRecent: CommandHandler<Ref> = {
   type: "inventory.touchRecent",
   schema: Ref,
@@ -573,7 +573,7 @@ export const inventoryTouchRecent: CommandHandler<Ref> = {
 const Refs = z.object({ refs: z.array(ContentId).min(1).max(64) });
 type Refs = z.infer<typeof Refs>;
 
-/** Açılan varyantın "yeni" noktasını söndürür (`seenNew`); son kullanılan rafına dokunmaz. Geri alınmaz. */
+/** Clears the "new" dot of an unlocked variant (`seenNew`); does not touch the recently-used shelf. Not undoable. */
 export const inventoryMarkSeen: CommandHandler<Refs> = {
   type: "inventory.markSeen",
   schema: Refs,

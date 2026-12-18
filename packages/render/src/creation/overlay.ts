@@ -3,25 +3,26 @@ import { bounds, cellRgb, TONES, type Mesh as GeoMesh } from "@minik/geo";
 import type { PartPattern } from "@minik/schema";
 
 /**
- * Yaratım bindirmeleri (docs/14 §3.7, §3.8, §3.17.2 adım 9): baskı (Resim Tahtası) ve parametrik
- * desen palet atlasının dışında, parçaya bir miktar dışarı itilmiş ince üçgenlerle çizilir.
- * Saf ve belirleyicidir (Babylon yok): worker'da da ana iş parçacığında da aynı çıktıyı verir.
+ * Creation overlays (docs/14 §3.7, §3.8, §3.17.2 step 9): prints (Drawing Board) and parametric
+ * patterns are drawn outside the palette atlas, as thin triangles pushed slightly out from the part.
+ * Pure and deterministic (no Babylon): gives the same output in the worker and on the main thread.
  *
- * - Baskı: parçanın yerel "ön" yüzü (-Z) ortasında kare levha; çizimler (<= 8) 256x256 atlasa
- *   paketlenir (64x64 karolar). Editör ve ada aynı yüzü kullanır.
- * - Desen: parçanın üçgenleri yerel uzayda kutu izdüşümüyle (baskın eksen) 64x64 maske dokusuna
- *   periyotla eşlenir; renk köşe rengidir. Maske dokusu 4 türde sabittir (`patternMask`).
+ * - Print: a square plate in the middle of the part's local "front" face (-Z); drawings (<= 8) are
+ *   packed into a 256x256 atlas (64x64 tiles). The editor and the island use the same face.
+ * - Pattern: the part's triangles are mapped in local space by box projection (dominant axis) onto a
+ *   64x64 mask texture with a period; the color is the vertex color. The mask texture is fixed for
+ *   the 4 types (`patternMask`).
  */
 
 export const PRINT_ATLAS_PX = 256;
 export const PRINT_TILE_PX = 64;
 export const PRINT_SLOTS = 8;
-/** Bindirme, yüzeyden bu kadar (m) dışarıdadır (z çakışması olmasın). */
+/** The overlay sits this far (m) outside the surface (avoids z-fighting). */
 const LIFT_M = 0.004;
 const M_PER_U = 1 / 16;
 const DEG = Math.PI / 180;
 
-/** Bindirme mesh'i: geo sarımı; `colors` köşe başına RGBA (0..1). */
+/** Overlay mesh: geo winding; `colors` are per-vertex RGBA (0..1). */
 export interface OverlayGeo {
   positions: Float32Array;
   normals: Float32Array;
@@ -34,22 +35,22 @@ export const EMPTY_OVERLAY: OverlayGeo = { positions: new Float32Array(0), norma
 
 export const overlayTris = (o: OverlayGeo | null | undefined): number => (o ? o.indices.length / 3 : 0);
 
-/** Palet indeksi (ton * 4 + değer - 1) -> RGB 0..255. */
+/** Palette index (hue * 4 + value - 1) -> RGB 0..255. */
 export function paletteRgb(ix: number): [number, number, number] {
   const tone = Math.floor(ix / 4) % TONES.length;
   return cellRgb(tone, ix % 4);
 }
 
-// --- Baskı atlası ------------------------------------------------------------------------
+// --- Print atlas ------------------------------------------------------------------------
 
 export interface PrintAtlas {
-  /** RGBA, satır 0 üst (UV v aşağı artar). */
+  /** RGBA, row 0 at the top (UV v grows downward). */
   rgba: Uint8Array;
-  /** Çizim metni -> karo sırası. */
+  /** Drawing text -> tile index. */
   slots: Map<string, number>;
 }
 
-/** Baskı atlası: çizim metinleri ilk görünüş sırasıyla (<= 8). Bozuk çizim karosu boş kalır. */
+/** Print atlas: drawing texts in order of first appearance (<= 8). A broken drawing's tile stays empty. */
 export function buildPrintAtlas(datas: readonly string[]): PrintAtlas | null {
   const slots = new Map<string, number>();
   for (const d of datas) if (!slots.has(d) && slots.size < PRINT_SLOTS) slots.set(d, slots.size);
@@ -81,13 +82,13 @@ export function buildPrintAtlas(datas: readonly string[]): PrintAtlas | null {
   return { rgba, slots };
 }
 
-/** Parçanın ön yüzünde (-Z) kare baskı levhası; yerel uzayda (ölçek + tilt uygulanmış, yaw yok). */
+/** Square print plate on the part's front face (-Z); in local space (scale + tilt applied, no yaw). */
 export function printQuad(local: GeoMesh, slot: number): OverlayGeo | null {
   if (local.positions.length === 0) return null;
   return printFace(bounds(local), slot);
 }
 
-/** Kutunun ön yüzünde (-Z) kare baskı levhası (m). */
+/** Square print plate on the box's front face (-Z) (m). */
 export function printFace(b: { min: readonly number[]; max: readonly number[] }, slot: number): OverlayGeo | null {
   const w = b.max[0]! - b.min[0]!;
   const h = b.max[1]! - b.min[1]!;
@@ -105,7 +106,7 @@ export function printFace(b: { min: readonly number[]; max: readonly number[] },
   const u1 = ((slot % 4) * PRINT_TILE_PX + PRINT_TILE_PX) / PRINT_ATLAS_PX - px;
   const v0 = (Math.floor(slot / 4) * PRINT_TILE_PX) / PRINT_ATLAS_PX + px;
   const v1 = (Math.floor(slot / 4) * PRINT_TILE_PX + PRINT_TILE_PX) / PRINT_ATLAS_PX - px;
-  // Sıra: sol-alt, sol-üst, sağ-üst, sağ-alt (geo sarımı: normal -Z ile aynı yönde çapraz çarpım).
+  // Order: bottom-left, top-left, top-right, bottom-right (geo winding: cross product along the normal -Z).
   return {
     positions: new Float32Array([x0, y0, z, x0, y1, z, x1, y1, z, x1, y0, z]),
     normals: new Float32Array([0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1]),
@@ -115,17 +116,17 @@ export function printFace(b: { min: readonly number[]; max: readonly number[] },
   };
 }
 
-// --- Desen -------------------------------------------------------------------------------
+// --- Pattern -----------------------------------------------------------------------------
 
 export const PATTERN_KINDS = [1, 2, 3, 4] as const;
 export const PATTERN_MASK_PX = 64;
 
-/** Periyot (U): size 1..4 -> 2, 4, 8, 16. */
+/** Period (U): size 1..4 -> 2, 4, 8, 16. */
 export const patternPeriodU = (size: number): number => 2 << (Math.max(1, Math.min(4, size)) - 1);
 
 /**
- * Desen maskesi (RGBA, beyaz + alfa): 1 çizgi, 2 puan, 3 kareli, 4 dalga. Bir karo = bir periyot,
- * dokuda tekrar eder (wrap). Alfa kesiti 0.5.
+ * Pattern mask (RGBA, white + alpha): 1 stripes, 2 dots, 3 checks, 4 waves. One tile = one period,
+ * repeated across the texture (wrap). Alpha cutoff 0.5.
  */
 export function patternMask(kind: number): Uint8Array {
   const n = PATTERN_MASK_PX;
@@ -144,14 +145,14 @@ export function patternMask(kind: number): Uint8Array {
   return out;
 }
 
-/** Üçgenin renk kanalı hücresi (ton sütunu, değer) -> parçanın kanal renk hücresiyle eşleşir mi. */
+/** Whether the triangle's color channel cell (hue column, value) matches the part's channel color cell. */
 function cellOf(u: number, v: number): [number, number] {
   return [Math.floor(u * 16), Math.floor(v * 16) % 4];
 }
 
 /**
- * Parçanın desen bindirmesi (yerel uzay). `colors` parçanın kanal renkleri (palet indeksi); desen
- * yalnızca `pat.ch` kanalının hücresindeki üçgenlere biner (tek kanallı parçada tüm üçgenlere).
+ * Pattern overlay of a part (local space). `colors` are the part's channel colors (palette indices); the
+ * pattern only covers the triangles in the cell of channel `pat.ch` (all triangles on a single-channel part).
  */
 export function patternOverlay(local: GeoMesh, pat: PartPattern, colors: readonly number[], channels: number): OverlayGeo | null {
   const P = local.positions;
@@ -198,7 +199,7 @@ export function patternOverlay(local: GeoMesh, pat: PartPattern, colors: readonl
     let fz = ax * by - ay * bx;
     const len = Math.hypot(fx, fy, fz);
     if (len < 1e-12) {
-      // Dejenere üçgen: köşe normaline düş.
+      // Degenerate triangle: fall back to the vertex normal.
       fx = N[i0 * 3]!;
       fy = N[i0 * 3 + 1]!;
       fz = N[i0 * 3 + 2]!;
@@ -244,7 +245,7 @@ export function patternOverlay(local: GeoMesh, pat: PartPattern, colors: readonl
   return { positions: pos, normals: nrm, uvs: uv, colors: col, indices: idx };
 }
 
-// --- Yerleştirme ve birleştirme ----------------------------------------------------------
+// --- Placement and merging ----------------------------------------------------------
 
 export interface PlacedOverlay {
   geo: OverlayGeo;
@@ -252,7 +253,7 @@ export interface PlacedOverlay {
   yaw: number;
 }
 
-/** Yaw (derece, core yönü: x' = x cos + z sin, z' = z cos - x sin) + öteleme (m); bindirmeleri birleştirir. */
+/** Yaw (degrees, core convention: x' = x cos + z sin, z' = z cos - x sin) + translation (m); merges the overlays. */
 export function mergeOverlays(list: readonly PlacedOverlay[]): OverlayGeo | null {
   let nv = 0;
   let ni = 0;
@@ -296,7 +297,7 @@ export function mergeOverlays(list: readonly PlacedOverlay[]): OverlayGeo | null
   return { positions: p, normals: nrm, uvs: uv, colors: col, indices: ix };
 }
 
-/** Bir parçanın tüm bindirmeleri (yerel uzay): baskı (varsa) ve desen. */
+/** All overlays of a part (local space): print (if any) and pattern. */
 export interface PartOverlays {
   print: OverlayGeo | null;
   pattern: OverlayGeo | null;
@@ -312,7 +313,7 @@ export function partOverlays(part: FlatPart, local: GeoMesh, atlas: PrintAtlas |
   };
 }
 
-/** Bir kümenin bindirmeleri: tek baskı bindirmesi + desen türü başına bir bindirme. */
+/** Overlays of a cluster: a single print overlay + one overlay per pattern type. */
 export interface OverlaySet {
   print: OverlayGeo | null;
   patterns: Array<{ kind: number; geo: OverlayGeo }>;

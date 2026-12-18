@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mantar öbeği: farklı boylarda üç mantar, kubbe şapkalar, açık benekler, yosun tabanı.
+// Mushroom cluster: three mushrooms of different heights, domed caps, light spots, mossy base.
 export default defineRecipe({
   id: "deco.nature.mushroom_cluster_01",
   kitVer: 1,

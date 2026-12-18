@@ -9,7 +9,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Yerel eklentiler npm paketi değil (packages/platform/native/android); köprüden önce elle kaydedilir.
+        // The native plugins are not npm packages (packages/platform/native/android); they are registered manually before the bridge.
         registerPlugin(MinikStoragePlugin.class);
         registerPlugin(MinikIapPlugin.class);
         super.onCreate(savedInstanceState);

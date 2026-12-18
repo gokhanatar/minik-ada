@@ -5,9 +5,9 @@ import { B, rigid } from "./skeleton";
 import { channelsOf, num, paramsOf, type PartDef } from "./types";
 
 /**
- * Efekt (docs/13 §3.5): beden sınır kutusunun dışında, temassız görsel öğe. `kind`: 0 parıltı
- * (baş üstünde küçük yıldızcıklar), 1 ayak izi tozu (topukların arkasında), 2 hale. Baş üstü
- * öğeleri şapka tepesinin 6 ab üstüne yükselir (SP x EF "Y").
+ * Effect (docs/13 §3.5): contact-free visual element outside the body bounding box. `kind`: 0 sparkle
+ * (small stars above the head), 1 footprint dust (behind the heels), 2 halo. Above-head
+ * elements rise 6 ab above the top of the hat (SP x EF "Y").
  */
 
 export function buildEffect(part: PartDef, colors: readonly number[] | undefined, detail: 0 | 1, acc: MeshAcc, hatTop: number): void {
@@ -20,7 +20,7 @@ export function buildEffect(part: PartDef, colors: readonly number[] | undefined
     const spots: [number, number, number, number][] = [[-22, 10, 4, 2.6], [18, 16, -2, 2.1], [2, 24, -8, 1.7], [30, 4, -12, 1.5], [-10, 18, 12, 1.4]];
     for (const [x, y, z, r] of spots) {
       const c: V3 = [x, top + y, z];
-      // dört köşeli yıldızcık: iki dik basık elipsoit
+      // four-pointed star: two perpendicular flattened ellipsoids
       ellipsoid(acc, c, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [r * 0.45, r * 1.6, r * 0.45], ch.A, head, 2, 4);
       ellipsoid(acc, c, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [r * 1.6, r * 0.45, r * 0.45], ch.A, head, 2, 4);
     }

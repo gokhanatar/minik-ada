@@ -1,19 +1,19 @@
 import { Listeners, now, sOk, UNAVAILABLE, type ServiceResult, type Unsubscribe } from "./result";
 
 /**
- * Yetkiler (docs/46 §3.8, docs/42 §3.5, plan §7.5). Gerçek mağaza uygulaması
- * (`StoreEntitlements`: StoreKit 2 / Play Billing `Iap` arayüzünü sarar) ayrı işte yazılır;
- * burada yalnızca sözleşme, yerel önbellek arayüzü ve test/web için boş uygulama vardır.
- * Önbellek süresizdir (çevrimdışı oyuncu cezalandırılmaz); sonuç oyuna `wallet.syncEntitlements`
- * komutuyla girer, servis durumu doğrudan yazmaz.
+ * Entitlements (docs/46 §3.8, docs/42 §3.5, plan §7.5). The real store implementation
+ * (`StoreEntitlements`: wraps the StoreKit 2 / Play Billing `Iap` interface) is written as separate work;
+ * here there is only the contract, the local cache interface, and an empty implementation for tests/web.
+ * The cache never expires (offline players are not penalized); the result enters the game via the
+ * `wallet.syncEntitlements` command, and the service never writes state directly.
  */
 
 export interface Entitlement {
-  /** İçerik tanımındaki `Purchase` kaydı (iki mağazada aynı ürün kimliği). */
+  /** The `Purchase` record in the content definition (the same product ID on both stores). */
   productId: string;
   source: "store" | "server" | "club";
   state: "owned" | "pending" | "revoked";
-  /** Mağaza işlem kimliğinin özeti; ham kimlik tutulmaz (docs/47 PurchaseRecord). */
+  /** Digest of the store transaction ID; the raw ID is not kept (docs/47 PurchaseRecord). */
   txIdHash: string;
   at: number;
 }
@@ -22,23 +22,23 @@ export type PurchaseResult = { status: "purchased"; entitlement: Entitlement } |
 
 export interface EntitlementService {
   capabilities(): { store: boolean; restore: boolean };
-  /** Mağazadan yeniden okur; açılışı bloklamaz (docs/41 §3.1 kural 7). */
+  /** Re-reads from the store; does not block launch (docs/41 §3.1 rule 7). */
   load(): Promise<ServiceResult<Entitlement[]>>;
   purchase(productId: string): Promise<ServiceResult<PurchaseResult>>;
   restore(): Promise<ServiceResult<Entitlement[]>>;
-  /** Eşzamanlı: son bilinen yetkiler (yerel önbellek). */
+  /** Synchronous: last known entitlements (local cache). */
   cached(): readonly Entitlement[];
   onUpdate(listener: (list: readonly Entitlement[]) => void): Unsubscribe;
 }
 
-/** Yetki önbelleği (`minik/device/`, OS yedeğine girmez; MAC'li). Uygulaması platform tarafında. */
+/** Entitlement cache (`minik/device/`, excluded from the OS backup; MAC-protected). Implemented on the platform side. */
 export interface EntitlementCache {
   read(): Promise<ServiceResult<Entitlement[]>>;
   write(list: readonly Entitlement[]): Promise<ServiceResult<void>>;
   clear(): Promise<ServiceResult<void>>;
 }
 
-/** Mağazası olmayan ortam (test, başsız bot): ücretsiz içerik tam, satın alma yok. */
+/** Environment without a store (tests, headless bot): free content in full, no purchases. */
 export class NullEntitlementService implements EntitlementService {
   private readonly listeners = new Listeners<readonly Entitlement[]>();
 
@@ -62,7 +62,7 @@ export class NullEntitlementService implements EntitlementService {
   }
 }
 
-/** Bellek içi önbellek (testler ve web geliştirme). */
+/** In-memory cache (tests and web development). */
 export class MemoryEntitlementCache implements EntitlementCache {
   private list: Entitlement[] = [];
 

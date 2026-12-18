@@ -6,9 +6,9 @@
   import type { PanelProps } from "../registry";
   import { isSource, type FriendsSource, type FriendsView, type OnlineResult } from "./model";
 
-  // Arkadaş ekle (docs/29 §3.8): QR göster, kod (veya kamera) ile kullan, ebeveyn kodu; gelen
-  // istekler ebeveyn kapısı arkasında kabul edilir (kapıyı kaynak geçirir). QR 120 sn geçerlidir;
-  // süre rakamsız eriyen halkayla gösterilir (güvenlik süresi, oyun zamanlayıcısı değil).
+  // Add friend (docs/29 §3.8): show QR, use a code (or camera), parent code; incoming
+  // requests are accepted behind the parent gate (the source handles the gate). The QR is valid for 120 s;
+  // the time is shown as a shrinking ring without digits (a safety window, not a game timer).
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const source = untrack(() => (isSource<FriendsView>(args["source"]) ? (args["source"] as FriendsSource) : null));
@@ -30,7 +30,7 @@
   }
 
   const cell = 6;
-  // QR modülleri yol olarak tek parça çizilir (çok küçük SVG; erişilebilirlik için başlık ayrı).
+  // QR modules are drawn as a single path (a very small SVG; the title for accessibility is separate).
   const path = $derived.by(() => {
     const q = view?.qr;
     if (!q) return "";
@@ -80,7 +80,7 @@
     </div>
 
     {#if view.pending.length > 0}
-      <!-- Kabul/ret yalnızca Ebeveyn alanındadır (docs/29 §3.8): burada bekleyen isteklerin yalnızca göstergesi var. -->
+      <!-- Accept/decline is only in the Parent area (docs/29 §3.8): here there is only an indicator of pending requests. -->
       <ul class="list" data-pending>
         {#each view.pending as p (p.id)}
           <li class="row2" aria-label={m.t("ui.online.friends.pending.aria")} data-waiting>

@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import { MAT_CONTENT_ID, MATS, type Mat } from "./config";
 
 /**
- * Depodaki gerçek içerik paketinden (packages/content/defs) simülatörün kullandığı alanlar:
- * malzeme tavanları ve taban değerleri, dekorların boyut sınıfı, kopya maliyeti ve CP değeri.
- * İçerik derlenemezse simülatör durur (yanlış içerikle denge sayısı üretilmez).
+ * The fields the simulator uses from the real content pack in the repo (packages/content/defs):
+ * material caps and base values, decor size class, copy cost and CP value.
+ * If the content does not compile, the simulator stops (no balance numbers are produced from wrong content).
  */
 
 export interface ContentMaterial {
@@ -41,7 +41,7 @@ export interface ContentLevel {
   sikke: number;
   mats: Partial<Record<Mat, number>>;
   cp: number;
-  /** Seviye şartındaki araştırma düğümlerinin en küçük kademesi (0 = yok). */
+  /** Lowest tier among the research nodes in the level requirement (0 = none). */
   tier: number;
   gather: ContentGather[];
 }
@@ -73,9 +73,9 @@ export interface SimContent {
   buildings: ContentBuilding[];
   research: ContentResearch[];
   recipes: ContentRecipe[];
-  /** Doğal kaynak noktası taşıyan dekorlar (ağaç, kaya). */
+  /** Decor carrying natural resource nodes (tree, rock). */
   natural: { id: string; gather: ContentGather }[];
-  /** Başarımlar (docs/26 §3.6): kimlik ve kademe eşikleri. */
+  /** Achievements (docs/26 §3.6): ID and tier thresholds. */
   achievements: { id: string; tiers: number[] }[];
 }
 
@@ -89,7 +89,7 @@ function walkReq(r: Req | undefined, fn: (r: Req) => void): void {
 
 const SIZE: Record<string, 0 | 1 | 2> = { small: 0, medium: 1, large: 2 };
 
-/** `ECON_SIM_DEFS` ortam değişkeni, deneme için başka bir defs klasörü gösterir (varsayılan: depodaki paket). */
+/** The `ECON_SIM_DEFS` environment variable points to another defs folder for experiments (default: the pack in the repo). */
 export function defsDir(): string {
   if (process.env["ECON_SIM_DEFS"]) return process.env["ECON_SIM_DEFS"];
   const here = dirname(fileURLToPath(import.meta.url));
@@ -122,7 +122,7 @@ export function loadContent(dir = defsDir()): SimContent {
     return m ? { mat: m, slots: g.slots ?? 1, max: g.max, y: g.yield, regen: g.regen } : null;
   };
 
-  // Araştırma düğümleri (docs/65).
+  // Research nodes (docs/65).
   const research: ContentResearch[] = [];
   for (const id of db.withPrefix("research")) {
     const r = db.get<{ tier?: number; minAs?: number; cost?: { inspire?: number }; requires?: string[] }>(id);
@@ -130,7 +130,7 @@ export function loadContent(dir = defsDir()): SimContent {
   }
   const tierOf = new Map(research.map((r) => [r.id, r.tier]));
 
-  // Binalar (docs/10-11): seviye maliyeti, AS kapısı, araştırma şartı, CP, kaynak noktaları.
+  // Buildings (docs/10-11): level cost, AS gate, research requirement, CP, resource nodes.
   const buildings: ContentBuilding[] = [];
   for (const id of db.withPrefix("bld")) {
     const b = db.get<{ unlock?: Req; levels?: { level: number; cost?: { currencies?: { id: string; n: number }[]; materials?: { id: string; n: number }[] }; requires?: Req; cpValue?: number; gather?: { res: string; yield: number; max: number; regen: number; slots: number }[] }[] }>(id);
@@ -153,7 +153,7 @@ export function loadContent(dir = defsDir()): SimContent {
     buildings.push({ id, levels });
   }
 
-  // Tarifler: istasyonlu olanlar (docs/22).
+  // Recipes: those with a station (docs/22).
   const recipes: ContentRecipe[] = [];
   for (const id of db.withPrefix("rcp")) {
     const r = db.get<{ inputs?: { id: string; n: number }[]; station?: string; stationLevel?: number }>(id);
@@ -163,7 +163,7 @@ export function loadContent(dir = defsDir()): SimContent {
   const natural: { id: string; gather: ContentGather }[] = [];
   const decor: ContentDecor[] = [];
   for (const id of db.withPrefix("deco")) {
-    if (db.get<{ variantOf?: string }>(id)?.variantOf) continue; // seçenekler ailenin kökünü sayar
+    if (db.get<{ variantOf?: string }>(id)?.variantOf) continue; // options count the family root
     const d = db.get<{ sizeClass?: string; cpValue?: number; recipe?: string; category?: string; spatial?: { footprint?: { w: number; d: number } }; gather?: { res: string; yield: number; max: number; regen: number } }>(id);
     if (!d) continue;
     if (d.gather) {

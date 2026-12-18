@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Alçak sehpa: kalın yuvarlatılmış tabla, dört kısa konik ayak, altta ince raf.
+// Low coffee table: thick rounded top, four short tapered legs, thin shelf below.
 export default defineRecipe({
   id: "deco.table.low_coffee_table_01",
   kitVer: 1,

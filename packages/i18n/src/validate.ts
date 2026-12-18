@@ -4,9 +4,9 @@ import { isMessages, type Messages, type Notes } from "./pack";
 import { graphemeLength } from "./text";
 
 /**
- * Dil paketi doğrulayıcı (docs/45 §3.14). `error` derlemeyi kırar, `warn` uyarıdır.
- * Uygulanan kodlar: L01–L06, L08–L10, L15–L17. L07 (glif), L14 (ses), L18 (ikon bayrağı),
- * L19 (kelime listeleri) ilgili varlıklar geldiğinde eklenir.
+ * Locale pack validator (docs/45 §3.14). `error` breaks the build, `warn` is a warning.
+ * Implemented codes: L01–L06, L08–L10, L15–L17. L07 (glyphs), L14 (audio), L18 (icon flag),
+ * L19 (word lists) are added once the related assets arrive.
  */
 
 export type IssueCode = "L01" | "L02" | "L03" | "L04" | "L05" | "L06" | "L08" | "L09" | "L10" | "L15" | "L16" | "L17";
@@ -32,17 +32,17 @@ export interface ReferenceInput {
 }
 
 export interface ValidateOptions {
-  /** Yayın adayı: fazla anahtar (L02) hata olur. */
+  /** Release candidate: extra keys (L02) become errors. */
   release?: boolean;
-  /** İçerik tanımlarının ad anahtarları (L15). */
+  /** Name keys of the content definitions (L15). */
   requiredContentKeys?: readonly string[];
 }
 
-/** K19: emoji ve süs sembolü aralıkları (scripts/check-symbols.mjs ile aynı). */
+/** K19: emoji and ornamental symbol ranges (same as scripts/check-symbols.mjs). */
 const SYMBOLS = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{2500}-\u{27BF}\u{2900}-\u{297F}\u{2B00}-\u{2BFF}]/u;
 const VS16 = String.fromCharCode(0xfe0f);
 
-/** Yasak karakter: sembol aralığı, emoji varyant seçicisi, sekme/satır sonu dışı denetim karakteri. */
+/** Banned character: symbol range, emoji variation selector, control characters other than tab/newline. */
 export function hasForbiddenChar(s: string): boolean {
   if (SYMBOLS.test(s) || s.includes(VS16)) return true;
   for (let i = 0; i < s.length; i++) {
@@ -51,11 +51,11 @@ export function hasForbiddenChar(s: string): boolean {
   }
   return false;
 }
-/** `ui.icon.*` ikincil etiket hedefi (docs/45 §8). */
+/** Secondary label target of `ui.icon.*` (docs/45 §8). */
 export const ICON_LABEL_MAX = 14;
 
 function sample(name: string): string {
-  // Yer tutucu yerine konan örnek değer: 4 grafem (ör. bir sayı ya da kısa ad).
+  // Sample value substituted for a placeholder: 4 graphemes (e.g. a number or a short name).
   return name.length > 0 ? "0000" : "";
 }
 
@@ -70,7 +70,7 @@ export function validatePack(pack: PackInput, ref: ReferenceInput, opts: Validat
     issues.push(i);
   };
 
-  // L10: yapılandırma.
+  // L10: configuration.
   let config: LocaleConfig | null = null;
   const parsed = LocaleConfigSchema.safeParse(pack.config);
   if (!parsed.success) {
@@ -109,7 +109,7 @@ export function validatePack(pack: PackInput, ref: ReferenceInput, opts: Validat
         push("L03", "error", `ICU sözdizimi: ${p.error}`, k);
         continue;
       }
-      // L04: yer tutucu adı ve türü referansla aynı.
+      // L04: placeholder name and type match the reference.
       const refV = refMsgs[k];
       if (!isRef && refV !== undefined && refV !== "") {
         const rp = parseMessage(refV);
@@ -123,7 +123,7 @@ export function validatePack(pack: PackInput, ref: ReferenceInput, opts: Validat
         push("L05", "error", b.kind === "no_other" ? `{${b.arg}} için other dalı yok` : `{${b.arg}} için "${b.detail}" çoğul kategorisi eksik (${loc})`, k);
       }
       if (nestingDepth(p.ast) > 2) push("L05", "error", "plural/select en çok 2 düzey iç içe olabilir", k);
-      // L06: grafem cinsinden azami uzunluk (sahte uzun dilde genişleme payı kasıtlıdır).
+      // L06: maximum length in graphemes (the expansion margin in the long pseudo-locale is intentional).
       if (code !== "pseudo-long") {
         const note = ref.notes?.[k];
         const max = note?.maxLen ?? (k.startsWith("ui.icon.") ? ICON_LABEL_MAX : undefined);
@@ -132,18 +132,18 @@ export function validatePack(pack: PackInput, ref: ReferenceInput, opts: Validat
           if (len > max) push("L06", "error", `uzunluk ${len} > maxLen ${max}`, k);
         }
       }
-      // L17: boşluk ve tırnak.
+      // L17: whitespace and quotes.
       const lits = literals(p.ast);
       if (/^\s|\s$/.test(v) || lits.some((l) => / {2}/.test(l))) push("L17", "warn", "baştaki/sondaki ya da çift boşluk", k);
       if (lits.some((l) => l.includes('"'))) push("L17", "warn", "düz tırnak yerine yerel tırnak kullan", k);
-      // L16: çevrilmemiş olabilir.
+      // L16: may be untranslated.
       if (!isRef && !test && refV !== undefined && refV === v && !(ref.notes?.[k]?.doNotTranslate?.length)) {
         push("L16", "warn", "referansla aynı değer", k);
       }
     }
   }
 
-  // L09: çevirmen notu (yalnız referans pakette denetlenir; notlar referansa aittir).
+  // L09: translator note (checked only in the reference pack; notes belong to the reference).
   if (isRef && ref.notes) {
     for (const k of [...Object.keys(ref.ui), ...Object.keys(ref.content)]) {
       const n = ref.notes[k];
@@ -151,7 +151,7 @@ export function validatePack(pack: PackInput, ref: ReferenceInput, opts: Validat
     }
   }
 
-  // L15: her içerik tanımının ad anahtarı.
+  // L15: name key of every content definition.
   if (opts.requiredContentKeys && isMessages(pack.content)) {
     const content = pack.content;
     for (const k of opts.requiredContentKeys) if (!(k in content)) push("L15", "error", "içerik ad anahtarı yok", k);

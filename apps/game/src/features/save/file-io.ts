@@ -2,9 +2,9 @@ import { MINIK_EXT, MINIK_LIMITS, MINIK_MIME } from "@minik/core";
 import { NativeShare, type ShareImageInput } from "@minik/platform";
 
 /**
- * `.minik` dosyası giriş/çıkışı (docs/41 §3.4): yerelde sistem paylaşım sayfası (Dosyalar/Drive/
- * e-posta), web'de dosya paylaşımı destekleniyorsa paylaşım sayfası, yoksa indirme. Ağ isteği yok.
- * Ebeveyn kapısı panelde (`import_export`) geçilmiş olmalıdır.
+ * `.minik` file input/output (docs/41 §3.4): natively the system share sheet (Files/Drive/
+ * email); on the web the share sheet if file sharing is supported, otherwise a download. No network requests.
+ * The parent gate (`import_export`) must have been passed in the panel.
  */
 
 export type SaveOutcome = "shared" | "saved" | "cancelled" | "failed";
@@ -14,14 +14,14 @@ interface ShareNav {
   canShare?: (d: { files?: File[] }) => boolean;
 }
 
-// İndirme bağlantısı bir sonraki dışa aktarmada serbest bırakılır (zamanlayıcı yok).
+// The download link is released on the next export (no timers).
 let lastUrl: string | null = null;
 
 export async function saveMinikFile(bytes: Uint8Array, fileName: string, mime: string = MINIK_MIME): Promise<SaveOutcome> {
   const blob = new Blob([bytes as BlobPart], { type: mime });
   const native = new NativeShare();
   if (native.canShare("file")) {
-    // Yerel paylaşım eklentisi türden bağımsız dosya yazar; arayüz yalnızca görsel türü adlandırır.
+    // The native share plugin writes the file regardless of type; the interface only names the visual type.
     const r = await native.shareImage({ data: blob, mime: mime as ShareImageInput["mime"], fileName });
     if (r.ok) return r.value === "dismissed" ? "cancelled" : "shared";
   }
@@ -56,9 +56,9 @@ export async function saveMinikFile(bytes: Uint8Array, fileName: string, mime: s
 export type PickResult = { ok: true; bytes: Uint8Array } | { ok: false; reason: "cancelled" | "too_large" | "read_failed" };
 
 /**
- * Dosya seçici: dokunuş işleyicisinin içinden (eşzamanlı) çağrılmalıdır; tarayıcı ve WebView
- * seçiciyi yalnızca kullanıcı jestinde açar. İptal `cancel` olayıyla gelir; olay vermeyen eski
- * motorda yeni seçim ya da `cancelPick` (panel kapandı) bekleyeni iptal eder.
+ * File picker: must be called (synchronously) from within the tap handler; browsers and WebViews
+ * open the picker only on a user gesture. Cancellation arrives as a `cancel` event; on older engines that do not
+ * fire it, a new pick or `cancelPick` (panel closed) cancels the pending one.
  */
 let pending: ((r: PickResult) => void) | null = null;
 

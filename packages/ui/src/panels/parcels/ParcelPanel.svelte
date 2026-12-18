@@ -5,9 +5,9 @@
   import type { PanelProps } from "../registry";
   import { portOf, type ParcelCardView, type ParcelCostLine, type ParcelPort, type RewardView } from "../terrain/port";
 
-  // Parsel maliyet kartı (docs/09 §3.5): Sikke + malzeme resimleri (elde olan dolu, eksik soluk
-  // kontur), AS rozeti, şartlar tamamsa zıplayan onay. Sayaç, süre, gerçek para yok.
-  // `args.reward` ile aynı panel keşif ödülünü gösterir (docs/09 §3.8).
+  // Parcel cost card (docs/09 §3.5): Coins (Sikke) + material pictures (owned ones filled, missing ones a faded
+  // outline), AS badge, a bouncing confirm button when all requirements are met. No counter, timer or real money.
+  // With `args.reward`, the same panel shows the exploration reward (docs/09 §3.8).
   let { args, close }: PanelProps = $props();
   const m = useModel();
   const port = $derived(portOf<ParcelPort>(args));
@@ -58,7 +58,7 @@
     <ul class="cost">
       {#each v.cost as l (l.id)}
         <li class:have={enough(l)} class:miss={!enough(l)}>
-          <!-- Karşılanmış kalem bilgi satırıdır (basılacak bir şey yok): düğme değil, resim. Eksik kalem "nereden bulunur" düğmesidir. -->
+          <!-- A met item is an info row (nothing to press): a picture, not a button. A missing item is a "where to find it" button. -->
           <svelte:element
             this={enough(l) ? "div" : "button"}
             type={enough(l) ? undefined : "button"}

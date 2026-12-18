@@ -1,7 +1,7 @@
 import type { DataSummaryResponse } from "@minik/schema";
 import { Listeners, now, sOk, UNAVAILABLE, type ServiceResult, type Unsubscribe } from "./result";
 
-/** Hesap (docs/40 §3.2). 1.0: yalnızca yerel `playerId` + `deviceId`; bağlama yok (K0). */
+/** Account (docs/40 §3.2). 1.0: only a local `playerId` + `deviceId`; no linking (K0). */
 
 export type AccountState = "local_only" | "guest" | "linked" | "deletion_pending";
 export type LinkProvider = "apple" | "google" | "email_link";
@@ -27,11 +27,11 @@ export interface ConsentFeatures {
 export interface ConsentRecord {
   state: "none" | "pending" | "granted" | "revoked";
   features: ConsentFeatures;
-  /** Doğrulanabilir ebeveyn izni (VPC) oturumu: ebeveynin doğrulamayı tamamlayacağı bekleyen oturum varsa. */
+  /** Verifiable parental consent (VPC) session: if there is a pending session in which the parent will complete verification. */
   vpc?: { sessionId: string; expiresAt: number; url: string | null };
 }
 
-/** Onay talebi seçenekleri. `parentContact` yalnızca onay sağlayıcısına iletilir; hiçbir yerde saklanmaz. */
+/** Consent request options. `parentContact` is passed only to the consent provider; it is never stored anywhere. */
 export interface ConsentRequestOptions {
   parentContact?: string;
 }
@@ -39,30 +39,30 @@ export interface ConsentRequestOptions {
 export interface DeletionTicket {
   id: string;
   scope: "profile" | "account";
-  /** Yerel silme akışı uygulamada başlatıldı mı (docs/33 §3.12). */
+  /** Whether the local deletion flow was started in the app (docs/33 §3.12). */
   local: boolean;
-  /** Sunucu silmesinde kalıcı silmenin başlayacağı an (ms): bundan önce geri alınabilir (30 gün pencere). */
+  /** For a server deletion, the moment permanent deletion begins (ms): it can be undone before then (30-day window). */
   executeAfter?: number;
 }
 
-/** Bekleyen hesap silme (sunucu): pencere içinde `cancelDeletion(requestId)` ile geri alınır. */
+/** Pending account deletion (server): undone within the window via `cancelDeletion(requestId)`. */
 export interface DeletionStatus {
   state: "none" | "requested";
   requestId: string | null;
   executeAfter: number | null;
 }
 
-/** Sunucudaki verinin özeti (ebeveyn alanı "veriyi incele"); tel sözleşmesiyle aynı tür. */
+/** Summary of the data on the server (parent area "review data"); same type as the wire contract. */
 export type DataReview = DataSummaryResponse;
 
-/** Sunucudan indirilen veri paketi (zip): ebeveyn kapısı sonrası paylaşılır/kaydedilir. */
+/** Data package (zip) downloaded from the server: shared/saved after the parent gate. */
 export interface RemoteExport {
   fileName: string;
   bytes: Uint8Array;
 }
 
 export interface ExportTicket {
-  /** 1.0: `.minik` dışa aktarma akışı (docs/41 §3.4) başlatıldı. */
+  /** 1.0: the `.minik` export flow (docs/41 §3.4) was started. */
   kind: "local_file" | "remote";
 }
 
@@ -75,7 +75,7 @@ export interface AccountCapabilities {
 
 export interface AccountService {
   capabilities(): AccountCapabilities;
-  /** Eşzamanlı; her zaman çalışır (ACC-C01). */
+  /** Synchronous; always works (ACC-C01). */
   getLocalIdentity(): { playerId: string; deviceId: string };
   getState(): AccountState;
   linkWithParent(provider: LinkProvider): Promise<ServiceResult<LinkOutcome>>;
@@ -84,17 +84,17 @@ export interface AccountService {
   switchProfile(playerId: string): Promise<ServiceResult<void>>;
   getConsent(): Promise<ServiceResult<ConsentRecord>>;
   requestConsent(features: ConsentFeatures, opts?: ConsentRequestOptions): Promise<ServiceResult<ConsentRecord>>;
-  /** Verilmiş onayın kapsamlarını aç/kapa (ebeveyn alanı). Doğrulanmış kapsamın ötesi yeni `requestConsent` ister. */
+  /** Toggles the scopes of a granted consent (parent area). Going beyond the verified scope requires a new `requestConsent`. */
   updateConsentScopes(features: ConsentFeatures): Promise<ServiceResult<ConsentRecord>>;
   revokeConsent(): Promise<ServiceResult<void>>;
   requestDeletion(scope: "profile" | "account", immediate: boolean): Promise<ServiceResult<DeletionTicket>>;
   cancelDeletion(ticketId: string): Promise<ServiceResult<void>>;
   requestDataExport(): Promise<ServiceResult<ExportTicket>>;
-  /** Sunucudaki verinin özeti (uyum C-04). Yerel uygulama: `unavailable`. */
+  /** Summary of the data on the server (compliance C-04). Local implementation: `unavailable`. */
   reviewData(): Promise<ServiceResult<DataReview>>;
-  /** Sunucu veri paketini (zip) oluşturur ve indirir (uyum C-04). Yerel uygulama: `unavailable`. */
+  /** Builds and downloads the server data package (zip) (compliance C-04). Local implementation: `unavailable`. */
   exportRemoteData(): Promise<ServiceResult<RemoteExport>>;
-  /** Bekleyen hesap silme durumu (sunucu belgesinden). Yerel uygulama: her zaman `none`. */
+  /** Pending account deletion status (from the server document). Local implementation: always `none`. */
   getDeletionStatus(): Promise<ServiceResult<DeletionStatus>>;
   onChange(listener: (s: AccountState) => void): Unsubscribe;
 }
@@ -102,9 +102,9 @@ export interface AccountService {
 export interface LocalAccountDeps {
   playerId: string;
   deviceId: string;
-  /** "Verilerimi sil" yerel akışı (docs/33 §3.12); uygulama bağlar. */
+  /** Local "delete my data" flow (docs/33 §3.12); wired by the app. */
   onDeleteProfile?: () => void;
-  /** `.minik` dışa aktarma akışı (docs/41 §3.4); uygulama bağlar. */
+  /** `.minik` export flow (docs/41 §3.4); wired by the app. */
   onExport?: () => void;
 }
 

@@ -3,21 +3,21 @@ import { rigid, type Weight2 } from "./skeleton";
 import { vec, type RV3, type V3 } from "./math";
 
 /**
- * Karakter mesh biriktiricisi: konum, normal, palet rengi (ColorIx), iki kemik etkisi.
- * Bölüt yamaları (u, v) ızgarasında kare yürütme (marching squares) ile kesilir; kesim kenarı
- * alt katmana inen dudakla biter (docs/13 §3.3 kural 6).
+ * Character mesh accumulator: position, normal, palette color (ColorIx), two bone influences.
+ * Segment patches are cut on the (u, v) grid with marching squares; the cut edge ends in a lip
+ * that drops to the layer beneath (docs/13 §3.3 rule 6).
  */
 
 export interface FitSample {
-  /** Bölüt indeksi */
+  /** Segment index */
   readonly seg: number;
   readonly u: number;
   readonly v: number;
-  /** Bu köşenin ofseti (ab). */
+  /** Offset of this vertex (ab). */
   readonly d: number;
-  /** Altındaki en dış yüzeyin ofseti (ab). */
+  /** Offset of the outermost surface beneath it (ab). */
   readonly below: number;
-  /** Parça etiketi (rapor için). */
+  /** Part label (for reports). */
   readonly tag: string;
 }
 
@@ -56,7 +56,7 @@ export class MeshAcc {
     return [this.nrm[i * 3]!, this.nrm[i * 3 + 1]!, this.nrm[i * 3 + 2]!];
   }
 
-  /** Sarımı köşe normallerine göre seçer; alanı sıfır olan üçgeni atlar. */
+  /** Picks the winding from the vertex normals; skips zero-area triangles. */
   tri(a: number, b: number, c: number): void {
     if (a === b || b === c || a === c) return;
     const pa = this.p(a);
@@ -84,8 +84,8 @@ export class MeshAcc {
   }
 
   /**
-   * Alan ağırlıklı düzgün normaller; konumu çakışan köşeler (kutup, dikiş) birleştirilir.
-   * `from` ile yalnız belirli köşe aralığı yeniden hesaplanır.
+   * Area-weighted smooth normals; vertices at the same position (pole, seam) are merged.
+   * With `from`, only a given vertex range is recomputed.
    */
   smoothNormals(from = 0): void {
     const n = this.count;
@@ -126,31 +126,31 @@ export class MeshAcc {
   }
 }
 
-// ---------------------------------------------------------------- bölüt yaması
+// ---------------------------------------------------------------- segment patch
 
 export interface PatchSpec {
   readonly seg: SegDef;
   readonly rows: readonly number[];
   readonly cols: number;
-  /** Kapsama alanı (ab; >= 0 içeride). */
+  /** Coverage field (ab; >= 0 inside). */
   readonly field: (u: number, v: number, p: V3) => number;
   /** Adresteki ofset (ab). */
   readonly offset: (u: number, v: number) => number;
-  /** Verilirse kesim kenarına bu ofsete inen dudak eklenir. */
+  /** If given, a lip dropping to this offset is added on the cut edge. */
   readonly lip?: (u: number, v: number) => number;
-  /** Dudak yalnız bu yüklemin doğru olduğu kenar noktalarında (renk sınırında dudak olmaz). */
+  /** Lip only at edge points where this predicate holds (no lip at a color boundary). */
   readonly lipAt?: (u: number, v: number, p: V3) => boolean;
   readonly color: (u: number, v: number, p: V3) => number;
-  /** Atlanacak hücre (maskeleme). */
+  /** Cell to skip (masking). */
   readonly skipCell?: (r: number, c: number) => boolean;
-  /** Uyum testi örnekleri: altındaki yüzeyin ofseti. */
+  /** Fit-test samples: offset of the surface beneath. */
   readonly below?: (u: number, v: number) => number;
   readonly tag: string;
   readonly weight?: (u: number, v: number, p: V3) => Weight2;
 }
 
 export interface PatchResult {
-  /** Çokgen üreten hücreler (r * cols + c). */
+  /** Cells that produce polygons (r * cols + c). */
   readonly cells: Set<number>;
   readonly vertexCount: number;
 }
@@ -161,7 +161,7 @@ interface Node {
   f: number;
 }
 
-/** Kare yürütme ile bölüt üzerinde kapsama yaması. Köşeler ve kenar noktaları paylaşılır (su geçirmez). */
+/** Coverage patch on a segment via marching squares. Vertices and edge points are shared (watertight). */
 export function buildPatch(spec: PatchSpec, acc: MeshAcc): PatchResult {
   const { seg: s, rows, cols } = spec;
   const R = rows.length;
@@ -233,7 +233,7 @@ export function buildPatch(spec: PatchSpec, acc: MeshAcc): PatchResult {
         const vc = (node(r, c).v + node(r, c + 1).v) / 2;
         const fc = spec.field(uc, vc % 1, s.point(uc, vc % 1));
         if (fc < 0) {
-          // iki ayrı köşe parçası
+          // two separate corner pieces
           for (const k of [0, 1, 2, 3]) if (ins[k]) polys.push([corner(k), edge(k), edge((k + 3) % 4)]);
         }
       }
@@ -271,7 +271,7 @@ export function buildPatch(spec: PatchSpec, acc: MeshAcc): PatchResult {
       const tb = emit(b.key, b.u, b.v, spec.offset(b.u, ((b.v % 1) + 1) % 1), spec.tag, false);
       const la = emit(a.key, a.u, a.v, spec.lip(a.u, ((a.v % 1) + 1) % 1), spec.tag + ":lip", true);
       const lb = emit(b.key, b.u, b.v, spec.lip(b.u, ((b.v % 1) + 1) % 1), spec.tag + ":lip", true);
-      // dudak normali yüzeye teğet olsun diye dış yüzün normali sonradan yumuşatılır
+      // the outer face normal is smoothed afterward so the lip normal stays tangent to the surface
       acc.quad(ta, tb, lb, la);
     }
   }
@@ -289,7 +289,7 @@ function segIndexOf(s: SegDef): number {
 
 // ---------------------------------------------------------------- serbest geometri
 
-/** Elipsoit: merkez, üç eksen (birim) ve yarıçaplar. */
+/** Ellipsoid: center, three axes (unit) and radii. */
 export function ellipsoid(
   acc: MeshAcc,
   c: RV3,
@@ -321,8 +321,8 @@ export function ellipsoid(
 }
 
 /**
- * Tüp süpürme: yol boyunca dairesel ya da yuvarlatılmış kesit; dönme-en-aza-indiren çerçeve.
- * `radius` nokta başına yarıçap; `caps` uçları yarım küre benzeri kapatır.
+ * Tube sweep: circular or rounded cross-section along a path; rotation-minimizing frame.
+ * `radius` is the per-point radius; `caps` closes the ends with hemisphere-like caps.
  */
 export function tube(
   acc: MeshAcc,
@@ -378,7 +378,7 @@ export function tube(
   }
 }
 
-/** Kapalı düz çokgen levha (iki yüz + kenar), `normal` yönünde kalınlık. Çokgen dışbükey varsayılır. */
+/** Closed flat polygon plate (two faces + rim), thickness along `normal`. The polygon is assumed convex. */
 export function slab(acc: MeshAcc, outline: readonly RV3[], normal: RV3, thick: number, color: number, w: Weight2): void {
   const n = outline.length;
   const top = outline.map((p) => acc.add(vec.madd(p, normal, thick / 2), normal, color, w));

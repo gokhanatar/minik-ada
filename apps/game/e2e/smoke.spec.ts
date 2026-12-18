@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openGame, placeAndUndo, sel, watch, type MinikHandle } from "./helpers/game";
 import { snap } from "./helpers/screenshot";
 
-/** Duman testi (docs/66 İP-17 madde 1): oyun açılır, ada çizilir, konsolda 0 hata, dekor yerleştir/geri al. */
+/** Smoke test (docs/66 İP-17 item 1): the game opens, the island renders, 0 console errors, place/undo decor. */
 
 async function renderInfo(page: Page) {
   return page.evaluate(() => {
@@ -39,7 +39,7 @@ test.describe("duman @duman", () => {
       const page = await ctx.newPage();
       const s = watch(page, baseURL);
       await openGame(page);
-      // Yatay kaydırma yok; alt çubuk görünüm içinde; dokunma hedefleri en az 48 px (docs/19 §3.9).
+      // No horizontal scrolling; the bottom bar is within the viewport; touch targets at least 48 px (docs/19 §3.9).
       const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
       expect(m.sw).toBeLessThanOrEqual(m.iw);
       const nav = await page.locator(sel.nav).boundingBox();

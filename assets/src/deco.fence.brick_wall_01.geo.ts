@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Alçak tuğla duvar parçası (1 kenar): kiremit gövde, ortada açık tonlu tuğla kuşağı, üstte taş harpuşta.
+// Low brick wall section (1 edge): terracotta body, lighter brick band in the middle, stone coping on top.
 export default defineRecipe({
   id: "deco.fence.brick_wall_01",
   kitVer: 1,

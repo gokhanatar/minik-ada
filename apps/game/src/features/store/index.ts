@@ -4,9 +4,9 @@ import { STORE_ACTION_EVENT, STORE_PANEL_ID, STORE_VIEW_EVENT, type StoreAction 
 import { StoreFlow } from "./flow";
 
 /**
- * Mağaza ekranı (docs/66 İP-03). Panel `store` ebeveyn alanından açılır (İP-02); HUD'da mağaza
- * düğmesi yoktur (docs/25 §3.10-7). Görünüm `store.view`, panel eylemleri `store.action` özel
- * olaylarıyla taşınır. Geliştirici derlemesinde FakeIap hata enjeksiyonu panelde açılır.
+ * Store screen (docs/66 İP-03). The `store` panel opens from the parent area (İP-02); there is no store
+ * button in the HUD (docs/25 §3.10-7). The view travels via the `store.view` custom event, panel actions via
+ * `store.action`. In the developer build, FakeIap error injection is available in the panel.
  */
 
 let off: Array<() => void> = [];
@@ -15,7 +15,7 @@ registerFeature({
   id: "store",
   mount(ctx) {
     const ent = ctx.services.entitlements;
-    // Mağaza örneği StoreEntitlements'in içindedir; yalnızca geliştirici kipinde sahte mağazaya erişilir.
+    // The store instance lives inside StoreEntitlements; the fake store is reachable only in developer mode.
     const iap = (ent as unknown as { iap?: Iap }).iap;
     const fake = (ctx.dev || ctx.params.get("iapdev") === "1") && iap instanceof FakeIap ? iap : null;
     const flow = new StoreFlow({
@@ -40,7 +40,7 @@ registerFeature({
         else if (e.type === "custom" && e.name === STORE_ACTION_EVENT) {
           const a = e.data as unknown as StoreAction;
           if (a.kind === "open_parent") {
-            // Sınırı değiştirme yolu ebeveyn alanındadır (kapı arkasında; docs/25 §3.9-2).
+            // The way to change the limit is in the parent area (behind the gate; docs/25 §3.9-2).
             ctx.ui.close(STORE_PANEL_ID);
             ctx.ui.open("parent", { focus: "spend_limit" });
           } else run(flow.act(a));

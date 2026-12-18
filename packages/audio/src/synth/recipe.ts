@@ -1,29 +1,29 @@
 /**
- * Ses reçetesi: WebAudio düğümlerine çevrilecek saf veri (docs/34 §3.12 reçete aileleri).
- * Reçeteyi üretmek deterministiktir ve tarayıcı gerektirmez; çalmak `render.ts`'in işidir.
+ * Sound recipe: pure data to be turned into WebAudio nodes (docs/34 §3.12 recipe families).
+ * Producing a recipe is deterministic and needs no browser; playing it is `render.ts`'s job.
  */
 
 export type Wave = "sine" | "triangle" | "square" | "sawtooth";
 export type NoiseColor = "white" | "pink" | "brown";
 
 export interface Env {
-  /** Saldırı (sn). Ani ses yok: en az 3 ms (docs/34 §3.10). */
+  /** Attack (s). No abrupt sounds: at least 3 ms (docs/34 §3.10). */
   a: number;
-  /** Tepede bekleme (sn). */
+  /** Hold at peak (s). */
   h?: number;
-  /** Tepeden sessizliğe (-60 dB) üstel sönüm (sn). */
+  /** Exponential decay from peak to silence (-60 dB) (s). */
   d: number;
-  /** Tepe kazancı 0..1. */
+  /** Peak gain 0..1. */
   peak: number;
 }
 
 export interface FilterSpec {
   type: "lowpass" | "highpass" | "bandpass" | "peaking";
   freq: number;
-  /** Süzgeç frekansının zarf boyunca gideceği hedef (pluck, hışırtı). */
+  /** Target the filter frequency moves to over the envelope (pluck, rustle). */
   to?: number;
   q: number;
-  /** Yalnız `peaking` için dB. */
+  /** dB, for `peaking` only. */
   gainDb?: number;
 }
 
@@ -31,14 +31,14 @@ export interface ToneLayer {
   kind: "tone";
   wave: Wave;
   freq: number;
-  /** Perde süzülmesi hedefi (Hz). */
+  /** Pitch glide target (Hz). */
   to?: number;
-  /** Süzülme süresi (sn); yoksa zarfın tamamı. */
+  /** Glide duration (s); if absent, the whole envelope. */
   glide?: number;
   start: number;
   env: Env;
   filter?: FilterSpec;
-  /** FM: modülatör freq*ratio, sapma freq*index, `decay` sn'de söner (çan, kalimba, metal). */
+  /** FM: modulator freq*ratio, deviation freq*index, decays over `decay` s (bell, kalimba, metal). */
   fm?: { ratio: number; index: number; decay: number };
   vibrato?: { rate: number; cents: number };
 }
@@ -55,14 +55,14 @@ export type Layer = ToneLayer | NoiseLayer;
 
 export interface Recipe {
   layers: Layer[];
-  /** Genel kazanç (doğrusal). */
+  /** Overall gain (linear). */
   gain: number;
 }
 
 export const MIN_ATTACK = 0.003;
-/** Efekt tepe sınırı -6 dBFS (docs/34 §3.10). */
+/** Effect peak limit -6 dBFS (docs/34 §3.10). */
 export const PEAK_MAX = 0.5;
-/** Tiz sınırı (docs/34 §3.10). */
+/** Treble limit (docs/34 §3.10). */
 export const TREBLE_MAX = 9000;
 
 export const EMPTY: Recipe = { layers: [], gain: 1 };
@@ -83,7 +83,7 @@ export function recipeDuration(r: Recipe): number {
 
 const LN_SILENCE = Math.log(0.001);
 
-/** Zarfın t anındaki göreli değeri (0..1). */
+/** Relative value of the envelope at time t (0..1). */
 export function envAt(e: Env, t: number): number {
   if (t < 0) return 0;
   if (t < e.a) return t / e.a;
@@ -95,8 +95,8 @@ export function envAt(e: Env, t: number): number {
 }
 
 /**
- * Tepe tahmini: her katmanın tepe anında üst üste binen katmanların toplamı.
- * Faz iptali yok sayılır (kötümser), bu yüzden sınırın altında kalan reçete kırpılmaz.
+ * Peak estimate: the sum of the overlapping layers at each layer's peak time.
+ * Phase cancellation is ignored (pessimistic), so a recipe that stays below the limit is never clipped.
  */
 export function recipePeak(r: Recipe): number {
   let peak = 0;
@@ -113,7 +113,7 @@ export function scaleGain(r: Recipe, k: number): Recipe {
   return { layers: r.layers, gain: r.gain * k };
 }
 
-/** Tepe `max`ı aşıyorsa genel kazancı indir. */
+/** Lowers the overall gain if the peak exceeds `max`. */
 export function normalizePeak(r: Recipe, max = PEAK_MAX): Recipe {
   const p = recipePeak(r);
   return p > max ? scaleGain(r, max / p) : r;
@@ -135,7 +135,7 @@ function transposeFilter(f: FilterSpec, ratio: number): FilterSpec {
   return out;
 }
 
-/** Perde kaydırma (yarım ton). Süzgeçler de birlikte kayar ki tını korunsun. */
+/** Pitch shift (semitones). Filters shift along so the timbre is preserved. */
 export function transposeLayers(layers: readonly Layer[], semitones: number): Layer[] {
   if (semitones === 0) return [...layers];
   const k = Math.pow(2, semitones / 12);
@@ -152,7 +152,7 @@ export function transpose(r: Recipe, semitones: number): Recipe {
   return { layers: transposeLayers(r.layers, semitones), gain: r.gain };
 }
 
-/** Güvenlik kuralları: en az 3 ms saldırı, süzgeç ve perde tiz sınırının altında. */
+/** Safety rules: at least 3 ms attack; filters and pitch below the treble limit. */
 export function sanitize(r: Recipe): Recipe {
   return {
     gain: r.gain,
@@ -167,7 +167,7 @@ export function sanitize(r: Recipe): Recipe {
   };
 }
 
-/** Katmanların ağırlıklı ortalama frekansı (tını "parlaklığı" kaba ölçüsü; testler için). */
+/** Weighted average frequency of the layers (rough measure of timbre "brightness"; for tests). */
 export function centroid(r: Recipe): number {
   let w = 0;
   let s = 0;
@@ -180,7 +180,7 @@ export function centroid(r: Recipe): number {
   return w > 0 ? Math.pow(2, s / w) : 0;
 }
 
-/** Ağırlıklı perde yönü: >0 yükselen, <0 alçalan (yarım ton). */
+/** Weighted pitch direction: >0 rising, <0 falling (semitones). */
 export function pitchMotion(r: Recipe): number {
   let w = 0;
   let s = 0;
@@ -195,7 +195,7 @@ export function pitchMotion(r: Recipe): number {
   return w > 0 ? s / w : 0;
 }
 
-/** Karşılaştırma için kararlı özet. */
+/** Stable digest for comparison. */
 export function signature(r: Recipe): string {
   const q = (x: number): number => Math.round(x * 1000) / 1000;
   return JSON.stringify(r, (_k, v: unknown) => (typeof v === "number" ? q(v) : v));

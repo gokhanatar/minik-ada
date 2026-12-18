@@ -9,9 +9,9 @@
   import { actionGlyph, firstMissing, upgradeBlocked, upgradeCmd, type BuildingSource, type BuildingView, type Gate, type NeedLine, type SubView } from "./model";
   import type { UiCommand } from "../../types";
 
-  // Yükseltme önizlemesi (docs/11 §3.5-3.6): yeni silüet hayalet olarak binanın üstünde (dünya
-  // tarafı), altta kart: yeni eylem ikonları, kapasite çubuğu, resimli maliyet, eksik şartlar.
-  // L4'te önce uzmanlaşma seçimi. Onay anında uygulanır; ardından kutudan açılma animasyonu.
+  // Upgrade preview (docs/11 §3.5-3.6): the new silhouette as a ghost over the building (world side), and below it a
+  // card: new action icons, capacity bar, pictured cost, missing requirements.
+  // At L4, the specialty choice comes first. Confirmation applies immediately; then the unboxing animation.
   interface Props {
     view: BuildingView;
     source: BuildingSource;
@@ -30,7 +30,7 @@
   let done = $state<{ actions: string[]; level: number } | null>(null);
   let shake = $state(0);
 
-  // Önizleme: seviye ya da uzmanlık adayı değişince hayalet yenilenir.
+  // Preview: the ghost refreshes when the level or specialty candidate changes.
   $effect(() => {
     const s = spec;
     if (phase === "preview" && to > 0) untrack(() => source.previewUpgrade(s));
@@ -56,7 +56,7 @@
     if (!u) return;
     if (blocked) {
       shake++;
-      // Eksik maliyete dokunmak kaynağa götürür; düğme yine de eksikleri öne çıkarır.
+      // Tapping a missing cost leads to its source; the button still highlights what is missing.
       const miss = firstMissing(u.cost);
       if (blocked === "cost" && miss) missCost(miss);
       return;
@@ -401,7 +401,7 @@
       transform: translateX(6px);
     }
   }
-  /* Kutuya katlan, salla, aç. */
+  /* Fold into the box, shake, open. */
   @keyframes bld-box {
     0% {
       transform: scale(1);

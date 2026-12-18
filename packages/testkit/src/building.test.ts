@@ -3,7 +3,7 @@ import type { ContentDb } from "@minik/content";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
-/** Binalar (docs/10, docs/11): kur, yükselt, araştırma kapısı, uzmanlaşma, kaplama. */
+/** Buildings (docs/10, docs/11): build, upgrade, research gate, specialization, skins. */
 
 let content: ContentDb;
 beforeAll(() => {
@@ -24,7 +24,7 @@ const grant = (s: Store, id: string, n: number) => {
   if (!r.ok) throw new Error(r.code);
 };
 let synthetic = 100_000;
-/** Testte AS'ye ulaşmak için CP (yerleştirme/keşif yerine). */
+/** CP to reach an AS in tests (instead of placement/discovery). */
 const reachAs = (s: Store, as: number) => {
   const need = AS_THRESHOLDS[as]! - s.getRoot().islands[0]!.cp;
   if (need > 0) s.dispatch({ type: "progression.markUnique", payload: { defIx: synthetic++, cp: need } }, "debug");
@@ -50,7 +50,7 @@ describe("bina kurma", () => {
     expect(root.idTable[obj[1]]).toBe(HOUSE);
     expect(state(s, HOUSE)).toEqual({ objectUid: obj[0], defIx: obj[1], level: 1 });
     expect(root.islands[0]!.cp).toBe(85);
-    expect(root.undo).toHaveLength(0); // kurma geri alınmaz (docs/46 §3.3)
+    expect(root.undo).toHaveLength(0); // building cannot be undone (docs/46 §3.3)
     expect(root.inventory.effort?.total).toBe(5);
     const again = build(s, HOUSE, 80, 80);
     expect(again.ok === false && again.code).toBe("already_built");
@@ -95,7 +95,7 @@ describe("bina yükseltme", () => {
     grant(s, STONE, 6);
     const early = upgrade(s, HOUSE, 1);
     expect(early.ok === false && early.code).toBe("locked"); // AS 1 < 2
-    expect(build(s, GARDEN, -80, 0).ok).toBe(true); // 85 + 85 = 170 CP < 174 (AS 2 eşiği)
+    expect(build(s, GARDEN, -80, 0).ok).toBe(true); // 85 + 85 = 170 CP < 174 (AS 2 threshold)
     expect(s.getRoot().islands[0]!.level).toBe(1);
     reachAs(s, 2);
     expect(s.getRoot().islands[0]!.cp).toBe(AS_THRESHOLDS[2]);
@@ -109,7 +109,7 @@ describe("bina yükseltme", () => {
     expect(economyBalance(root, STONE)).toBe(0);
     expect(root.islands[0]!.cp).toBe(AS_THRESHOLDS[2]! + 100);
     expect(root.islands[0]!.level).toBe(2);
-    expect(root.undo).toHaveLength(undoLen); // yükseltme geri al yığınına girmez
+    expect(root.undo).toHaveLength(undoLen); // an upgrade does not go onto the undo stack
     const twice = upgrade(s, HOUSE, 1);
     expect(twice.ok === false && twice.code).toBe("level_mismatch");
   });
@@ -122,12 +122,12 @@ describe("bina yükseltme", () => {
     expect(upgrade(s, HOUSE, 1).ok).toBe(true);
     const gated = upgrade(s, HOUSE, 2);
     expect(gated.ok === false && gated.code).toBe("locked");
-    // Kütüphane L2 -> kademe II; Yaşam dalında I ve II.
+    // Library L2 -> tier II; I and II in the Life branch.
     expect(build(s, LIBRARY, 0, -80).ok).toBe(true);
     expect(upgrade(s, LIBRARY, 1).ok).toBe(true);
     grant(s, ILHAM, 60);
     expect(s.dispatch({ type: "research.unlock", payload: { id: "research.yasam.bulusma_01" } }).ok).toBe(true);
-    expect(upgrade(s, HOUSE, 2).ok === false).toBe(true); // kademe I yetmez
+    expect(upgrade(s, HOUSE, 2).ok === false).toBe(true); // tier I is not enough
     expect(s.dispatch({ type: "research.unlock", payload: { id: "research.yasam.istek_01" } }).ok).toBe(true);
     const plank = economyBalance(s.getRoot(), PLANK);
     expect(upgrade(s, HOUSE, 2).ok).toBe(true);
@@ -166,7 +166,7 @@ describe("bina yükseltme", () => {
   });
 
   it("seviye uzayı yerleşimi etkileyecek biçimde değişirse yükseltmede yeniden doğrulanır", () => {
-    // L2 çarpışması L1'in iki katı genişlikte olan sahte içerik görünümü.
+    // Fake content view where the L2 collision is twice as wide as L1.
     const def = content.get<{ levels: { spatial: { collision: { min: number[]; size: number[] }[] } }[] }>(HOUSE)!;
     const wide = structuredClone(def);
     wide.levels[1]!.spatial.collision = [{ min: [-63, 0, -31], size: [126, 48, 62] }];
@@ -198,7 +198,7 @@ describe("dış kaplama", () => {
     const unknown = s.dispatch({ type: "building.setSkin", payload: { id: HOUSE, skin: "item.skin.stone_01" } });
     expect(unknown.ok === false && unknown.code).toBe("unknown_skin");
     const locked = s.dispatch({ type: "building.setSkin", payload: { id: HOUSE, skin: "item.skin.wood_01" } });
-    expect(locked.ok === false && locked.code).toBe("locked"); // Usta Kulübesi L2 gerekir
+    expect(locked.ok === false && locked.code).toBe("locked"); // requires Master's Hut L2
     skinned.levels[0]!.unlocks.push({ kind: "action", key: "skin_apply" });
     expect(s.dispatch({ type: "building.setSkin", payload: { id: HOUSE, skin: "item.skin.wood_01" } }).ok).toBe(true);
     const st = state(s, HOUSE)!;

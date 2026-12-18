@@ -1,7 +1,7 @@
 /**
- * Araç piktogramları (24x24, çizgi tabanlı; prosedürel, yazı/emoji/ok sembolü yok, K14). Her kimlik
- * SVG iç işaretlemesidir; renk `currentColor`dan gelir. Yalnızca bu dosyadaki sabit dizeler
- * `{@html}` ile basılır (kullanıcı verisi karışmaz).
+ * Tool pictograms (24x24, stroke-based; procedural, no text/emoji/arrow symbols, K14). Each ID is inner SVG
+ * markup; the color comes from `currentColor`. Only the constant strings in this file are emitted via
+ * `{@html}` (no user data mixed in).
  */
 
 const L = (d: string, extra = "") => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
@@ -11,7 +11,7 @@ const C = (x: number, y: number, r: number, filled = true) => `<circle cx="${x}"
 const DASH = 'stroke-dasharray="3 3"';
 
 export const GLYPHS: Readonly<Record<string, string>> = {
-  // Araç çubuğu
+  // Toolbar
   move: L("M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"),
   rotate: L("M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"),
   "rotate-l": L("M4 12a8 8 0 1 0 3-6.2M4 4v5h5"),
@@ -39,7 +39,7 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   sym: L("M12 3v18", DASH) + C(6, 12, 2.5) + C(18, 12, 2.5) + L("M6 7l-3 5M18 7l3 5"),
   cut: L("M4 10l8-4 8 4-8 4z") + L("M4 10v8l8 4 8-4v-8"),
   modules: R(3, 3, 18, 18, 4) + R(8, 8, 8, 8, 2),
-  // Genel
+  // General
   plus: L("M12 5v14M5 12h14"),
   minus: L("M5 12h14"),
   check: L("M5 13l4 4 10-10"),
@@ -59,16 +59,16 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   eraser: L("M5 15l9-9 6 6-8 8H8zM9 11l6 6"),
   fill: L("M5 13l7-8 7 8-6 6zM19 17c1 2 1 3 0 4"),
   stamp: L("M9 3h6v6a3 3 0 0 0 3 3v3H6v-3a3 3 0 0 0 3-3zM5 19h14v2H5z"),
-  // Kademe anahtarı
+  // Tier switch
   "tier-easy": F("M8 8h8v8H8z", 'stroke-linejoin="round"'),
   "tier-free": F("M4 13h7v7H4zM13 13h7v7h-7zM8.5 4h7v7h-7z"),
   "tier-master": L("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"),
-  // Simetri (Resim Tahtası)
+  // Symmetry (Drawing Board)
   "sym-0": R(5, 5, 14, 14, 3),
   "sym-1": R(5, 5, 14, 14, 3) + L("M12 3v18", DASH),
   "sym-2": R(5, 5, 14, 14, 3) + L("M3 12h18", DASH),
   "sym-3": R(5, 5, 14, 14, 3) + L("M12 3v18M3 12h18", DASH),
-  // Tutamaç türleri
+  // Handle types
   length: L("M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"),
   width: L("M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"),
   height: R(8, 10, 8, 11, 2) + L("M12 3v4M9 5l3-3 3 3"),
@@ -83,13 +83,13 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   arc: L("M4 18a10 10 0 0 1 16 0") + C(4, 18, 1.6) + C(20, 18, 1.6),
   thick: L("M4 9h16M4 15h16"),
   count: C(6, 12, 2.4) + C(12, 12, 2.4) + C(18, 12, 2.4),
-  // Ölçek eksenleri
+  // Scale axes
   "axis-all": R(5, 5, 14, 14, 3),
   "axis-x": R(3, 9, 18, 6, 2),
   "axis-y": R(9, 3, 6, 18, 2),
   "axis-z": L("M7 17l10-10M7 17h8M17 7v8"),
   "axis-ox": L("M4 12h16M16 8l4 4-4 4"),
-  // Damga şekilleri
+  // Stamp shapes
   "st-0": C(12, 12, 8, false),
   "st-1": R(5, 5, 14, 14, 1),
   "st-2": L("M12 3l9 9-9 9-9-9z"),
@@ -102,7 +102,7 @@ export const GLYPHS: Readonly<Record<string, string>> = {
 
 export const GLYPH_IDS: readonly string[] = Object.keys(GLYPHS);
 
-/** Açı pastası: `deg` derecelik dilim (yaw adımını yazısız gösterir). */
+/** Angle pie: a slice of `deg` degrees (shows the yaw step without text). */
 export function piePath(deg: number): string {
   const a = Math.max(1, Math.min(359, deg));
   const rad = (a * Math.PI) / 180;

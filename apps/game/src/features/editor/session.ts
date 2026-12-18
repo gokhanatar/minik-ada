@@ -4,16 +4,16 @@ import type { Creation, CreationPartTuple } from "@minik/schema";
 import * as E from "@minik/ui/editor";
 
 /**
- * Kolay Yapı oturumu (docs/14 §3.3, §3.15, §3.20, docs/15 §3.10): saf mantık, Babylon yok.
- * Her düzenleme çekirdek komuttur (`creation.*`, editör geri al yığını); burada yalnızca niyetten
- * komuta çeviri vardır: soket mıknatısı (`snapPart`, Kolay kademe), "dokun-ekle", yere indirme,
- * bütçe, destek ve Bitir. "Yanlış" yapılamaz: reddedilen eylem sessizce eski hâle döner
- * (`nudge` artar, panel kısa sallanma oynatır), hata metni yoktur.
+ * Easy Build session (docs/14 §3.3, §3.15, §3.20, docs/15 §3.10): pure logic, no Babylon.
+ * Every edit is a core command (`creation.*`, editor undo stack); here there is only translation from intent
+ * to command: socket magnet (`snapPart`, Easy tier), "tap-to-add", drop-to-ground,
+ * budget, support and Finish. Nothing can be done "wrong": a rejected action silently reverts
+ * (`nudge` increments, the panel plays a short shake), and there is no error text.
  */
 
 type Vec3 = [number, number, number];
 
-/** Kolay Yapı'nın hazır boyları (docs/14 §3.22 "K" sütunu; malzemeli tabela/bayrak yerine bedelsiz balon). */
+/** Easy Build's preset sizes (docs/14 §3.22 column "K"; a free balloon instead of the material-cost sign/flag). */
 const KOLAY: readonly { key: string; ref: string; scale?: Vec3 }[] = [
   { key: "block", ref: "part.prim.block_01" },
   { key: "longblock", ref: "part.prim.block_01", scale: [8, 4, 4] },
@@ -37,7 +37,7 @@ export interface ShelfEntry extends E.ShelfItem {
   scale: Vec3;
 }
 
-/** Bedelsiz (`free`) olmayan veya içerikte bulunmayan boy rafa girmez: Kolay Yapı'da malzeme sorusu yoktur. */
+/** A size that is not free (`free`) or not present in content does not enter the shelf: Easy Build has no material question. */
 export function kolayShelf(content: Pick<ContentDb, "get">): ShelfEntry[] {
   const out: ShelfEntry[] = [];
   for (const k of KOLAY) {
@@ -48,7 +48,7 @@ export function kolayShelf(content: Pick<ContentDb, "get">): ShelfEntry[] {
   return out;
 }
 
-/** Atölye seviyesine göre parça bütçesi (`capacity["creation.maxParts"]`, docs/14 §3.15); bina yoksa 40. */
+/** Part budget by Workshop level (`capacity["creation.maxParts"]`, docs/14 §3.15); 40 if there is no building. */
 export function workshopMaxParts(content: Pick<ContentDb, "get">, level: number): number {
   const def = content.get<{ levels?: { capacity?: Record<string, number> }[] }>("bld.home.workshop_01");
   const lv = def?.levels;
@@ -57,11 +57,11 @@ export function workshopMaxParts(content: Pick<ContentDb, "get">, level: number)
   return typeof n === "number" && n > 0 ? n : 40;
 }
 
-/** Yakalama yarıçapı (U): Kolay Yapı'da 28 dp ~ 1.5 hücre; çekirdek geniş faz kapısı 48 U. */
+/** Capture radius (U): in Easy Build 28 dp ~ 1.5 cells; core broad-phase gate 48 U. */
 export const SOCKET_RADIUS = 24;
 const CELL = 16;
 
-/** Ekran ışınının bulduğu nokta: zemin, parçanın üst yüzü veya yan yüzü (U, normal tamsayı). */
+/** The point the screen ray hits: the ground, a part's top face or a side face (U, integer normal). */
 export interface Hit {
   point: Vec3;
   normal: Vec3;
@@ -76,11 +76,11 @@ export interface Preview {
 export interface SessionDeps {
   store: Store;
   content: ContentDb;
-  /** Yeni taslak için bütçe (Atölye seviyesi). */
+  /** Budget for a new draft (Workshop level). */
   maxParts: number;
-  /** "free": Serbest Atölye'den açıldı; Bitir CP/EP vermez (docs/24 §3.2 kural 7). Varsayılan "island". */
+  /** "free": opened from the Free Workshop; Finish grants no CP/EP (docs/24 §3.2 rule 7). Default "island". */
   context?: "island" | "free";
-  /** Kameranın editör koordinatındaki konumu (U); "dokun-ekle" kameraya bakan yüzü seçer. */
+  /** Camera position in editor coordinates (U); "tap-to-add" picks the face facing the camera. */
   cameraPos?: () => Vec3 | null;
   log?: (ev: string, data: Record<string, string | number | boolean>) => void;
 }
@@ -88,7 +88,7 @@ export interface SessionDeps {
 const round = (v: number) => Math.round(v);
 const posKey = (t: CreationPartTuple) => `${t[2]},${t[3]},${t[4]}`;
 
-/** mulberry32: tohumlu, belirleyici (çekirdek RNG durumu yazılmaz; kart çekmek kayda dokunmaz). */
+/** mulberry32: seeded, deterministic (the core RNG state is not written; drawing a card does not touch the save). */
 function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -100,7 +100,7 @@ function rng(seed: number): () => number {
   };
 }
 
-/** İlham kartı (docs/14 §3.13): renk x parça x konu; son 5 kart dışlanır. Puansız, doğrulamasız. */
+/** Inspiration card (docs/14 §3.13): color x part x subject; the last 5 cards are excluded. No scoring, no validation. */
 export function drawIdea(seed: number, n: number, parts: readonly string[], recent: readonly string[]): E.IdeaCard {
   const r = rng((seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0);
   let card: E.IdeaCard = { tone: 0, part: parts[0] ?? "block", topic: E.PICTOGRAMS[0]! };
@@ -114,14 +114,14 @@ export function drawIdea(seed: number, n: number, parts: readonly string[], rece
 export class EditorSession {
   selected: number | null = null;
   lastAdded: number | null = null;
-  /** Renk önce seçilirse sonraki parçalar bu renkle gelir. */
+  /** If a color is chosen first, subsequent parts come in that color. */
   pendingColor: number | null = null;
   drag: E.DragKind = "none";
   snap: E.SnapHint = "none";
   nudge = 0;
   idea: E.IdeaCard | null = null;
   readonly shelf: ShelfEntry[];
-  /** Mıknatıs ve yere indirme kademeye göre değişir (editor-tools yazar; Kolay: yerde, 1 hücre, 90 derece). */
+  /** Magnet and drop-to-ground vary by tier (written by editor-tools; Easy: grounded, 1 cell, 90 degrees). */
   magnet: Magnet = MAGNET_EASY;
   groundNew = true;
   private undoN = 0;
@@ -137,8 +137,8 @@ export class EditorSession {
   }
 
   /**
-   * Oturumu açar: `opts.creation` verilen bitmiş yaratımı yeniden açar (`creation.reopen`); yoksa
-   * yarım kalmış en yeni taslağa devam eder; o da yoksa yeni taslak kurar (Kolay kademe).
+   * Opens the session: `opts.creation` reopens the given finished creation (`creation.reopen`); otherwise
+   * continues the newest unfinished draft; if there is none, builds a new draft (Easy tier).
    */
   static open(d: SessionDeps, opts: { creation?: number } = {}): EditorSession | null {
     const { store } = d;
@@ -177,7 +177,7 @@ export class EditorSession {
     return creationGeoms(this.d.store.getRoot(), this.d.content, this.creation());
   }
 
-  /** Desteksiz (mor) parçalar; sıralı. */
+  /** Unsupported (purple) parts; sorted. */
   orphans(): number[] {
     const out: number[] = [];
     for (const [pid, st] of creationSupport(this.d.store.getRoot(), this.d.content, this.creation())) if (st !== "OK") out.push(pid);
@@ -188,7 +188,7 @@ export class EditorSession {
     return this.creation().parts.find((t) => t[0] === pid);
   }
 
-  /** Serbest Atölye oturumu mu (Bitir ödülsüz, adaya hayalet yok). */
+  /** Whether this is a Free Workshop session (Finish without reward, no ghost on the island). */
   get free(): boolean {
     return this.d.context === "free";
   }
@@ -202,13 +202,13 @@ export class EditorSession {
     this.nudge++;
   }
 
-  /** Editör yığınına bir adım yazıldı (editor-tools kendi komutlarında da çağırır). */
+  /** A step was written to the editor stack (editor-tools also calls this for its own commands). */
   edited(): void {
     this.undoN = Math.min(200, this.undoN + 1);
     this.redoN = 0;
   }
 
-  // --- Görünüm ---------------------------------------------------------------------
+  // --- View ------------------------------------------------------------------------
 
   view(): E.EditorView {
     const c = this.creation();
@@ -235,7 +235,7 @@ export class EditorSession {
     };
   }
 
-  /** Amblem önerisi: en çok kullanılan ailenin piktogramı + yapı + baskın renk tonuna göre ikincil (docs/14 §3.14). */
+  /** Emblem suggestion: pictogram of the most used family + structure + secondary by dominant color tone (docs/14 §3.14). */
   suggest(): [string, string, string] {
     const c = this.creation();
     const fam = new Map<string, number>();
@@ -256,15 +256,15 @@ export class EditorSession {
     return [uniq[0]!, uniq[1]!, uniq[2]!];
   }
 
-  // --- Seçim -----------------------------------------------------------------------
+  // --- Selection -------------------------------------------------------------------
 
   select(pid: number | null): void {
     this.selected = pid !== null && this.tuple(pid) ? pid : null;
   }
 
-  // --- Mıknatıs --------------------------------------------------------------------
+  // --- Magnet ----------------------------------------------------------------------
 
-  /** Işın isabetinden ham konum (U): üst yüze oturur, yan yüzde bitişiğine kayar, yoksa zemin. */
+  /** Raw position (U) from the ray hit: sits on the top face, slides next to a side face, otherwise the ground. */
   rawOf(hit: Hit): Vec3 {
     const [x, y, z] = hit.point;
     const [nx, ny, nz] = hit.normal;
@@ -274,8 +274,8 @@ export class EditorSession {
   }
 
   /**
-   * Soket mıknatısı + 1 hücre ızgara (Kolay kademe). Soket yoksa parça yere iner (otomatik
-   * `dropToGround`): ham yükseklik yok sayılır.
+   * Socket magnet + 1-cell grid (Easy tier). Without a socket the part falls to the ground (automatic
+   * `dropToGround`): the raw height is ignored.
    */
   previewAt(src: { key: string } | { pid: number }, raw: Vec3): Preview | null {
     const root = this.d.store.getRoot();
@@ -299,7 +299,7 @@ export class EditorSession {
     return { xf: out, kind: res.kind, pair: res.socketPair };
   }
 
-  // --- Ekleme ----------------------------------------------------------------------
+  // --- Adding ----------------------------------------------------------------------
 
   private addCmd(it: ShelfEntry, p: Preview) {
     const c = this.creation();
@@ -313,7 +313,7 @@ export class EditorSession {
     };
   }
 
-  /** Ön izlemeyi parça olarak bırakır. Reddedilirse eski hâl korunur. */
+  /** Drops the preview as a part. If rejected, the previous state is kept. */
   addAt(key: string, p: Preview): boolean {
     const it = this.shelf.find((s) => s.key === key);
     if (!it) return false;
@@ -336,8 +336,8 @@ export class EditorSession {
   }
 
   /**
-   * "Dokun-ekle" (docs/15 §3.10 Kolay farkı): seçili (yoksa son eklenen) parçanın kameraya en yakın
-   * boş uyumlu soketine takılır; olmazsa ızgarada boş ilk hücreye konur.
+   * "Tap-to-add" (docs/15 §3.10 Easy difference): attaches to the free compatible socket of the selected (otherwise the last added)
+   * part closest to the camera; failing that, it is put on the first free cell of the grid.
    */
   tapAdd(key: string): boolean {
     const it = this.shelf.find((s) => s.key === key);
@@ -374,13 +374,13 @@ export class EditorSession {
         .sort((a, b) => a.score - b.score || a.s.ix - b.s.ix)
         .slice(0, 12);
       for (const { s } of sockets) {
-        // Yatay soket: yeni parçanın merkezi soketin dışına bir yarım hücre; üst soket: üstüne.
+        // Horizontal socket: the new part's center half a cell outside the socket; top socket: on top.
         const raw: Vec3 = s.ny === 1 ? [s.pos[0], s.pos[1], s.pos[2]] : [s.pos[0] + Math.sin((s.ang * Math.PI) / 180) * 8, Math.max(0, s.pos[1] - 8), s.pos[2] + Math.cos((s.ang * Math.PI) / 180) * 8];
         const before = this.creation().parts.length;
         if (attempt([round(raw[0]), round(raw[1]), round(raw[2])]) && this.creation().parts.length > before) return true;
       }
     }
-    // Izgara: orta tablanın çevresinde boş ilk hücre (sarmal).
+    // Grid: the first free cell around the center board (spiral).
     const occupied = new Set(geoms.filter((g) => g.aabb[1] === 0).flatMap((g) => cellsOf(g)));
     for (const [cx, cz] of spiral(64)) {
       if (occupied.has(`${cx},${cz}`)) continue;
@@ -390,9 +390,9 @@ export class EditorSession {
     return false;
   }
 
-  // --- Taşıma, çevirme, silme, boyama -----------------------------------------------
+  // --- Move, rotate, delete, paint -----------------------------------------------------
 
-  /** Seçili parçayı ön izlemeye taşır (bileşik jest = tek geri al). */
+  /** Moves the selected part to the preview (compound gesture = single undo). */
   moveTo(pid: number, p: Preview): boolean {
     const t = this.tuple(pid);
     if (!t) return false;
@@ -410,7 +410,7 @@ export class EditorSession {
     return true;
   }
 
-  /** Çevir: yaw +90 derece. */
+  /** Rotate: yaw +90 degrees. */
   rotate(): boolean {
     const pid = this.selected;
     const t = pid !== null ? this.tuple(pid) : undefined;
@@ -440,7 +440,7 @@ export class EditorSession {
     return true;
   }
 
-  /** Boya: seçili parça boyanır; seçim yoksa sonraki parçalar bu renkle gelir. */
+  /** Paint: the selected part is painted; with no selection, subsequent parts come in this color. */
   paint(color: number): boolean {
     const pid = this.selected;
     if (pid === null || !this.tuple(pid)) {
@@ -457,7 +457,7 @@ export class EditorSession {
     return true;
   }
 
-  // --- Geri al / yinele -------------------------------------------------------------
+  // --- Undo / redo -------------------------------------------------------------
 
   undo(): boolean {
     if (this.undoN <= 0) return false;
@@ -486,9 +486,9 @@ export class EditorSession {
     return true;
   }
 
-  // --- Destek düzeltmeleri (docs/15 §3.8.4) ------------------------------------------
+  // --- Support fixes (docs/15 §3.8.4) --------------------------------------------------
 
-  /** Desteksiz parçaların hepsi kendi dikeyinde yere iner (tek geri al). */
+  /** All unsupported parts drop straight down to the ground (single undo). */
   dropToGround(): boolean {
     const orphan = new Set(this.orphans());
     if (orphan.size === 0) return false;
@@ -504,7 +504,7 @@ export class EditorSession {
     return true;
   }
 
-  /** En alttaki desteksiz parçanın altına zemine kadar blok direk ekler (tek geri al). */
+  /** Adds a block pillar under the lowest unsupported part down to the ground (single undo). */
   addSupport(): boolean {
     const orphan = new Set(this.orphans());
     const low = this.geoms()
@@ -534,7 +534,7 @@ export class EditorSession {
     return true;
   }
 
-  // --- Fikir -----------------------------------------------------------------------
+  // --- Idea -----------------------------------------------------------------------
 
   drawIdea(): E.IdeaCard {
     const card = drawIdea(this.d.store.getRoot().meta.rng.seed, this.ideaN++, this.shelf.map((s) => s.key), this.recentIdeas);
@@ -543,11 +543,11 @@ export class EditorSession {
     return card;
   }
 
-  // --- Bitir -----------------------------------------------------------------------
+  // --- Finish -----------------------------------------------------------------------
 
   /**
-   * Bitir: amblem (`creation.rename`) -> `creation.finish`. Dönen değer yaratım kimliği; adaya hayalet olarak
-   * çıkarmak özelliğin işidir. Ön koşul sağlanmıyorsa null (Bitir uyur, kamera engele bakar).
+   * Finish: emblem (`creation.rename`) -> `creation.finish`. Returns the creation ID; bringing it to the island as a ghost
+   * is the feature's job. null if the precondition is not met (Finish goes dormant, the camera looks at the obstacle).
    */
   finish(emblem: readonly [string, string, string] | null): number | null {
     const v = this.view();
@@ -567,14 +567,14 @@ export class EditorSession {
     return this.id;
   }
 
-  /** Parça kayıtlarının konum imzası (sahne yalnızca değişeni yeniden kurar). */
+  /** Position signature of the part entries (the scene rebuilds only what changed). */
   signature(): string {
     const c = this.creation();
     return c.parts.map((t) => `${t[0]}:${posKey(t)}:${t[5]}:${t[6]}:${t[7]}${t[8]}${t[9]}:${t[10]}${t[11]}${t[12]}:${t[1]}`).join("|");
   }
 }
 
-/** Parça ayak izinin kapladığı hücreler ("x,z"). */
+/** Cells covered by the part's footprint ("x,z"). */
 function cellsOf(g: PartGeom): string[] {
   const out: string[] = [];
   const [x0, , z0, x1, , z1] = g.aabb;
@@ -582,7 +582,7 @@ function cellsOf(g: PartGeom): string[] {
   return out;
 }
 
-/** Orta tabladan dışa doğru hücre sırası; tabla 8x8 hücre (64 hücre, belirleyici). */
+/** Cell order outward from the center board; the board is 8x8 cells (64 cells, deterministic). */
 function* spiral(max: number): Generator<[number, number]> {
   const cells: Array<[number, number, number]> = [];
   for (let cx = 0; cx < 8; cx++) for (let cz = 0; cz < 8; cz++) cells.push([cx, cz, (cx - 3.5) ** 2 + (cz - 3.5) ** 2]);

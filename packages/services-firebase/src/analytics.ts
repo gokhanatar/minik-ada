@@ -11,28 +11,28 @@ import { guarded } from "./errors";
 import type { Runtime } from "./ports";
 
 /**
- * Birinci taraf analitik (docs/43 §3.9): `LocalRingAnalytics` + gönderim kuyruğu. Üçüncü taraf
- * analitik SDK'si YOKTUR (K12); Firebase Analytics kullanılmaz, yalnızca `analyticsIngest` Function'ı.
- * Gönderim yalnızca ebeveyn onayıyla (`uploadAllowed`); çocuk profillerinden yalnızca toplulaştırılmış
- * sayaçlar (olay adı -> sayı) gider, olay akışı yalnızca doğrulanmış yetişkin profilden. Kişisel veri
- * yok: `sid`/`ses` gönderilmez, serbest metin zaten `validEvent` ile engellidir, kimlik `iid` (sıfırlanabilir).
+ * First-party analytics (docs/43 §3.9): `LocalRingAnalytics` + an upload queue. There is NO third-party
+ * analytics SDK (K12); Firebase Analytics is not used, only the `analyticsIngest` Function.
+ * Uploads happen only with parental consent (`uploadAllowed`); from child profiles only aggregated counters
+ * (event name -> count) are sent, and the event stream only from a verified adult profile. No personal data:
+ * `sid`/`ses` are never sent, free text is already blocked by `validEvent`, and the identity is `iid` (resettable).
  */
 
 export interface FirebaseAnalyticsDeps {
   runtime: Runtime;
   inner: Analytics;
-  /** Ebeveyn anahtarı açık ve çevrim içi onay verilmiş mi (her çağrıda okunur: geri alma anında durur). */
+  /** Whether the parent switch is on and online consent was granted (read on every call: revoking stops it immediately). */
   uploadAllowed: () => boolean;
-  /** Doğrulanmış ebeveyn kapısı profili = "adult"; aksi halde "child". */
+  /** A verified parent gate profile = "adult"; otherwise "child". */
   band: () => "child" | "adult";
-  /** Rastgele, sıfırlanabilir anonim kimlik. */
+  /** Random, resettable anonymous identity. */
   iid: () => string;
 }
 
 export const BATCH_MAX = 200;
 export const QUEUE_MAX = 1_000;
 
-/** Gönderilmeyen bağlam alanları (yerel oturum kimlikleri). */
+/** Context fields that are never sent (local session IDs). */
 const LOCAL_ONLY = new Set<keyof ContextFields>(["sid", "ses"]);
 
 export class FirstPartyAnalytics implements Analytics {
@@ -49,7 +49,7 @@ export class FirstPartyAnalytics implements Analytics {
     return { local: true, upload: up, eventStream: up && this.d.band() === "adult" };
   }
 
-  /** Eşzamanlı, O(1), asla fırlatmaz. */
+  /** Synchronous, O(1), never throws. */
   track(name: string, fields: EventFields = {}): void {
     try {
       this.d.inner.track(name, fields);
@@ -67,7 +67,7 @@ export class FirstPartyAnalytics implements Analytics {
         }
       }
     } catch {
-      // Analitik oyunu asla bozmaz.
+      // Analytics never breaks the game.
     }
   }
 
@@ -85,7 +85,7 @@ export class FirstPartyAnalytics implements Analytics {
     return Object.fromEntries(Object.entries(this.ctx).filter(([k]) => !LOCAL_ONLY.has(k as keyof ContextFields)));
   }
 
-  /** Yerel tamponu yazar; izin varsa kuyruğu toplu gönderir. Başarısızlıkta kuyruk korunur. */
+  /** Writes the local buffer; if allowed, uploads the queue in a batch. On failure the queue is kept. */
   async flush(): Promise<void> {
     await this.d.inner.flush();
     if (!this.d.uploadAllowed()) {

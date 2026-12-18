@@ -2,8 +2,8 @@ import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messagefor
 import { printAST } from "@formatjs/icu-messageformat-parser/printer.js";
 
 /**
- * ICU MessageFormat sözdizimi yardımcıları (docs/45 §3.4): ayrıştırma, yer tutucu çıkarma,
- * düz metin dallarını dönüştürme (sahte diller) ve en uzun dalın uzunluğu (maxLen).
+ * ICU MessageFormat syntax helpers (docs/45 §3.4): parsing, placeholder extraction,
+ * transforming plain-text branches (pseudo-locales) and the length of the longest branch (maxLen).
  */
 
 export type AstNode = MessageFormatElement;
@@ -19,7 +19,7 @@ export interface ParseErr {
 
 export function parseMessage(msg: string): ParseOk | ParseErr {
   try {
-    // `other` dalı denetimi doğrulayıcıda ayrı kodla (L05) raporlanır.
+    // The `other` branch check is reported by the validator under a separate code (L05).
     return { ok: true, ast: parse(msg, { ignoreTag: true, requiresOtherClause: false }) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -28,7 +28,7 @@ export function parseMessage(msg: string): ParseOk | ParseErr {
 
 export type PlaceholderKind = "argument" | "number" | "date" | "time" | "select" | "plural" | "selectordinal";
 
-/** Yer tutucu adı -> tür. Aynı ad farklı türle geçerse "mixed". */
+/** Placeholder name -> type. "mixed" if the same name appears with different types. */
 export function placeholders(ast: readonly AstNode[]): Map<string, PlaceholderKind | "mixed"> {
   const out = new Map<string, PlaceholderKind | "mixed">();
   const add = (name: string, kind: PlaceholderKind) => {
@@ -76,7 +76,7 @@ export interface BranchIssue {
   detail?: string;
 }
 
-/** `plural`/`select` dallarında `other` ve dilin istediği çoğul kategorileri (L05). */
+/** `other` and the plural categories the language requires in `plural`/`select` branches (L05). */
 export function branchIssues(ast: readonly AstNode[], pluralCategories: readonly string[], ordinalCategories: readonly string[]): BranchIssue[] {
   const out: BranchIssue[] = [];
   const walk = (nodes: readonly AstNode[]) => {
@@ -97,7 +97,7 @@ export function branchIssues(ast: readonly AstNode[], pluralCategories: readonly
   return out;
 }
 
-/** İç içe plural/select düzeyi (docs/45 §8: en çok 2). */
+/** Nested plural/select depth (docs/45 §8: at most 2). */
 export function nestingDepth(ast: readonly AstNode[]): number {
   let max = 0;
   const walk = (nodes: readonly AstNode[], d: number) => {
@@ -112,7 +112,7 @@ export function nestingDepth(ast: readonly AstNode[]): number {
   return max;
 }
 
-/** Yalnızca düz metin düğümlerini dönüştürür; yer tutucu ve ICU sözdizimi korunur. */
+/** Transforms only plain-text nodes; placeholders and ICU syntax are preserved. */
 export function mapLiterals(ast: readonly AstNode[], fn: (text: string) => string): AstNode[] {
   return ast.map((n): AstNode => {
     if (n.type === TYPE.literal) return { ...n, value: fn(n.value) };
@@ -131,8 +131,8 @@ export function printMessage(ast: readonly AstNode[]): string {
 }
 
 /**
- * En uzun dalın görünür metni: seçimlerde en uzun seçenek, yer tutucu yerine `sample(ad)`.
- * maxLen denetimi (L06) bunun grafem sayısını ölçer.
+ * Visible text of the longest branch: the longest option in selects, `sample(name)` in place of
+ * placeholders. The maxLen check (L06) measures its grapheme count.
  */
 export function longestRendering(ast: readonly AstNode[], sample: (name: string) => string, measure: (s: string) => number): string {
   const render = (nodes: readonly AstNode[]): string => {
@@ -167,7 +167,7 @@ export function longestRendering(ast: readonly AstNode[], sample: (name: string)
   return render(ast);
 }
 
-/** Bir mesajdaki tüm düz metin parçaları, her daldan (yasak karakter ve boşluk denetimleri için). */
+/** All plain-text fragments of a message, from every branch (for banned-character and whitespace checks). */
 export function literals(ast: readonly AstNode[]): string[] {
   const out: string[] = [];
   const walk = (nodes: readonly AstNode[]) => {

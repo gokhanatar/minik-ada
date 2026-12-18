@@ -1,8 +1,8 @@
 import { TONES, type Tone } from "../../icons/shapes";
 
 /**
- * Amblem piktogramları (docs/14 §3.14): 48x48 görünüm kutusunda küçük prosedürel şekiller; yazı ve emoji
- * yok (K14). Renkler arayüz belirteçlerinden (`TONES`). Bilinmeyen ad yalın daire çizer.
+ * Emblem pictograms (docs/14 §3.14): small procedural shapes in a 48x48 viewBox; no text or emoji (K14).
+ * Colors come from the UI tokens (`TONES`). An unknown name draws a plain circle.
  */
 
 export type PictShape =

@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Geometrik desenli kilim: mercan zemin, iki uç şeridi, ortada iç içe iki baklava plakası.
+// Geometric kilim: coral base, two end stripes, two nested diamond plates in the middle.
 export default defineRecipe({
   id: "deco.rug.geo_kilim_01",
   kitVer: 1,

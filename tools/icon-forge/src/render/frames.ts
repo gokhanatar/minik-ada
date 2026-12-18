@@ -1,4 +1,4 @@
-// Animasyonun belirli bir anını statik reçeteye çevirir (animasyon şeridi ve görsel denetim için).
+// Converts a specific moment of the animation into a static recipe (for the animation strip and visual checks).
 import { about, mul, rotateM, scaleM, translate, type Mat } from "../grammar/geom.ts";
 import type { Shape } from "../grammar/shapes.ts";
 import type { Key, Part, Recipe } from "../recipe.ts";
@@ -26,7 +26,7 @@ function sample(keys: readonly Key[], t: number, hidden: boolean): Required<Pick
   return { x: lerp(va.x, vb.x, u), y: lerp(va.y, vb.y, u), r: lerp(va.r, vb.r, u), sx: lerp(va.sx, vb.sx, u), sy: lerp(va.sy, vb.sy, u), o: lerp(va.o, vb.o, u) };
 }
 
-/** t anındaki pozu statik reçete olarak döndürür; opaklık 0.5 altındaki parçalar gizlenir. */
+/** Returns the pose at time t as a static recipe; parts with opacity below 0.5 are hidden. */
 export function frameRecipe(r: Recipe, t: number): Recipe {
   const anims = new Map(r.anim.parts.map((a) => [a.part, a]));
   const matOf = (id: string): { m: Mat; o: number } | null => {

@@ -19,9 +19,9 @@ import {
 import { avgYield, cap, ilhamCap, lvl, OWNER_NATURE, OWNER_VEIN, requestSlots, type OpenRequest, type SimState, type UnlockKind } from "./state";
 
 /**
- * Eylem motoru: docs/24 kurallarının (EP havuzu, CP kanalları, azalan verim, kota, yenilik
- * çarpanı, depo tavanı) simülatördeki uygulaması. Her eylem süresini döndürür ve `s.t`'yi ilerletir.
- * Zaman yalnızca eylemlerle akar (K15): hiçbir sayaç saatle dolmaz.
+ * Action engine: the simulator's implementation of the docs/24 rules (EP pool, CP channels, diminishing returns, quota,
+ * novelty multiplier, storage cap). Each action returns its duration and advances `s.t`.
+ * Time flows only through actions (K15): no counter refills with the clock.
  */
 
 const CH = Object.fromEntries(CHANNELS.map((c, i) => [c, i])) as Record<Channel, number>;
@@ -29,10 +29,10 @@ const RAWS = [0, 1, 2, 3, 4, 5];
 const regenT = (s: SimState, m: number): number => s.cfg.effort.regenCost[MATS[m]!] ?? 6;
 const baseValue = (s: SimState, m: number): number => s.cfg.baseValue[MATS[m]!];
 
-// ---------------------------------------------------------------- zaman
+// ---------------------------------------------------------------- time
 
-/** Eylem süresi: ortalama x sapma + politikanın serbest oyun payı (ekonomik olmayan süre). */
-/** Eylem süresi çarpanı (AS'ye bağlı; config `times.pace`). */
+/** Action duration: mean x jitter + the policy's free play share (non-economic time). */
+/** Action duration multiplier (depends on AS; config `times.pace`). */
 export function paceAt(s: SimState): number {
   const [a0, p0] = s.cfg.times.pace.from;
   const [a1, p1] = s.cfg.times.pace.to;
@@ -53,7 +53,7 @@ export function spend(s: SimState, base: number): number {
   return total;
 }
 
-// ---------------------------------------------------------------- birimler
+// ---------------------------------------------------------------- units
 
 export function earn(s: SimState, n0: number, reason: string, exempt = false): void {
   const mul = exempt ? undefined : s.cfg.income.mul[reason];
@@ -79,7 +79,7 @@ export function payMats(s: SimState, cost: Pairs, mult = 1): void {
   for (const [m, q] of cost) s.mats[m]! -= q * mult;
 }
 
-/** Ödül malzemesi tavanı aşabilir (docs/24 §3.9 kural 3). */
+/** Reward materials may exceed the cap (docs/24 §3.9 rule 3). */
 export function giveMats(s: SimState, cost: Pairs): void {
   for (const [m, q] of cost) {
     s.mats[m]! += q;
@@ -91,9 +91,9 @@ export function logUnlock(s: SimState, kind: UnlockKind): void {
   s.log.push({ t: s.t, day: s.day, as: s.as, kind });
 }
 
-// ---------------------------------------------------------------- CP ve AS
+// ---------------------------------------------------------------- CP and AS
 
-/** CP verir; `key` verilirse ve AS >= 21 ise yenilik çarpanı uygulanır (docs/24 §3.2 kural 8). */
+/** Grants CP; if `key` is given and AS >= 21, the novelty multiplier applies (docs/24 §3.2 rule 8). */
 export function grantCp(s: SimState, ch: Channel, base: number, key: string | null, forceRepeat = false): number {
   if (base <= 0) return 0;
   const late = s.as >= s.cfg.cp.novelty.fromAs;
@@ -114,7 +114,7 @@ export function grantCp(s: SimState, ch: Channel, base: number, key: string | nu
   return n;
 }
 
-/** Ara açılımlar: EP eşiği geçilmiş ve sürüm AS tavanı yetiyorsa açılım olayı yazar (aynı kare tek olay). */
+/** Intermediate unlocks: writes an unlock event if the EP threshold has been passed and the release AS cap allows it (one event per frame). */
 export function drainGranular(s: SimState): void {
   const g = s.cat.granular;
   const p = s.ep + s.cfg.granular.cpWeight * s.cp;
@@ -131,7 +131,7 @@ export function recomputeAs(s: SimState): void {
     s.as++;
     logUnlock(s, "as");
     if (s.stats.walletAtAs[s.as] === -1) s.stats.walletAtAs[s.as] = s.sikke;
-    // docs/24 §3.2 kural 5: kota AS atlayınca sıfırlanır.
+    // docs/24 §3.2 rule 5: the quota resets on reaching a new AS.
     s.reqQuotaUsed = 0;
     s.photoQuotaUsed = 0;
     if (s.as <= s.cfg.versions[0]!.asCap) s.charParts += s.cfg.pages.charPerAs;
@@ -139,7 +139,7 @@ export function recomputeAs(s: SimState): void {
   refreshUnlocks(s);
 }
 
-// ---------------------------------------------------------------- açılımlar
+// ---------------------------------------------------------------- unlocks
 
 function makeKnown(s: SimState, d: number): void {
   if (s.dState[d] === 2) return;
@@ -153,7 +153,7 @@ function makeBuyable(s: SimState, d: number): void {
   s.buyable.push(d);
 }
 
-/** AS, sürüm, bina veya araştırma değişince kilit durumlarını tarar. */
+/** Scans lock states when AS, release, buildings or research change. */
 export function refreshUnlocks(s: SimState): void {
   const cat = s.cat;
   const pazar = lvl(s, "pazar");
@@ -174,7 +174,7 @@ export function refreshUnlocks(s: SimState): void {
         break;
       case "lateFree":
         if (s.vIx >= d.vIx && s.day >= (d.avail ?? 0) && s.as >= d.gateAs) {
-          // Yeni sürüm dekoru kataloğa girer: "yeni tarif" açılımıdır (docs/24 §3.13).
+          // New release decor enters the catalog: that is a "new recipe" unlock (docs/24 §3.13).
           if (s.dState[d.ix] !== 2 && s.t > 0) logUnlock(s, "tarif");
           makeKnown(s, d.ix);
         }
@@ -186,26 +186,26 @@ export function refreshUnlocks(s: SimState): void {
         break;
     }
   }
-  // Tarifler: istasyon seviyesi + AS + özel şart (docs/22 §3.3).
+  // Recipes: station level + AS + special requirement (docs/22 §3.3).
   for (const rc of cat.recipes) {
     if (s.recipeUnlocked[rc.ix]) continue;
     if (rc.station >= 0 && s.bld[rc.station]! < rc.stationLevel) continue;
     if (s.as < rc.as) continue;
     if (rc.unlock === "research" && (rc.research < 0 || !s.research[rc.research])) continue;
-    if (rc.unlock === "discovery") continue; // keşif açar
+    if (rc.unlock === "discovery") continue; // unlocked by discovery
     if (rc.unlock === "request" && s.reqServed < 1) continue;
     if (rc.ix >= 0 && rc.id === "recipe.special.musicbox_01" && lvl(s, "muzik") < 1) continue;
     s.recipeUnlocked[rc.ix] = 1;
   }
   releasePendingRecipes(s);
-  // Görevler.
+  // Quests.
   for (const q of cat.quests) if (s.quests[q.ix] === 0 && s.as >= q.as && s.vIx >= q.vIx && s.day >= (q.avail ?? 0)) {
     s.quests[q.ix] = 1;
     s.questOpenAct[q.ix] = s.stats.actions;
-    // docs/27 §3.2: onStart malzemesi görev etkinleşince verilir (görevsiz oyuncuya da).
+    // docs/27 §3.2: onStart materials are granted when the quest activates (to a player without the quest too).
     giveMats(s, q.onStart);
   }
-  // Keşifler.
+  // Discoveries.
   for (const x of cat.disc) {
     if (s.discState[x.ix] !== 0) continue;
     if (x.cat === "marker") {
@@ -216,7 +216,7 @@ export function refreshUnlocks(s: SimState): void {
   }
 }
 
-// ---------------------------------------------------------------- EP havuzu (docs/24 §3.8)
+// ---------------------------------------------------------------- EP pool (docs/24 §3.8)
 
 type EpCat = "harvest" | "place" | "craft" | "activity" | "request" | "discover" | "research" | "create" | "build" | "expand" | "photo";
 
@@ -230,7 +230,7 @@ function regen(s: SimState, r: number): void {
       if (nd.ch < nd.max && (best < 0 || nd.ch < list[best]!.ch)) best = i;
     }
     if (best < 0) {
-      s.acc[r] = T; // en çok 1 şarj bekletilir
+      s.acc[r] = T; // at most 1 charge is held
       return;
     }
     list[best]!.ch++;
@@ -244,8 +244,8 @@ export function addEp(s: SimState, e: number, cat: EpCat, harvested = -1): void 
   s.ep += e;
   drainGranular(s);
   for (const r of RAWS) {
-    if (cat === "harvest" && r === harvested) continue; // tür kendini yenileyemez
-    if (s.nodes[r]!.length === 0) continue; // core applyEffort: noktası olmayan tür birikim almaz
+    if (cat === "harvest" && r === harvested) continue; // a type cannot refill itself
+    if (s.nodes[r]!.length === 0) continue; // core applyEffort: a type without nodes accumulates nothing
     s.acc[r]! += e;
     regen(s, r);
   }
@@ -300,10 +300,10 @@ function refreshShelf(s: SimState): void {
   s.cosLeft = s.cfg.cosmetics.products * s.cfg.cosmetics.perCycle;
 }
 
-/** Kozmetik paketin birim fiyatı (AS'ye göre; en az 5). */
+/** Unit price of a cosmetic bundle (by AS; at least 5). */
 export const cosmeticPrice = (s: SimState): number => Math.max(5, r5(s.cfg.cosmetics.unitBase * gScale(s.cfg, s.as)));
 
-/** Kozmetik paket al ve kullan: tek ziyarette `n` birim (tüketilir; CP yok, EP = zanaat). */
+/** Buy and use a cosmetic bundle: `n` units in one visit (consumed; no CP, EP = crafting). */
 export function buyCosmetic(s: SimState, n: number): number {
   const price = cosmeticPrice(s);
   s.cosLeft -= n;
@@ -313,7 +313,7 @@ export function buyCosmetic(s: SimState, n: number): number {
   return spend(s, s.cfg.times.market + s.cfg.times.craftUnit * n);
 }
 
-// ---------------------------------------------------------------- istekler (docs/20 §3.5)
+// ---------------------------------------------------------------- requests (docs/20 §3.5)
 
 function spawnRequest(s: SimState): void {
   const kinds = s.cfg.requests.kinds;
@@ -327,7 +327,7 @@ function spawnRequest(s: SimState): void {
   s.reqQueue.push({ kind, z, type, event });
 }
 
-/** İsteğin malzeme maliyeti (karşılanabilirlik ve politika için). */
+/** Material cost of the request (for affordability and policy). */
 export function requestCost(s: SimState, r: OpenRequest): Pairs {
   const id = s.cfg.requests.kinds[r.kind]!.id;
   if (id === "malzeme") {
@@ -405,7 +405,7 @@ export function fulfillRequest(s: SimState, qi: number): number {
   return sec;
 }
 
-// ---------------------------------------------------------------- toplama ve zanaat
+// ---------------------------------------------------------------- gathering and crafting
 
 export function harvest(s: SimState, m: number, k: number): number {
   let sec = 0;
@@ -421,7 +421,7 @@ export function harvest(s: SimState, m: number, k: number): number {
     const nd = list[best]!;
     s.stats.harvestAttempts++;
     if (s.mats[m]! + nd.y > c) {
-      // docs/23 §3.4: sığmayan toplama başlatılmaz; şarj harcanmaz.
+      // docs/23 §3.4: a gather that does not fit is not started; no charge is spent.
       s.stats.harvestCapHits++;
       sec += spend(s, s.cfg.times.harvest * 0.5);
       break;
@@ -455,7 +455,7 @@ function markLearned(s: SimState, rc: number): void {
   s.recipesByGroup[g]++;
 }
 
-/** İstasyonda ilk üretim: tarif öğrenilir, hazır kopya gelir (docs/22 §3.4 adım 5). */
+/** First production at a station: the recipe is learned, a ready copy arrives (docs/22 §3.4 step 5). */
 export function learnRecipe(s: SimState, rc: number): number {
   const r = s.cat.recipes[rc]!;
   payMats(s, r.inputs);
@@ -476,7 +476,7 @@ export function learnRecipe(s: SimState, rc: number): number {
   return sec;
 }
 
-// ---------------------------------------------------------------- yerleştirme (docs/24 §3.2 zirve kuralı)
+// ---------------------------------------------------------------- placement (docs/24 §3.2 peak rule)
 
 export function place(s: SimState, d: number): number {
   const def = s.cat.decor[d]!;
@@ -489,7 +489,7 @@ export function place(s: SimState, d: number): number {
   s.dLive[d]!++;
   const peak = s.dPeak[d]!;
   if (s.dLive[d]! <= peak) {
-    // Zirve kuralı: sök-tak / yeniden koyma CP ve EP vermez (docs/24 §3.2 kural 1).
+    // Peak rule: remove-and-replace / placing again grants no CP or EP (docs/24 §3.2 rule 1).
     return spend(s, s.cfg.times.place);
   }
   if (peak === 0) {
@@ -503,10 +503,10 @@ export function place(s: SimState, d: number): number {
     }
     if (def.seat) s.seatPlaced = true;
   }
-  // İçerikte `gather` taşıyan dekor (ağaç, kaya) adaya bir kaynak noktası ekler (docs/23 §3.3).
+  // Decor carrying `gather` in content (tree, rock) adds a resource node to the island (docs/23 §3.3).
   if (def.gather) s.nodes[def.gather.mat]!.push({ max: def.gather.max, ch: newCharge(s, def.gather.max), y: def.gather.y, owner: OWNER_NATURE });
   if (peak > 0 && peak < 3) {
-    // docs/24 §3.2 kural 8: kopya her zaman tekrar sayılır.
+    // docs/24 §3.2 rule 8: a copy always counts as a repeat.
     grantCp(s, "cp.place.copy", copyCp(s.cfg, def.cp, peak), null, true);
   }
   s.dPeak[d] = peak + 1;
@@ -516,7 +516,7 @@ export function place(s: SimState, d: number): number {
   return sec;
 }
 
-/** Malzemeyle üretilmiş bir kopyayı sil: malzemenin %100'ü iade (docs/23 §3.5); CP geri alınmaz. */
+/** Delete a copy produced with materials: 100% of the materials are refunded (docs/23 §3.5); CP is not taken back. */
 export function refundFor(s: SimState, m: number): number {
   let best = -1;
   let bestQ = 0;
@@ -547,7 +547,7 @@ export function buyRecipe(s: SimState, d: number): number {
   return spend(s, s.cfg.times.buyRecipe);
 }
 
-// ---------------------------------------------------------------- binalar
+// ---------------------------------------------------------------- buildings
 
 export function buildOrUpgrade(s: SimState, b: number): number {
   const def = s.cat.buildings[b]!;
@@ -566,10 +566,10 @@ export function buildOrUpgrade(s: SimState, b: number): number {
   return sec;
 }
 
-/** Yeni noktanın başlangıç şarjı: core `gather` yeni noktayı boş başlatır (yapılandırılabilir). */
+/** Starting charge of a new node: core `gather` starts a new node empty (configurable). */
 export const newCharge = (s: SimState, max: number): number => (s.cfg.nodes.newFull ? max : 0);
 
-/** Bina noktalarını seviyeye göre yeniden kur; mevcut şarjlar korunur. */
+/** Rebuilds building nodes by level; existing charges are kept. */
 function setNodes(s: SimState, m: number, owner: number, count: number, max: number, y: number): void {
   const list = s.nodes[m]!;
   const own = list.filter((n) => n.owner === owner);
@@ -582,7 +582,7 @@ function setNodes(s: SimState, m: number, owner: number, count: number, max: num
   s.nodes[m] = [...rest, ...next];
 }
 
-/** Bina noktalarının sahibi: bina dizini + 10 (doğal/damar noktalarından ayrı). */
+/** Owner of building nodes: building index + 10 (separate from natural/vein nodes). */
 export const buildingOwner = (b: number): number => 10 + b;
 
 function applyBuilding(s: SimState, b: number, L: number): void {
@@ -594,7 +594,7 @@ function applyBuilding(s: SimState, b: number, L: number): void {
 }
 
 export function checkPets(s: SimState): void {
-  // docs/21 örneği: toplam 5 balık bırak -> kedi; Hayvan Köşesi seviyesi kadar dostluk yolu (aktif hayvan 1/2/3).
+  // docs/21 example: leave 5 fish in total -> cat; as many friendship paths as the Animal Corner level (active pets 1/2/3).
   const hv = Math.min(3, lvl(s, "hayvan"));
   while (s.pets < hv && s.fishCaught >= 5 * (s.pets + 1)) {
     s.pets++;
@@ -602,14 +602,14 @@ export function checkPets(s: SimState): void {
   }
 }
 
-// ---------------------------------------------------------------- parseller (docs/09)
+// ---------------------------------------------------------------- parcels (docs/09)
 
 export function nextParcel(s: SimState): { n: number; row: (typeof s.cfg.parcels)[number] | undefined; price: number } {
   const n = s.parcels - s.cfg.parcel.start;
   return { n, row: s.cfg.parcels[n], price: parcelPrice(s.cfg, n) };
 }
 
-/** İşaretli parsel açılış sıraları (0 tabanlı n); 32 parselin 10'u (docs/09 §3.8). VARSAYIM. */
+/** Unlock orders of the marked parcels (0-based n); 10 of the 32 parcels (docs/09 §3.8). ASSUMPTION. */
 const MARKER_OPENINGS = [1, 3, 6, 9, 12, 15, 18, 21, 25, 29];
 
 export function openParcel(s: SimState): number {
@@ -656,7 +656,7 @@ function addParcelNodes(s: SimState, n: number): void {
     push(MI.lif, nd.reed, s.rng.int(0, 1));
     push(MI.kil, nd.claybank, s.rng.int(0, 1));
   }
-  // docs/23 §3.3: ilk parselde kil yatağı garantili; ilk 8 parselde 4 ağaç, 3 kaya, 2 kil yatağı.
+  // docs/23 §3.3: a clay bed is guaranteed on the first parcel; 4 trees, 3 rocks and 2 clay beds in the first 8 parcels.
   const natural = (m: number): number => s.nodes[m]!.filter((x) => x.owner === OWNER_NATURE).length;
   if (n === 0 && natural(MI.kil) === 0) push(MI.kil, nd.claybank, 1);
   if (n === t.guarantee.by - 1) {
@@ -682,7 +682,7 @@ export function doMilestone(s: SimState, k: number): number {
   return spend(s, s.cfg.times.parcel * 2);
 }
 
-// ---------------------------------------------------------------- araştırma (docs/65)
+// ---------------------------------------------------------------- research (docs/65)
 
 export function doResearch(s: SimState, r: number): number {
   const node = s.cat.research[r]!;
@@ -703,9 +703,9 @@ export function doResearch(s: SimState, r: number): number {
   return sec;
 }
 
-// ---------------------------------------------------------------- keşif
+// ---------------------------------------------------------------- discovery
 
-/** Koşul: 40 dk döngüde gece 12 dk (docs/61 §8), hava %20 yağmur; Gözlemevi L1/L2 her an sağlar (docs/63 §3.3). */
+/** Condition: night is 12 min of a 40-minute cycle (docs/61 §8), weather 20% rain; Observatory L1/L2 provides it at any time (docs/63 §3.3). */
 export function conditionMet(s: SimState, need: 0 | 1 | 2): boolean {
   if (need === 0) return true;
   const gz = lvl(s, "gozlem");
@@ -741,7 +741,7 @@ export function discover(s: SimState, x: number): number {
   return sec;
 }
 
-/** Keşifle açılan tarifler istasyon seviyesi ve AS yetince açılır. */
+/** Recipes unlocked by discovery open once the station level and AS suffice. */
 function releasePendingRecipes(s: SimState): void {
   if (s.pendingRecipes.length === 0) return;
   const keep: number[] = [];
@@ -753,7 +753,7 @@ function releasePendingRecipes(s: SimState): void {
   s.pendingRecipes = keep;
 }
 
-// ---------------------------------------------------------------- yaratım, foto, etkinlik
+// ---------------------------------------------------------------- Creation, photo, event
 
 export function creation(s: SimState): number {
   const p = s.policy;
@@ -764,19 +764,19 @@ export function creation(s: SimState): number {
   const sec = spend(s, s.rng.range(p.creationSec[0], p.creationSec[1]));
   const order = s.creations + 1;
   const base = creationCp(s.cfg, newTypes, parts, order);
-  // docs/24 §3.2 kural 8: benzerlik sınıfı = baskın aile + boyut sınıfı.
+  // docs/24 §3.2 rule 8: similarity class = dominant family + size class.
   const sizeClass = parts < 10 ? 0 : parts < 25 ? 1 : 2;
   const cls = s.rng.int(0, Math.max(0, s.families - 1)) * 3 + sizeClass;
   const got = grantCp(s, "cp.creation.finish", base, `cre:${cls}`);
   s.creationClasses.add(cls);
-  // Yeni tür CP'si yalnızca finish formülündedir (5 * yeniTür); ayrı cp.part.first ödülü yok (çift sayım olmasın).
+  // New-type CP exists only in the finish formula (5 * newTypes); there is no separate cp.part.first reward (no double counting).
   s.partTypesUsed += newTypes;
   if (got > 0) s.creations++;
   addEp(s, got > 0 ? s.cfg.effort.ep.create : s.cfg.effort.ep.createNoCp, "create");
   return sec;
 }
 
-/** Haftalık tema albümü: geçmiş haftaların kullanılmamış temaları yeni anahtar sayılır (docs/28 §3.6). */
+/** Weekly theme album: unused themes of past weeks count as new keys (docs/28 §3.6). */
 export function photo(s: SimState): number {
   const sec = spend(s, s.cfg.photo.sec);
   const week = Math.floor(s.day / 7);
@@ -794,7 +794,7 @@ export function photo(s: SimState): number {
   return sec;
 }
 
-/** İlham veren etkileşim noktası türleri: Ev, Bahçe, oturak, bina etkinlikleri (VARSAYIM). */
+/** Interaction point types that grant Inspiration: House, Garden, seats, building activities (ASSUMPTION). */
 export function activityPoints(s: SimState): number {
   let n = 0;
   if (lvl(s, "ev") >= 1) n++;
@@ -829,7 +829,7 @@ export function minigame(s: SimState, fishing: boolean): number {
   const sec = spend(s, s.cfg.minigame.sec);
   s.ilhamCharges--;
   s.ilham = Math.min(ilhamCap(s), s.ilham + ilhamPerUse(s));
-  // Sikke yalnızca ilk buluşta (yeni balık türü / yeni plak); tekrar tur Sikke vermez (docs/24 §3.5).
+  // Coins only on the first find (new fish species / new record); a repeat round grants no Coins (docs/24 §3.5).
   let first = false;
   if (fishing) {
     s.fishCaught++;
@@ -863,7 +863,7 @@ export function museumExhibit(s: SimState): number {
 export const museumSlots = (s: SimState): number => s.cfg.cp.museum.slots[lvl(s, "muze")] ?? 0;
 export const museumItems = (s: SimState): number => s.fishSpecies + s.records + s.discoveries;
 
-// ---------------------------------------------------------------- Pazar (docs/24 §3.10)
+// ---------------------------------------------------------------- Market (docs/24 §3.10)
 
 export function sellSurplus(s: SimState, force = false): number {
   const pz = lvl(s, "pazar");
@@ -896,7 +896,7 @@ export function marketBuy(s: SimState, m: number, qty: number): number {
 
 export const unitBuyPrice = (s: SimState, m: number): number => buyPrice(s.cfg, baseValue(s, m), s.as);
 
-// ---------------------------------------------------------------- görevler, öneriler, sayfalar
+// ---------------------------------------------------------------- quests, suggestions, pages
 
 export function claimableQuests(s: SimState): number[] {
   const out: number[] = [];
@@ -910,7 +910,7 @@ export function claimQuest(s: SimState, q: number): number {
   earn(s, def.sikke > 0 || def.k === 0 ? def.sikke : questSikke(s.cfg, def.as, def.k), "gorev", q < s.cfg.quests.tutorialCount);
   if (def.ilham > 0) s.ilham = Math.min(ilhamCap(s), s.ilham + def.ilham);
   giveMats(s, def.rewardMats);
-  s.t += def.wait; // öğretici anlatımı: aynı sürede başka eylem yapılmaz
+  s.t += def.wait; // tutorial narration: no other action happens during the same time
   if (def.inci > 0) {
     s.inci += def.inci;
     s.storyEnds++;
@@ -926,7 +926,7 @@ export function doDaily(s: SimState): number {
   return spend(s, 20);
 }
 
-/** Sayfa koşulu; tamamlanınca ödül hemen alınır (docs/26 §3.3). */
+/** Page condition; once complete, the reward is claimed immediately (docs/26 §3.3). */
 export function checkPages(s: SimState): void {
   const cat = s.cat;
   for (const p of cat.pages) {
@@ -982,7 +982,7 @@ export function pageProgress(s: SimState, kind: string, arg: number): number {
   }
 }
 
-// ---------------------------------------------------------------- sürüm, etkinlik, ücretli paket
+// ---------------------------------------------------------------- release, event, paid pack
 
 export function setVersion(s: SimState, vIx: number): void {
   while (s.vIx < vIx) {
@@ -994,7 +994,7 @@ export function setVersion(s: SimState, vIx: number): void {
     s.families += s.cat.familiesByVersion[s.vIx] ?? 0;
     s.reqTypes += s.cat.requestTypesByVersion[s.vIx] ?? 0;
   }
-  // docs/24 §3.3: tavan yükselince birikmiş CP geriye dönük işlenir.
+  // docs/24 §3.3: when the cap rises, accumulated CP is applied retroactively.
   recomputeAs(s);
   drainGranular(s);
   refreshUnlocks(s);
@@ -1013,7 +1013,7 @@ export function updateEvent(s: SimState): void {
     s.event.chainAcc = 0;
     refreshUnlocks(s);
   } else if (!inWindow && s.event.active) {
-    // docs/28 §3.4: kalan jeton Sikke'ye çevrilir.
+    // docs/28 §3.4: leftover tokens are converted into Coins.
     earn(s, s.event.tokens * r5(ev.length > 0 ? s.cfg.income.eventToken * gScale(s.cfg, s.as) : 0), "jeton");
     s.event.tokens = 0;
     s.event.shopAtEnd.push(s.event.shop);
@@ -1053,9 +1053,9 @@ export function grantPaidPack(s: SimState, n: number): void {
 }
 
 /**
- * Ücretli dekorun hediye kopyasını koymak: CP 0 ve EP 0 (core `placement`: `cpValue` yoksa markUnique/gather.effort
- * türetilmez); yerleştirme süresi serbest oyun payının içindedir, net süre ve rastgele dizi harcanmaz.
- * Böylece ödeyen ve ödemeyen oyuncunun yörüngesi birebir aynıdır (A9).
+ * Placing the gift copy of paid decor: CP 0 and EP 0 (core `placement`: without `cpValue`, markUnique/gather.effort
+ * is not derived); the placement time is inside the free play share, so no net time or random sequence is spent.
+ * This way the trajectories of paying and non-paying players are exactly identical (A9).
  */
 export function placePaid(s: SimState, d: number): number {
   s.dReady[d]!--;
@@ -1070,7 +1070,7 @@ export function idle(s: SimState, sec: number): number {
   return t;
 }
 
-/** Ham malzemenin birim edinme süresi tahmini (sn); nokta yoksa Infinity. */
+/** Estimated time (s) to acquire one unit of a raw material; Infinity if there is no node. */
 export function rawUnitSec(s: SimState, m: number, secPerEp: number): number {
   const y = avgYield(s, m);
   if (y <= 0) return Infinity;

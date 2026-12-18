@@ -8,8 +8,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fundStore, loadRepoContent, newGameStore, TEST_DEVICE, TEST_PLAYER } from "./content-fixture";
 
 /**
- * Evcil hayvan sistemi gerçek içerikle (docs/21): dostluk yolu (tepkiyle), sayım aralığı,
- * aktif sınırı, bağ ve kozmetik, ödül ve ücretli hayvan, kayıt, doğrulayıcı.
+ * The pet system with real content (docs/21): friendship path (via reaction), count interval,
+ * active limit, bond and cosmetics, reward and paid pets, save, validator.
  */
 
 let content: ContentDb;
@@ -33,7 +33,7 @@ const entry = (s: Store, id: string) => {
   const ix = s.getRoot().idTable.indexOf(id);
   return s.getRoot().pets.find((p) => p.defIx === ix);
 };
-/** Eylem sayacını ilerletir (sayım aralığı saat değil eylemdir). */
+/** Advances the action counter (the count interval is actions, not the clock). */
 const tick = (s: Store, n: number) => {
   for (let i = 0; i < n; i++) run(s, "economy.grant", { id: "res.raw.wood_01", n: 1, reason: "test" }, "system");
 };
@@ -47,7 +47,7 @@ function cornerStore(c: ContentDb = content): Store {
   return s;
 }
 
-/** Kediyi baştan sona dost eder; sayılan etkileşim sayısını döndürür. */
+/** Befriends the cat from start to finish; returns the number of counted interactions. */
 function befriendCat(s: Store): void {
   run(s, "island.placeObject", { ref: "deco.prop.crate_01", pos: [96, 0, 0], yaw: 0 });
   for (let i = 0; i < 5; i++) {
@@ -128,12 +128,12 @@ describe("dostluk yolu (gerçek komutlar)", () => {
     const first = run(s, "pet.interact", { pet: CAT, kind: "feed" });
     expect(first.events.map((e) => e.type)).toContain("pet.interacted");
     expect(entry(s, CAT)!.friendship.progress).toEqual([1]);
-    // Kap dolu: hemen ikinci armağan yalnız tepki oynatır, sayılmaz (uyarı/ceza yok).
+    // Bowl full: an immediate second gift only plays a reaction and is not counted (no warning/penalty).
     const again = run(s, "pet.interact", { pet: CAT, kind: "feed" });
     expect(again.events.map((e) => e.type)).toEqual(["pet.reacted"]);
     expect(entry(s, CAT)!.friendship.progress).toEqual([1]);
 
-    // A1 nesnesi kaldırılsa da ilerleme korunur.
+    // Progress is kept even if the A1 object is removed.
     const uid = s.getRoot().islands[0]!.objects.find((o) => s.getRoot().idTable[o[1]] === "deco.prop.crate_01")![0];
     run(s, "island.removeObjects", { uids: [uid], mode: "store" });
     expect(entry(s, CAT)!.friendship.step).toBe(1);
@@ -171,7 +171,7 @@ describe("dostluk yolu (gerçek komutlar)", () => {
     run(s, "island.placeObject", { ref: "deco.plant.round_tree_01", pos: [96, 0, 0], yaw: 0 });
     for (let i = 0; i < 8; i++) {
       const r = run(s, "pet.interact", { pet: BIRD, kind: "feed" });
-      // Görev sisteminin sözleşmesi: `pet.interacted {pet}`.
+      // The quest system's contract: `pet.interacted {pet}`.
       const hit = r.events.find((e) => e.type === "pet.interacted")!;
       expect(quest.OBJECTIVE_EVENT_MAP.pet_interact.events).toContain(hit.type);
       expect(quest.OBJECTIVE_EVENT_MAP.pet_interact.read(hit.data as Record<string, unknown>)[0]!.key).toBe(BIRD);
@@ -201,7 +201,7 @@ describe("dost hayvanlar", () => {
       bond = b;
       tick(s, 1);
     }
-    // 30 sevme, her 5 eylemde bir sayılır (sevme + 1 dolgu = 2 eylem/tur).
+    // 30 pets, counted every 5 actions (pet + 1 filler = 2 actions/round).
     expect(bond).toBe(10);
     expect(pet.bondLevel(bond)).toBe(2);
     expect(pet.bondLevel(12)).toBe(3);
@@ -252,7 +252,7 @@ describe("dost hayvanlar", () => {
     expect(r.ok).toBe(true);
     const parrotEntry = s.getRoot().pets.find((p) => s.getRoot().idTable[p.defIx] === "pet.bird.parrot_01")!;
     expect(parrotEntry).toMatchObject({ owned: true, source: "paid" });
-    // Aktif sınır dolu: dinlenmede gelir; biri köşeye alınmadan aktif olamaz.
+    // Active limit full: it arrives resting; it cannot become active until one is moved to the corner.
     expect(s.getRoot().islands[0]!.activePets).toHaveLength(3);
     expect(s.getRoot().islands[0]!.activePets).not.toContain(parrotEntry.uid);
     expect(s.dispatch({ type: "pet.setActive", payload: { uid: parrotEntry.uid!, active: true } })).toMatchObject({ ok: false, code: "active_full" });

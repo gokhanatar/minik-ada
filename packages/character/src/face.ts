@@ -6,9 +6,9 @@ import { B, rigid } from "./skeleton";
 import { channelsOf, num, paramsOf, type PartDef } from "./types";
 
 /**
- * Yüz yuvaları (docs/13 §3.5 "kaş, göz, yüz detayı"): kafa ön yüzüne yapışık ince kabartmalar.
- * Tek materyal ve dokusuz çizim (docs/35 §3.1 "nokta göz") olduğu için çıkartma yerine yüzeyden
- * 0,1..0,6 ab önde duran düz geometri kullanılır; kafaya rijit, temas ve hacim üretmez.
+ * Face slots (docs/13 §3.5 "brows, eyes, face detail"): thin raised elements attached to the front of the head.
+ * Since there is a single material and untextured drawing (docs/35 §3.1 "dot eyes"), flat geometry
+ * sitting 0.1..0.6 ab in front of the surface is used instead of decals; rigid to the head, produces no contact or volume.
  */
 
 const H = BODY.head;
@@ -20,7 +20,7 @@ function frameAt(n: RV3): { n: V3; up: V3; side: V3 } {
   return { n: nn, up, side };
 }
 
-/** Göz parçası -> ten derleyicisinin göz biçimi. Parametreler onda bir ab. */
+/** Eye part -> eye shape for the skin compiler. Parameters in tenths of an ab. */
 export function eyeStyleOf(part: PartDef): EyeStyle {
   const p = paramsOf(part.fit);
   return {
@@ -35,7 +35,7 @@ export function eyeStyleOf(part: PartDef): EyeStyle {
   };
 }
 
-/** Kaş: göz üstünde, yüzeyi izleyen kısa yay. */
+/** Brow: short arc above the eye that follows the surface. */
 export function buildBrows(part: PartDef, color: number, detail: 0 | 1, acc: MeshAcc): void {
   const p = paramsOf(part.fit);
   const len = clamp(num(p, "len", 14), 8, 20);
@@ -50,7 +50,7 @@ export function buildBrows(part: PartDef, color: number, detail: 0 | 1, acc: Mes
     for (let i = 0; i <= N; i++) {
       const s = i / N;
       const x = side * (H.eyeX - len / 2 + len * s);
-      // iç uç (burun tarafı) tilt kadar aşağı/yukarı; ortası arch kadar kabarık
+      // inner end (nose side) down/up by tilt; the middle bulges by arch
       const y = H.browY + lift + arch * Math.sin(Math.PI * s) + tilt * (1 - s) - tilt / 2;
       const q = headFront(x, y);
       pts.push(vec.madd(q.p, q.n, 0.3 + t * 0.4));
@@ -59,7 +59,7 @@ export function buildBrows(part: PartDef, color: number, detail: 0 | 1, acc: Mes
   }
 }
 
-/** Yüz detayı: çil, allık, ben, yara bandı, yanak boyası (`kind` 0..4). */
+/** Face detail: freckles, blush, mole, bandage, cheek paint (`kind` 0..4). */
 export function buildFaceDetail(part: PartDef, colors: readonly number[] | undefined, detail: 0 | 1, acc: MeshAcc): void {
   const p = paramsOf(part.fit);
   const ch = channelsOf(part, colors);
@@ -72,7 +72,7 @@ export function buildFaceDetail(part: PartDef, colors: readonly number[] | undef
     ellipsoid(acc, vec.madd(q.p, f.n, d), [f.side, f.up, f.n], [r, r, 0.45], color, w, 2, lo ? 5 : 7);
   };
   if (kind === 0) {
-    // çil: iki yanakta küçük nokta kümeleri
+    // freckles: small dot clusters on both cheeks
     const spots: [number, number][] = [[28, 230], [33, 227], [38, 231], [31, 233], [36, 226]];
     for (const side of [1, -1]) for (const [x, y] of spots) dot(side * x, y, 0.9, ch.A);
   } else if (kind === 1) {
@@ -84,7 +84,7 @@ export function buildFaceDetail(part: PartDef, colors: readonly number[] | undef
   } else if (kind === 2) {
     dot(-30, 218, 1.3, ch.A, 0.3);
   } else if (kind === 3) {
-    // yara bandı: yanakta çapraz duran yuvarlatılmış levha + iki delik sırası
+    // bandage: rounded plate lying diagonally on the cheek + two rows of holes
     const q = headFront(-32, 228);
     const f = frameAt(q.n);
     const ang = 0.5;
@@ -100,7 +100,7 @@ export function buildFaceDetail(part: PartDef, colors: readonly number[] | undef
     slab(acc, outline, f.n, 0.6, ch.A, w);
     ellipsoid(acc, vec.madd(c, f.n, 0.35), [ax, ay, f.n], [2.2, 1.9, 0.3], ch.B, w, 2, 6);
   } else {
-    // yanak boyası: her yanakta iki yatay şerit
+    // cheek paint: two horizontal stripes on each cheek
     for (const side of [1, -1]) {
       for (const [y, c] of [[229, ch.A], [224, ch.B]] as const) {
         const pts: V3[] = [];

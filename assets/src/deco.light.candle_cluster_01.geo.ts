@@ -1,6 +1,6 @@
 import { defineRecipe } from "../../packages/geo/src/index";
 
-// Mum öbeği: toprak tabakta üç tombul mum, boyları farklı, uçlarında küçük alevler.
+// Candle cluster: three chubby candles of different heights on a clay plate, small flames on their tips.
 export default defineRecipe({
   id: "deco.light.candle_cluster_01",
   kitVer: 1,

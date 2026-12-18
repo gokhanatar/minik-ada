@@ -6,8 +6,8 @@ export interface OpenPanel {
 }
 
 /**
- * Açık paneller yığını (saf; Svelte'siz test edilir). Aynı kimlik ikinci kez açılınca
- * yeni argümanlarla en üste taşınır; kapatma kimliksizse en üsttekini kapatır.
+ * Open panels stack (pure; tested without Svelte). When the same ID is opened a second time, it
+ * moves to the top with the new arguments; closing without an ID closes the top one.
  */
 export class PanelStack {
   private items: readonly OpenPanel[] = [];
@@ -29,7 +29,7 @@ export class PanelStack {
     this.set([...this.items.filter((p) => p.id !== id), { id, args }]);
   }
 
-  /** Kapatılan panelin kimliği; açık değilse null. */
+  /** ID of the closed panel; null if it was not open. */
   close(id?: string): string | null {
     const target = id ?? this.top()?.id;
     if (target === undefined || !this.isOpen(target)) return null;
@@ -37,7 +37,7 @@ export class PanelStack {
     return target;
   }
 
-  /** Abone hemen güncel listeyi alır. */
+  /** The subscriber immediately receives the current list. */
   subscribe(fn: (list: readonly OpenPanel[]) => void): () => void {
     this.listeners.add(fn);
     fn(this.items);

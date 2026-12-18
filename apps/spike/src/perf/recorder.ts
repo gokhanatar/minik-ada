@@ -1,4 +1,4 @@
-/** Kare süresi ve bellek kaydedici (docs/37 §3.15 P2–P5). Kare başına tahsis yapmaz. */
+/** Frame time and memory recorder (docs/37 §3.15 P2-P5). Does not allocate per frame. */
 export class FrameRecorder {
   private readonly frames: Float32Array;
   private readonly stamps: Float32Array;
@@ -43,7 +43,7 @@ export class FrameRecorder {
     return summarize(sel);
   }
 
-  /** Son `windowMs` içindeki kareler (P5 ısınma ölçütü). */
+  /** Frames within the last `windowMs` (P5 warm-up criterion). */
   tail(windowMs: number): FrameSummary {
     const end = this.count > 0 ? this.stamps[this.count - 1]! : 0;
     return this.summary(end - windowMs);

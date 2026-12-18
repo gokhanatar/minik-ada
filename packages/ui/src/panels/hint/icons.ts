@@ -1,9 +1,9 @@
 import { blk, icon, type IconDef } from "../book/icons";
 
 /**
- * Öğretici HUD ikonları (docs/61 §3.3; docs/35 §3.9 grameri): sesli yönlendirme (hoparlör: koni +
- * iki yay), yakınlaş / uzaklaş (büyüyen ve küçülen daire), döndür (dönen yay). Etiketler
- * `locales/tr/ui/tutorial.json`'dadır: girdi etiketi boş. Harf, rakam, ok karakteri yok.
+ * Tutorial HUD icons (docs/61 §3.3; docs/35 §3.9 grammar): voice guidance (speaker: cone + two arcs),
+ * zoom in / zoom out (growing and shrinking circle), rotate (rotating arc). Labels live in
+ * `locales/tr/ui/tutorial.json`: the entry label is empty. No letters, digits or arrow characters.
  */
 export const TUTORIAL_ICONS: readonly IconDef[] = [
   icon("icon.tut.voice", "pop", [

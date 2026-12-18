@@ -11,14 +11,14 @@ beforeAll(() => {
 const place = (s: Store, ref: string, x: number, z: number, yaw = 0, y = 0) =>
   s.dispatch({ type: "island.placeObject", payload: { ref, pos: [x, y, z], yaw } });
 
-// Kara zeminine konan dekorlar; su dekoru (nilüfer, saz, köprü) yalnızca su hücresine konur (docs/16 §3.4).
+// Decor placed on land ground; water decor (water lily, reed, bridge) is placed only on a water cell (docs/16 §3.4).
 const decos = () => content.withPrefix("deco").filter((id) => content.get<{ spatial: { placementRule: string } }>(id)!.spatial.placementRule !== "water");
-/** İşlenmiş malzeme (etkinlik dekorları tahta/kumaş, tuğla yol/duvar ve camlı lambalar ister). */
+/** Processed materials (event decor needs planks/cloth, brick paths/walls and glass lamps). */
 const fundProcessed = (s: Store) => {
   for (const id of ["res.proc.plank_01", "res.proc.cloth_01", "res.proc.brick_01", "res.proc.glass_01"]) s.dispatch({ type: "economy.grant", payload: { id, n: 50, reason: "test" } }, "system");
 };
 
-/** Varyant seçenekleri ara açılım eşiğiyle kilitlidir (docs/24 §3.12); QA botu önce ilerleme puanını doldurur. */
+/** Variant options are locked behind an intermediate unlock threshold (docs/24 §3.12); the QA bot fills the progress points first. */
 const openVariant = (s: Store, id: string) => {
   if (!content.get<{ variantOf?: string }>(id)?.variantOf) return;
   for (let i = 0; i < 21; i++) s.dispatch({ type: "gather.effort", payload: { n: 1000, cat: "place", island: 0 } }, "system");
@@ -38,9 +38,9 @@ describe("yerleştirme", () => {
     const uid = root.islands[0]!.objects[0]![0];
     expect(s.dispatch({ type: "island.removeObjects", payload: { uids: [uid] } }).ok).toBe(true);
     expect(economyBalance(s.getRoot(), "res.raw.wood_01")).toBe(woodBefore);
-    expect(s.getRoot().islands[0]!.cp).toBe(20); // CP kalıcı: kaldırma ceza değildir
+    expect(s.getRoot().islands[0]!.cp).toBe(20); // CP is permanent: removing is not a penalty
     place(s, "deco.seat.bench_01", 0, 0);
-    expect(s.getRoot().islands[0]!.cp).toBe(20); // ikinci kopya CP vermez
+    expect(s.getRoot().islands[0]!.cp).toBe(20); // the second copy grants no CP
   });
 
   it("malzeme yetmezse işlem atomik olarak reddedilir", () => {
@@ -83,7 +83,7 @@ describe("yerleştirme", () => {
     const s = newGameStore(content);
     fundStore(s);
     expect(place(s, "deco.plant.bush_01", 0, 0).ok).toBe(true);
-    expect(place(s, "deco.plant.flower_01", 4, 0).ok).toBe(true); // bitki-bitki SERBEST
+    expect(place(s, "deco.plant.flower_01", 4, 0).ok).toBe(true); // plant-plant FREE
   });
 
   it("geri al: yerleştirme, malzeme ve CP birlikte geri döner; yinele aynı uid ile", () => {
@@ -146,13 +146,13 @@ describe("ara açılım: kilitli varyant", () => {
     for (let n = 0; n < need; n += 1000) s.dispatch({ type: "gather.effort", payload: { n: Math.min(1000, need - n), cat: "place", island: 0 } }, "system");
     const r2 = place(s, id, 0, 0);
     expect(r2.ok, `${id} ${JSON.stringify(r2)} ${JSON.stringify(s.getRoot().inventory.effort)}`).toBe(true);
-    // Her ailenin ilk varyantı kilitsizdir (kök + 1 seçenek baştan).
+    // The first variant of each family is unlocked (root + 1 option from the start).
     const families = new Set(content.withPrefix("deco").map((x) => content.get<{ variantOf?: string }>(x)?.variantOf).filter((x): x is string => !!x));
     for (const root of families) {
       const open = content.withPrefix("deco").filter((x) => content.get<{ variantOf?: string; unlock?: unknown }>(x)?.variantOf === root && !content.get<{ unlock?: unknown }>(x)?.unlock);
       expect(open.length, root).toBeGreaterThanOrEqual(1);
     }
-    // En geç eşik 1.0 sürümünün sonunu (AS 25, P 20.304) aşmaz.
+    // The latest threshold does not go past the end of release 1.0 (AS 25, P 20,304).
     for (const x of locked) expect(content.get<{ unlock: { value: number } }>(x)!.unlock.value).toBeLessThanOrEqual(20_304);
   });
 });
@@ -168,12 +168,12 @@ describe("ara açılım: kilit yalnızca yeni yerleştirmede", () => {
     const s = newGameStore(content);
     fundStore(s);
     fundProcessed(s);
-    // Kayıtta zaten duran kilitli varyant (eski kayıt / içe aktarma): ham geri alma kipiyle konur.
+    // A locked variant already in the save (old save / import): placed with the raw undo mode.
     expect(s.dispatch({ type: "island.placeObject", payload: { ref: id, pos: [0, 0, 0], yaw: 0, mode: "undo", uid: 9001 } }).ok).toBe(true);
     expect(s.dispatch({ type: "island.removeObjects", payload: { uids: [9001], island: 0, mode: "trash" } }).ok).toBe(true);
     const r = s.dispatch({ type: "trash.restore", payload: { uid: 9001, island: 0 } });
     expect(r.ok, JSON.stringify(r)).toBe(true);
-    // Yeni yerleştirme ise hâlâ kilitli.
+    // A new placement, however, is still locked.
     const again = place(s, id, 3, 3);
     expect(again.ok === false && again.code).toBe("locked");
   });

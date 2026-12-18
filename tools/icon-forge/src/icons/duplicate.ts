@@ -1,4 +1,4 @@
-// Çoğalt (docs/35 §3.14 #42)
+// Duplicate (docs/35 §3.14 #42)
 import { blok, clay } from "../grammar/motifs.ts";
 import type { Recipe } from "../recipe.ts";
 

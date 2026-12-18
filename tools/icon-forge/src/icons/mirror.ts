@@ -1,4 +1,4 @@
-// Aynala (docs/35 §3.14 #43)
+// Mirror (docs/35 §3.14 #43)
 import { clay, flat, part } from "../grammar/motifs.ts";
 import { capsule, wedge } from "../grammar/shapes.ts";
 import type { Recipe } from "../recipe.ts";

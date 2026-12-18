@@ -1,16 +1,16 @@
 import type { UiCommand } from "../../types";
 
 /**
- * Bina paneli sözleşmesi (docs/66 İP-07, docs/10 §3.7, docs/11 §3.5-3.6, docs/22 §3.4, docs/65 §3.7).
- * UI içerik kimliği ve kural bilmez: görünümü oyun özelliği (`apps/game/src/features/buildings`)
- * kayıttan hesaplar, panele `source` olarak verir. Panel eylemleri `building.*`, `craft.make`,
- * `research.unlock`, `market.*` komutlarıdır (denetleyici `dispatch`); dünya eylemleri (hayalet
- * önizleme, kamera, yerleştirme) kaynağın yöntemleridir. Sayı yerine nokta/kavanoz gösterilir.
+ * Building panel contract (docs/66 İP-07, docs/10 §3.7, docs/11 §3.5-3.6, docs/22 §3.4, docs/65 §3.7).
+ * The UI knows no content IDs or rules: the game feature (`apps/game/src/features/buildings`) computes the
+ * view from the save and passes it to the panel as `source`. Panel actions are the `building.*`, `craft.make`,
+ * `research.unlock` and `market.*` commands (controller `dispatch`); world actions (ghost preview, camera,
+ * placement) are methods of the source. Dots/jars are shown instead of numbers.
  */
 
 export const BUILDING_PANEL_ID = "building";
 
-/** Maliyet satırı: kimlik katalogdan (kaynak/para ikonu), `have` elde olan. */
+/** Cost row: the ID comes from the catalog (resource/currency icon), `have` is what you have. */
 export interface NeedLine {
   id: string;
   kind: "coin" | "inspire" | "material";
@@ -18,18 +18,18 @@ export interface NeedLine {
   have: number;
 }
 
-/** Bina eylemi: seviye anahtarıyla açılan sözlük girdisi (`unlocks[kind=action]`). */
+/** Building action: a lexicon entry unlocked by a level key (`unlocks[kind=action]`). */
 export interface ActionEntry {
   key: string;
-  /** Açan seviye (kilitliyse soluk silüet + bu seviye noktası). */
+  /** Unlocking level (if locked, a faded silhouette + this level's dot). */
   level: number;
   open: boolean;
 }
 
-/** Eksik şart (docs/11 §3.5 MISSING): AS rozeti + kalan Canlılık çubuğu, araştırma, bina seviyesi. */
+/** Missing requirement (docs/11 §3.5 MISSING): AS badge + remaining Liveliness bar, research, building level. */
 export type Gate =
   | { kind: "as"; need: number; have: number; fill: number }
-  /** `library`: araştırma binasının tanım kimliği (dokununca onun paneli açılır); yoksa null. */
+  /** `library`: definition ID of the research building (tapping opens its panel); null if missing. */
   | { kind: "research"; done: boolean; library: string | null }
   | { kind: "building"; id: string; nameKey: string; level: number; have: number }
   | { kind: "library"; need: number; have: number }
@@ -39,9 +39,9 @@ export type Gate =
 export interface SpecOption {
   key: string;
   nameKey: string;
-  /** Bu uzmanlığa özgü eylemler (`<uzmanlık>.<eylem>` önekinin eylem kısmı). */
+  /** Actions specific to this specialty (the action part of the `<specialty>.<action>` prefix). */
   actions: string[];
-  /** Değiştirme bedeli (yalnızca Sikke, malzemesiz). */
+  /** Switch cost (Coins only, no materials). */
   switchCost: NeedLine[];
   current: boolean;
 }
@@ -54,7 +54,7 @@ export interface CapacityChange {
 
 export interface UpgradeView {
   to: number;
-  /** Tüm şartlar tamam ve (L4 ise) uzmanlık gerekmiyor ya da seçilebilir. */
+  /** All requirements are met and (if L4) a specialty is either not required or selectable. */
   ready: boolean;
   cost: NeedLine[];
   gates: Gate[];
@@ -65,7 +65,7 @@ export interface UpgradeView {
 }
 
 export interface SkinOption {
-  /** null = varsayılan kaplama. */
+  /** null = default skin. */
   id: string | null;
   nameKey: string;
   current: boolean;
@@ -76,22 +76,22 @@ export type CraftState = "ok" | "poor" | "locked";
 export interface CraftRecipe {
   id: string;
   nameKey: string;
-  /** Çıktı kimliği (küçük resim ve yerleştirme için). */
+  /** Output ID (for the thumbnail and placement). */
   out: string;
   outKind: "placeable" | "cpart" | "resource";
   outN: number;
   state: CraftState;
-  /** İlk üretimden sonra öğrenilmiş (İlham bedeli bir kez). */
+  /** Learned after the first production (the Inspiration cost is paid once). */
   known: boolean;
   inputs: NeedLine[];
   coin: NeedLine | null;
   inspire: NeedLine | null;
-  /** Yapılabilecek en çok miktar (1 / 5 / en çok seçici için). */
+  /** Max amount that can be made (for the 1 / 5 / max selector). */
   maxQty: number;
-  /** Hazır kopya (yerleştirmeye hazır eşya). */
+  /** Ready copies (items ready to place). */
   copies: number;
   storageFull: boolean;
-  /** Kilitliyse açan istasyon seviyesi (0: seviye kilidi yok). */
+  /** If locked, the unlocking station level (0: no level lock). */
   needLevel: number;
 }
 
@@ -109,9 +109,9 @@ export interface ResearchNode {
   tier: number;
   state: NodeState;
   cost: number;
-  /** Açılan şeylerin türleri (resimli önizleme için). */
+  /** Types of things unlocked (for the pictured preview). */
   unlocks: { kind: string; key: string }[];
-  /** Kapalıysa eksik şartlar. */
+  /** Missing requirements if locked. */
   gates: Gate[];
   requires: string[];
 }
@@ -160,11 +160,11 @@ export interface BuildingView {
   level: number;
   maxLevel: number;
   spec: { key: string; nameKey: string } | null;
-  /** Bina adada değil (saklı): yükseltilemez. */
+  /** The building is not on the island (stored): cannot be upgraded. */
   stored: boolean;
   actions: ActionEntry[];
   upgrade: UpgradeView | null;
-  /** L4 sonrası uzmanlık değiştirme seçenekleri. */
+  /** Specialty switch options after L4. */
   specs: SpecOption[];
   skins: SkinOption[];
   craft: CraftView | null;
@@ -174,25 +174,25 @@ export interface BuildingView {
 
 export type SubView = "home" | "upgrade" | "craft" | "research" | "market" | "skin";
 
-/** Eylem düğmesi sonucu (docs/66 İP-18): alt ekran aç, bitti (panel kapandı / dünya eylemi başladı) ya da olmadı. */
+/** Result of an action button (docs/66 İP-18): open a sub-screen, done (panel closed / world action started) or failed. */
 export type ActionOutcome = { kind: "view"; view: SubView | "specialize" } | { kind: "done" } | { kind: "fail" };
 
-/** Panel -> dünya köprüsü; oyun özelliği uygular. */
+/** Panel -> world bridge; implemented by the game feature. */
 export interface BuildingSource {
   view(): BuildingView | null;
   subscribe(fn: (v: BuildingView | null) => void): () => void;
-  /** Yeni seviyenin hayalet silüeti binanın üstünde (`spec`: L4 uzmanlık adayı). */
+  /** Ghost silhouette of the new level over the building (`spec`: L4 specialty candidate). */
   previewUpgrade(spec: string | null): void;
   endPreview(): void;
-  /** Kamera, eksik kaynağın bulunduğu yere gider; bulunamazsa false. */
+  /** The camera goes to where the missing resource can be found; false if not found. */
   focusSource(resId: string): boolean;
-  /** Paneli kapatıp hayaleti ele verir (zanaat ürünü, hazır kopya). */
+  /** Closes the panel and puts the ghost in hand (craft product, ready copy). */
   place(ref: string): void;
-  /** Başka bir binanın panelini açar (Kütüphane araştırması gibi). Kimlik: bina tanımı. */
+  /** Opens another building's panel (such as Library research). ID: the building definition. */
   openBuilding(id: string, view?: SubView): void;
-  /** Eylem şeridi düğmesi: oyun özelliği anahtarı panele/etkinliğe bağlar (apps/game buildings/actions.ts). */
+  /** Action strip button: the game feature binds the key to a panel/activity (apps/game buildings/actions.ts). */
   runAction(key: string): ActionOutcome;
-  /** Atölye: yaratım editörünü açar (docs/66 İP-10); yoksa düğme görünmez. */
+  /** Workshop: opens the Creation editor (docs/66 İP-10); the button is hidden if missing. */
   openEditor?(): void;
 }
 
@@ -201,7 +201,7 @@ export function isBuildingSource(v: unknown): v is BuildingSource {
   return !!s && typeof s.view === "function" && typeof s.subscribe === "function" && typeof s.previewUpgrade === "function" && typeof s.place === "function";
 }
 
-// --- komutlar ----------------------------------------------------------------------
+// --- commands ----------------------------------------------------------------------
 
 export const upgradeCmd = (id: string, expectedLevel: number, spec?: string | null): UiCommand => ({
   type: "building.upgrade",
@@ -214,9 +214,9 @@ export const researchCmd = (id: string): UiCommand => ({ type: "research.unlock"
 export const sellCmd = (id: string, n: number): UiCommand => ({ type: "market.sell", payload: { id, n } });
 export const buyCmd = (id: string, n: number): UiCommand => ({ type: "market.buy", payload: { id, n } });
 
-// --- saf yardımcılar ---------------------------------------------------------------
+// --- pure helpers ---------------------------------------------------------------
 
-/** Sayı yerine nokta: en çok `cap` nokta, fazlası orantılanır (en az 1 dolu nokta, tamamsa hepsi dolu). */
+/** Dots instead of numbers: at most `cap` dots, more is scaled proportionally (at least 1 filled dot; all filled if complete). */
 export function pips(have: number, need: number, cap = 8): { total: number; filled: number } {
   const total = Math.max(1, Math.min(cap, need));
   if (need <= 0) return { total, filled: total };
@@ -225,17 +225,17 @@ export function pips(have: number, need: number, cap = 8): { total: number; fill
   return { total, filled: Math.max(1, Math.min(total - 1, Math.floor((have * total) / need))) };
 }
 
-/** Maliyet satırı tamam mı. */
+/** Whether the cost row is satisfied. */
 export const covered = (c: NeedLine): boolean => c.have >= c.need;
 
-/** Eylem anahtarının açtığı alt ekran (yoksa yalnızca bilgi ikonu). */
+/** The sub-screen an action key opens (info icon only if none). */
 export function actionTarget(key: string): "specialize" | "skin" | null {
   if (key === "specialize") return "specialize" as const;
   if (key === "skin_apply") return "skin" as const;
   return null;
 }
 
-/** Eylem anahtarının piktogramı (yalnızca ailesi; adı `ui.building.action.<anahtar>` etiketinde). */
+/** Pictogram of the action key (its family only; the name is in the `ui.building.action.<key>` label). */
 export function actionGlyph(key: string): string {
   if (key === "craft" || key === "make_glass") return "craft";
   if (key === "research" || key === "read" || key === "story_listen" || key === "idea_card" || key === "own_book" || key === "map_view" || key === "read_together") return "research";
@@ -245,13 +245,13 @@ export function actionGlyph(key: string): string {
   return "sparkle";
 }
 
-/** Uzmanlık önekli eylem (`carpenter.carve_parts`) bölünür; öneksizse spec null. */
+/** A specialty-prefixed action (`carpenter.carve_parts`) is split; spec is null if unprefixed. */
 export function splitAction(key: string): { spec: string | null; action: string } {
   const i = key.indexOf(".");
   return i < 0 ? { spec: null, action: key } : { spec: key.slice(0, i), action: key.slice(i + 1) };
 }
 
-/** Yükseltme hazır olmasa da onay düğmesi dokunulabilir kalır; uyku hali: yeterli değil. */
+/** Even if the upgrade is not ready, the confirm button stays tappable; sleep state: not enough. */
 export function upgradeBlocked(u: UpgradeView, chosenSpec: string | null): "gates" | "cost" | "spec" | null {
   if (u.gates.length) return "gates";
   if (u.cost.some((c) => !covered(c))) return "cost";
@@ -259,7 +259,7 @@ export function upgradeBlocked(u: UpgradeView, chosenSpec: string | null): "gate
   return null;
 }
 
-/** İlk eksik malzeme/para (kamera için); yoksa null. */
+/** The first missing material/currency (for the camera); null if none. */
 export function firstMissing(lines: readonly NeedLine[]): NeedLine | null {
   return lines.find((c) => !covered(c)) ?? null;
 }
